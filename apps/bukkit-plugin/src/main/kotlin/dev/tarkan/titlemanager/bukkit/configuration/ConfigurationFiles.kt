@@ -3,6 +3,8 @@ package dev.tarkan.titlemanager.bukkit.configuration
 import java.nio.file.Path
 import kotlin.io.path.outputStream
 
+fun isSplitConfigurationFile(name: String): Boolean = name in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES
+
 internal object ConfigurationFiles {
     const val DEFAULT_CONFIGURATION_DIRECTORY = "DefaultConfigs"
     const val LEGACY_CONFIGURATION_FILE_NAME = "config.yml"

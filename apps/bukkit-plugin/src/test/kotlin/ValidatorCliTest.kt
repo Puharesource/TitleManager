@@ -25,6 +25,26 @@ class ValidatorCliTest {
     lateinit var workspace: Path
 
     @Test
+    fun `reviewing the busy Sidebar leaves it untouched and the requested calmer version preserves its rows`() {
+        val examples = Path("../../skills/titlemanager-minecraft-config/examples")
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val file = candidate.resolve("scoreboard.yml")
+        examples.resolve("busy-sidebar/scoreboard.yml").copyTo(file)
+        validate(candidate, 0)
+
+        val before = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, candidate).scoreboardConfiguration
+        assertEquals("&8\${text_write:Ravenhold}", before.title)
+        assertEquals(50L, before.updateIntervalMilliseconds)
+        examples.resolve("ravenhold/scoreboard.yml").copyTo(file, overwrite = true)
+        val after = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, candidate).scoreboardConfiguration
+        assertEquals("&6Ravenhold", after.title)
+        assertEquals(1000L, after.updateIntervalMilliseconds)
+        assertEquals(before.content, after.content)
+        assertEquals(before.worlds, after.worlds)
+        assertEquals(before.enabled, after.enabled)
+    }
+
+    @Test
     fun `bundled defaults load offline without populating the candidate`() {
         val candidate = workspace.resolve("new installation").createDirectory()
         ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, workspace.resolve("plugin"))

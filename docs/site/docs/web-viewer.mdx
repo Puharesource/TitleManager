@@ -22,6 +22,35 @@ which providers work on your server. Bundled fonts may differ from your client a
 To run your own commands, try different settings or inspect a local configuration, follow the
 [local HUD Viewer guide](https://github.com/Puharesource/TitleManager/tree/main/apps/hud-simulation#inspect-titlemanager-packets-locally).
 
+## Preview your own package
+
+Download `titlemanager-viewer-<version>.zip` from the [matching TitleManager release](https://github.com/Puharesource/TitleManager/releases).
+Extract the whole ZIP to a writable folder. Use Java 25 and an internet connection for the first start.
+The included wrapper downloads Gradle and the Spigot and Paper dependencies and prepares the simulation.
+This can take several minutes. You need no checkout, Node.js or Minecraft installation.
+
+1. Open `Viewer.bat` on Windows or `Viewer.command` on macOS. On Linux or in a macOS terminal, run
+   `sh Viewer.command` from the extracted directory. Keep the terminal open. If the browser does not open,
+   use the printed `http://127.0.0.1` address. Stop the Viewer with Ctrl+C.
+2. Select **Import ZIP**. Put the 3.x YAML files at the root of your ZIP and referenced text files in
+   `animations/`. Redact secrets and personal data. Leave out logs, databases, scripts and 2.x files.
+3. For **Fresh**, missing files use plugin defaults. For **Focused changes**, select a baseline ZIP with your
+   current configuration and another ZIP containing the replacements. Include whole files. The Viewer lists
+   any defaults it used below the HUD.
+4. Choose a world for Alice’s first visit and Bob’s return. Allow 10–120 seconds of playback to see timed events.
+   Confirm local processing, then choose **Preview**. A failed import keeps your previous preview available.
+5. Seek, **Replay**, or switch versions to compare the same point in time. **Environment** and **Integrations**
+   show the simulated conditions. Vault balances, PlaceholderAPI ranks and the BungeeCord lobby count are
+   examples. Check your actual providers and client rendering in game.
+
+The ZIP stays in the tab until you allow local processing. Each import or Replay sends copies only to
+the Viewer on this computer, in a separate temporary workspace. Closing the tab discards its preview.
+To work offline after the first successful launch, run `sh Viewer.command --offline` or `Viewer.bat --offline`.
+
+Use UTF-8 files up to 64 KiB each. Each ZIP can contain 64 entries, up to 256 KiB compressed and
+512 KiB expanded. Use letters A–Z, digits, underscores or hyphens for animation names. A simulation
+stops after 45 seconds of processing. Try a shorter playback window if the request times out.
+
 ## Animation viewer
 
 TitleManager Next includes a TypeScript/Vite web viewer in `apps/web-viewer`. It consumes the generated Kotlin/JS package from `:modules:core`, so the browser preview uses the same shared parser, timeline builder, safety limits, and legacy text renderer as the Minecraft-facing code path.
