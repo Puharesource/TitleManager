@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -277,9 +278,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 fixed = null
                 val animation = shared?.prepared?.playback ?: animationParser.parseAnimation(line)
                 val raw = animation.flow(this@PlayerContext, isInfinite = true)
+                val refresh = inputs?.refresh(source)
                 frames = when {
                     cycle?.constant != null -> flowOf(Frame(cycle.constant))
-                    cycle != null || inputs?.isPlain(source) == true -> raw.map { Frame(it) }
+                    refresh == BuiltInPlaceholders.Refresh.ONCE -> raw.take(1).map { Frame(it) }
+                    cycle != null || refresh == BuiltInPlaceholders.Refresh.ON_CHANGE -> raw.map { Frame(it) }
                     else -> ExternalRefresh(placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds).frames(raw)
                 }
             } else {

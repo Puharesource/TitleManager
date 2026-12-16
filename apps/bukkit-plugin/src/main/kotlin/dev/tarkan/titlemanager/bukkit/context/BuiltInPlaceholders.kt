@@ -7,8 +7,8 @@ import dev.tarkan.titlemanager.bukkit.extensions.worldMinute
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.parser.IntermediaryParser
-import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryTextNode
+import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import java.io.Closeable
 import kotlinx.coroutines.flow.Flow
@@ -132,6 +132,9 @@ internal class BuiltInPlaceholders(
         }
     }
 
+    // Ordered by the strongest update requirement of any part of the field.
+    enum class Refresh { ONCE, ON_CHANGE, EXTERNAL }
+
     inner class Inputs(val player: Player) : VariableUpdates(), Closeable {
         private val values = mutableMapOf<String, Flow<String>>()
         private val streams = mutableMapOf<InputKey, MutableStateFlow<Lazy<String>>>()
@@ -141,25 +144,26 @@ internal class BuiltInPlaceholders(
 
         // Classify while binding on the server thread. Display names, world names,
         // aliases and animations can introduce tokens after the initial frame.
-        private val plainFields = mutableListOf<String>()
+        private val fields = mutableMapOf<String, Refresh>()
 
-        fun isPlain(source: String) = source in plainFields
+        fun refresh(source: String) = fields[source] ?: Refresh.EXTERNAL
 
         fun bind(source: String) {
-            var plain = true
+            var refresh = Refresh.ONCE
             for (node in parser.parseLine(source).parse()) {
-                when (node) {
-                    is IntermediaryVariablePlaceholderNode -> if (!bind(node)) plain = false
-                    is IntermediaryTextNode -> if ('%' in node.text) plain = false
-                    else -> plain = false
+                val part = when (node) {
+                    is IntermediaryVariablePlaceholderNode -> bind(node)
+                    is IntermediaryTextNode -> if ('%' in node.text) Refresh.EXTERNAL else Refresh.ONCE
+                    else -> Refresh.EXTERNAL
                 }
+                refresh = maxOf(refresh, part)
             }
-            if (plain) plainFields.add(source)
+            if (refresh != Refresh.EXTERNAL) fields[source] = refresh
         }
 
-        private fun bind(node: IntermediaryVariablePlaceholderNode): Boolean {
-            val id = registry[node.id]?.id ?: return false
-            if (id == "online-players" && config.usingBungeeCord && !node.data.isNullOrBlank()) return false
+        private fun bind(node: IntermediaryVariablePlaceholderNode): Refresh {
+            val id = registry[node.id]?.id ?: return Refresh.EXTERNAL
+            if (id == "online-players" && config.usingBungeeCord && !node.data.isNullOrBlank()) return Refresh.EXTERNAL
             val key = when (id) {
                 "online-players", "max-players", "server-time" -> InputKey(id, null)
                 "world", "world-online", "world-time", "12h-world-time", "24h-world-time" -> InputKey(id, player.world)
@@ -169,16 +173,16 @@ internal class BuiltInPlaceholders(
                 val input = if (key.scope is World) {
                     worldSubscribers.add(this)
                     worldInput(id, key.scope)
-                } else inputFor(key) ?: return false
+                } else inputFor(key) ?: return Refresh.EXTERNAL
                 input.subscribe()
             }
             values[id] = stream.map { it.value }.distinctUntilChanged()
             return when (id) {
-                "name" -> '%' !in player.name
-                "server-time" -> !serverTime.mayContainPercent
+                "name" -> if ('%' in player.name) Refresh.EXTERNAL else Refresh.ONCE
+                "server-time" -> if (serverTime.mayContainPercent) Refresh.EXTERNAL else Refresh.ON_CHANGE
                 "online-players", "max-players", "safe-online", "world-online",
-                "world-time", "12h-world-time", "24h-world-time" -> true
-                else -> false
+                "world-time", "12h-world-time", "24h-world-time" -> Refresh.ON_CHANGE
+                else -> Refresh.EXTERNAL
             }
         }
 
