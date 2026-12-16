@@ -1,0 +1,6 @@
+enabled: false
+firstJoin:
+  enabled: true
+  delayMilliseconds: 0
+  title: "&fPick a kit before the duel"
+worlds: {}

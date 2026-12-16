@@ -1,0 +1,6 @@
+enabled: true
+delayMilliseconds: 0
+title: "&ePlay again, %{name}!"
+firstJoin:
+  enabled: false
+worlds: {}

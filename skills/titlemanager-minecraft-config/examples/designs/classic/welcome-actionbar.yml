@@ -1,0 +1,6 @@
+enabled: true
+delayMilliseconds: 0
+title: "&eBack to mining!"
+firstJoin:
+  enabled: false
+worlds: {}

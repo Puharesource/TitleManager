@@ -50,6 +50,8 @@ Confirm a fresh install. Ask one or two questions at a time about theme, priorit
 - Discuss announcement wording and cadence before enabling broadcasts. Each schedule uses a positive interval in seconds from startup or reload. Titles and Actionbars pair by index. Warn when they could replace welcomes. Invite revisions, explain trade-offs in contrast, density, motion and refresh cost, then update the mockup. Honour supported creative overrides. Explain limits and offer the nearest alternative.
 - See [Ravnborg, a revised medieval survival design](examples/ravnborg.md).
 
+Offer [six working designs](examples/designs.md) for medieval survival, modern Skyblock, competitive PvP, minimalist vanilla, colourful minigames and retro Minecraft. Borrow a technique or adapt one complete folder to the admin’s brief.
+
 ## Welcome Title and Actionbar
 
 Use nonnegative whole milliseconds for delay and ticks for Title fades and stay (20/s). First visits use `firstJoin` even in listed worlds. Returns use the exact `worlds` entry or top level. World changes trigger only matching destinations. Specify each block fully. Omitted fields use model defaults without inheriting parent edits. Disabled blocks suppress that welcome without fallback. Quote YAML text. Static Actionbars can appear immediately despite delays.

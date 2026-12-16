@@ -101,12 +101,7 @@ class ViewerPackageTest {
 
     @Test
     fun fullInstallationShowsTheSameDanishWelcomeAndAnimatedHeaderAsTheViewer() {
-        val folder = File(System.getProperty("hudExamples"), "designs/ravnborg")
-        val entries = folder.walk().filter { it.isFile }.map {
-            it.relativeTo(folder).invariantSeparatorsPath to it.readText()
-        }.toList()
-        val zip = archive(*entries.toTypedArray())
-        val result = previewPackage(JsonObject(request(zip) + ("tick" to JsonPrimitive(73))))
+        val result = design("ravnborg", tick = 73)
         val alice = result.client("Alice").apply { playerListOpen = true }
         assertEquals("§fVelkommen, Alice", alice.subtitle)
         assertEquals("§6Ravnborg", alice.sidebar?.title)
@@ -206,6 +201,74 @@ class ViewerPackageTest {
         }
     }
 
+    @Test
+    fun skyblockKeepsTheGradientInThePlayerList() {
+        val replay = design("cirrus")
+        val alice = replay.client("Alice").apply { playerListOpen = true }
+        assertEquals("§bCirrus", alice.title)
+        assertEquals("§fSave a sapling", alice.subtitle)
+        assertEquals("§fWelcome back, Bob", replay.client("Bob").actionbar)
+        assertContains(alice.playerList!!.header, "§bC§x")
+        assertEquals("§bCirrus", alice.sidebar?.title)
+        assertEquals(listOf("Alice", "", "World: world", "Online: 2"), alice.visibleRows())
+    }
+
+    @Test
+    fun competitiveLayoutKeepsTheCentreClearForBothVisits() {
+        val replay = design("clash")
+        val alice = replay.client("Alice")
+        assertEquals(null, alice.title)
+        assertEquals("§fPick a kit before the duel", alice.actionbar)
+        assertEquals(listOf("Ping: 0 ms", "Online: 2"), alice.visibleRows())
+        val bob = replay.client("Bob")
+        assertEquals(null, bob.title)
+        assertEquals(null, bob.actionbar)
+    }
+
+    @Test
+    fun vanillaMovesTheCountOffTheSidebar() {
+        val replay = design("grove")
+        val alice = replay.client("Alice").apply { playerListOpen = true }
+        assertEquals(null, alice.sidebar)
+        assertEquals("§fWelcome to Grove", alice.actionbar)
+        assertEquals("§f2 online", alice.playerList?.footer)
+        assertEquals(null, replay.client("Bob").actionbar)
+    }
+
+    @Test
+    fun minigameLobbyMovesTheLightsWithoutMovingTheMenu() {
+        val replay = design("orbit")
+        val alice = replay.client("Alice").apply { playerListOpen = true }
+        assertEquals("§fPick a portal", alice.subtitle)
+        assertEquals(listOf("Alice", "", "Here: 2", "Online: 2", "", "Pick a portal"), alice.visibleRows())
+        val arrival = replay.client("Alice", tick = 9).apply { playerListOpen = true }
+        assertEquals("§e> §7> §dOrbit §7< §e<", arrival.playerList?.header)
+        assertEquals("§7> §e> §dOrbit §e< §7<", alice.playerList?.header)
+        assertEquals("§ePlay again, Bob!", replay.client("Bob").actionbar)
+    }
+
+    @Test
+    fun retroKeepsTheLegacyBannerAndRowsOnMinecraft188() {
+        val replay = design("classic", version = "1.8.8")
+        val alice = replay.client("Alice").apply { playerListOpen = true }
+        assertEquals("§eClassic", alice.title)
+        assertEquals("§fPunch a tree", alice.subtitle)
+        assertEquals("§a[ §eClassic §a]", alice.playerList?.header)
+        assertEquals(listOf("Alice", "Online: 2"), alice.visibleRows())
+        assertEquals("§eBack to mining!", replay.client("Bob").actionbar)
+    }
+
+    private fun Client.visibleRows() = sidebar?.rows?.map { it.text.replace(Regex("§."), "") }
+
+    private fun design(name: String, version: String = "1.20.4", tick: Int = 22): JsonObject {
+        val folder = File(System.getProperty("hudExamples"), "designs/$name")
+        val entries = folder.walk().filter { it.isFile }.map {
+            it.relativeTo(folder).invariantSeparatorsPath to it.readText()
+        }.toList()
+        val input = request(archive(*entries.toTypedArray()), version)
+        return previewPackage(JsonObject(input + ("tick" to JsonPrimitive(tick))))
+    }
+
     private fun request(zip: String, version: String = "1.20.4") = buildJsonObject {
         put("consent", true)
         put("mode", "fresh")
@@ -226,17 +289,18 @@ class ViewerPackageTest {
         return Base64.getEncoder().encodeToString(bytes.toByteArray())
     }
 
-    private fun JsonObject.client(name: String): Client {
+    private fun JsonObject.client(name: String, tick: Long = getValue("tick").jsonPrimitive.long): Client {
         val client = Client(getValue("version").jsonPrimitive.content)
         for (value in getValue("packets").jsonArray) {
             val packet = value.jsonObject
-            if (packet.getValue("recipient").jsonPrimitive.content != name) continue
+            val sent = packet.getValue("tick").jsonPrimitive.long
+            if (sent > tick || packet.getValue("recipient").jsonPrimitive.content != name) continue
             client.receive(Packet(
-                packet.getValue("tick").jsonPrimitive.long, name, packet.getValue("id").jsonPrimitive.int,
+                sent, name, packet.getValue("id").jsonPrimitive.int,
                 packet.getValue("payload").jsonPrimitive.content.hexToByteArray()
             ))
         }
-        client.advanceTo(getValue("tick").jsonPrimitive.long)
+        client.advanceTo(tick)
         return client
     }
 }

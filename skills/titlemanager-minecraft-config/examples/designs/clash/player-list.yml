@@ -1,0 +1,5 @@
+enabled: true
+updateIntervalMilliseconds: 2000
+header: "&c&lCLASH"
+footer: "&fDuels &7/ &fPick a kit before the duel"
+worlds: {}
