@@ -1,0 +1,8 @@
+enabled: true
+updateIntervalMilliseconds: 1000
+title: "&6Ravnborg"
+content: |-
+  &7I riget: &f%{online}
+
+  &f%{name}
+worlds: {}

@@ -13,15 +13,24 @@ Help an admin describe what players should see and turn it into installable 3.x 
 2. Separately establish the Minecraft **Server version** (host panel or `/version`) and, for display compatibility, **Client versions** (launcher profile or F3 screen for Java players). A proxy can allow multiple clients. Never infer the plugin release from Minecraft or a YAML version field.
 3. If the reference is missing, the release is unknown, or versions differ, disclose the gap before advising. Ask for the matching release of the skill or redacted shipped files and version evidence. Offer a text mockup meanwhile. Resolve version-sensitive details before editing. A SNAPSHOT may differ between builds. For 2.x preserve the original, let the plugin migrate first and review the resulting split files. Preinstalling 3.x defaults can suppress migration.
 
-Inspect only relevant files. Ask for short redacted excerpts without credentials, addresses or player identifiers. Get explicit permission before interacting with a live server or sending configuration to an external service.
+Inspect only the relevant TitleManager files or short diagnostic excerpts. Explain that logs and screenshots can expose secrets and player data. Ask for cropped images and consistent dummy values in place of credentials, addresses and player identifiers. Get explicit consent for the specific action before interacting with a live server or sending configuration to an external service. Identify the destination and data first.
 
-## Welcome Title
+## Design a fresh HUD
+
+- Start with the theme and what players should notice first. Confirm a fresh install. Ask one or two relevant questions at a time as decisions arise. Accept a screenshot, logo or palette where supported, otherwise ask for colours, text and layout in words. Use the artwork as inspiration for text and colour.
+- Choose conversation and player languages independently. Translate display copy only. Preserve names, commands, filenames, keys, world IDs, placeholders and animation references.
+- Before writing files, show a text mockup with sample values. Pair the centred Title and subtitle with a short Actionbar above the hotbar. Show the right-hand Sidebar and the Player list when open. Explain the first visit, return and world changes in seconds, including waits and fades. Describe gradient endpoints, what moves and how often, or why elements stay still.
+- Discuss announcement wording and cadence before enabling broadcasts. Each schedule uses a positive interval in seconds from startup or reload. Titles and Actionbars pair by index. Warn when they could replace welcomes. Invite revisions, explain trade-offs in contrast, density, motion and refresh cost, then update the mockup. Honour supported creative overrides. Explain limits and offer the nearest alternative.
+- Once settled, deliver **every** split YAML file from the reference plus all referenced custom animation files. Clear unwanted sample worlds and announcements explicitly. Supply a ZIP with paths relative to `plugins/TitleManager/` or complete UTF-8 blocks labelled by path, one per file, without omissions. Summarise the result and assumptions. See [Ravnborg, a revised medieval survival design](examples/ravnborg.md).
+
+## Welcome Title and Actionbar
 
 Use [welcome-title.yml](examples/welcome-title.yml) as the complete example for “Wait a second and a half, then greet newcomers to Ravenhold and welcome regulars back. Fade in and out over half a second each and hold for three seconds.”
 
 - Set `delayMilliseconds` to 1500 for the initial wait. Title `fadeIn`, `stay` and `fadeOut` use ticks, 20 per second, so use 10, 60 and 10. Use nonnegative whole numbers. Clarify whether a requested duration includes fades if ambiguous.
 - A player's first visit selects `firstJoin` even in a listed world. A returning player gets the matching entry in `worlds` or the top-level settings. Changing worlds triggers only a matching destination entry. Each selected block has its own `enabled` switch. Disabling it suppresses that welcome without falling back.
 - Specify each block fully. Omitted fields use model defaults, without inheriting parent edits. For identical visits repeat the top-level settings in `firstJoin`. Set `worlds: {}` for no overrides. Preserve existing worlds unless asked to change them. Use exact world names.
+- Apply the same selection rules to `welcome-actionbar.yml`. Put its message in `title`. Use `delayMilliseconds: 0` for an immediate hint. Verify timing in Replay before promising a precise sequence. A static Actionbar can appear immediately even with a delay, and a Title can arrive early when its delay exceeds its total duration.
 - Quote player text in YAML and use an empty string for no subtitle. Keep Actionbar settings separate. Return a labelled file with valid indentation and a short summary of the behaviour and timing.
 
 ## Sidebar and Player list
@@ -46,6 +55,6 @@ Mark each required service confirmed, unavailable or unknown from redacted diagn
 
 ## Apply and verify
 
-Back up affected files before editing. Preserve unrelated settings. Place the file under `plugins/TitleManager/` and have the admin run `/tm reload`. Check `/tm diagnostics` for errors. Failed reloads retain the previous running settings. For missing welcomes check `usingConfig` in `advanced.yml`, the selected block and the player's welcome preference.
+Back up affected files before editing. Preserve unrelated settings. For a fresh install, have the admin stop the server, place the matching plugin JAR in `plugins/`, extract or paste the files directly under `plugins/TitleManager/` with subfolders intact, then start the server. For edits, have them apply only the changed files and run `/tm reload`. Check `/tm diagnostics` for errors. Failed reloads retain the previous running settings. For missing welcomes check `usingConfig` in `advanced.yml`, the selected block and the player's welcome preference.
 
-Test with a first-time player, reconnect as a regular and enter any configured worlds. Compare text, wait and visible duration. To undo, restore the backup and reload again. Say exactly what you checked and which steps still require the admin's server.
+Test with a first-time player, reconnect as a regular and enter any configured worlds. Compare text, wait and visible duration. Open the Player list, check Sidebar rows, watch a full animation loop and verify any scheduled messages. To undo, remove newly added files, restore the backup and reload. For a fresh install stop first, move the new plugin and data folder aside, restore any previous installation and restart. Distinguish a draft from a loader check, Viewer Replay or live test. Report only checks actually run, their results and what remains unverified.

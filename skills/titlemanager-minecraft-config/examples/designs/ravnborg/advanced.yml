@@ -1,0 +1,4 @@
+usingConfig: true
+usingBungeeCord: false
+checkForUpdates: false
+preventDuplicatePackets: true
