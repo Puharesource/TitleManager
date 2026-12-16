@@ -203,6 +203,18 @@ val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     workingDir = layout.projectDirectory.dir("docs/site").asFile
     commandLine(npmCommand, "run", "check")
 
+    val hudVersion = providers.gradleProperty("titleManagerJvmVersion").get()
+    environment("TITLEMANAGER_JVM_VERSION", hudVersion)
+    inputs.property("hudVersion", hudVersion)
+    inputs.property("hudReleaseTag", providers.environmentVariable("TITLEMANAGER_RELEASE_TAG").orElse(""))
+    inputs.dir(layout.projectDirectory.dir("skills/titlemanager-minecraft-config"))
+    inputs.files(fileTree("docs/site/scripts"))
+    outputs.files(
+        "docs/site/.generated/hud-chat.json",
+        "docs/site/static/hud-designer/titlemanager-hud-prompt.txt",
+        "docs/site/static/hud-designer/titlemanager-hud-browse.txt",
+        "docs/site/static/hud-designer/titlemanager-hud-reference.md"
+    )
     inputs.files(fileTree("docs/site/docs"), fileTree("docs/site/src"), "docs/site/index.html", "docs/site/sidebars.ts", "docs/site/docusaurus.config.ts", "docs/site/tsconfig.json", "docs/site/vite.config.mts")
     inputs.dir(layout.projectDirectory.dir("docs/site/.generated/titlemanager-core"))
     inputs.dir(layout.projectDirectory.dir("docs/site/static/api"))
