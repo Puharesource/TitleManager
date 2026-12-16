@@ -1,7 +1,7 @@
 'use strict';
 
-function environmentAt(tick) {
-    return Object.values(session.environment).findLast(snapshot => snapshot.tick <= tick);
+function environmentAt(tick, replay = session) {
+    return Object.values(replay.environment).findLast(snapshot => snapshot.tick <= tick);
 }
 
 function showRoster(snapshot) {

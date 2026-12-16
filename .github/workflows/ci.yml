@@ -40,7 +40,10 @@ jobs:
         run: scripts/test-hud-skill.sh
 
       - name: Verify
-        run: ./gradlew check buildDocsSite preparePluginReleaseJar prepareHudDesigner :apps:hud-simulation:prepareViewer
+        run: ./gradlew check buildDocsSite preparePluginReleaseJar prepareHudDesigner :apps:hud-simulation:bundleHudViewer
+
+      - name: Replay and export from the distributed Viewer
+        run: scripts/test-hud-viewer.sh build/distributions/titlemanager-viewer-*.zip
 
       - name: Install and verify the archived skill
         run: scripts/test-hud-skill.sh build/release-assets/hud-designer
