@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import kotlinx.serialization.json.*
@@ -7,11 +8,13 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Base64
 import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 class ViewerPackageTest {
     private val welcome = """
@@ -108,6 +111,99 @@ class ViewerPackageTest {
         assertEquals("§fVelkommen, Alice", alice.subtitle)
         assertEquals("§6Ravnborg", alice.sidebar?.title)
         assertEquals("§e> §fRavnborg §e<", alice.playerList?.header)
+    }
+
+    @Test
+    fun editsReplaceTheSidebarAndAnimationFromTheBeginningOfTheReplay() {
+        val original = request(archive(
+            "scoreboard.yml" to "title: Old",
+            "player-list.yml" to "header: '\${banner}'",
+            "animations/banner.txt" to "[0;60;0]Yesterday"
+        ))
+        val edited = JsonObject(original + ("edits" to buildJsonObject {
+            put("scoreboard.yml", "title: Festival")
+            put("animations/banner.txt", "[0;60;0]Today")
+        }))
+        val alice = previewPackage(edited).client("Alice").apply { playerListOpen = true }
+        assertEquals("Festival", alice.sidebar?.title)
+        assertEquals("Today", alice.playerList?.header)
+        assertEquals("Old", previewPackage(original).client("Alice").sidebar?.title)
+    }
+
+    @Test
+    fun focusedDownloadInstallsOnlyChangedFilesAndReplaysAgainstTheOriginalBaseline() {
+        val baseline = mapOf(
+            "welcome-title.yml" to welcome,
+            "player-list.yml" to "header: '\${banner}'\nfooter: 'Custom footer'",
+            "scoreboard.yml" to "title: Old\ncontent: '%{name}'",
+            "animations/unused.txt" to "[0;60;0]Unrelated"
+        )
+        val source = request(archive("animations/banner.txt" to "[0;60;0]Draft")) + mapOf(
+            "mode" to JsonPrimitive("focused"),
+            "baseline" to JsonPrimitive(archive(*baseline.toList().toTypedArray())),
+            "firstWorld" to JsonPrimitive("PrivateWorld")
+        )
+        val changed = mapOf(
+            "scoreboard.yml" to "title: Festival\ncontent: '%{name}'",
+            "animations/banner.txt" to "[0;20;0]Morning\n[0;20;0]Evening"
+        )
+        val draft = source + ("edits" to Json.encodeToJsonElement(changed))
+        val download = previewPackage(JsonObject(draft)).getValue("download").jsonPrimitive.content
+        val entries = unzip(download)
+        assertEquals(changed, entries)
+        withViewerFiles(baseline + entries) { directory ->
+            val resources = ConfigurationManager::class.java.classLoader
+            val plugin = ConfigurationManager(resources::getResourceAsStream, directory.toPath())
+            assertEquals("Custom footer", plugin.playerListConfiguration.footer)
+            assertEquals("Festival", plugin.scoreboardConfiguration.title)
+        }
+        for (tick in listOf(10, 30)) {
+            fun replay(input: Map<String, JsonElement>) =
+                previewPackage(JsonObject(input + ("tick" to JsonPrimitive(tick)))).client("Alice")
+                    .apply { playerListOpen = true }
+            val reviewed = replay(draft)
+            val installed = replay(source + ("archive" to JsonPrimitive(download)))
+            assertEquals(if (tick == 10) "Morning" else "Evening", reviewed.playerList?.header)
+            assertEquals(reviewed.playerList?.header, installed.playerList?.header)
+            assertEquals(reviewed.sidebar, installed.sidebar)
+            assertEquals("First Alice", installed.title)
+        }
+    }
+
+    @Test
+    fun freshDownloadIncludesPluginDefaultsAndOnlyInstallationFiles() {
+        val source = request(archive("welcome-title.yml" to "title: '%{world} %hud_rank% %{balance}'"))
+        val result = previewPackage(JsonObject(source + ("returningWorld" to JsonPrimitive("PrivateWorld"))))
+        assertEquals("PrivateWorld Guest 7", result.client("Bob").title)
+        val download = result.getValue("download").jsonPrimitive.content
+        val entries = unzip(download)
+        assertEquals(setOf(
+            "advanced.yml", "announcer.yml", "gradients.yml", "hooks.yml", "placeholder.yml", "player-list.yml",
+            "scoreboard.yml", "welcome-title.yml", "welcome-actionbar.yml",
+            "animations/left-to-right.txt", "animations/right-to-left.txt"
+        ), entries.keys)
+        assertEquals("title: '%{world} %hud_rank% %{balance}'", entries["welcome-title.yml"])
+        val fresh = previewPackage(request(download))
+        assertEquals("world Guest 7", fresh.client("Bob").title)
+        assertEquals(JsonArray(emptyList()), fresh.getValue("defaults"))
+    }
+
+    @Test
+    fun pluginDefaultsCanPushTheDownloadPastTheZipLimitWithoutBlockingImport() {
+        val files = (1..54).map { "animations/name$it.txt" to "[0;60;0]Custom" }
+        val result = previewPackage(request(archive("welcome-title.yml" to welcome, *files.toTypedArray())))
+        assertEquals("Back Bob", result.client("Bob").title)
+        assertContains(result.getValue("exportError").jsonPrimitive.content, "64 files")
+        assertNull(result["download"])
+    }
+
+    private fun unzip(encoded: String) = ZipInputStream(Base64.getDecoder().decode(encoded).inputStream()).use { zip ->
+        buildMap {
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                put(entry.name, zip.readBytes().decodeToString())
+            }
+        }
     }
 
     private fun request(zip: String, version: String = "1.20.4") = buildJsonObject {

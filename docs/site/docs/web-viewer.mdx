@@ -51,6 +51,25 @@ Use UTF-8 files up to 64 KiB each. Each ZIP can contain 64 entries, up to 256 Ki
 512 KiB expanded. Use letters A–Z, digits, underscores or hyphens for animation names. A simulation
 stops after 45 seconds of processing. Try a shorter playback window if the request times out.
 
+### Edit and download your HUD
+
+1. Select **Edit files** below the HUD. Choose `scoreboard.yml` to change the Sidebar.
+   Switch to a referenced file under `animations/` to edit its frames. You can revise several files together.
+2. Select **Apply and replay**. The plugin loads your draft in a fresh simulation and returns to the
+   selected tick. If a file fails validation, correct it in the editor or choose **Cancel** to discard
+   the draft. The last successful preview and download remain available.
+3. Check the HUD at different times and inspect the ZIP contents listed below it. **Download ZIP** uses
+   the installation mode you chose at import. **Fresh** includes all plugin defaults and custom files.
+   **Focused changes** includes only new or changed files, including animations. It relies on the same
+   baseline for unchanged assets. To edit an existing setup from scratch, select your current ZIP for
+   both inputs in focused mode. Downloads have the same size and file limits as imports.
+   If defaults push your fresh ZIP over a limit, remove unused animations and import again.
+
+Downloads contain configuration and animation text. Placeholders stay intact. The Viewer leaves out
+simulated players, worlds, provider responses and playback details. Your own comments and values remain
+in the files, so review any redactions before installation. Back up your current configuration, then
+extract into the TitleManager plugin folder. Test on a staging server and restore the backup if needed.
+
 ## Animation viewer
 
 TitleManager Next includes a TypeScript/Vite web viewer in `apps/web-viewer`. It consumes the generated Kotlin/JS package from `:modules:core`, so the browser preview uses the same shared parser, timeline builder, safety limits, and legacy text renderer as the Minecraft-facing code path.

@@ -205,6 +205,12 @@ Viewer and plugin. The wrapper provisions server classes separately using the sa
    Compare Alice’s first visit with Bob’s return. A second tab should start with the original sample.
 3. Supply the same ZIP as a baseline for **Focused changes** and replace just the animation.
    Check its first frame, then import a malformed ZIP. Verify the last good Replay still works.
+4. Choose **Edit files**, change the Sidebar title in `scoreboard.yml` and switch to
+   `animations/ravenhold.txt` to change both frames. Select **Apply and replay**. Review
+   the Sidebar and open Player list at ticks 10 and 30. Try a broken YAML edit and cancel.
+5. **Download ZIP** should still contain the last valid Sidebar and animation only. In a new
+   tab, import the download over the same baseline and compare both ticks. Repeat in **Fresh**
+   mode and check that the ZIP also includes the plugin defaults and unchanged inputs.
 
 ## Verify the simulation
 

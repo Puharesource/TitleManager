@@ -9,7 +9,7 @@ const localPackages = document.body.hasAttribute('data-packages') &&
     location.protocol === 'http:' && location.hostname === '127.0.0.1';
 
 async function packageResponse(action, args) {
-    const source = action === 'import' ? args : packageRequest;
+    const source = action === 'import' || action === 'edit' ? args : packageRequest;
     if (!localPackages || !source.consent) throw new Error('Use the downloaded Viewer and allow local preview.');
     const response = await fetch('/preview', {
         method: 'POST',
@@ -24,8 +24,49 @@ function showPackage(request, result) {
     packageRequest = request;
     byId('sampleInfo').hidden = true;
     byId('packageInfo').hidden = false;
+    byId('packageTitle').textContent = request.mode === 'fresh' ? 'Fresh installation' : 'Focused changes';
+    byId('exportFiles').textContent = result.exportError ?? (result.download ?
+        'ZIP contents · ' + result.exported.join(', ') : 'No files differ from the baseline yet.');
+    byId('downloadZip').disabled = !result.download;
     byId('packageDefaults').textContent = 'Plugin defaults · ' + (result.defaults.join(', ') || 'None');
 }
+
+byId('downloadZip').onclick = () => {
+    const bytes = Uint8Array.from(atob(session.download), c => c.charCodeAt(0));
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+    link.download = 'TitleManager-' + packageRequest.mode + '.zip';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+
+byId('editPackage').onclick = () => {
+    pause();
+    const editor = byId('editor');
+    const alert = editor.querySelector('[role=alert]');
+    openEditor({ ...session.files }, 'Edit multiple files together. Replay returns to this tick. Cancel discards drafts.');
+    text.oninput = () => {
+        const name = filename.value;
+        // Textareas normalize newlines. Keep Windows files in their original format.
+        files[name] = session.files[name].includes('\r\n') ? text.value.replaceAll('\n', '\r\n') : text.value;
+    };
+    byId('save').textContent = 'Apply and replay';
+    byId('save').onclick = async () => {
+        editor.inert = true;
+        editor.oncancel = event => event.preventDefault();
+        alert.textContent = 'Replaying edits…';
+        try {
+            const edits = { ...packageRequest.edits };
+            for (const [path, content] of Object.entries(files)) {
+                if (content !== session.files[path]) edits[path] = content;
+            }
+            await submit('edit', { ...packageRequest, edits });
+        } finally {
+            editor.inert = false;
+            editor.oncancel = null;
+        }
+    };
+};
 
 async function readArchive(file) {
     if (file.size > 256 * 1024) throw new Error('Choose a ZIP up to 256 KiB.');

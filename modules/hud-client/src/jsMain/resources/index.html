@@ -82,11 +82,19 @@
               rel="noreferrer">Preview your own ZIP in the downloadable Viewer</a></p>
           </div>
           <div id="packageInfo" hidden>
-            <h2>Imported HUD · Local simulation</h2>
-            <p>Alice joins for the first time and Bob returns. Choose a player above the HUD.
-              Inspect simulated Vault balances, PlaceholderAPI ranks and the BungeeCord lobby count under Integrations.
-              Check providers and font spacing in game.</p>
-            <p id="packageDefaults"></p>
+            <div class="bar">
+              <h2 id="packageTitle">Imported HUD</h2>
+              <button id="editPackage" class="push">Edit files</button>
+              <button id="downloadZip" class="primary">Download ZIP</button>
+            </div>
+            <p id="exportFiles"></p>
+            <details>
+              <summary>Simulation and defaults</summary>
+              <p>Alice joins for the first time and Bob returns. Choose a player above the HUD.
+                Inspect simulated Vault balances, PlaceholderAPI ranks and the BungeeCord lobby count under Integrations.
+                Check providers and font spacing in game.</p>
+              <p id="packageDefaults"></p>
+            </details>
           </div>
           <div class="bar local-only"><h2>Command</h2>
             <label class="push">Run as <select id="sender"><option value="">Console</option></select></label>
@@ -132,7 +140,7 @@
       </div>
       <label>Playback in seconds (10–120)<input id="seconds" type="number" value="10" min="10" max="120" required></label>
       <label id="consentLabel"><input id="consent" type="checkbox" required>
-        I agree to send these files to the Viewer on this computer for preview and Replay.
+        I agree to send these files and edits to the Viewer on this computer for preview and Replay.
         It uses temporary copies. Nothing goes to a remote service.</label>
       <div role="alert"></div>
       <div class="bar">
