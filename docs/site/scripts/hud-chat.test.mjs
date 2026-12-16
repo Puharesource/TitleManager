@@ -34,6 +34,15 @@ test("offline advice covers a missing economy, old clients and a reversible focu
   ]) assert.ok(prompt.includes(fact), fact);
 });
 
+test("both offline formats explain the migration trigger and unsupported legacy features", () => {
+  for (const file of ["prompt.txt", "reference.md"]) {
+    const guide = artifact(file);
+    for (const fact of ["config.yml", "zero-byte", "non-empty", "legacy-client-support", "scripts/"]) {
+      assert.ok(guide.includes(fact), `${file} lacks ${fact}`);
+    }
+  }
+});
+
 test("the downloaded knowledge file includes instructions, technical details and linked examples", () => {
   const reference = artifact("reference.md");
   assert.match(reference, /[Aa]ttach/);

@@ -1,0 +1,5 @@
+enabled: true
+updateIntervalMilliseconds: 500
+header: "&6Ravenhold"
+footer: "Enjoy your stay"
+worlds: {}
