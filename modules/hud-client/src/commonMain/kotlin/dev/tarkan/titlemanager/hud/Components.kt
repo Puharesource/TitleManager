@@ -1,5 +1,7 @@
 package dev.tarkan.titlemanager.hud
 
+import dev.tarkan.titlemanager.text.RichStyle
+import dev.tarkan.titlemanager.text.RichText
 import kotlinx.serialization.json.*
 
 private val colors = listOf(
@@ -13,6 +15,31 @@ internal fun Payload.jsonComponent(styled: Boolean = true): String = Json.parseT
     if (it == JsonNull) "" else it.formatted(styled)
 }
 internal fun Payload.component(): String = nbtComponent(byte(), 0).formatted()
+
+internal fun Payload.title(nbt: Boolean): TitlePacket.Title {
+    val root = if (nbt) nbtComponent(byte(), 0) else Json.parseToJsonElement(string())
+    requireEnd()
+    return TitlePacket.Title(root.formatted(), root.richText())
+}
+
+private fun JsonElement.richText(): RichText = when (this) {
+    JsonNull -> RichText("")
+    is JsonPrimitive -> RichText(content)
+    is JsonArray -> RichText("", children = map { it.richText() })
+    is JsonObject -> RichText(
+        getValue("text").jsonPrimitive.content,
+        RichStyle(
+            color = get("color")?.jsonPrimitive?.content,
+            font = get("font")?.jsonPrimitive?.content,
+            bold = get("bold")?.jsonPrimitive?.boolean,
+            italic = get("italic")?.jsonPrimitive?.boolean,
+            underlined = get("underlined")?.jsonPrimitive?.boolean,
+            strikethrough = get("strikethrough")?.jsonPrimitive?.boolean,
+            obfuscated = get("obfuscated")?.jsonPrimitive?.boolean
+        ),
+        get("extra")?.jsonArray?.map { it.richText() }.orEmpty()
+    )
+}
 
 // Styled score formats contain the style compound alone, without component text.
 internal fun Payload.scoreStyle(): String {
@@ -34,7 +61,7 @@ private fun Payload.nbtComponent(type: Int, depth: Int): JsonElement {
                 val name = nbtString()
                 when {
                     field == 1 && name in styles -> put(name, byte().also { require(it in 0..1) } == 1)
-                    field == 8 && (name == "text" || name == "color" || name.isEmpty()) -> put(name.ifEmpty { "text" }, nbtString())
+                    field == 8 && (name == "text" || name == "color" || name == "font" || name.isEmpty()) -> put(name.ifEmpty { "text" }, nbtString())
                     field == 10 && name == "clickEvent" -> readLink()
                     field == 9 && name == "extra" -> {
                         val item = byte()

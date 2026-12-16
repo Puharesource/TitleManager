@@ -65,6 +65,9 @@ interface RuntimeVersionModule {
     val capabilities: List<DiagnosticsStatus>
     val threadingPolicy: RuntimeThreadingPolicy
 
+    /** True when the actual route to this player can carry font keys in Title components. */
+    fun supportsTitleFonts(player: Player): Boolean = false
+
     fun sendTitleTimes(player: Player, times: Title.Times)
 
     fun sendTitle(player: Player, title: Component)

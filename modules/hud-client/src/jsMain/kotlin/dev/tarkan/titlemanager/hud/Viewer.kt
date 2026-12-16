@@ -40,6 +40,13 @@ class BrowserClient(version: String, clock: BrowserClock, recipient: String, fir
     val actionbar get() = client.actionbar
     val actionbarOpacity get() = client.actionbarOpacity
     val title get() = client.title
+    val titleRuns: dynamic get() = client.richTitle?.runs()?.map { (text, style) ->
+        json(
+            "text" to text, "color" to style.color, "font" to style.font,
+            "bold" to style.bold, "italic" to style.italic, "underlined" to style.underlined,
+            "strikethrough" to style.strikethrough, "obfuscated" to style.obfuscated
+        )
+    }?.toTypedArray()
     val subtitle get() = client.subtitle
     val opacity get() = client.opacity
 

@@ -79,6 +79,9 @@ class V1_20_R2RuntimeVersionModule(
         }
     }
 
+    override fun supportsTitleFonts(player: Player) =
+        player.connectionOrNull() != null || delegate.supportsTitleFonts(player)
+
     override fun sendTitleTimes(player: Player, times: Title.Times) {
         val packetSink = player.packetSinkOrNull()
         if (packetSink == null) {

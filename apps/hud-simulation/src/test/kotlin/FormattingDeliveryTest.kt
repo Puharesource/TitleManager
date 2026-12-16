@@ -1,12 +1,74 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.hud.*
+import dev.tarkan.titlemanager.text.RichStyle
+import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.*
 
 class FormattingDeliveryTest {
+    @Test
+    fun `a nested greeting retains local styles and fonts through direct Title delivery and replay`() {
+        val heading = RichStyle(color = "gold", font = "myserver:heading", bold = true, italic = true)
+        val badge = RichText("☆", RichStyle(
+            color = "#12AB34", font = "minecraft:uniform", italic = false, strikethrough = true, obfuscated = true
+        ))
+        val name = RichText("Alice", RichStyle(color = "green", bold = false, underlined = true), listOf(badge))
+        val greeting = RichText("Welcome ", heading, listOf(name, RichText("!")))
+        for ((version, route) in mapOf("1.20.2" to "nms-v1_20_R2", "1.20.4" to "nms-v1_20_R3")) {
+            scenario(version, adapter = route) {
+                api.showTitle(join("Alice"), greeting, Timing.createStatic(2500u))
+                advanceTo(2)
+                val title = packets("Alice")[1]
+                val reference = checkNotNull(javaClass.getResource("/formatting/$version-rich-title.hex")).readText().trim()
+                assertEquals(reference, title.id.toString(16) + title.payload.toHexString())
+                val received = assertNotNull(client("Alice").richTitle)
+                assertEquals(greeting, received)
+                assertEquals(listOf(
+                    RichText("Welcome ", heading),
+                    RichText("Alice", RichStyle(color = "green", font = "myserver:heading", bold = false, italic = true, underlined = true)),
+                    RichText("☆", RichStyle(color = "#12AB34", font = "minecraft:uniform", bold = false,
+                        italic = false, underlined = true, strikethrough = true, obfuscated = true)),
+                    RichText("!", heading)
+                ), received.runs())
+                assertNull(hudWarning)
+            }
+        }
+    }
+
+    @Test
+    fun `repeated Titles on the Bukkit string path stay readable and report a lost font once`() {
+        scenario("1.20.4") {
+            val viewers = List(10) { join("Viewer$it") }
+            val greeting = RichText("Hi ", RichStyle("gold", font = "hud:heading"), listOf(
+                RichText("%{player}", RichStyle("green")), RichText("!")
+            ))
+            repeat(10) { frame ->
+                for (viewer in viewers) api.showTitle(viewer, greeting)
+                advanceTo(2L * (frame + 1))
+            }
+            for (viewer in viewers) assertEquals("§6Hi §a%{player}§6!", client(viewer.name).title)
+            val warning = assertNotNull(hudWarning)
+            assertContains(warning, "default font")
+            assertEquals(1, Regex("hud:heading").findAll(warning).count())
+        }
+    }
+
+    @Test
+    fun `a structured RGB Title keeps readable colors on legacy clients`() {
+        scenario("1.15.2") {
+            val greeting = RichText("Hi ", RichStyle("gold"), listOf(
+                RichText("Alice", RichStyle("#fe5555", bold = true)), RichText("!")
+            ))
+            api.showTitle(join("Alice"), greeting)
+            advanceTo(2)
+            assertEquals("§6Hi §c§lAlice§6!", client("Alice").title)
+            assertContains(assertNotNull(hudWarning), "#fe5555")
+        }
+    }
+
     @Test
     fun `Spigot 1_16 does not count gradient codes against the team limit`() {
         for (version in listOf("1.16.1", "1.16.3", "1.16.5")) scenario(version) {

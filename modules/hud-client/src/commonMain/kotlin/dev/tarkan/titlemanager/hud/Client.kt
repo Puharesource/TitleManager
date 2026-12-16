@@ -1,5 +1,7 @@
 package dev.tarkan.titlemanager.hud
 
+import dev.tarkan.titlemanager.text.RichText
+
 class Packet(val tick: Long, val recipient: String, val id: Int, val payload: ByteArray)
 
 sealed interface HudPacket
@@ -7,7 +9,15 @@ sealed interface HudPacket
 data class ActionbarPacket(val text: String, val position: Int?) : HudPacket
 
 sealed interface TitlePacket : HudPacket {
-    data class Title(val text: String) : TitlePacket
+    data class Title(val text: String) : TitlePacket {
+        // Keep the existing string constructor and equality for legacy packet assertions.
+        var richText: RichText? = null
+            private set
+
+        internal constructor(text: String, richText: RichText) : this(text) {
+            this.richText = richText
+        }
+    }
     data class Subtitle(val text: String) : TitlePacket
     data class Clear(val reset: Boolean) : TitlePacket
     data class Times(val fadeIn: Int, val stay: Int, val fadeOut: Int) : TitlePacket
@@ -29,6 +39,9 @@ class Client(private val version: String) {
     private var actionbarExpires = 0.0
     val actionbarOpacity: Double
         get() = if (actionbar == null) 0.0 else minOf(1.0, (actionbarExpires - tick) / 20)
+
+    var richTitle: RichText? = null
+        private set
 
     var title: String? = null
         private set
@@ -65,6 +78,7 @@ class Client(private val version: String) {
         if (tick >= actionbarExpires) actionbar = null
         if (title != null && tick - started >= duration) {
             title = null
+            richTitle = null
             subtitle = null
         }
     }
@@ -81,11 +95,13 @@ class Client(private val version: String) {
             is SidebarPacket -> scoreboard.apply(decoded)
             is TitlePacket.Title -> {
                 title = decoded.text
+                richTitle = decoded.richText
                 started = tick
             }
             is TitlePacket.Subtitle -> subtitle = decoded.text
             is TitlePacket.Clear -> {
                 title = null
+                richTitle = null
                 subtitle = null
                 if (decoded.reset) times = defaultTimes
             }
@@ -123,7 +139,7 @@ class Client(private val version: String) {
                 when (packet.id) {
                     wire.actionbar -> ActionbarPacket(text(), null).also { input.requireEnd() }
                     wire.clear -> TitlePacket.Clear(input.reset())
-                    wire.title -> TitlePacket.Title(text()).also { input.requireEnd() }
+                    wire.title -> input.title(wire.nbt)
                     wire.subtitle -> TitlePacket.Subtitle(text()).also { input.requireEnd() }
                     wire.times -> input.timings()
                     else -> throw IllegalArgumentException("Expected a $version title packet")

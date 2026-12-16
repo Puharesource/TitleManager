@@ -51,7 +51,29 @@ data class TitleManagerDuration private constructor(val clock: Clock, val quanti
         return copy(quantity = quantity / divisor)
     }
 
+    /**
+     * Convert ticks using a caller-chosen, positive [millisecondsPerTick]. Elapsed values pass through.
+     * For example, 20 ticks take 1 second at 50 ms per tick or 2 seconds at 100 ms per tick.
+     * This is a fixed conversion, independent of the current server speed.
+     */
+    fun toElapsed(millisecondsPerTick: Long): TitleManagerDuration {
+        require(millisecondsPerTick > 0) { "Milliseconds per tick must be positive" }
+        return if (clock == Clock.TICKS) milliseconds(checkedProduct(quantity, millisecondsPerTick)) else this
+    }
+
     companion object {
+        /**
+         * Reads a whole tick count (`20` or `20t`) or an elapsed duration (`1h30m` or `1m0.25s`).
+         * Use each elapsed unit at most once in descending order (w, d, h, m, s, ms).
+         * Units ignore case and components can be separated by whitespace. Only the last
+         * elapsed component may have a fraction, which must resolve to whole milliseconds.
+         * Both clocks allow zero. Consumers can require a positive [quantity] where needed.
+         *
+         * @throws IllegalArgumentException for invalid syntax, inexact values or overflow.
+         */
+        @JvmStatic
+        fun parse(input: String): TitleManagerDuration = parseDuration(input)
+
         @JvmStatic
         fun ticks(value: Long) = TitleManagerDuration(Clock.TICKS, value)
 

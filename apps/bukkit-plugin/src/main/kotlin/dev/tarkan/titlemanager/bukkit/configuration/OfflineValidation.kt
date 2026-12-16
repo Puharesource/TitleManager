@@ -91,6 +91,10 @@ private fun validateCopy(candidate: Path, report: ValidationReport) {
         }
         val resources = ConfigurationResourceProvider { ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }
         val config = ConfigurationManager(resources, copy)
+        val welcome = config.welcomeActionbarConfiguration
+        if (welcome.duration != null || welcome.firstJoin.duration != null || welcome.worlds.values.any { it.duration != null }) {
+            report.warnings += "welcome-actionbar.yml: duration passed validation. Welcome Actionbars still use native expiry in this build."
+        }
         // The plugin only checks for script files. Never copy or open their contents.
         rejectLegacyScriptsDirectory(candidate)
         val version = report.assumptions.getValue("server-version")
