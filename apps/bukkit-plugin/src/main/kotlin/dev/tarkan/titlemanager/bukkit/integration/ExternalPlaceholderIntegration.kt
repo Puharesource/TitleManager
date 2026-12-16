@@ -4,7 +4,7 @@ import me.clip.placeholderapi.PlaceholderAPI
 import org.bukkit.entity.Player
 import org.bukkit.plugin.java.JavaPlugin
 
-class ExternalPlaceholderIntegration(
+class ExternalPlaceholderIntegration @JvmOverloads constructor(
     private val plugin: JavaPlugin,
     private val expand: (Player, String) -> String = { player, text -> PlaceholderAPI.setPlaceholders(player, text) }
 ) {

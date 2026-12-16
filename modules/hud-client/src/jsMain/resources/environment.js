@@ -55,3 +55,39 @@ byId('conditions').onsubmit = event => {
 
 byId('disconnect').onclick = () =>
     submit('environment', { changes: [{ type: 'disconnect', name: recipient.value }] });
+
+byId('integrations').onclick = () => {
+    if (!session) return;
+    pause();
+    const dialog = byId('integrationDialog');
+    const { ranks = {}, balances = {}, lobbyCount = 0 } = environmentAt(tick).integrations;
+    const name = recipient.value;
+    dialog.querySelector('[role=alert]').textContent = '';
+    byId('responseTick').textContent = 'Tick ' + tick;
+    byId('responsePlayer').textContent = name;
+    byId('playerResponses').hidden = byId('playerResponses').disabled = !name;
+    byId('hudRank').value = Object.hasOwn(ranks, name) ? ranks[name] : '';
+    byId('balance').value = Object.hasOwn(balances, name) ? balances[name] : '';
+    byId('lobbyCount').value = lobbyCount;
+    dialog.showModal();
+};
+
+byId('responses').onsubmit = event => {
+    event.preventDefault();
+    const current = environmentAt(tick).integrations;
+    function update(values, value) {
+        const entries = new Map(Object.entries(values ?? {}));
+        if (recipient.value) {
+            if (value === '') entries.delete(recipient.value);
+            else entries.set(recipient.value, value);
+        }
+        return entries.size ? Object.fromEntries(entries) : undefined;
+    }
+    const balance = byId('balance');
+    submit('environment', { changes: [{
+        type: 'integrations',
+        ranks: update(current.ranks, byId('hudRank').value.trim()),
+        balances: update(current.balances, balance.value === '' ? '' : balance.valueAsNumber),
+        lobbyCount: byId('lobbyCount').valueAsNumber
+    }] });
+};

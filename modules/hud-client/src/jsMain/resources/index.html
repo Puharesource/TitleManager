@@ -23,6 +23,7 @@
       <select aria-label="Minecraft version" id="version"></select>
       <label>Adapter <select id="adapter"></select></label>
       <button class="push" id="environment">Environment</button>
+      <button id="integrations">Integrations</button>
       <button id="configuration">Configuration</button>
       <button id="reload" title="Reload from disk">
         <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -150,6 +151,25 @@
         <button type="button" class="push cancel">Cancel</button>
         <button class="primary">Apply</button>
       </div>
+    </form>
+  </dialog>
+  <dialog id="integrationDialog" aria-labelledby="integrationTitle">
+    <form id="responses" class="settings">
+      <div class="bar"><h2 id="integrationTitle">Integrations</h2><code class="push" id="responseTick"></code></div>
+      <fieldset id="playerResponses">
+        <legend id="responsePlayer"></legend>
+        <label>PlaceholderAPI · %hud_rank%<input id="hudRank" placeholder="Unresolved" maxlength="64"></label>
+        <label>Vault balance · %{balance}<input id="balance" type="number" step="any" placeholder="No account"></label>
+        <small>Adding the first balance or clearing the last one reloads TitleManager to detect Vault.</small>
+      </fieldset>
+      <fieldset>
+        <legend>BungeeCord · All players</legend>
+        <label>Lobby count · %{online:lobby}<input id="lobbyCount" type="number" min="0" max="2147483647" required></label>
+        <small>Set <code>usingBungeeCord: true</code> in advanced.yml to use this count. Otherwise TitleManager shows the local roster size.</small>
+      </fieldset>
+      <div role="alert"></div>
+      <div class="bar"><button type="button" class="push cancel">Cancel</button>
+        <button class="primary">Apply</button></div>
     </form>
   </dialog>
   <datalist id="worlds"></datalist>

@@ -25,6 +25,13 @@ class IntegrationScenarioTest {
                 assertEquals("14", client("Alice").subtitle)
             }
             run().assertMatches(run())
+            scenario("1.20.4", folder) {
+                join("Alice")
+                command("tm msg Alice %hud_rank% %{balance}<nl>%{online:lobby}")
+                advanceTo(1)
+                assertEquals("%hud_rank% no-econ", client("Alice").title)
+                assertEquals("0", client("Alice").subtitle)
+            }
         } finally {
             folder.deleteRecursively()
         }

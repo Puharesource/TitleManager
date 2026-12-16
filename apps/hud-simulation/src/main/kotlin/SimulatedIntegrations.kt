@@ -33,7 +33,7 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
         private set
     private val vault by lazy { MockBukkit.createMockPlugin("Vault") }
 
-    fun install(values: IntegrationResponses) {
+    fun install(values: IntegrationResponses): Boolean {
         if (values.ranks.isNotEmpty() && !server.pluginManager.isPluginEnabled("PlaceholderAPI")) {
             MockBukkit.createMockPlugin("PlaceholderAPI")
         }
@@ -45,11 +45,8 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
             } else {
                 server.servicesManager.register(Economy::class.java, economy(), vault, ServicePriority.Normal)
             }
-            // TitleManager detects Vault during startup. Changing amounts alone needs no reload.
-            server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().singleOrNull()?.reload()
-        } else {
-            sendLobbyCount()
         }
+        return toggleVault
     }
 
     // Use PlaceholderAPI's percent parser with a local expansion lookup instead of its global plugin instance.

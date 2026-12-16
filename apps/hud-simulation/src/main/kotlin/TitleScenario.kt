@@ -83,7 +83,12 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
         change.applyTo(this)
     }
 
-    fun integrations(values: IntegrationResponses) = server.integrations.install(values)
+    fun integrations(values: IntegrationResponses) {
+        val vaultChanged = server.integrations.install(values)
+        // TitleManager detects Vault during startup. Changing amounts alone needs no reload.
+        if (vaultChanged) server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single().reload()
+        else server.integrations.sendLobbyCount()
+    }
 
     fun join(name: String, returning: Boolean? = null, world: String = "world"): PlayerMock {
         require(server.onlinePlayers.none { it.name.equals(name, true) }) { "$name already joined." }
