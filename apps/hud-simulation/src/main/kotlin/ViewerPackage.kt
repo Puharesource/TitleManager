@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.isSplitConfigurationFile
+import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import kotlinx.serialization.json.*
 import org.apache.commons.compress.archivers.zip.ZipFile
 import java.io.IOException
@@ -30,6 +31,8 @@ fun previewPackage(input: JsonObject): JsonObject {
         require(it.matches(Regex("[a-zA-Z0-9_ -]{1,64}")) && it.isNotBlank()) { "Invalid world name." }
     }
     return withViewerFiles(files) { folder ->
+        val report = validateOffline(folder.toPath())
+        require(report.errors.isEmpty()) { report.errors.joinToString("\n") }
         // Populate missing files from the plugin, including usingConfig: true for a fresh installation.
         ConfigurationManager({ ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }, folder.toPath())
         val session = ViewerSession(

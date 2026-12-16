@@ -7,6 +7,8 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.text.usesLegacyColors
+import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
+import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
@@ -124,15 +126,22 @@ private fun validateAnimations(
         animationPlaceholders(config.gradientsConfiguration, files, lines) { parser }
     }
     parser = AnimationParser(VariablePlaceholderRegistry.build {}, registry)
+    // The runtime substitutes a fallback string for an unregistered animation.
+    fun checkReferences(line: IntermediaryParsedAnimationLine) {
+        for (reference in line.parse().filterIsInstance<IntermediaryAnimationPlaceholderNode>()) {
+            require(registry[reference.id] != null) { "Missing animation '${reference.id}'. Include animations/${reference.id}.txt" }
+        }
+    }
     for (file in files) {
         checkAnimation("animations/${file.name}") {
+            lines.parseText(file.readText()).forEach(::checkReferences)
             registry[file.nameWithoutExtension]!!.compile(null)
         }
     }
     if (config.advancedConfiguration.usingConfig) {
         for ((setting, value) in enabledText) {
             checkAnimation(setting) {
-                parser.parseAnimation(lines.parseLine(value))
+                parser.parseAnimation(lines.parseLine(value).also(::checkReferences))
             }
         }
     }
