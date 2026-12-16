@@ -127,6 +127,42 @@ also combines independent Paper 499 writer samples. Its literal objective
 `row`. The client receives score 42, membership changes and a targeted reset.
 The samples exercise client retention independently of Bukkit's dispatch order.
 
+### Sidebar values
+
+[SidebarValueTest](../../modules/hud-client/src/commonTest/kotlin/dev/tarkan/titlemanager/hud/SidebarValueTest.kt)
+replays the same packets through the common client and the
+[browser export](../../modules/hud-client/src/jsTest/kotlin/dev/tarkan/titlemanager/hud/BrowserSidebarTest.kt).
+The 1.20.2 sequence uses the objective, display, score and removal packets
+from `1.20.2.hex`. The two scores show the native red zero and then 42.
+
+To reproduce the 1.20.4 samples, use the Paper 499 writer above in a separate
+JDK 21 process. After setting `Bootstrap.isBootstrapped`, call
+`NumberFormatTypes.bootstrap(BuiltInRegistries.NUMBER_FORMAT_TYPE)` once.
+Write these packets directly, without the Bukkit broadcast loop.
+
+1. Add integer dummy objective `obj` with literal title `Hello`, automatic
+   display updates off and no number format. Display it in `SIDEBAR`.
+2. Construct `ClientboundSetScorePacket(owner, "obj", score, display, format)`.
+   Use literal display name `Ping` for both owners. Send `b` with score 1
+   and no format. Send `a` with score 2 for every subsequent update.
+3. For `a`, capture fixed green `24ms`, plain `61ms`, an empty component and
+   `BlankFormat.INSTANCE`. Then use `StyledFormat` with italic `#12abef` and
+   explicit bold false, then bold gold. Start each style from `Style.EMPTY`.
+4. Change the objective format via `ClientboundSetObjectivePacket` mode 2
+   to blank, fixed `ms`, bold gold and absent. Only `b` should inherit it.
+   Clear the format on `a` and then its display name. The default comes
+   from `StyledFormat.SIDEBAR_DEFAULT`.
+5. Reset `a` for `obj`, remove the objective and replay the initial objective
+   and display packets. The board should have no rows.
+
+The extra blank score sample in `SidebarReferenceTest` uses the same writer
+with owner `row`, objective `obj`, score 42, null display and `BlankFormat.INSTANCE`.
+
+The browser exposes each row's left text and right value as formatted strings.
+An empty value occupies no space on the right. The score packet retains the
+ordering number even when the value is hidden. Inspect the packet's `display`
+and `format` separately to distinguish changes to the two columns.
+
 ## Text limits and scope
 
 A separate probe wrapped an ordinary NMS Scoreboard in CraftScoreboard on
@@ -164,5 +200,4 @@ main thread, preserving distinct names on replacement and byte-stable replay.
 Both boundary builds run in the viewer. Legacy NMS modules delegate sidebars to Bukkit.
 On Paper 1.20.4, automatic Bukkit and forced direct NMS both reach the same
 decoder. The direct module sends a populated team and a targeted score reset.
-Integer scores and the optional blank number format are supported. Styled
-and fixed number formats have no verified samples here.
+The shared decoder accepts native, blank, styled and fixed Sidebar values.

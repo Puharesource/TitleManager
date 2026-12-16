@@ -1,12 +1,29 @@
 package dev.tarkan.titlemanager.hud
 
 data class Sidebar(val title: String, val rows: List<SidebarRow>)
-data class SidebarRow(val text: String, val score: Int?)
+/** [value] is the formatted right column. A blank format keeps [score] null for existing callers. */
+data class SidebarRow(val text: String, val score: Int?, val value: String = score?.let { "§c$it" }.orEmpty())
+
+sealed interface ScoreFormat {
+    data object Blank : ScoreFormat
+    data class Styled(val style: String) : ScoreFormat
+    data class Fixed(val text: String) : ScoreFormat
+}
 
 sealed interface SidebarPacket : HudPacket {
-    data class Objective(val name: String, val mode: Int, val title: String?, val blank: Boolean = false) : SidebarPacket
+    data class Objective(val name: String, val mode: Int, val title: String?, val format: ScoreFormat? = null) : SidebarPacket {
+        val blank get() = format == ScoreFormat.Blank
+    }
     data class Display(val slot: Int, val name: String) : SidebarPacket
-    data class Score(val entry: String, val objective: String?, val value: Int?, val display: String? = null, val blank: Boolean = false) : SidebarPacket
+    data class Score(
+        val entry: String,
+        val objective: String?,
+        val value: Int?,
+        val display: String? = null,
+        val format: ScoreFormat? = null
+    ) : SidebarPacket {
+        val blank get() = format == ScoreFormat.Blank
+    }
     data class Team(val name: String, val mode: Int, val prefix: String, val suffix: String, val entries: List<String>) : SidebarPacket
 }
 
@@ -29,7 +46,12 @@ internal class Scoreboard {
                     val entry = score.display ?: score.entry
                     val visible = if (formattingOnly.matches(entry)) "" else entry
                     val text = if (team == null) visible else team.prefix + visible + team.suffix
-                    SidebarRow(text, score.value.takeUnless { score.blank || objective.blank })
+                    when (val format = score.format ?: objective.format) {
+                        null -> SidebarRow(text, score.value)
+                        ScoreFormat.Blank -> SidebarRow(text, null)
+                        is ScoreFormat.Styled -> SidebarRow(text, score.value, format.style + score.value)
+                        is ScoreFormat.Fixed -> SidebarRow(text, score.value, format.text)
+                    }
                 }
             return Sidebar(checkNotNull(objective.title), rows)
         }
@@ -61,7 +83,15 @@ internal class Scoreboard {
 }
 
 private fun Payload.flag() = byte().also { require(it in 0..1) } == 1
-private fun Payload.blankFormat() = flag() && varInt().also { require(it == 0) { "Unsupported number format" } } == 0
+private fun Payload.scoreFormat(): ScoreFormat? {
+    if (!flag()) return null
+    return when (val type = varInt()) {
+        0 -> ScoreFormat.Blank
+        1 -> ScoreFormat.Styled(scoreStyle())
+        2 -> ScoreFormat.Fixed(component())
+        else -> throw IllegalArgumentException("Unsupported Sidebar score format $type")
+    }
+}
 
 internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
     val wire = paperProtocols[version]
@@ -90,12 +120,12 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
             else {
                 val title = text()
                 if (legacy) require(string() == "integer") else require(varInt() == 0)
-                SidebarPacket.Objective(name, mode, title, modern && blankFormat())
+                SidebarPacket.Objective(name, mode, title, if (modern) scoreFormat() else null)
             }
         }
         display -> SidebarPacket.Display(if (modern || version == "1.20.2") varInt() else byte(), string())
         score -> if (modern) {
-            SidebarPacket.Score(string(), string(), varInt(), if (flag()) component() else null, blankFormat())
+            SidebarPacket.Score(string(), string(), varInt(), if (flag()) component() else null, scoreFormat())
         } else {
             val entry = string()
             val action = varInt().also { require(it in 0..1) }
