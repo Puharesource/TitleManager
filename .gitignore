@@ -14,6 +14,7 @@ docs/site/.docusaurus/
 docs/site/.generated/
 docs/site/build/
 docs/site/static/api/
+docs/site/static/hud-preview/
 docs/site/node_modules/
 docs/site/vite-dist/
 ### IntelliJ IDEA ###

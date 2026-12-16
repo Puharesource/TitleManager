@@ -199,12 +199,14 @@ val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Build the TitleManager Docusaurus docs site and Vite/Rolldown/Oxc preview entry."
     dependsOn(installDocsSite, copyDocsSiteCore, syncApiReferenceDocs)
+    dependsOn(":apps:hud-simulation:prepareHudPreview")
     workingDir = layout.projectDirectory.dir("docs/site").asFile
     commandLine(npmCommand, "run", "check")
 
     inputs.files(fileTree("docs/site/docs"), fileTree("docs/site/src"), "docs/site/index.html", "docs/site/sidebars.ts", "docs/site/docusaurus.config.ts", "docs/site/tsconfig.json", "docs/site/vite.config.mts")
     inputs.dir(layout.projectDirectory.dir("docs/site/.generated/titlemanager-core"))
     inputs.dir(layout.projectDirectory.dir("docs/site/static/api"))
+    inputs.dir(layout.projectDirectory.dir("docs/site/static/hud-preview"))
     outputs.dir(layout.projectDirectory.dir("docs/site/build"))
     outputs.dir(layout.projectDirectory.dir("docs/site/vite-dist"))
 }

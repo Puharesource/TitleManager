@@ -1,5 +1,8 @@
 # Inspect TitleManager packets locally
 
+[Open the read-only Ravenhold sample](https://titlemanager.tarkan.dev/hud-preview/) with just a browser.
+Use the local Viewer below for live edits and commands.
+
 Use the repository's JDK 25 and Node.js setup. From the repository root, run
 
 ```sh
@@ -167,6 +170,25 @@ commands. Earlier commands still use the files in effect when they ran.
 A failed reload keeps the last working inputs for later commands.
 Invalid external edits stay on disk for correction. If startup fails with
 the supplied files, the viewer reports the error and tries defaults.
+
+## Verify the browser sample
+
+`./gradlew :apps:hud-simulation:prepareHudPreview` creates `docs/site/static/hud-preview/`.
+Open its `index.html` directly or use `/hud-preview/` in the built docs. The docs build runs this task
+and packages only the Viewer assets and a set of precomputed Viewer responses.
+Each version gets a fresh run of the same [Scenario](src/main/kotlin/SamplePreview.kt)
+with matching server and client. The shared browser client replays that version’s Packet stream.
+No JVM or connection to a simulation service is needed for playback.
+
+1. Open a clean tab. At tick 22 on 1.20.4, check Alice’s gold Ravenhold Title,
+   “Welcome, Alice” subtitle, “Guide · 81 coins” Actionbar and Keep Sidebar row.
+   Open **Player list** and look for the simulated lobby count of 31.
+2. Select **Replay**, pause during the fade and switch to 1.8.8. The clock stays put
+   and the Title packet ID changes from `0x63` to `0x45`. Choose Bob for his return to Harbor.
+   Inspect **Environment** and **Integrations**. Settings are read-only.
+3. Open a second tab. It starts independently at tick 22 with Alice. Disable networking in the
+   browser after loading and repeat playback. The sample has no transfer or consent step
+   because it accepts no user configuration and sends no playback data.
 
 ## Verify the simulation
 

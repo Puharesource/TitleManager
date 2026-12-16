@@ -4,7 +4,12 @@ import kotlinx.serialization.json.*
 import java.io.File
 
 /** A single local session. HttpServer serializes requests on its default executor. */
-class ViewerSession(title: String, directory: File) {
+class ViewerSession(
+    title: String?,
+    directory: File,
+    initialEnvironment: List<EnvironmentInput> = listOf(EnvironmentInput.Join("Alice")),
+    private val integrations: IntegrationResponses = IntegrationResponses()
+) {
     private sealed interface Input
     private data class Change(val edits: List<EnvironmentInput>) : Input
     private data class Command(val line: String, val sender: String? = null) : Input
@@ -12,10 +17,10 @@ class ViewerSession(title: String, directory: File) {
     private data class TimedInput(val tick: Long, val input: Input)
     private data class Timeline(val trace: Trace, val snapshots: Map<Long, Environment>, val hudWarning: String?)
 
-    private var inputs = listOf(
-        TimedInput(0, Change(listOf(EnvironmentInput.Join("Alice")))),
-        TimedInput(0, Command("/tm title msg Alice $title"))
-    )
+    private var inputs = buildList {
+        add(TimedInput(0, Change(initialEnvironment)))
+        if (title != null) add(TimedInput(0, Command("/tm title msg Alice $title")))
+    }
     private var forced: String? = null
     private var position = 2L
     private val files = ViewerFiles(directory)
@@ -88,7 +93,8 @@ class ViewerSession(title: String, directory: File) {
             put("players", buildJsonArray { playersAt(position).forEach { add(it) } })
             put("environment", Json.encodeToJsonElement(timeline.snapshots))
             put("tickDurations", Json.encodeToJsonElement(trace.tickDurations))
-            put("command", inputs.last { it.tick <= position && it.input is Command }.let { (it.input as Command).line })
+            val lastCommand = inputs.lastOrNull { it.tick <= position && it.input is Command }
+            put("command", (lastCommand?.input as? Command)?.line.orEmpty())
             val packets = trace.packets.map { packet ->
                 buildJsonObject {
                     put("tick", packet.tick)
@@ -142,7 +148,7 @@ class ViewerSession(title: String, directory: File) {
     ): Timeline {
         val snapshots = linkedMapOf<Long, Environment>()
         var warning: String? = null
-        val trace = scenario(version, dataDirectory = directory, adapter = adapter, roster = true) {
+        val trace = scenario(version, dataDirectory = directory, adapter = adapter, roster = true, integrations = integrations) {
             for ((tick, input) in inputs) {
                 advanceTo(tick)
                 when (input) {
