@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.context
 
+import dev.tarkan.titlemanager.animation.VariableUpdates
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.extensions.formatWorldMinute
 import dev.tarkan.titlemanager.bukkit.extensions.worldMinute
@@ -48,9 +49,9 @@ internal class BuiltInPlaceholders(
     }
 
     // Distinguish reconnects even when Bukkit compares players by UUID.
-    private class Key(val id: String, val scope: Any?) {
+    private class InputKey(val id: String, val scope: Any?) {
         override fun hashCode() = 31 * id.hashCode() + System.identityHashCode(scope)
-        override fun equals(other: Any?) = other is Key && scope === other.scope && id == other.id
+        override fun equals(other: Any?) = other is InputKey && scope === other.scope && id == other.id
     }
 
     private val worldSubscribers = mutableSetOf<Inputs>()
@@ -67,7 +68,7 @@ internal class BuiltInPlaceholders(
 
     @Synchronized
     fun visibilityChanged(player: Player) {
-        active[Key("safe-online", player)]?.refresh()
+        active[InputKey("safe-online", player)]?.refresh()
     }
 
     // Quit fires before removal. Coalesce bursts and read only the settled roster.
@@ -84,12 +85,12 @@ internal class BuiltInPlaceholders(
         })
     }
 
-    private val active = mutableMapOf<Key, Input<*>>()
+    private val active = mutableMapOf<InputKey, Input<*>>()
     private val clocks = mutableSetOf<Input<*>>()
     private var clockTask: BukkitTask? = null
     private var sampler: BukkitTask? = null
 
-    private fun inputFor(key: Key): Input<*>? {
+    private fun inputFor(key: InputKey): Input<*>? {
         return active.getOrPut(key) {
             when (key.id) {
                 "server-time" -> input(serverTime::sample, serverTime::render).also(clocks::add)
@@ -111,7 +112,7 @@ internal class BuiltInPlaceholders(
         else -> null
     }
 
-    private fun worldInput(id: String, world: World) = active.getOrPut(Key(id, world)) {
+    private fun worldInput(id: String, world: World) = active.getOrPut(InputKey(id, world)) {
         when (id) {
             "world" -> input({ world.name }) { it }
             "world-online" -> input({ world.playerCount }, Int::toString)
@@ -120,7 +121,7 @@ internal class BuiltInPlaceholders(
         }
     }
 
-    private fun release(key: Key, stream: MutableStateFlow<Lazy<String>>) {
+    private fun release(key: InputKey, stream: MutableStateFlow<Lazy<String>>) {
         val input = active[key] ?: return
         input.subscribers.remove(stream)
         if (input.subscribers.isEmpty()) {
@@ -130,17 +131,20 @@ internal class BuiltInPlaceholders(
         }
     }
 
-    inner class Inputs(val player: Player) : Closeable {
-        val updates = mutableMapOf<IntermediaryVariablePlaceholderNode, Flow<String>>()
-        private val streams = mutableMapOf<Key, MutableStateFlow<Lazy<String>>>()
+    inner class Inputs(val player: Player) : VariableUpdates(), Closeable {
+        private val values = mutableMapOf<String, Flow<String>>()
+        private val streams = mutableMapOf<InputKey, MutableStateFlow<Lazy<String>>>()
+
+        override fun updates(id: String, data: String?): Flow<String>? =
+            if (id == "online-players" && config.usingBungeeCord && !data.isNullOrBlank()) null else values[id]
 
         fun bind(node: IntermediaryVariablePlaceholderNode) {
             val id = registry[node.id]?.id ?: return
             if (id == "online-players" && config.usingBungeeCord && !node.data.isNullOrBlank()) return
             val key = when (id) {
-                "online-players", "max-players", "server-time" -> Key(id, null)
-                "world", "world-online", "world-time", "12h-world-time", "24h-world-time" -> Key(id, player.world)
-                else -> Key(id, player)
+                "online-players", "max-players", "server-time" -> InputKey(id, null)
+                "world", "world-online", "world-time", "12h-world-time", "24h-world-time" -> InputKey(id, player.world)
+                else -> InputKey(id, player)
             }
             val stream = streams.getOrPut(key) {
                 val input = if (key.scope is World) {
@@ -149,7 +153,7 @@ internal class BuiltInPlaceholders(
                 } else inputFor(key) ?: return
                 input.subscribe()
             }
-            updates[node] = stream.map { it.value }.distinctUntilChanged()
+            values[id] = stream.map { it.value }.distinctUntilChanged()
         }
 
         fun move(world: World) {
@@ -157,7 +161,7 @@ internal class BuiltInPlaceholders(
                 if (key.scope !is World || key.scope === world) continue
                 release(key, stream)
                 streams.remove(key)
-                streams[Key(key.id, world)] = worldInput(key.id, world).subscribe(stream)
+                streams[InputKey(key.id, world)] = worldInput(key.id, world).subscribe(stream)
             }
         }
 

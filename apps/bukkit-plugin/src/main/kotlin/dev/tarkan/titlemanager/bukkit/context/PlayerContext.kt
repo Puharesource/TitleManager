@@ -246,7 +246,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     // Persistent fields have no expiration. A completed flow leaves its last
     // value available to combine without keeping a timer or a collector alive.
-    private inner class PersistentField(source: String, inputs: BuiltInPlaceholders.Inputs?) {
+    private inner class PersistentField(source: String) {
         private val fixed: String?
         val frames: Flow<String>
 
@@ -255,7 +255,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             val text = line.text
             if ("\${" in text || "%{" in text || EXTERNAL_PLACEHOLDER.containsMatchIn(text)) {
                 fixed = null
-                frames = animationParser.parseAnimation(line, inputs?.updates.orEmpty()).flow(this@PlayerContext, isInfinite = true)
+                frames = animationParser.parseAnimation(line).flow(this@PlayerContext, isInfinite = true)
             } else {
                 fixed = staticHudText.render(source, text)
                 frames = flowOf(fixed)
@@ -278,7 +278,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val inputs = if ("%{" in header || "%{" in footer) {
             callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, listOf(header, footer)) }
         } else null
-        playerListJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.PLAYER_LIST)) {
+        playerListJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.PLAYER_LIST) + (inputs ?: EmptyCoroutineContext)) {
             var firstValue = true
             val delivery = runtimeVersionModule.createPlayerList { text ->
                 val parsed = component(text)
@@ -287,8 +287,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     parsed.compact()
                 } else parsed
             }
-            val top = PersistentField(header, inputs)
-            val bottom = PersistentField(footer, inputs)
+            val top = PersistentField(header)
+            val bottom = PersistentField(footer)
             top.frames
                 .combine(bottom.frames) { headerFlow, footerFlow -> headerFlow to footerFlow }
                 .debounce {
@@ -332,14 +332,14 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val inputs = if ("%{" in title || content.any { "%{" in it }) {
             callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, content + title) }
         } else null
-        scoreboardJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.SIDEBAR)) {
+        scoreboardJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.SIDEBAR) + (inputs ?: EmptyCoroutineContext)) {
             for ((index, line) in content.withIndex()) {
                 ensureActive()
 
                 this.launch {
                     var firstValue = true
                     var delivered: String? = null
-                    val row = PersistentField(line, inputs)
+                    val row = PersistentField(line)
                     row.frames
                         .debounce {
                             if (firstValue) {
@@ -364,7 +364,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
             var firstValue = true
             var delivered: String? = null
-            val heading = PersistentField(title, inputs)
+            val heading = PersistentField(title)
             heading.frames
                 .debounce {
                     if (firstValue) {
