@@ -37,4 +37,33 @@ class StandardTest {
         assertTrue(first.single().matches("animated", 1))
         assertFalse(snapshot(styled = false).matches("animated", 1))
     }
+
+    @Test
+    fun `restoring defaults after a Soak world change expects red Sidebars only for the Nether half`() {
+        fun restored(name: String, nether: Boolean): Snapshot {
+            val color = if (nether) "§c" else "§b"
+            val divider = if (nether) "§c§m" else "§6§m"
+            val bar = divider + "-".repeat(34)
+            val rows = listOf(bar, "$color> Player Name", color + name, "", "$color> Online", "${color}2 players",
+                "", "$color> Server Time", "${color}12:00", bar)
+            return Snapshot(
+                name, PlayerList("§3My Server", "§7---§b-§7------ §72 Online Players ------§b-§7---", emptyList()),
+                Sidebar(if (nether) "§4My Server" else "§3My Server", rows.mapIndexed { i, row -> SidebarRow(row, i) }.reversed()),
+                null, null, 0.0, null
+            )
+        }
+
+        for (offset in listOf(0, 2)) {
+            val nether = restored("TM000${offset + 1}", true)
+            val world = restored("TM000${offset + 2}", false)
+            val check = HudCheck("reload-steady", listOf(nether, world))
+            assertTrue(check.complete(listOf(nether, world), 100))
+            assertFalse(check.complete(listOf(restored(nether.name, false), world), 100))
+            assertFalse(check.complete(listOf(nether, restored(world.name, true)), 100))
+            assertFalse(nether.matches("steady", 2))
+            assertTrue(restored(nether.name, false).matches("steady", 2))
+            val wrongDividers = nether.copy(sidebar = restored(nether.name, false).sidebar!!.copy(title = "§4My Server"))
+            assertFalse(check.complete(listOf(wrongDividers, world), 100))
+        }
+    }
 }
