@@ -97,7 +97,7 @@ class Client(private val version: String) {
         return decoded
     }
 
-    private fun decode(packet: Packet): HudPacket {
+    internal fun decode(packet: Packet): HudPacket {
         val input = Payload(packet.payload)
         input.playerListPacket(version, packet.id)?.let { return it }
         input.sidebarPacket(version, packet.id)?.let { return it }

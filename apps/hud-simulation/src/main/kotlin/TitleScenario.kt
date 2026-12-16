@@ -7,6 +7,8 @@ import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
+import dev.tarkan.titlemanager.hud.Replay
+import dev.tarkan.titlemanager.hud.ReplayClock
 import dev.tarkan.titlemanager.time.Timing
 import org.bukkit.command.CommandSender
 import org.bukkit.craftbukkit.v1_17_R1.Spigot17Server
@@ -25,26 +27,12 @@ data class Trace(
     val environment: Environment? = null,
     val tickDurations: Map<Long, Long> = mapOf(0L to 50L)
 ) {
-    fun client(recipient: String): Client = Client(version).apply {
-        val start = environment?.disconnectedAt?.get(recipient) ?: 0
-        for (index in start until packets.size) {
-            val packet = packets[index]
-            if (packet.recipient == recipient) receive(packet, clientTick(packet.tick))
-        }
-        advanceTo(clientTick(this@Trace.tick))
-    }
-
-    private fun clientTick(serverTick: Long): Double {
-        var elapsed = 0L
-        var start = 0L
-        var duration = 50L
-        for ((tick, millis) in tickDurations) {
-            if (tick >= serverTick) break
-            elapsed += (tick - start) * duration
-            start = tick
-            duration = millis
-        }
-        return (elapsed + (serverTick - start) * duration) / 50.0
+    fun client(recipient: String): Client {
+        val clock = ReplayClock(tickDurations)
+        val replay = Replay(version, clock, recipient, environment?.disconnectedAt?.get(recipient) ?: 0)
+        packets.forEachIndexed { index, packet -> replay.receive(index, packet) }
+        replay.advanceToMillis(clock.millisAt(tick).toDouble())
+        return replay.client
     }
 
     fun assertMatches(expected: Trace, action: String? = null) {

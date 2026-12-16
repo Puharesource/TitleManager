@@ -1,6 +1,6 @@
 'use strict';
 
-const { BrowserClient } = window['TitleManager.modules:hud-client'].dev.tarkan.titlemanager.hud;
+const { BrowserClock, BrowserClient } = window['TitleManager.modules:hud-client'].dev.tarkan.titlemanager.hud;
 const byId = id => document.getElementById(id);
 const command = byId('command');
 const packets = byId('packets');
@@ -35,6 +35,7 @@ const slider = byId('seek');
 const play = byId('play');
 let tick = 0;
 let elapsed = 0;
+let clock;
 let tickTimes;
 let stream;
 let snapshot;
@@ -67,12 +68,8 @@ function render(result, player, action) {
     adapter.value = result.override ?? '';
 
     stream = [...result.packets, ...result.upcoming];
-    tickTimes = [0];
-    let duration = 50;
-    for (let i = 0; i < result.endTick; i++) {
-        duration = result.tickDurations?.[i] ?? duration;
-        tickTimes.push(tickTimes[i] + duration);
-    }
+    clock = new BrowserClock(JSON.stringify(result.tickDurations));
+    tickTimes = clock.tickTimes(result.endTick);
     slider.max = tickTimes.at(-1);
     // Keep the partial client frame when regenerating the packet stream.
     let time = action === 'version' || action === 'adapter' ? elapsed : tickTimes[result.tick];
@@ -99,27 +96,24 @@ function seek(milliseconds, player = recipient.value, force = false) {
         const names = current.online.map(p => p.name);
         recipient.replaceChildren(...names.map(name => new Option(name, name)));
         recipient.value = names.includes(player) ? player : names[0] ?? '';
-        client = inspectStream(names);
+        client = inspectStream();
         showPlayerList();
         resizeHud();
     }
-    client.advanceTo(elapsed / 50);
+    client.advanceToMillis(elapsed);
     draw(client);
 }
 
-function inspectStream(players) {
-    const clients = new Map(players.map(name => [name, new BrowserClient(session.version)]));
+function inspectStream() {
+    const name = recipient.value;
+    const target = new BrowserClient(session.version, clock, name, snapshot.disconnectedAt[name] ?? 0);
     packets.replaceChildren();
     let selected;
     for (const [index, packet] of stream.entries()) {
         if (packet.tick > tick) break;
         let decoded;
         try {
-            // Past connections remain inspectable without repopulating the current HUD.
-            const active = index >= (snapshot.disconnectedAt[packet.recipient] ?? 0);
-            const target = active && clients.has(packet.recipient)
-                ? clients.get(packet.recipient) : new BrowserClient(session.version);
-            decoded = target.receive(tickTimes[packet.tick] / 50, packet.recipient, packet.id, packet.payload);
+            decoded = target.receive(index, packet.tick, packet.recipient, packet.id, packet.payload);
         } catch (error) {
             decoded = { type: 'Decode error', error: error.message };
         }
@@ -138,7 +132,7 @@ function inspectStream(players) {
         row.click();
         packets.scrollTop = row.offsetTop - packets.clientHeight / 2;
     }
-    return clients.get(recipient.value) ?? new BrowserClient(session.version);
+    return target;
 }
 
 function draw(client) {

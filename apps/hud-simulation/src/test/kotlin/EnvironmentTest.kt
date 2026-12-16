@@ -6,6 +6,24 @@ import kotlin.test.assertEquals
 
 class EnvironmentTest {
     @Test
+    fun `unordered duration changes replay the current connection at the same elapsed time`() {
+        val trace = scenario("1.20.4") {
+            val alice = join("Alice")
+            api.sendActionbar(alice, "Previous")
+            advanceTo(2)
+            disconnect("Alice")
+            join("Alice")
+            command("tm msg -fadein=4 -stay=2 -fadeout=6 Alice Hello<nl>Hi")
+            advanceTo(3)
+            timing(lagMillis = 25)
+            advanceTo(5)
+        }
+        val replay = trace.copy(tickDurations = mapOf(3L to 75L, 0L to 50L)).client("Alice")
+        assertEquals(0.75, replay.opacity)
+        assertEquals(null, replay.actionbar)
+    }
+
+    @Test
     fun `a player with permission sees the updated player details and roster`() {
         scenario("1.20.4") {
             val alice = join("Alice")
