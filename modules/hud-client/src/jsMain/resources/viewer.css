@@ -15,7 +15,6 @@ main, header .bar { width: min(94%, 1380px); margin: auto; }
 header { background: #15171e; border-bottom: 1px solid var(--line); }
 .bar, form, label, button { display: flex; align-items: center; gap: 12px; }
 header .bar { height: 68px; color: var(--muted); font-weight: 500; }
-.logo { color: var(--accent); width: 30px; }
 h1, h2 { margin: 0; color: #f7f8fd; }
 h1 { font: bold 16px Minecraft, monospace; letter-spacing: -.5px; }
 h2 { font-size: 15px; font-weight: 620; }
