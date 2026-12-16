@@ -23,6 +23,7 @@ data class Environment(
     val serverTime: Long,
     val tps: Int,
     val lagMillis: Long,
+    val integrations: IntegrationResponses,
     // Preserve historical packets in the inspector but start a fresh client after each disconnect.
     val disconnectedAt: Map<String, Int>
 )

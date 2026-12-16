@@ -140,7 +140,8 @@ dialog::backdrop { background: #070811bf; }
     #version { font-size: 14px; }
 }
 
-#environmentDialog { width: min(94%, 490px); }
+#environmentDialog, #integrationDialog { width: min(94%, 490px); }
+#responses small { color: var(--muted); font-size: 13px; }
 .settings, .settings fieldset, .settings label { display: grid; align-items: stretch; }
 .settings fieldset { gap: 10px; margin: 0; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
 .settings legend { font-weight: 600; color: var(--accent); padding-inline: 5px; }
