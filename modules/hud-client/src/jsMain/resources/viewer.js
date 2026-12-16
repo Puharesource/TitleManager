@@ -143,8 +143,8 @@ function inspectStream(players) {
 
 function draw(client) {
     renderSidebar(client.sidebar);
-    byId('title').textContent = client.title;
-    byId('subtitle').textContent = client.subtitle;
+    byId('title').replaceChildren(formattedText(client.title ?? ''));
+    byId('subtitle').replaceChildren(formattedText(client.subtitle ?? ''));
     byId('hud').style.opacity = client.opacity;
     byId('hotbar').hidden = !recipient.value;
     const actionbar = byId('actionbar');
