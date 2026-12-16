@@ -1,0 +1,93 @@
+@font-face { font-family: Minecraft; src: url("fonts/Minecraft.otf"); }
+@font-face { font-family: Minecraft; font-weight: bold; src: url("fonts/Minecraft-Bold.otf"); }
+:root {
+    color-scheme: dark;
+    --base: #101117;
+    --surface: #191b23;
+    --line: #313440;
+    --muted: #a4a9bd;
+    --accent: #6de6c1;
+    --mono: 13px/1.6 ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: #eef0f8; background: var(--base); font: 14px/1.45 system-ui, sans-serif; }
+main, header .bar { width: min(94%, 1380px); margin: auto; }
+header { background: #15171e; border-bottom: 1px solid var(--line); }
+.bar, form, label, button { display: flex; align-items: center; gap: 12px; }
+header .bar { height: 68px; color: var(--muted); font-weight: 500; }
+.logo { color: var(--accent); width: 30px; }
+h1, h2 { margin: 0; color: #f7f8fd; }
+h1 { font: bold 16px Minecraft, monospace; letter-spacing: -.5px; }
+h2 { font-size: 15px; font-weight: 620; }
+.divider { width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
+.push { margin-left: auto; }
+.live { font-size: 13px; }
+.live::before { content: ''; display: inline-block; margin-right: 10px; height: 7px; width: 7px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 0 4px #6de6c116; }
+.toolbar { padding: 24px 0; flex-wrap: wrap; }
+#version { font-size: 16px; font-weight: 600; }
+#adapter, #count { color: var(--muted); border-radius: 5px; background: #272a35; padding: 2px 8px; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(368px, 33%); gap: 20px; margin-bottom: 32px; }
+section { border: 1px solid var(--line); border-radius: 13px; overflow: hidden; background: var(--surface); }
+section > .bar { height: 60px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+select, input, button { color: inherit; font: inherit; background: #23252f; border: 1px solid #3b3e4b; border-radius: 7px; padding: 8px 12px; min-width: 0; }
+button, select { font-weight: 550; cursor: pointer; }
+button:hover, select:hover { background: #2e313d; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+select { padding: 6px 9px; }
+label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
+#viewport { container-type: inline-size; aspect-ratio: 16/9; overflow: hidden; background: #3b416e url(landscape.svg) center/cover; }
+#hud { display: block; position: relative; top: 50%; text-align: center; font: calc(7cqw * var(--scale, 1)) / 1 Minecraft, monospace; color: white; text-shadow: .1em .1em #14131bd1; white-space: pre; }
+#title, #subtitle { display: block; }
+#title { position: absolute; width: 100%; bottom: 0; }
+#subtitle { font-size: .5em; padding-top: .35em; }
+.console { padding: 18px 20px; margin-top: 20px; }
+#console { margin: 12px 0 8px; }
+#command, code, dl { font: var(--mono); }
+input { background: var(--base); flex: 1; }
+.primary { background: var(--accent); color: #0c2622; border-color: transparent; padding-inline: 18px; font-weight: 660; gap: 8px; }
+.primary:hover { background: #8bf3d4; }
+.primary svg { width: 15px; }
+.inspector { display: flex; flex-direction: column; }
+#count { font: var(--mono); }
+.columns { display: grid; grid-template-columns: .55fr 1fr 1.2fr 44px; width: 100%; gap: 8px; padding: 12px 20px; font-size: 12px; text-align: left; color: var(--muted); }
+.columns > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.columns > :last-child { text-align: right; }
+#packets { flex: 1; position: relative; min-height: 120px; overflow-y: auto; flex-basis: 0; }
+button.columns { color: inherit; font-size: 13px; background: transparent; border: 0; border-top: 1px solid #292c36; border-radius: 0; font-weight: 480; }
+button.columns code { color: var(--muted); }
+button.columns:hover { background: #232531; }
+button.columns[aria-pressed=true] { color: var(--accent); background: #1c3736; box-shadow: inset 3px 0 var(--accent); }
+#detail { padding: 20px; border-top: 1px solid var(--line); }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 12px 0 20px; max-height: 140px; overflow: auto; }
+dt { color: var(--muted); }
+dd { color: var(--accent); margin: 0; overflow-wrap: anywhere; }
+#bytes { display: block; padding: 12px; border-radius: 8px; margin-top: 12px; background: var(--base); color: #ced2e9; max-height: 140px; overflow: auto; }
+#status.error { color: #ffabb2; }
+@media (max-width: 900px) {
+    .workspace { grid-template-columns: minmax(0, 1fr); }
+    #packets { flex-basis: auto; max-height: 240px; }
+}
+@media (max-width: 540px) {
+    #connection { display: none; }
+    .bar, form { gap: 8px; }
+    section > .bar, .console, #detail, .columns { padding-inline: 12px; }
+}
+dialog { background: var(--surface); color: inherit; border: 1px solid var(--line); padding: 20px; border-radius: 12px; }
+dialog::backdrop { background: #070811bf; }
+[role=alert]:not(:empty) { color: #ffabb2; margin-top: 12px; }
+#reload svg { width: 16px; }
+#editor { width: min(94%, 760px); }
+#directory { color: var(--muted); font: var(--mono); overflow-wrap: anywhere; }
+#filename { max-width: 100%; }
+#text { width: 100%; height: 45vh; resize: vertical; font: var(--mono); padding: 14px; background: var(--base); border: 1px solid var(--line); border-radius: 8px; margin-top: 12px; }
+#editor .bar { margin-top: 16px; }
+@media (max-width: 540px) {
+    .toolbar { gap: 8px; padding: 14px 0; }
+    #configuration { margin-left: 0; }
+    #adapter { flex: 1 1 44%; min-width: 0; overflow-wrap: anywhere; }
+    #join, #recipient { padding: 6px; }
+    #scale { padding-inline: 5px; }
+    #joinPlayer { flex-wrap: wrap; }
+    section > .bar { height: auto; min-height: 60px; flex-wrap: wrap; padding-block: 10px; }
+    #version { font-size: 14px; }
+}
