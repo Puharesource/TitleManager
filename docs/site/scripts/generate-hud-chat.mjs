@@ -101,4 +101,4 @@ const browse = [
 ].join("\n") + "\n";
 writeFileSync(join(output, "titlemanager-hud-browse.txt"), browse);
 mkdirSync(join(site, ".generated"), { recursive: true });
-writeFileSync(join(site, ".generated/hud-chat.json"), JSON.stringify({ version, prompt, browse, referenceUrl, skillUrl }));
+writeFileSync(join(site, ".generated/hud-chat.json"), JSON.stringify({ version, release, prompt, browse, referenceUrl, skillUrl }));

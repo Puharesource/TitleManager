@@ -1,0 +1,64 @@
+---
+id: configure-with-ai
+title: Configure with AI
+description: Copy a prompt for your chat, design a Minecraft HUD, then check and install the files through your host’s file manager.
+---
+
+import ChatPrompt from "@site/src/components/ChatPrompt";
+import chat from "@site/.generated/hud-chat.json";
+
+**TitleManager HUD Designer** helps you plan what players see when they join, change a single line or track down a missing value. Use your own chat and your host’s file manager.
+
+## Start a chat
+
+This guide is for **TitleManager {chat.release}**. Check [`/tm version`](./version-command) first. If it differs, [find your release](#match-your-server).
+
+Paste the prompt into a new chat. It includes the instructions and a complete example, so you can work without web browsing, file uploads or a terminal.
+
+<ChatPrompt text={chat.prompt} label="prompt" />
+
+Then describe what you want. Try “I run a medieval survival server. Show me a quiet gold welcome for newcomers and a shorter greeting for regulars.” Ask for a text mockup before you commit to files.
+
+## Other ways to start
+
+### Chat with web access
+
+Use the shorter prompt if your chat can open links. If it can’t read the guide or the version differs, attach the matching reference.
+
+<ChatPrompt text={chat.browse} label="browsing prompt" />
+
+### Chat with file uploads
+
+<a href={chat.referenceUrl} download>Download the Markdown reference</a> and attach it to the conversation. Say “Use this guide to help me configure my HUD.” If the file is too large, paste the default prompt or the relevant sections instead.
+
+### A client that imports skills
+
+<a href={chat.skillUrl} download>Download the skill ZIP</a>. Import it intact only if your client supports skill archives with bundled references. Enable `titlemanager-minecraft-config` and ask for TitleManager HUD Designer. If your client accepts ordinary attachments only, use the Markdown file above.
+
+### A local agent with the skills CLI
+
+Install Node.js and npm first. Extract the matching skill ZIP into your agent project. From the directory containing the extracted folder, install just this skill.
+
+```sh
+npx skills@latest add ./titlemanager-minecraft-config --skill titlemanager-minecraft-config
+```
+
+For the current **development branch** only, you can install directly from the repository. Its guidance can differ from a release.
+
+```sh
+npx skills@latest add Puharesource/TitleManager --skill titlemanager-minecraft-config
+```
+
+Check the installed `references/configuration.md` against your plugin before asking for edits.
+
+## Match your server
+
+- **Plugin** — Check the startup log or run `/tm version`. On [GitHub Releases](https://github.com/Puharesource/TitleManager/releases), open **Assets** for your JAR. Match the build commit for a snapshot. Use that release’s `titlemanager-hud-prompt.txt`, reference or skill ZIP. The source archives can contain development guidance.
+- **Minecraft** — Find the Server version in your host’s panel or with `/version`. Check the launcher or F3 for Client versions. Include the oldest one your players use, even through a proxy.
+- **Missing match** — Stick to a mockup until the assistant can check matching guidance or redacted files shipped with your build.
+
+**Upgrading from 2.x?** HUD Designer produces 3.x files. Stop the server and back up the JAR and whole data folder. Start the new JAR with the original files first. The plugin migrates `config.yml` into missing or empty split files. Installing defaults first can block migration. Check the startup log and migrated settings before editing.
+
+## Share only what you need
+
+Crop logos and screenshots. Remove passwords, tokens, addresses and player details from files and diagnostics. For a precise edit, share the affected file with private values replaced by markers. Keep a private original. Require your approval before an agent connects to a live server or sends data to another service.
