@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.diagnostics
 
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.Style
 import net.kyori.adventure.title.Title
 import org.bukkit.Server
 import org.bukkit.entity.Player
@@ -163,7 +164,16 @@ interface LimitedSidebar : RuntimeSidebar {
     var onTruncation: (field: String, limit: Int) -> Unit
 }
 
+sealed interface SidebarScore {
+    data object Native : SidebarScore
+    data object Blank : SidebarScore
+    data class Styled(val style: Style) : SidebarScore
+    data class Fixed(val value: Component) : SidebarScore
+}
+
 interface RuntimeSidebar {
+    val supportsCustomScores: Boolean get() = false
+
     var title: String
 
     fun isAppliedTo(player: Player): Boolean
@@ -172,7 +182,10 @@ interface RuntimeSidebar {
 
     fun set(index: Int, value: String)
 
-    /** Score visibility is fixed for the lifetime of a row. Returns false if the score must remain visible. */
+    fun set(index: Int, text: String, score: SidebarScore): Boolean =
+        set(index, text, score != SidebarScore.Blank)
+
+    /** Returns false if the score must remain visible. */
     fun set(index: Int, value: String, showScore: Boolean): Boolean {
         set(index, value)
         return showScore

@@ -29,6 +29,28 @@ The Nether changes only the heading. The End disables the Sidebar. Worlds inheri
 
 TitleManager uses numeric scores to keep rows in place. Structured layouts hide these numbers by default. Set `showScores: true` to display them or set `showScore` on an individual row to override the layout. On servers without score formatting, the numbers stay visible and `/tm diagnostics` reports the limitation.
 
+### Right-aligned values
+
+Use `value` for text on the right, even when scores are hidden. Both sides accept formatting, placeholders and animations independently. Updating a value keeps its row in place. An empty value, including a placeholder that returns an empty string, leaves the right side blank. Omit `text` for a value-only row.
+
+```yaml
+title: "&bStatistics"
+showScores: true
+scoreStyle: "&8"
+rows:
+  - text: "First place"
+    scoreStyle: "&6&l"
+  - "Second place"
+  - text: "&7Ping"
+    value: "&a%{ping}ms"
+    fallback: "&7Latency &a%{ping}ms"
+  - value: "play.example.com"
+```
+
+For rows without a `value`, `showScore` overrides `showScores`. Visible numbers use the row's `scoreStyle`, then the layout's `scoreStyle`, then Minecraft's default red. Use only colours and decorations in a score style, such as `&6&l` for bold gold or `%{color:#fe5555}&o` for italic RGB text. Use `value` for words or units.
+
+When the server cannot display a custom value, `fallback` replaces the entire row. Without a fallback, TitleManager joins the two nonempty sides with one space. A value alone gets no leading space. Check `/tm diagnostics` for formatting limitations.
+
 ### Existing layouts
 
 Existing `content` blocks and the string API use bottom-to-top order. The first line has score 0, the second has score 1, and so on. Scores are visible by default. Use `showScores: false` to hide them on capable servers. Legacy world overrides replace the whole layout and omitting `worlds` retains the default Nether override. An explicit `worlds: {}` removes it.
