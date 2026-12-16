@@ -17,4 +17,10 @@ root and text animations in animations/. Changes replace whole files in
 a supplied baseline. Only the local Viewer receives these files, and it
 runs the plugin with temporary copies. Close the tab to discard the design.
 
+Choose Edit files to revise YAML and animations together. Apply and replay
+returns to the same tick. Download ZIP saves the last successful preview.
+Fresh includes defaults. Focused changes includes only new and changed files
+to apply over the same baseline. Review redactions and back up your files
+before installation.
+
 https://titlemanager.tarkan.dev/web-viewer#preview-your-own-package

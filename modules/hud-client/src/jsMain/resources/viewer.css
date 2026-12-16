@@ -240,6 +240,9 @@ dialog::backdrop { background: #070811bf; }
 #importDialog p, #packageInfo p { margin: 4px 0; color: var(--muted); }
 #importDialog #consentLabel { grid-template-columns: auto 1fr; gap: 10px; align-items: start; color: inherit; }
 #importDialog #consent { width: auto; accent-color: var(--accent); }
-#importDialog [role=alert], #packageDefaults { overflow-wrap: anywhere; }
+#importDialog [role=alert], #packageInfo, #editor [role=alert] { overflow-wrap: anywhere; }
+#packageInfo .bar { flex-wrap: wrap; margin-bottom: 10px; }
+#packageInfo summary { cursor: pointer; color: var(--accent); margin-top: 10px; }
+#packageInfo button:disabled { opacity: .55; cursor: default; }
 [data-packages] #downloadViewer { display: none; }
 #downloadViewer a { color: var(--accent); }
