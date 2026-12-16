@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.api
 
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
+import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.Timing
 import org.bukkit.entity.Player
 import java.util.UUID
@@ -13,6 +14,14 @@ class DefaultTitleManagerApi(
         val context = playerContextManager.getContext(player)
         val sessionId = context.sendTitleAndSubtitle(title, subtitle, timing)
 
+        return DefaultTitleManagerSession(player.uniqueId, TitleManagerSessionType.TITLE) {
+            context.cancelTitleSession(sessionId)
+        }
+    }
+
+    override fun showTitle(player: Player, title: RichText, timing: Timing): TitleManagerSession {
+        val context = playerContextManager.getContext(player)
+        val sessionId = context.sendTitle(title, timing)
         return DefaultTitleManagerSession(player.uniqueId, TitleManagerSessionType.TITLE) {
             context.cancelTitleSession(sessionId)
         }

@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.text
 
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
+import dev.tarkan.titlemanager.text.RichText
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
 import java.util.concurrent.ConcurrentHashMap
@@ -23,19 +24,39 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         report(field, "Minecraft ${version.minecraftVersion} truncated a sidebar $field to fit the $limit UTF-16 unit limit.")
     }
 
+    fun titleFontFallback(title: RichText) {
+        if (warnings.containsKey("titleFont")) return
+        val font = title.style.font
+        if (font != null && font != "minecraft:default") {
+            report("titleFont", "This Title adapter cannot send $font. Using the default font.")
+        } else {
+            title.children.forEach(::titleFontFallback)
+        }
+    }
+
     private val legacy = usesLegacyColors(version.minecraftVersion)
 
     fun adapt(text: String): String {
         if (!legacy || !text.contains("§x", ignoreCase = true)) return text
         return rgb.replace(text) { match ->
             val hex = match.value.drop(2).replace("§", "")
-            val closest = NamedTextColor.nearestTo(TextColor.color(hex.toInt(16)))
-            if (!warnings.containsKey("RGB")) {
-                val message = "Minecraft ${version.minecraftVersion} lacks RGB colors. Using the nearest legacy colors, e.g. #$hex → $closest."
-                report("RGB", message)
-            }
-            "§" + palette.indexOf(closest).toString(16)
+            "§" + palette.indexOf(legacyColor(hex)).toString(16)
         }
+    }
+
+    fun titleColor(color: String): TextColor {
+        NamedTextColor.NAMES.value(color)?.let { return it }
+        val value = requireNotNull(TextColor.fromHexString(color)) { "Unknown Title color $color" }
+        return if (legacy) legacyColor(color.drop(1)) else value
+    }
+
+    private fun legacyColor(hex: String): NamedTextColor {
+        val closest = NamedTextColor.nearestTo(TextColor.color(hex.toInt(16)))
+        if (!warnings.containsKey("RGB")) {
+            val message = "Minecraft ${version.minecraftVersion} lacks RGB colors. Using the nearest legacy colors, e.g. #$hex → $closest."
+            report("RGB", message)
+        }
+        return closest
     }
 
     private companion object {

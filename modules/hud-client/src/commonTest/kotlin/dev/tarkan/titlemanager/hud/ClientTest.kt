@@ -1,5 +1,7 @@
 package dev.tarkan.titlemanager.hud
 
+import dev.tarkan.titlemanager.text.RichStyle
+import dev.tarkan.titlemanager.text.RichText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -7,6 +9,23 @@ import kotlin.test.assertFailsWith
 // Reference titles from CraftChatMessage and the title packet writers,
 // captured independently with git-Spigot-e4d4710-e1ebe52 and git-Paper-499.
 class ClientTest {
+    @Test
+    fun titleSiblingsInheritTheGreetingStyleIndependently() {
+        val client = Client("1.20.2")
+        // Hand-authored JSON component with a single-byte VarInt length.
+        val json = """{"text":"Welcome ","color":"gold","bold":true,"extra":[{"text":"Alex","color":"green","bold":false},"!"]}"""
+        client.receive(Packet(0, "Alex", 0x61, byteArrayOf(json.length.toByte()) + json.encodeToByteArray()))
+        val gold = RichStyle(color = "gold", bold = true)
+        assertEquals(listOf(
+            RichText("Welcome ", gold),
+            RichText("Alex", RichStyle(color = "green", bold = false)),
+            RichText("!", gold)
+        ), client.richTitle?.runs())
+        assertEquals("§6§lWelcome §aAlex§6§l!", client.title)
+        client.advanceTo(100)
+        assertEquals(null, client.richTitle)
+    }
+
     @Test
     fun paperTitleWithSupplementaryCharacterUsesModifiedUtf8() {
         val client = Client("1.20.4")
