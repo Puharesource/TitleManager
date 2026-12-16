@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.hud.TitlePacket
 import kotlinx.serialization.json.*
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
@@ -13,28 +14,65 @@ import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
     @Test
-    fun `restoring only the missing Ravenhold animation repairs the Player list header`() {
+    fun `restoring only the missing Ravenhold animation repairs the Player list header`(@TempDir folder: File) {
         val example = File(System.getProperty("hudExamples"), "ravenhold")
-        val folder = createTempDirectory().toFile()
-        try {
-            example.resolve("player-list.yml").copyTo(folder.resolve("player-list.yml"))
-            folder.resolve("advanced.yml").writeText("usingConfig: true")
-            fun onJoin() = Client("1.20.4").apply {
-                playerListOpen = true
-                val replay = ViewerSession(null, folder).submit(buildJsonObject { put("action", "start") })
-                replay.packets().filter { it.tick <= 10 }.forEach { receive(it) }
-            }.playerList!!
+        example.resolve("player-list.yml").copyTo(folder.resolve("player-list.yml"))
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        fun onJoin() = Client("1.20.4").apply {
+            playerListOpen = true
+            val replay = ViewerSession(null, folder).submit(buildJsonObject { put("action", "start") })
+            replay.packets().filter { it.tick <= 10 }.forEach { receive(it) }
+        }.playerList!!
 
-            val broken = onJoin()
-            assertEquals("Unknown-Animation-Placeholder", broken.header)
-            val asset = "animations/ravenhold.txt"
-            example.resolve(asset).copyTo(folder.resolve(asset))
-            val repaired = onJoin()
-            assertEquals("§6Ravenhold", repaired.header)
-            assertEquals(broken.footer, repaired.footer)
-        } finally {
-            folder.deleteRecursively()
+        val broken = onJoin()
+        assertEquals("Unknown-Animation-Placeholder", broken.header)
+        val asset = "animations/ravenhold.txt"
+        example.resolve(asset).copyTo(folder.resolve(asset))
+        val repaired = onJoin()
+        assertEquals("§6Ravenhold", repaired.header)
+        assertEquals(broken.footer, repaired.footer)
+    }
+
+    @Test
+    fun `Ravnborg greets Danish players with a short hint followed by a Title`(@TempDir folder: File) {
+        File(System.getProperty("hudExamples"), "designs/ravnborg").copyRecursively(folder)
+        val viewer = ViewerSession(null, folder, listOf(
+            EnvironmentInput.Join("Alice", returning = false),
+            EnvironmentInput.Join("Bob", returning = true)
+        ))
+        val result = viewer.submit(buildJsonObject {
+            put("action", "replay")
+            put("tick", 140)
+        })
+        assertEquals(null, result["warning"])
+        val packets = result.packets()
+        fun at(name: String, tick: Long) = Client("1.20.4").apply {
+            playerListOpen = true
+            packets.filter { it.recipient == name && it.tick <= tick }.forEach { receive(it) }
+            advanceTo(tick)
         }
+
+        val first = at("Alice", 20)
+        assertEquals("§fByg et ly før mørket falder på.", first.actionbar)
+        assertEquals("§fPorten står åben.", at("Bob", 10).actionbar)
+        assertEquals("§6Ravnborg", first.sidebar?.title)
+        assertEquals(listOf("Alice", "", "I riget: 2"), first.sidebar?.rows?.map { it.text.replace(Regex("§."), "") })
+        assertEquals("§7Verden: §fworld", first.playerList?.footer)
+        assertEquals("§6> §fRavnborg §6<", first.playerList?.header)
+
+        assertEquals(null, at("Bob", 19).title)
+        assertEquals("§fVelkommen igen, Bob", at("Bob", 33).subtitle)
+        assertEquals(null, at("Bob", 55).title)
+        assertEquals(null, at("Alice", 59).title)
+        val later = at("Alice", 73)
+        assertEquals(null, later.actionbar)
+        assertEquals("§6Ravnborg", later.title)
+        assertEquals("§fVelkommen, Alice", later.subtitle)
+        assertEquals("§e> §fRavnborg §e<", later.playerList?.header)
+        assertEquals("§6Ravnborg", at("Alice", 100).title)
+        val end = at("Alice", 140)
+        assertEquals(null, end.title)
+        assertEquals(first.playerList?.header, end.playerList?.header)
     }
 
     @Test
