@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi
 
 import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
+import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
 import org.bukkit.Server
 import org.bukkit.entity.Player
 import org.bukkit.scoreboard.Objective
@@ -9,18 +10,49 @@ import org.bukkit.scoreboard.Team
 
 internal abstract class ScoreboardRuntimeSidebarHandler {
     abstract val scoreboard: Scoreboard
-    abstract var title: String
+    protected abstract val objective: Objective
+    protected abstract val titleLimit: Int
+    protected abstract val teamLimit: Int?
+    protected abstract val stripColors: Boolean
+    protected abstract val colors: SidebarColors
     var onTruncation: (String, Int) -> Unit = { _, _ -> }
 
-    protected fun String.heading(limit: Int) = sidebarPart(limit).also {
-        if (visibleTextRemains(it.length)) onTruncation("heading", limit)
+    private var displayedTitle = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE
+    var title = displayedTitle
+        set(value) {
+            if (field == value) return
+            val heading = value.sidebarPart(titleLimit)
+            if (value.visibleTextRemains(heading.length)) onTruncation("heading", titleLimit)
+            if (!colors.equivalent(displayedTitle, heading)) {
+                objective.setDisplayName(heading)
+                displayedTitle = heading
+            }
+            field = value
+        }
+
+    // One main-thread record per active row. A new Bukkit team starts with empty fields.
+    private val rows = arrayOfNulls<SidebarRow>(RuntimeTextConstants.SCOREBOARD_ENTRIES.size)
+
+    fun get(index: Int): String? = rows[index]?.text
+
+    fun set(index: Int, value: String) {
+        val existing = rows[index]
+        if (existing?.text == value) return
+        val name = RuntimeTextConstants.scoreboardEntry(index)
+        val row = existing ?: SidebarRow(scoreboard.registerNewTeam(name).apply { addEntry(name) }, colors)
+        row.update(value, teamLimit, stripColors, onTruncation)
+        if (existing == null) {
+            objective.getScore(name).score = RuntimeTextConstants.sidebarScore(index)
+            rows[index] = row
+        }
     }
 
-    abstract fun get(index: Int): String?
-
-    abstract fun set(index: Int, value: String)
-
-    abstract fun remove(index: Int)
+    fun remove(index: Int) {
+        val row = rows[index] ?: return
+        rows[index] = null
+        scoreboard.resetScores(RuntimeTextConstants.scoreboardEntry(index))
+        row.team.unregister()
+    }
 
     fun close() {
         scoreboard.objectives.forEach(Objective::unregister)
@@ -112,16 +144,56 @@ private fun String.teamPart(limit: Int, stripColors: Boolean): String {
 private fun String.visibleTextRemains(end: Int) =
     end < length && sidebarFormat.replace(drop(end), "").isNotEmpty()
 
-internal fun Team.setRow(text: String, limit: Int, stripColors: Boolean, onTruncation: (String, Int) -> Unit) {
-    val prefix = text.teamPart(limit, stripColors)
-    val rest = text.drop(prefix.length)
-    // The entry between the two runs changes color. Restore active styles
-    // unless the suffix starts with its own color or reset.
-    val startsColor = rest.startsWith("§") && rest.length > 1 && rest[1].lowercaseChar() in "0123456789abcdefrx"
-    val carry = if (rest.isEmpty() || startsColor) "" else prefix.activeFormatting()
-    setPrefix(prefix)
-    val continuation = carry + rest
-    val suffix = continuation.teamPart(limit, stripColors)
-    setSuffix(suffix)
-    if (continuation.visibleTextRemains(suffix.length)) onTruncation("row", limit * 2)
+// CraftBukkit keeps only the last leading named color. Paper also encodes
+// explicit style resets differently for one code and two (SidebarReferenceTest).
+// Stop at any other escape, including the §x that starts an RGB sequence.
+internal enum class SidebarColors {
+    LITERAL, SPIGOT, PAPER;
+
+    fun equivalent(previous: String, next: String): Boolean {
+        if (previous == next) return true
+        if (this == LITERAL || !previous.startsWith('§') || !next.startsWith('§')) return false
+        val from = previous.lastLeadingColor()
+        val to = next.lastLeadingColor()
+        if (this == PAPER && from != to) return false
+        val length = previous.length - from
+        return length == next.length - to && previous.regionMatches(from, next, to, length)
+    }
+
+    private fun String.lastLeadingColor(): Int {
+        var index = 0
+        while (index + 1 < length && this[index] == '§' && this[index + 1].lowercaseChar() in "0123456789abcdef") {
+            index += 2
+        }
+        return maxOf(0, index - 2)
+    }
+}
+
+private class SidebarRow(val team: Team, private val colors: SidebarColors) {
+    var text = ""
+        private set
+    private var prefix = ""
+    private var suffix = ""
+
+    fun update(value: String, limit: Int?, stripColors: Boolean, onTruncation: (String, Int) -> Unit) {
+        val start = if (limit == null) value else value.teamPart(limit, stripColors)
+        if (!colors.equivalent(prefix, start)) {
+            team.setPrefix(start)
+            prefix = start
+        }
+        val end = if (limit == null || start.length == value.length) "" else {
+            val rest = value.drop(start.length)
+            // The entry changes color. Restore active styles unless the suffix starts with a color or reset.
+            val startsColor = rest.startsWith("§") && rest.length > 1 && rest[1].lowercaseChar() in "0123456789abcdefrx"
+            val continuation = if (startsColor) rest else start.activeFormatting() + rest
+            continuation.teamPart(limit, stripColors).also {
+                if (continuation.visibleTextRemains(it.length)) onTruncation("row", limit * 2)
+            }
+        }
+        if (!colors.equivalent(suffix, end)) {
+            team.setSuffix(end)
+            suffix = end
+        }
+        text = value
+    }
 }

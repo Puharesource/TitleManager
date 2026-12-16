@@ -134,4 +134,26 @@ class SidebarReferenceTest {
             }
         }
     }
+
+    @Test
+    fun `changing only a superseded color preserves the converted team fields`() {
+        for (version in listOf("1.13", "1.16.1", "1.17.1", "1.20.2", "1.20.4")) {
+            val trace = serverScenario(version) {
+                val player = join("Alice")
+                val board = player.server.scoreboardManager.newScoreboard
+                player.scoreboard = board
+                val team = board.registerNewTeam("team")
+                team.addEntry("row")
+                team.suffix = "post"
+                team.prefix = "§aNew"
+                team.prefix = "§b§aNew"
+                team.prefix = "§c§aNew"
+            }
+            val (green, blueGreen, redGreen) = trace.packets.takeLast(3).map { it.id.toString(16) + it.payload.toHexString() }
+            assertEquals(reference(version).takeLast(5).first(), green, version)
+            assertEquals(blueGreen, redGreen, version)
+            // Paper changes the explicit style resets when a second color is supplied.
+            assertEquals(version.startsWith("1.20."), green != blueGreen, version)
+        }
+    }
 }

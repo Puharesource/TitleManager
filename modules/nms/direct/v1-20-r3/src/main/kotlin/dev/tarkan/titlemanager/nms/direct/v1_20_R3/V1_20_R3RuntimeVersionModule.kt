@@ -240,8 +240,10 @@ internal class V1_20_R3RuntimeSidebar(
                 return
             }
 
+            val heading = value.toVanillaLegacyComponent()
             field = value
-            objective.setDisplayName(value.toVanillaLegacyComponent())
+            if (heading == objective.displayName) return
+            objective.setDisplayName(heading)
             sendPacket(ClientboundSetObjectivePacket(objective, ClientboundSetObjectivePacket.METHOD_CHANGE))
         }
 
@@ -263,8 +265,10 @@ internal class V1_20_R3RuntimeSidebar(
                 return
             }
 
+            val prefix = value.toVanillaLegacyComponent()
             existing.value = value
-            existing.team.setPlayerPrefix(value.toVanillaLegacyComponent())
+            if (prefix == existing.team.playerPrefix) return
+            existing.team.setPlayerPrefix(prefix)
             sendPacket(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(existing.team, false))
             return
         }
