@@ -142,7 +142,12 @@ class RuntimeConfigurationValidator(
             if (configuration.enabled) {
                 val file = ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME
                 values += ConfiguredText(file, "$label title", configuration.title)
-                configuration.content.lines().forEachIndexed { index, line ->
+                configuration.rows?.forEachIndexed { index, row ->
+                    val setting = "$label row ${index + 1}"
+                    row.text?.let { values += ConfiguredText(file, "$setting text", it) }
+                    row.value?.let { values += ConfiguredText(file, "$setting value", it) }
+                    row.fallback?.let { values += ConfiguredText(file, "$setting fallback", it) }
+                } ?: configuration.content.lines().forEachIndexed { index, line ->
                     values += ConfiguredText(file, "$label content row ${index + 1}", line)
                 }
             }
@@ -195,7 +200,7 @@ class RuntimeConfigurationValidator(
                 return
             }
 
-            val lines = configuration.content.lines().size
+            val lines = configuration.rows?.size ?: configuration.content.lines().size
             if (lines > MAX_SCOREBOARD_LINES) {
                 add("scoreboard.yml: Configured $label has $lines lines, but Bukkit sidebars support at most $MAX_SCOREBOARD_LINES lines.")
             }

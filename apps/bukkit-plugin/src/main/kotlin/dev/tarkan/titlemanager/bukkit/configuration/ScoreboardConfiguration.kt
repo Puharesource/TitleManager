@@ -1,13 +1,66 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import com.charleskorn.kaml.Yaml
+import com.charleskorn.kaml.YamlNode
+import com.charleskorn.kaml.YamlScalar
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @Serializable
-abstract class ScoreboardConfigurationPart(
-    val enabled: Boolean = true,
-    @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long = 50,
-    val title: String = "\${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}",
-    val content: String = """
+data class SidebarRow(
+    val text: String? = null,
+    val value: String? = null,
+    val showScore: Boolean? = null,
+    val scoreStyle: String? = null,
+    val fallback: String? = null
+)
+
+// Resolve defaults only after decoding the whole layout. An omitted setting
+// can inherit from a structured main layout or use its legacy default.
+@Serializable
+internal abstract class SidebarSettings(
+    val enabled: Boolean? = null,
+    @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long? = null,
+    val title: String? = null,
+    val content: String? = null,
+    val rows: List<YamlNode>? = null,
+    val showScores: Boolean? = null,
+    val scoreStyle: String? = null
+) {
+    init {
+        require(content == null || rows == null) { "Choose either content or rows in each Sidebar layout" }
+        require(rows == null || rows.size <= MAX_SCOREBOARD_LINES) {
+            "Configured Sidebar has ${rows?.size} rows, but supports at most $MAX_SCOREBOARD_LINES rows."
+        }
+        require(updateIntervalMilliseconds == null || updateIntervalMilliseconds > 0) {
+            "Scoreboard update interval must be greater than zero milliseconds"
+        }
+    }
+
+    @Transient
+    val parsedRows = rows?.map {
+        if (it is YamlScalar) SidebarRow(it.content) else Yaml.default.decodeFromYamlNode<SidebarRow>(it)
+    }
+}
+
+@Serializable
+internal class ScoreboardFile(
+    val worlds: Map<String, WorldSidebarSettings>? = null
+) : SidebarSettings()
+
+@Serializable
+internal class WorldSidebarSettings : SidebarSettings()
+
+open class ScoreboardConfigurationPart internal constructor(settings: SidebarSettings, parent: ScoreboardConfigurationPart? = null) {
+    val enabled: Boolean = settings.enabled ?: parent?.enabled ?: true
+    val updateIntervalMilliseconds: Long = settings.updateIntervalMilliseconds ?: parent?.updateIntervalMilliseconds ?: 50L
+    val title: String = settings.title ?: parent?.title ?: "\${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
+    val rows: List<SidebarRow>? = settings.parsedRows ?: parent?.rows?.takeIf { settings.content == null }
+    val showScores: Boolean = settings.showScores ?: parent?.showScores ?: (rows == null)
+
+    val scoreStyle: String? = settings.scoreStyle ?: parent?.scoreStyle
+
+    val content = settings.content ?: """
         &b&m----------------------------------
         &b> &3&lPlayer Name:
         &b%{name}
@@ -19,16 +72,10 @@ abstract class ScoreboardConfigurationPart(
         &b%{server-time}
         &b&m----------------------------------&r
     """.trimIndent()
-) {
-    init {
-        require(updateIntervalMilliseconds > 0) { "Scoreboard update interval must be greater than zero milliseconds" }
-    }
 }
 
-@Serializable
-class ScoreboardConfiguration(
-    val worlds: Map<String, WorldScoreboardConfiguration> = mapOf("world_nether" to WorldScoreboardConfiguration())
-) : ScoreboardConfigurationPart()
-
-@Serializable
-class WorldScoreboardConfiguration : ScoreboardConfigurationPart()
+class ScoreboardConfiguration internal constructor(file: ScoreboardFile) : ScoreboardConfigurationPart(file) {
+    private val inherited = if (rows != null) this else null
+    val worlds = file.worlds?.mapValues { (_, settings) -> ScoreboardConfigurationPart(settings, inherited) }
+        ?: if (rows != null) emptyMap() else mapOf("world_nether" to ScoreboardConfigurationPart(WorldSidebarSettings()))
+}

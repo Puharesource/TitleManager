@@ -10,6 +10,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeCapabilityDetail
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
 import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
+import io.papermc.paper.scoreboard.numbers.NumberFormat
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.title.Title
 import java.time.Duration
@@ -187,6 +188,25 @@ private class BukkitApiScoreboardHandler(
         if (isNew) {
             isUpdatePending.set(true)
         }
+    }
+
+    private var scoreFormats = true
+
+    override fun hideScore(index: Int): Boolean {
+        if (!scoreFormats) return false
+        val score = objective.getScore(getTeamName(index))
+        scoreFormats = try {
+            score.numberFormat(NumberFormat.blank())
+            true
+        } catch (_: NoClassDefFoundError) {
+            false
+        } catch (_: NoSuchMethodError) {
+            false
+        } catch (_: RuntimeException) {
+            // Some implementations expose the Paper signature but reject the operation.
+            false
+        }
+        return scoreFormats
     }
 
     override fun remove(index: Int) {

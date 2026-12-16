@@ -61,7 +61,7 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
         placeholderConfiguration = readConfiguration(PLACEHOLDER_CONFIGURATION_FILE_NAME)
         welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME)
         welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)
-        scoreboardConfiguration = readConfiguration(SCOREBOARD_CONFIGURATION_FILE_NAME)
+        scoreboardConfiguration = ScoreboardConfiguration(readConfiguration(SCOREBOARD_CONFIGURATION_FILE_NAME))
         gradientsConfiguration = readConfiguration(GRADIENTS_CONFIGURATION_FILE_NAME)
         announcerConfiguration = readConfiguration(ANNOUNCER_CONFIGURATION_FILE_NAME)
         hooksConfiguration = readConfiguration(HOOKS_CONFIGURATION_FILE_NAME)

@@ -10,13 +10,30 @@ The scoreboard is the sidebar shown on the right side of the player's screen. Bu
 
 ## Configured sidebars
 
-Configured sidebars are controlled by `scoreboard.yml`. The `content` block is rendered line by line. TitleManager assigns Bukkit sidebar scores from `0` upward in configured line order:
+Use `rows` in `scoreboard.yml` to write a Sidebar from top to bottom. A string is shorthand for an object with a `text` field. Repeated rows and blank strings each use one of the 15 positions.
 
-| Config line | Sidebar score |
-| ----------- | ------------- |
-| First line  | `0`           |
-| Second line | `1`           |
-| Third line  | `2`           |
+```yaml
+title: "&bMy Server"
+rows:
+  - text: "&7Player &f%{name}"
+  - ""
+  - "&7Online &f%{online}"
+worlds:
+  world_nether:
+    title: "&cThe Nether"
+  world_the_end:
+    enabled: false
+```
+
+The Nether changes only the heading. The End disables the Sidebar. Worlds inherit omitted settings, including the refresh interval and score visibility. Supplying `rows` in a world replaces the whole list. Omit `worlds` to use the main layout everywhere.
+
+TitleManager uses numeric scores to keep rows in place. Structured layouts hide these numbers by default. Set `showScores: true` to display them or set `showScore` on an individual row to override the layout. On servers without score formatting, the numbers stay visible and `/tm diagnostics` reports the limitation.
+
+### Existing layouts
+
+Existing `content` blocks and the string API use bottom-to-top order. The first line has score 0, the second has score 1, and so on. Scores are visible by default. Use `showScores: false` to hide them on capable servers. Legacy world overrides replace the whole layout and omitting `worlds` retains the default Nether override. An explicit `worlds: {}` removes it.
+
+Upgrades keep existing layouts. To switch manually, replace `content` with `rows`, reverse the lines once, preserve any blank rows as `""`, and set the desired score visibility explicitly. Check each world for settings it now inherits. A layout containing both `content` and `rows` fails validation and the previous Sidebar stays active after a rejected reload.
 
 ## API sidebars
 

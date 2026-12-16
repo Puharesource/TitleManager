@@ -13,6 +13,24 @@ import kotlin.test.assertNull
 @Suppress("DEPRECATION")
 class SidebarReferenceTest {
     @Test
+    fun `Paper per-score blank format matches the independent build 499 packet`() {
+        val trace = serverScenario("1.20.4") {
+            val alice = join("Alice")
+            val board = alice.server.scoreboardManager.newScoreboard
+            alice.scoreboard = board
+            val objective = board.registerNewObjective("obj", "dummy")
+            objective.displaySlot = DisplaySlot.SIDEBAR
+            val score = objective.getScore("row")
+            score.score = 42
+            score.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank())
+            assertEquals(SidebarRow("row", null), client("Alice").sidebar!!.rows.single())
+        }
+        val packet = trace.packets.last()
+        assertEquals(0x5f, packet.id)
+        assertEquals("03726f77036f626a2a000100", packet.payload.toHexString())
+    }
+
+    @Test
     fun `a scoreboard can reuse team and objective names after unregister`() {
         for (version in listOf("1.8.8", "1.12.2", "1.17.1", "1.20.4")) serverScenario(version) {
             val alice = join("Alice")
