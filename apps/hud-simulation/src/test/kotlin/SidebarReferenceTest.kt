@@ -12,6 +12,29 @@ import kotlin.test.assertNull
 
 @Suppress("DEPRECATION")
 class SidebarReferenceTest {
+    @Test
+    fun `a scoreboard can reuse team and objective names after unregister`() {
+        for (version in listOf("1.8.8", "1.12.2", "1.17.1", "1.20.4")) serverScenario(version) {
+            val alice = join("Alice")
+            val board = alice.server.scoreboardManager.newScoreboard
+            alice.scoreboard = board
+            for (text in listOf("First", "Second")) {
+                val team = board.registerNewTeam("team")
+                val objective = board.registerNewObjective("obj", "dummy")
+                objective.displayName = text
+                objective.displaySlot = DisplaySlot.SIDEBAR
+                team.addEntry("row")
+                team.prefix = text
+                objective.getScore("row").score = 42
+                assertEquals(Sidebar(text, listOf(SidebarRow(text + "row", 42))), client("Alice").sidebar)
+                board.resetScores("row")
+                team.unregister()
+                objective.unregister()
+                assertNull(client("Alice").sidebar)
+            }
+        }
+    }
+
     private val builds = mapOf(
         "1.8" to "git-Spigot-c3c767f-33d5de3",
         "1.8.3" to "git-Spigot-870264a-0a645a2",

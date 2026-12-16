@@ -48,6 +48,11 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
         else craft.call("registerNewObjective", name, "dummy")
     }
 
+    fun unregisterObjective(name: String) {
+        objectives.getValue(name).call("unregister")
+        objectives.remove(name)
+    }
+
     fun title(name: String, title: String) {
         objectives.getValue(name).call("setDisplayName", title)
     }
@@ -73,6 +78,11 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
     fun createTeam(name: String) {
         teams[name] = craft.call("registerNewTeam", name)
         team(name, 0)
+    }
+
+    fun unregisterTeam(name: String) {
+        teams.getValue(name).call("unregister")
+        teams.remove(name)
     }
 
     fun modifyTeam(name: String, method: String, value: String) {
