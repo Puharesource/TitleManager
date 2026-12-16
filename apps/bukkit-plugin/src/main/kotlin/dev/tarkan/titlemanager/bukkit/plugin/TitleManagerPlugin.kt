@@ -57,6 +57,7 @@ import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholder
 import dev.tarkan.titlemanager.parser.placeholder.animation.addCoreAnimationPlaceholders
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
@@ -151,7 +152,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
                     single<PlayerStorage>(createdAtStart = true) { SqlitePlayerStorage(this@TitleManagerPlugin) }
 
-                    single { CoroutineScopeManager(this@TitleManagerPlugin, createAsyncDispatcher()) }
+                    single { CoroutineScopeManager(this@TitleManagerPlugin, createAsyncDispatcher(), coroutineExceptionHandler()) }
                     singleOf(::PlayerContextManager)
                     single<IntermediaryParser>(createdAtStart = true) { IntermediaryParser(50u) }
 
@@ -422,6 +423,8 @@ open class TitleManagerPlugin : JavaPlugin() {
     protected open fun createUpdateClient(): UpdateClient = updateClientFactory()
 
     protected open fun createExternalPlaceholderIntegration() = ExternalPlaceholderIntegration(this)
+
+    protected open fun coroutineExceptionHandler(): CoroutineExceptionHandler? = null
 
     protected open fun createAsyncDispatcher(): CoroutineDispatcher =
         Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher()
