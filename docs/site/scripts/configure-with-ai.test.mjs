@@ -25,3 +25,10 @@ test("the guide offers the downloadable reference and skill, with both targeted 
     assert.ok(guide("article").text().includes(`npx skills@latest add ${source} --skill titlemanager-minecraft-config`), source);
   }
 });
+
+test("a proposal leads to the public sample and the local Viewer handoff", () => {
+  const guide = load(built("configure-with-ai.html"));
+  assert.ok(guide('article a[href="/hud-preview/"]').length);
+  assert.ok(guide('article a[href="/web-viewer#review-an-ai-proposal"]').length);
+  assert.ok(load(built("web-viewer.html"))("#review-an-ai-proposal").length);
+});
