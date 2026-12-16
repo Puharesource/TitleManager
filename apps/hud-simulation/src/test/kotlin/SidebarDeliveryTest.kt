@@ -7,7 +7,7 @@ import dev.tarkan.titlemanager.hud.SidebarRow
 import kotlin.test.*
 
 class SidebarDeliveryTest {
-    private val versions = listOf("1.8.8", "1.12.2", "1.13", "1.20.4")
+    private val versions = listOf("1.8.8", "1.12.2", "1.13", "1.20.2", "1.20.4")
 
     @Test
     fun `sidebar sessions preserve repeated and blank rows in descending score order and replace only their owner`() {
@@ -111,9 +111,10 @@ class SidebarDeliveryTest {
             val automatic = run(null)
             run(null).assertMatches(automatic)
             run(automatic.adapter).assertMatches(automatic)
-            if (version == "1.20.4") {
-                val forced = run("nms-v1_20_R3")
-                run("nms-v1_20_R3").assertMatches(forced)
+            if (version == "1.20.2" || version == "1.20.4") {
+                val adapter = if (version == "1.20.2") "nms-v1_20_R2" else "nms-v1_20_R3"
+                val forced = run(adapter)
+                run(adapter).assertMatches(forced)
                 val packets = forced.packets.map(Client(version)::receive)
                 assertEquals(listOf(0, null), packets.filterIsInstance<SidebarPacket.Score>().map { it.value })
                 assertEquals(listOf(0, 1), packets.filterIsInstance<SidebarPacket.Team>().map { it.mode })
