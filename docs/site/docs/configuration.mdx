@@ -9,7 +9,7 @@ import AnimationPreview from "@site/src/components/AnimationPreview";
 
 TitleManager stores configuration in `plugins/TitleManager/` as split YAML files. Legacy single-file configurations are migrated when possible.
 
-Use `/tm reload` after editing files. Reload is transactional: if parsing or validation fails, the previous running configuration remains active and diagnostics reports the error.
+Back up affected files before editing. After saving, run [`/tm reload`](./reload-command) and check `/tm diagnostics` for safe mode.
 
 ## Placeholder syntax
 

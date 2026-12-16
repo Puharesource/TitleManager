@@ -23,7 +23,7 @@ TitleManager uses split YAML files instead of a single `config.yml` file:
 - `announcer.yml` for scheduled title and actionbar announcements.
 - `hooks.yml` for optional integration behavior.
 
-Use `/tm reload` after editing configuration. Reload is transactional: if validation fails, the previous running configuration stays active.
+Back up affected files before editing. Run [`/tm reload`](./reload-command) after saving and check `/tm diagnostics` before testing in game.
 
 ## Animations
 
