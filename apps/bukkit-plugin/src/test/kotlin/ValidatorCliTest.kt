@@ -13,6 +13,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
+import java.util.jar.JarFile
 import kotlin.io.path.*
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -24,9 +25,58 @@ class ValidatorCliTest {
     @TempDir
     lateinit var workspace: Path
 
+    private val examples = Path("../../skills/titlemanager-minecraft-config/examples")
+
+    @Test
+    fun `the matching validator can be identified before execution`() {
+        val version = System.getProperty("titleManagerVersion")
+        JarFile(System.getProperty("validator.jar")).use { jar ->
+            val plugin = jar.getInputStream(jar.getJarEntry("plugin.yml")).bufferedReader().use { it.readLines() }
+            assertContains(plugin, "name: TitleManager")
+            assertContains(plugin, "version: $version")
+            assertEquals("dev.tarkan.titlemanager.bukkit.configuration.ValidatorCliKt", jar.manifest.mainAttributes.getValue("Main-Class"))
+        }
+    }
+
+    @Test
+    fun `curated designs pass the packaged offline checks`() {
+        val designs = examples.resolve("designs").listDirectoryEntries().filter { it.isDirectory() }
+        assertTrue(designs.isNotEmpty())
+        for (design in designs) {
+            val candidate = workspace.resolve(design.name)
+            design.toFile().copyRecursively(candidate.toFile())
+            val result = report(candidate, 0)
+            assertTrue(result.getValue("errors").jsonArray.isEmpty(), design.name)
+        }
+    }
+
+    @Test
+    fun `a generated Ravenhold edit is rechecked in context after replacing a missing economy`() {
+        val candidate = workspace.resolve("candidate")
+        examples.resolve("designs/classic").toFile().copyRecursively(candidate.toFile())
+        examples.resolve("welcome-title.yml").copyTo(candidate.resolve("welcome-title.yml"), overwrite = true)
+        examples.resolve("ravenhold/player-list.yml").copyTo(candidate.resolve("player-list.yml"), overwrite = true)
+        val sidebar = candidate.resolve("scoreboard.yml")
+        examples.resolve("ravenhold-vault/scoreboard.yml").copyTo(sidebar, overwrite = true)
+
+        assertContains(report(candidate, 1).getValue("errors").toString(), "animations/ravenhold.txt")
+        examples.resolve("ravenhold/animations").toFile().copyRecursively(candidate.resolve("animations").toFile())
+        val unknown = report(candidate, 0)
+        assertContains(unknown.getValue("runtimeChecks").toString(), "Vault economy")
+        val evidence = arrayOf("--server-version=1.15.2", "--vault-economy=unavailable")
+        val rejected = report(candidate, 1, *evidence)
+        assertContains(rejected.getValue("errors").toString(), "%{balance}")
+
+        examples.resolve("ravenhold/scoreboard.yml").copyTo(sidebar, overwrite = true)
+        val corrected = report(candidate, 0, *evidence)
+        assertEquals(rejected.getValue("assumptions"), corrected.getValue("assumptions"))
+        assertTrue(corrected.getValue("errors").jsonArray.isEmpty())
+        assertContains(corrected.getValue("warnings").toString(), "RGB")
+        assertContains(corrected.getValue("runtimeChecks").toString(), "player-list")
+    }
+
     @Test
     fun `reviewing the busy Sidebar leaves it untouched and the requested calmer version preserves its rows`() {
-        val examples = Path("../../skills/titlemanager-minecraft-config/examples")
         val candidate = workspace.resolve("candidate").createDirectory()
         val file = candidate.resolve("scoreboard.yml")
         examples.resolve("busy-sidebar/scoreboard.yml").copyTo(file)
