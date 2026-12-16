@@ -15,6 +15,7 @@ class HudBenchmarkTest {
             workloads.associate { it.name to it.players }
         )
         workloads.forEach { it.validate() }
+        visibilityWorkload(3).validate()
     }
 
     @Test

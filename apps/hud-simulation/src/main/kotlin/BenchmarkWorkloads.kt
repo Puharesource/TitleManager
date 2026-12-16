@@ -24,6 +24,14 @@ internal fun benchmarkWorkloads(players: Int): List<BenchmarkWorkload> {
     )
 }
 
+internal fun visibilityWorkload(players: Int): BenchmarkWorkload {
+    require(players in 1..1000)
+    return BenchmarkWorkload("visibility", players, mapOf(
+        "player-list.yml" to "header: '%{name}'\nfooter: '%{safe-online}/%{online}'\n",
+        "scoreboard.yml" to "title: Players\ncontent: '%{safe-online}'\n"
+    ))
+}
+
 internal class BenchmarkWorkload(
     val name: String,
     val players: Int,
@@ -39,6 +47,9 @@ internal class BenchmarkWorkload(
             scenario(benchmarkVersion, directory, integrations = integrations) {
                 capacity(maxOf(1, players))
                 names.forEach { join(it) }
+                if (name == "visibility") {
+                    for (i in 1 until players step 2) visibility(names[i], names.first(), false)
+                }
                 advanceTo(5)
                 // Enable the HUD on existing players to avoid measuring welcome messages.
                 val inputs = ViewerFiles(directory).read() + ("advanced.yml" to "usingConfig: true\n")
@@ -70,6 +81,10 @@ internal class BenchmarkWorkload(
                     frames.map { it.footer }.toSet() == setOf("Blue", "Gold") &&
                     sidebar.title in setOf("Blue", "Gold") && rows.size == 15 &&
                     rows.reversed().withIndex().all { (i, row) -> row == "Row $i Blue" || row == "Row $i Gold" }
+                "visibility" -> {
+                    val visible = players - (player.removePrefix("Player").toInt() + 1) % 2
+                    header == player && footer == "$visible/$players" && rows == listOf("$visible")
+                }
                 "placeholders" -> header == "$player Rank$player" && footer.startsWith("$players online ") &&
                     player in rows && "Rank$player" in rows && "%{" !in footer
                 else -> false

@@ -3,6 +3,18 @@ package dev.tarkan.titlemanager.animation
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholder
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
+
+/** Bind live values to one display session without putting the player in a shared animation. */
+abstract class VariableUpdates : AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<VariableUpdates>
+    abstract fun updates(id: String, data: String?): Flow<String>?
+}
 
 /**
  * Represents an animation that uses a variable placeholder to generate dynamic content
@@ -18,6 +30,15 @@ class VariablePlaceholderAnimation<TContext>(
     private val timing: Timing,
     private val unprocessedData: String?
 ) : TimelineAnimation<TContext, String> {
+    override fun flowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<String>> {
+        if (!isInfinite) return super.flowWithTimings(context, false)
+        return flow {
+            val updates = currentCoroutineContext()[VariableUpdates]?.updates(placeholder.id, unprocessedData)
+            if (updates == null) emitAll(super.flowWithTimings(context, true))
+            else updates.collect { emit(TimedItem(Timing.never, it)) }
+        }
+    }
+
     /**
      * Generates a flow that emits a dynamically generated string based on the placeholder
      * and context, along with the timing configuration.
