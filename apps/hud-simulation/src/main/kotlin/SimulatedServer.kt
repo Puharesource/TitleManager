@@ -82,6 +82,7 @@ abstract class SimulatedServer : ServerMock() {
     internal val elapsedMillis get() = clock.currentTime
     val dispatcher = StandardTestDispatcher(clock)
     private var runningAsync = false
+    internal var mainThreadMeter: MainThreadMeter? = null
 
     // Plugin work and Bukkit work run serially, but async calls must still
     // take the plugin's normal handoff to the Bukkit main thread.
@@ -107,7 +108,9 @@ abstract class SimulatedServer : ServerMock() {
             workTick = scheduler.currentTick + 1
             drain(tickMillis)
             checkJobs(action)
+            mainThreadMeter?.startTick()
             scheduler.performOneTick()
+            mainThreadMeter?.endTick()
             drain()
             checkJobs(action)
         }
