@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.nms.legacy.v1_8_R2
 import dev.tarkan.titlemanager.nms.legacy.LegacyDirectNmsPacketSink
 import dev.tarkan.titlemanager.nms.legacy.LegacyTitleTicks
 import dev.tarkan.titlemanager.nms.legacy.legacyComponentJson
+import net.minecraft.server.v1_8_R2.ChatComponentText
 import net.minecraft.server.v1_8_R2.IChatBaseComponent
 import net.minecraft.server.v1_8_R2.Packet
 import net.minecraft.server.v1_8_R2.PacketPlayOutChat
@@ -26,7 +27,8 @@ object LegacyV1_8_R2RuntimeVersionModulePacketSink : LegacyDirectNmsPacketSink {
     }
 
     override fun sendActionbar(player: Player, text: String) {
-        sendPacket(player, PacketPlayOutChat(component(text), 2.toByte()))
+        // The 1.8 actionbar reads unformatted component text, preserving only embedded legacy codes.
+        sendPacket(player, PacketPlayOutChat(ChatComponentText(text), 2.toByte()))
     }
 
     override fun sendPlayerListHeaderAndFooter(player: Player, header: String, footer: String) {

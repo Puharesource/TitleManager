@@ -33,19 +33,27 @@
     <div class="workspace">
       <div class="left">
         <section>
-          <div class="bar">
+          <div class="bar hud-controls">
             <h2>Player HUD</h2>
             <select id="recipient" aria-label="Player HUD"></select>
             <button id="join">+ Join</button>
-            <label class="push">GUI scale
+            <label class="push">Viewport
+              <select id="resolution">
+                <option>854×480</option><option>1024×768</option>
+                <option selected>1280×720</option><option>1920×1080</option><option>2560×1080</option>
+              </select>
+            </label>
+            <label>GUI scale
               <select id="scale">
-                <option value=".5">1×</option><option value="1" selected>2×</option>
-                <option value="1.5">3×</option><option value="2">4×</option>
+                <option value="1">1×</option><option value="2">2×</option>
+                <option value="3" selected>3×</option><option value="4">4×</option>
               </select>
             </label>
           </div>
           <div id="viewport">
             <div id="sidebar" aria-label="Sidebar"></div>
+            <div id="hotbar" aria-hidden="true"></div>
+            <output id="actionbar" aria-label="Actionbar"></output>
             <output id="hud"><span id="title"></span><span id="subtitle"></span></output>
           </div>
           <div class="playback">

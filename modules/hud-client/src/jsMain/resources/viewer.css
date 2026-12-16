@@ -35,12 +35,13 @@ button:hover, select:hover { background: #2e313d; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 select { padding: 6px 9px; }
 label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
+.hud-controls { height: auto; min-height: 60px; flex-wrap: wrap; padding-block: 10px; }
 #sidebar {
     position: absolute;
     top: 50%;
     right: .125em;
     transform: translateY(calc(-66.6667% - .5em));
-    font: calc(1.75cqw * var(--scale, 1)) / 1.125 Minecraft, monospace;
+    font: var(--gui-font) / 1.125 Minecraft, monospace;
     white-space: pre;
     color: #fff;
     text-shadow: .125em .125em #0009;
@@ -56,7 +57,34 @@ label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
 #sidebar > div:first-child { background: #0008; justify-content: center; }
 #sidebar .score { color: #f55; }
 #viewport { position: relative; container-type: inline-size; aspect-ratio: 16/9; overflow: hidden; background: #3b416e url(landscape.svg) center/cover; }
-#hud { display: block; height: 0; position: relative; top: 50%; text-align: center; font: calc(7cqw * var(--scale, 1)) / 1 Minecraft, monospace; color: white; text-shadow: .1em .1em #14131bd1; white-space: pre; }
+#actionbar, #hotbar {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font: var(--gui-font) / 1 Minecraft, monospace;
+}
+/* One em represents eight GUI pixels. The overlay is centered 68 pixels above the bottom. */
+#actionbar {
+    bottom: 8em;
+    color: white;
+    text-shadow: .125em .125em #0009;
+    white-space: pre;
+}
+#hotbar {
+    bottom: 0;
+    width: 22.75em;
+    height: 2.75em;
+    border: .125em solid #bebdd1;
+    background: repeating-linear-gradient(to right, #10101bc4 0 2.375em, #9998af 2.375em 2.5em);
+}
+#hotbar::before {
+    content: "";
+    position: absolute;
+    inset: -.125em auto -.125em -.125em;
+    width: 2.25em;
+    border: .25em solid white;
+}
+#hud { display: block; height: 0; position: relative; top: 50%; text-align: center; font: calc(4 * var(--gui-font)) / 1 Minecraft, monospace; color: white; text-shadow: .1em .1em #14131bd1; white-space: pre; }
 #title, #subtitle { display: block; }
 #title { position: absolute; width: 100%; bottom: 0; }
 #subtitle { font-size: .5em; padding-top: .35em; }

@@ -17,6 +17,10 @@ open class ModernPlayer(private val simulation: ServerMock, name: String, send: 
         PaperRuntime.convert.invoke(null, title, subtitle, fadeIn, stay, fadeOut, receiver)
     }
 
+    override fun sendActionBar(message: String) {
+        PaperRuntime.actionbar.invoke(null, message, receiver)
+    }
+
     protected val receiver = BiConsumer<Int, ByteArray> { id, payload ->
         deliver(Packet(simulation.scheduler.currentTick, name, id, payload))
     }
@@ -29,6 +33,7 @@ internal object PaperRuntime {
     )
     private val bridge = Class.forName("dev.tarkan.titlemanager.simulation.Paper", true, paper)
     val convert = bridge.methods.single { it.name == "sendTitle" }
+    val actionbar = bridge.methods.single { it.name == "sendActionBar" }
     val serialize = bridge.methods.single { it.name == "send" }
 
     // Only the direct module and connection fixtures link against the target's packet classes.
