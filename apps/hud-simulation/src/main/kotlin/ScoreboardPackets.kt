@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.simulation
 
 import org.bukkit.craftbukkit.v1_20_R3.PaperRuntime
 import java.io.File
+import java.lang.reflect.InvocationTargetException
 import java.net.URLClassLoader
 import java.util.function.BiConsumer
 
@@ -22,8 +23,12 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
     private val teams = mutableMapOf<String, Any>()
     private val json = !paper && version.substringAfter('.').substringBefore('.').toInt() >= 13
 
-    private fun Any.call(name: String, vararg args: Any) = javaClass.getMethod(name, *args.map { it.javaClass }.toTypedArray())
-        .apply { isAccessible = true }.invoke(this, *args)
+    private fun Any.call(name: String, vararg args: Any) = try {
+        javaClass.getMethod(name, *args.map { it.javaClass }.toTypedArray())
+            .apply { isAccessible = true }.invoke(this, *args)
+    } catch (failure: InvocationTargetException) {
+        throw failure.targetException
+    }
 
     fun createObjective(name: String, title: String) {
         objectives[name] = if (paper) craft.call("registerNewObjective", name, "dummy", title)

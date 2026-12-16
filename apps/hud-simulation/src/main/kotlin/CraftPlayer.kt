@@ -7,7 +7,7 @@ import org.mockbukkit.mockbukkit.ServerMock
 import dev.tarkan.titlemanager.simulation.SimulatedPlayer
 
 // Binary boundary used by the unmodified Spigot adapter.
-class CraftPlayer(server: ServerMock, name: String, deliver: (Packet) -> Unit) : SimulatedPlayer(server, name, deliver) {
+class CraftPlayer(server: ServerMock, name: String, send: (Packet) -> Unit) : SimulatedPlayer(server, name, send) {
     val handle = EntityPlayer(PlayerConnection { id, payload ->
         deliver(Packet(server.scheduler.currentTick, this.name, id, payload))
     })

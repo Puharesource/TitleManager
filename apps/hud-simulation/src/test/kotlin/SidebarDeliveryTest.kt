@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.hud.Sidebar
+import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.SidebarRow
 import kotlin.test.*
@@ -29,7 +30,11 @@ class SidebarDeliveryTest {
                 api.clearSidebar(alice)
                 advanceTo(104)
                 assertNull(client("Alice").sidebar)
-                assertEquals(listOf(0, 1, 0, 1), decoded("Alice").filterIsInstance<SidebarPacket.Objective>().map { it.mode }.filter { it != 2 })
+                val objectives = decoded("Alice").filterIsInstance<SidebarPacket.Objective>().filter { it.mode != 2 }
+                assertEquals(listOf(0, 1, 0, 1), objectives.map { it.mode })
+                assertNotEquals(objectives.first().name, objectives.last().name)
+                assertEquals(objectives[0].name, objectives[1].name)
+                assertEquals(objectives[2].name, objectives[3].name)
                 assertTrue(packets("Bob").isEmpty())
             }
         }
@@ -91,6 +96,29 @@ class SidebarDeliveryTest {
             }
         } finally {
             config.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `automatic and forced adapter replays reproduce every sidebar byte`() {
+        for (version in versions) {
+            fun run(adapter: String?) = scenario(version, adapter = adapter) {
+                val alice = join("Alice")
+                api.setSidebar(alice, "Stats", listOf("TitleManager"))
+                advanceTo(2)
+                api.clearSidebar(alice)
+            }
+            val automatic = run(null)
+            run(null).assertMatches(automatic)
+            run(automatic.adapter).assertMatches(automatic)
+            if (version == "1.20.4") {
+                val forced = run("nms-v1_20_R3")
+                run("nms-v1_20_R3").assertMatches(forced)
+                val packets = forced.packets.map(Client(version)::receive)
+                assertEquals(listOf(0, null), packets.filterIsInstance<SidebarPacket.Score>().map { it.value })
+                assertEquals(listOf(0, 1), packets.filterIsInstance<SidebarPacket.Team>().map { it.mode })
+                assertNull(forced.client("Alice").sidebar)
+            }
         }
     }
 }

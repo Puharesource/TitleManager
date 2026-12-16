@@ -35,7 +35,27 @@ button:hover, select:hover { background: #2e313d; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 select { padding: 6px 9px; }
 label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
-#viewport { container-type: inline-size; aspect-ratio: 16/9; overflow: hidden; background: #3b416e url(landscape.svg) center/cover; }
+#sidebar {
+    position: absolute;
+    top: 50%;
+    right: .125em;
+    transform: translateY(calc(-66.6667% - .5em));
+    font: calc(1.75cqw * var(--scale, 1)) / 1.125 Minecraft, monospace;
+    white-space: pre;
+    color: #fff;
+    text-shadow: .125em .125em #0009;
+}
+#sidebar > div {
+    height: 1.125em;
+    padding: 0 .25em;
+    display: flex;
+    justify-content: space-between;
+    gap: .75em;
+    background: #0005;
+}
+#sidebar > div:first-child { background: #0008; justify-content: center; }
+#sidebar .score { color: #f55; }
+#viewport { position: relative; container-type: inline-size; aspect-ratio: 16/9; overflow: hidden; background: #3b416e url(landscape.svg) center/cover; }
 #hud { display: block; height: 0; position: relative; top: 50%; text-align: center; font: calc(7cqw * var(--scale, 1)) / 1 Minecraft, monospace; color: white; text-shadow: .1em .1em #14131bd1; white-space: pre; }
 #title, #subtitle { display: block; }
 #title { position: absolute; width: 100%; bottom: 0; }
@@ -90,6 +110,19 @@ dialog::backdrop { background: #070811bf; }
     #joinPlayer { flex-wrap: wrap; }
     section > .bar { height: auto; min-height: 60px; flex-wrap: wrap; padding-block: 10px; }
     #version { font-size: 14px; }
+}
+
+#environmentDialog { width: min(94%, 490px); }
+.settings, .settings fieldset, .settings label { display: grid; align-items: stretch; }
+.settings fieldset { gap: 10px; margin: 0; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.settings legend { font-weight: 600; color: var(--accent); padding-inline: 5px; }
+.settings label { gap: 4px; min-width: 0; flex: 1; }
+.settings input, .settings select { color: #eef0f8; width: 100%; }
+#disconnect { color: #ffabb2; }
+.settings [hidden] { display: none; }
+@media (max-width: 540px) {
+    #environment { margin-left: 0; }
+    .settings input, .settings button { padding: 6px; }
 }
 .playback { padding: 14px 20px 16px; }
 .playback .bar { flex-wrap: wrap; gap: 8px; }

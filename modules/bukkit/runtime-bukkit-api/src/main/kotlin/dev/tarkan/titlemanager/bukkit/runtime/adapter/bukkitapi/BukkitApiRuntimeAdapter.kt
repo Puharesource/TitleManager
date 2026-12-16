@@ -9,6 +9,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeCapabilityDetail
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
+import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.title.Title
 import java.time.Duration
@@ -19,8 +20,6 @@ import org.bukkit.scoreboard.DisplaySlot
 import org.bukkit.scoreboard.Objective
 import org.bukkit.scoreboard.Scoreboard
 import org.bukkit.scoreboard.Team
-import java.math.BigInteger
-import java.util.Random
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -181,7 +180,7 @@ private class BukkitApiScoreboardHandler(
     private fun getTeamName(index: Int): String = RuntimeTextConstants.scoreboardEntry(index)
 
     private fun getOrCreateObjective(title: String = this.title): Objective {
-        val name = generateRandomString()
+        val name = SidebarObjectiveNames.next()
 
         return scoreboard.getObjective(name) ?: scoreboard.registerNewObjective(name, Criteria.DUMMY, title)
     }
@@ -199,9 +198,5 @@ private class BukkitApiScoreboardHandler(
 
         return team
     }
-    private companion object {
-        private val random = Random()
 
-        private fun generateRandomString(): String = BigInteger(80, random).toString(32)
-    }
 }

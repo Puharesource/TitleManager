@@ -11,6 +11,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeCapabilityDetail
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
+import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.kyori.adventure.title.Title
@@ -23,9 +24,7 @@ import org.bukkit.scoreboard.DisplaySlot
 import org.bukkit.scoreboard.Objective
 import org.bukkit.scoreboard.Scoreboard
 import org.bukkit.scoreboard.Team
-import java.math.BigInteger
 import java.time.Duration
-import java.util.Random
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -260,7 +259,7 @@ private class LegacySpigotScoreboardHandler(
     private fun getTeamName(index: Int): String = RuntimeTextConstants.scoreboardEntry(index)
 
     private fun getOrCreateObjective(): Objective {
-        val name = generateRandomString()
+        val name = SidebarObjectiveNames.next()
 
         return scoreboard.getObjective(name) ?: scoreboard.registerNewObjective(name, RuntimeTextConstants.SCOREBOARD_OBJECTIVE_CRITERIA)
     }
@@ -277,12 +276,6 @@ private class LegacySpigotScoreboardHandler(
         team.addEntry(name)
 
         return team
-    }
-
-    private companion object {
-        private val random = Random()
-
-        private fun generateRandomString(): String = BigInteger(80, random).toString(32)
     }
 }
 

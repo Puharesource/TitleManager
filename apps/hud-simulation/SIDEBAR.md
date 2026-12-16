@@ -1,0 +1,115 @@
+# Verify a sidebar
+
+Run the focused checks after resolving the server dependencies.
+
+```sh
+./gradlew --offline :apps:hud-simulation:test --tests '*Sidebar*' \
+  :modules:hud-client:jvmTest --tests '*Sidebar*' \
+  :modules:hud-client:jsNodeTest --tests '*Sidebar*'
+```
+
+[SidebarReferenceTest](src/test/kotlin/SidebarReferenceTest.kt) feeds independent
+[packet sequences](src/test/resources/sidebar/) into the client and separately
+compares the output of the simulated Bukkit API with those same bytes.
+[SidebarDeliveryTest](src/test/kotlin/SidebarDeliveryTest.kt) exercises
+TitleManager through the public API and player commands. The client sorts by
+descending score, so the first configured line (score zero) appears at the
+bottom. A blank line still occupies its own score.
+
+## Inspect a configured sidebar
+
+For a focused preview, use an empty viewer configuration directory. Set
+`usingConfig: true` in `advanced.yml` and `enabled: false` in each of
+`welcome-title.yml`, `welcome-actionbar.yml`, `player-list.yml` and
+`announcer.yml`. Save this as `scoreboard.yml` before starting the viewer.
+
+```yaml
+enabled: true
+title: "&b&lSky Islands"
+content: |-
+  &7Ends in 2 minutes
+  &eCoins: &f275
+  &aTeam: &fLime
+
+  &b%{name}
+```
+
+Start with `./gradlew runViewer -PviewerConfig=path/to/directory`.
+Inspect the packets at ticks 0 and 1, vary the GUI scale and switch between
+1.8.8 and 1.20.4. The player name should be above a blank row, the countdown at
+the bottom and the numbers aligned along the right edge. The title may overlap
+a long row at high scales. Advance beyond the title to inspect the sidebar alone.
+To test removal, grant Alice `titlemanager.command.sidebar.toggle` and run
+`/tm sidebar toggle` as Alice.
+
+## Reference provenance
+
+Each line is the hexadecimal clientbound PLAY packet ID and payload, in send
+order. There is no frame length, compression, time or recipient. These builds
+were probed in isolation without loading TitleManager or the simulator.
+
+| Release | Implementation version | Server jar SHA-1 |
+| --- | --- | --- |
+| 1.8.8 | git-Spigot-e4d4710-e1ebe52 | `cc310674a0adcac87488bfc9c85093d2c5ff08f6` |
+| 1.12.2 | git-Spigot-642f6d2-6103339 | `5501711b30899ef8cab213cffbe1de50dc4011b5` |
+| 1.13 | git-Spigot-2b0e71c-4a24108 | `59df42e6dadae2f2e40608dff4c027ef4449b687` |
+| 1.20.4 | git-Paper-499 | `893bde0c23cdbabe77023b41200c92c431bd667d` (Paperweight output) |
+
+To repeat the capture, use each server's own API, libraries and packet classes.
+The probe ran under JDK 21 with ASM 9.7. For Paper, mark Bootstrap initialized
+in the isolated process and enable player collisions in GlobalConfiguration.
+
+1. In a separate loader, intercept only the player broadcast loops in
+   `ScoreboardServer` (Paper's `ServerScoreboard`). Replace `sendAll` or
+   `broadcastAll` with the packet writer below. In tracking methods `e` and
+   `g`, write the lists returned by `getScoreboardScorePacketsForObjective`
+   and `f`, respectively. On Paper these methods are
+   `startTrackingObjective` and `stopTrackingObjective` using
+   `getStartTrackingPackets` and `getStopTrackingPackets`. Keep the tracked
+   objective set in sync by adding or removing the objective after each list.
+2. Construct this scoreboard with a null MinecraftServer and pass it to the
+   package-private CraftScoreboard constructor. Register dummy objective
+   `obj`, set display name `Hello`, then assign slot SIDEBAR. Register team
+   `team`, add entry `row`, set prefix `pre` then suffix `post`. Set the
+   entry score to 42 twice. Change prefix to `§aNew`, heading to `World`,
+   call `resetScores("row")`, unregister the team and unregister the objective.
+3. For Spigot, obtain the packet ID using
+   `EnumProtocol.PLAY.a(EnumProtocolDirection.CLIENTBOUND, packet)` and
+   append `packet.b(PacketDataSerializer)`. For Paper use
+   `ConnectionProtocol.PLAY.codec(PacketFlow.CLIENTBOUND).packetId(packet)`
+   and append `packet.write(FriendlyByteBuf)`. Verify the order before
+   replacing any fixture. Only the 1.13 build sends an initial zero before
+   the 42. The repeated 42 emits no additional score on these builds.
+
+The [common client test](../../modules/hud-client/src/commonTest/kotlin/dev/tarkan/titlemanager/hud/SidebarTest.kt)
+also combines independent Paper 499 writer samples. Its literal objective
+`obj` displays `Hello` with integer rendering, then BlankFormat. Team
+`team` has display name `Hello`, prefix `pre`, suffix `post` and member
+`row`. The client receives score 42, membership changes and a targeted reset.
+The samples exercise client retention independently of Bukkit's dispatch order.
+
+## Text limits and scope
+
+A separate probe wrapped an ordinary NMS Scoreboard in CraftScoreboard on
+1.12.2 and 1.13. It increased the number of ASCII A characters in each setter
+until the first IllegalArgumentException. These are UTF-16 code unit limits.
+
+| Setter | 1.12.2 last accepted / first rejected | 1.13 last accepted / first rejected |
+| --- | --- | --- |
+| Objective.setDisplayName | 32 / 33 | 128 / 129 |
+| Team.setPrefix | 16 / 17 | 64 / 65 |
+| Team.setSuffix | 16 / 17 | 64 / 65 |
+
+The simulated bridge uses those CraftBukkit setters, the target registry and
+packet writers. It reproduces broadcast order and board replacement for a
+fresh per-player board with a dummy sidebar objective. It does not simulate
+sharing an existing populated board or arbitrary scoreboard APIs. Production
+keeps random objective names. Each scenario scopes a seeded sequence to its
+main thread, preserving distinct names on replacement and byte-stable replay.
+
+The two boundary builds are sidebar-only scenario targets. The viewer needs
+a complete title target. Legacy NMS modules delegate sidebars to Bukkit.
+On Paper 1.20.4, automatic Bukkit and forced direct NMS both reach the same
+decoder. The direct module sends a populated team and a targeted score reset.
+Integer scores and the optional blank number format are supported. Styled
+and fixed number formats have no verified samples here.

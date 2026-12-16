@@ -7,8 +7,10 @@ import dev.tarkan.titlemanager.hud.SidebarRow
 import org.bukkit.scoreboard.DisplaySlot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
+@Suppress("DEPRECATION")
 class SidebarReferenceTest {
     private val builds = mapOf(
         "1.8.8" to "git-Spigot-e4d4710-e1ebe52",
@@ -64,6 +66,25 @@ class SidebarReferenceTest {
             trace.assertMatches(Trace(version, trace.adapter, reference(version).map { hex ->
                 Packet(0, "Alice", hex.take(2).toInt(16), hex.drop(2).hexToByteArray())
             }))
+        }
+    }
+
+    @Test
+    fun `the CraftBukkit limit probes accept the boundary and reject one more character`() {
+        for ((version, limit) in mapOf("1.12.2" to 16, "1.13" to 64)) {
+            scenario(version) {
+                val player = join("Alice")
+                val board = player.server.scoreboardManager.newScoreboard
+                player.scoreboard = board
+                val objective = board.registerNewObjective("obj", "dummy")
+                val team = board.registerNewTeam("team")
+                objective.displayName = "A".repeat(2 * limit)
+                team.prefix = "A".repeat(limit)
+                team.suffix = "A".repeat(limit)
+                assertFailsWith<IllegalArgumentException> { objective.displayName = "A".repeat(2 * limit + 1) }
+                assertFailsWith<IllegalArgumentException> { team.prefix = "A".repeat(limit + 1) }
+                assertFailsWith<IllegalArgumentException> { team.suffix = "A".repeat(limit + 1) }
+            }
         }
     }
 }

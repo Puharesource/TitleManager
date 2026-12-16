@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.simulation
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.time.Timing
@@ -17,10 +18,34 @@ import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.File
 
-data class Trace(val version: String, val adapter: String, val packets: List<Packet>, val tick: Long = packets.lastOrNull()?.tick ?: 0) {
+data class Trace(
+    val version: String,
+    val adapter: String,
+    val packets: List<Packet>,
+    val tick: Long = packets.lastOrNull()?.tick ?: 0,
+    val environment: Environment? = null,
+    val tickDurations: Map<Long, Long> = mapOf(0L to 50L)
+) {
     fun client(recipient: String): Client = Client(version).apply {
-        packets.filter { it.recipient == recipient }.forEach(::receive)
-        advanceTo(this@Trace.tick)
+        val start = environment?.disconnectedAt?.get(recipient) ?: 0
+        for (index in start until packets.size) {
+            val packet = packets[index]
+            if (packet.recipient == recipient) receive(packet, clientTick(packet.tick))
+        }
+        advanceTo(clientTick(this@Trace.tick))
+    }
+
+    private fun clientTick(serverTick: Long): Double {
+        var elapsed = 0L
+        var start = 0L
+        var duration = 50L
+        for ((tick, millis) in tickDurations) {
+            if (tick >= serverTick) break
+            elapsed += (tick - start) * duration
+            start = tick
+            duration = millis
+        }
+        return (elapsed + (serverTick - start) * duration) / 50.0
     }
 
     fun assertMatches(expected: Trace) {
@@ -51,20 +76,56 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
     val api = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
     private val stream = mutableListOf<Packet>()
 
-    fun join(name: String): PlayerMock {
+    private val disconnectedAt = mutableMapOf<String, Int>()
+
+    fun at(tick: Long, change: EnvironmentInput) {
+        advanceTo(tick)
+        change.applyTo(this)
+    }
+
+    fun join(name: String, returning: Boolean? = null, world: String = "world"): PlayerMock {
+        require(server.onlinePlayers.none { it.name.equals(name, true) }) { "$name already joined." }
         val player = when (server) {
             is LegacyServer -> CraftPlayer(server, name, stream::add)
             is sidebar112, is sidebar113 -> SimulatedPlayer(server, name, stream::add)
             else -> modernPlayer(server, name, stream::add)
         }
+        player.returning = returning ?: (name in disconnectedAt)
+        player.setLocation(world(world).spawnLocation)
         server.addPlayer(player)
         return player
     }
 
-    fun updatePlayer(name: String, displayName: String? = null, health: Double? = null, ping: Int? = null, permissions: Set<String>? = null) {
-        val player = requireNotNull(server.getPlayerExact(name) as? SimulatedPlayer) { "$name is offline." }
-        player.update(server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single(), displayName, health, ping, permissions)
+    fun disconnect(name: String) {
+        val player = player(name)
+        check(player.disconnect())
+        disconnectedAt[player.name] = stream.size
     }
+
+    private fun world(name: String): org.bukkit.World {
+        require(name.isNotBlank()) { "World name cannot be empty." }
+        return server.getWorld(name) ?: server.addSimpleWorld(name)
+    }
+
+    fun changeWorld(name: String, world: String) {
+        val destination = world(world)
+        check(player(name).teleport(destination.spawnLocation)) { "Could not move $name to $world." }
+    }
+
+    internal fun player(name: String) = requireNotNull(server.getPlayerExact(name) as? SimulatedPlayer) { "$name is offline." }
+
+    fun updatePlayer(name: String, displayName: String? = null, health: Double? = null, ping: Int? = null, permissions: Set<String>? = null) {
+        player(name).update(server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single(), displayName, health, ping, permissions)
+    }
+
+    fun worldTime(world: String, ticks: Long) {
+        require(ticks in 0..23999) { "World time must be between 0 and 23999 ticks." }
+        world(world).time = ticks
+    }
+
+    fun serverTime(value: java.time.Instant) = server.serverTime(value)
+
+    fun timing(tps: Int = server.ticksPerSecond, lagMillis: Long = server.lagMillis) = server.timing(tps, lagMillis)
 
     fun capacity(players: Int) {
         require(players > 0) { "Capacity must be positive." }
@@ -95,7 +156,15 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
 
     private val version = server.bukkitVersion.substringBefore('-')
 
-    internal fun trace() = Trace(version, adapter, stream.toList(), server.scheduler.currentTick)
+    fun environment() = Environment(
+        server.scheduler.currentTick, server.onlinePlayers.map { (it as SimulatedPlayer).snapshot() },
+        server.maxPlayers, server.worlds.associate { it.name to it.time },
+        server.timeSource.millis(), server.ticksPerSecond, server.lagMillis, disconnectedAt.toMap()
+    )
+
+    internal fun trace() = Trace(
+        version, adapter, stream.toList(), server.scheduler.currentTick, environment(), server.tickDurations.toMap()
+    )
 
     internal fun execute(actions: Scenario.() -> Unit): Trace {
         try {
@@ -117,6 +186,8 @@ fun scenario(version: String, dataDirectory: File? = null, adapter: String? = nu
     }
     val server = MockBukkit.mock(target.server(adapter))
     try {
+        server.addSimpleWorld("world")
+        server.maxPlayers = 20
         server.dataDirectory = dataDirectory
         // Keep the real commands, aliases and permissions when loading a subclass.
         checkNotNull(TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")).use {
@@ -126,7 +197,7 @@ fun scenario(version: String, dataDirectory: File? = null, adapter: String? = nu
         check(selected == (adapter ?: target.automatic)) {
             "$version expected ${adapter ?: target.automatic}, selected $selected"
         }
-        return Scenario(server, selected).execute(run)
+        return SidebarObjectiveNames.withSeed(0L) { Scenario(server, selected).execute(run) }
     } finally {
         try {
             MockBukkit.unmock()
