@@ -3,6 +3,7 @@ import type { SidebarsConfig } from "@docusaurus/plugin-content-docs";
 const sidebars: SidebarsConfig = {
   docsSidebar: [
     "introduction",
+    "configure-with-ai",
     "migration-2-to-3",
     {
       type: "category",
@@ -35,6 +36,7 @@ const sidebars: SidebarsConfig = {
         "configuration",
         "generated-defaults",
         "placeholders",
+        "gradient-colors",
         "permissions",
         "animations",
         "built-in-animation-examples",

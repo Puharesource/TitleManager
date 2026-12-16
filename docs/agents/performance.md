@@ -6,17 +6,17 @@ Apply these requirements to changes that can affect the running plugin, includin
 
 Identify how often the work runs and how its cost scales with players, worlds and configured content. Check which inputs can trigger updates, which calculations can be shared, which thread each operation requires, what gets allocated and which packets can be sent. Decide how to test those costs before writing the feature.
 
-Follow [the HUD work and threading priorities](../adr/0005-avoid-unnecessary-hud-work-before-adding-parallelism.md). After initial delivery, unchanged static HUD content must cause no recurring rendering, allocations, scheduled wake-ups, placeholder lookups or packets. Test necessary refreshes separately.
+Follow [the HUD work and threading priorities](../adr/0007-avoid-unnecessary-hud-work-before-adding-parallelism.md). After initial delivery, unchanged static HUD content must cause no recurring rendering, allocations, scheduled wake-ups, placeholder lookups or packets. Test necessary refreshes separately.
 
 For animation changes, simulate a stall that spans multiple frames. Verify that playback resumes at the current frame on the original timeline without replaying obsolete frames. Check that commands, announcements, explicit API requests and required client state transitions survive the stall.
 
-For delivery changes, check [redundant packet suppression within a display session](../adr/0007-suppress-redundant-packets-within-a-display-session.md). Include version-specific conversions, replacement sessions and the effect of time on client state.
+For delivery changes, check [redundant packet suppression within a display session](../adr/0009-suppress-redundant-packets-within-a-display-session.md). Include version-specific conversions, replacement sessions and the effect of time on client state.
 
 Bound caches and define invalidation or eviction. Share immutable data where possible. Test that repeated disconnects release player references after cleanup and that reloads do not accumulate jobs, threads or cache entries. Retained memory should scale with active content.
 
 ## Before opening a PR
 
-Run `./gradlew check` for every PR. Add or extend performance coverage for each new runtime feature, or justify the specific coverage gap in Evidence. Use [Scenarios](../../apps/hud-simulation/SCENARIOS.md) to assert exact work and packet counts alongside timed Client state. [Simulated time and suite duration](../adr/0006-measure-plugin-performance-separately-from-simulated-time.md) cannot establish live tick cost.
+Run `./gradlew check` for every PR. Add or extend performance coverage for each new runtime feature, or justify the specific coverage gap in Evidence. Use [Scenarios](../../apps/hud-simulation/SCENARIOS.md) to assert exact work and packet counts alongside timed Client state. [Simulated time and suite duration](../adr/0008-measure-plugin-performance-separately-from-simulated-time.md) cannot establish live tick cost.
 
 **For every runtime PR, including drafts**, run both comparisons below before opening the PR. A coverage exemption waives neither benchmarks nor Standard. If any required check fails or is unavailable, stop and report the command, failure or missing prerequisite and which evidence is missing. Leave the PR unopened until the check passes.
 
@@ -70,7 +70,7 @@ Use the existing **Before** and **After** entries in [Evidence](../../.agents/sk
 1. Count renders, placeholder lookups, conversions, scheduled work, packets and bytes in reproducible scenarios. Add CPU and memory benchmarks. Verify that CI detects an intentional regression.
 2. Build the isolated Aspire Java AppHost, Paper server and automated client runner. Verify that the standard profile exercises all intended displays and reports server costs separately from client costs.
 3. Use the [original measurements and calibrated limits](../performance/README.md) to compare later work. Repeat measurements to quantify noise before enforcing any additional absolute limit.
-4. Optimize packet delivery and retire both [obsolete settings](../adr/0007-suppress-redundant-packets-within-a-display-session.md#configuration-upgrades). Test fresh defaults, 2.x migration, existing files with either or both keys, reloads without repeated warnings and rejection of unrelated unknown keys.
+4. Optimize packet delivery and retire both [obsolete settings](../adr/0009-suppress-redundant-packets-within-a-display-session.md#configuration-upgrades). Test fresh defaults, 2.x migration, existing files with either or both keys, reloads without repeated warnings and rejection of unrelated unknown keys.
 5. Share rendering and refresh placeholders according to their dependencies. Test that an external placeholder updates even on an otherwise static Sidebar row and that players never see each other's values.
 6. Compare centralized scheduling and bounded parallelism with the existing flows. Adopt measured improvements that preserve timing, session ownership and thread safety.
 7. Compare each change with its predecessor and the combined result with the original baseline. Report measured changes alongside the timed HUD checks.

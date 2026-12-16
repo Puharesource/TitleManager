@@ -1,0 +1,54 @@
+.prompt {
+  margin-bottom: var(--ifm-paragraph-margin-bottom);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.actions button {
+  background: var(--ifm-color-primary-darker);
+  color: white;
+  padding: 0.7rem 1rem;
+  font: inherit;
+  font-weight: bold;
+  border: none;
+  border-radius: var(--ifm-global-radius);
+  cursor: pointer;
+}
+
+.actions button:hover {
+  background: var(--ifm-color-primary-darkest);
+}
+
+.prompt summary {
+  margin-top: 0.5rem;
+  cursor: pointer;
+  width: fit-content;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.prompt :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+.prompt button:focus-visible {
+  outline-color: var(--ifm-font-color-base);
+}
+
+.prompt textarea {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  width: 100%;
+  resize: vertical;
+  font: 0.9rem/1.5 var(--ifm-font-family-monospace);
+  background: var(--ifm-code-background);
+  color: inherit;
+  border: 1px solid var(--ifm-color-emphasis-500);
+  border-radius: var(--ifm-global-radius);
+}

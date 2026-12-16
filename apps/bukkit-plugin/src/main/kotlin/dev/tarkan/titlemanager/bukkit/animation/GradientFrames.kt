@@ -1,12 +1,14 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
 import dev.tarkan.titlemanager.animation.PlaybackClock
+import dev.tarkan.titlemanager.api.NamedGradient
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 
 internal class GradientFrames(
+    private val gradient: NamedGradient,
     private val colors: List<String>,
     private val text: String,
     private val separator: String,
@@ -14,13 +16,7 @@ internal class GradientFrames(
 ) {
     private val duration = timing ?: Timing.createStatic(50u)
 
-    private fun frame(offset: Int) = buildString {
-        for ((index, c) in text.withIndex()) {
-            append(colors[(offset + index) % colors.size])
-            append(separator)
-            append(c)
-        }
-    }
+    private fun frame(offset: Int) = gradient.renderFrame(text, separator, colors, offset)
 
     fun cycle(): List<TimedItem<String>>? {
         // A clamped gradient can expand quadratically. Keep streaming large inputs.

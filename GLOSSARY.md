@@ -9,6 +9,9 @@ TitleManager controls the messages and information a player sees on their Minecr
 **HUD**:
 The heads-up display over the game world. TitleManager controls the **Title**, **Actionbar**, **Player list** header and footer, and **Sidebar**.
 
+**HUD design**:
+The intended appearance and behaviour of the **HUD**, including what players see, where it appears and how it changes over time.
+
 **Title**:
 A timed message in the center of the screen. It can include a smaller subtitle beneath the main text.
 
@@ -25,6 +28,32 @@ _Avoid_: Scoreboard when referring to the sidebar alone
 
 **Display session**:
 One application of a **Title**, **Actionbar**, **Player list** header and footer, or **Sidebar** for a player. A replacement starts a new session even if the text is identical, and closing the old session leaves the replacement intact.
+
+### Text colors
+
+**Named gradient**:
+A reusable sequence of colors that an animation selects by name.
+
+**Inline gradient**:
+A gradient defined inside a placeholder that colors the text in that placeholder.
+
+**Color stop**:
+One of the colors a **Named gradient** or **Inline gradient** passes through, including the first and last colors.
+
+**Color notation**:
+The way an author writes a text color or **Color stop**, such as hexadecimal or **OKLCH**. A single gradient can mix both notations.
+
+**Interpolation color space**:
+The color space a gradient uses to calculate colors between successive stops. Authors can choose it independently of the **Color notation** of each stop.
+
+**OKLCH**:
+A way to describe a color by its perceived lightness, chroma (color intensity) and hue. Authors can use it as a **Color notation** or choose it as the **Interpolation color space** to keep colors vivid through a transition.
+
+**OKLCH Long**:
+A gradient mode that takes the longer path around the **OKLCH** hue circle. Two non-neutral stops with the same hue produce a full rotation.
+
+**Neutral stop**:
+A black, white or gray **Color stop** with no meaningful hue. In an **OKLCH** gradient, a transition between a neutral stop and a colored stop keeps the colored stop's hue, even in **OKLCH Long**.
 
 ### Compatibility
 

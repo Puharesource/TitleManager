@@ -1,10 +1,23 @@
 package dev.tarkan.titlemanager.simulation
 
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 import java.io.File
 
+@Serializable
+data class TimedPlayerEdit(val tick: Long, val player: EnvironmentInput.Player)
+
 /** A single local session. HttpServer serializes requests on its default executor. */
-class ViewerSession(title: String, directory: File) {
+class ViewerSession(
+    title: String?,
+    directory: File,
+    initialEnvironment: List<EnvironmentInput> = listOf(EnvironmentInput.Join("Alice")),
+    private val integrations: IntegrationResponses = IntegrationResponses(),
+    private val initialVersion: String = "1.20.4",
+    private val strict: Boolean = false,
+    private val playbackTicks: Long? = null,
+    playerEdits: List<TimedPlayerEdit> = emptyList()
+) {
     private sealed interface Input
     private data class Change(val edits: List<EnvironmentInput>) : Input
     private data class Command(val line: String, val sender: String? = null) : Input
@@ -12,10 +25,11 @@ class ViewerSession(title: String, directory: File) {
     private data class TimedInput(val tick: Long, val input: Input)
     private data class Timeline(val trace: Trace, val snapshots: Map<Long, Environment>, val hudWarning: String?)
 
-    private var inputs = listOf(
-        TimedInput(0, Change(listOf(EnvironmentInput.Join("Alice")))),
-        TimedInput(0, Command("/tm title msg Alice $title"))
-    )
+    private var inputs = buildList {
+        add(TimedInput(0, Change(initialEnvironment)))
+        if (title != null) add(TimedInput(0, Command("/tm title msg Alice $title")))
+        for ((tick, player) in playerEdits) add(TimedInput(tick, Change(listOf(player))))
+    }
     private var forced: String? = null
     private var position = 2L
     private val files = ViewerFiles(directory)
@@ -24,6 +38,7 @@ class ViewerSession(title: String, directory: File) {
     private var timeline = try {
         load(initialFiles)
     } catch (error: Exception) {
+        if (strict) throw error
         warning = "Using defaults. ${error.message}"
         load(emptyMap())
     }
@@ -33,7 +48,7 @@ class ViewerSession(title: String, directory: File) {
         require(tick in 0..timeline.trace.tick) { "Outside playback range" }
         val version = timeline.trace.version
         when (val action = input.string("action")) {
-            "start" -> Unit
+            "start" -> position = tick
             "files" -> return buildJsonObject {
                 put("directory", files.directory.absolutePath)
                 put("files", buildJsonObject { files.read().forEach { (name, value) -> put(name, value) } })
@@ -88,7 +103,8 @@ class ViewerSession(title: String, directory: File) {
             put("players", buildJsonArray { playersAt(position).forEach { add(it) } })
             put("environment", Json.encodeToJsonElement(timeline.snapshots))
             put("tickDurations", Json.encodeToJsonElement(trace.tickDurations))
-            put("command", inputs.last { it.tick <= position && it.input is Command }.let { (it.input as Command).line })
+            val lastCommand = inputs.lastOrNull { it.tick <= position && it.input is Command }
+            put("command", (lastCommand?.input as? Command)?.line.orEmpty())
             val packets = trace.packets.map { packet ->
                 buildJsonObject {
                     put("tick", packet.tick)
@@ -126,7 +142,7 @@ class ViewerSession(title: String, directory: File) {
     }
 
     private fun load(configuration: Map<String, String>): Timeline = withViewerFiles(configuration) { folder ->
-        val initial = run("1.20.4", inputs, folder)
+        val initial = run(initialVersion, inputs, folder)
         val defaults = ViewerFiles(folder).read()
         files.initialize(defaults)
         initialFiles = defaults
@@ -138,11 +154,11 @@ class ViewerSession(title: String, directory: File) {
 
     private fun run(
         version: String, inputs: List<TimedInput>, directory: File, adapter: String? = null,
-        endTick: Long = inputs.last().tick + 200
+        endTick: Long = playbackTicks ?: (inputs.last().tick + 200)
     ): Timeline {
         val snapshots = linkedMapOf<Long, Environment>()
         var warning: String? = null
-        val trace = scenario(version, dataDirectory = directory, adapter = adapter, roster = true) {
+        val trace = scenario(version, dataDirectory = directory, adapter = adapter, roster = true, integrations = integrations) {
             for ((tick, input) in inputs) {
                 advanceTo(tick)
                 when (input) {

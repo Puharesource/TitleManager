@@ -10,7 +10,7 @@ import java.net.URI
 
 fun main(args: Array<String>) {
     val directory = File(args[0])
-    val session = ViewerSession(args[1], File(args[3]))
+    val session = if (args.size == 3 && args[1] == "packages") null else ViewerSession(args[1], File(args[3]))
     val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
     val viewer = URI("http://127.0.0.1:${server.address.port}/")
     server.createContext("/") { exchange ->
@@ -18,7 +18,8 @@ fun main(args: Array<String>) {
             val path = it.requestURI.path
             when {
                 it.requestHeaders.getFirst("Host") != viewer.authority -> it.sendResponseHeaders(403, -1)
-                path == "/session" -> it.handleSession(viewer, session)
+                path == "/session" && session != null -> it.handleSession(viewer, session)
+                path == "/preview" && session == null -> it.handleSession(viewer, null)
                 it.requestMethod != "GET" -> it.sendResponseHeaders(405, -1)
                 else -> it.staticFile(directory, path)
             }
@@ -57,7 +58,7 @@ private fun HttpExchange.respond(type: String, data: ByteArray) {
     responseBody.write(data)
 }
 
-private fun HttpExchange.handleSession(viewer: URI, session: ViewerSession) {
+private fun HttpExchange.handleSession(viewer: URI, session: ViewerSession?) {
     if (requestMethod != "POST" || requestHeaders.getFirst("Origin") != "http://${viewer.authority}" ||
         requestHeaders.getFirst("Content-Type") != "application/json") {
         sendResponseHeaders(403, -1)
@@ -67,6 +68,10 @@ private fun HttpExchange.handleSession(viewer: URI, session: ViewerSession) {
     val result = try {
         val body = requestBody.readNBytes(1_048_577)
         require(body.size <= 1_048_576) { "Request too large" }
+        if (session == null) {
+            respond("application/json", isolatedPreview(body))
+            return
+        }
         session.submit(Json.parseToJsonElement(body.decodeToString()).jsonObject)
     } catch (error: AssertionError) {
         buildJsonObject { put("error", error.message ?: "Scenario failed") }

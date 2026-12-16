@@ -1,0 +1,73 @@
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+class HudDesignerReferenceTest {
+    private val reference = Path.of("../../skills/titlemanager-minecraft-config/references/configuration.md").readText()
+
+    @Test
+    fun `reference matches the plugin release models and resources`() {
+        val generated = hudConfigurationGuide(System.getProperty("titleManagerVersion"))
+        assertCurrent(generated, reference)
+        val missingRegistration = reference.replace("`%{money}`", "")
+        assertFailsWith<AssertionError> { assertCurrent(generated, missingRegistration) }
+    }
+
+    private fun assertCurrent(generated: String, candidate: String) {
+        assertEquals(
+            generated, candidate,
+            "Refresh the skill with ./gradlew :apps:bukkit-plugin:generateHudConfigurationGuide"
+        )
+    }
+
+    @Test
+    fun `guide includes concrete animation arguments and file timing`() {
+        val section = reference.substringAfter("## Registered animations", "")
+        assertContains(section, "\${marquee:[0;2;0][8]Ravenhold}")
+        assertContains(section, "\${gradient:[sunset]Ravenhold}")
+        assertContains(section, "\${left-to-right}")
+        assertContains(section, "`[0;20;0]` holds for 1000 ms")
+    }
+
+    @Test
+    fun `compatibility separates legacy fallbacks from direct delivery and RGB support`() {
+        val section = reference.substringAfter("## Minecraft compatibility", "")
+        fun limits(version: String) = section.lineSequence().single { row ->
+            version in row.removePrefix("| ").substringBefore(" |").split(", ")
+        }.substringAfter(" | ")
+        assertEquals("yes | yes | legacy |", limits("1.8.8"))
+        assertEquals("no | no | legacy |", limits("1.8.9"))
+        assertEquals("yes | yes | RGB |", limits("1.16.5"))
+        assertEquals("yes | yes | RGB |", limits("1.20.4"))
+    }
+
+    @Test
+    fun `all shipped configuration sections in the skill reproduce a fresh installation`(@TempDir folder: Path) {
+        val resources = ConfigurationResourceProvider { javaClass.classLoader.getResourceAsStream(it) }
+        val fresh = folder.resolve("fresh")
+        ConfigurationManager(resources, fresh)
+
+        for (file in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES) {
+            val section = reference.substringAfter("## `$file`\n", "").substringBefore("\n## ")
+            val yaml = section.substringAfter("```yaml\n", "").substringBefore("\n```")
+            assertEquals(fresh.resolve(file).readText().trimEnd().lines().map(String::trimEnd), yaml.lines().map(String::trimEnd), file)
+            folder.resolve(file).writeText(yaml)
+        }
+
+        val installed = ConfigurationManager(resources, folder)
+        assertEquals("en-US", installed.placeholderConfiguration.locale)
+        assertContains(reference, "configVersion: 0")
+        assertContains(reference, "nether-world")
+        assertContains(reference, "`delayMilliseconds` | Long | milliseconds")
+        assertContains(reference, "`firstJoin.stay` | Int | ticks")
+        assertContains(reference, "`announcements.*.interval` | Long | seconds")
+    }
+}

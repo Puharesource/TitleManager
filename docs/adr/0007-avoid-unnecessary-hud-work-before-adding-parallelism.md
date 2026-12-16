@@ -10,7 +10,7 @@ Prioritize main-thread time and tick spikes, then total CPU, allocation and garb
 
 Use bounded, shared workers for thread-safe work when measurements show a benefit. Adapt parallelism to available CPU and workload, keep thread-confined operations on their required thread, and bound pending work so a slow server cannot accumulate an ever-growing backlog.
 
-Retire `threadPoolSize` because it does not control the current virtual-thread executor. Introduce a manual limit only if benchmarks demonstrate a need. Follow the [upgrade rules for retired settings](0007-suppress-redundant-packets-within-a-display-session.md#configuration-upgrades).
+Retire `threadPoolSize` because it does not control the current virtual-thread executor. Introduce a manual limit only if benchmarks demonstrate a need. Follow the [upgrade rules for retired settings](0009-suppress-redundant-packets-within-a-display-session.md#configuration-upgrades).
 
 When rendering falls behind, skip obsolete intermediate animation frames and compute the current frame on the original timeline. Replaying a backlog prolongs the slowdown. Preserve commands, announcements, explicit API requests and required client state transitions, including clears and refreshes.
 

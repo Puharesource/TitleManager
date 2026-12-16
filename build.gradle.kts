@@ -108,10 +108,21 @@ tasks.register<Copy>("preparePluginReleaseJar") {
     rename { "TitleManager-${pluginVersion.get()}.jar" }
 }
 
+val prepareHudDesigner = tasks.register<Sync>("prepareHudDesigner") {
+    group = LifecycleBasePlugin.BUILD_GROUP
+    description = "Stage the installable skill and chat downloads served by the release docs."
+    dependsOn("buildDocsSite")
+    from("docs/site/build/hud-designer") {
+        include("titlemanager-minecraft-config.zip", "titlemanager-hud-prompt.txt",
+                "titlemanager-hud-browse.txt", "titlemanager-hud-reference.md")
+    }
+    into(layout.buildDirectory.dir("release-assets/hud-designer"))
+}
+
 tasks.register("prepareReleaseAssets") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Prepare release assets for GitHub, Hangar, and optional Spigot publishing."
-    dependsOn("preparePluginReleaseJar", "bundlePublicMavenRepository", "bundleApiReferenceDocs", "bundleDocsSite")
+    dependsOn(prepareHudDesigner, "preparePluginReleaseJar", "bundlePublicMavenRepository", "bundleApiReferenceDocs", "bundleDocsSite")
 }
 
 val installWebViewer = tasks.register<Exec>("installWebViewer") {
@@ -199,12 +210,27 @@ val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Build the TitleManager Docusaurus docs site and Vite/Rolldown/Oxc preview entry."
     dependsOn(installDocsSite, copyDocsSiteCore, syncApiReferenceDocs)
+    dependsOn(":apps:hud-simulation:prepareHudPreview")
     workingDir = layout.projectDirectory.dir("docs/site").asFile
     commandLine(npmCommand, "run", "check")
 
+    val hudVersion = providers.gradleProperty("titleManagerJvmVersion").get()
+    environment("TITLEMANAGER_JVM_VERSION", hudVersion)
+    inputs.property("hudVersion", hudVersion)
+    inputs.property("hudReleaseTag", providers.environmentVariable("TITLEMANAGER_RELEASE_TAG").orElse(""))
+    inputs.dir(layout.projectDirectory.dir("skills/titlemanager-minecraft-config"))
+    inputs.files(fileTree("docs/site/scripts"))
+    outputs.files(
+        "docs/site/.generated/hud-chat.json",
+        "docs/site/static/hud-designer/titlemanager-minecraft-config.zip",
+        "docs/site/static/hud-designer/titlemanager-hud-prompt.txt",
+        "docs/site/static/hud-designer/titlemanager-hud-browse.txt",
+        "docs/site/static/hud-designer/titlemanager-hud-reference.md"
+    )
     inputs.files(fileTree("docs/site/docs"), fileTree("docs/site/src"), "docs/site/index.html", "docs/site/sidebars.ts", "docs/site/docusaurus.config.ts", "docs/site/tsconfig.json", "docs/site/vite.config.mts")
     inputs.dir(layout.projectDirectory.dir("docs/site/.generated/titlemanager-core"))
     inputs.dir(layout.projectDirectory.dir("docs/site/static/api"))
+    inputs.dir(layout.projectDirectory.dir("docs/site/static/hud-preview"))
     outputs.dir(layout.projectDirectory.dir("docs/site/build"))
     outputs.dir(layout.projectDirectory.dir("docs/site/vite-dist"))
 }

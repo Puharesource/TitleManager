@@ -39,8 +39,22 @@ jobs:
       - name: Check HUD performance comparison rules
         run: python3 .github/scripts/test_compare_hud.py
 
+      - name: Install only the public HUD Designer skill
+        run: scripts/test-hud-skill.sh
+
+      - name: Check docs as a snapshot of this commit
+        run: |
+          GITHUB_REF_TYPE=branch GITHUB_REF_NAME=main python3 .github/scripts/derive-release-context.py |
+            sed -n 's/^release_tag=/TITLEMANAGER_RELEASE_TAG=/p' >> "$GITHUB_ENV"
+
       - name: Verify (including deterministic HUD work and packet counts)
-        run: ./gradlew check buildDocsSite preparePluginReleaseJar :apps:hud-simulation:prepareViewer
+        run: ./gradlew check buildDocsSite preparePluginReleaseJar prepareHudDesigner :apps:hud-simulation:bundleHudViewer
+
+      - name: Replay and export from the distributed Viewer
+        run: scripts/test-hud-viewer.sh build/distributions/titlemanager-viewer-*.zip
+
+      - name: Install and verify the archived skill
+        run: scripts/test-hud-skill.sh build/release-assets/hud-designer
 
       - name: Repeat the HUD matrix and shared JVM and browser client tests offline
         run: |

@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 
 class ColorGradientAnimation<TContext>(private val timing: Timing?, private val gradient: GradientConfiguration, private val separator: String, private val text: String) : Animation<TContext, String>, RepeatingFrames {
     private fun frames(infinite: Boolean) =
-        GradientFrames(if (infinite) gradient.cachedRadialColors else gradient.cachedColors, text, separator, timing)
+        GradientFrames(gradient.animation, if (infinite) gradient.cachedRadialColors else gradient.cachedColors, text, separator, timing)
 
     override fun cycle(): List<TimedItem<String>>? = frames(true).cycle()
 

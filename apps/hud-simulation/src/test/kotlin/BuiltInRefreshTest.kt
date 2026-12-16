@@ -5,6 +5,33 @@ import kotlin.test.assertEquals
 
 class BuiltInRefreshTest {
     @Test
+    fun `a join burst refreshes roster displays once even with a long display interval`() {
+        val files = mapOf(
+            "player-list.yml" to "updateIntervalMilliseconds: 3000",
+            "scoreboard.yml" to "updateIntervalMilliseconds: 3000"
+        )
+        val trace = withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder) {
+                val alice = join("Alice")
+                api.setPlayerListHeaderAndFooter(alice, "Welcome", "%{online} online")
+                api.setSidebar(alice, "Players", listOf("%{online} online"))
+                advanceTo(3)
+                join("Bob")
+                join("Cal")
+                advanceTo(5)
+                val view = client("Alice").apply { playerListOpen = true }
+                assertEquals("3 online", view.playerList!!.footer)
+                assertEquals("3 online", view.sidebar!!.rows.single().text)
+                advanceTo(70)
+            }
+        }
+        assertEquals(1, trace.work(4L..5).formats)
+        assertEquals(2, trace.work(4L..5).renders)
+        assertEquals(1, trace.work(4L..5, display = Display.PLAYER_LIST).packets)
+        assertEquals(HudWork(), trace.work(6L..70))
+    }
+
+    @Test
     fun `colors gradients and literal aliases stay idle while expanded tokens refresh`() {
         val files = mapOf("placeholder.yml" to "aliases: {label: Welcome, rank: '%hud_rank%'}")
         val initial = IntegrationResponses(ranks = mapOf("Bob" to "Guest"))

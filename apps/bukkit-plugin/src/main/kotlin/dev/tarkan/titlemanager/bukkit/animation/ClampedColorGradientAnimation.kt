@@ -10,11 +10,11 @@ import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.flow.Flow
 
 class ClampedColorGradientAnimation<TContext>(private val timing: Timing?, private val gradient: GradientConfiguration, private val separator: String, private val text: String) : Animation<TContext, String>, RepeatingFrames {
-    private val regularGradient: List<String> by lazy { gradient.getColors(false, text.length + 1) }
-    private val radialGradient: List<String> by lazy { gradient.getColors(true, text.length + 1) }
+    private val regularGradient: List<String> by lazy { gradient.getColors(false, gradient.animation.clampedPrecision(text)) }
+    private val radialGradient: List<String> by lazy { gradient.getColors(true, gradient.animation.clampedPrecision(text)) }
 
     private fun frames(infinite: Boolean) =
-        GradientFrames(if (infinite) radialGradient else regularGradient, text, separator, timing)
+        GradientFrames(gradient.animation, if (infinite) radialGradient else regularGradient, text, separator, timing)
 
     override fun cycle(): List<TimedItem<String>>? = frames(true).cycle()
 

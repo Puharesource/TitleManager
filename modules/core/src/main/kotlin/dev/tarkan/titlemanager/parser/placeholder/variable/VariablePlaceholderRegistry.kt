@@ -25,6 +25,10 @@ class VariablePlaceholderRegistry<TContext> private constructor(private val plac
         }
     }
 
+    /** All registered IDs and aliases, in registration order. */
+    val keys: Set<String>
+        get() = placeholderVariables.keys
+
     /**
      * Retrieves a placeholder by its identifier or alias.
      *

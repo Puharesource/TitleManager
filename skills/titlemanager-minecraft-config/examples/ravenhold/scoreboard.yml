@@ -1,0 +1,8 @@
+enabled: true
+updateIntervalMilliseconds: 1000
+title: "&6Ravenhold"
+content: |-
+  &7Online: &f%{online}
+
+  &f%{name}
+worlds: {}

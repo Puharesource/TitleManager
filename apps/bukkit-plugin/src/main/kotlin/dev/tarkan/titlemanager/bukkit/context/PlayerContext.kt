@@ -336,9 +336,13 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val streaming: Boolean
         private val playback: SharedAnimationFrames.Cycle.Playback?
         private val fixed: String?
+        // The roster is already coalesced once per tick. A second trailing
+        // debounce can leave counts stale indefinitely on a busy server.
+        val settled: Boolean
         val frames: Flow<Frame>
 
         init {
+            val refresh = inputs?.refresh(source)
             val line = intermediaryParser.parseLine(source)
             val text = line.text
             val shared = if ("\${" in text) sharedFrames.acquire(line, owner) else null
@@ -349,18 +353,18 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 fixed = null
                 val animation = shared?.prepared?.playback ?: animationParser.parseAnimation(line)
                 val raw = animation.flow(this@PlayerContext, isInfinite = true)
-                val refresh = inputs?.refresh(source)
                 frames = when {
                     cycle?.constant != null -> flowOf(Frame(cycle.constant))
                     playback != null -> playback.changes(coroutineScopeManager.deadlines)
                     refresh == BuiltInPlaceholders.Refresh.ONCE -> raw.take(1).map { Frame(it) }
-                    refresh == BuiltInPlaceholders.Refresh.ON_CHANGE -> raw.map { Frame(it) }
+                    refresh == BuiltInPlaceholders.Refresh.ROSTER || refresh == BuiltInPlaceholders.Refresh.ON_CHANGE -> raw.map { Frame(it) }
                     else -> external.frames(raw)
                 }
             } else {
                 fixed = staticHudText.render(source, text)
                 frames = flowOf(Frame(fixed))
             }
+            settled = fixed != null || refresh == BuiltInPlaceholders.Refresh.ONCE || refresh == BuiltInPlaceholders.Refresh.ROSTER
         }
 
         suspend fun duringHandoff(action: suspend () -> Unit) {
@@ -456,10 +460,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             val external = externalRefresh()
             val top = PersistentField(header, coroutineContext.job, inputs, external)
             val bottom = PersistentField(footer, coroutineContext.job, inputs, external)
+            val immediate = top.settled && bottom.settled
             top.frames
                 .combine(bottom.frames) { headerFlow, footerFlow -> headerFlow to footerFlow }
                 .displayFrames(updateIntervalMilliseconds, top.animated || bottom.animated) {
-                    it.first.mustFlush(updateIntervalMilliseconds) || it.second.mustFlush(updateIntervalMilliseconds) ||
+                    immediate || it.first.mustFlush(updateIntervalMilliseconds) || it.second.mustFlush(updateIntervalMilliseconds) ||
                         clockDue?.invoke() == true
                 }
                 .collectPersistent(top.streaming || bottom.streaming) { (headerText, footerText), pending ->
@@ -497,7 +502,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     ) {
         var delivered: String? = null
         frames.displayFrames(interval, animated) {
-            it.mustFlush(interval) || clockDue?.invoke() == true
+            settled || it.mustFlush(interval) || clockDue?.invoke() == true
         }.collectPersistent(streaming) { input, pending ->
             deliver(input.needsLookup) {
                 val prepared = render(input)

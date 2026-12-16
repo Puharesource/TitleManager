@@ -1,0 +1,7 @@
+enabled: true
+updateIntervalMilliseconds: 500
+title: "&c&lCLASH"
+content: |-
+  &7Online: &f%{online}
+  &7Ping: &f%{ping} ms
+worlds: {}

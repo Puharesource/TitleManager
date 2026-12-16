@@ -9,7 +9,28 @@ import java.util.concurrent.ConcurrentHashMap
  * see the same colors and duplicate suppression compares what can be sent. */
 internal class HudFormatting(private val version: RuntimeServerVersion, private val warn: (String) -> Unit) {
     private val warnings = ConcurrentHashMap<String, String>()
-    val warning: String? get() = warnings.takeIf { it.isNotEmpty() }?.toSortedMap()?.values?.joinToString(" ")
+    private val placeholderWarnings = linkedSetOf<String>()
+    val warning: String?
+        get() = synchronized(placeholderWarnings) {
+            (warnings.toSortedMap().values + placeholderWarnings).joinToString(" ").ifEmpty { null }
+        }
+
+    fun formatPlaceholder(kind: String, data: String?, fallback: String = "", format: () -> String): String {
+        return try {
+            format()
+        } catch (error: IllegalArgumentException) {
+            val message = "Invalid $kind placeholder '${data.orEmpty()}'. ${error.message}"
+            val first = synchronized(placeholderWarnings) {
+                val added = placeholderWarnings.add(message)
+                if (placeholderWarnings.size > MAX_PLACEHOLDER_WARNINGS) {
+                    placeholderWarnings.remove(placeholderWarnings.first())
+                }
+                added
+            }
+            if (first) warn(message)
+            fallback
+        }
+    }
 
     private fun report(field: String, message: String) {
         if (warnings.putIfAbsent(field, message) == null) warn(message)
@@ -19,9 +40,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         report(field, "Minecraft ${version.minecraftVersion} truncated a sidebar $field to fit the $limit UTF-16 unit limit.")
     }
 
-    private val legacy = version.minecraftVersion?.let {
-        it.startsWith("1.") && it.substringAfter('.').substringBefore('.').toIntOrNull() in 8..15
-    } == true
+    private val legacy = usesLegacyColors(version.minecraftVersion)
 
     fun adapt(text: String): String {
         if (!legacy || !text.contains("§x", ignoreCase = true)) return text
@@ -37,6 +56,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
     }
 
     private companion object {
+        const val MAX_PLACEHOLDER_WARNINGS = 64
         val rgb = Regex("§x(?:§[0-9a-f]){6}", RegexOption.IGNORE_CASE)
         val palette = listOf(
             NamedTextColor.BLACK, NamedTextColor.DARK_BLUE, NamedTextColor.DARK_GREEN, NamedTextColor.DARK_AQUA,
@@ -46,3 +66,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         )
     }
 }
+
+internal fun usesLegacyColors(minecraftVersion: String?): Boolean = minecraftVersion?.let {
+    it.startsWith("1.") && it.substringAfter('.').substringBefore('.').toIntOrNull() in 8..15
+} == true

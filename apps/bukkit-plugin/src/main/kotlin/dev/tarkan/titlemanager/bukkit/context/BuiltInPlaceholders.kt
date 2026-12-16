@@ -191,7 +191,7 @@ internal class BuiltInPlaceholders(
     }
 
     // Ordered by the strongest update requirement of any part of the field.
-    enum class Refresh { ONCE, ON_CHANGE, EXTERNAL }
+    enum class Refresh { ONCE, ROSTER, ON_CHANGE, EXTERNAL }
 
     inner class Inputs(val player: Player) : VariableUpdates(), Closeable {
         private val values = mutableMapOf<String, Flow<String>>()
@@ -229,7 +229,7 @@ internal class BuiltInPlaceholders(
                 inputFor(key).subscribe()
             }
             values[id] = stream.map { it.value }.distinctUntilChanged()
-            return definition.refresh(player)
+            return if (definition.roster) Refresh.ROSTER else definition.refresh(player)
         }
 
         fun move(world: World) {

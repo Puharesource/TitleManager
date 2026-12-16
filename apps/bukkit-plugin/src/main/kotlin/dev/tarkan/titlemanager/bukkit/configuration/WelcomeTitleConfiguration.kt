@@ -6,14 +6,14 @@ import kotlinx.serialization.Serializable
 abstract class WelcomeTitleConfigurationPart(
     val enabled: Boolean = true,
 
-    val delayMilliseconds: Long = 1000,
+    @TimeUnit("milliseconds") val delayMilliseconds: Long = 1000,
 
     val title: String = "Welcome to My Server",
     val subtitle: String = "Hope you enjoy your stay",
 
-    val fadeIn: Int = 20,
-    val stay: Int = 40,
-    val fadeOut: Int = 20,
+    @TimeUnit("ticks") val fadeIn: Int = 20,
+    @TimeUnit("ticks") val stay: Int = 40,
+    @TimeUnit("ticks") val fadeOut: Int = 20,
 ) {
     init {
         require(delayMilliseconds >= 0) { "Welcome title delay must not be negative" }

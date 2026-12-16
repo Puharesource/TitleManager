@@ -5,6 +5,105 @@ title: Web Viewer
 
 import AnimationPreview from "@site/src/components/AnimationPreview";
 
+## Preview a Minecraft HUD
+
+<a href="/hud-preview/" target="_blank" rel="noopener noreferrer">Open the Ravenhold sample in the HUD Viewer</a>.
+You only need a browser. The sample opens paused at tick 22, just after the welcome Title fades in.
+
+- Choose **Replay**, then **Pause** during the fade. Change Minecraft versions to compare the same instant.
+- Switch from Alice to Bob to compare a first visit with a returning visit. Open **Environment** to check their worlds.
+- Choose **Integrations** to inspect the simulated ranks, balances and lobby count. Use **Player list** to see how many players the proxy reports.
+
+The site build runs the plugin with the same sample configuration and joins on each simulated server.
+Your tab replays the selected version’s packets using a matching simulated client. Playback stays in that tab.
+The sample accepts no uploads and sends no configuration or player data. The simulated values cannot confirm
+which providers work on your server. Bundled fonts may differ from your client and resource packs.
+
+To run your own commands, try different settings or inspect a local configuration, follow the
+[local HUD Viewer guide](https://github.com/Puharesource/TitleManager/tree/main/apps/hud-simulation#inspect-titlemanager-packets-locally).
+
+## Preview your own package
+
+Download `titlemanager-viewer-<version>.zip` from the [matching TitleManager release](https://github.com/Puharesource/TitleManager/releases).
+Extract the whole ZIP to a writable folder. Use Java 25 and an internet connection for the first start.
+The included wrapper downloads Gradle and the Spigot and Paper dependencies and prepares the simulation.
+This can take several minutes. You need no checkout, Node.js or Minecraft installation.
+
+1. Open `Viewer.bat` on Windows or `Viewer.command` on macOS. On Linux or in a macOS terminal, run
+   `sh Viewer.command` from the extracted directory. Keep the terminal open. If the browser does not open,
+   use the printed `http://127.0.0.1` address. Stop the Viewer with Ctrl+C.
+2. Select **Import ZIP**. Put the 3.x YAML files at the root of your ZIP and referenced text files in
+   `animations/`. Redact secrets and personal data. Leave out logs, databases, scripts and 2.x files.
+3. For **Fresh**, missing files use plugin defaults. For **Focused changes**, select a baseline ZIP with your
+   current configuration and another ZIP containing the replacements. Include whole files. The Viewer lists
+   any defaults it used below the HUD.
+4. Choose a world for Alice’s first visit and Bob’s return. Allow 10–120 seconds of playback to see timed events.
+   Confirm local processing, then choose **Preview**. A failed import keeps your previous preview available.
+5. Seek to a tick and select Alice or Bob. In **Environment**, try a different world, world time, ping or
+   permissions. **Apply** changes that player at the selected tick and replaces later player edits.
+   **Replay** and version switches keep these changes. They stay out of the installation ZIP.
+6. **Integrations** shows simulated Vault balances, PlaceholderAPI ranks and the BungeeCord lobby count.
+   Check your actual providers and client rendering in game.
+
+The ZIP stays in the tab until you allow local processing. Each import or Replay sends copies only to
+the Viewer on this computer, in a separate temporary workspace. Closing the tab discards its preview.
+To work offline after the first successful launch, run `sh Viewer.command --offline` or `Viewer.bat --offline`.
+
+Use UTF-8 files up to 64 KiB each. Each ZIP can contain 64 entries, up to 256 KiB compressed and
+512 KiB expanded. Use letters A–Z, digits, underscores or hyphens for animation names. A simulation
+stops after 45 seconds of processing. Try a shorter playback window if the request times out.
+
+### Edit and download your HUD
+
+1. Select **Edit files** below the HUD. Choose `scoreboard.yml` to change the Sidebar.
+   Switch to a referenced file under `animations/` to edit its frames. You can revise several files together.
+2. Select **Apply and replay**. The plugin loads your draft in a fresh simulation and returns to the
+   selected tick. If a file fails validation, correct it in the editor or choose **Cancel** to discard
+   the draft. The last successful preview and download remain available.
+3. Check the HUD at different times and inspect the ZIP contents listed below it. **Download ZIP** uses
+   the installation mode you chose at import. **Fresh** includes all plugin defaults and custom files.
+   **Focused changes** includes only new or changed files, including animations. It relies on the same
+   baseline for unchanged assets. To edit an existing setup from scratch, select your current ZIP for
+   both inputs in focused mode. Downloads have the same size and file limits as imports.
+   If defaults push your fresh ZIP over a limit, remove unused animations and import again.
+
+Downloads contain configuration and animation text. Placeholders stay intact. The Viewer leaves out
+simulated players, worlds, provider responses and playback details. Your own comments and values remain
+in the files, so review any redactions before installation. Back up your current configuration, then
+extract into the TitleManager plugin folder. Test on a staging server and restore the backup if needed.
+
+## Review an AI proposal
+
+Ask [TitleManager HUD Designer](./configure-with-ai) for a timed text mockup.
+Once you like it, request a ZIP or complete files labelled by path. If your chat cannot create downloads, save the text as UTF-8 and zip the
+files without an enclosing folder. Keep your originals private. You can describe what you see in words.
+Give separate permission for any transfer to an external service or interaction with your live server.
+
+1. Use the [downloadable Viewer](#preview-your-own-package) for your files. For a new themed setup,
+   import the full design as **Fresh**. For a Sidebar edit, choose **Focused changes** and supply a
+   redacted copy of your current setup and a ZIP with just the proposed `scoreboard.yml`.
+   If you prefer to skip local processing or lack the tools, revise the text mockup instead.
+2. **Replay** on a supported Minecraft version and compare the same moment after revising.
+   Give specific feedback such as “At tick 40 in the lobby, Bob’s welcome covers the gate. Shorten it
+   for returning players only.” Import the revised files or [edit them locally](#edit-and-download-your-hud).
+3. Confirm the last successful preview shows the requested changes. Choose **Download ZIP**.
+   Check its contents against the assistant’s change summary. Keep this revision for installation.
+4. To check the export offline, extract it to a private `candidate` folder. For a focused edit, start
+   with a copy of the same original configuration and extract over it. Restore redacted values locally.
+   With Java 25 and the matching official plugin JAR saved as `TitleManager.jar` alongside the folder,
+   run `java -jar TitleManager.jar ./candidate --json`. Fix errors and repeat the check after edits.
+   Review warnings and outstanding runtime checks. If you skip this step, mark the files unchecked.
+
+A successful offline check covers the supplied configuration. Replay shows a simulation. Only an
+in-game check can confirm the result with your actual clients and providers. Back up the original
+files before installing the reviewed changes in `plugins/TitleManager/`. For a new installation,
+follow [Setup](./setup) with the server stopped. For edits, run `/tm reload` and check `/tm diagnostics`.
+To undo an edit, restore the originals, remove only newly added files, reload and verify. To undo
+a new installation, stop the server, move the new plugin and data folder aside, restore any previous
+installation and restart.
+
+## Animation viewer
+
 TitleManager Next includes a TypeScript/Vite web viewer in `apps/web-viewer`. It consumes the generated Kotlin/JS package from `:modules:core`, so the browser preview uses the same shared parser, timeline builder, safety limits, and legacy text renderer as the Minecraft-facing code path.
 
 ## Build and verification

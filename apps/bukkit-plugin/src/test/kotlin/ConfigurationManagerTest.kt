@@ -265,7 +265,7 @@ class ConfigurationManagerTest {
             }
 
             assertEquals("gradients.yml", exception.fileName)
-            assertTrue(exception.message!!.contains("Gradient color space must be either HSL or HSL Long"))
+            assertTrue(exception.message!!.contains("HSL, HSL Long, OKLCH or OKLCH Long"))
         } finally {
             tempDirectory.toFile().deleteRecursively()
         }

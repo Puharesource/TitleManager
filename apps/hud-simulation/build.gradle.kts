@@ -6,53 +6,14 @@ plugins {
     kotlin("plugin.serialization")
 }
 
-repositories {
-    mavenCentral()
-    // These server snapshots have unpublished parent POMs. Only their jars are needed.
-    exclusiveContent {
-        forRepository { maven("https://repo.codemc.io/repository/nms/") { metadataSources { artifact() } } }
-        filter { includeVersion("org.spigotmc", "spigot", "1.16.5-R0.1-SNAPSHOT") }
-    }
-    maven("https://repo.papermc.io/repository/maven-public/")
-    maven("https://maven.elmakers.com/repository/") {
-        content {
-            includeVersion("org.spigotmc", "spigot", "1.16.3-R0.1-SNAPSHOT")
-            includeVersion("org.spigotmc", "spigot", "1.17.1-R0.1-SNAPSHOT")
-        }
-        metadataSources { artifact() }
-    }
-    maven("https://maven.elmakers.com/repository/") {
-        content { includeModule("org.spigotmc", "spigot") }
-    }
-    maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
-    maven("https://jitpack.io") {
-        content { includeModule("com.github.MilkBowl", "VaultAPI") }
-    }
-    maven("https://repo.extendedclip.com/releases/")
-}
-
-val spigotRevisions = mapOf(
-    "1.8" to "v1_8_R1",
-    "1.8.3" to "v1_8_R2",
-    "1.8.8" to "v1_8_R3",
-    "1.9" to "v1_9_R1",
-    "1.9.4" to "v1_9_R2",
-    "1.10.2" to "v1_10_R1",
-    "1.11.2" to "v1_11_R1",
-    "1.12.2" to "v1_12_R1",
-    "1.13" to "v1_13_R1",
-    "1.13.2" to "v1_13_R2",
-    "1.14.4" to "v1_14_R1",
-    "1.15.2" to "v1_15_R1",
-    "1.16.1" to "v1_16_R1",
-    "1.16.3" to "v1_16_R2",
-    "1.16.5" to "v1_16_R3",
-)
-val sidebarServers = (spigotRevisions.keys + "1.17.1").associateWith { version ->
-    configurations.create("sidebar$version") { isTransitive = false }.also {
-        dependencies.add(it.name, "org.spigotmc:spigot:$version-R0.1-SNAPSHOT")
-    }
-}
+apply(from = "servers.gradle.kts")
+@Suppress("UNCHECKED_CAST")
+val spigotRevisions = extra["spigotRevisions"] as Map<String, String>
+@Suppress("UNCHECKED_CAST")
+val sidebarServers = extra["sidebarServers"] as Map<String, Configuration>
+val paperJson = configurations.getByName("paperJson")
+val paper = configurations.getByName("paper")
+val legacyPackets = tasks.named<Jar>("legacyPackets")
 
 // Each production adapter links to a revision-specific CraftPlayer and connection.
 // Compile the same boundary against each matching set of packet classes.
@@ -73,27 +34,6 @@ val legacyFixtures = tasks.register<Sync>("legacyFixtures") {
     }
 }
 
-// The full server jars also bundle incompatible Bukkit, Guava, Gson and Netty classes.
-val legacyPackets = tasks.register<Jar>("legacyPackets") {
-    archiveClassifier.set("legacy-packets")
-    spigotRevisions.forEach { (version, revision) ->
-        from(provider { zipTree(sidebarServers.getValue(version).singleFile) }) {
-            include("net/minecraft/server/$revision/**")
-            if (version == "1.8") include("org/bukkit/craftbukkit/libs/com/google/gson/**")
-            if (version == "1.8.8") include("com/mojang/authlib/**")
-            if (version == "1.16.1") include(
-                "org/bukkit/craftbukkit/libs/it/unimi/dsi/fastutil/**",
-                "org/bukkit/craftbukkit/libs/org/apache/commons/lang3/**",
-                "com/mojang/datafixers/**", "com/mojang/serialization/**"
-            )
-            exclude("**/EntityPlayer.class", "**/PlayerConnection.class")
-        }
-    }
-}
-
-val paperJson = configurations.create("paperJson")
-val paper = configurations.create("paper")
-
 // Compile the connection fixture against the actual packet signature. The server
 // jar only enters the isolated class loader at runtime.
 fun Configuration.serverJar() = filter { file ->
@@ -106,10 +46,9 @@ fun File.serverBuild(): String = JarFile(this).use {
 
 dependencies {
     compileOnly(paper.serverJar())
-    paperJson(project(path = ":modules:hud-paper-json", configuration = "server"))
-    paper(project(path = ":modules:hud-paper", configuration = "server"))
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation(files(legacyPackets))
+    implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("io.netty:netty-codec:4.1.97.Final")
     implementation(project(":modules:hud-client"))
     implementation(project(":apps:bukkit-plugin"))
@@ -168,25 +107,38 @@ val prepareViewer = tasks.register<Sync>("prepareViewer") {
     into(viewer)
 }
 
+fun JavaExec.useViewerRuntime() {
+    classpath = sourceSets.main.get().runtimeClasspath.withStandaloneAdventure()
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+}
+
 tasks.register<JavaExec>("runViewer") {
     group = "application"
     description = "Start the local TitleManager HUD viewer and packet inspector."
     dependsOn(prepareViewer)
-    classpath = sourceSets.main.get().runtimeClasspath.withStandaloneAdventure()
+    useViewerRuntime()
     mainClass.set("dev.tarkan.titlemanager.simulation.ViewerKt")
-    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
     workingDir = layout.buildDirectory.dir("viewer-server").get().asFile
     args(viewer.get().asFile.absolutePath, providers.gradleProperty("title").getOrElse("Hello"),
         providers.gradleProperty("openViewer").getOrElse("true"),
         providers.gradleProperty("viewerConfig").map { rootProject.file(it).absolutePath }
             .getOrElse(layout.buildDirectory.dir("viewer-config").get().asFile.absolutePath))
-    inputs.files(paper, paperJson, sidebarServers.values)
-    doFirst {
-        workingDir.mkdirs()
-        systemProperty("hud.paper", paper.asPath)
-        systemProperty("hud.paperJson", paperJson.asPath)
-        sidebarServers.forEach { (version, server) -> systemProperty("hud.spigot.$version", server.asPath) }
-    }
+}
+
+val sampleReplays = tasks.register<JavaExec>("sampleReplays") {
+    useViewerRuntime()
+    mainClass.set("dev.tarkan.titlemanager.simulation.SamplePreviewKt")
+    workingDir = layout.buildDirectory.dir("sample-server").get().asFile
+    val output = layout.buildDirectory.file("sample/scenario.js").get().asFile
+    outputs.file(output)
+    args(output.absolutePath)
+}
+
+tasks.register<Sync>("prepareHudPreview") {
+    description = "Bundle the Viewer and the version-specific sample replays for the documentation site."
+    from(prepareViewer) { exclude("scenario.js") }
+    from(sampleReplays)
+    into(rootProject.layout.projectDirectory.dir("docs/site/static/hud-preview"))
 }
 
 val spigot17 = sourceSets.create("spigot17") {
@@ -194,10 +146,16 @@ val spigot17 = sourceSets.create("spigot17") {
 }
 tasks.withType<JavaExec>().configureEach {
     dependsOn(spigot17.classesTaskName)
+    inputs.files(spigot17.output.classesDirs)
     systemProperty("hud.spigot17.bridge", spigot17.output.classesDirs.asPath)
 }
 tasks.test {
     dependsOn(spigot17.classesTaskName)
+    val examples = rootProject.layout.projectDirectory.dir("skills/titlemanager-minecraft-config/examples")
+    inputs.dir(examples.dir("designs"))
+    inputs.dir(examples.dir("ravenhold"))
+    inputs.dir(examples.dir("ravenhold-vault"))
+    systemProperty("hudExamples", examples.asFile.absolutePath)
     inputs.files(spigot17.output.classesDirs)
     systemProperty("hud.spigot17.bridge", spigot17.output.classesDirs.asPath)
 }
@@ -233,3 +191,30 @@ tasks.register<JavaExec>("hudBenchmark") {
         args(revision.get().trim() + if (status.get().isBlank()) "" else "-dirty")
     }
 }
+
+// Do not redistribute Minecraft server binaries. The wrapper resolves them on first launch.
+val bundleHudViewer = tasks.register<Zip>("bundleHudViewer") {
+    val release = providers.gradleProperty("titleManagerJvmVersion").get()
+    archiveFileName.set("titlemanager-viewer-$release.zip")
+    destinationDirectory.set(rootProject.layout.buildDirectory.dir("distributions"))
+    into("TitleManager-Viewer-$release") {
+        from("src/launcher")
+        filesMatching("Viewer.command") { permissions { unix("755") } }
+        from("servers.gradle.kts")
+        from(rootProject.projectDir) {
+            include("gradlew", "gradlew.bat", "gradle/wrapper/*", "LICENSE.md")
+            include("modules/hud-paper*/build.gradle.kts", "modules/hud-paper*/src/**/*.kt")
+        }
+        into("viewer") {
+            from(tasks.named("prepareHudPreview"))
+            filesMatching("index.html") { filter { it.replace("<body>", "<body data-packages>") } }
+        }
+        into("bridge") { from(spigot17.output) }
+        into("lib") {
+            from(tasks.jar)
+            from(configurations.runtimeClasspath.get().withStandaloneAdventure() - files(legacyPackets))
+        }
+    }
+}
+
+rootProject.tasks.named("prepareReleaseAssets") { dependsOn(bundleHudViewer) }

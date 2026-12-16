@@ -1,0 +1,10 @@
+enabled: false
+firstJoin:
+  enabled: true
+  delayMilliseconds: 500
+  title: "&bCirrus"
+  subtitle: "&fSave a sapling"
+  fadeIn: 5
+  stay: 40
+  fadeOut: 5
+worlds: {}

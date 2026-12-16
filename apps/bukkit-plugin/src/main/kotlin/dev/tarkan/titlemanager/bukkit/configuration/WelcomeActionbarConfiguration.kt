@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 abstract class WelcomeActionbarConfigurationPart(
     val enabled: Boolean = true,
 
-    val delayMilliseconds: Long = 1000,
+    @TimeUnit("milliseconds") val delayMilliseconds: Long = 1000,
 
     val title: String = "Welcome to My Server"
 ) {
