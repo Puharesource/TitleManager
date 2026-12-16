@@ -100,6 +100,7 @@ function seek(milliseconds, player = recipient.value, force = false) {
         recipient.replaceChildren(...names.map(name => new Option(name, name)));
         recipient.value = names.includes(player) ? player : names[0] ?? '';
         client = inspectStream(names);
+        resizeHud();
     }
     client.advanceTo(elapsed / 50);
     draw(client);
@@ -127,7 +128,7 @@ function inspectStream(players) {
             element('span', decoded.type), element('code', '0x' + packet.id.toString(16)));
         row.onclick = () => inspect(row, packet, decoded);
         packets.append(row);
-        if (decoded.type === 'Title' && packet.recipient === recipient.value || decoded.error) selected = row;
+        if (['Title', 'Actionbar'].includes(decoded.type) && packet.recipient === recipient.value || decoded.error) selected = row;
     }
     byId('count').textContent = packets.childElementCount;
     const row = selected ?? packets.lastElementChild;
@@ -144,6 +145,10 @@ function draw(client) {
     byId('title').textContent = client.title;
     byId('subtitle').textContent = client.subtitle;
     byId('hud').style.opacity = client.opacity;
+    byId('hotbar').hidden = !recipient.value;
+    const actionbar = byId('actionbar');
+    actionbar.replaceChildren(formattedText(client.actionbar ?? ''));
+    actionbar.style.opacity = client.actionbarOpacity;
 }
 
 async function submit(action, args = {}) {
@@ -254,7 +259,17 @@ byId('joinPlayer').onsubmit = event => {
 for (const cancel of document.querySelectorAll('.cancel')) {
     cancel.onclick = () => cancel.closest('dialog').close();
 }
-byId('scale').onchange = event => byId('viewport').style.setProperty('--scale', event.target.value);
+function resizeHud() {
+    const [width, height] = byId('resolution').value.split('×').map(Number);
+    const scale = byId('scale');
+    const max = client.guiScale(width, height, 4);
+    for (const option of scale.options) option.disabled = Number(option.value) > max;
+    scale.value = String(Math.min(Number(scale.value), max));
+    const viewport = byId('viewport');
+    viewport.style.aspectRatio = width + ' / ' + height;
+    viewport.style.setProperty('--gui-font', (800 * Number(scale.value) / width) + 'cqw');
+}
+byId('resolution').onchange = byId('scale').onchange = resizeHud;
 byId('console').onsubmit = event => {
     event.preventDefault();
     submit('run', { command: command.value, sender: byId('sender').value || null });

@@ -1,0 +1,59 @@
+package dev.tarkan.titlemanager.hud
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+class ActionbarTest {
+    @Test
+    fun legacyChatMustTargetTheActionbar() {
+        val client = Client("1.8.8")
+        fun receive(suffix: String) = client.receive(Packet(0, "Alice", 2, ("072248656c6c6f22" + suffix).hexToByteArray()))
+        for (invalid in listOf("", "00", "01", "0200")) {
+            assertFailsWith<IllegalArgumentException> { receive(invalid) }
+        }
+        assertEquals(ActionbarPacket("Hello", 2), receive("02"))
+        assertEquals("Hello", client.actionbar)
+    }
+
+    @Test
+    fun aRepeatedDedicatedActionbarRestartsItsSixtyTickLifetime() {
+        val client = Client("1.20.4")
+        val packet = Packet(0, "Alice", 0x4a, "08000548656c6c6f".hexToByteArray())
+        assertEquals(ActionbarPacket("Hello", null), client.receive(packet))
+        client.advanceTo(40)
+        assertEquals(1.0, client.actionbarOpacity)
+        client.advanceTo(50.5)
+        assertEquals(0.475, client.actionbarOpacity)
+        client.receive(packet, 50.5)
+        assertEquals(1.0, client.actionbarOpacity)
+        client.advanceTo(110)
+        assertEquals("Hello", client.actionbar)
+        assertEquals(0.025, client.actionbarOpacity)
+        client.advanceTo(110.5)
+        assertEquals(null, client.actionbar)
+        assertEquals(0.0, client.actionbarOpacity)
+    }
+
+    @Test
+    fun legacyActionbarsOnlyDisplayFormattingEmbeddedInTheText() {
+        val client = Client("1.8.8")
+        val styled = "2c7b22626f6c64223a747275652c22636f6c6f72223a22677265656e222c2274657874223a2248656c6c6f227d02"
+        client.receive(Packet(0, "Alice", 2, styled.hexToByteArray()))
+        assertEquals("Hello", client.actionbar)
+        client.receive(Packet(1, "Alice", 2, "0d22c2a761c2a76c48656c6c6f2202".hexToByteArray()))
+        assertEquals("§a§lHello", client.actionbar)
+    }
+
+    @Test
+    fun aLargeGuiScaleLeavesRoomForTheActionbarAndTitle() {
+        for (version in listOf("1.8.8", "1.20.4")) {
+            val client = Client(version)
+            assertEquals(2, client.guiScale(886, 498, 4))
+            assertEquals(3, client.guiScale(1280, 720, 4))
+            assertEquals(4, client.guiScale(1920, 1080, 4))
+            assertEquals(1, client.guiScale(1920, 1080, 1))
+            assertEquals(2, client.guiScale(959, 1080, 4))
+        }
+    }
+}

@@ -8,7 +8,7 @@ private val colors = listOf(
 )
 private val styles = mapOf("obfuscated" to 'k', "bold" to 'l', "strikethrough" to 'm', "underlined" to 'n', "italic" to 'o')
 
-internal fun Payload.jsonComponent(): String = Json.parseToJsonElement(string()).formatted()
+internal fun Payload.jsonComponent(styled: Boolean = true): String = Json.parseToJsonElement(string()).formatted(styled)
 internal fun Payload.component(): String = nbtComponent(byte(), 0).formatted()
 
 // CraftChatMessage serializes plain runs as strings, styled runs as compounds.
@@ -37,19 +37,19 @@ private fun Payload.nbtComponent(type: Int, depth: Int): JsonElement {
     }
 }
 
-private fun JsonElement.formatted(): String = when (this) {
+private fun JsonElement.formatted(styled: Boolean = true): String = when (this) {
     is JsonPrimitive -> content
-    is JsonArray -> joinToString("") { it.formatted() }
+    is JsonArray -> joinToString("") { it.formatted(styled) }
     is JsonObject -> buildString {
         val fields = this@formatted
-        fields["color"]?.jsonPrimitive?.content?.let { color ->
+        if (styled) fields["color"]?.jsonPrimitive?.content?.let { color ->
             val index = colors.indexOf(color)
             if (index >= 0) append('§').append(index.toString(16))
             else if (color == "reset") append("§r")
             else if (color.startsWith('#')) append("§x" + color.drop(1).map { "§$it" }.joinToString(""))
         }
-        for ((key, code) in styles) if (fields[key]?.jsonPrimitive?.boolean == true) append('§').append(code)
+        if (styled) for ((key, code) in styles) if (fields[key]?.jsonPrimitive?.boolean == true) append('§').append(code)
         append(requireNotNull(fields["text"]) { "Missing component text" }.jsonPrimitive.content)
-        fields["extra"]?.let { append(it.formatted()) }
+        fields["extra"]?.let { append(it.formatted(styled)) }
     }
 }
