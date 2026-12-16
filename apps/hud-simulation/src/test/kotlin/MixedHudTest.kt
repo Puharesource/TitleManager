@@ -60,6 +60,10 @@ class MixedHudTest {
             }
             val automatic = replay(null)
             replay(target.automatic).assertMatches(automatic)
+            for (alternative in target.adapters - target.automatic) {
+                val forced = replay(alternative)
+                replay(alternative).assertMatches(forced)
+            }
         }
     }
 }

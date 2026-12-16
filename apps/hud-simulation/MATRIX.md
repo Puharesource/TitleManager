@@ -27,7 +27,7 @@ route with the following command after the first build.
 | Spigot 1.11.2 | `legacy-direct-nms-v1_11_R1` | Same | 316, combined JSON with actionbar |
 | Spigot 1.17.1 | `bukkit-api` | Same | 756, split JSON |
 | [Shared Paper JSON cases](MODERN.md) | `bukkit-api` | Same | 758–761 and 763, split JSON |
-| Paper 1.20.2 | `bukkit-api` | Same | 764, split JSON |
+| Paper 1.20.2 | `bukkit-api` | Same and `nms-v1_20_R2` | 764, split JSON |
 | Paper 1.20.4 | `bukkit-api` | Same and `nms-v1_20_R3` | 765, separate packets with network NBT |
 | [Shared Paper NBT cases](MODERN.md) | `bukkit-api` | Same | 767–770 and 774–777, split NBT |
 
@@ -42,6 +42,25 @@ compound and the direct send yields an NBT string. The simulation loads the
 unmodified direct module with the target's packet types and a simulated
 CraftPlayer connection. Both routes use the same Paper writer. Only the
 simulation supplies a selector override.
+
+[PaperHudTest](src/test/kotlin/PaperHudTest.kt) repeats the same scenario
+on both builds and routes. It checks every packet against [independent
+Paper captures](REFERENCES.md#paper-hud-comparison), including order,
+recipient and tick. Run it alongside the viewer checks.
+
+```sh
+./gradlew --offline :apps:hud-simulation:test --tests PaperHudTest --tests ViewerSessionTest
+./gradlew runViewer '-Ptitle=Hello<nl>One'
+```
+
+Select 1.20.2 or 1.20.4. At tick 22 run
+`/tm actionbar msg Alice &a&lReady`, pause at tick 30 and open **Player list**.
+With a [configured sidebar](SIDEBAR.md#inspect-a-configured-sidebar), check
+that it stays visible while you switch **Adapter** from **Automatic** to the
+matching NMS revision and back. Click the tick 1 **Title** packet each time.
+For plain Hello, the displayed size (including ID) changes from 40 to 18
+bytes on 1.20.2 and from 32 to 9 bytes on 1.20.4. The text, playback time
+and other HUD surfaces stay the same. Automatic restores the original bytes.
 
 ## Spigot 1.8 through 1.11
 
@@ -85,8 +104,8 @@ display and team layout changes.
 | 1.16.2–1.16.3 | Missing v1_16_R2 | Incomplete legacy Spigot API fallback | Player list unavailable |
 | 1.16.4–1.16.5 | Missing v1_16_R3 | Incomplete legacy Spigot API fallback | Player list unavailable |
 | 1.17–1.20.1 | None | Bukkit API | Spigot 1.17.1 and five shared Paper JSON cases. Other forks unverified |
-| 1.20.2 | v1_20_R2 | Bukkit API | All four API surfaces checked on Paper |
-| 1.20.3–1.20.4 | v1_20_R3 | Bukkit API | Paper 1.20.4 represents protocol 765 |
+| 1.20.2 | v1_20_R2 | Bukkit API | All four surfaces checked on Paper through API and forced NMS |
+| 1.20.3–1.20.4 | v1_20_R3 | Bukkit API | Both routes checked on Paper 1.20.4. No separate 1.20.3 run |
 | 1.20.5–26.3 | None | Bukkit API | Eight shared Paper NBT cases. Native fork conversions unverified |
 
 The legacy fallback without a matching module is title-only for 1.8–1.11

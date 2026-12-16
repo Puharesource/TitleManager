@@ -50,13 +50,28 @@ class ViewerSessionTest {
         val folder = createTempDirectory().toFile()
         try {
             val session = ViewerSession("Hello", folder)
-            val forced = session.submit(buildJsonObject {
+            fun select(adapter: String?) = session.submit(buildJsonObject {
                 put("action", "adapter")
-                put("adapter", "nms-v1_20_R3")
+                put("adapter", adapter)
             })
-            assertEquals("bukkit-api", forced.getValue("automatic").jsonPrimitive.content)
-            assertEquals("nms-v1_20_R3", forced.getValue("adapter").jsonPrimitive.content)
-            assertEquals(forced, session.submit(buildJsonObject { put("action", "replay") }))
+            for ((version, direct) in mapOf("1.20.2" to "nms-v1_20_R2", "1.20.4" to "nms-v1_20_R3")) {
+                val automatic = session.submit(buildJsonObject {
+                    put("action", "version")
+                    put("version", version)
+                    put("tick", 7)
+                })
+                assertEquals("bukkit-api", automatic.getValue("adapter").jsonPrimitive.content)
+                assertEquals(listOf("bukkit-api", direct), automatic.getValue("adapters").jsonArray.map { it.jsonPrimitive.content })
+                val forced = select(direct)
+                assertEquals("bukkit-api", forced.getValue("automatic").jsonPrimitive.content)
+                assertEquals(direct, forced.getValue("adapter").jsonPrimitive.content)
+                val title = helloReferences.single { it.version == version && it.adapter == direct }.packets[1]
+                val packet = forced.packets().single { it.id == title.take(2).toInt(16) }
+                assertEquals(title.drop(2), packet.payload.toHexString())
+                assertEquals(forced, session.submit(buildJsonObject { put("action", "replay") }))
+                assertEquals(automatic, select(null))
+            }
+            select("nms-v1_20_R3")
             val legacy = session.submit(buildJsonObject {
                 put("action", "version")
                 put("version", "1.8.8")
