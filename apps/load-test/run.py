@@ -78,6 +78,29 @@ def await_output(run, marker, timeout):
     raise RuntimeError(f"Timed out waiting for {marker!r}")
 
 
+def clients(run, port, count, hold=0):
+    # Publish only once diagnostics have confirmed normal mode.
+    request = run / "clients.tmp"
+    request.write_text(f"{port}\n{count}\n{hold}\n")
+    request.rename(run / "clients.start")
+    log = run / "clients.log"
+    deadline = time.monotonic() + 40 + hold
+    try:
+        while time.monotonic() < deadline:
+            if log.exists():
+                try:
+                    os.kill(int((run / "clients.pid").read_text()), 0)
+                except ProcessLookupError:
+                    if "Clients complete" in log.read_text(errors="replace").splitlines():
+                        return
+                    raise RuntimeError("Client verification failed") from None
+            time.sleep(0.1)
+        raise RuntimeError(f"Timed out waiting for {count} clients")
+    finally:
+        if log.exists():
+            print(log.read_text(errors="replace"))
+
+
 def smoke(run, port):
     def aspire(*args, timeout=180):
         command = ["aspire", *args, "--non-interactive", "--apphost", "AppHost.java"]
@@ -91,10 +114,12 @@ def smoke(run, port):
             print("Starting isolated Aspire AppHost and Paper")
             aspire("start", "--isolated")
             aspire("wait", "paper", "--status", "up", "--timeout", "30")
+            aspire("wait", "clients", "--status", "up", "--timeout", "30")
             await_output(run, 'For help, type "help"', 120)
             print("tm diagnostics", file=console)
             await_output(run, "Mode: normal", 10)
             print(f"Paper ready on 127.0.0.1:{port}, TitleManager active")
+            clients(run, port, 10)
         finally:
             try:
                 if (run / "paper.pid").exists():

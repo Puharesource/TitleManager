@@ -9,5 +9,10 @@ void main(String[] args) throws Exception {
         "-Xms1G", "-Xmx2G", "-XX:+UseG1GC", "-Duser.timezone=UTC",
         "-Dterminal.jline=false", "-Dterminal.ansi=false", "-jar", "paper.jar", "nogui"
     });
+    builder.addExecutable("clients", "/bin/sh", ".", new String[] {
+        "-c", "echo $$ > clients.pid; exec \"$@\" > clients.log 2>&1", "clients",
+        System.getProperty("java.home") + "/bin/java",
+        "-cp", "../install/load-test/lib/*", "QuickKt"
+    });
     builder.build().run();
 }
