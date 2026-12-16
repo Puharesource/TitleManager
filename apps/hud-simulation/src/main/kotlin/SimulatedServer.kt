@@ -14,6 +14,7 @@ import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class SimulatedServer : ServerMock() {
+    internal val integrations = SimulatedIntegrations(this)
     private val boards = object : ScoreboardManagerMock() {
         override fun getNewScoreboard() = DeliveryScoreboard(bukkitVersion.substringBefore('-'))
     }

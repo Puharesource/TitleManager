@@ -4,7 +4,10 @@ import me.clip.placeholderapi.PlaceholderAPI
 import org.bukkit.entity.Player
 import org.bukkit.plugin.java.JavaPlugin
 
-class ExternalPlaceholderIntegration(private val plugin: JavaPlugin) {
+class ExternalPlaceholderIntegration(
+    private val plugin: JavaPlugin,
+    private val expand: (Player, String) -> String = { player, text -> PlaceholderAPI.setPlaceholders(player, text) }
+) {
     private companion object {
         private const val PLACEHOLDER_API_PLUGIN = "PlaceholderAPI"
         private const val PLACEHOLDER_API_CLASS = "me.clip.placeholderapi.PlaceholderAPI"
@@ -17,7 +20,7 @@ class ExternalPlaceholderIntegration(private val plugin: JavaPlugin) {
             return text
         }
 
-        return PlaceholderAPI.setPlaceholders(player, text)
+        return expand(player, text)
     }
 
     private fun isClassPresent(className: String): Boolean {
