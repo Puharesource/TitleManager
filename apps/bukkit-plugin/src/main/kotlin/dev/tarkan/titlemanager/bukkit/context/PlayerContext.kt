@@ -337,7 +337,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     playback != null -> playback.changes(coroutineScopeManager.deadlines)
                     refresh == BuiltInPlaceholders.Refresh.ONCE -> raw.take(1).map { Frame(it) }
                     refresh == BuiltInPlaceholders.Refresh.ON_CHANGE -> raw.map { Frame(it) }
-                    else -> ExternalRefresh(placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds).frames(raw)
+                    else -> ExternalRefresh(
+                        placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds, coroutineScopeManager.deadlines
+                    ).frames(raw)
                 }
             } else {
                 fixed = staticHudText.render(source, text)

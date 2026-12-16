@@ -57,12 +57,20 @@ private class BukkitBatch(private val bukkit: Executor) : Executor {
 
     @Synchronized
     override fun execute(command: Runnable) {
-        if (pending.isEmpty()) bukkit.execute {
-            val batch = synchronized(this) {
-                pending.also { pending = mutableListOf() }
-            }
-            batch.forEach { it.run() }
-        }
         pending.add(command)
+        if (pending.size > 1) return
+        try {
+            bukkit.execute {
+                val batch = synchronized(this) {
+                    pending.also { pending = mutableListOf() }
+                }
+                batch.forEach { it.run() }
+            }
+        } catch (rejected: RuntimeException) {
+            // A disabled plugin can reject the submission. Do not retain it
+            // or leave later callers waiting on an unscheduled batch.
+            pending.remove(command)
+            throw rejected
+        }
     }
 }

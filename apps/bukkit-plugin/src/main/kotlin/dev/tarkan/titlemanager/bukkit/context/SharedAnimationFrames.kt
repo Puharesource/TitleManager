@@ -11,6 +11,7 @@ import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.time.TimedItem
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -54,33 +55,31 @@ internal class SharedAnimationFrames(
     class Cycle(frames: List<TimedItem<String>>, private val plugin: TitleManagerPlugin) {
         private val rendered = ConcurrentHashMap<String, String>()
         private val schedule = FrameSchedule(frames)
+        // A one-tick frame can be sampled by Bukkit inside the 10 ms
+        // settling window. Preserve the order of those two waits.
+        private val singleTick = frames.any { it.timing.totalMilliseconds <= 50u }
 
         inner class Playback(private val clock: PlaybackClock) {
             private val start = clock.elapsedMilliseconds()
             private val delivery = Mutex()
-            @Volatile private var sampledAt = Long.MIN_VALUE
-            fun current(): String {
-                val now = clock.elapsedMilliseconds()
-                // If Bukkit sampled the frame during its settling window, the
-                // next worker wake must skip it. Requeuing it can phase-lock a
-                // two-frame, one-tick loop to just one of its colors.
-                if (delivery.isLocked) sampledAt = now
-                return render(schedule.current(now - start).item)
-            }
+            fun current() = render(schedule.current(clock.elapsedMilliseconds() - start).item)
 
             suspend fun deliver(action: suspend () -> Unit) = delivery.withLock { action() }
 
             fun changes(deadlines: HudDeadlines) = flow {
-                var due = start
+                emit(ExternalRefresh.Frame(schedule.current(clock.elapsedMilliseconds() - start).item))
                 while (true) {
+                    val elapsed = clock.elapsedMilliseconds() - start
+                    val next = start + schedule.nextDeadline(elapsed)
+                    deadlines.await(if (singleTick) next else next + 10)
+
                     // A queued Bukkit handoff already samples the current frame.
                     if (delivery.isLocked) delivery.withLock { }
-                    else if (sampledAt < due) emit(ExternalRefresh.Frame(schedule.current(clock.elapsedMilliseconds() - start).item))
-
-                    // Include CombinedAnimation's settling time in the same alarm.
-                    val elapsed = clock.elapsedMilliseconds() - start
-                    due = start + schedule.nextDeadline(elapsed)
-                    deadlines.await(due + 10)
+                    else {
+                        val frame = schedule.current(clock.elapsedMilliseconds() - start)
+                        if (singleTick) delay(10)
+                        emit(ExternalRefresh.Frame(frame.item))
+                    }
                 }
             }
         }

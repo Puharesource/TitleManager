@@ -1,8 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.integration
 
+import dev.tarkan.titlemanager.bukkit.concurrency.HudDeadlines
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
@@ -10,7 +10,8 @@ import kotlinx.coroutines.launch
 /** Each collection owns one player's field. Cancellation drops the timer and its values. */
 internal class ExternalRefresh(
     private val intervals: Map<String, Long>,
-    private val now: () -> Long
+    private val now: () -> Long,
+    private val deadlines: HudDeadlines
 ) {
     companion object {
         val token = Regex("%\\{(?:balance|group)}|%[^%_\\s]+_[^%]*%")
@@ -63,7 +64,7 @@ internal class ExternalRefresh(
                     // Retain a small window for tokens that disappear between animation frames.
                     while (cache.size > maxOf(32, keys.size)) cache.remove(cache.keys.first())
                     send(Frame(frame, values))
-                    delay((values.values.minOf { it.due } - now()).coerceAtLeast(1))
+                    deadlines.await(maxOf(now() + 1, values.values.minOf { it.due }))
                 }
             }
         }
