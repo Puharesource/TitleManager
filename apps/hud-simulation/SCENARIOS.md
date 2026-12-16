@@ -101,6 +101,20 @@ Inspect `trace.operations` for the tick, player and display behind each work
 count. For packet order and timed Client state, use `trace.packets` and
 `client(name)`. These counts measure simulated operations, not live CPU time.
 
+The fixed-field Scenario advances one minute per tick for 50 simulated days,
+crossing the unsigned 32-bit millisecond range. It checks both Player list
+fields, a Sidebar heading and repeated and blank rows. After delivery, all
+six work counters stay at zero, even after the players leave. A separate
+Scenario checks that an animation beside a fixed field renders only the
+changing field. Timed messages still use their own refresh and expiry rules.
+
+Within a configuration, the first display to use a fixed source string
+records its render. Other recipients, rows or displays can reuse that
+formatted string. Every display session still owns its delivery state.
+Changing worlds reapplies the affected player's displays. Successful reload
+starts a fresh set of shared strings. Text supplied only by the API stays
+outside the cache, as do animations and built-in and external placeholders.
+
 ## Reproduce a welcome message
 
 Use the [environment scenarios](src/test/kotlin/EnvironmentTest.kt) to try

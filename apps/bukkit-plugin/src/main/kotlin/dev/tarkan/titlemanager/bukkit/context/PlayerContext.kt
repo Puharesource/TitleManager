@@ -26,6 +26,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -43,6 +44,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val coroutineScopeManager: CoroutineScopeManager by inject(CoroutineScopeManager::class.java)
     private val intermediaryParser: IntermediaryParser by inject(IntermediaryParser::class.java)
     private val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
+    private val staticHudText: StaticHudText by inject(StaticHudText::class.java)
     private val scoreboardConfiguration: ScoreboardConfiguration by inject(ScoreboardConfiguration::class.java)
     private val playerListConfiguration: PlayerListConfiguration by inject(PlayerListConfiguration::class.java)
     private val playerStorage: PlayerStorage by inject(PlayerStorage::class.java)
@@ -241,6 +243,27 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return sessionId
     }
 
+    // Persistent fields have no expiration. A completed flow leaves its last
+    // value available to combine without keeping a timer or a collector alive.
+    private inner class PersistentField(source: String) {
+        private val fixed: String?
+        val frames: Flow<String>
+
+        init {
+            val line = intermediaryParser.parseLine(source)
+            val text = line.text
+            if ("\${" in text || "%{" in text || EXTERNAL_PLACEHOLDER.containsMatchIn(text)) {
+                fixed = null
+                frames = animationParser.parseAnimation(line).flow(this@PlayerContext, isInfinite = true)
+            } else {
+                fixed = staticHudText.render(source, text)
+                frames = flowOf(fixed)
+            }
+        }
+
+        fun render(frame: String) = fixed ?: frame.hudText()
+    }
+
     fun setPlayerListHeaderAndFooter(
         header: String,
         footer: String,
@@ -252,12 +275,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         playerListJob?.cancel()
         playerListJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.PLAYER_LIST)) {
-            val parsedHeaderValue = intermediaryParser.parseLine(header)
-            val headerAnimation = animationParser.parseAnimation(parsedHeaderValue)
-
-            val parsedFooterValue = intermediaryParser.parseLine(footer)
-            val footerAnimation = animationParser.parseAnimation(parsedFooterValue)
-
             var firstValue = true
             val delivery = runtimeVersionModule.createPlayerList { text ->
                 val parsed = component(text)
@@ -266,8 +283,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     parsed.compact()
                 } else parsed
             }
-            headerAnimation.flow(this@PlayerContext, isInfinite = true)
-                .combine(footerAnimation.flow(this@PlayerContext, isInfinite = true)) { headerFlow, footerFlow -> headerFlow to footerFlow }
+            val top = PersistentField(header)
+            val bottom = PersistentField(footer)
+            top.frames
+                .combine(bottom.frames) { headerFlow, footerFlow -> headerFlow to footerFlow }
                 .debounce {
                     if (firstValue) {
                         firstValue = false
@@ -277,7 +296,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { (headerText, footerText) ->
-                    if (delivery.update(headerText.hudText(), footerText.hudText())) {
+                    if (delivery.update(top.render(headerText), bottom.render(footerText))) {
                         callRuntime(runtimeVersionModule.threadingPolicy.playerList) {
                             delivery.send(player)
                         }
@@ -309,11 +328,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 ensureActive()
 
                 this.launch {
-                    val parsedLineValue = intermediaryParser.parseLine(line)
-                    val lineAnimation = animationParser.parseAnimation(parsedLineValue)
                     var firstValue = true
                     var delivered: String? = null
-                    lineAnimation.flow(this@PlayerContext, isInfinite = true)
+                    val row = PersistentField(line)
+                    row.frames
                         .debounce {
                             if (firstValue) {
                                 firstValue = false
@@ -323,7 +341,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                             }
                         }
                         .collect { lineText ->
-                            val text = lineText.hudText()
+                            val text = row.render(lineText)
                             if (delivered != text) {
                                 callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
                                     plugin.hudObserver?.conversion()
@@ -335,11 +353,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 }
             }
 
-            val parsedTitleValue = intermediaryParser.parseLine(title)
-            val titleAnimation = animationParser.parseAnimation(parsedTitleValue)
             var firstValue = true
             var delivered: String? = null
-            titleAnimation.flow(this@PlayerContext, isInfinite = true)
+            val heading = PersistentField(title)
+            heading.frames
                 .debounce {
                     if (firstValue) {
                         firstValue = false
@@ -349,7 +366,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { titleText ->
-                    val text = titleText.hudText()
+                    val text = heading.render(titleText)
                     if (delivered != text) {
                         callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
                             plugin.hudObserver?.conversion()
@@ -485,6 +502,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private companion object {
         const val MAX_SCOREBOARD_LINES = 15
+        val EXTERNAL_PLACEHOLDER = Regex("%[^%]*_[^%]*%")
     }
 
     private fun Timing.toTitleTimes(commandTiming: Timing?): Title.Times {

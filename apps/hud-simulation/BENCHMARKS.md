@@ -39,6 +39,26 @@ CPU and allocation exclude process startup, server and player creation, configur
 
 The measurements include simulated server and scheduler overhead. They omit CPU spent on JVM service threads, real network I/O and contention between workers. Use exact Scenario counters for zero-work assertions and the [real-server profile](../../docs/agents/performance.md#real-server-profiles) for live tick cost.
 
+### Isolate static HUD allocations
+
+[WorkScenarioTest](src/test/kotlin/WorkScenarioTest.kt) requires zero recurring
+scheduled work. To measure allocations separately, compare the static
+workload to a control with the same population and completed scheduler tasks.
+MockBukkit 4.134.1 copies its task list each tick, including completed tasks.
+A control without those entries understates simulator overhead.
+
+For [#563](https://github.com/Puharesource/TitleManager/issues/563), a local
+test ran the static workload twice per pair with 100 players. In the first
+run, set `usingConfig: false` on reload and submit 400 empty one-shot Bukkit
+tasks, matching the initial Player list, heading and two row deliveries per
+player. In the second, enable the static HUD normally. Disable trace recording
+in both, advance to tick 25, then measure the thread's allocated bytes through
+tick 85. After six warmup pairs, all three measured pairs on Temurin
+25.0.5.1+2 arm64 allocated 299,096 bytes per run in both conditions.
+The incremental cost was zero. Keep the raw simulator totals for CI.
+A different adapter or delivery strategy can change how many initial
+Bukkit tasks the control needs.
+
 ## Repeatability check
 
 At `04abf80` on an Apple M5 Pro, macOS 27.2.1, Temurin 25.0.5.1 and git-Paper-499, four invocations used `-PbenchmarkPlayers=10` with the default warmups and sample count. Each invocation started its own JVM. In the third run only, each call to `MainThreadMeter.startTick` assigned a new 256 KiB byte array to a volatile field on the meter. Only the last array stayed reachable.
