@@ -13,14 +13,26 @@ import kotlin.test.assertNull
 @Suppress("DEPRECATION")
 class SidebarReferenceTest {
     private val builds = mapOf(
+        "1.8" to "git-Spigot-c3c767f-33d5de3",
+        "1.8.3" to "git-Spigot-870264a-0a645a2",
         "1.8.8" to "git-Spigot-e4d4710-e1ebe52",
+        "1.9" to "git-Spigot-d20369f-7fc5cd8",
+        "1.9.4" to "git-Spigot-798f32d-0cd0397",
+        "1.10.2" to "git-Spigot-850da7e-b5fb9a1",
+        "1.11.2" to "git-Spigot-3fb9445-fbb47e8",
         "1.12.2" to "git-Spigot-642f6d2-6103339",
         "1.13" to "git-Spigot-2b0e71c-4a24108",
         "1.20.4" to "git-Paper-499"
     )
 
-    private fun reference(version: String) =
-        checkNotNull(javaClass.getResource("/sidebar/$version.hex")).readText().trim().lines()
+    private fun reference(version: String): List<String> {
+        val capture = when (version) {
+            "1.8", "1.8.3" -> "1.8.8"
+            "1.9.4", "1.10.2", "1.11.2" -> "1.9"
+            else -> version
+        }
+        return checkNotNull(javaClass.getResource("/sidebar/$capture.hex")).readText().trim().lines()
+    }
 
     @Test
     fun `independent scoreboard sequences update and then remove the displayed row and objective`() {

@@ -101,25 +101,8 @@ class Client(private val version: String) {
         val input = Payload(packet.payload)
         input.playerListPacket(version, packet.id)?.let { return it }
         input.sidebarPacket(version, packet.id)?.let { return it }
+        legacyHud(version)?.let { return it.decode(input, packet.id) }
         return when (version) {
-            "1.8", "1.8.3", "1.8.8", "1.9", "1.9.4", "1.10.2", "1.11.2" -> {
-                if (packet.id == 0x02) {
-                    val text = input.jsonComponent(styled = false)
-                    val position = input.byte()
-                    require(position == 2) { "Expected actionbar chat position 2, got $position" }
-                    input.requireEnd()
-                    return ActionbarPacket(text, position)
-                }
-                require(packet.id == 0x45) { "Expected a $version title packet" }
-                val timing = if (version == "1.11.2") 3 else 2
-                when (val action = input.varInt()) {
-                    0 -> TitlePacket.Title(input.jsonString())
-                    1 -> TitlePacket.Subtitle(input.jsonString())
-                    timing -> input.timings()
-                    timing + 1, timing + 2 -> TitlePacket.Clear(action == timing + 2).also { input.requireEnd() }
-                    else -> throw IllegalArgumentException("Unsupported title action $action")
-                }
-            }
             "1.20.4" -> when (packet.id) {
                 0x4a -> ActionbarPacket(input.component(), null).also { input.requireEnd() }
                 0x0f -> TitlePacket.Clear(input.reset())

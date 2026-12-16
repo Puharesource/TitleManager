@@ -6,6 +6,21 @@ import kotlin.test.assertFailsWith
 
 class ActionbarTest {
     @Test
+    fun combinedTitleActionsIn111KeepTheActionbarAcrossClearAndReset() {
+        // git-Spigot-3fb9445-fbb47e8, Hello, 0/70/0. Action 2 was timings through 1.10.
+        val client = Client("1.11.2")
+        fun receive(payload: String) = client.receive(Packet(0, "Alice", 0x45, payload.hexToByteArray()))
+        assertEquals(TitlePacket.Times(0, 70, 0), receive("03000000000000004600000000"))
+        receive("00107b2274657874223a2248656c6c6f227d")
+        assertEquals(ActionbarPacket("Hello", null), receive("02107b2274657874223a2248656c6c6f227d"))
+        assertEquals("Hello", client.title)
+        assertEquals(TitlePacket.Clear(false), receive("04"))
+        assertEquals(null, client.title)
+        assertEquals(TitlePacket.Clear(true), receive("05"))
+        assertEquals("Hello", client.actionbar)
+    }
+
+    @Test
     fun legacyChatMustTargetTheActionbar() {
         val client = Client("1.8.8")
         fun receive(suffix: String) = client.receive(Packet(0, "Alice", 2, ("072248656c6c6f22" + suffix).hexToByteArray()))
