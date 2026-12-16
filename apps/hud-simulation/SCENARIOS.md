@@ -87,6 +87,13 @@ assertEquals(HudWork(), trace.work(2L..1200))
 - A render formats one text field. A lookup evaluates a built-in variable
   (including Vault) or calls a simulated PlaceholderAPI expansion. Unchanged
   results count as lookups even when the field needs no new formatting.
+  Shared built-in reads (initial values, event-driven reads and periodic
+  polls) count as `SAMPLE` operations in the unfiltered lookup total. They
+  belong to no one display session, so player and display filters exclude
+  them. The separate `formats` count records lazy formatting once, in the
+  first session to consume a new snapshot. For example, two display names
+  read every second for two seconds add four lookups and zero formats
+  if neither changes.
   [ExternalRefreshScenarioTest](src/test/kotlin/ExternalRefreshScenarioTest.kt)
   covers timed changes, override intervals, reloads and provider costs.
 - `preparedFrames` counts raw frames built for reusable loops in persistent
@@ -110,7 +117,7 @@ count. For packet order and timed Client state, use `trace.packets` and
 The fixed-field Scenario advances one minute per tick for 50 simulated days,
 crossing the unsigned 32-bit millisecond range. It checks both Player list
 fields, a Sidebar heading and repeated and blank rows. After delivery, all
-seven work counters stay at zero, even after the players leave. A separate
+work counters stay at zero, even after the players leave. A separate
 Scenario checks that an animation beside a fixed field renders only the
 changing field. Timed messages still use their own refresh and expiry rules.
 

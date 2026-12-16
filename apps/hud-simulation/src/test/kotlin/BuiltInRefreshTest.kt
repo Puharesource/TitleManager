@@ -43,9 +43,13 @@ class BuiltInRefreshTest {
             assertEquals(listOf("Ace", "Alice", "Ace"), client("Alice").sidebar!!.rows.map { it.text })
             assertEquals(listOf("Bob", "Bob", "Bob"), client("Bob").sidebar!!.rows.map { it.text })
         }
-        assertEquals(HudWork(), trace.work(3L..41))
+        // Both display names are read at ticks 20 and 40, even though neither changes.
+        assertEquals(HudWork(lookups = 2), trace.work(20L..20))
+        assertEquals(HudWork(lookups = 2), trace.work(40L..40))
+        assertEquals(HudWork(lookups = 4), trace.work(3L..41))
         assertEquals(HudWork(), trace.work(42L..63, "Bob"))
-        assertEquals(1, trace.work(42L..63).lookups)
+        assertEquals(2, trace.work(42L..63).lookups)
+        assertEquals(1, trace.work(42L..63).formats)
         assertEquals(2, trace.work(42L..63).renders)
     }
 
@@ -76,12 +80,12 @@ class BuiltInRefreshTest {
             assertEquals(listOf("2/80", "2"), counts("Bob"))
             advanceTo(101)
         }
-        assertEquals(3, trace.work(6L..9).lookups)
-        assertEquals(3, trace.work(10L..12).lookups)
-        assertEquals(1, trace.work(13L..36).lookups)
+        assertEquals(3, trace.work(6L..9).formats)
+        assertEquals(3, trace.work(10L..12).formats)
+        assertEquals(1, trace.work(13L..36).formats)
         assertEquals(HudWork(), trace.work(13L..36, "Bob"))
-        assertEquals(1, trace.work(37L..60).lookups)
-        assertEquals(HudWork(), trace.work(61L..101))
+        assertEquals(1, trace.work(37L..60).formats)
+        assertEquals(HudWork(lookups = 2), trace.work(61L..101))
     }
 
     @Test
@@ -113,10 +117,10 @@ class BuiltInRefreshTest {
                 advanceTo(125)
             }
         }
-        assertEquals(1, trace.work(0L..2).lookups)
-        assertEquals(HudWork(), trace.work(3L..43))
-        assertEquals(3, trace.work(44L..57).lookups)
-        assertEquals(2, trace.work(58L..80).lookups)
+        assertEquals(1, trace.work(0L..2).formats)
+        assertEquals(HudWork(lookups = 41), trace.work(3L..43))
+        assertEquals(3, trace.work(44L..57).formats)
+        assertEquals(2, trace.work(58L..80).formats)
         assertEquals(HudWork(), trace.work(83L..125))
     }
 
@@ -148,12 +152,12 @@ class BuiltInRefreshTest {
             advanceTo(24)
             assertEquals(listOf("island 1", "15:01", "03:01 PM"), state("Bob"))
         }
-        assertEquals(8, trace.work(0L..2).lookups)
-        assertEquals(HudWork(), trace.work(3L..5))
-        assertEquals(2, trace.work(6L..8).lookups)
+        assertEquals(8, trace.work(0L..2).formats)
+        assertEquals(HudWork(lookups = 12), trace.work(3L..5))
+        assertEquals(2, trace.work(6L..8).formats)
         assertEquals(HudWork(), trace.work(6L..8, "Cal"))
-        assertEquals(2, trace.work(9L..13).lookups)
-        assertEquals(2, trace.work(14L..20).lookups)
+        assertEquals(2, trace.work(9L..13).formats)
+        assertEquals(2, trace.work(14L..20).formats)
     }
 
     @Test
@@ -175,7 +179,7 @@ class BuiltInRefreshTest {
                 advanceTo(40)
             }
         }
-        assertEquals(26, trace.work().lookups)
+        assertEquals(26, trace.work().formats)
         assertEquals(HudWork(), trace.work(14L..40))
     }
 
@@ -215,7 +219,7 @@ class BuiltInRefreshTest {
             assertEquals("Alice 2", list().footer)
             advanceTo(76)
         }
-        assertEquals(1, trace.work(4L..27).lookups)
+        assertEquals(1, trace.work(4L..27).formats)
         assertEquals(1, trace.work(4L..27).renders)
         assertEquals(HudWork(), trace.work(34L..76))
     }

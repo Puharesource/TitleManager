@@ -85,6 +85,8 @@ import kotlin.math.roundToInt
 interface HudObserver {
     fun session(player: String, capability: String): kotlin.coroutines.CoroutineContext
     fun lookup()
+    fun sample() {}
+    fun formatInput() {}
     fun render()
     fun frame()
     fun conversion()

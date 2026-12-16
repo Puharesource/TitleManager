@@ -237,8 +237,11 @@ internal class BuiltInPlaceholders(
         }
     }
 
-    private fun <T : Any> input(read: () -> T, format: (T) -> String) = Input(read) {
-        plugin.hudObserver?.lookup()
+    private fun <T : Any> input(read: () -> T, format: (T) -> String) = Input({
+        plugin.hudObserver?.sample()
+        read()
+    }) {
+        plugin.hudObserver?.formatInput()
         format(it)
     }
 
