@@ -111,9 +111,9 @@ For [Ravnborg](examples/ravnborg.md), try 1.20.4, both in `world`, for ten secon
 
 ### Revise and export
 
-Ask what to change at which tick for which player. Revise the proposal and repeat the import, or guide the admin through **Edit files** and **Apply and replay**. Review the result together. **Download ZIP** saves the last successful preview, even after a failed edit. Confirm its paths and contents. Revalidate the actual export below, overlaying focused changes on a private copy of the same baseline. Deliver only the reviewed revision. If the export stays local, guide the admin through validation and installation of that download.
+Ask what to change at which tick for which player. Revise the proposal and repeat the import, or guide the admin through **Edit files** and **Apply and replay**. Review the result together. **Download ZIP** saves the last successful preview, even after a failed edit. Confirm its paths and contents. Revalidate the actual export with the CLI when possible, overlaying focused changes on a private copy of the same baseline. Deliver only the reviewed revision. If the export stays local, guide the admin through validation and installation of that download.
 
-A text mockup illustrates intent. Report a successful offline check only for the files and assumptions checked. Describe a simulated result with its Scenario and tick. Attribute live observations to the operator or an authorised test. If the admin restores redactions, have them repeat validation locally. If any visible behaviour changes, review it again before installation.
+Have the admin repeat validation locally after restoring redacted values. If any visible behaviour changes, review it again before installation.
 
 ## Validate before delivery
 
@@ -134,7 +134,7 @@ If the trusted CLI is missing or mismatched, skip execution. If tools or reliabl
 
 ## Apply and verify
 
-Without uploads, request pasted redacted text. Without downloads, give complete UTF-8 blocks labelled by path, one per file. Otherwise offer a ZIP with paths relative to `plugins/TitleManager/` and no enclosing folder. Summarise changed paths and effects. Distinguish a draft from a loader check, Viewer Replay or live test. Report only edits and checks actually performed, results and what remains unverified. Without server access give manual steps.
+Without uploads, request pasted redacted text. Without downloads, give complete UTF-8 blocks labelled by path, one per file. Otherwise offer a ZIP with paths relative to `plugins/TitleManager/` and no enclosing folder. Summarise changed paths and effects. A text mockup illustrates intent. Report a successful offline check only for the files and assumptions checked. Describe a simulated result with its Scenario and tick. Attribute live observations to the operator or an authorised test. Report only edits and checks actually performed and what remains unverified. Without server access give manual steps.
 
 ### Installation and recovery
 

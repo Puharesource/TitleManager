@@ -107,7 +107,7 @@ test("installed and offline guides take a proposal through the downloadable View
     ]) assert.ok(guide.includes(step), step);
     assert.ok(/consent.*declined.*text mockup/i.test(guide));
     assert.ok(/validate.*export.*baseline/i.test(guide));
-    assert.ok(/simulated.*live/i.test(guide));
+    assert.ok(/text mockup.*offline check.*simulated.*live/i.test(guide), "report evidence separately");
   }
 });
 
