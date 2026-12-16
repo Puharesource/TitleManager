@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 
 
@@ -25,6 +26,7 @@ class StandardTest(unittest.TestCase):
         self.assertEqual(phases["steady"]["maxPlayers"], 100)
         self.assertEqual(phases["disconnect"]["finalPlayers"], 0)
         self.verify_workloads(report)
+        self.verify_comparison(path, report)
 
     def verify_workloads(self, report):
         for phase in ["steady", "reload-static", "static", "reload-animated", "animated"]:
@@ -49,3 +51,21 @@ class StandardTest(unittest.TestCase):
         self.assertIn("src/main/kotlin/Standard.kt", metadata["workload"])
         self.assertIn("animations/right-to-left.txt", metadata["config"])
         self.assertEqual(report["phases"]["join"]["verifiedPlayers"], 100)
+
+    def verify_comparison(self, path, report):
+        compare = Path(__file__).with_name("compare_standard.py")
+        result = subprocess.run(["python3", compare, path, path], text=True, capture_output=True)
+        if report["metadata"]["dirty"]:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("clean", result.stderr)
+            return
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(report["metadata"]["revision"], result.stdout)
+        self.assertIn("world-broadcast", result.stdout)
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / "candidate.json"
+            report["metadata"]["fixtures"]["animated/scoreboard.yml"] = "changed"
+            candidate.write_text(json.dumps(report))
+            result = subprocess.run(["python3", compare, path, candidate], text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("fixtures", result.stderr)

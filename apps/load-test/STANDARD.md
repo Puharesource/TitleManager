@@ -27,3 +27,21 @@ The profile uses one isolated Paper server throughout. The client JVM decodes pa
 The steady checks sample decoded Client state about every 100 ms. They verify animation progress in successive two-second windows. This catches a stopped display but cannot verify every individual frame. The [simulation](../hud-simulation) remains the place for exact timing and packet counts. Sidebar rows display in descending score order, with the first fixture line at score zero.
 
 Read the [measurement notes](MEASUREMENTS.md) for what each metric covers, including full collections outside timed phases. Keep join, disconnect, reload, broadcast and world-change costs separate from steady results.
+
+## Prepare PR evidence
+
+Gradle prints the absolute path of a `run-*.json` report under `apps/load-test/build/`. Keep its matching tick CSV and Paper log. The report includes the Git revision and dirty flag, plugin hash, CPU, memory, Java and Paper bootstrap lines, server settings, hashes of shipped configuration and workload fixtures, per-phase metrics and verified player counts. A hash of the hostname helps detect accidental comparisons across machines.
+
+Run the same command in the target and candidate worktrees on the same host, with matching power settings and no competing load tests. Both worktrees need the same workload and measurement code. Record background activity, run order and any deliberate configuration differences. Alternate revisions across repeated pairs to estimate variation. Generate a Markdown table with the two report paths in target-first order.
+
+```sh
+python3 apps/load-test/compare_standard.py /path/to/target.json /path/to/candidate.json
+```
+
+The command rejects incomplete reports, dirty checkouts and mismatched conditions. A change to shipped defaults requires a separate explanation and a matched-configuration comparison. Keep the original reports for the full metrics, including client costs and HUD packet volume. Put the table, check outcomes, uncertainties and any accepted regressions in the PR Evidence section. One pair cannot establish a regression.
+
+After accepting the EULA, run the opt-in acceptance test from the repository root.
+
+```sh
+ACCEPT_MINECRAFT_EULA=true python3 -m unittest discover -s apps/load-test -p test_standard.py -v
+```
