@@ -3,9 +3,9 @@ import dev.tarkan.titlemanager.bukkit.plugin.HudObserver
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import net.kyori.adventure.text.Component
-import org.mockbukkit.mockbukkit.entity.PlayerMock
 import org.bukkit.Bukkit
 import org.mockbukkit.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -80,6 +80,9 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
             assertTrue(stall.started.await(2, TimeUnit.SECONDS))
 
             repeat(4096) { api.sendActionbar(alice, "obsolete $it") }
+            // With a single worker, Bob's display also occupies a queue slot.
+            // Any message already delivered before the clear was still current.
+            alice.actionBars.clear()
             api.clearActionbar(alice)
             api.sendActionbar(alice, "Ready")
             api.sendActionbar(bob, "Wait")
@@ -157,7 +160,10 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
 
             api.sendActionbar(player, "Hello %{displayname}")
             api.setPlayerListHeaderAndFooter(player, "\${greeting}", "footer")
-            assertEventually { assertTrue(threads.size >= 2) }
+            assertEventually {
+                assertTrue(threads.size >= 2)
+                assertEquals(Component.text("Hello Alice"), player.playerListHeader())
+            }
             assertTrue(threads.all { it == Thread.currentThread() }, "Lookup threads: $threads")
         } finally {
             MockBukkit.unmock()

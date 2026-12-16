@@ -37,6 +37,7 @@ class VariablePlaceholderRegistry<TContext> private constructor(private val plac
     fun observingReplacements(onReplace: () -> Unit) =
         VariablePlaceholderRegistry(placeholderVariables.mapValues { (_, variable) ->
             object : StringDataVariablePlaceholder<TContext>(variable.id, variable.cacheTime, variable.durationUnit) {
+                override val usesContext get() = variable.usesContext
                 override fun processReplace(data: String?, context: TContext): String {
                     onReplace()
                     return variable.compile(data).replace(context)
@@ -61,6 +62,7 @@ class VariablePlaceholderRegistry<TContext> private constructor(private val plac
          */
         inline fun addSimple(id: String, vararg aliases: String, crossinline body: (unprocessedData: String?) -> String) {
             val placeholder = object : StringDataVariablePlaceholder<TContext>(id.lowercase()) {
+                override val usesContext get() = false
                 override fun processReplace(data: String?, context: TContext) = body(data)
             }
 

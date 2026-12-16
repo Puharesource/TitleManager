@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.context
 import dev.tarkan.titlemanager.animation.Animation
 import dev.tarkan.titlemanager.animation.PlaybackClock
 import dev.tarkan.titlemanager.animation.VariableReader
+import dev.tarkan.titlemanager.animation.snapshotVariables
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
@@ -26,6 +27,7 @@ import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.time.Timing
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -221,12 +223,13 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     fun sendTitle(title: String, timing: Timing = Timing.default, delay: Long = 0, exactTiming: Boolean = false): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
-        val titleAnimation: Animation<PlayerContext, String> = createAnimation(title, timing)
+        val titleAnimation = createAnimation(title, timing)
+        val start = messageStart(delay, title)
         val sessionId = nextTitleSessionId()
 
         cancelTitleJob()
-        titleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES)) {
-            titleAnimation.flowWithTimings(this@PlayerContext)
+        titleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES), start) {
+            titleAnimation.prepare(start).flowWithTimings(this@PlayerContext)
                 .timedFrames(delay)
                 .collectFrames("\${" in title) { (timings, title) ->
                     deliver(title) {
@@ -242,12 +245,13 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     fun sendSubtitle(subtitle: String, timing: Timing = Timing.default, delay: Long = 0, exactTiming: Boolean = false): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
-        val subtitleAnimation: Animation<PlayerContext, String> = createAnimation(subtitle, timing)
+        val subtitleAnimation = createAnimation(subtitle, timing)
+        val start = messageStart(delay, subtitle)
         val sessionId = nextTitleSessionId()
 
         cancelSubtitleJob()
-        subtitleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES)) {
-            subtitleAnimation.flowWithTimings(this@PlayerContext)
+        subtitleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES), start) {
+            subtitleAnimation.prepare(start).flowWithTimings(this@PlayerContext)
                 .timedFrames(delay)
                 .collectFrames("\${" in subtitle) { (timings, title) ->
                     deliver(title) {
@@ -272,9 +276,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             titleJob?.cancel()
             if (subtitleJob !== titleJob) subtitleJob?.cancel()
         }
-        titleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES)) {
-            val titleAnimation = createAnimation(title, timing)
-            val subtitleAnimation = createAnimation(subtitle, timing)
+        val start = messageStart(delay, title, subtitle)
+        titleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES), start) {
+            val titleAnimation = createAnimation(title, timing).prepare(start)
+            val subtitleAnimation = createAnimation(subtitle, timing).prepare(start)
 
             titleAnimation.flowWithTimings(this@PlayerContext)
                 .combine(subtitleAnimation.flowWithTimings(this@PlayerContext)) { titleFlow, subtitleFlow -> titleFlow to subtitleFlow }
@@ -297,13 +302,14 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     fun sendActionbar(message: String, delay: Long = 0): Long {
         requireRuntimeCapability(RuntimeCapability.ACTIONBAR)
 
-        val animation: Animation<PlayerContext, String> = createAnimation(message)
+        val animation = createAnimation(message)
+        val start = messageStart(delay, message)
         val sessionId = nextActionbarSessionId()
 
         // An immediate replacement refreshes the client directly. Clearing first causes a blank frame.
         if (delay > 0) cancelActionbarJob() else actionbarJob?.cancel()
-        actionbarJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.ACTIONBAR)) {
-            animation.flow(this@PlayerContext)
+        actionbarJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.ACTIONBAR), start) {
+            animation.prepare(start).flow(this@PlayerContext)
                 .timedFrames(delay)
                 .collectFrames("\${" in message) {
                     deliver(it) { sendActionBar(component(it.hudText())) }
@@ -648,6 +654,16 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         setPlayerListHeaderAndFooter(config.header, config.footer, config.updateIntervalMilliseconds)
     }
+
+    // Capture direct Bukkit values before the next tick changes the world clock.
+    // Delayed messages read fresh values at playback, after the welcome delay.
+    private fun messageStart(delay: Long, first: String, second: String = "") =
+        if (delay == 0L && ("%{" in first || "%{" in second) && Bukkit.isPrimaryThread()) {
+            CoroutineStart.UNDISPATCHED
+        } else CoroutineStart.DEFAULT
+
+    private fun Animation<PlayerContext, String>.prepare(start: CoroutineStart) =
+        if (start == CoroutineStart.UNDISPATCHED) snapshotVariables(this@PlayerContext) else this
 
     private fun createAnimation(line: String, timing: Timing = Timing.default): Animation<PlayerContext, String> {
         val parsedLine = intermediaryParser.parseLine(line, timing)
