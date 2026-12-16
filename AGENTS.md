@@ -14,4 +14,4 @@ Use a single-context layout with `GLOSSARY.md` and `docs/adr/` at the root. See 
 
 ### Plugin performance
 
-Read [the performance requirements](docs/agents/performance.md) before designing runtime changes. Add performance coverage and run the standard real-server load test before opening a runtime PR, including a draft. Report before-and-after results in the PR.
+Before designing a runtime change, follow [the performance requirements](docs/agents/performance.md). Add performance coverage for new runtime features or justify an exemption. Before opening any runtime PR, including a draft, run the relevant CPU and memory benchmarks and the 100-player Standard Paper profile. Stop and report failed or unavailable checks. Include before-and-after results or the reason for a non-runtime exemption in PR Evidence.

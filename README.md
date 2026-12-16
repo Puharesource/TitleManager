@@ -129,6 +129,10 @@ Useful outputs:
 - Browser preview bundle: `docs/site/vite-dist/`
 - Local public Maven repository bundle: `build/maven-repository/`
 
+## Contributing
+
+Read the [performance requirements](docs/agents/performance.md) before designing a runtime change. The [PR workflow](docs/agents/performance.md#before-opening-a-pr) covers deterministic checks, CPU and memory comparisons, the 100-player Paper run and evidence for documentation-only changes.
+
 ## Preview the HUD locally
 
 Run `./gradlew runViewer` to open a local HUD viewer. Join players, send
