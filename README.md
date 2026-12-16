@@ -12,7 +12,7 @@
   <a href="https://titlemanager.tarkan.dev"><img alt="Documentation" src="https://img.shields.io/badge/docs-titlemanager.tarkan.dev-2f81f7?style=for-the-badge" /></a>
   <a href="https://github.com/Puharesource/TitleManager/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Puharesource/TitleManager/ci.yml?branch=main&amp;style=for-the-badge&amp;label=CI" /></a>
   <a href="https://github.com/Puharesource/TitleManager/releases"><img alt="Releases" src="https://img.shields.io/github/v/release/Puharesource/TitleManager?include_prereleases&amp;style=for-the-badge" /></a>
-  <a href="LICENSE.md"><img alt="License" src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" /></a>
+  <a href="LICENSE.md"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-green?style=for-the-badge" /></a>
 </p>
 
 ---
@@ -165,4 +165,6 @@ Publishing is intentionally gated by repository configuration so the imported `m
 
 ## License
 
-TitleManager is licensed under the terms in [LICENSE.md](LICENSE.md). The documentation preview font is bundled from [IdreesInc/Minecraft-Font](https://github.com/IdreesInc/Minecraft-Font) under the SIL Open Font License 1.1.
+TitleManager is licensed under the [Apache License, Version 2.0](LICENSE.md).
+
+The documentation preview font is bundled from [IdreesInc/Minecraft-Font](https://github.com/IdreesInc/Minecraft-Font) under the SIL Open Font License 1.1.

@@ -74,8 +74,8 @@ publishing {
                 url.set("https://titlemanager.tarkan.dev")
                 licenses {
                     license {
-                        name.set("MIT License")
-                        url.set("https://github.com/Puharesource/TitleManager/blob/main/LICENSE.md")
+                        name.set("Apache License, Version 2.0")
+                        url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
                     }
                 }
                 developers {
