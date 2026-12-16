@@ -8,8 +8,6 @@ import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.time.Timing
 import org.bukkit.command.CommandSender
-import org.bukkit.craftbukkit.v1_8_R3.LegacyServer
-import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer
 import org.bukkit.craftbukkit.v1_20_R3.modernPlayer
 import org.bukkit.craftbukkit.v1_12_R1.SidebarServer as sidebar112
 import org.bukkit.craftbukkit.v1_13_R1.SidebarServer as sidebar113
@@ -89,7 +87,7 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
             "Server full. Increase capacity above ${server.maxPlayers} before adding $name."
         }
         val player = when (server) {
-            is LegacyServer -> CraftPlayer(server, name, stream::add)
+            is SpigotServer -> server.player(name, stream::add)
             is sidebar112, is sidebar113 -> SimulatedPlayer(server, name, stream::add)
             else -> modernPlayer(server, name, stream::add)
         }

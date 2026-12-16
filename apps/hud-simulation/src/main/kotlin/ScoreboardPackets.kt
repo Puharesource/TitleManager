@@ -1,9 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import org.bukkit.craftbukkit.v1_20_R3.PaperRuntime
-import java.io.File
 import java.lang.reflect.InvocationTargetException
-import java.net.URLClassLoader
 import java.util.function.BiConsumer
 
 // Bukkit classes inside these jars are incompatible with MockBukkit's API.
@@ -125,10 +123,7 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
             PaperRuntime.serialize.invoke(null, packet, output)
             return
         }
-        val direction = nms("EnumProtocolDirection")
-        val protocol = nms("EnumProtocol")
-        val id = protocol.getMethod("a", direction, nms("Packet"))
-            .invoke(protocol.getField("PLAY").get(null), direction.getField("CLIENTBOUND").get(null), packet) as Int
+        val id = spigotId(packet.javaClass)
         val buffer = loader.loadClass("io.netty.buffer.Unpooled").getMethod("buffer").invoke(null)
         val serializer = nms("PacketDataSerializer")
         try {
@@ -139,14 +134,6 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
             output.accept(id, bytes)
         } finally {
             buffer.call("release")
-        }
-    }
-
-    private companion object {
-        val loaders = mutableMapOf<String, ClassLoader>()
-        fun spigot(version: String) = loaders.getOrPut(version) {
-            val file = File(System.getProperty("hud.spigot.$version"))
-            URLClassLoader(arrayOf(file.toURI().toURL()), ClassLoader.getPlatformClassLoader())
         }
     }
 }

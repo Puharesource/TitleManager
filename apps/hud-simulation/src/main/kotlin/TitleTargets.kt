@@ -1,6 +1,5 @@
 package dev.tarkan.titlemanager.simulation
 
-import org.bukkit.craftbukkit.v1_8_R3.LegacyServer
 import org.bukkit.craftbukkit.v1_20_R3.ModernServer
 
 class TitleTarget(
@@ -20,7 +19,13 @@ class TitleTarget(
 }
 
 val titleTargets = listOf(
-    TitleTarget("1.8.8", ::LegacyServer),
+    TitleTarget("1.8") { org.bukkit.craftbukkit.v1_8_R1.LegacyServer() },
+    TitleTarget("1.8.3") { org.bukkit.craftbukkit.v1_8_R2.LegacyServer() },
+    TitleTarget("1.8.8") { org.bukkit.craftbukkit.v1_8_R3.LegacyServer() },
+    TitleTarget("1.9") { org.bukkit.craftbukkit.v1_9_R1.LegacyServer() },
+    TitleTarget("1.9.4") { org.bukkit.craftbukkit.v1_9_R2.LegacyServer() },
+    TitleTarget("1.10.2") { org.bukkit.craftbukkit.v1_10_R1.LegacyServer() },
+    TitleTarget("1.11.2") { org.bukkit.craftbukkit.v1_11_R1.LegacyServer() },
     TitleTarget("1.20.4", ::ModernServer)
 )
 
