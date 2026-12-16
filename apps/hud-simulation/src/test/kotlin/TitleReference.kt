@@ -39,6 +39,10 @@ val helloReferences = listOf(
         listOf("62000000000000004600000000", "61267b226578747261223a5b7b2274657874223a2248656c6c6f227d5d2c2274657874223a22227d", "5f0b7b2274657874223a22227d")
     ),
     TitleReference(
+        "1.20.2", "git-Paper-318", 764, "split-json", "nms-v1_20_R2",
+        listOf("62000000000000004600000000", "61107b2274657874223a2248656c6c6f227d", "5f0b7b2274657874223a22227d")
+    ),
+    TitleReference(
         "1.8", "git-Spigot-c3c767f-33d5de3", 47, "combined-json", "legacy-direct-nms-v1_8_R1",
         listOf("4502000000000000004600000000", "4500072248656c6c6f22", "4501022222")
     ),
