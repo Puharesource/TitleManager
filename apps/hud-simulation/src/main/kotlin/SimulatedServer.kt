@@ -8,6 +8,7 @@ import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 
 abstract class SimulatedServer : ServerMock() {
+    var adapter: String? = null
     private val scheduled = CountDownLatch(1)
     private val clock = object : BukkitSchedulerMock() {
         override fun getMainThreadExecutor(plugin: Plugin): Executor {
