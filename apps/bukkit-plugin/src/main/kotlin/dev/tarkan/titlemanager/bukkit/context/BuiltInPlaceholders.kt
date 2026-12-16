@@ -60,10 +60,21 @@ internal class BuiltInPlaceholders(
         }
     }
 
+    private class Definition<S : Any>(
+        val id: String,
+        val scope: (Player) -> S,
+        val refresh: (Player) -> Refresh = { Refresh.ON_CHANGE },
+        val roster: Boolean = false,
+        val create: (S) -> Input<*>
+    ) {
+        fun bind(player: Player) = InputKey(this, scope(player))
+    }
+
     // Distinguish reconnects even when Bukkit compares players by UUID.
-    private class InputKey(val id: String, val scope: Any?) {
-        override fun hashCode() = 31 * id.hashCode() + System.identityHashCode(scope)
-        override fun equals(other: Any?) = other is InputKey && scope === other.scope && id == other.id
+    private class InputKey<S : Any>(val definition: Definition<S>, val scope: S) {
+        override fun hashCode() = 31 * definition.hashCode() + System.identityHashCode(scope)
+        override fun equals(other: Any?) = other is InputKey<*> && scope === other.scope && definition == other.definition
+        fun create() = definition.create(scope)
     }
 
     private val worldSubscribers = mutableSetOf<Inputs>()
@@ -71,7 +82,7 @@ internal class BuiltInPlaceholders(
 
     @Synchronized
     fun changedWorld(player: Player) {
-        for ((key, input) in active) if (key.id == "world-online") input.refresh()
+        for ((key, input) in active) if (key.definition === worldOnline) input.refresh()
         for (inputs in worldSubscribers) if (inputs.player === player) inputs.move(player.world)
     }
 
@@ -80,7 +91,7 @@ internal class BuiltInPlaceholders(
 
     @Synchronized
     fun visibilityChanged(player: Player) {
-        active[InputKey("safe-online", player)]?.refresh()
+        active[safeOnline.bind(player)]?.refresh()
     }
 
     // Quit fires before removal. Coalesce bursts and read only the settled roster.
@@ -91,13 +102,13 @@ internal class BuiltInPlaceholders(
             synchronized(this) {
                 rosterTask = null
                 for ((key, input) in active) {
-                    if (key.id == "online-players" || key.id == "safe-online" || key.id == "world-online") input.refresh()
+                    if (key.definition.roster) input.refresh()
                 }
             }
         })
     }
 
-    private val active = mutableMapOf<InputKey, Input<*>>()
+    private val active = mutableMapOf<InputKey<*>, Input<*>>()
     private val clocks = mutableSetOf<Input<*>>()
     private var clockTask: BukkitTask? = null
     private val changedClocks = mutableSetOf<Input<*>>()
@@ -121,38 +132,54 @@ internal class BuiltInPlaceholders(
 
     private var sampler: BukkitTask? = null
 
-    private fun inputFor(key: InputKey): Input<*>? {
-        return active.getOrPut(key) {
-            when (key.id) {
-                "server-time" -> input(serverTime::sample, serverTime::render).also(clocks::add)
-                "online-players" -> input({ plugin.server.onlinePlayers.size }, Int::toString)
-                "max-players" -> input({ plugin.server.maxPlayers }, Int::toString).also(sampled::add)
-                else -> playerInput(key.id, key.scope as Player) ?: return null
-            }
-        }
-    }
+    private val serverScope: (Player) -> Unit = {}
+    private val playerScope: (Player) -> Player = { it }
+    private val worldScope: (Player) -> World = { it.world }
 
-    private fun playerInput(id: String, player: Player): Input<*>? = when (id) {
-        "safe-online" -> input({ plugin.server.onlinePlayers.count { player.canSee(it) } }, Int::toString)
+    private val safeOnline = Definition("safe-online", playerScope, roster = true) { player ->
+        input({ plugin.server.onlinePlayers.count { player.canSee(it) } }, Int::toString)
             .also { if (pollVisibility) sampled.add(it) }
-        "name" -> input({ player.name }) { it }
-        "displayname" -> input({ player.displayName() }, ComponentSerializer::serialize).also(sampled::add)
-        "strippeddisplayname" -> input({ player.displayName() }) {
-            PlainTextComponentSerializer.plainText().serialize(it)
-        }.also(sampled::add)
-        else -> null
     }
-
-    private fun worldInput(id: String, world: World) = active.getOrPut(InputKey(id, world)) {
-        when (id) {
-            "world" -> input({ world.name }) { it }
-            "world-online" -> input({ world.playerCount }, Int::toString)
-            "world-time" -> input({ world.time }, Long::toString).also(clocks::add)
-            else -> input({ worldMinute(world.time) }) { formatWorldMinute(it, id == "24h-world-time") }.also(clocks::add)
+    private val worldOnline = Definition("world-online", worldScope, roster = true) { world ->
+        input({ world.playerCount }, Int::toString)
+    }
+    private val definitions = listOf(
+        safeOnline, worldOnline,
+        Definition("online-players", serverScope, roster = true) {
+            input({ plugin.server.onlinePlayers.size }, Int::toString)
+        },
+        Definition("max-players", serverScope) {
+            input({ plugin.server.maxPlayers }, Int::toString).also(sampled::add)
+        },
+        Definition("server-time", serverScope, refresh = {
+            if (serverTime.mayContainPercent) Refresh.EXTERNAL else Refresh.ON_CHANGE
+        }) { input(serverTime::sample, serverTime::render).also(clocks::add) },
+        Definition("name", playerScope, refresh = {
+            if ('%' in it.name) Refresh.EXTERNAL else Refresh.ONCE
+        }) { player -> input({ player.name }) { it } },
+        Definition("displayname", playerScope, refresh = { Refresh.EXTERNAL }) { player ->
+            input({ player.displayName() }, ComponentSerializer::serialize).also(sampled::add)
+        },
+        Definition("strippeddisplayname", playerScope, refresh = { Refresh.EXTERNAL }) { player ->
+            input({ player.displayName() }) { PlainTextComponentSerializer.plainText().serialize(it) }.also(sampled::add)
+        },
+        Definition("world", worldScope, refresh = { Refresh.EXTERNAL }) { world ->
+            input({ world.name }) { it }
+        },
+        Definition("world-time", worldScope) { world ->
+            input({ world.time }, Long::toString).also(clocks::add)
+        },
+        Definition("12h-world-time", worldScope) { world ->
+            input({ worldMinute(world.time) }) { formatWorldMinute(it, false) }.also(clocks::add)
+        },
+        Definition("24h-world-time", worldScope) { world ->
+            input({ worldMinute(world.time) }) { formatWorldMinute(it, true) }.also(clocks::add)
         }
-    }
+    ).associateBy { it.id }
 
-    private fun release(key: InputKey, stream: MutableStateFlow<Lazy<String>>) {
+    private fun inputFor(key: InputKey<*>) = active.getOrPut(key, key::create)
+
+    private fun release(key: InputKey<*>, stream: MutableStateFlow<Lazy<String>>) {
         val input = active[key] ?: return
         input.subscribers.remove(stream)
         if (input.subscribers.isEmpty()) {
@@ -168,7 +195,7 @@ internal class BuiltInPlaceholders(
 
     inner class Inputs(val player: Player) : VariableUpdates(), Closeable {
         private val values = mutableMapOf<String, Flow<String>>()
-        private val streams = mutableMapOf<InputKey, MutableStateFlow<Lazy<String>>>()
+        private val streams = mutableMapOf<InputKey<*>, MutableStateFlow<Lazy<String>>>()
 
         override fun updates(id: String, data: String?): Flow<String>? =
             if (id == "online-players" && config.usingBungeeCord && !data.isNullOrBlank()) null else values[id]
@@ -195,26 +222,14 @@ internal class BuiltInPlaceholders(
         private fun bind(node: IntermediaryVariablePlaceholderNode): Refresh {
             val id = registry[node.id]?.id ?: return Refresh.EXTERNAL
             if (id == "online-players" && config.usingBungeeCord && !node.data.isNullOrBlank()) return Refresh.EXTERNAL
-            val key = when (id) {
-                "online-players", "max-players", "server-time" -> InputKey(id, null)
-                "world", "world-online", "world-time", "12h-world-time", "24h-world-time" -> InputKey(id, player.world)
-                else -> InputKey(id, player)
-            }
+            val definition = definitions[id] ?: return Refresh.EXTERNAL
+            val key = definition.bind(player)
             val stream = streams.getOrPut(key) {
-                val input = if (key.scope is World) {
-                    worldSubscribers.add(this)
-                    worldInput(id, key.scope)
-                } else inputFor(key) ?: return Refresh.EXTERNAL
-                input.subscribe()
+                if (key.scope is World) worldSubscribers.add(this)
+                inputFor(key).subscribe()
             }
             values[id] = stream.map { it.value }.distinctUntilChanged()
-            return when (id) {
-                "name" -> if ('%' in player.name) Refresh.EXTERNAL else Refresh.ONCE
-                "server-time" -> if (serverTime.mayContainPercent) Refresh.EXTERNAL else Refresh.ON_CHANGE
-                "online-players", "max-players", "safe-online", "world-online",
-                "world-time", "12h-world-time", "24h-world-time" -> Refresh.ON_CHANGE
-                else -> Refresh.EXTERNAL
-            }
+            return definition.refresh(player)
         }
 
         fun move(world: World) {
@@ -222,7 +237,8 @@ internal class BuiltInPlaceholders(
                 if (key.scope !is World || key.scope === world) continue
                 release(key, stream)
                 streams.remove(key)
-                streams[InputKey(key.id, world)] = worldInput(key.id, world).subscribe(stream)
+                val next = key.definition.bind(player)
+                streams[next] = inputFor(next).subscribe(stream)
             }
         }
 
@@ -237,8 +253,11 @@ internal class BuiltInPlaceholders(
         }
     }
 
-    private fun <T : Any> input(read: () -> T, format: (T) -> String) = Input(read) {
-        plugin.hudObserver?.lookup()
+    private fun <T : Any> input(read: () -> T, format: (T) -> String) = Input({
+        plugin.hudObserver?.sample()
+        read()
+    }) {
+        plugin.hudObserver?.formatInput()
         format(it)
     }
 

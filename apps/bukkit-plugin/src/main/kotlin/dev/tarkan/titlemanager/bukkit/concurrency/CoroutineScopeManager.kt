@@ -1,17 +1,23 @@
 package dev.tarkan.titlemanager.bukkit.concurrency
 
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import java.io.Closeable
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.startCoroutine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
-import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import java.io.Closeable
-import java.util.concurrent.Executor
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import org.bukkit.Bukkit
 
 class CoroutineScopeManager(
     plugin: TitleManagerPlugin,
@@ -22,7 +28,10 @@ class CoroutineScopeManager(
     private val syncJob = SupervisorJob()
     private val asyncJob = SupervisorJob()
 
-    val syncContext = BukkitBatch(plugin.server.scheduler.getMainThreadExecutor(plugin)).asCoroutineDispatcher()
+    private val batch = BukkitBatch(plugin)
+    val syncContext = plugin.server.scheduler.getMainThreadExecutor(plugin).asCoroutineDispatcher()
+
+    internal suspend fun <T> onMain(action: suspend () -> T) = batch.call(action)
 
     val syncScope = CoroutineScope(syncJob + syncContext + handler)
     val scope = CoroutineScope(asyncJob + context + handler)
@@ -50,27 +59,65 @@ class CoroutineScopeManager(
     }
 }
 
-// Each coroutine dispatch still runs on Bukkit, with its own cancellation and context.
-// Freeze the batch at the start of the callback so a busy producer cannot monopolize a tick.
-private class BukkitBatch(private val bukkit: Executor) : Executor {
-    private var pending = mutableListOf<Runnable>()
+// Enqueue the operation before entering Bukkit's dispatcher. This lets a
+// replacement unlink its obsolete work without ever running a Bukkit
+// continuation on a worker, even during cancellation.
+private class BukkitBatch(private val plugin: TitleManagerPlugin) : CoroutineDispatcher() {
+    private val bukkit = plugin.server.scheduler.getMainThreadExecutor(plugin)
+
+    // A full 100-player Sidebar and Player list can submit 1,700 operations.
+    // Suspend excess producers in their own sessions, never block Bukkit.
+    private val slots = Semaphore(2048)
+    private var pending = linkedSetOf<Runnable>()
+    private var scheduled = false
+
+    override fun isDispatchNeeded(context: CoroutineContext) = !Bukkit.isPrimaryThread()
+    override fun dispatch(context: CoroutineContext, block: Runnable) = bukkit.execute(block)
+
+    suspend fun <T> call(action: suspend () -> T): T {
+        if (Bukkit.isPrimaryThread()) return action()
+        return slots.withPermit { submit(action) }
+    }
+
+    private suspend fun <T> submit(action: suspend () -> T): T =
+        suspendCancellableCoroutine { caller ->
+            val command = Runnable {
+                if (caller.isActive) {
+                    action.startCoroutine(Continuation(caller.context + this) { caller.resumeWith(it) })
+                }
+            }
+            enqueue(command)
+            caller.invokeOnCancellation { remove(command) }
+        }
 
     @Synchronized
-    override fun execute(command: Runnable) {
+    private fun remove(command: Runnable) {
+        if (pending.remove(command)) plugin.hudObserver?.pendingHandoffs(pending.size)
+    }
+
+    @Synchronized
+    private fun enqueue(command: Runnable) {
         pending.add(command)
-        if (pending.size > 1) return
+        plugin.hudObserver?.pendingHandoffs(pending.size)
+        if (scheduled) return
+        scheduled = true
         try {
-            bukkit.execute {
-                val batch = synchronized(this) {
-                    pending.also { pending = mutableListOf() }
-                }
-                batch.forEach { it.run() }
-            }
+            // Even a submission during Bukkit's current heartbeat waits for
+            // the next tick. A single tick cannot consume successive batches.
+            plugin.server.scheduler.runTaskLater(plugin, Runnable(::drain), 1L)
         } catch (rejected: RuntimeException) {
-            // A disabled plugin can reject the submission. Do not retain it
-            // or leave later callers waiting on an unscheduled batch.
-            pending.remove(command)
+            scheduled = false
+            remove(command)
             throw rejected
         }
+    }
+
+    private fun drain() {
+        val batch = synchronized(this) {
+            scheduled = false
+            plugin.hudObserver?.pendingHandoffs(0)
+            pending.also { pending = linkedSetOf() }
+        }
+        batch.forEach { it.run() }
     }
 }

@@ -23,11 +23,12 @@ data class HudWork(
     val scheduled: Int = 0,
     val packets: Int = 0,
     val bytes: Long = 0,
-    val preparedFrames: Int = 0
+    val preparedFrames: Int = 0,
+    val formats: Int = 0
 )
 
-data class HudOperation(val tick: Long, val player: String, val display: Display, val kind: Kind) {
-    enum class Kind { RENDER, LOOKUP, CONVERSION, SCHEDULED, FRAME }
+data class HudOperation(val tick: Long, val player: String?, val display: Display?, val kind: Kind) {
+    enum class Kind { RENDER, LOOKUP, CONVERSION, SCHEDULED, FRAME, SAMPLE, FORMAT }
 }
 
 fun Trace.work(ticks: LongRange = 0L..tick, player: String? = null, display: Display? = null): HudWork {
@@ -54,10 +55,11 @@ fun Trace.work(ticks: LongRange = 0L..tick, player: String? = null, display: Dis
     }
     return HudWork(
         selected.count { it.kind == HudOperation.Kind.RENDER },
-        selected.count { it.kind == HudOperation.Kind.LOOKUP },
+        selected.count { it.kind == HudOperation.Kind.LOOKUP || it.kind == HudOperation.Kind.SAMPLE },
         selected.count { it.kind == HudOperation.Kind.CONVERSION },
         selected.count { it.kind == HudOperation.Kind.SCHEDULED },
-        count, bytes, selected.count { it.kind == HudOperation.Kind.FRAME }
+        count, bytes, selected.count { it.kind == HudOperation.Kind.FRAME },
+        selected.count { it.kind == HudOperation.Kind.FORMAT }
     )
 }
 
@@ -95,6 +97,16 @@ internal class WorkRecorder(private val server: SimulatedServer) : HudObserver {
         operations += HudOperation(server.workTick, session.player, session.display, kind)
     }
 
+    var pending = 0
+        private set
+
+    override fun pendingHandoffs(count: Int) { pending = count }
+
+    override fun sample() {
+        operations += HudOperation(server.workTick, null, null, HudOperation.Kind.SAMPLE)
+    }
+
+    override fun formatInput() = record(HudOperation.Kind.FORMAT)
     override fun lookup() = record(HudOperation.Kind.LOOKUP)
     override fun render() = record(HudOperation.Kind.RENDER)
     override fun frame() = record(HudOperation.Kind.FRAME)

@@ -3,7 +3,6 @@ package dev.tarkan.titlemanager.animation
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.map
 
 /**
  * Represents an animation that plays a sequence of other animations in order.
@@ -39,10 +38,14 @@ class SequenceAnimation<TContext>(internal val animations: List<Animation<TConte
     override fun flowWithTimings(context: TContext, isInfinite: Boolean) =
         if (context is PlaybackClock) {
             literalFrames()?.schedule()?.play(context, isInfinite)
-                ?: timedLines()?.schedule()?.play(context, isInfinite)?.map { (timing, parts) ->
-                    val usesContext = parts.any { it is VariablePlaceholderAnimation && it.usesContext }
+                ?: timedLines()?.schedule()?.playMapped(context, isInfinite) { frame, current ->
+                    val usesContext = frame.item.any { it is VariablePlaceholderAnimation && it.usesContext }
                     context.resolveVariables(usesContext) {
-                        TimedItem(timing, parts.joinToString("") {
+                        // Bukkit may have stalled since the handoff. Keep the original origin.
+                        val (timing, selected) = if (usesContext) {
+                            current() ?: return@resolveVariables null
+                        } else frame
+                        TimedItem(timing, selected.joinToString("") {
                             it.singleIterationFramesWithTimings(context).single().item
                         })
                     }

@@ -7,6 +7,10 @@ import java.util.concurrent.TimeUnit
 
 private val animatedRows = (4..15).map { "Row " + it.toString().padStart(2, '0') }
 
+private fun String.shines() = "§3" in this || "§b" in this
+private fun String.leftBar() = substringAfterLast('\n').substringBefore(' ')
+private fun String.rightBar() = substringAfterLast(' ')
+
 data class Snapshot(
     val name: String, val list: PlayerList, val sidebar: Sidebar?,
     val message: String?, val timing: TitlePacket.Times?, val opacity: Double, val actionbar: String?
@@ -20,57 +24,95 @@ data class Snapshot(
         val world = if (workload.startsWith("world-") && (name.drop(2).toInt() - 1) % count < count / 2) "world_nether" else "world"
         return when (workload) {
             "steady" -> title == "My Server" && header == "My Server" && "Online Players" in footer &&
-                name in rows && "$count players" in rows
+                name in rows && "$count players" in rows && list.header.shines() && sidebar.title.shines() &&
+                list.footer.leftBar().plain() == "----------" && list.footer.rightBar().plain() == "----------" &&
+                rows.size == 10 && rows.first() == "-".repeat(34) && rows.last() == rows.first() &&
+                "§m" in sidebar.rows.first().text && "§m" in sidebar.rows.last().text
             "static" -> title == "Static" && header == "Static header" && footer == "Static footer" &&
                 rows == listOf("First", "Second", "Third")
             "animated", "broadcast", "world-change", "world-broadcast" ->
                 title == "Animated" && header == "Animated $name" && footer == "Playing $world" &&
-                    rows == listOf("Player $name", "World $world", "Online $count") + animatedRows
+                    rows == listOf("Player $name", "World $world", "Online $count") + animatedRows &&
+                    list.header.shines() && ("§4" in list.footer || "§c" in list.footer) &&
+                    sidebar.title.shines() && sidebar.rows.all { it.text.shines() }
             else -> error("Unknown workload $workload")
         }
     }
 }
 
-private class HudCheck(val phase: String, val clients: List<QuickHud>) {
+// Compare formatted fields independently. A clock or roster update must
+// never count as progress for a neighboring animation.
+private class Progress(
+    initial: List<Snapshot>, private val duration: Long, private val fields: (Snapshot) -> Map<String, String>
+) {
+    private var end = duration
+    private var waiting = initial.map { fields(it).toMutableMap() }
+
+    fun sample(current: List<Snapshot>, elapsed: Long, phase: String) {
+        current.forEachIndexed { index, hud ->
+            val pending = waiting[index]
+            if (pending.isNotEmpty()) {
+                val now = fields(hud)
+                pending.entries.removeIf { (field, before) -> now.getValue(field) != before }
+            }
+            check(elapsed < end || pending.isEmpty()) { "Frozen animation in $phase for ${hud.name}: ${pending.keys}" }
+        }
+        if (elapsed >= end) {
+            waiting = current.map { fields(it).toMutableMap() }
+            end += duration
+        }
+    }
+}
+
+internal class HudCheck(val phase: String, initial: List<Snapshot>) {
     private val workload = phase.removePrefix("reload-")
+    private val count = initial.size
     private val start = System.nanoTime()
-    private var nextWindow = 2000L
-    private var initial = clients.map { it.snapshot() }
-    private val progress = mutableSetOf<String>()
+    private val progress = when (phase) {
+        "steady" -> listOf(
+            // The identical end and start frames hold the same color for 2.5 seconds.
+            Progress(initial, 3000) { hud ->
+                mapOf("header" to hud.list.header, "heading" to hud.sidebar!!.title)
+            },
+            Progress(initial, 2000) { hud ->
+                val rows = hud.sidebar!!.rows
+                mapOf(
+                    "left bar" to hud.list.footer.leftBar(), "right bar" to hud.list.footer.rightBar(),
+                    "top divider" to rows.first().text, "bottom divider" to rows.last().text
+                )
+            }
+        )
+        "animated", "broadcast", "world-broadcast" -> listOf(Progress(initial, 2000) { hud ->
+            buildMap {
+                put("header", hud.list.header)
+                put("footer", hud.list.footer)
+                put("heading", hud.sidebar!!.title)
+                for (row in hud.sidebar.rows) put("row ${row.score}", row.text)
+            }
+        })
+        else -> emptyList()
+    }
     private var visible = false
 
-    fun complete(): Boolean {
-        val current = clients.map { it.snapshot() }
-        val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
-        val bad = current.firstOrNull { !it.matches(workload, clients.size) }
+    fun complete(
+        current: List<Snapshot>, elapsed: Long = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
+    ): Boolean {
+        val bad = current.firstOrNull { !it.matches(workload, count) }
         if (phase.startsWith("reload-") || phase == "world-change") {
             check(elapsed < 10000) { "Timed out in $phase: $bad" }
             return bad == null
         }
         check(bad == null) { "Incorrect HUD during $phase: $bad" }
+        for (window in progress) window.sample(current, elapsed, phase)
         return when (workload) {
             "broadcast", "world-broadcast" -> broadcast(current, elapsed)
-            "static" -> elapsed >= 6000
-            else -> animated(current, elapsed)
+            else -> elapsed >= 6000
         }
-    }
-
-    private fun animated(current: List<Snapshot>, elapsed: Long): Boolean {
-        current.forEachIndexed { index, hud ->
-            val before = initial[index]
-            if (hud.list != before.list && hud.sidebar != before.sidebar) progress.add(hud.name)
-        }
-        if (elapsed < nextWindow) return false
-        check(progress.size == clients.size) { "Frozen animation in $phase: ${clients.map { it.name } - progress}" }
-        initial = current
-        progress.clear()
-        nextWindow += 2000
-        return elapsed >= 6000
     }
 
     private fun broadcast(current: List<Snapshot>, elapsed: Long): Boolean {
         val restricted = phase == "world-broadcast"
-        val recipients = if (restricted) clients.size / 2 else clients.size
+        val recipients = if (restricted) count / 2 else count
         if (restricted) {
             check(current.drop(recipients).all { it.actionbar == null }) { "Actionbar outside Nether" }
         }
@@ -105,8 +147,8 @@ fun verifyWorkload(clients: List<QuickHud>, prefix: String, awaitEvents: () -> U
         }
         if (phase == previous || phase in setOf("join", "warmup", "diagnostics") || phase.startsWith("retain-")) continue
         val start = clients.map { it.volume() }
-        val check = HudCheck(phase, clients)
-        while (!check.complete()) awaitEvents()
+        val check = HudCheck(phase, clients.map { it.snapshot() })
+        while (!check.complete(clients.map { it.snapshot() })) awaitEvents()
         val end = clients.map { it.volume() }
         val packets = end.sumOf { it.first } - start.sumOf { it.first }
         val bytes = end.sumOf { it.second } - start.sumOf { it.second }

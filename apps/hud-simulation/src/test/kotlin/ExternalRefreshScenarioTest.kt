@@ -174,8 +174,8 @@ class ExternalRefreshScenarioTest {
             assertEquals("Ace 1", header())
             advanceTo(125)
         }
-        assertEquals(1, trace.work(25L..44).lookups)
-        assertEquals(HudWork(), trace.work(65L..125))
+        assertEquals(2, trace.work(25L..44).lookups)
+        assertEquals(HudWork(lookups = 3), trace.work(65L..125))
     }
 
     @Test

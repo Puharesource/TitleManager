@@ -200,6 +200,8 @@ class Scenario internal constructor(
         change.applyTo(this)
     }
 
+    fun pendingHandoffs() = server.work.pending
+
     fun pendingPluginTasks() = server.scheduler.pendingTasks.count { it.owner === plugin }
 
     fun visibility(viewer: String, subject: String, visible: Boolean) {

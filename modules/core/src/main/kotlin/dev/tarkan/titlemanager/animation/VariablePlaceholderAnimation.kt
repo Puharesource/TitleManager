@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.animation
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholder
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -54,7 +55,14 @@ class VariablePlaceholderAnimation<TContext>(
     override fun flowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<String>> {
         if (!isInfinite) return super.flowWithTimings(context, false)
         return flow {
-            val updates = currentCoroutineContext()[VariableUpdates]?.updates(placeholder.id, unprocessedData)
+            val inputs = currentCoroutineContext()[VariableUpdates]
+            if (inputs != null && !usesContext) {
+                // A persistent field may expand to an external token. The downstream
+                // provider owns its refresh, so keep this input alive without a timer.
+                emit(TimedItem(Timing.never, placeholder.compile(unprocessedData).replace(context)))
+                awaitCancellation()
+            }
+            val updates = inputs?.updates(placeholder.id, unprocessedData)
             if (updates == null) emitAll(super.flowWithTimings(context, true))
             else updates.collect { emit(TimedItem(Timing.never, it)) }
         }

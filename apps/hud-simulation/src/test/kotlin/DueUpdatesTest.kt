@@ -16,8 +16,10 @@ class DueUpdatesTest {
             }
             advanceTo(3) // Let workers post all ready updates before the next Bukkit turn.
             assertEquals(1, pendingPluginTasks() - baseline)
+            assertEquals(8, pendingHandoffs())
             advanceTo(4)
             assertEquals(baseline, pendingPluginTasks())
+            assertEquals(0, pendingHandoffs())
             for (player in players) {
                 val view = client(player.name).apply { playerListOpen = true }
                 assertEquals("Welcome", view.playerList!!.header)
