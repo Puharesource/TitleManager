@@ -11,20 +11,20 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeCapabilityDetail
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
+import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.kyori.adventure.title.Title
 import net.md_5.bungee.api.ChatMessageType
 import net.md_5.bungee.api.chat.TextComponent
+import org.bukkit.ChatColor
 import org.bukkit.Server
 import org.bukkit.entity.Player
 import org.bukkit.scoreboard.DisplaySlot
 import org.bukkit.scoreboard.Objective
 import org.bukkit.scoreboard.Scoreboard
 import org.bukkit.scoreboard.Team
-import java.math.BigInteger
 import java.time.Duration
-import java.util.Random
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -85,7 +85,7 @@ class LegacySpigotRuntimeAdapter(
 
         player.scoreboard = scoreboard
 
-        return ScoreboardRuntimeSidebar(server, player, LegacySpigotScoreboardHandler(scoreboard))
+        return ScoreboardRuntimeSidebar(server, player, LegacySpigotScoreboardHandler(scoreboard, serverVersion))
     }
 
     override fun close() {
@@ -176,7 +176,7 @@ class LegacySpigotTitleOnlyRuntimeAdapter(
 
         player.scoreboard = scoreboard
 
-        return ScoreboardRuntimeSidebar(server, player, LegacySpigotScoreboardHandler(scoreboard))
+        return ScoreboardRuntimeSidebar(server, player, LegacySpigotScoreboardHandler(scoreboard, serverVersion))
     }
 
     companion object {
@@ -194,9 +194,13 @@ class LegacySpigotTitleOnlyRuntimeAdapter(
 
 private class LegacySpigotScoreboardHandler(
     override val scoreboard: Scoreboard,
+    version: RuntimeServerVersion,
     title: String = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE,
     private val lines: MutableMap<Int, String> = ConcurrentHashMap()
 ) : ScoreboardRuntimeSidebarHandler {
+    private val extended = version.minecraftVersion?.split('.')?.getOrNull(1)?.toIntOrNull() in 13..16
+    private val titleLimit = if (extended) 128 else RuntimeTextConstants.LEGACY_SCOREBOARD_TITLE_LIMIT
+    private val teamLimit = if (extended) 64 else RuntimeTextConstants.LEGACY_SCOREBOARD_TEAM_TEXT_LIMIT
     private var objective: Objective
 
     override var title: String = ""
@@ -206,7 +210,7 @@ private class LegacySpigotScoreboardHandler(
             }
 
             field = value
-            objective.setDisplayName(value.take(RuntimeTextConstants.LEGACY_SCOREBOARD_TITLE_LIMIT))
+            objective.setDisplayName(value.sidebarPart(titleLimit))
         }
 
     init {
@@ -221,8 +225,15 @@ private class LegacySpigotScoreboardHandler(
         lines[index] = text
 
         val team = getOrCreateTeam(index)
-        val prefix = text.take(RuntimeTextConstants.LEGACY_SCOREBOARD_TEAM_TEXT_LIMIT)
-        val suffix = text.drop(RuntimeTextConstants.LEGACY_SCOREBOARD_TEAM_TEXT_LIMIT).take(RuntimeTextConstants.LEGACY_SCOREBOARD_TEAM_TEXT_LIMIT)
+        val prefix = text.sidebarPart(teamLimit)
+        val remaining = text.drop(prefix.length)
+        val suffix = if (remaining.isEmpty()) "" else {
+            // The entry between the two runs changes color. Restore any
+            // active styles unless the suffix starts with a color or reset.
+            val startsColor = remaining.startsWith("§") && remaining.length > 1 && remaining[1].lowercaseChar() in "0123456789abcdefr"
+            val carry = if (startsColor) "" else ChatColor.getLastColors(prefix)
+            (carry + remaining).sidebarPart(teamLimit)
+        }
 
         team.setPrefix(prefix)
         team.setSuffix(suffix)
@@ -239,10 +250,16 @@ private class LegacySpigotScoreboardHandler(
         }
     }
 
+    private fun String.sidebarPart(limit: Int): String {
+        if (length <= limit) return this
+        val last = this[limit - 1]
+        return take(if (last == '§' || last.isHighSurrogate()) limit - 1 else limit)
+    }
+
     private fun getTeamName(index: Int): String = RuntimeTextConstants.scoreboardEntry(index)
 
     private fun getOrCreateObjective(): Objective {
-        val name = generateRandomString()
+        val name = SidebarObjectiveNames.next()
 
         return scoreboard.getObjective(name) ?: scoreboard.registerNewObjective(name, RuntimeTextConstants.SCOREBOARD_OBJECTIVE_CRITERIA)
     }
@@ -259,12 +276,6 @@ private class LegacySpigotScoreboardHandler(
         team.addEntry(name)
 
         return team
-    }
-
-    private companion object {
-        private val random = Random()
-
-        private fun generateRandomString(): String = BigInteger(80, random).toString(32)
     }
 }
 

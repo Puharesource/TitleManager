@@ -1,0 +1,152 @@
+package dev.tarkan.titlemanager.simulation
+
+import org.bukkit.craftbukkit.v1_20_R3.PaperRuntime
+import java.io.File
+import java.lang.reflect.InvocationTargetException
+import java.net.URLClassLoader
+import java.util.function.BiConsumer
+
+// Bukkit classes inside these jars are incompatible with MockBukkit's API.
+// Keep the original CraftScoreboard conversions, NMS packet constructors,
+// PLAY registry and packet writers together on the other side of the loader.
+internal class ScoreboardPackets(version: String, private val output: BiConsumer<Int, ByteArray>) {
+    private val paper = version == "1.20.4"
+    private val revision = requireNotNull(releases.single { it.version == version }.revision)
+    private val loader = if (paper) PaperRuntime.serialize.declaringClass.classLoader else spigot(version)
+    private fun nms(name: String) = loader.loadClass("net.minecraft.server.$revision.$name")
+    private fun game(name: String) = loader.loadClass("net.minecraft.network.protocol.game.Clientbound${name}Packet")
+    private val board = (if (paper) loader.loadClass("net.minecraft.world.scores.Scoreboard") else nms("Scoreboard"))
+        .getConstructor().newInstance()
+    private val craft = loader.loadClass("org.bukkit.craftbukkit.$revision.scoreboard.CraftScoreboard")
+        .getDeclaredConstructor(board.javaClass).apply { isAccessible = true }.newInstance(board)
+    private val objectives = mutableMapOf<String, Any>()
+    private val teams = mutableMapOf<String, Any>()
+    private val json = !paper && version.substringAfter('.').substringBefore('.').toInt() >= 13
+
+    private fun Any.call(name: String, vararg args: Any) = try {
+        javaClass.getMethod(name, *args.map { it.javaClass }.toTypedArray())
+            .apply { isAccessible = true }.invoke(this, *args)
+    } catch (failure: InvocationTargetException) {
+        throw failure.targetException
+    }
+
+    fun createObjective(name: String, title: String) {
+        objectives[name] = if (paper) craft.call("registerNewObjective", name, "dummy", title)
+        else craft.call("registerNewObjective", name, "dummy")
+    }
+
+    fun title(name: String, title: String) {
+        objectives.getValue(name).call("setDisplayName", title)
+    }
+
+    fun objective(name: String, mode: Int) {
+        val objective = board.call("getObjective", name)
+        val type = if (paper) game("SetObjective") else nms("PacketPlayOutScoreboardObjective")
+        send(type.getConstructor(objective.javaClass, Int::class.java).newInstance(objective, mode))
+    }
+
+    fun display(name: String) {
+        val objective = board.call("getObjective", name)
+        if (paper) {
+            val slot = loader.loadClass("net.minecraft.world.scores.DisplaySlot")
+            send(game("SetDisplayObjective").getConstructor(slot, objective.javaClass)
+                .newInstance(slot.getField("SIDEBAR").get(null), objective))
+        } else {
+            send(nms("PacketPlayOutScoreboardDisplayObjective").getConstructor(Int::class.java, objective.javaClass)
+                .newInstance(1, objective))
+        }
+    }
+
+    fun createTeam(name: String) {
+        teams[name] = craft.call("registerNewTeam", name)
+        team(name, 0)
+    }
+
+    fun modifyTeam(name: String, method: String, value: String) {
+        teams.getValue(name).call(method, value)
+        team(name, 2)
+    }
+
+    fun member(name: String, entry: String) {
+        teams.getValue(name).call("addEntry", entry)
+        team(name, 3, entry)
+    }
+
+    fun team(name: String, mode: Int, entry: String? = null) {
+        val team = board.call(if (paper) "getPlayerTeam" else "getTeam", name)
+        if (paper) {
+            val type = game("SetPlayerTeam")
+            send(when (mode) {
+                1 -> type.getMethod("createRemovePacket", team.javaClass).invoke(null, team)
+                3 -> {
+                    val action = loader.loadClass(type.name + "\$Action")
+                    type.getMethod("createPlayerPacket", team.javaClass, String::class.java, action)
+                        .invoke(null, team, entry, action.getField("ADD").get(null))
+                }
+                else -> type.getMethod("createAddOrModifyPacket", team.javaClass, Boolean::class.java)
+                    .invoke(null, team, mode == 0)
+            })
+        } else {
+            val type = nms("PacketPlayOutScoreboardTeam")
+            send(if (entry == null) type.getConstructor(team.javaClass, Int::class.java).newInstance(team, mode)
+                else type.getConstructor(team.javaClass, Collection::class.java, Int::class.java).newInstance(team, listOf(entry), mode))
+        }
+    }
+
+    fun score(name: String, entry: String, value: Int, first: Boolean) {
+        when {
+            paper -> send(game("SetScore").constructors.single { it.parameterCount == 5 }.newInstance(entry, name, value, null, null))
+            json -> {
+                if (first && value != 0) scorePacket(name, entry, 0)
+                scorePacket(name, entry, value)
+            }
+            else -> {
+                val score = board.call("getPlayerScoreForObjective", entry, board.call("getObjective", name))
+                score.javaClass.getMethod("setScore", Int::class.java).invoke(score, value)
+                send(nms("PacketPlayOutScoreboardScore").getConstructor(score.javaClass).newInstance(score))
+            }
+        }
+    }
+
+    fun reset(entry: String) = when {
+        paper -> send(game("ResetScore").getConstructor(String::class.java, String::class.java).newInstance(entry, null))
+        json -> scorePacket(null, entry, 0)
+        else -> send(nms("PacketPlayOutScoreboardScore").getConstructor(String::class.java).newInstance(entry))
+    }
+
+    private fun scorePacket(name: String?, entry: String, value: Int) {
+        val action = nms("ScoreboardServer\$Action").getField(if (name == null) "REMOVE" else "CHANGE").get(null)
+        send(nms("PacketPlayOutScoreboardScore").constructors.single { it.parameterCount == 4 }
+            .newInstance(action, name, entry, value))
+    }
+
+    private fun send(packet: Any) {
+        if (paper) {
+            PaperRuntime.serialize.invoke(null, packet, output)
+            return
+        }
+        val direction = nms("EnumProtocolDirection")
+        val protocol = nms("EnumProtocol")
+        val id = protocol.getMethod("a", direction, nms("Packet"))
+            .invoke(protocol.getField("PLAY").get(null), direction.getField("CLIENTBOUND").get(null), packet) as Int
+        val buffer = loader.loadClass("io.netty.buffer.Unpooled").getMethod("buffer").invoke(null)
+        val serializer = nms("PacketDataSerializer")
+        try {
+            val data = serializer.getConstructor(loader.loadClass("io.netty.buffer.ByteBuf")).newInstance(buffer)
+            packet.javaClass.getMethod("b", serializer).invoke(packet, data)
+            val bytes = ByteArray(buffer.call("readableBytes") as Int)
+            buffer.call("readBytes", bytes)
+            output.accept(id, bytes)
+        } finally {
+            buffer.call("release")
+        }
+    }
+
+    private companion object {
+        val loaders = mutableMapOf<String, ClassLoader>()
+        fun spigot(version: String) = loaders.getOrPut(version) {
+            val file = File(System.getProperty("hud.spigot.$version"))
+            URLClassLoader(arrayOf(file.toURI().toURL()), ClassLoader.getPlatformClassLoader())
+        }
+    }
+}

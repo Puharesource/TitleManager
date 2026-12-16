@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.simulation
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.time.Timing
@@ -10,6 +11,8 @@ import org.bukkit.command.CommandSender
 import org.bukkit.craftbukkit.v1_8_R3.LegacyServer
 import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer
 import org.bukkit.craftbukkit.v1_20_R3.modernPlayer
+import org.bukkit.craftbukkit.v1_12_R1.SidebarServer as sidebar112
+import org.bukkit.craftbukkit.v1_13_R1.SidebarServer as sidebar113
 import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
@@ -84,6 +87,7 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
         require(server.onlinePlayers.none { it.name.equals(name, true) }) { "$name already joined." }
         val player = when (server) {
             is LegacyServer -> CraftPlayer(server, name, stream::add)
+            is sidebar112, is sidebar113 -> SimulatedPlayer(server, name, stream::add)
             else -> modernPlayer(server, name, stream::add)
         }
         player.returning = returning ?: (name in disconnectedAt)
@@ -175,7 +179,11 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
 @Synchronized
 fun scenario(version: String, dataDirectory: File? = null, adapter: String? = null, run: Scenario.() -> Unit): Trace {
     check(GlobalContext.getOrNull() == null) { "A plugin runtime is already active" }
-    val target = titleTarget(version)
+    val target = when (version) {
+        "1.12.2" -> TitleTarget(version, ::sidebar112)
+        "1.13" -> TitleTarget(version, ::sidebar113)
+        else -> titleTarget(version)
+    }
     val server = MockBukkit.mock(target.server(adapter))
     try {
         server.addSimpleWorld("world")
@@ -189,7 +197,7 @@ fun scenario(version: String, dataDirectory: File? = null, adapter: String? = nu
         check(selected == (adapter ?: target.automatic)) {
             "$version expected ${adapter ?: target.automatic}, selected $selected"
         }
-        return Scenario(server, selected).execute(run)
+        return SidebarObjectiveNames.withSeed(0L) { Scenario(server, selected).execute(run) }
     } finally {
         try {
             MockBukkit.unmock()
