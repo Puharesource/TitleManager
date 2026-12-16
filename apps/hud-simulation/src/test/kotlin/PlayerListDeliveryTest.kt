@@ -37,7 +37,7 @@ class PlayerListDeliveryTest {
             // Exclude the initial pair and the join roster. Each subsequent update
             // converts one field but writes both, even when one becomes empty.
             val bytes = if (version == "1.8.8") 292L else 256L
-            assertEquals(HudWork(renders = 10, lookups = 10, conversions = 5, scheduled = 20, packets = 5, bytes = bytes),
+            assertEquals(HudWork(renders = 5, lookups = 10, conversions = 5, scheduled = 20, packets = 5, bytes = bytes),
                 trace.work(2L..102, "Alice", Display.PLAYER_LIST))
             assertEquals(HudWork(), trace.work(1L..102, "Bob"))
         }

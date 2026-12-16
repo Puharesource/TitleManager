@@ -93,7 +93,7 @@ class WorkScenarioTest {
         }
         assertEquals(HudWork(renders = 4, conversions = 4, scheduled = 6, packets = 8, bytes = 272),
             trace.work(0L..2))
-        assertEquals(HudWork(renders = 15, scheduled = 30), trace.work(3L..12))
+        assertEquals(HudWork(scheduled = 30), trace.work(3L..12))
     }
 
     @Test
@@ -131,8 +131,8 @@ class WorkScenarioTest {
         }
         assertEquals(HudWork(), trace.work(2L..19))
         assertEquals(HudWork(lookups = 1, scheduled = 1), trace.work(20L..20))
-        assertEquals(HudWork(renders = 2, lookups = 2, scheduled = 3), trace.work(2L..25))
-        assertEquals(HudWork(renders = 2, lookups = 2, conversions = 1, scheduled = 4, packets = 1, bytes = 17),
+        assertEquals(HudWork(lookups = 2, scheduled = 4), trace.work(2L..25))
+        assertEquals(HudWork(renders = 1, lookups = 2, conversions = 1, scheduled = 4, packets = 1, bytes = 17),
             trace.work(26L..45))
     }
 
