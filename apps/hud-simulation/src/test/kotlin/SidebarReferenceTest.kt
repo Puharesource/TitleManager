@@ -28,6 +28,8 @@ class SidebarReferenceTest {
         "1.16.1" to "git-Spigot-9639cf7-8fb6585",
         "1.16.3" to "git-Spigot-57bbdd8-b8dd5ec",
         "1.16.5" to "git-Spigot-9fb885e-296df56",
+        "1.17.1" to "3171-Spigot-610a8c0-fb556bf",
+        "1.20.2" to "git-Paper-318",
         "1.20.4" to "git-Paper-499"
     )
 

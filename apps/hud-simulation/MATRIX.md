@@ -25,7 +25,11 @@ route with the following command after the first build.
 | Spigot 1.9.4 | `legacy-direct-nms-v1_9_R2` | Same | 110, combined JSON |
 | Spigot 1.10.2 | `legacy-direct-nms-v1_10_R1` | Same | 210, combined JSON |
 | Spigot 1.11.2 | `legacy-direct-nms-v1_11_R1` | Same | 316, combined JSON with actionbar |
+| Spigot 1.17.1 | `bukkit-api` | Same | 756, split JSON |
+| [Shared Paper JSON cases](MODERN.md) | `bukkit-api` | Same | 758–761 and 763, split JSON |
+| Paper 1.20.2 | `bukkit-api` | Same | 764, split JSON |
 | Paper 1.20.4 | `bukkit-api` | Same and `nms-v1_20_R3` | 765, separate packets with network NBT |
+| [Shared Paper NBT cases](MODERN.md) | `bukkit-api` | Same | 767–770 and 774–777, split NBT |
 
 ```kotlin
 val automatic = runTitle("1.20.4", "Hello")
@@ -41,14 +45,14 @@ simulation supplies a selector override.
 
 ## Spigot 1.8 through 1.11
 
-[LegacyHudTest](src/test/kotlin/LegacyHudTest.kt) runs a single session with
+[MixedHudTest](src/test/kotlin/MixedHudTest.kt) runs a single session with
 all four surfaces on each of the seven revisions above. Automatic and forced
 runs must produce identical per-player bytes. The plugin sends the title,
 actionbar and player list directly. Its sidebar uses the Bukkit scoreboard
 API. The [sidebar cases](SIDEBAR.md) check the conversion separately.
 
 ```sh
-./gradlew --offline :apps:hud-simulation:test --tests LegacyHudTest --tests SidebarReferenceTest
+./gradlew --offline :apps:hud-simulation:test --tests LegacyHudTest --tests MixedHudTest --tests SidebarReferenceTest
 ```
 
 Enable the [sidebar](SIDEBAR.md#inspect-a-configured-sidebar) and
@@ -65,6 +69,13 @@ Coverage is per revision. Only the listed builds have delivery evidence.
 Other patch releases, unmatched-key fallbacks, skins, live server startup
 and exact game rendering remain outside these checks.
 
+## Modern API coverage
+
+See the [modern API matrix and reproduction guide](MODERN.md) for all 16
+representatives and the limits of shared conversion evidence. The viewer
+and tests use the same targets, including both sides of roster, score
+display and team layout changes.
+
 ## Server paths and gaps
 
 | Versions | Packaged NMS keys | Automatic behavior with a matching key | Missing coverage |
@@ -73,16 +84,16 @@ and exact game rendering remain outside these checks.
 | 1.12–1.16.1 | v1_12_R1, v1_13_R1/R2, v1_14_R1, v1_15_R1, v1_16_R1 | Spigot timed title and actionbar, direct player list, Bukkit sidebar | Mixed routes |
 | 1.16.2–1.16.3 | Missing v1_16_R2 | Incomplete legacy Spigot API fallback | Player list unavailable |
 | 1.16.4–1.16.5 | Missing v1_16_R3 | Incomplete legacy Spigot API fallback | Player list unavailable |
-| 1.17–1.20.1 | None | Bukkit API | All surfaces |
-| 1.20.2 | v1_20_R2 | Bukkit API | API and forced direct |
-| 1.20.3–1.20.4 | v1_20_R3 | Bukkit API | All except the 1.20.4 title |
-| 1.20.5–26.3 | None | Bukkit API | All surfaces |
+| 1.17–1.20.1 | None | Bukkit API | Spigot 1.17.1 and five shared Paper JSON cases. Other forks unverified |
+| 1.20.2 | v1_20_R2 | Bukkit API | All four API surfaces checked on Paper |
+| 1.20.3–1.20.4 | v1_20_R3 | Bukkit API | Paper 1.20.4 represents protocol 765 |
+| 1.20.5–26.3 | None | Bukkit API | Eight shared Paper NBT cases. Native fork conversions unverified |
 
 The legacy fallback without a matching module is title-only for 1.8–1.11
 and lacks the player list for 1.12–1.16. The modern adapter calls
-`Player.sendTitle`, `sendActionBar`, `setPlayerListHeaderFooter` and the
-Bukkit scoreboard API. Paper and Spigot conversions and method availability
-need separate verification even where selection is identical.
+`Player.sendTitle`, `setPlayerListHeaderFooter` and the Bukkit scoreboard
+API. It uses Paper's `sendActionBar` when available and Spigot's
+`ChatMessageType.ACTION_BAR` overload otherwise.
 
 Revision inputs follow the [legacy Spigot list](https://www.spigotmc.org/wiki/spigot-nms-and-minecraft-versions-legacy/),
 [Spigot 1.16 and later](https://www.spigotmc.org/wiki/spigot-nms-and-minecraft-versions-1-16/)
@@ -149,7 +160,7 @@ IDs alone cannot identify the payload. Keep these changes separate.
   collision switch to VarInts in 1.21.5. In 26.2, fields move and team
   color becomes optional despite unchanged packet IDs.
 
-## Feature and HUD checks still needed
+## Feature and HUD boundaries
 
 | Boundary | Capability | Client behavior to check |
 |---|---|---|
@@ -159,8 +170,9 @@ IDs alone cannot identify the payload. Keep these changes separate.
 | 1.20.2 to 1.20.3 | Optional score display and number format | Visible and hidden score text |
 | 1.21.2 through 1.21.4 | Roster ordering and hat flags | Column order and avatar layout |
 
-These are planned checks. Wire support alone cannot establish plugin feature
-support or what a client renders.
+The [sidebar](SIDEBAR.md), [formatting](REFERENCES.md#formatting) and
+[modern API](MODERN.md) checks cover the listed boundaries. Non-default
+list ordering and avatar layout remain unverified.
 
 ## Add a verified target
 

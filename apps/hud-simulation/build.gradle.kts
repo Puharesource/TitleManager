@@ -10,14 +10,17 @@ repositories {
     mavenCentral()
     // These server snapshots have unpublished parent POMs. Only their jars are needed.
     exclusiveContent {
-        forRepository { maven("https://maven.elmakers.com/repository/") { metadataSources { artifact() } } }
-        filter { includeVersion("org.spigotmc", "spigot", "1.16.3-R0.1-SNAPSHOT") }
-    }
-    exclusiveContent {
         forRepository { maven("https://repo.codemc.io/repository/nms/") { metadataSources { artifact() } } }
         filter { includeVersion("org.spigotmc", "spigot", "1.16.5-R0.1-SNAPSHOT") }
     }
     maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://maven.elmakers.com/repository/") {
+        content {
+            includeVersion("org.spigotmc", "spigot", "1.16.3-R0.1-SNAPSHOT")
+            includeVersion("org.spigotmc", "spigot", "1.17.1-R0.1-SNAPSHOT")
+        }
+        metadataSources { artifact() }
+    }
     maven("https://maven.elmakers.com/repository/") {
         content { includeModule("org.spigotmc", "spigot") }
     }
@@ -45,7 +48,7 @@ val spigotRevisions = mapOf(
     "1.16.3" to "v1_16_R2",
     "1.16.5" to "v1_16_R3",
 )
-val sidebarServers = spigotRevisions.keys.associateWith { version ->
+val sidebarServers = (spigotRevisions.keys + "1.17.1").associateWith { version ->
     configurations.create("sidebar$version") { isTransitive = false }.also {
         dependencies.add(it.name, "org.spigotmc:spigot:$version-R0.1-SNAPSHOT")
     }
@@ -88,11 +91,12 @@ val legacyPackets = tasks.register<Jar>("legacyPackets") {
     }
 }
 
+val paperJson = configurations.create("paperJson")
 val paper = configurations.create("paper")
 
 // Compile the connection fixture against the actual packet signature. The server
 // jar only enters the isolated class loader at runtime.
-val paperServer = paper.filter { file ->
+fun Configuration.serverJar() = filter { file ->
     file.isFile && JarFile(file).use { it.getEntry("net/minecraft/network/protocol/Packet.class") != null }
 }
 
@@ -101,7 +105,8 @@ fun File.serverBuild(): String = JarFile(this).use {
 }
 
 dependencies {
-    compileOnly(paperServer)
+    compileOnly(paper.serverJar())
+    paperJson(project(path = ":modules:hud-paper-json", configuration = "server"))
     paper(project(path = ":modules:hud-paper", configuration = "server"))
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation(files(legacyPackets))
@@ -141,15 +146,17 @@ tasks.test {
     failOnNoDiscoveredTests = true
     testLogging.exceptionFormat = TestExceptionFormat.FULL
     workingDir = layout.buildDirectory.dir("test-server").get().asFile
-    inputs.files(sidebarServers.values, paper)
+    inputs.files(sidebarServers.values, paper, paperJson)
     doFirst {
         workingDir.mkdirs()
         systemProperty("hud.paper", paper.asPath)
+        systemProperty("hud.paperJson", paperJson.asPath)
         sidebarServers.forEach { (version, server) -> systemProperty("hud.spigot.$version", server.asPath) }
         sidebarServers.forEach { (version, server) ->
             systemProperty("hud.build.$version", server.singleFile.serverBuild())
         }
-        systemProperty("hud.build.1.20.4", paperServer.singleFile.serverBuild())
+        systemProperty("hud.build.1.20.4", paper.serverJar().singleFile.serverBuild())
+        systemProperty("hud.build.1.20.2", paperJson.serverJar().singleFile.serverBuild())
     }
 }
 
@@ -173,10 +180,24 @@ tasks.register<JavaExec>("runViewer") {
         providers.gradleProperty("openViewer").getOrElse("true"),
         providers.gradleProperty("viewerConfig").map { rootProject.file(it).absolutePath }
             .getOrElse(layout.buildDirectory.dir("viewer-config").get().asFile.absolutePath))
-    inputs.files(paper, sidebarServers.values)
+    inputs.files(paper, paperJson, sidebarServers.values)
     doFirst {
         workingDir.mkdirs()
         systemProperty("hud.paper", paper.asPath)
+        systemProperty("hud.paperJson", paperJson.asPath)
         sidebarServers.forEach { (version, server) -> systemProperty("hud.spigot.$version", server.asPath) }
     }
+}
+
+val spigot17 = sourceSets.create("spigot17") {
+    compileClasspath = sidebarServers.getValue("1.17.1")
+}
+tasks.withType<JavaExec>().configureEach {
+    dependsOn(spigot17.classesTaskName)
+    systemProperty("hud.spigot17.bridge", spigot17.output.classesDirs.asPath)
+}
+tasks.test {
+    dependsOn(spigot17.classesTaskName)
+    inputs.files(spigot17.output.classesDirs)
+    systemProperty("hud.spigot17.bridge", spigot17.output.classesDirs.asPath)
 }

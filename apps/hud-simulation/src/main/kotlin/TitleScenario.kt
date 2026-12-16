@@ -9,6 +9,8 @@ import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.time.Timing
 import org.bukkit.command.CommandSender
+import org.bukkit.craftbukkit.v1_17_R1.Spigot17Server
+import org.bukkit.craftbukkit.v1_17_R1.Spigot17Player
 import org.bukkit.craftbukkit.v1_20_R3.modernPlayer
 import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
@@ -95,6 +97,7 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
         }
         val player = when (server) {
             is SpigotServer -> server.player(name, stream::add)
+            is Spigot17Server -> Spigot17Player(server, name, stream::add)
             else -> modernPlayer(server, name, stream::add)
         }
         player.returning = returning ?: (name in disconnectedAt)

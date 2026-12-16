@@ -1,5 +1,9 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.hud.paperProtocols
+import dev.tarkan.titlemanager.hud.TeamEncoding
+import org.bukkit.craftbukkit.v1_17_R1.Spigot17Runtime
+import org.bukkit.craftbukkit.v1_20_R3.JsonPaperRuntime
 import org.bukkit.craftbukkit.v1_20_R3.PaperRuntime
 import java.lang.reflect.InvocationTargetException
 import java.util.function.BiConsumer
@@ -8,18 +12,29 @@ import java.util.function.BiConsumer
 // Keep the original CraftScoreboard conversions, NMS packet constructors,
 // PLAY registry and packet writers together on the other side of the loader.
 internal class ScoreboardPackets(version: String, private val output: BiConsumer<Int, ByteArray>) {
-    private val paper = version == "1.20.4"
-    private val revision = requireNotNull(releases.single { it.version == version }.revision)
-    private val loader = if (paper) PaperRuntime.serialize.declaringClass.classLoader else spigot(version)
-    private fun nms(name: String) = loader.loadClass("net.minecraft.server.$revision.$name")
+    private val wire = paperProtocols[version]
+    private val runtime = when (wire?.writerVersion) {
+        "1.20.2" -> JsonPaperRuntime
+        "1.20.4" -> PaperRuntime
+        else -> null
+    }
+    private val spigot17 = if (version == "1.17.1") Spigot17Runtime.bridge(output) else null
+    private val paper = runtime != null
+    private val revision = requireNotNull(releases.single { it.version == (wire?.writerVersion ?: version) }.revision)
+    private val loader = runtime?.serialize?.declaringClass?.classLoader ?: spigot17?.javaClass?.classLoader ?: spigot(version)
+    private fun nms(name: String) = when {
+        spigot17 == null -> loader.loadClass("net.minecraft.server.$revision.$name")
+        name.startsWith("Packet") -> loader.loadClass("net.minecraft.network.protocol.game.$name")
+        else -> loader.loadClass("net.minecraft.server.$name")
+    }
     private fun game(name: String) = loader.loadClass("net.minecraft.network.protocol.game.Clientbound${name}Packet")
-    private val board = (if (paper) loader.loadClass("net.minecraft.world.scores.Scoreboard") else nms("Scoreboard"))
+    private val board = (if (paper || spigot17 != null) loader.loadClass("net.minecraft.world.scores.Scoreboard") else nms("Scoreboard"))
         .getConstructor().newInstance()
     private val craft = loader.loadClass("org.bukkit.craftbukkit.$revision.scoreboard.CraftScoreboard")
         .getDeclaredConstructor(board.javaClass).apply { isAccessible = true }.newInstance(board)
     private val objectives = mutableMapOf<String, Any>()
     private val teams = mutableMapOf<String, Any>()
-    private val json = !paper && version.substringAfter('.').substringBefore('.').toInt() >= 13
+    private val json = wire?.nbt == false || (!paper && version.substringAfter('.').substringBefore('.').toInt() >= 13)
 
     private fun Any.call(name: String, vararg args: Any) = try {
         javaClass.getMethod(name, *args.map { it.javaClass }.toTypedArray())
@@ -29,7 +44,7 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
     }
 
     fun createObjective(name: String, title: String) {
-        objectives[name] = if (paper) craft.call("registerNewObjective", name, "dummy", title)
+        objectives[name] = if (paper || spigot17 != null) craft.call("registerNewObjective", name, "dummy", title)
         else craft.call("registerNewObjective", name, "dummy")
     }
 
@@ -72,7 +87,12 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
 
     fun team(name: String, mode: Int, entry: String? = null) {
         val team = board.call(if (paper) "getPlayerTeam" else "getTeam", name)
-        if (paper) {
+        if (wire != null && wire.teamEncoding != TeamEncoding.STRINGS && mode in listOf(0, 2)) {
+            val bytes = PaperRuntime.teamWriter.invoke(null, team, mode, wire.teamEncoding == TeamEncoding.OPTIONAL_COLOR)
+            output.accept(wire.team, bytes as ByteArray)
+        } else if (spigot17 != null) {
+            Spigot17Runtime.team.invoke(spigot17, team, mode, entry)
+        } else if (paper) {
             val type = game("SetPlayerTeam")
             send(when (mode) {
                 1 -> type.getMethod("createRemovePacket", team.javaClass).invoke(null, team)
@@ -93,7 +113,7 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
 
     fun score(name: String, entry: String, value: Int, first: Boolean) {
         when {
-            paper -> send(game("SetScore").constructors.single { it.parameterCount == 5 }.newInstance(entry, name, value, null, null))
+            paper && !json -> send(game("SetScore").constructors.single { it.parameterCount == 5 }.newInstance(entry, name, value, null, null))
             json -> {
                 if (first && value != 0) scorePacket(name, entry, 0)
                 scorePacket(name, entry, value)
@@ -107,20 +127,40 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
     }
 
     fun reset(entry: String) = when {
-        paper -> send(game("ResetScore").getConstructor(String::class.java, String::class.java).newInstance(entry, null))
+        paper && !json -> send(game("ResetScore").getConstructor(String::class.java, String::class.java).newInstance(entry, null))
         json -> scorePacket(null, entry, 0)
         else -> send(nms("PacketPlayOutScoreboardScore").getConstructor(String::class.java).newInstance(entry))
     }
 
     private fun scorePacket(name: String?, entry: String, value: Int) {
-        val action = nms("ScoreboardServer\$Action").getField(if (name == null) "REMOVE" else "CHANGE").get(null)
-        send(nms("PacketPlayOutScoreboardScore").constructors.single { it.parameterCount == 4 }
+        val actions = if (paper) loader.loadClass("net.minecraft.server.ServerScoreboard\$Method") else nms("ScoreboardServer\$Action")
+        val type = if (paper) game("SetScore") else nms("PacketPlayOutScoreboardScore")
+        val action = if (spigot17 != null) actions.enumConstants[if (name == null) 1 else 0]
+            else actions.getField(if (name == null) "REMOVE" else "CHANGE").get(null)
+        send(type.constructors.single { it.parameterCount == 4 }
             .newInstance(action, name, entry, value))
     }
 
+    private val scoreboardOutput = BiConsumer<Int, ByteArray> { id, bytes ->
+        val paper = paperProtocols.getValue(requireNotNull(wire).writerVersion)
+        val target = when (id) {
+            paper.objective -> wire.objective
+            paper.display -> wire.display
+            paper.team -> wire.team
+            paper.score -> wire.score
+            paper.reset -> wire.reset
+            else -> error("Unexpected scoreboard packet $id")
+        }
+        output.accept(target, bytes)
+    }
+
     private fun send(packet: Any) {
-        if (paper) {
-            PaperRuntime.serialize.invoke(null, packet, output)
+        if (spigot17 != null) {
+            Spigot17Runtime.send.invoke(spigot17, packet)
+            return
+        }
+        if (runtime != null) {
+            runtime.serialize.invoke(null, packet, scoreboardOutput)
             return
         }
         sendSpigot(packet, output)

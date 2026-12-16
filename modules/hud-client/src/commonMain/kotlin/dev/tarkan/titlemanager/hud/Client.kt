@@ -103,15 +103,32 @@ class Client(private val version: String) {
         input.sidebarPacket(version, packet.id)?.let { return it }
         legacyHud(version)?.let { return it.decode(input, packet.id) }
         return when (version) {
-            "1.20.4" -> when (packet.id) {
-                0x4a -> ActionbarPacket(input.component(), null).also { input.requireEnd() }
-                0x0f -> TitlePacket.Clear(input.reset())
-                0x63 -> TitlePacket.Title(input.component()).also { input.requireEnd() }
-                0x61 -> TitlePacket.Subtitle(input.component()).also { input.requireEnd() }
-                0x64 -> input.timings()
-                else -> throw IllegalArgumentException("Expected a 1.20.4 title packet")
+            "1.17.1" -> when (packet.id) {
+                0x0f -> {
+                    val text = input.jsonComponent()
+                    require(input.byte() == 2)
+                    repeat(16) { input.byte() } // sender UUID
+                    input.requireEnd()
+                    ActionbarPacket(text, 2)
+                }
+                0x10 -> TitlePacket.Clear(input.reset())
+                0x59 -> TitlePacket.Title(input.jsonString())
+                0x57 -> TitlePacket.Subtitle(input.jsonString())
+                0x5a -> input.timings()
+                else -> throw IllegalArgumentException("Expected a 1.17.1 title packet")
             }
-            else -> throw IllegalArgumentException("Unsupported client version $version")
+            else -> {
+                val wire = requireNotNull(paperProtocols[version]) { "Unsupported client version $version" }
+                fun text() = if (wire.nbt) input.component() else input.jsonComponent()
+                when (packet.id) {
+                    wire.actionbar -> ActionbarPacket(text(), null).also { input.requireEnd() }
+                    wire.clear -> TitlePacket.Clear(input.reset())
+                    wire.title -> TitlePacket.Title(text()).also { input.requireEnd() }
+                    wire.subtitle -> TitlePacket.Subtitle(text()).also { input.requireEnd() }
+                    wire.times -> input.timings()
+                    else -> throw IllegalArgumentException("Expected a $version title packet")
+                }
+            }
         }
     }
 }

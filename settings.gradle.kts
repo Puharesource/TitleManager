@@ -40,6 +40,7 @@ include("modules:nms:direct:v1-20-r3")
 include("apps:bukkit-plugin")
 include("modules:hud-client")
 include("modules:hud-paper")
+include("modules:hud-paper-json")
 include("apps:hud-simulation")
 
 dependencyResolutionManagement {

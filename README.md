@@ -132,8 +132,8 @@ Useful outputs:
 ## Preview a title locally
 
 Run `./gradlew runViewer` to open a local HUD viewer. Join players, send
-title commands and inspect the packets on simulated 1.8.8 and 1.20.4
-servers. The [HUD simulation guide](apps/hud-simulation/README.md) covers
+title commands and inspect packets on [representative server versions](apps/hud-simulation/MATRIX.md)
+through 26.3. The [HUD simulation guide](apps/hud-simulation/README.md) covers
 configuration, offline tests and reference packets.
 
 ## Project layout
@@ -148,6 +148,7 @@ modules/bukkit/defaults     Default config and animation resources
 modules/bukkit/runtime-*    Runtime contracts and Bukkit API adapter
 modules/hud-client          Shared JVM and browser HUD client
 modules/hud-paper           Isolated Paper 1.20.4 packet writer
+modules/hud-paper-json      Isolated Paper 1.20.2 packet writer
 modules/nms                 Versioned NMS adapters for legacy gaps
 docs/site                   Docusaurus documentation site
 ```

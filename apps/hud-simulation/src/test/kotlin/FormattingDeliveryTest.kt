@@ -31,10 +31,8 @@ class FormattingDeliveryTest {
         val gradient = "%{gradient:[#fe5555,#ffaa00,bold]Go}&r!"
         val supported = "§x§f§e§5§5§5§5§lG§x§f§e§7§f§2§a§lo§r!"
         val approximated = "§c§lG§6§lo§r!"
-        for ((version, text) in mapOf(
-            "1.20.4" to supported, "1.16.5" to supported, "1.16.3" to supported, "1.16.1" to supported,
-            "1.15.2" to approximated, "1.8.8" to approximated
-        )) {
+        val modern = titleTargets.filter { it.release.protocol >= 735 }.associate { it.version to supported }
+        for ((version, text) in modern + mapOf("1.15.2" to approximated, "1.8.8" to approximated)) {
             scenario(version) {
                 val alice = join("Alice")
                 api.showTitle(alice, gradient, gradient, Timing.createStatic(2500u))
@@ -46,13 +44,13 @@ class FormattingDeliveryTest {
                 assertEquals(text, packets.filterIsInstance<TitlePacket.Title>().single().text)
                 assertEquals(text, packets.filterIsInstance<TitlePacket.Subtitle>().single().text)
                 // Spigot's Bungee component conversion makes the default white explicit.
-                val bar = if (version in setOf("1.15.2", "1.16.1", "1.16.3", "1.16.5")) {
+                if (version in setOf("1.15.2", "1.16.1", "1.16.3", "1.16.5")) {
                     val capture = if (version == "1.16.3") "1.16.1" else version
                     val reference = checkNotNull(javaClass.getResource("/formatting/$capture-bar.hex")).readText().trim()
                     val packet = packets("Alice")[packets.indexOfFirst { it is ActionbarPacket }]
                     assertEquals(reference, packet.id.toString(16).padStart(2, '0') + packet.payload.toHexString())
-                    text.replace("§r!", "§f!")
-                } else text
+                }
+                val bar = if (version in setOf("1.15.2", "1.16.1", "1.16.3", "1.16.5", "1.17.1")) text.replace("§r!", "§f!") else text
                 assertEquals(bar, packets.filterIsInstance<ActionbarPacket>().single().text)
                 assertEquals(PlayerListPacket.HeaderFooter(text, text), packets.filterIsInstance<PlayerListPacket.HeaderFooter>().single())
                 assertEquals(text, packets.filterIsInstance<SidebarPacket.Objective>().last().title)
