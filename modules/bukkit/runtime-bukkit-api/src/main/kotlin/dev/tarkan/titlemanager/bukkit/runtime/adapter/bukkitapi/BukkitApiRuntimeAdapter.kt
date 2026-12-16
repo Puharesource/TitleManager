@@ -99,7 +99,7 @@ class BukkitApiRuntimeAdapter(
 
         player.scoreboard = scoreboard
 
-        return ScoreboardRuntimeSidebar(server, player, BukkitApiScoreboardHandler(scoreboard))
+        return ScoreboardRuntimeSidebar(server, player, BukkitApiScoreboardHandler(scoreboard, serverVersion.matchesNmsVersion("v1_17_R1")))
     }
 
     companion object {
@@ -148,6 +148,7 @@ private data class BukkitApiTitleTicks(
 
 private class BukkitApiScoreboardHandler(
     override val scoreboard: Scoreboard,
+    private val limitedTeamFields: Boolean,
     title: String = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE,
     private val lines: MutableMap<Int, String> = ConcurrentHashMap()
 ) : ScoreboardRuntimeSidebarHandler {
@@ -175,7 +176,9 @@ private class BukkitApiScoreboardHandler(
     override fun set(index: Int, text: String) {
         val isNew = lines[index] != text
         lines[index] = text
-        getOrCreateTeam(index).setPrefix(text)
+        val team = getOrCreateTeam(index)
+        if (limitedTeamFields) team.setRow(text, 64, stripColors = true)
+        else team.setPrefix(text)
         objective.getScore(getTeamName(index)).score = RuntimeTextConstants.sidebarScore(index)
 
         if (isNew) {
