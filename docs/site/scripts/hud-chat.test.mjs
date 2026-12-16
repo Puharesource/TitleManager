@@ -52,8 +52,11 @@ test("both copy actions and the knowledge download identify the installed skill 
   assert.equal(page.prompt, artifact("prompt.txt"));
   assert.equal(page.browse, artifact("browse.txt"));
   assert.equal(page.referenceUrl, "/hud-designer/titlemanager-hud-reference.md");
-  for (const text of [page.prompt, page.browse, artifact("reference.md")]) {
-    assert.ok(text.split("\n")[0].includes("TitleManager " + page.version));
+  const tag = process.env.TITLEMANAGER_RELEASE_TAG;
+  const release = tag?.startsWith("snapshot-") ? `${page.version} (${tag})` : page.version;
+  assert.equal(artifact("reference.md").split("\n")[0], `# TitleManager HUD Designer · TitleManager ${release}`);
+  for (const text of [page.prompt, page.browse]) {
+    assert.ok(text.split("\n")[0].includes(`TitleManager ${release}. `));
   }
   assert.ok(page.browse.length < 1000);
   assert.match(page.browse, /https:\/\/\S+\/titlemanager-hud-reference\.md/);
@@ -78,7 +81,7 @@ test("the release ZIP contains exactly one skill and its complete offline refere
   const entry = `${name}/SKILL.md`;
   const manifest = strFromU8(files[entry]);
   assert.match(manifest, /^---\nname: titlemanager-minecraft-config\ndescription: .+\n---\n/);
-  assert.ok(manifest.includes(artifact("reference.md").split("\n")[0]));
+  assert.equal(manifest.match(/^# .+$/m)?.[0], artifact("reference.md").split("\n")[0]);
   const guide = `${name}/references/configuration.md`;
   assert.equal(strFromU8(files[guide]), read(join(skill, "references/configuration.md")));
   const linked = new Set([entry]);
@@ -89,6 +92,14 @@ test("the release ZIP contains exactly one skill and its complete offline refere
       const path = posix.join(posix.dirname(file), target);
       assert.ok(path.startsWith(name + "/"), path);
       linked.add(path);
+    }
+  }
+  for (const design of ["cirrus", "clash", "classic", "grove", "orbit", "ravnborg"]) {
+    for (const file of ["advanced", "announcer", "gradients", "hooks", "placeholder",
+      "player-list", "scoreboard", "welcome-actionbar", "welcome-title"]) {
+      const path = `examples/designs/${design}/${file}.yml`;
+      linked.add(`${name}/${path}`);
+      assert.equal(strFromU8(files[`${name}/${path}`]), read(join(skill, path)), path);
     }
   }
   assert.deepEqual(Object.keys(files).sort(), [...linked].sort());

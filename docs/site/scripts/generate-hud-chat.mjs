@@ -40,6 +40,12 @@ for (const file of linked) {
   });
   markdown.set(file, text);
 }
+// The catalogue links to highlights of each design. Include the full installation.
+const splitFiles = [...configuration.matchAll(/^## `([\w-]+\.yml)`$/gm)].map((match) => match[1]);
+for (const path of linked) {
+  const design = path.match(/^examples\/designs\/[^/]+\//);
+  if (design) for (const file of splitFiles) linked.add(design[0] + file);
+}
 const attachments = [...linked].filter((file) => file !== "SKILL.md").sort();
 
 function fileBlock(file, label) {
