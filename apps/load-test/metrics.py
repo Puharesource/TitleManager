@@ -1,0 +1,193 @@
+"""Collect server and client measurements for isolated load-test runs."""
+import csv
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import statistics
+import subprocess
+import time
+
+
+def enabled():
+    return bool(os.environ.get("LOAD_TEST_PLAYERS"))
+
+
+def prepare(run):
+    (run / "server.args").write_text("")
+    if os.environ["LOAD_TEST_JFR"] == "true" and not enabled():
+        raise ValueError("Specify -PloadTestPlayers with -PloadTestJfr")
+    if not enabled():
+        return
+    if not 0 <= int(os.environ["LOAD_TEST_PLAYERS"]) <= 1000:
+        raise ValueError("loadTestPlayers must be in 0..1000")
+    subprocess.run(["javac", "-d", run / "classes", *Path("probe").glob("*.java")], check=True)
+    (run / "manifest").write_text("Premain-Class: loadtest.Agent\nBoot-Class-Path: probe.jar\n")
+    subprocess.run(["jar", "cfm", "probe.jar", "manifest", "-C", "classes", "."], cwd=run, check=True)
+    args = "-javaagent:probe.jar\n-Xlog:gc:file=gc.log:uptimemillis\n"
+    if os.environ["LOAD_TEST_JFR"] == "true":
+        args += "-XX:StartFlightRecording=settings=profile,filename=server.jfr,dumponexit=true,maxsize=512m\n"
+    (run / "server.args").write_text(args)
+    phase(run, "setup")
+
+
+def phase(run, name):
+    marker = run / "phase.tmp"
+    marker.write_text(name)
+    marker.replace(run / "phase.txt")
+
+
+def retain(run, name):
+    marker = f"retain-{name}"
+    phase(run, marker)
+    deadline = time.monotonic() + 10
+    while not (run / marker).exists():
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"No post-GC sample for {name}")
+        time.sleep(0.05)
+
+
+def measure(run, port, clients):
+    def verified():
+        phase(run, "warmup")
+        time.sleep(2)
+        phase(run, "steady")
+        time.sleep(6)
+        retain(run, "steady")
+        phase(run, "disconnect")
+
+    time.sleep(4)
+    phase(run, "idle")
+    time.sleep(6)
+    retain(run, "idle")
+    count = int(os.environ["LOAD_TEST_PLAYERS"])
+    if count:
+        phase(run, "join")
+        clients(run, port, count, hold=9, verified=verified)
+        time.sleep(1)
+        retain(run, "disconnect")
+    phase(run, "shutdown")
+
+
+def summary(run, name, rows, pauses):
+    tick = sorted(int(r["tickNs"]) / 1e6 for r in rows)
+    main = sorted(int(r["mainNs"]) / 1e6 for r in rows)
+    p99 = math.ceil(len(tick) * 0.99) - 1
+    start, end = int(rows[0]["fromMs"]), int(rows[-1]["toMs"])
+    gc = [duration for at, duration in pauses if start < at <= end]
+    retained = run / f"retain-{name}"
+
+    def total(column):
+        return sum(int(r[column]) for r in rows)
+
+    return {
+        "ticks": len(rows),
+        "durationMs": end - start,
+        "maxPlayers": max(int(r["players"]) for r in rows),
+        "finalPlayers": int(rows[-1]["players"]),
+        "server": {
+            "tickMeanMs": statistics.mean(tick), "tickP99Ms": tick[p99],
+            "cpuMs": total("serverCpuNs") / 1e6, "allocatedBytes": total("serverBytes"),
+            "gcPauses": len(gc), "gcPauseMs": sum(gc), "gcPauseMaxMs": max(gc, default=0),
+            "retainedBytes": int(retained.read_text()) if retained.exists() else None,
+        },
+        "plugin": {
+            "mainMeanMs": statistics.mean(main), "mainP99Ms": main[p99],
+            "mainCalls": total("mainCalls"), "mainCpuMs": total("mainCpuNs") / 1e6,
+            "mainAllocatedBytes": total("mainBytes"),
+            "asyncMs": total("asyncNs") / 1e6, "asyncCalls": total("asyncCalls"),
+            "pendingMax": max(int(r["pending"]) for r in rows),
+            "pendingFinal": int(rows[-1]["pending"]),
+        },
+    }
+
+
+def digest(path):
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def metadata(run):
+    def git(*args):
+        return subprocess.check_output(["git", *args], text=True).strip()
+
+    cpu = platform.processor()
+    if platform.system() == "Darwin":
+        cpu = subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
+    elif Path("/proc/cpuinfo").exists():
+        cpu = next((line.split(":")[-1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
+                    if line.startswith("model name")), cpu)
+    log = (run / "console.log").read_text(errors="replace")
+    probes = sorted(set(re.findall(r"Probe installed (\S+)", log)))
+    if len(probes) != 6:
+        raise RuntimeError(f"Missing Paper or TitleManager instrumentation. Active probes: {probes}")
+    return {
+        "probes": probes,
+        "revision": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain")),
+        "pluginSha256": digest(run / "plugins/TitleManager.jar"),
+        "paperSha256": digest(run / "paper.jar"),
+        "bootstrap": [line.split("[bootstrap] ")[1] for line in log.splitlines() if "[bootstrap] " in line],
+        "platform": platform.platform(), "cpu": cpu, "logicalCpus": os.cpu_count(),
+        "launcherSha256": digest(run / "AppHost.java"),
+        "serverSettingsSha256": digest(Path("server.properties")),
+        "config": {str(p.relative_to(run / "plugins/TitleManager")): digest(p)
+                   for p in sorted((run / "plugins/TitleManager").rglob("*.yml"))},
+        "players": int(os.environ["LOAD_TEST_PLAYERS"]),
+    }
+
+
+def client_summary(run, count):
+    if not count:
+        return {"hudPackets": 0, "hudBytes": 0}
+    log = (run / "clients.log").read_text(errors="replace")
+    hud = re.findall(r"HUD received \w+ packets=(\d+) bytes=(\d+)", log)
+    usage = re.search(r"Client JVM cpuNs=(\d+) allocatedBytes=(\d+) heapBytes=(\d+)", log)
+    if len(hud) != count or not usage or "Clients complete" not in log:
+        raise RuntimeError("Incomplete client measurements")
+    return {
+        "hudPackets": sum(int(n) for n, _ in hud),
+        "hudBytes": sum(int(size) for _, size in hud),
+        "cpuMs": int(usage[1]) / 1e6,
+        "allocatedBytes": int(usage[2]),
+        "heapBytes": int(usage[3]),
+    }
+
+
+def report(run):
+    phases = {}
+    with (run / "ticks.csv").open() as ticks:
+        for row in csv.DictReader(ticks):
+            if not row["phase"].startswith("retain-"):
+                phases.setdefault(row["phase"], []).append(row)
+    count = int(os.environ["LOAD_TEST_PLAYERS"])
+    if count and ("steady" not in phases or any(int(r["players"]) != count for r in phases["steady"])):
+        raise RuntimeError("Unexpected player count during steady state")
+    if "idle" not in phases or not any(int(row["mainNs"]) for row in phases["setup"]):
+        raise RuntimeError("Missing complete tick or diagnostics observations")
+    gc = (run / "gc.log").read_text()
+    pauses = [(int(at), float(duration)) for at, duration in
+              re.findall(r"\[(\d+)ms\].*Pause .* ([\d.]+)ms", gc)]
+    if count and ("disconnect" not in phases or int(phases["disconnect"][-1]["players"]) != 0):
+        raise RuntimeError("Missing complete disconnect observations")
+    if gc.count("Pause Full (System.gc())") < len(list(run.glob("retain-*"))):
+        raise RuntimeError("Missing explicit full collection for retained heap measurement")
+    ticks = run.with_suffix(".csv")
+    shutil.copyfile(run / "ticks.csv", ticks)
+    result = {
+        "metadata": metadata(run),
+        "clients": client_summary(run, count),
+        "ticksFile": str(ticks),
+        "phases": {name: summary(run, name, rows, pauses) for name, rows in phases.items()},
+    }
+    if os.environ["LOAD_TEST_JFR"] == "true":
+        jfr = run.with_suffix(".jfr")
+        shutil.copyfile(run / "server.jfr", jfr)
+        subprocess.run(["jfr", "summary", jfr], check=True, stdout=subprocess.DEVNULL)
+        result["jfr"] = str(jfr)
+    path = run.with_suffix(".json")
+    path.write_text(json.dumps(result, indent=2) + "\n")
+    print(f"Performance report: {path}")

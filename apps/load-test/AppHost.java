@@ -6,7 +6,7 @@ void main(String[] args) throws Exception {
     builder.addExecutable("paper", "/bin/sh", ".", new String[] {
         "-c", "echo $$ > paper.pid; exec \"$@\" < commands > console.log 2>&1", "paper",
         System.getProperty("java.home") + "/bin/java",
-        "-Xms1G", "-Xmx2G", "-XX:+UseG1GC", "-Duser.timezone=UTC",
+        "@server.args", "-Xms1G", "-Xmx2G", "-XX:+UseG1GC", "-Duser.timezone=UTC",
         "-Dterminal.jline=false", "-Dterminal.ansi=false", "-jar", "paper.jar", "nogui"
     });
     builder.addExecutable("clients", "/bin/sh", ".", new String[] {

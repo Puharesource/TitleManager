@@ -236,6 +236,8 @@ tasks.register<Exec>("loadTest") {
     dependsOn(pluginJar, ":apps:load-test:installDist")
     workingDir("apps/load-test")
     val accepted = providers.gradleProperty("acceptMinecraftEula")
+    val players = providers.gradleProperty("loadTestPlayers")
+    val jfr = providers.gradleProperty("loadTestJfr")
     val config = providers.gradleProperty("loadTestConfig").map { file(it).absolutePath }
     val jdk = project(":apps:bukkit-plugin").extensions.getByType<JavaToolchainService>().launcherFor {
         languageVersion.set(JavaLanguageVersion.of(25))
@@ -244,6 +246,8 @@ tasks.register<Exec>("loadTest") {
         val home = jdk.get().metadata.installationPath.asFile
         environment("JAVA_HOME", home)
         environment("PATH", "$home/bin" + File.pathSeparator + System.getenv("PATH"))
+        environment("LOAD_TEST_PLAYERS", players.getOrElse(""))
+        environment("LOAD_TEST_JFR", jfr.getOrElse("false"))
         commandLine("python3", "-u", "run.py", pluginJar.get().asFile, accepted.getOrElse("false"))
         config.orNull?.let { args(it) }
     }
