@@ -83,6 +83,9 @@ interface RuntimeVersionModule {
 
     fun createSidebar(player: Player): RuntimeSidebar
 
+    /** Forget connection-local state without writing to the client. */
+    fun release(player: Player) = Unit
+
     fun close() = Unit
 }
 

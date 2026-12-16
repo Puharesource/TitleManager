@@ -96,6 +96,10 @@ class LegacySpigotRuntimeAdapter(
         return ScoreboardRuntimeSidebar(server, player, LegacySpigotScoreboardHandler(scoreboard, serverVersion))
     }
 
+    override fun release(player: Player) {
+        titleTimes.remove(player.uniqueId)
+    }
+
     override fun close() {
         titleTimes.clear()
     }

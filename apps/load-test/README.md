@@ -41,6 +41,8 @@ The [default welcome Actionbar](../../modules/bukkit/defaults/src/main/resources
 
 With plugin revision `f094f56`, Paper 1.21.11 build 133 and Temurin 25.0.5.1+2 on macOS ARM64, Paper logged all ten joins at 13:57:54 UTC. The clients read Play login at 13:57:54.713–13:57:54.799 UTC. Titles arrived 1,004–1,067 ms later, but Actionbars arrived after only 76–164 ms. For example, `TM0001` received its Title after 1,030 ms and Actionbar after 76 ms. Quick reports the actual delays and checks timely delivery and overlap. It does not establish that the Actionbar honors the configured initial delay.
 
+The [welcome Scenario](../hud-simulation/src/test/kotlin/DisplaySessionTest.kt) reproduces the early delivery with the shipped defaults. The plugin now waits before starting the animation. At 50 ms per simulated tick, the test expects no Actionbar through tick 19 and exactly one at tick 20 alongside the Title.
+
 ## Cleanup and acceptance tests
 
 Inspect the printed `run-*.log` for the full server console. The driver requests a normal server stop, stops that run's AppHost and removes its world, configuration and EULA file. Use Ctrl+C to cancel. A forced kill can bypass shutdown. If necessary, stop only that run with `aspire stop --apphost <printed-run-directory>/AppHost.java`.

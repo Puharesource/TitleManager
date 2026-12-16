@@ -136,6 +136,10 @@ class LegacyDirectNmsRuntimeVersionModule(
         return delegate?.createSidebar(player) ?: LegacyDirectNmsRuntimeSidebar(server, player, LegacyDirectNmsScoreboardHandler(server.scoreboardManager.newScoreboard))
     }
 
+    override fun release(player: Player) {
+        delegate?.release(player)
+    }
+
     override fun close() {
         delegate?.close()
     }
