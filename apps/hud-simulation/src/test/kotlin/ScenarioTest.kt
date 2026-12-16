@@ -10,6 +10,24 @@ import kotlin.test.assertFailsWith
 
 class ScenarioTest {
     @Test
+    fun `zero fade commands respect the explicit stay without animation overlap`() {
+        for (version in listOf("1.8.8", "1.20.4")) {
+            val timing = "-fadein=0 -stay=2 -fadeout=0"
+            for (message in listOf("msg $timing Alice Hello<nl>Hi", "msg $timing Alice Hello", "broadcast $timing Hello<nl>Hi")) {
+                scenario(version) {
+                    join("Alice")
+                    command("tm $message")
+                    advanceTo(2)
+                    assertEquals(TitlePacket.Times(0, 2, 0), decoded("Alice").filterIsInstance<TitlePacket.Times>().first())
+                    assertEquals("Hello", client("Alice").title)
+                    advanceTo(4)
+                    assertEquals(null, client("Alice").title)
+                }
+            }
+        }
+    }
+
+    @Test
     fun `the API delivers both lines on the next tick to Alice alone`() {
         for (version in listOf("1.8.8", "1.20.4")) {
             scenario(version) {

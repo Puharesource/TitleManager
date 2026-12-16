@@ -32,9 +32,9 @@ class TitleBroadcastSubCommand(
             val playerContext = playerContextManager.getContext(player)
 
             when {
-                subtitle == null -> playerContext.sendTitle(title, timing)
-                title.isEmpty() -> playerContext.sendSubtitle(subtitle, timing)
-                else -> playerContext.sendTitleAndSubtitle(title, subtitle, timing)
+                subtitle == null -> playerContext.sendTitle(title, timing, exactTiming = true)
+                title.isEmpty() -> playerContext.sendSubtitle(subtitle, timing, exactTiming = true)
+                else -> playerContext.sendTitleAndSubtitle(title, subtitle, timing, exactTiming = true)
             }
         }
 
