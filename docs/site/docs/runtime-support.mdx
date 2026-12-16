@@ -3,6 +3,8 @@ id: runtime-support
 title: Runtime Support Matrix
 ---
 
+The plugin requires **Java 25** or later and builds against Paper 26.3. The older adapters below require a server build that can run on Java 25.
+
 TitleManager Next prefers stable Bukkit/Spigot/Paper APIs whenever they expose every runtime feature TitleManager needs: titles, actionbar, player-list header/footer, and sidebar output. Direct NMS modules are selected only when the API fallback is incomplete for the detected runtime key. Unsupported old versions still fail closed when neither an API fallback nor a direct module can cover the required feature set.
 
 | Runtime                                                                           | Current status                                             | Notes                                                                                                                                                                                       |

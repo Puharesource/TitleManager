@@ -180,6 +180,10 @@ class VersionModuleSelectorTest {
             assertEquals("legacy-direct-nms-v1_16_R1", selector.select(server, runtimeVersion("1.16.5", "v1_16_R1")).id)
             assertEquals("bukkit-api", selector.select(server, runtimeVersion("1.20.4", "v1_20_R3")).id)
             assertEquals("bukkit-api", selector.select(server, runtimeVersion("1.21.1", "v1_21_R1")).id)
+            val paperVersion = "26.3.build.277-stable"
+            val modern = RuntimeServerVersion(paperVersion, RuntimeServerVersion.parseMinecraftVersion(paperVersion), "org.bukkit.craftbukkit", null)
+            assertEquals("26.3", modern.minecraftVersion)
+            assertIs<BukkitApiRuntimeAdapter>(selector.select(server, modern))
         } finally {
             MockBukkit.unmock()
         }

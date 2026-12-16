@@ -22,7 +22,7 @@ repositories {
 kotlin {
     jvm()
 
-    js(IR) {
+    js {
         binaries.library()
         generateTypeScriptDefinitions()
         nodejs()
@@ -67,7 +67,7 @@ kotlin {
         }
     }
 
-    jvmToolchain(21)
+    jvmToolchain(25)
 }
 
 val dokkaHtmlJar = tasks.register<Jar>("dokkaHtmlJar") {

@@ -306,6 +306,7 @@ class BukkitApiRuntimeAdapterTest {
                 TitlePart.TIMES -> times = value as Title.Times
                 TitlePart.TITLE -> titleParts.add(serializer.serialize(value as Component))
                 TitlePart.SUBTITLE -> subtitleParts.add(serializer.serialize(value as Component))
+                else -> error("Unexpected title part: $part")
             }
         }
 

@@ -1,13 +1,13 @@
 plugins {
     base
-    kotlin("multiplatform") version "2.3.21" apply false
-    kotlin("jvm") version "2.3.21" apply false
-    kotlin("plugin.serialization") version "2.3.21" apply false
-    id("org.jetbrains.kotlinx.kover") version "0.9.8" apply false
-    id("org.jetbrains.dokka") version "2.2.0" apply false
-    id("org.jetbrains.dokka-javadoc") version "2.2.0" apply false
-    id("org.jetbrains.qodana") version "2026.1.0" apply false
-    id("org.sonarqube") version "7.3.0.8198"
+    kotlin("multiplatform") version "2.5.0" apply false
+    kotlin("jvm") version "2.5.0" apply false
+    kotlin("plugin.serialization") version "2.5.0" apply false
+    id("org.jetbrains.kotlinx.kover") version "0.9.11" apply false
+    id("org.jetbrains.dokka") version "2.3.1" apply false
+    id("org.jetbrains.dokka-javadoc") version "2.3.1" apply false
+    id("org.jetbrains.qodana") version "2026.3.2" apply false
+    id("org.sonarqube") version "7.6.0.18749"
 }
 
 group = "dev.tarkan.titlemanager"
@@ -48,9 +48,9 @@ val validateSupportedMinecraftVersions = tasks.register("validateSupportedMinecr
             .substringAfterLast('-')
             .substringBefore('x')
             .trimEnd('.')
-        val configuredPaperVersion = paperApiVersion.get().substringBefore("-R")
+        val configuredPaperVersion = paperApiVersion.get().substringBefore(".build.").substringBefore("-R")
 
-        check(configuredPaperVersion.startsWith(latestSupportedVersion)) {
+        check(configuredPaperVersion == latestSupportedVersion || configuredPaperVersion.startsWith("$latestSupportedVersion.")) {
             "titleManagerSupportedMinecraftVersions=${supportedVersions.get()} does not cover titleManagerPaperApiVersion=${paperApiVersion.get()}"
         }
     }
@@ -202,7 +202,7 @@ val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     workingDir = layout.projectDirectory.dir("docs/site").asFile
     commandLine(npmCommand, "run", "check")
 
-    inputs.files(fileTree("docs/site/docs"), fileTree("docs/site/src"), "docs/site/index.html", "docs/site/sidebars.ts", "docs/site/docusaurus.config.ts", "docs/site/tsconfig.json", "docs/site/vite.config.ts")
+    inputs.files(fileTree("docs/site/docs"), fileTree("docs/site/src"), "docs/site/index.html", "docs/site/sidebars.ts", "docs/site/docusaurus.config.ts", "docs/site/tsconfig.json", "docs/site/vite.config.mts")
     inputs.dir(layout.projectDirectory.dir("docs/site/.generated/titlemanager-core"))
     inputs.dir(layout.projectDirectory.dir("docs/site/static/api"))
     outputs.dir(layout.projectDirectory.dir("docs/site/build"))

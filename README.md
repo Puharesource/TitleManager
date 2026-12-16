@@ -33,7 +33,7 @@ The 3.x line is a modern rebuild of the classic TitleManager plugin: a safer con
 
 ## Supported servers
 
-TitleManager currently targets Minecraft **1.8 through 1.21.11**.
+TitleManager targets Minecraft **1.8 through 26.3**. The plugin requires **Java 25** or later, including on older servers. Check that your server build can run on Java 25 before upgrading.
 
 - Minecraft 1.17+ prefers stable Bukkit/Paper APIs.
 - Minecraft 1.8 through 1.16 uses explicit per-version legacy NMS modules only where the API cannot cover the feature.
@@ -115,6 +115,8 @@ API references are generated with both JavaDoc and Dokka:
 For migration details, see the [2.x to 3.0 migration guide](https://titlemanager.tarkan.dev/migration-2-to-3).
 
 ## Build locally
+
+Use JDK 25 and Node.js 26 with npm. The Gradle wrapper downloads the project's Gradle version.
 
 ```bash
 ./gradlew check buildDocsSite :apps:bukkit-plugin:shadowJar prepareReleaseAssets

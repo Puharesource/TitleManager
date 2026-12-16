@@ -1,6 +1,6 @@
 plugins {
     kotlin("jvm")
-    id("io.papermc.paperweight.userdev") version "2.0.0-beta.21"
+    id("io.papermc.paperweight.userdev") version "2.0.0-beta.24"
 }
 
 group = "dev.tarkan.titlemanager"
@@ -34,5 +34,5 @@ tasks.test {
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
 }

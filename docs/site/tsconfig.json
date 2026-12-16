@@ -1,7 +1,7 @@
 {
   "extends": "@docusaurus/tsconfig",
   "compilerOptions": {
-    "baseUrl": ".",
+    "baseUrl": null,
     "paths": {
       "@site/*": ["./*"],
       "@titlemanager/core": ["./.generated/titlemanager-core"]
@@ -12,7 +12,7 @@
     "docs",
     "docusaurus.config.ts",
     "sidebars.ts",
-    "vite.config.ts",
+    "vite.config.mts",
     ".generated/titlemanager-core/**/*.d.ts"
   ]
 }

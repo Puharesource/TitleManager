@@ -56,7 +56,7 @@ import dev.tarkan.titlemanager.time.Timing
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.InputStreamReader
-import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.SQLException
@@ -146,7 +146,7 @@ class TitleManagerPluginPlayerStateTest : TitleManagerPluginMockBukkitTestSuppor
                 PlayerConnectionCloseEvent(
                     player.uniqueId,
                     player.name,
-                    InetAddress.getLoopbackAddress(),
+                    InetSocketAddress("127.0.0.1", 25565),
                     false
                 )
             )

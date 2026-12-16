@@ -15,24 +15,32 @@
     "vp:check": "vp check"
   },
   "dependencies": {
-    "@docusaurus/core": "3.10.1",
-    "@docusaurus/preset-classic": "3.10.1",
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
     "@mdx-js/react": "3.1.1",
     "clsx": "2.1.1",
     "prism-react-renderer": "2.4.1",
-    "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@docusaurus/module-type-aliases": "3.10.1",
-    "@docusaurus/tsconfig": "3.10.1",
-    "@docusaurus/types": "3.10.1",
-    "@vitejs/plugin-react": "5.1.1",
-    "typescript": "6.0.3",
-    "vite": "npm:rolldown-vite@7.3.1",
-    "vite-plus": "0.1.24"
+    "@docusaurus/module-type-aliases": "3.10.2",
+    "@docusaurus/tsconfig": "3.10.2",
+    "@docusaurus/types": "3.10.2",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.4",
+    "vite-plus": "1.11.0"
   },
   "overrides": {
-    "vite": "npm:rolldown-vite@7.3.1"
+    "css-what": "8.1.0",
+    "serialize-javascript": "7.1.5",
+    "tinypool": "2.2.0",
+    "sockjs": {
+      "uuid": "14.0.3"
+    },
+    "websocket-driver": "0.8.3"
   }
 }

@@ -6,9 +6,9 @@ plugins {
     kotlin("jvm")
     kotlin("plugin.serialization")
 
-    id("com.gradleup.shadow") version "9.4.2"
+    id("com.gradleup.shadow") version "9.6.1"
     id("de.comahe.i18n4k") version "0.11.2"
-    id("io.papermc.hangar-publish-plugin") version "0.1.3"
+    id("io.papermc.hangar-publish-plugin") version "0.1.4"
 }
 
 group = "dev.tarkan.titlemanager"
@@ -54,7 +54,7 @@ tasks {
         }
     }
 
-    val fatJar by named("shadowJar", com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar::class) {
+    named("shadowJar", com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar::class) {
         val exactNmsReobfJars = paperweightNmsModules.map { (_, nmsProject) ->
             nmsProject.layout.buildDirectory.file("libs/${nmsProject.name}-${nmsProject.version}.jar")
         }
@@ -86,7 +86,7 @@ tasks {
         }
 
         mergeServiceFiles()
-        filesMatching("META-INF/services/**") {
+        filesMatching(listOf("META-INF/services/**", "META-INF/*.kotlin_module")) {
             duplicatesStrategy = DuplicatesStrategy.INCLUDE
         }
 
@@ -368,16 +368,15 @@ repositories {
     }
 
     maven {
-        name = "Vault"
-        url = uri("https://nexus.hc.to/content/repositories/pub_releases")
+        name = "JitPack"
+        url = uri("https://jitpack.io")
+        content { includeModule("com.github.MilkBowl", "VaultAPI") }
     }
 
     maven {
         name = "placeholderapi"
-        url = uri("https://repo.extendedclip.com/content/repositories/placeholderapi/")
+        url = uri("https://repo.extendedclip.com/releases/")
     }
-
-    maven("https://papermc.io/repo/repository/maven-public/")
 }
 
 dependencies {
@@ -390,7 +389,7 @@ dependencies {
     implementation(project(":modules:nms:common"))
     implementation(project(":modules:nms:legacy-common"))
     exactNmsModules.forEach { (_, nmsProject) ->
-        implementation(nmsProject)
+        implementation(project(nmsProject.path))
     }
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kaml)
@@ -415,5 +414,5 @@ tasks.test {
     useJUnitPlatform()
 }
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
 }

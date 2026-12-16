@@ -7,16 +7,16 @@ export default defineConfig({
   publicDir: "static",
   resolve: {
     alias: {
-      "@titlemanager/core": resolve(__dirname, ".generated/titlemanager-core"),
-      "@site": __dirname,
+      "@titlemanager/core": resolve(import.meta.dirname, ".generated/titlemanager-core"),
+      "@site": import.meta.dirname,
     },
   },
   build: {
     outDir: "vite-dist",
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        advancedChunks: {
+        codeSplitting: {
           groups: [
             { name: "react", test: /node_modules\/(?:react|react-dom)\// },
             { name: "titlemanager-core", test: /\.generated\/titlemanager-core\// },

@@ -56,7 +56,7 @@ import dev.tarkan.titlemanager.time.Timing
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.InputStreamReader
-import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.SQLException
@@ -259,7 +259,9 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
             }
 
             player.disconnect()
-            server.pluginManager.callEvent(PlayerConnectionCloseEvent(player.uniqueId, player.name, InetAddress.getLoopbackAddress(), false))
+            server.pluginManager.callEvent(
+                PlayerConnectionCloseEvent(player.uniqueId, player.name, InetSocketAddress("127.0.0.1", 25565), false)
+            )
 
             val rejoinedPlayer = CapturingPlayerMock(server, "Alice", uuid)
             server.addPlayer(rejoinedPlayer)
