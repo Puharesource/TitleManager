@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimePlayerList
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
@@ -82,6 +83,9 @@ class BukkitApiRuntimeAdapter(
         }
         player.spigot().sendMessage(ChatMessageType.ACTION_BAR, *TextComponent.fromLegacyText(text))
     }
+
+    override fun createPlayerList(parse: (String) -> Component): RuntimePlayerList<*> =
+        RuntimePlayerList({ parse(it).toLegacyText() }, Player::setPlayerListHeaderFooter)
 
     override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component) {
         player.setPlayerListHeaderFooter(header.toLegacyText(), footer.toLegacyText())

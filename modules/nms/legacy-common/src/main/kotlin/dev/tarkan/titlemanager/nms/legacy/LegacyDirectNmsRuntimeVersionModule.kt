@@ -7,6 +7,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.ExactNmsRuntimeVersionModuleFa
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimePlayerList
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
@@ -124,12 +125,13 @@ class LegacyDirectNmsRuntimeVersionModule(
         packetSink.sendActionbar(player, hudTextSerializer.serialize(actionBar))
     }
 
+    override fun createPlayerList(parse: (String) -> Component) =
+        RuntimePlayerList.json(parse, packetSink::sendPlayerListJson)
+
+    private fun playerListJson(component: Component) = legacyComponentJson(hudTextSerializer.serialize(component))
+
     override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component) {
-        packetSink.sendPlayerListHeaderAndFooter(
-            player,
-            hudTextSerializer.serialize(header),
-            hudTextSerializer.serialize(footer)
-        )
+        packetSink.sendPlayerListJson(player, playerListJson(header), playerListJson(footer))
     }
 
     override fun createSidebar(player: Player): RuntimeSidebar {
@@ -225,7 +227,7 @@ interface LegacyDirectNmsPacketSink {
 
     fun sendActionbar(player: Player, text: String)
 
-    fun sendPlayerListHeaderAndFooter(player: Player, header: String, footer: String)
+    fun sendPlayerListJson(player: Player, header: String, footer: String)
 }
 
 fun legacyComponentJson(text: String): String = GsonComponentSerializer.gson().serialize(hudTextSerializer.deserialize(text))
