@@ -8,7 +8,7 @@ Use the [Quick prerequisites and EULA instructions](README.md) first. These opt-
 ./gradlew loadTest -PacceptMinecraftEula=true -PloadTestPlayers=1 -PloadTestJfr=true
 ```
 
-Omit `loadTestPlayers` for the regular Quick check without the agent. Setting the player count alone does not exercise all Standard workloads.
+Omit `loadTestPlayers` for the regular Quick check without the agent. For all Standard workloads, use [the Standard invocation](STANDARD.md) instead of setting a player count.
 
 Gradle prints a JSON report path under `apps/load-test/build/`. Keep its matching CSV of individual ticks and Paper log. The JSON includes revision and dirty status, hardware, JVM, server build, plugin and configuration hashes and requested population. Compare clean revisions on the same host with matching server, JVM, [launcher settings](AppHost.java), configuration and workload. Record other machine activity and run multiple pairs before drawing conclusions.
 

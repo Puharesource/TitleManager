@@ -12,6 +12,8 @@ import statistics
 import subprocess
 import time
 
+import standard
+
 
 def enabled():
     return bool(os.environ.get("LOAD_TEST_PLAYERS"))
@@ -51,7 +53,7 @@ def retain(run, name):
         time.sleep(0.05)
 
 
-def measure(run, port, clients):
+def measure(run, port, clients, console):
     def verified():
         phase(run, "warmup")
         time.sleep(2)
@@ -67,7 +69,10 @@ def measure(run, port, clients):
     count = int(os.environ["LOAD_TEST_PLAYERS"])
     if count:
         phase(run, "join")
-        clients(run, port, count, hold=9, verified=verified)
+        if os.environ["LOAD_TEST_PROFILE"] == "standard":
+            clients(run, port, count, hold=120, verified=lambda: standard.exercise(run, console, count, phase, retain))
+        else:
+            clients(run, port, count, hold=9, verified=verified)
         time.sleep(1)
         retain(run, "disconnect")
     phase(run, "shutdown")
@@ -115,6 +120,10 @@ def metadata(run):
     def git(*args):
         return subprocess.check_output(["git", *args], text=True).strip()
 
+    config = run / "defaults" if (run / "defaults").exists() else run / "plugins/TitleManager"
+    workload = [Path(name) for name in ("run.py", "metrics.py", "standard.py", "build.gradle.kts")]
+    workload.extend(sorted(Path("src/main/kotlin").glob("*.kt")))
+    workload.extend(sorted(Path("probe").glob("*.java")))
     cpu = platform.processor()
     if platform.system() == "Darwin":
         cpu = subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
@@ -131,11 +140,17 @@ def metadata(run):
         "pluginSha256": digest(run / "plugins/TitleManager.jar"),
         "paperSha256": digest(run / "paper.jar"),
         "bootstrap": [line.split("[bootstrap] ")[1] for line in log.splitlines() if "[bootstrap] " in line],
+        "hostSha256": hashlib.sha256(platform.node().encode()).hexdigest(),
+        "physicalMemoryBytes": os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE"),
+        "workload": {str(p): digest(p) for p in workload},
         "platform": platform.platform(), "cpu": cpu, "logicalCpus": os.cpu_count(),
         "launcherSha256": digest(run / "AppHost.java"),
         "serverSettingsSha256": digest(Path("server.properties")),
-        "config": {str(p.relative_to(run / "plugins/TitleManager")): digest(p)
-                   for p in sorted((run / "plugins/TitleManager").rglob("*.yml"))},
+        "config": {str(p.relative_to(config)): digest(p) for p in sorted(config.rglob("*"))
+                   if p.suffix in (".yml", ".txt")},
+        "fixtures": {str(p.relative_to("fixtures")): digest(p) for p in sorted(Path("fixtures").rglob("*.yml"))}
+                    if os.environ["LOAD_TEST_PROFILE"] else {},
+        "profile": os.environ["LOAD_TEST_PROFILE"] or "measured",
         "players": int(os.environ["LOAD_TEST_PLAYERS"]),
     }
 
@@ -183,6 +198,8 @@ def report(run):
         "ticksFile": str(ticks),
         "phases": {name: summary(run, name, rows, pauses) for name, rows in phases.items()},
     }
+    if os.environ["LOAD_TEST_PROFILE"] == "standard":
+        standard.validate(run, phases, result["phases"], count)
     if os.environ["LOAD_TEST_JFR"] == "true":
         jfr = run.with_suffix(".jfr")
         shutil.copyfile(run / "server.jfr", jfr)

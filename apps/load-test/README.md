@@ -1,6 +1,6 @@
 # Quick Paper profile
 
-Run ten automated players against a fresh Paper server to verify HUD delivery. Runtime PRs still need the separate 100-player Standard profile.
+Run ten automated players against a fresh Paper server to verify HUD delivery. Before opening a runtime PR, run the [100-player Standard profile](STANDARD.md) on both revisions.
 
 Use macOS or Linux with Python 3.11+, a POSIX shell and [Aspire CLI 17.0.2](https://aspire.dev/get-started/install-cli/). Gradle selects a Java 25 toolchain for the AppHost, Paper and client JVMs. Match the JDK vendor and patch version across comparisons using the bootstrap line in each Paper console log. The first run needs network access to restore Aspire and download the server. No Docker or global experimental setting is required.
 

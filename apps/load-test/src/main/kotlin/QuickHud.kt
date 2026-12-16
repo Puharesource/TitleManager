@@ -9,9 +9,9 @@ private val hudIds = paperProtocols.getValue(VERSION).run {
 }
 private val formatting = Regex("§.")
 private val identity = Regex("TM[0-9]{4}")
-private fun String.plain() = replace(formatting, "").trim()
+fun String.plain() = replace(formatting, "").trim()
 
-class QuickHud(private val name: String, private val verified: () -> Unit) {
+class QuickHud(val name: String, private val verified: () -> Unit) {
     private val client = Client(VERSION).apply { playerListOpen = true }
     private var start = 0L
     private var packets = 0L
@@ -28,6 +28,14 @@ class QuickHud(private val name: String, private val verified: () -> Unit) {
         println("Joined $name at ${Instant.now()}")
     }
 
+    @Synchronized
+    fun snapshot(): Snapshot {
+        client.advanceTo(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start) / 50)
+        return Snapshot(name, checkNotNull(client.playerList), client.sidebar, client.title?.plain(), timings,
+            client.opacity, client.actionbar?.plain())
+    }
+
+    @Synchronized
     fun receive(id: Int, data: DataInputStream) {
         if (id !in hudIds) return
         check(start != 0L) { "$name received HUD before Play login" }
@@ -36,11 +44,11 @@ class QuickHud(private val name: String, private val verified: () -> Unit) {
         packets++
         bytes += 1 + packet.payload.size
         val decoded = client.receive(packet)
+        if (decoded is TitlePacket.Times) timings = decoded
         if (complete) return
         check(ms <= 5000) { "$name HUD delivery timed out at ${ms}ms" }
 
         when (decoded) {
-            is TitlePacket.Times -> timings = decoded
             is TitlePacket.Title -> titleAt = ms
             is ActionbarPacket -> actionAt = ms
             is PlayerListPacket.HeaderFooter -> {

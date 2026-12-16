@@ -1,0 +1,20 @@
+enabled: true
+updateIntervalMilliseconds: 50
+title: "${shine:[0;1;0][&3;&b]Animated}"
+content: |-
+  ${shine:[0;1;0][&3;&b]Player} %{name}
+  ${shine:[0;1;0][&3;&b]World} %{world}
+  ${shine:[0;1;0][&3;&b]Online} %{online}
+  ${shine:[0;1;0][&3;&b]Row 04}
+  ${shine:[0;1;0][&3;&b]Row 05}
+  ${shine:[0;1;0][&3;&b]Row 06}
+  ${shine:[0;1;0][&3;&b]Row 07}
+  ${shine:[0;1;0][&3;&b]Row 08}
+  ${shine:[0;1;0][&3;&b]Row 09}
+  ${shine:[0;1;0][&3;&b]Row 10}
+  ${shine:[0;1;0][&3;&b]Row 11}
+  ${shine:[0;1;0][&3;&b]Row 12}
+  ${shine:[0;1;0][&3;&b]Row 13}
+  ${shine:[0;1;0][&3;&b]Row 14}
+  ${shine:[0;1;0][&3;&b]Row 15}
+worlds: {}
