@@ -5,6 +5,36 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class GradientSamplerTest {
+    @Test
+    fun `mapping near blue keeps the highest chroma that fits in sRGB`() {
+        // Red leaves and re-enters gamut before green reaches zero at C = 0.3116701768.
+        assertEquals(0x0100fd, TitleManagerCoreApi.parseColorRgb("oklch(.45 .312 264.1)"))
+    }
+
+    @Test
+    fun `RGB rounds each operation to single precision before truncating channels`() {
+        val green = "#00ff00"
+        for (red in listOf("#ff0000", "oklch(62.795536% .2576833 29.23388)")) {
+            val gradient = TitleManagerCoreApi.createGradient(arrayOf(red, green), "RGB")
+            assertEquals(0xa95500, gradient.sampleRgb(1.0 / 3))
+            val text = TitleManagerCoreApi.formatLegacyGradient("[$red,$green]ABC")
+            assertEquals("§x§f§f§0§0§0§0A§x§a§9§5§5§0§0B§x§5§4§a§a§0§0C", text)
+        }
+    }
+
+    @Test
+    fun `angle conversion preserves equal hue and half turn ties`() {
+        fun sample(mode: String, from: String, to: String, position: Double) = TitleManagerCoreApi.createGradient(
+            arrayOf("oklch(.7 .1 $from)", "oklch(.7 .1 $to)"), mode
+        ).sampleRgb(position)
+        for (mode in listOf("OKLCH", "OKLCH Long")) {
+            assertEquals(0xa4a356, sample(mode, ".05turn", ".55turn", .5))
+            assertEquals(0xa4a356, sample(mode, ".55turn", ".05turn", .5))
+        }
+        assertEquals(sample("OKLCH Long", "252", "252", .25), sample("OKLCH Long", ".7turn", "252", .25))
+        assertEquals(0xb79c51, sample("OKLCH Long", "-1e-13", "0", .25))
+    }
+
     // Reference samples from Color.js 0.7.1 with chroma reduced to the sRGB boundary at fixed L and h.
     @Test
     fun `OKLCH maps samples after interpolating across mixed stops`() {

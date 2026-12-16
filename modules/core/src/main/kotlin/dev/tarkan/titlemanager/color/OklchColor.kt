@@ -17,7 +17,6 @@ class OklchColor(lightness: Double, chroma: Double, hue: Double) {
     val chroma = chroma.coerceAtLeast(0.0)
     val hue = hue.mod(360.0)
 
-
     /** Packed 24-bit sRGB for display. */
     val rgb: Int
         get() {
@@ -27,19 +26,39 @@ class OklchColor(lightness: Double, chroma: Double, hue: Double) {
             val radians = hue * (PI / 180.0)
             val a = cos(radians)
             val b = sin(radians)
-            fun sample(c: Double) = linearRgb(lightness, c * a, c * b)
+            val l = 0.3963377773761749 * a + 0.2158037573099136 * b
+            val m = -0.1055613458156586 * a - 0.0638541728258133 * b
+            val s = -0.0894841775298119 * a - 1.2914855480194092 * b
+            fun sample(c: Double) = linearRgb(cube(lightness + c * l), cube(lightness + c * m), cube(lightness + c * s))
 
             // All sRGB colors have chroma below 0.4. Bound the search even for huge CSS numbers.
-            var high = chroma.coerceAtMost(0.4)
-            val original = sample(high)
+            val limit = chroma.coerceAtMost(0.4)
+            val original = sample(limit)
             if (original.inGamut()) return original.packed()
 
-            var low = 0.0
-            repeat(26) {
-                val mid = (low + high) / 2.0
-                if (sample(mid).inGamut()) low = mid else high = mid
+            val boundaries = chromaIntervals(lightness, l, m, s, limit)
+            for (i in 1..boundaries.lastIndex) {
+                val low = boundaries[i]
+                var high = boundaries[i - 1]
+                val bottom = sample(low)
+                // Intersect the interval with each channel's allowed range, starting
+                // at the highest chroma. The two endpoints can fail different channels.
+                for (channel in bottom.indices) {
+                    val top = sample(high)[channel]
+                    if (top in 0.0..1.0) continue
+                    fun outside(value: Double) = if (top > 1.0) value > 1.0 else value < 0.0
+                    if (outside(bottom[channel])) break
+                    var inside = low
+                    repeat(36) {
+                        val mid = (inside + high) / 2.0
+                        if (outside(sample(mid)[channel])) high = mid else inside = mid
+                    }
+                    high = inside
+                }
+                val candidate = sample(high)
+                if (candidate.inGamut()) return candidate.packed()
             }
-            return sample(low).packed()
+            return sample(0.0).packed()
         }
 }
 
@@ -64,30 +83,47 @@ private val oklch = Regex(
     RegexOption.IGNORE_CASE
 )
 
-// CSS Color 4 §19. Combine the D65 sRGB ↔ XYZ and XYZ ↔ LMS matrices.
-private fun linearRgb(lightness: Double, a: Double, b: Double): LinearRgb {
-    fun cube(x: Double) = x * x * x
-    val l = cube(lightness + 0.3963377773761749 * a + 0.2158037573099136 * b)
-    val m = cube(lightness - 0.1055613458156586 * a - 0.0638541728258133 * b)
-    val s = cube(lightness - 0.0894841775298119 * a - 1.2914855480194092 * b)
-    return LinearRgb(
-        4.07674163607596 * l - 3.307711539258063 * m + 0.23096990318210486 * s,
-        -1.2684379732850315 * l + 2.609757349287688 * m - 0.34131937600265727 * s,
-        -0.004196076138675495 * l - 0.7034186179359363 * m + 1.7076146940746117 * s
-    )
+private fun cube(x: Double) = x * x * x
+
+// Near blue, red can leave and re-enter gamut. Split at the extrema of each
+// cubic channel so that every channel is monotone within each interval.
+private fun chromaIntervals(lightness: Double, l: Double, m: Double, s: Double, limit: Double): List<Double> {
+    // Derivative / 3 = A*C² + 2*B*C + D, from expanding (lightness + C*l)³ etc.
+    val cubic = linearRgb(cube(l), cube(m), cube(s))
+    val quadratic = linearRgb(l * l, m * m, s * s)
+    val linear = linearRgb(l, m, s)
+    val boundaries = mutableListOf(0.0, limit)
+    for (i in cubic.indices) {
+        val A = cubic[i]
+        val B = lightness * quadratic[i]
+        val D = lightness * lightness * linear[i]
+        val discriminant = B * B - A * D
+        if (discriminant <= 0.0) continue
+        val q = -B - sqrt(discriminant).withSign(B)
+        for (root in listOf(q / A, D / q)) {
+            if (root > 0.0 && root < limit) boundaries += root
+        }
+    }
+    boundaries.sortDescending()
+    return boundaries
 }
 
-private class LinearRgb(val red: Double, val green: Double, val blue: Double) {
-    // Allow roundoff when a primary is converted from sRGB and back.
-    fun inGamut(): Boolean = red.inRange() && green.inRange() && blue.inRange()
-    private fun Double.inRange() = this >= -1e-12 && this <= 1.0 + 1e-12
+// CSS Color 4 §19. Combine the D65 sRGB ↔ XYZ and XYZ ↔ LMS matrices.
+private fun linearRgb(l: Double, m: Double, s: Double) = doubleArrayOf(
+    4.07674163607596 * l - 3.307711539258063 * m + 0.23096990318210486 * s,
+    -1.2684379732850315 * l + 2.609757349287688 * m - 0.34131937600265727 * s,
+    -0.004196076138675495 * l - 0.7034186179359363 * m + 1.7076146940746117 * s
+)
 
-    fun packed(): Int = (red.channel() shl 16) or (green.channel() shl 8) or blue.channel()
+// Allow roundoff when a primary is converted from sRGB and back.
+private fun DoubleArray.inGamut() = all { it >= -1e-12 && it <= 1.0 + 1e-12 }
 
-    private fun Double.channel(): Int {
+private fun DoubleArray.packed(): Int {
+    fun Double.channel(): Int {
         val value = if (this <= 0.0031308) 12.92 * this else 1.055 * pow(1.0 / 2.4) - 0.055
         return (value.coerceIn(0.0, 1.0) * 255).roundToInt()
     }
+    return (this[0].channel() shl 16) or (this[1].channel() shl 8) or this[2].channel()
 }
 
 internal fun Int.toOklch(): OklchColor {

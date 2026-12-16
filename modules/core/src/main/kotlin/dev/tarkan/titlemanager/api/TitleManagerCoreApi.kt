@@ -24,7 +24,6 @@ import dev.tarkan.titlemanager.time.Timing
 import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
 import kotlin.js.JsName
-import kotlin.math.floor
 
 @JsExport
 class TitleManagerParseResult(
@@ -650,7 +649,7 @@ private object LegacyTextRenderer {
 
     fun rgbGradient(colors: Array<String>): GradientSampler {
         val stops = colors.map { RgbColor.fromRgbInt(TitleManagerCoreApi.parseColorRgb(it)) }
-        return GradientSampler { stops.interpolateLegacyGradientColor(it.toFloat()).toRgbInt() }
+        return GradientSampler { stops.interpolateLegacyGradientColor(it.toFloat().singlePrecision()).toRgbInt() }
     }
 
     private fun List<RgbColor>.interpolateLegacyGradientColor(percentage: Float): RgbColor {
@@ -664,10 +663,9 @@ private object LegacyTextRenderer {
             return first().interpolate(this[1], percentage)
         }
 
-        val startIndex = floor((size - 1) * percentage).toInt()
-        val interpolatorPercentage = ((size - 1) * percentage) % 1.0f
-
-        return this[startIndex].interpolate(this[startIndex + 1], interpolatorPercentage)
+        val scaled = ((size - 1) * percentage).singlePrecision()
+        val startIndex = scaled.toInt()
+        return this[startIndex].interpolate(this[startIndex + 1], scaled % 1.0f)
     }
 
     private fun String.readLegacyHexColor(index: Int): String? {
@@ -725,13 +723,18 @@ private data class RgbColor(
     fun toRgbInt(): Int = (red shl 16) or (green shl 8) or blue
 
     fun interpolate(end: RgbColor, percentage: Float): RgbColor {
-        return RgbColor(
-            floor(red * (1.0f - percentage) + end.red * percentage).toInt(),
-            floor(green * (1.0f - percentage) + end.green * percentage).toInt(),
-            floor(blue * (1.0f - percentage) + end.blue * percentage).toInt()
-        )
+        val remaining = (1f - percentage).singlePrecision()
+        fun channel(start: Int, finish: Int): Int {
+            val a = (start * remaining).singlePrecision()
+            val b = (finish * percentage).singlePrecision()
+            return (a + b).singlePrecision().toInt()
+        }
+        return RgbColor(channel(red, end.red), channel(green, end.green), channel(blue, end.blue))
     }
 }
+
+// Kotlin/JS evaluates Float expressions as doubles. Preserve the JVM's rounding at each step.
+private fun Float.singlePrecision() = Float.fromBits(toBits())
 
 private class LegacyTextStyle {
     var color: String? = null

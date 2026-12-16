@@ -4,6 +4,7 @@ package dev.tarkan.titlemanager.color
 
 import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
+import kotlin.math.abs
 
 /** An evenly spaced gradient with stops parsed once, ready to sample as packed 24-bit sRGB. */
 @JsExport
@@ -39,9 +40,14 @@ class GradientSampler internal constructor(private val sample: (Double) -> Int) 
 
 // CSS Color 4 hue interpolation keeps the original direction for exact half turns.
 private fun hueDelta(start: Double, end: Double, longHue: Boolean): Double {
-    val delta = end - start
+    // Angle unit conversions can introduce a few ulps around zero and half turns.
+    val tolerance = 1e-12
+    fun normalized(hue: Double) = if (360.0 - hue < tolerance) 0.0 else hue
+    val delta = normalized(end) - normalized(start)
     return when {
-        longHue && delta > -180 && delta <= 0 -> delta + 360
+        abs(delta) < tolerance -> if (longHue) 360.0 else 0.0
+        abs(abs(delta) - 180.0) < tolerance -> delta
+        longHue && delta > -180 && delta < 0 -> delta + 360
         longHue && delta > 0 && delta < 180 -> delta - 360
         !longHue && delta < -180 -> delta + 360
         !longHue && delta > 180 -> delta - 360
