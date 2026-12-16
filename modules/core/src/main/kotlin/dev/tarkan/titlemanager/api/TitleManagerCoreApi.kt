@@ -276,7 +276,7 @@ object TitleManagerCoreApi {
 
     @JsName("formatLegacyGradient")
     fun formatLegacyGradient(data: String?): String {
-        return LegacyTextRenderer.formatLegacyGradient(data)
+        return InlineGradient(data).format()
     }
 
     @JsName("splitTypedLineBreak")
@@ -406,6 +406,15 @@ private fun validateInputLimits(text: String, limits: SafetyLimits): TitleManage
     }
 
     return null
+}
+
+/** Split once so diagnostics and fallback text use the same boundaries as rendering. */
+class InlineGradient(data: String?) {
+    private val end = if (data != null && data.startsWith('[')) data.indexOf(']') else -1
+    val options = if (end < 0) null else data?.substring(1, end)
+    val body = data?.substring(end + 1)
+
+    fun format(): String = if (body == null) "N/A" else LegacyTextRenderer.formatLegacyGradient(options, body)
 }
 
 private object LegacyTextRenderer {
@@ -560,22 +569,16 @@ private object LegacyTextRenderer {
 
     fun parseLegacyHexColorRgb(color: String): Int = parseHexColor(color).toRgbInt()
 
-    fun formatLegacyGradient(data: String?): String {
-        if (data == null) {
-            return "N/A"
-        }
-
-        val match = legacyGradientRegex.matchEntire(data)
-        val text = match?.groups?.get(2)?.value ?: data
-        val colorAndFormatData = match?.groups?.get(1)?.value
+    fun formatLegacyGradient(options: String?, text: String): String {
         var bold = false
         var strikethrough = false
         var underline = false
         var magic = false
         var colorSpace: String? = null
         val stops = mutableListOf<String>()
-        for (item in colorAndFormatData?.split(",") ?: listOf("#ff0000", "#00ff00")) {
+        for (item in options?.split(",") ?: listOf("#ff0000", "#00ff00")) {
             val value = item.trim()
+            require(value.isNotEmpty()) { "Empty inline gradient option" }
             when (val option = value.lowercase()) {
                 "oklch", "oklch long" -> {
                     require(colorSpace == null || colorSpace == option) { "Choose either OKLCH or OKLCH Long" }
@@ -627,7 +630,6 @@ private object LegacyTextRenderer {
     }
 
     private val legacyFormatCodes = setOf('k', 'l', 'm', 'n', 'o', 'r')
-    private val legacyGradientRegex = """^\[(.+?)\](.+)$""".toRegex()
 
     private fun Char.isLegacyControlChar() = this == '§' || this == '&'
 

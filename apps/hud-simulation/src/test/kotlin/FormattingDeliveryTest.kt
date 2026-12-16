@@ -8,6 +8,21 @@ import kotlin.test.*
 
 class FormattingDeliveryTest {
     @Test
+    fun `empty inline options and malformed gradients with empty bodies preserve only the text`() {
+        scenario("1.20.4") {
+            val alice = join("Alice")
+            val conflict = "oklch,#000000,#ffffff,oklch long"
+            api.sendActionbar(alice, "&a%{gradient:[]Go}%{gradient:[oklch(bad)]}%{gradient:[$conflict]}&r!")
+            advanceTo(2)
+            assertEquals("§aGo§r!", client("Alice").actionbar)
+            val warning = assertNotNull(hudWarning)
+            assertContains(warning, "Invalid gradient placeholder ''")
+            assertContains(warning, "oklch(bad)")
+            assertContains(warning, conflict)
+        }
+    }
+
+    @Test
     fun `Spigot 1_16 does not count gradient codes against the team limit`() {
         for (version in listOf("1.16.1", "1.16.3", "1.16.5")) scenario(version) {
             val letters = "ABCDEFGHIJKLMNO"

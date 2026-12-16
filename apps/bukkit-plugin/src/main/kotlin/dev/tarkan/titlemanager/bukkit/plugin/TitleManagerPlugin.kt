@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
+import dev.tarkan.titlemanager.api.InlineGradient
 import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.animation.ClampedColorGradientAnimation
@@ -248,11 +249,8 @@ open class TitleManagerPlugin : JavaPlugin() {
                             }
 
                             addSimple("gradient") { data ->
-                                val options = data?.substringBefore(']')?.removePrefix("[")
-                                val body = data?.substringAfter(']').orEmpty()
-                                hudFormatting.formatPlaceholder("gradient", options, fallback = body) {
-                                    TitleManagerCoreApi.formatLegacyGradient(data)
-                                }
+                                val gradient = InlineGradient(data)
+                                hudFormatting.formatPlaceholder("gradient", gradient.options, gradient.body.orEmpty(), gradient::format)
                             }
 
                             configurationManager.placeholderConfiguration.aliases.forEach { (alias, value) ->
