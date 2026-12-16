@@ -91,6 +91,30 @@ packet stream. Change Bob's world to `island` and step again.
 **Disconnect** in **Environment** closes Bob's connection. Join Bob
 again to see `Back Bob`. Select **Play** to watch the fade.
 
+## Try integration responses
+
+1. In **Configuration**, open `advanced.yml`, add or set
+   `usingBungeeCord: true`, then **Save and reload**. With BungeeCord
+   disabled, TitleManager uses the local player count for `%{online:lobby}`.
+2. Select Alice and open **Integrations**. Enter `Guide` for the
+   PlaceholderAPI rank, `81` for the Vault balance and `31` for the lobby
+   count. Click **Apply**, then run the following command.
+
+   ```text
+   /tm msg Alice %hud_rank% %{balance}<nl>%{online:lobby}
+   ```
+
+3. Expect `Guide 81` above `31`. Join Bob and set his rank and balance to
+   `Guest` and `7`. Send the same command to Bob. Expect `Guest 7` above
+   the shared count of `31`.
+4. Pause, change the lobby count and run another command. Switch versions
+   or replay to inspect the messages before and after the edit.
+
+Clearing a rank leaves the placeholder visible. Adding the first balance
+or clearing the last one reloads TitleManager because it detects Vault on
+startup. The [Kotlin scenario guide](SCENARIOS.md#simulate-integrations)
+describes the available responses and fallbacks.
+
 ## Edit configuration and animations
 
 The default directory is `apps/hud-simulation/build/viewer-config`. Gradle
