@@ -53,6 +53,7 @@ dependencies {
     implementation(project(":modules:bukkit:runtime-contracts"))
     implementation(project(":modules:core"))
     implementation(libs.mockbukkit)
+    implementation(libs.kotlinx.coroutines.test)
     implementation("io.papermc.paper:paper-api:${providers.gradleProperty("titleManagerPaperApiVersion").get()}")
     implementation(libs.koin)
     runtimeOnly(libs.vault.api)

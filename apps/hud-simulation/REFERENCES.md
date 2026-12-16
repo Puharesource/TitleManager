@@ -91,3 +91,37 @@ send(new ClientboundSetSubtitleTextPacket(Component.literal("")));
 The [matrix](MATRIX.md) checks both routes against separate fixtures. The API
 conversion adds an empty parent component around the title. A direct send
 that falls back to the API will therefore fail the byte comparison.
+
+## Timing, clear and reset inputs
+
+The shared client tests use additional protocol vectors. Reproduce these with
+the same PrismarineJS packages and `send` function above. Substitute this
+block for the version branch in the loop. The modern title here is a plain
+NBT string chosen as a decoder input. The CraftPlayer reference above uses
+a compound instead.
+
+```js
+const phases = {fadeIn: 4, stay: 2, fadeOut: 6}
+if (version === "1.8.8") {
+  send("title", {action: 2, ...phases})
+  send("title", {action: 1, text: JSON.stringify("Hi")})
+  send("title", {action: 3})
+  send("title", {action: 4})
+} else {
+  send("set_title_time", phases)
+  send("set_title_text", {text: {type: "string", value: "Hello"}})
+  send("clear_titles", {reset: false})
+  send("clear_titles", {reset: true})
+}
+```
+
+```text
+1.8.8 title 4502000000040000000200000006
+1.8.8 title 45010422486922
+1.8.8 title 4503
+1.8.8 title 4504
+1.20.4 set_title_time 64000000040000000200000006
+1.20.4 set_title_text 6308000548656c6c6f
+1.20.4 clear_titles 0f00
+1.20.4 clear_titles 0f01
+```

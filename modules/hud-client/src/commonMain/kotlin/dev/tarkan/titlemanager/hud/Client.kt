@@ -4,25 +4,87 @@ import kotlinx.serialization.json.Json
 
 class Packet(val tick: Long, val recipient: String, val id: Int, val payload: ByteArray)
 
+sealed interface TitlePacket {
+    data class Title(val text: String) : TitlePacket
+    data class Subtitle(val text: String) : TitlePacket
+    data class Clear(val reset: Boolean) : TitlePacket
+    data class Times(val fadeIn: Int, val stay: Int, val fadeOut: Int) : TitlePacket
+}
+
+private val defaultTimes = TitlePacket.Times(10, 70, 20)
+
 class Client(private val version: String) {
     var title: String? = null
         private set
 
-    fun receive(packet: Packet) {
+    var subtitle: String? = null
+        private set
+
+    private var tick = 0L
+    private var started = 0L
+    private var times = defaultTimes
+    private val duration get() = times.fadeIn.toLong() + times.stay + times.fadeOut
+
+    val opacity: Double
+        get() {
+            val elapsed = tick - started
+            val remaining = duration - elapsed
+            return when {
+                title == null -> 0.0
+                elapsed < times.fadeIn -> elapsed.toDouble() / times.fadeIn
+                remaining < times.fadeOut -> remaining.toDouble() / times.fadeOut
+                else -> 1.0
+            }
+        }
+
+    fun advanceTo(tick: Long) {
+        require(tick >= this.tick) { "Cannot rewind a client from ${this.tick} to $tick" }
+        this.tick = tick
+        if (title != null && tick - started >= duration) {
+            title = null
+            subtitle = null
+        }
+    }
+
+    fun receive(packet: Packet): TitlePacket {
+        val decoded = decode(packet)
+        advanceTo(packet.tick)
+        when (decoded) {
+            is TitlePacket.Title -> {
+                title = decoded.text
+                started = tick
+            }
+            is TitlePacket.Subtitle -> subtitle = decoded.text
+            is TitlePacket.Clear -> {
+                title = null
+                subtitle = null
+                if (decoded.reset) times = defaultTimes
+            }
+            is TitlePacket.Times -> {
+                times = decoded
+                started = tick
+            }
+        }
+        return decoded
+    }
+
+    private fun decode(packet: Packet): TitlePacket {
         val input = Payload(packet.payload)
-        when (version) {
+        return when (version) {
             "1.8.8" -> {
                 require(packet.id == 0x45) { "Expected a 1.8.8 title packet" }
                 when (val action = input.varInt()) {
-                    0 -> title = input.jsonString()
-                    1 -> input.jsonString() // Subtitle
+                    0 -> TitlePacket.Title(input.jsonString())
+                    1 -> TitlePacket.Subtitle(input.jsonString())
                     2 -> input.timings()
+                    3, 4 -> TitlePacket.Clear(action == 4).also { input.requireEnd() }
                     else -> throw IllegalArgumentException("Unsupported title action $action")
                 }
             }
             "1.20.4" -> when (packet.id) {
-                0x63 -> title = input.component()
-                0x61 -> input.component() // Subtitle
+                0x0f -> TitlePacket.Clear(input.reset())
+                0x63 -> TitlePacket.Title(input.component())
+                0x61 -> TitlePacket.Subtitle(input.component())
                 0x64 -> input.timings()
                 else -> throw IllegalArgumentException("Expected a 1.20.4 title packet")
             }
@@ -36,8 +98,9 @@ private class Payload(private val bytes: ByteArray) {
 
     fun jsonString(): String = Json.decodeFromString<String>(text(varInt())).also { requireEnd() }
 
-    fun timings() {
+    fun timings(): TitlePacket.Times {
         require(bytes.size - offset == 12) { "Expected three title timings" }
+        return TitlePacket.Times(int(), int(), int())
     }
 
     // Plain text from CraftChatMessage is either an anonymous string or a
@@ -55,7 +118,7 @@ private class Payload(private val bytes: ByteArray) {
                     type == 8 && name == "text" -> text = nbtString()
                     type == 9 && name == "extra" -> {
                         require(byte() == 8) { "Expected a list of plain strings" }
-                        val size = (byte() shl 24) or (byte() shl 16) or (byte() shl 8) or byte()
+                        val size = int()
                         require(size >= 0) { "Negative list length" }
                         repeat(size) { extra.append(nbtString()) }
                     }
@@ -67,11 +130,20 @@ private class Payload(private val bytes: ByteArray) {
         else -> throw IllegalArgumentException("Expected a plain NBT component")
     }.also { requireEnd() }
 
-    private fun requireEnd() {
+    fun reset(): Boolean {
+        val flag = byte()
+        requireEnd()
+        require(flag in 0..1) { "Invalid reset flag" }
+        return flag == 1
+    }
+
+    fun requireEnd() {
         require(offset == bytes.size) { "Trailing title data" }
     }
 
     private fun nbtString(): String = text((byte() shl 8) or byte())
+
+    private fun int() = (byte() shl 24) or (byte() shl 16) or (byte() shl 8) or byte()
 
     private fun byte(): Int {
         require(offset < bytes.size) { "Truncated title packet" }

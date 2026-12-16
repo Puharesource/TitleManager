@@ -4,12 +4,42 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
 import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.update.UpdateClient
+import java.io.File
 import org.bukkit.craftbukkit.v1_20_R3.PaperRuntime
 import java.util.ServiceLoader
 
 open class SimulatedPlugin : TitleManagerPlugin() {
+    private val simulation get() = server as SimulatedServer
+
+    override fun onEnable() {
+        // MockBukkit creates and disposes a private data folder for each run.
+        val inputs = simulation.dataDirectory
+        inputs?.copyInputsTo(dataFolder)
+        val advanced = dataFolder.resolve("advanced.yml")
+        if (!advanced.exists()) advanced.writeText("usingConfig: false\n")
+        super.onEnable()
+        configurationFailure?.let { throw it }
+        if (inputs != null) dataFolder.copyInputsTo(inputs)
+    }
+
+    override fun createAsyncDispatcher() = simulation.dispatcher
+
+    override fun serverClock() = simulation.timeSource
+
+    override fun createUpdateClient() = UpdateClient { "" }
+
+    private fun File.copyInputsTo(destination: File) {
+        fun copyMissing(file: File) {
+            val target = destination.resolve(file.relativeTo(this))
+            if (file.isFile && !target.exists()) file.copyTo(target)
+        }
+        listFiles { file -> file.extension == "yml" }?.forEach(::copyMissing)
+        resolve("animations").listFiles { file -> file.extension == "txt" }?.forEach(::copyMissing)
+    }
+
     override fun createVersionModuleSelector(): VersionModuleSelector {
-        val adapter = (server as SimulatedServer).adapter ?: return super.createVersionModuleSelector()
+        val adapter = simulation.adapter ?: return super.createVersionModuleSelector()
         if (adapter == "bukkit-api") return VersionModuleSelector()
         val factory = ServiceLoader.load(RuntimeVersionModuleFactory::class.java, VersionModuleSelector::class.java.classLoader)
             .single { it.id == adapter }

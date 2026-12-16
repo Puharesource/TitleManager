@@ -2,40 +2,115 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.time.Timing
+import org.bukkit.command.CommandSender
 import org.bukkit.craftbukkit.v1_8_R3.LegacyServer
 import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer
 import org.bukkit.craftbukkit.v1_20_R3.modernPlayer
 import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.entity.PlayerMock
+import java.io.File
 
-data class Trace(val version: String, val adapter: String, val packets: List<Packet>) {
+data class Trace(val version: String, val adapter: String, val packets: List<Packet>, val tick: Long = packets.lastOrNull()?.tick ?: 0) {
     fun client(recipient: String): Client = Client(version).apply {
         packets.filter { it.recipient == recipient }.forEach(::receive)
+        advanceTo(this@Trace.tick)
+    }
+
+    fun assertMatches(expected: Trace) {
+        if (version != expected.version || adapter != expected.adapter) {
+            throw AssertionError("$version ($adapter) tick $tick: expected ${expected.version} (${expected.adapter})")
+        }
+        for (index in 0 until maxOf(packets.size, expected.packets.size)) {
+            val want = expected.packets.getOrNull(index)
+            val actual = packets.getOrNull(index)
+            if (actual == null || want == null || actual.tick != want.tick ||
+                actual.recipient != want.recipient || actual.id != want.id || !actual.payload.contentEquals(want.payload)) {
+                throw AssertionError(
+                    "$version ($adapter) packet #${index + 1}: expected ${want.describe()}, got ${actual.describe()}"
+                )
+            }
+        }
+        if (tick != expected.tick) {
+            throw AssertionError("$version ($adapter) tick $tick: expected client state at tick ${expected.tick}")
+        }
+    }
+
+    private fun Packet?.describe() = if (this == null) "end of stream" else {
+        "tick $tick $recipient 0x${id.toString(16)} ${payload.toHexString()}"
     }
 }
 
-fun runTitle(version: String, title: String, adapter: String? = null): Trace {
+class Scenario internal constructor(private val server: SimulatedServer, val adapter: String) {
+    val api = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+    private val stream = mutableListOf<Packet>()
+
+    fun join(name: String): PlayerMock {
+        val player = when (server) {
+            is LegacyServer -> CraftPlayer(server, name, stream::add)
+            else -> modernPlayer(server, name, stream::add)
+        }
+        server.addPlayer(player)
+        return player
+    }
+
+    fun command(line: String, sender: CommandSender = server.consoleSender) {
+        check(server.dispatchCommand(sender, line.removePrefix("/"))) { "Unknown command: $line" }
+    }
+
+    fun advanceTo(tick: Long) = server.advanceTo(tick)
+
+    fun packets(name: String) = stream.filter { it.recipient == name }
+
+    fun decoded(name: String) = packets(name).map(Client(version)::receive)
+
+    fun client(name: String) = trace().client(name)
+
+    private val version = server.bukkitVersion.substringBefore('-')
+
+    internal fun trace() = Trace(version, adapter, stream.toList(), server.scheduler.currentTick)
+
+    internal fun execute(actions: Scenario.() -> Unit): Trace {
+        try {
+            actions()
+            return trace()
+        } catch (failure: AssertionError) {
+            throw AssertionError("$version ($adapter) tick ${server.scheduler.currentTick}: ${failure.message}", failure)
+        }
+    }
+}
+
+@Synchronized
+fun scenario(version: String, dataDirectory: File? = null, adapter: String? = null, run: Scenario.() -> Unit): Trace {
+    check(GlobalContext.getOrNull() == null) { "A plugin runtime is already active" }
     val target = titleTarget(version)
     val server = MockBukkit.mock(target.server(adapter))
     try {
-        MockBukkit.load(SimulatedPlugin::class.java)
-        val api = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+        server.dataDirectory = dataDirectory
+        // Keep the real commands, aliases and permissions when loading a subclass.
+        checkNotNull(TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")).use {
+            MockBukkit.loadWith(SimulatedPlugin::class.java, it)
+        }
         val selected = GlobalContext.get().get<RuntimeVersionModule>().id
         check(selected == (adapter ?: target.automatic)) {
             "$version expected ${adapter ?: target.automatic}, selected $selected"
         }
-        val packets = mutableListOf<Packet>()
-        val player = when (server) {
-            is LegacyServer -> CraftPlayer(server, "Alice", packets::add)
-            else -> modernPlayer(server, "Alice", packets::add)
-        }
-        api.showTitle(player, title, "", Timing.createStatic(2500u))
-        server.awaitDeliveryTick()
-        return Trace(version, selected, packets.toList())
+        return Scenario(server, selected).execute(run)
     } finally {
-        MockBukkit.unmock()
+        try {
+            MockBukkit.unmock()
+        } finally {
+            // Startup can fail after Koin starts but before Bukkit enables the plugin.
+            if (GlobalContext.getOrNull() != null) GlobalContext.stopKoin()
+        }
     }
+}
+
+fun runTitle(version: String, title: String, adapter: String? = null): Trace = scenario(version, adapter = adapter) {
+    api.showTitle(join("Alice"), title, "", Timing.createStatic(2500u))
+    advanceTo(1)
 }
