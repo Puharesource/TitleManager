@@ -417,9 +417,21 @@ dependencies {
     testImplementation(libs.placeholderapi)
 }
 
-tasks.test {
-    useJUnitPlatform()
-}
 kotlin {
     jvmToolchain(25)
+}
+
+val hudSkill = rootProject.layout.projectDirectory.dir("skills/titlemanager-minecraft-config")
+tasks.register<JavaExec>("generateHudConfigurationGuide") {
+    group = "documentation"
+    description = "Refresh the HUD Designer reference from the plugin models and defaults."
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("HudConfigurationGuideKt")
+    args(project.version.toString(), hudSkill.file("references/configuration.md").asFile)
+}
+
+tasks.test {
+    useJUnitPlatform()
+    inputs.dir(hudSkill)
+    systemProperty("titleManagerVersion", project.version.toString())
 }
