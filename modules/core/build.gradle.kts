@@ -163,6 +163,14 @@ val verifyJsPackageMetadata = tasks.register("verifyJsPackageMetadata") {
         require("formatLegacyGradient(data: Nullable<string>): string" in typeDefinitions) {
             "Generated JS package must expose legacy gradient formatting for browser/Minecraft parity checks."
         }
+        require(
+            "export declare class OklchColor" in typeDefinitions &&
+                "parseColor(color: string): OklchColor" in typeDefinitions &&
+                "parseColorRgb(color: string): number" in typeDefinitions &&
+                "parseLegacyHexColorRgb(color: string): number" in typeDefinitions
+        ) {
+            "Generated JS package must expose general text colors and strict hexadecimal parsing."
+        }
         require("legacyColorCode(color: string): string" in typeDefinitions) {
             "Generated JS package must expose legacy color-code helpers for browser/Minecraft parity checks."
         }

@@ -312,6 +312,73 @@ class TitleManagerCoreApiTest {
     }
 
     @Test
+    fun `text colors preserve OKLCH channels until display conversion`() {
+        val color = TitleManagerCoreApi.parseColor("oklch(0.65 0.18 25)")
+        assertEquals(0.65, color.lightness)
+        assertEquals(0.18, color.chroma)
+        assertEquals(25.0, color.hue)
+        // Reference conversions from Color.js 0.7.1.
+        assertEquals(0xe85854, color.rgb)
+        assertEquals(0xe85854, TitleManagerCoreApi.parseColorRgb("oklch(0.65 0.18 25)"))
+        assertEquals("§x§e§8§5§8§5§4", TitleManagerCoreApi.legacyColorCode("oklch(0.65 0.18 25)"))
+    }
+
+    @Test
+    fun `CSS percentages exponents and angle units normalize to the same OKLCH channels`() {
+        for (hue in listOf("90", "-270deg", "500GraD", "1.5707963267948966rad", "+.25TURN")) {
+            val color = TitleManagerCoreApi.parseColor("OkLcH( 7e1%\t25%   $hue )")
+            assertEquals(0.7, color.lightness)
+            assertEquals(0.1, color.chroma)
+            assertEquals(90.0, color.hue, 1e-10)
+            assertEquals(0xb79c51, color.rgb)
+        }
+        val clamped = TitleManagerCoreApi.parseColor("oklch(120% -1 -450)")
+        assertEquals(1.0, clamped.lightness)
+        assertEquals(0.0, clamped.chroma)
+        assertEquals(270.0, clamped.hue)
+        assertEquals(0.0, TitleManagerCoreApi.parseColor("oklch(-.5 .2 0)").lightness)
+    }
+
+    @Test
+    fun `text colors reject unsupported syntax and non-finite channels and hex parsing stays strict`() {
+        val invalid = listOf(
+            "", "#+100ff", "#fff", "#000000ff", "rgb(0 0 0)", "oklch(1, .2, 0)",
+            "oklch(1 .1)", "oklch(1 0 none)", "oklch(1 .2 0 / 1)", "oklch(1 .2 0%)",
+            "oklch(calc(1) .2 0)", "oklch(from red l c h)", "oklch(1. .2 0)",
+            "oklch(NaN .2 0)", "oklch(.5 Infinity 0)", "oklch(1e999 0 0)",
+            "oklch(.5 -1e999 0)", "oklch(.5 0 1e999)", "oklch(.5 0 1e308turn)"
+        )
+        for (value in invalid) {
+            assertFailsWith<IllegalArgumentException>(value) { TitleManagerCoreApi.parseColorRgb(value) }
+        }
+        assertFailsWith<IllegalArgumentException> { TitleManagerCoreApi.parseLegacyHexColorRgb("oklch(1 0 0)") }
+    }
+
+    @Test
+    fun `display mapping reduces chroma at fixed hue and lightness without changing the stop`() {
+        // Color.js reference, decreasing chroma by 0.000001 until in sRGB.
+        val orange = TitleManagerCoreApi.parseColor("oklch(70% 100% 35)")
+        assertEquals(0xff6741, orange.rgb)
+        assertEquals(0.4, orange.chroma)
+        assertEquals(0x006a9d, TitleManagerCoreApi.parseColorRgb("oklch(.5 .4 240)"))
+        assertEquals(0x006a9d, TitleManagerCoreApi.parseColorRgb("oklch(.5 1e308 240)"))
+        assertEquals(0xffffff, TitleManagerCoreApi.parseColorRgb("oklch(101% .2 80)"))
+        assertEquals(0x000000, TitleManagerCoreApi.parseColorRgb("oklch(-.5 .2 0)"))
+    }
+
+    @Test
+    fun `hexadecimal colors convert to OKLCH for interpolation and back to the original RGB`() {
+        val red = TitleManagerCoreApi.parseColor("#fF0000")
+        assertEquals(0.6279553639214311, red.lightness, 1e-12)
+        assertEquals(0.2576833038053608, red.chroma, 1e-12)
+        assertEquals(29.23388027962784, red.hue, 1e-10)
+        assertEquals(0.0, TitleManagerCoreApi.parseColor("#888888").chroma)
+        for (hex in listOf("#ff0000", "#00ff00", "#0000ff", "#123456", "#ffffff", "#000000")) {
+            assertEquals(hex.drop(1).toInt(16), TitleManagerCoreApi.parseColor(hex).rgb)
+        }
+    }
+
+    @Test
     fun `legacyColorCode rejects invalid hex colors`() {
         assertFailsWith<IllegalArgumentException> {
             TitleManagerCoreApi.legacyColorCode("not-a-color")

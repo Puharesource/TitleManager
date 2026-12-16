@@ -3,6 +3,9 @@
 package dev.tarkan.titlemanager.api
 
 import dev.tarkan.titlemanager.animation.TimelineAnimation
+import dev.tarkan.titlemanager.color.OklchColor
+import dev.tarkan.titlemanager.color.parseOklch
+import dev.tarkan.titlemanager.color.toOklch
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
@@ -223,9 +226,17 @@ object TitleManagerCoreApi {
         return LegacyTextRenderer.translateAlternateColorCodes(text)
     }
 
+    @JsName("parseColor")
+    fun parseColor(color: String): OklchColor =
+        if (color.startsWith("#")) parseLegacyHexColorRgb(color).toOklch() else parseOklch(color)
+
+    @JsName("parseColorRgb")
+    fun parseColorRgb(color: String): Int =
+        if (color.startsWith("#")) parseLegacyHexColorRgb(color) else parseColor(color).rgb
+
     @JsName("legacyColorCode")
     fun legacyColorCode(color: String): String {
-        return LegacyTextRenderer.legacyColorCode(color)
+        return legacyRgbIntColorCode(parseColorRgb(color))
     }
 
     @JsName("legacyRgbColorCode")
@@ -519,8 +530,6 @@ private object LegacyTextRenderer {
         return translated.toString()
     }
 
-    fun legacyColorCode(color: String): String = encodeLegacyHexColor(parseHexColor(color))
-
     fun legacyRgbColorCode(red: Int, green: Int, blue: Int): String {
         return encodeLegacyHexColor(RgbColor(red, green, blue))
     }
@@ -591,19 +600,11 @@ private object LegacyTextRenderer {
         }
     }
 
+    private val hexadecimal = Regex("#[0-9a-fA-F]{6}")
+
     private fun parseHexColor(color: String): RgbColor {
-        require(color.length == 7 && color.startsWith("#")) {
-            "Legacy RGB colors must use #RRGGBB syntax"
-        }
-
-        val red = color.substring(1, 3).toIntOrNull(16)
-        val green = color.substring(3, 5).toIntOrNull(16)
-        val blue = color.substring(5, 7).toIntOrNull(16)
-        require(red != null && green != null && blue != null) {
-            "Legacy RGB colors must use #RRGGBB syntax"
-        }
-
-        return RgbColor(red, green, blue)
+        require(hexadecimal.matches(color)) { "Legacy RGB colors must use #RRGGBB syntax" }
+        return RgbColor.fromRgbInt(color.substring(1).toInt(16))
     }
 
     private fun List<RgbColor>.interpolateLegacyGradientColor(percentage: Float): RgbColor {
