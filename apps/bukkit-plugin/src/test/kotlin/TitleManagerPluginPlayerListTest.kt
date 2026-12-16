@@ -223,7 +223,7 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
 
 
     @Test
-    fun `player-list skips duplicate animated configuration output when enabled`() {
+    fun `player-list skips duplicate animated configuration output by default`() {
         val server = MockBukkit.mock()
 
         try {
@@ -250,7 +250,7 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
 
 
     @Test
-    fun `player-list sends duplicate animated configuration output when disabled`() {
+    fun `player-list skips duplicate animated output even with the retired opt-out`() {
         val server = MockBukkit.mock()
 
         try {
@@ -276,7 +276,7 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
             server.addPlayer(player)
 
             awaitNextPlayerList(player, expectedHeader = "AA", expectedFooter = "Static Footer")
-            awaitNextPlayerList(player, expectedHeader = "AA", expectedFooter = "Static Footer")
+            assertNoPlayerListWithin(player, timeoutMilliseconds = 150)
         } finally {
             MockBukkit.unmock()
         }

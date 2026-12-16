@@ -8,6 +8,30 @@ import kotlin.test.assertEquals
 
 class WorkScenarioTest {
     @Test
+    fun `a retired opt-out cannot repeat unchanged Player list and Sidebar frames`() {
+        val inputs = mapOf(
+            "advanced.yml" to "usingConfig: false\npreventDuplicatePackets: false\n",
+            "animations/repeat.txt" to "[0;2;0]Blue\n[0;2;0]Blue\n"
+        )
+        val trace = withViewerFiles(inputs) { folder ->
+            scenario("1.20.4", folder) {
+                val alice = join("Alice")
+                val frame = "\${repeat}"
+                api.setPlayerListHeaderAndFooter(alice, frame, "")
+                api.setSidebar(alice, frame, listOf(frame))
+                advanceTo(12)
+                val client = client("Alice").apply { playerListOpen = true }
+                assertEquals("Blue", client.playerList!!.header)
+                assertEquals("Blue", client.sidebar!!.title)
+                assertEquals("Blue", client.sidebar!!.rows.single().text)
+            }
+        }
+        assertEquals(HudWork(renders = 4, conversions = 4, scheduled = 6, packets = 8, bytes = 272),
+            trace.work(0L..2))
+        assertEquals(HudWork(renders = 20, scheduled = 30), trace.work(3L..12))
+    }
+
+    @Test
     fun `an idle server does no HUD work`() {
         val trace = scenario("1.20.4") { advanceTo(1200) }
         assertEquals(HudWork(), trace.work())

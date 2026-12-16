@@ -62,6 +62,7 @@ import java.sql.DriverManager
 import java.sql.SQLException
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.UUID
+import java.util.logging.Level
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
@@ -79,6 +80,39 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport() {
+    @Test
+    fun `existing advanced files remain intact and warn once for just the retired settings present`() {
+        val packets = "preventDuplicatePackets: false"
+        val threads = "threadPoolSize: 4"
+        for (settings in listOf(packets, threads, "$packets\n$threads")) {
+            val server = MockBukkit.mock()
+            try {
+                val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+                val file = plugin.dataFolder.resolve("advanced.yml")
+                val original = "# Existing settings\n$settings\nusingConfig: false\n"
+                file.writeText(original)
+                val warnings = mutableListOf<String>()
+                plugin.logger.filter = java.util.logging.Filter { record ->
+                    if (record.level == Level.WARNING && "advanced.yml" in record.message) warnings.add(record.message)
+                    true
+                }
+
+                server.pluginManager.enablePlugin(plugin)
+                assertNotNull(TitleManagerServices.get(plugin))
+                val warning = warnings.single()
+                assertEquals(packets in settings, "preventDuplicatePackets" in warning)
+                assertEquals(threads in settings, "threadPoolSize" in warning)
+                repeat(2) { plugin.reload() }
+                assertNotNull(TitleManagerServices.get(plugin))
+                assertEquals(listOf(warning), warnings)
+                assertEquals(original, file.readText())
+            } finally {
+                MockBukkit.unmock()
+            }
+        }
+    }
+
+
     @Test
     fun `plugin enables successfully through Bukkit startup with default configs`() {
         val server = MockBukkit.mock()
