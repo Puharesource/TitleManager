@@ -1,0 +1,5 @@
+enabled: true
+updateIntervalMilliseconds: 2000
+header: "&a[ &eClassic &a]"
+footer: "&fMine &a+ &fCraft &a+ &fBuild"
+worlds: {}

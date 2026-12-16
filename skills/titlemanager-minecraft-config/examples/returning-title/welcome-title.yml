@@ -1,0 +1,16 @@
+enabled: true
+delayMilliseconds: 1500
+title: "Welcome home"
+subtitle: "The gates are open"
+fadeIn: 10
+stay: 60
+fadeOut: 10
+firstJoin:
+  enabled: true
+  delayMilliseconds: 1500
+  title: "Welcome to Ravenhold"
+  subtitle: "Your adventure begins"
+  fadeIn: 10
+  stay: 60
+  fadeOut: 10
+worlds: {}

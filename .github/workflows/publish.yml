@@ -67,7 +67,14 @@ jobs:
           test -n "$HANGAR_PROJECT_ID" || { echo "Missing HANGAR_PROJECT_ID repository variable"; exit 1; }
           test -n "$HANGAR_API_TOKEN" || { echo "Missing HANGAR_API_TOKEN secret"; exit 1; }
 
+      - name: Generate the release-specific HUD Designer reference
+        run: >-
+          ./gradlew :apps:bukkit-plugin:generateHudConfigurationGuide
+          -PtitleManagerJvmVersion=${{ steps.context.outputs.gradle_version }}
+
       - name: Build and verify release assets
+        env:
+          TITLEMANAGER_RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
         run: >-
           ./gradlew check buildDocsSite :apps:bukkit-plugin:shadowJar prepareReleaseAssets syncPublicMavenRepository
           -PtitleManagerJvmVersion=${{ steps.context.outputs.gradle_version }}
@@ -76,11 +83,17 @@ jobs:
       - name: Add Maven repository index
         run: python3 .github/scripts/write-maven-index.py
 
-      - name: Collect release assets
+      - name: Collect and verify release assets
+        env:
+          TITLEMANAGER_RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
+          TITLEMANAGER_JVM_VERSION: ${{ steps.context.outputs.gradle_version }}
         run: |
           mkdir -p build/github-release-assets
           cp build/release-assets/TitleManager-${{ steps.context.outputs.gradle_version }}.jar build/github-release-assets/
           cp build/distributions/*.zip build/github-release-assets/
+          cp build/release-assets/hud-designer/* build/github-release-assets/
+          scripts/test-hud-skill.sh build/github-release-assets
+          scripts/test-hud-viewer.sh build/github-release-assets/titlemanager-viewer-${{ steps.context.outputs.gradle_version }}.zip
           python3 .github/scripts/write-checksums.py build/github-release-assets/*
 
       - name: Prepare release notes

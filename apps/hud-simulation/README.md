@@ -1,5 +1,9 @@
 # Inspect TitleManager packets locally
 
+[Open the read-only Ravenhold sample](https://titlemanager.tarkan.dev/hud-preview/) with just a browser.
+[Preview a package in the downloadable Viewer](https://titlemanager.tarkan.dev/web-viewer#preview-your-own-package)
+with Java 25. Use the local Viewer below for live edits and commands.
+
 Use the repository's JDK 25 and Node.js setup. From the repository root, run
 
 ```sh
@@ -167,6 +171,46 @@ commands. Earlier commands still use the files in effect when they ran.
 A failed reload keeps the last working inputs for later commands.
 Invalid external edits stay on disk for correction. If startup fails with
 the supplied files, the viewer reports the error and tries defaults.
+
+## Verify the browser sample
+
+`./gradlew :apps:hud-simulation:prepareHudPreview` creates `docs/site/static/hud-preview/`.
+Open its `index.html` directly or use `/hud-preview/` in the built docs. The docs build runs this task
+and packages only the Viewer assets and a set of precomputed Viewer responses.
+Each version gets a fresh run of the same [Scenario](src/main/kotlin/SamplePreview.kt)
+with matching server and client. The shared browser client replays that version’s Packet stream.
+No JVM or connection to a simulation service is needed for playback.
+
+1. Open a clean tab. At tick 22 on 1.20.4, check Alice’s gold Ravenhold Title,
+   “Welcome, Alice” subtitle, “Guide · 81 coins” Actionbar and Keep Sidebar row.
+   Open **Player list** and look for the simulated lobby count of 31.
+2. Select **Replay**, pause during the fade and switch to 1.8.8. The clock stays put
+   and the Title packet ID changes from `0x63` to `0x45`. Choose Bob for his return to Harbor.
+   Inspect **Environment** and **Integrations**. Settings are read-only.
+3. Open a second tab. It starts independently at tick 22 with Alice. Disable networking in the
+   browser after loading and repeat playback. The sample has no transfer or consent step
+   because it accepts no user configuration and sends no playback data.
+
+## Verify the downloadable Viewer
+
+Build `./gradlew :apps:hud-simulation:bundleHudViewer` and extract the ZIP from
+`build/distributions/` outside the repository. Run `sh Viewer.command --offline`
+or `Viewer.bat --offline` with the build’s cached dependencies. The release includes the compiled
+Viewer and plugin. The wrapper provisions server classes separately using the same definitions as
+`runViewer`. First-time users need internet access during startup.
+
+1. ZIP the contents of `skills/titlemanager-minecraft-config/examples/ravenhold/` at the archive root.
+   Select **Import ZIP**. Leave consent unchecked and verify that no request goes to `/preview`.
+2. Confirm local preview. Check the Sidebar and animated Player list, then switch versions at tick 22.
+   Compare Alice’s first visit with Bob’s return. A second tab should start with the original sample.
+3. Supply the same ZIP as a baseline for **Focused changes** and replace just the animation.
+   Check its first frame, then import a malformed ZIP. Verify the last good Replay still works.
+4. Choose **Edit files**, change the Sidebar title in `scoreboard.yml` and switch to
+   `animations/ravenhold.txt` to change both frames. Select **Apply and replay**. Review
+   the Sidebar and open Player list at ticks 10 and 30. Try a broken YAML edit and cancel.
+5. **Download ZIP** should still contain the last valid Sidebar and animation only. In a new
+   tab, import the download over the same baseline and compare both ticks. Repeat in **Fresh**
+   mode and check that the ZIP also includes the plugin defaults and unchanged inputs.
 
 ## Verify the simulation
 

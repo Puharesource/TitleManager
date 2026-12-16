@@ -1,0 +1,7 @@
+enabled: false
+announcements:
+  watch:
+    interval: 600
+    titles: []
+    actionbar:
+      - "&6Vægteren minder dig om at tænde fakler."

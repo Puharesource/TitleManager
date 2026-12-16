@@ -55,6 +55,7 @@ tasks {
     }
 
     named("shadowJar", com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar::class) {
+        manifest.attributes["Main-Class"] = "dev.tarkan.titlemanager.bukkit.configuration.ValidatorCliKt"
         val exactNmsReobfJars = paperweightNmsModules.map { (_, nmsProject) ->
             nmsProject.layout.buildDirectory.file("libs/${nmsProject.name}-${nmsProject.version}.jar")
         }
@@ -400,6 +401,7 @@ dependencies {
     }
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kaml)
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation(libs.snakeyaml)
     implementation(libs.i18n4k)
     implementation(libs.commons.imaging)
@@ -417,9 +419,29 @@ dependencies {
     testImplementation(libs.placeholderapi)
 }
 
-tasks.test {
-    useJUnitPlatform()
-}
 kotlin {
     jvmToolchain(25)
+}
+
+// Share the Viewer release matrix without pulling simulated servers into the plugin.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
+    source(rootProject.file("apps/hud-simulation/src/main/kotlin/Releases.kt"))
+}
+
+val hudSkill = rootProject.layout.projectDirectory.dir("skills/titlemanager-minecraft-config")
+tasks.register<JavaExec>("generateHudConfigurationGuide") {
+    group = "documentation"
+    description = "Refresh the HUD Designer reference from the plugin models and defaults."
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("HudConfigurationGuideKt")
+    args(project.version.toString(), hudSkill.file("references/configuration.md").asFile)
+}
+
+tasks.test {
+    useJUnitPlatform()
+    val pluginJar = tasks.shadowJar.flatMap { it.archiveFile }
+    inputs.file(pluginJar)
+    systemProperty("validator.jar", pluginJar.get().asFile.absolutePath)
+    inputs.dir(hudSkill)
+    systemProperty("titleManagerVersion", project.version.toString())
 }

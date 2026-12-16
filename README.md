@@ -28,7 +28,7 @@ The 3.x line is a modern rebuild of the classic TitleManager plugin: a safer con
 - **Clean sidebars**: up to 15 animated scoreboard lines backed by Bukkit scoreboard output.
 - **Broadcasts and announcements**: send titles or actionbars on demand, or schedule rotating announcements from config.
 - **Placeholder-friendly**: use TitleManager placeholders, PlaceholderAPI, Vault values, and BungeeCord-aware data when those integrations are installed.
-- **Safe reloads**: `/tm reload` is transactional; if the new config is broken, the previous running config stays active.
+- **Reload checks** keep the current HUD running if `/tm reload` cannot parse the new configuration. Later runtime checks can put TitleManager in safe mode.
 - **Diagnostics when it matters**: `/tm diagnostics` reports runtime selection, integrations, animation health, and safe-mode failures.
 
 ## Supported servers
@@ -50,6 +50,61 @@ See the [runtime support matrix](https://titlemanager.tarkan.dev/runtime-support
 5. Run `/tm reload`.
 
 Fresh installs include default configs and animation files, so the default player-list footer works immediately.
+
+## TitleManager HUD Designer
+
+Run `/tm version` in Minecraft or check the startup log. Find that version on [GitHub Releases](https://github.com/Puharesource/TitleManager/releases). For a snapshot, match the build commit too. Use **Assets** from the same release as your JAR. The GitHub source archives can contain a development reference.
+
+- **Skill upload** — Import `titlemanager-minecraft-config.zip` intact in a client that supports skill ZIPs and bundled files.
+- **Chat** — Paste `titlemanager-hud-prompt.txt` offline, attach `titlemanager-hud-reference.md` or paste `titlemanager-hud-browse.txt` in a chat that can open links.
+- **Skills CLI** — With Node.js and npm installed, extract the skill ZIP into your agent project. From the directory containing the extracted folder, install only HUD Designer.
+
+```sh
+npx skills@latest add ./titlemanager-minecraft-config --skill titlemanager-minecraft-config
+```
+
+For the current development snapshot, install directly from the default branch.
+
+```sh
+npx skills@latest add Puharesource/TitleManager --skill titlemanager-minecraft-config
+```
+
+Check the installed `references/configuration.md` against your plugin. If the release predates these assets or you cannot confirm a match, share the exact version and redacted shipped files. Ask for a mockup until release-specific settings can be verified. For 2.x, back up and let the plugin migrate first. Give the assistant your Minecraft server and client versions and describe what players should see.
+
+> Wait 1.5 seconds after joining. Show “Welcome to Ravenhold” on the first visit and “Welcome back” on later visits. Hold for three seconds with a half-second fade on each end.
+
+See the [example welcome file](skills/titlemanager-minecraft-config/examples/welcome-title.yml). The installed skill includes its own references and works without browsing or a checkout.
+
+## Validate a configuration offline
+
+Use **Java 25 or later** and the plugin JAR from the [GitHub release](https://github.com/Puharesource/TitleManager/releases) you intend to deploy. Releases with this command run the validator directly, without a Minecraft installation, extra libraries or a source checkout. Rename the downloaded JAR to `TitleManager.jar` for this example.
+
+```sh
+mkdir candidate
+echo 'updateIntervalMilliseconds: 50' > candidate/player-list.yml
+java -jar TitleManager.jar ./candidate
+```
+
+For an existing installation, pass `./plugins/TitleManager` instead. Use the plugin data directory itself. Missing or empty split files use bundled defaults, so an empty directory tests the defaults. The validator uses a disposable copy for defaults, 2.x migration and backups. It leaves the original files untouched. To upgrade, back up your installation and let the plugin migrate it on startup.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Offline checks passed. Verify the remaining checks on the target server. |
+| `1` | Invalid configuration. Correct the reported setting or animation and run again. |
+| `2` | Invocation or file access error. Check the directory, permissions and temporary storage. |
+
+Offline checks include loading, animation compilation, the 15-row Sidebar limit and the proxy setting in `advanced.yml`. To check compatibility, supply evidence from the target server's `/tm diagnostics` or your host. For example, this command checks a server that can display the Player list and lacks an economy provider.
+
+```sh
+java -jar TitleManager.jar ./candidate --server-version=1.15.2 \
+  --player-list=available --vault-economy=unavailable --json
+```
+
+- `--server-version` accepts a numeric Minecraft release such as `1.15.2` or `26.3`. It determines the RGB fallback warning. The same release can use different server adapters, so confirm capabilities separately.
+- Set `--titles`, `--actionbar`, `--player-list`, `--sidebar`, `--vault-economy` and `--vault-groups` individually with `=available`, `=unavailable` or `=unknown`. Vault needs a registered economy provider for balances and a permission provider with group support for group names.
+- Omitted evidence is unknown. A required feature known to be unavailable is an error. An unknown requirement stays on the runtime checklist. Warnings describe possible changes in appearance. Neither warnings nor outstanding checks change a successful exit code.
+
+Use `--json` for one JSON object on standard output, including on failure. The integer `exitCode` matches the process status. The `assumptions` object records option names without the leading dashes and their string values, or is empty for invocation errors. The `errors`, `warnings` and `runtimeChecks` arrays contain the same diagnostic strings as readable output. Fix errors and rerun before relying on the checklist, since loading may have stopped early. Check live placeholder values, proxy responses and in-game appearance on the server. Review diagnostics for sensitive values before sharing them.
 
 ## Configuration preview
 
@@ -81,7 +136,7 @@ The docs site includes local animation previews and a playground, so you can tun
 | Command | Purpose |
 | --- | --- |
 | `/tm version` | Show the running TitleManager version and update status. |
-| `/tm reload` | Reload configuration transactionally. |
+| `/tm reload` | Reload configuration and animations. |
 | `/tm diagnostics` | Inspect runtime modules, integrations, and safe-mode details. |
 | `/tm animations` | List registered animation placeholders. |
 | `/tm scripts` | Check legacy script support. |
@@ -127,7 +182,10 @@ Useful outputs:
 - Plugin jar: `apps/bukkit-plugin/build/libs/bukkit-plugin-<version>-all.jar`
 - Documentation site: `docs/site/build/`
 - Browser preview bundle: `docs/site/vite-dist/`
+- HUD Designer skill ZIP and chat downloads: `build/release-assets/hud-designer/`
 - Local public Maven repository bundle: `build/maven-repository/`
+
+Run the [HUD Designer conversation evaluations](evals/hud-designer/README.md) separately when reviewing assistant behaviour. CI checks the files and release formats without model credentials.
 
 ## Preview the HUD locally
 

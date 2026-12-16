@@ -1,0 +1,54 @@
+.mockup {
+  margin: 1.25rem 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.5rem 0.75rem;
+  background: linear-gradient(140deg, #132c48, #20354a 50%, #152335);
+  border-radius: 0.75rem;
+  font-family: "Minecraft", monospace;
+  color: white;
+  text-shadow: 2px 2px #111827;
+  line-height: 1.4;
+}
+
+.centre {
+  flex: 1;
+  text-align: center;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+}
+
+.centre strong {
+  display: block;
+  font-weight: normal;
+  font-size: 1.6em;
+}
+
+.gold {
+  color: #ffaa00;
+}
+
+.sidebar {
+  padding: 0.5rem;
+  font-size: 0.875rem;
+  background: rgb(0 0 0 / 45%);
+}
+
+.sidebar span {
+  display: block;
+  text-align: center;
+}
+
+@media (min-width: 700px) {
+  .mockup:has(.sidebar)::before {
+    content: "";
+    width: 6rem;
+  }
+}
+
+@media (max-width: 350px) {
+  .mockup {
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,8 @@
+enabled: true
+delayMilliseconds: 0
+title: "&fPorten står åben."
+firstJoin:
+  enabled: true
+  delayMilliseconds: 0
+  title: "&fByg et ly før mørket falder på."
+worlds: {}

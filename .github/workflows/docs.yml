@@ -38,7 +38,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Identify the published snapshot
+        if: github.event_name == 'push'
+        id: context
+        run: python3 .github/scripts/derive-release-context.py >> "$GITHUB_OUTPUT"
+
       - name: Build docs
+        env:
+          TITLEMANAGER_RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
         run: ./gradlew buildDocsSite
 
       - name: Check publishing gate

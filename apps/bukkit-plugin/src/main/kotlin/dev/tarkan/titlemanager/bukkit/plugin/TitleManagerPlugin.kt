@@ -1,13 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
-import dev.tarkan.titlemanager.api.InlineGradient
-import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
-import dev.tarkan.titlemanager.bukkit.animation.ClampedColorGradientAnimation
-import dev.tarkan.titlemanager.bukkit.animation.ColorCycleAnimation
-import dev.tarkan.titlemanager.bukkit.animation.ColorGradientAnimation
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
-import dev.tarkan.titlemanager.bukkit.animation.addAnimationFilePlaceholders
+import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.api.DefaultTitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.command.SafeModeReloadResult
@@ -36,7 +31,6 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityRegistry
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
-import dev.tarkan.titlemanager.bukkit.extensions.getFormattedTime
 import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
 import dev.tarkan.titlemanager.bukkit.integration.VaultIntegration
@@ -46,7 +40,6 @@ import dev.tarkan.titlemanager.bukkit.listeners.*
 import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.storage.SqlitePlayerStorage
-import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.update.GitHubReleaseUpdateClient
@@ -55,13 +48,11 @@ import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
-import dev.tarkan.titlemanager.parser.placeholder.animation.addCoreAnimationPlaceholders
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.plugin.ServicePriority
 import org.koin.core.KoinApplication
@@ -73,7 +64,6 @@ import java.time.Clock
 import java.util.*
 import java.util.concurrent.Executors
 import kotlin.io.path.*
-import kotlin.math.roundToInt
 
 open class TitleManagerPlugin : JavaPlugin() {
     companion object {
@@ -81,10 +71,6 @@ open class TitleManagerPlugin : JavaPlugin() {
         internal var updateClientFactory: () -> UpdateClient = { GitHubReleaseUpdateClient() }
         private const val VAULT_ECONOMY_CLASS = "net.milkbowl.vault.economy.Economy"
         private const val VAULT_PERMISSION_CLASS = "net.milkbowl.vault.permission.Permission"
-        private const val LEGACY_GOLD = "§6"
-        private const val LEGACY_GREEN = "§a"
-        private const val LEGACY_YELLOW = "§e"
-        private const val LEGACY_RED = "§c"
     }
 
 
@@ -158,123 +144,13 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single<IntermediaryParser>(createdAtStart = true) { IntermediaryParser(50u) }
 
                     single<VariablePlaceholderRegistry<PlayerContext>>(createdAtStart = true) {
-                        VariablePlaceholderRegistry.build {
-                            addWithContextNoData("max-players", "max") {
-                                it.plugin.server.maxPlayers.toString()
-                            }
-                            addWithContext("online-players", "online") { data, context ->
-                                if (data.isNullOrBlank() || !configurationManager.advancedConfiguration.usingBungeeCord) {
-                                    context.plugin.server.onlinePlayers.size.toString()
-                                } else {
-                                    koin.get<BungeeCordService>().playerCount(data)
-                                }
-                            }
-
-                            addWithContextNoData("safe-online", "safe-online-players") {
-                                it.plugin.server.onlinePlayers.count { onlinePlayer -> it.player.canSee(onlinePlayer) }.toString()
-                            }
-
-                            addWithContextNoData("bungeecord-online", "bungeecord-online-players", cacheTime = 5u) {
-                                koin.get<BungeeCordService>().onlinePlayers.toString()
-                            }
-
-                            addWithContextNoData("server", "server-name") {
-                                koin.get<BungeeCordService>().currentServer.orEmpty()
-                            }
-
-                            addWithContextNoData("balance", "money") {
-                                if (isVaultEconomyAvailable) {
-                                    koin.get<VaultIntegration>().balance(it.player)
-                                } else {
-                                    "no-econ"
-                                }
-                            }
-
-                            addWithContextNoData("group", "group-name") {
-                                if (isVaultPermissionGroupsAvailable) {
-                                    koin.get<VaultIntegration>().group(it.player)
-                                } else {
-                                    "no-perms"
-                                }
-                            }
-
-                            addWithContextNoData("world-online", "world-players") {
-                                it.player.world.playerCount.toString()
-                            }
-
-                            addWithContextNoData("world", "world-name") {
-                                it.player.world.name
-                            }
-
-                            addWithContextNoData("world-time") {
-                                it.player.world.time.toString()
-                            }
-
-                            addWithContextNoData("server-time") {
-                                configurationManager.placeholderConfiguration.simpleDateFormat.format(Date(clock.millis()))
-                            }
-
-                            addWithContextNoData("24h-world-time") {
-                                it.player.world.getFormattedTime(true)
-                            }
-
-                            addWithContextNoData("12h-world-time") {
-                                it.player.world.getFormattedTime(false)
-                            }
-
-                            addWithContextNoData("name", "player", "username") {
-                                it.player.name
-                            }
-
-                            addWithContextNoData("displayname", "display-name", "nickname", "nick") {
-                                ComponentSerializer.serialize(it.player.displayName())
-                            }
-
-                            addWithContextNoData("strippeddisplayname", "stripped-displayname", "stripped-nickname", "stripped-nick") {
-                                PlainTextComponentSerializer.plainText().serialize(it.player.displayName())
-                            }
-
-                            addWithContextNoData("ping") {
-                                it.player.ping.toString()
-                            }
-
-                            addWithContext("tps", cacheTime = 30u) { data, context ->
-                                context.plugin.server.tps.formatTps(data)
-                            }
-
-                            addSimple("color", "colour", "c") { data ->
-                                hudFormatting.formatPlaceholder("color", data) {
-                                    TitleManagerCoreApi.legacyColorCode(data.orEmpty())
-                                }
-                            }
-
-                            addSimple("gradient") { data ->
-                                val gradient = InlineGradient(data)
-                                hudFormatting.formatPlaceholder("gradient", gradient.options, gradient.body.orEmpty(), gradient::format)
-                            }
-
-                            configurationManager.placeholderConfiguration.aliases.forEach { (alias, value) ->
-                                addSimple(alias) { value }
-                            }
-                        }
+                        variablePlaceholders(configurationManager, clock, isVaultEconomyAvailable, isVaultPermissionGroupsAvailable) { koin }
                     }
 
                     single<AnimationPlaceholderRegistry<PlayerContext>>(createdAtStart = true) {
-                        AnimationPlaceholderRegistry.build {
-                            addCoreAnimationPlaceholders()
-
-                            addSimple("cycle", dataSerializer = ColorCycleAnimation.DataSerializer(configurationManager.gradientsConfiguration)) { ColorCycleAnimation(it?.timing, it!!.gradient) }
-
-                            addSimple("gradient", dataSerializer = ColorGradientAnimation.DataSerializer(configurationManager.gradientsConfiguration)) { ColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text) }
-                            addSimple("cgradient", dataSerializer = ClampedColorGradientAnimation.DataSerializer(configurationManager.gradientsConfiguration)) { ClampedColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text) }
-
-                            addAnimationFilePlaceholders(
-                                animationFiles,
-                                koin.get<IntermediaryParser>()
-                            ) {
-                                koin.get<AnimationParser<PlayerContext>>()
-                            }
-                        }
+                        animationPlaceholders(
+                            configurationManager.gradientsConfiguration, animationFiles, koin.get<IntermediaryParser>()
+                        ) { koin.get<AnimationParser<PlayerContext>>() }
                     }
 
                     single<AnimationParser<PlayerContext>>(createdAtStart = true) { AnimationParser(get(), get()) }
@@ -491,36 +367,4 @@ open class TitleManagerPlugin : JavaPlugin() {
         koin.koin.get<CoroutineScopeManager>().close()
         koin.koin.get<PlayerStorage>().close()
     }
-
-    private fun DoubleArray.formatTps(data: String?): String {
-        val oneMinute = getOrElse(0) { 20.0 }
-        val fiveMinute = getOrElse(1) { oneMinute }
-        val fifteenMinute = getOrElse(2) { fiveMinute }
-        val requestedMinutes = data?.toIntOrNull()
-
-        return when {
-            data == null || requestedMinutes == 1 -> oneMinute.formatTpsNumber()
-            requestedMinutes == 5 -> fiveMinute.formatTpsNumber()
-            requestedMinutes == 15 -> fifteenMinute.formatTpsNumber()
-            requestedMinutes != null || data.equals("short", ignoreCase = true) -> formatTpsList(oneMinute, fiveMinute, fifteenMinute)
-            else -> "$LEGACY_GOLD TPS from last 1m, 5m, 15m: ${formatTpsList(oneMinute, fiveMinute, fifteenMinute)}"
-        }
-    }
-
-    private fun formatTpsList(oneMinute: Double, fiveMinute: Double, fifteenMinute: Double): String {
-        return "${oneMinute.formatTpsNumber(withStar = true)}, ${fiveMinute.formatTpsNumber(withStar = true)}, ${fifteenMinute.formatTpsNumber(withStar = true)}"
-    }
-
-    private fun Double.formatTpsNumber(withStar: Boolean = false): String {
-        val color = when {
-            this > 18.0 -> LEGACY_GREEN
-            this > 16.0 -> LEGACY_YELLOW
-            else -> LEGACY_RED
-        }
-        val star = if (withStar && this > 20.0) "*" else ""
-        val roundedTps = ((this * 100.0).roundToInt() / 100.0).coerceAtMost(20.0)
-
-        return "$color$star$roundedTps"
-    }
-
 }
