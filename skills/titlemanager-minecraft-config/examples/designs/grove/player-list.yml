@@ -1,0 +1,5 @@
+enabled: true
+updateIntervalMilliseconds: 3000
+header: "&aGrove"
+footer: "&f%{online} online"
+worlds: {}

@@ -46,6 +46,8 @@ Skip design discovery for a precise change. Identify the exact file and key. If 
 - Discuss announcement wording and cadence before enabling broadcasts. Each schedule uses a positive interval in seconds from startup or reload. Titles and Actionbars pair by index. Warn when they could replace welcomes. Invite revisions, explain trade-offs in contrast, density, motion and refresh cost, then update the mockup. Honour supported creative overrides. Explain limits and offer the nearest alternative.
 - Once settled, deliver **every** split YAML file from the reference plus all referenced custom animation files. Clear unwanted sample worlds and announcements explicitly. Supply a ZIP with paths relative to `plugins/TitleManager/` or complete UTF-8 blocks labelled by path, one per file, without omissions. Summarise the result and assumptions. See [Ravnborg, a revised medieval survival design](examples/ravnborg.md).
 
+Offer [six working designs](examples/designs.md) for medieval survival, modern Skyblock, competitive PvP, minimalist vanilla, colourful minigames and retro Minecraft. Borrow a technique or adapt one complete folder to the admin’s brief.
+
 ## Welcome Title and Actionbar
 
 Use [welcome-title.yml](examples/welcome-title.yml) as the complete example for “Wait a second and a half, then greet newcomers to Ravenhold and welcome regulars back. Fade in and out over half a second each and hold for three seconds.”

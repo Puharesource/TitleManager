@@ -1,0 +1,7 @@
+enabled: true
+updateIntervalMilliseconds: 2000
+title: "&a[ &eClassic &a]"
+content: |-
+  &aOnline: &f%{online}
+  &f%{name}
+worlds: {}
