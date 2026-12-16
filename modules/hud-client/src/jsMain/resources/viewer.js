@@ -174,16 +174,12 @@ async function submit(action, args = {}) {
         const result = await viewerResponse(action, args);
         if (result.error) throw new Error(result.error);
         if (action === 'files') {
-            files = result.files;
-            byId('directory').textContent = result.directory;
-            filename.replaceChildren(...Object.keys(files).map(name => new Option(name, name)));
-            filename.onchange();
-            byId('editor').showModal();
+            openEditor(result.files, result.directory);
             status.textContent = '';
             return;
         }
         render(result, action === 'join' ? args.name : recipient.value, action);
-        if (action === 'import') showPackage(args, result);
+        if (action === 'import' || action === 'edit') showPackage(args, result);
         document.querySelector('dialog[open]')?.close();
         byId('connection').textContent = sampleReplays && !packageRequest ? 'Sample replay' : 'Local simulation';
         byId('connection').className = 'push live';
@@ -206,8 +202,9 @@ async function submit(action, args = {}) {
             adapter.value = session.override ?? '';
         }
         const alert = document.querySelector('dialog[open] [role=alert]');
-        const message = action === 'reload' ?
-            'Reload failed. Keeping the last working configuration. ' + error.message : error.message;
+        let message = error.message;
+        if (action === 'reload') message = 'Reload failed. Keeping the last working configuration. ' + message;
+        if (action === 'edit') message = 'Keeping the last successful preview and download. ' + message;
         if (alert) alert.textContent = message;
         status.className = 'error';
         status.textContent = message;
@@ -215,6 +212,14 @@ async function submit(action, args = {}) {
         document.querySelector('main').inert = false;
         byId('save').disabled = false;
     }
+}
+
+function openEditor(contents, description) {
+    files = contents;
+    byId('directory').textContent = description;
+    filename.replaceChildren(...Object.keys(files).map(name => new Option(name, name)));
+    filename.onchange();
+    byId('editor').showModal();
 }
 
 byId('configuration').onclick = () => submit('files');
