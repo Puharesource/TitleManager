@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.hud.Packet
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.permissions.PermissionAttachment
 import org.bukkit.plugin.Plugin
 import org.bukkit.scoreboard.Scoreboard
@@ -9,8 +10,10 @@ import org.mockbukkit.mockbukkit.ServerMock
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.util.UUID
 
-open class SimulatedPlayer(server: ServerMock, name: String, protected val deliver: (Packet) -> Unit) :
+open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> Unit) :
     PlayerMock(server, name, UUID.nameUUIDFromBytes("OfflinePlayer:$name".toByteArray())) {
+    // A scheduled send on an old connection must never reach a later session with the same UUID.
+    protected val deliver: (Packet) -> Unit = { packet -> if (isOnline) send(packet) }
     private var latency = 0
     private var grants: PermissionAttachment? = null
 
@@ -23,7 +26,25 @@ open class SimulatedPlayer(server: ServerMock, name: String, protected val deliv
         }
     }
 
+    internal var returning = false
+
+    private var connected = true
+
+    override fun isOnline() = connected && super.isOnline()
+
+    override fun disconnect(): Boolean {
+        connected = false
+        return super.disconnect()
+    }
+
+    override fun hasPlayedBefore() = returning
+
     override fun getPing() = latency
+
+    internal fun snapshot() = PlayerState(
+        name, PlainTextComponentSerializer.plainText().serialize(displayName()), health, ping,
+        grants?.permissions?.keys?.toSet().orEmpty(), world.name
+    )
 
     internal fun update(plugin: Plugin, displayName: String?, health: Double?, ping: Int?, permissions: Set<String>?) {
         if (displayName != null) displayName(Component.text(displayName))

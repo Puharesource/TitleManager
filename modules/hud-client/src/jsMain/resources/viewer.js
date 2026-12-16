@@ -90,14 +90,16 @@ function seek(milliseconds, player = recipient.value, force = false) {
     while (tickTimes[tick + 1] <= elapsed) tick++;
     slider.value = Math.round(elapsed);
     byId('position').textContent = 'Tick ' + tick + ' · ' + (elapsed / 1000).toFixed(3) + ' s';
-    const current = Object.entries(session.environment).findLast(([at]) => at <= tick)[1];
+    const current = environmentAt(tick);
     const count = packets.childElementCount;
     // A client cannot rewind. Rebuild on backward seeks, roster changes and packet arrivals.
     if (force || elapsed < previous || snapshot !== current || stream[count]?.tick <= tick) {
         snapshot = current;
-        recipient.replaceChildren(...current.map(name => new Option(name, name)));
-        recipient.value = current.includes(player) ? player : current[0];
-        client = inspectStream(current);
+        showRoster(current);
+        const names = current.online.map(p => p.name);
+        recipient.replaceChildren(...names.map(name => new Option(name, name)));
+        recipient.value = names.includes(player) ? player : names[0] ?? '';
+        client = inspectStream(names);
     }
     client.advanceTo(elapsed / 50);
     draw(client);
@@ -107,11 +109,15 @@ function inspectStream(players) {
     const clients = new Map(players.map(name => [name, new BrowserClient(session.version)]));
     packets.replaceChildren();
     let selected;
-    for (const packet of stream) {
+    for (const [index, packet] of stream.entries()) {
         if (packet.tick > tick) break;
         let decoded;
         try {
-            decoded = clients.get(packet.recipient).receive(tickTimes[packet.tick] / 50, packet.recipient, packet.id, packet.payload);
+            // Past connections remain inspectable without repopulating the current HUD.
+            const active = index >= (snapshot.disconnectedAt[packet.recipient] ?? 0);
+            const target = active && clients.has(packet.recipient)
+                ? clients.get(packet.recipient) : new BrowserClient(session.version);
+            decoded = target.receive(tickTimes[packet.tick] / 50, packet.recipient, packet.id, packet.payload);
         } catch (error) {
             decoded = { type: 'Decode error', error: error.message };
         }
@@ -130,7 +136,7 @@ function inspectStream(players) {
         row.click();
         packets.scrollTop = row.offsetTop - packets.clientHeight / 2;
     }
-    return clients.get(recipient.value);
+    return clients.get(recipient.value) ?? new BrowserClient(session.version);
 }
 
 function draw(client) {
@@ -239,7 +245,11 @@ byId('join').onclick = () => {
 };
 byId('joinPlayer').onsubmit = event => {
     event.preventDefault();
-    submit('join', { name: byId('name').value });
+    const history = byId('history').value;
+    submit('join', {
+        name: byId('name').value, world: byId('joinWorld').value.trim(),
+        returning: history === 'auto' ? null : history === 'later'
+    });
 };
 for (const cancel of document.querySelectorAll('.cancel')) {
     cancel.onclick = () => cancel.closest('dialog').close();
@@ -247,6 +257,6 @@ for (const cancel of document.querySelectorAll('.cancel')) {
 byId('scale').onchange = event => byId('viewport').style.setProperty('--scale', event.target.value);
 byId('console').onsubmit = event => {
     event.preventDefault();
-    submit('run', { command: command.value });
+    submit('run', { command: command.value, sender: byId('sender').value || null });
 };
-submit('start');
+window.addEventListener('DOMContentLoaded', () => submit('start'));

@@ -12,7 +12,7 @@ class ModernServer : SimulatedServer() {
     override fun getBukkitVersion() = "1.20.4-R0.1-SNAPSHOT"
 }
 
-open class ModernPlayer(private val simulation: ServerMock, name: String, deliver: (Packet) -> Unit) : SimulatedPlayer(simulation, name, deliver) {
+open class ModernPlayer(private val simulation: ServerMock, name: String, send: (Packet) -> Unit) : SimulatedPlayer(simulation, name, send) {
     override fun sendTitle(title: String?, subtitle: String?, fadeIn: Int, stay: Int, fadeOut: Int) {
         PaperRuntime.convert.invoke(null, title, subtitle, fadeIn, stay, fadeOut, receiver)
     }

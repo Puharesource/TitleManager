@@ -6,14 +6,14 @@ import java.io.File
 /** A single local session. HttpServer serializes requests on its default executor. */
 class ViewerSession(title: String, directory: File) {
     private sealed interface Input
-    private data class Join(val name: String) : Input
-    private data class Command(val line: String) : Input
+    private data class Change(val edits: List<EnvironmentInput>) : Input
+    private data class Command(val line: String, val sender: String? = null) : Input
     private data class Reload(val files: Map<String, String>) : Input
     private data class TimedInput(val tick: Long, val input: Input)
-    private data class Timeline(val trace: Trace, val snapshots: Map<Long, List<String>>)
+    private data class Timeline(val trace: Trace, val snapshots: Map<Long, Environment>)
 
     private var inputs = listOf(
-        TimedInput(0, Join("Alice")),
+        TimedInput(0, Change(listOf(EnvironmentInput.Join("Alice")))),
         TimedInput(0, Command("/tm title msg Alice $title"))
     )
     private var forced: String? = null
@@ -58,18 +58,17 @@ class ViewerSession(title: String, directory: File) {
                 forced = adapter
                 position = tick
             }
-            "join" -> {
-                val name = input.string("name").trim()
-                require(name.matches(Regex("[a-zA-Z0-9_]{1,16}"))) { "Enter a player name of 1–16 letters, numbers or underscores." }
-                require(playersAt(tick).none { it.equals(name, true) }) { "$name already joined." }
-                append(tick, Join(name))
-            }
+            "join" -> append(tick, Change(listOf(EnvironmentInput.Join(
+                input.string("name").trim(), input["returning"]?.jsonPrimitive?.booleanOrNull,
+                input["world"]?.jsonPrimitive?.content ?: "world"
+            ))))
+            "environment" -> append(tick, Change(Json.decodeFromJsonElement(input.getValue("changes"))))
             "run" -> {
                 val command = input.string("command").trim()
                 require(command.substringBefore(' ').removePrefix("/").lowercase() in listOf("tm", "titlemanager")) {
                     "Enter a TitleManager command, e.g. /tm title msg Alice Hello"
                 }
-                append(tick, Command(command))
+                append(tick, Command(command, input["sender"]?.jsonPrimitive?.contentOrNull))
             }
             else -> error("Unknown viewer action")
         }
@@ -86,11 +85,8 @@ class ViewerSession(title: String, directory: File) {
             put("tick", position)
             put("endTick", trace.tick)
             put("players", buildJsonArray { playersAt(position).forEach { add(it) } })
-            put("environment", buildJsonObject {
-                timeline.snapshots.forEach { (tick, names) ->
-                    put(tick.toString(), buildJsonArray { names.forEach { add(it) } })
-                }
-            })
+            put("environment", Json.encodeToJsonElement(timeline.snapshots))
+            put("tickDurations", Json.encodeToJsonElement(trace.tickDurations))
             put("command", inputs.last { it.tick <= position && it.input is Command }.let { (it.input as Command).line })
             val packets = trace.packets.map { packet ->
                 buildJsonObject {
@@ -106,7 +102,7 @@ class ViewerSession(title: String, directory: File) {
         }
     }
 
-    private fun playersAt(tick: Long) = timeline.snapshots.entries.last { it.key <= tick }.value
+    private fun playersAt(tick: Long) = timeline.snapshots.entries.last { it.key <= tick }.value.online.map { it.name }
 
     private fun append(tick: Long, input: Input, commit: () -> Unit = {}) {
         val edited = inputs.takeWhile { it.tick <= tick } + TimedInput(tick, input)
@@ -115,7 +111,7 @@ class ViewerSession(title: String, directory: File) {
         val next = if (input is Command) tick + 2 else tick
         if (input is Command) require(candidate.trace.packets.count { it.tick <= next } >
             timeline.trace.packets.count { it.tick <= next }) {
-            "No new title packets. Check command syntax and recipient."
+            "No new title packets. Check command syntax, recipient and sender permissions."
         }
         commit()
         timeline = candidate
@@ -135,18 +131,16 @@ class ViewerSession(title: String, directory: File) {
         withViewerFiles(initialFiles) { folder -> run(version, inputs, folder, adapter) }
 
     private fun run(version: String, inputs: List<TimedInput>, directory: File, adapter: String? = null): Timeline {
-        val snapshots = linkedMapOf<Long, List<String>>()
+        val snapshots = linkedMapOf<Long, Environment>()
         val trace = scenario(version, dataDirectory = directory, adapter = adapter) {
-            val players = mutableListOf<String>()
             for ((tick, input) in inputs) {
                 advanceTo(tick)
                 when (input) {
-                    is Join -> {
-                        join(input.name)
-                        players.add(input.name)
-                        snapshots[tick] = players.toList()
+                    is Change -> {
+                        input.edits.forEach { it.applyTo(this) }
+                        snapshots[tick] = environment()
                     }
-                    is Command -> command(input.line)
+                    is Command -> if (input.sender == null) command(input.line) else command(input.line, player(input.sender))
                     is Reload -> reload(input.files)
                 }
             }

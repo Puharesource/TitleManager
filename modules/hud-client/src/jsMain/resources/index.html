@@ -22,7 +22,8 @@
     <div class="bar toolbar">
       <select aria-label="Minecraft version" id="version"></select>
       <label>Adapter <select id="adapter"></select></label>
-      <button class="push" id="configuration">Configuration</button>
+      <button class="push" id="environment">Environment</button>
+      <button id="configuration">Configuration</button>
       <button id="reload" title="Reload from disk">
         <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
           <path d="M14 1v5H9M14 6a6 6 0 1 0 0 4"/>
@@ -59,7 +60,9 @@
           </div>
         </section>
         <section class="console">
-          <h2>Console command</h2>
+          <div class="bar"><h2>Command</h2>
+            <label class="push">Run as <select id="sender"><option value="">Console</option></select></label>
+          </div>
           <form id="console">
             <input id="command" aria-label="Command" required maxlength="1024" spellcheck="false" autocomplete="off">
             <button class="primary">
@@ -94,18 +97,60 @@
     </div>
   </dialog>
   <dialog id="joinDialog" aria-label="Join a player">
-    <form id="joinPlayer">
-      <input id="name" aria-label="Player name" placeholder="Player name" required pattern="[a-zA-Z0-9_]{1,16}" maxlength="16">
-      <button class="primary">Join player</button>
-      <button type="button" class="cancel">Cancel</button>
+    <form id="joinPlayer" class="settings">
+      <h2>Join a player</h2>
+      <label>Player name<input id="name" required pattern="[a-zA-Z0-9_]{1,16}" maxlength="16"></label>
+      <label>World<input id="joinWorld" value="world" list="worlds" required maxlength="64"></label>
+      <label>Join history<select id="history">
+        <option value="auto">Use scenario history</option>
+        <option value="first">First join</option>
+        <option value="later">Returning player</option>
+      </select></label>
+      <div role="alert"></div>
+      <div class="bar"><button type="button" class="push cancel">Cancel</button>
+        <button class="primary">Join player</button></div>
     </form>
-    <div role="alert"></div>
   </dialog>
+  <dialog id="environmentDialog" aria-labelledby="environmentTitle">
+    <form id="conditions" class="settings">
+      <div class="bar"><h2 id="environmentTitle">Environment</h2><code class="push" id="editTick"></code></div>
+      <fieldset id="playerSettings">
+        <legend id="editingPlayer"></legend>
+        <label>Display name<input id="displayName" maxlength="64" required></label>
+        <div class="bar">
+          <label>Health<input id="health" type="number" step="any" min="0" max="20" required></label>
+          <label>Ping (ms)<input id="ping" type="number" min="0" max="2147483647" required></label>
+        </div>
+        <label>Permissions<input id="permissions" placeholder="Comma-separated permission nodes"></label>
+        <div class="bar">
+          <label>World<input id="world" list="worlds" maxlength="64" required></label>
+          <label>World time (ticks)<input id="worldTime" type="number" min="0" max="23999" required></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend id="online"></legend>
+        <label>Server time (UTC)<input id="serverTime" type="datetime-local" step="0.001" required></label>
+        <div class="bar">
+          <label>Capacity<input id="capacity" type="number" min="1" max="2147483647" required></label>
+          <label>TPS<input id="tps" type="number" min="1" max="20" required></label>
+          <label>Lag (ms/tick)<input id="lagMillis" type="number" min="0" max="60000" required></label>
+        </div>
+      </fieldset>
+      <div role="alert"></div>
+      <div class="bar">
+        <button type="button" id="disconnect">Disconnect</button>
+        <button type="button" class="push cancel">Cancel</button>
+        <button class="primary">Apply</button>
+      </div>
+    </form>
+  </dialog>
+  <datalist id="worlds"></datalist>
   <script src="kotlin-kotlin-stdlib.js"></script>
   <script src="kotlinx-serialization-kotlinx-serialization-core.js"></script>
   <script src="kotlinx-serialization-kotlinx-serialization-json.js"></script>
   <script src="TitleManager-modules-hud-client.js"></script>
   <script src="sidebar.js"></script>
   <script src="viewer.js"></script>
+  <script src="environment.js"></script>
 </body>
 </html>
