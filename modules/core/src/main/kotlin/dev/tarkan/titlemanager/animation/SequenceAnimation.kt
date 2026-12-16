@@ -40,9 +40,12 @@ class SequenceAnimation<TContext>(internal val animations: List<Animation<TConte
         if (context is PlaybackClock) {
             literalFrames()?.schedule()?.play(context, isInfinite)
                 ?: timedLines()?.schedule()?.play(context, isInfinite)?.map { (timing, parts) ->
-                    TimedItem(timing, parts.joinToString("") {
-                        it.singleIterationFramesWithTimings(context).single().item
-                    })
+                    val usesContext = parts.any { it is VariablePlaceholderAnimation && it.usesContext }
+                    context.resolveVariables(usesContext) {
+                        TimedItem(timing, parts.joinToString("") {
+                            it.singleIterationFramesWithTimings(context).single().item
+                        })
+                    }
                 }
                 ?: super.flowWithTimings(context, isInfinite)
         } else super.flowWithTimings(context, isInfinite)

@@ -74,7 +74,10 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 import java.time.Clock
 import java.util.*
-import java.util.concurrent.Executors
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.*
 import kotlin.math.roundToInt
 
@@ -454,8 +457,18 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     protected open fun coroutineExceptionHandler(): CoroutineExceptionHandler? = null
 
-    protected open fun createAsyncDispatcher(): CoroutineDispatcher =
-        Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher()
+    protected open fun createAsyncDispatcher(): CoroutineDispatcher {
+        val workers = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 2)
+        return ThreadPoolExecutor(
+            workers, workers, 30, TimeUnit.SECONDS, ArrayBlockingQueue(4096),
+            Thread.ofPlatform().daemon().name("TitleManager HUD ", 1).factory()
+        ) { turn, pool ->
+            // Rejection cancels a coroutine. While live, run the turn without
+            // waiting for capacity, including when a worker submits child work.
+            if (pool.isShutdown) throw RejectedExecutionException()
+            turn.run()
+        }.apply { allowCoreThreadTimeOut(true) }.asCoroutineDispatcher()
+    }
 
     protected open fun createVersionModuleSelector(): VersionModuleSelector = versionModuleSelectorFactory()
 
