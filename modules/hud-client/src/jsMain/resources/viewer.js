@@ -147,6 +147,7 @@ function draw(client) {
 }
 
 async function viewerResponse(action, args) {
+    if (action === 'import' || packageRequest) return packageResponse(action, args);
     if (sampleReplays) {
         const sample = sampleReplays[args.version ?? session?.version ?? '1.20.4'];
         if (action === 'replay') return { ...sample, tick: 0 };
@@ -182,8 +183,9 @@ async function submit(action, args = {}) {
             return;
         }
         render(result, action === 'join' ? args.name : recipient.value, action);
+        if (action === 'import') showPackage(args, result);
         document.querySelector('dialog[open]')?.close();
-        byId('connection').textContent = sampleReplays ? 'Sample replay' : 'Local simulation';
+        byId('connection').textContent = sampleReplays && !packageRequest ? 'Sample replay' : 'Local simulation';
         byId('connection').className = 'push live';
         if (action === 'start') command.value = result.command;
         if (action === 'join' && command.value === result.command) {
@@ -283,8 +285,8 @@ window.addEventListener('DOMContentLoaded', () => {
     if (sampleReplays) {
         document.body.classList.add('sample');
         byId('sampleInfo').hidden = false;
-        for (const input of document.querySelectorAll('.settings input')) input.disabled = true;
-        for (const close of document.querySelectorAll('.settings .cancel')) close.textContent = 'Close';
+        for (const input of document.querySelectorAll('.settings:not(#importForm) input')) input.disabled = true;
+        for (const close of document.querySelectorAll('.settings:not(#importForm) .cancel')) close.textContent = 'Close';
     }
     submit('start');
 });

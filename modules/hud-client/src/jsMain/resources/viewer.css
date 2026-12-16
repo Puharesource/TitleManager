@@ -234,3 +234,12 @@ dialog::backdrop { background: #070811bf; }
 .sample .settings input:disabled { opacity: 1; }
 #sampleInfo p { margin: 8px 0 0; color: var(--muted); }
 #sampleInfo strong { color: var(--accent); }
+
+#importZip[hidden] { display: none; }
+#importDialog { width: min(94%, 520px); }
+#importDialog p, #packageInfo p { margin: 4px 0; color: var(--muted); }
+#importDialog #consentLabel { grid-template-columns: auto 1fr; gap: 10px; align-items: start; color: inherit; }
+#importDialog #consent { width: auto; accent-color: var(--accent); }
+#importDialog [role=alert], #packageDefaults { overflow-wrap: anywhere; }
+[data-packages] #downloadViewer { display: none; }
+#downloadViewer a { color: var(--accent); }
