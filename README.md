@@ -129,15 +129,25 @@ Useful outputs:
 - Browser preview bundle: `docs/site/vite-dist/`
 - Local public Maven repository bundle: `build/maven-repository/`
 
+## Preview a title locally
+
+Run `./gradlew runViewer` to send a plain title through TitleManager on simulated
+1.8.8 and 1.20.4 servers. The viewer shows both decoded titles and the packet
+streams that produced them. See the [HUD simulation guide](apps/hud-simulation/README.md)
+for changing the title, testing offline and checking the reference packets.
+
 ## Project layout
 
 ```text
 apps/bukkit-plugin          Bukkit/Paper plugin
+apps/hud-simulation         Local title scenarios and viewer launcher
 apps/web-viewer             Local animation web viewer
 modules/core                Shared animation parser and timeline engine
 modules/bukkit/api          Public Bukkit API
 modules/bukkit/defaults     Default config and animation resources
 modules/bukkit/runtime-*    Runtime contracts and Bukkit API adapter
+modules/hud-client          Shared JVM and browser HUD client
+modules/hud-paper           Isolated Paper 1.20.4 packet writer
 modules/nms                 Versioned NMS adapters for legacy gaps
 docs/site                   Docusaurus documentation site
 ```

@@ -1,0 +1,71 @@
+# Title reference packets
+
+The input at the server boundary is `Hello`, an empty subtitle and 0, 70, 0 ticks
+for fade-in, stay and fade-out. These are clientbound Play packets. Each line
+starts with the packet ID and continues with the payload in hex. Framing,
+compression, recipient and simulation time are outside these bytes.
+
+## Independent checks
+
+Two standalone Java 21 probes ran without TitleManager or a running server.
+
+- **Spigot 1.8.8** (`git-Spigot-e4d4710-e1ebe52`, protocol 47). Construct
+  `PacketPlayOutTitle(0, 70, 0)`, then the TITLE and SUBTITLE packets with
+  `new ChatComponentText("Hello")` and `new ChatComponentText("")`.
+  Read IDs from `EnumProtocol.PLAY.a(EnumProtocolDirection.CLIENTBOUND, packet)`
+  and write each payload with `packet.b(PacketDataSerializer)`. A plain
+  component serializes as a JSON string.
+- **Paper 1.20.4** (`git-Paper-499`, commit `9de3f75`, protocol 765). An ASM
+  probe copied the five-argument `CraftPlayer.sendTitle` method out of the
+  Paperweight development bundle and replaced `getHandle().connection.send`
+  with a packet collector. It invoked the original conversion with
+  `("Hello", "", 0, 70, 0)`. The isolated JVM set `Bootstrap.isBootstrapped`
+  to true so the plain-text codec could initialize without server startup.
+  The collector used `ConnectionProtocol.PLAY.codec(PacketFlow.CLIENTBOUND).packetId(packet)`
+  and `packet.write(FriendlyByteBuf)`. Paper calls `CraftChatMessage.fromString(input)[0]`
+  for each non-null string. The title becomes an anonymous NBT compound with
+  empty root text and one child. The empty subtitle becomes an NBT string.
+
+## Reproduce the bytes
+
+PrismarineJS produced the same six packets independently with its
+[1.8](https://github.com/PrismarineJS/minecraft-data/blob/b06b0d85e8acd4fa73390493ea0931a3428c4292/data/pc/1.8/protocol.json)
+and [1.20.3](https://github.com/PrismarineJS/minecraft-data/blob/b06b0d85e8acd4fa73390493ea0931a3428c4292/data/pc/1.20.3/protocol.json)
+schemas for protocols 47 and 765. Run this optional check in an empty
+directory with Node.js. The tests use fixed references offline.
+
+```sh
+npm install --ignore-scripts minecraft-protocol@1.68.0 minecraft-data@3.120.0
+node <<'JS'
+const { createSerializer } = require("minecraft-protocol");
+const times = {fadeIn: 0, stay: 70, fadeOut: 0};
+const text = "Hello";
+for (const version of ["1.8.8", "1.20.4"]) {
+  const codec = createSerializer({state: "play", isServer: true, version});
+  function send(name, params) {
+    console.log(version, name, codec.createPacketBuffer({ name, params }).toString("hex"));
+  }
+  if (version === "1.8.8") {
+    send("title", {action: 2, ...times});
+    send("title", {action: 0, text: JSON.stringify(text)});
+    send("title", {action: 1, text: JSON.stringify("")});
+  } else {
+    send("set_title_time", times);
+    send("set_title_text", {text: {type:"compound", value: {
+      extra: {type:"list", value:{type:"string", value:[text]}},
+      text: {type:"string", value:""}
+    }}});
+    send("set_title_subtitle", {text:{type:"string", value:""}});
+  }
+}
+JS
+```
+
+```text
+1.8.8 title 4502000000000000004600000000
+1.8.8 title 4500072248656c6c6f22
+1.8.8 title 4501022222
+1.20.4 set_title_time 64000000000000004600000000
+1.20.4 set_title_text 630a09000565787472610800000001000548656c6c6f08000474657874000000
+1.20.4 set_title_subtitle 61080000
+```

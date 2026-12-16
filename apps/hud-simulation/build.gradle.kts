@@ -1,0 +1,87 @@
+plugins {
+    kotlin("jvm")
+}
+
+repositories {
+    mavenCentral()
+    maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://maven.elmakers.com/repository/") {
+        content { includeModule("org.spigotmc", "spigot") }
+    }
+    maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
+    maven("https://jitpack.io") {
+        content { includeModule("com.github.MilkBowl", "VaultAPI") }
+    }
+    maven("https://repo.extendedclip.com/releases/")
+}
+
+val spigot = configurations.create("spigot") { isTransitive = false }
+
+// Spigot 1.8.8 is a fat jar containing a second Bukkit API, Guava, Gson and Netty.
+val legacyPackets = tasks.register<Jar>("legacyPackets") {
+    archiveClassifier.set("legacy-packets")
+    from(provider { spigot.map { zipTree(it) } }) {
+        include("net/minecraft/server/v1_8_R3/**", "com/mojang/authlib/**")
+        exclude("**/EntityPlayer.class", "**/PlayerConnection.class")
+    }
+}
+
+val paper = configurations.create("paper")
+
+dependencies {
+    paper(project(path = ":modules:hud-paper", configuration = "server"))
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    spigot("org.spigotmc:spigot:1.8.8-R0.1-SNAPSHOT")
+    implementation(files(legacyPackets))
+    implementation("io.netty:netty-codec:4.1.97.Final")
+    implementation(project(":modules:hud-client"))
+    implementation(project(":apps:bukkit-plugin"))
+    implementation(project(":modules:bukkit:api"))
+    implementation(project(":modules:bukkit:runtime-contracts"))
+    implementation(project(":modules:core"))
+    implementation(libs.mockbukkit)
+    implementation("io.papermc.paper:paper-api:${providers.gradleProperty("titleManagerPaperApiVersion").get()}")
+    implementation(libs.koin)
+    runtimeOnly(libs.vault.api)
+    runtimeOnly(libs.placeholderapi)
+    testImplementation(kotlin("test"))
+}
+
+kotlin {
+    jvmToolchain(25)
+}
+
+tasks.test {
+    useJUnitPlatform()
+    workingDir = layout.buildDirectory.dir("test-server").get().asFile
+    inputs.files(paper)
+    doFirst {
+        workingDir.mkdirs()
+        systemProperty("hud.paper", paper.asPath)
+    }
+}
+
+val viewer = layout.buildDirectory.dir("viewer")
+
+val prepareViewer = tasks.register<Sync>("prepareViewer") {
+    dependsOn(":modules:hud-client:viewerDistribution")
+    from(project(":modules:hud-client").layout.buildDirectory.dir("viewer"))
+    into(viewer)
+}
+
+tasks.register<JavaExec>("runViewer") {
+    group = "application"
+    description = "Run a TitleManager title on 1.8.8 and 1.20.4 and open both packet streams locally."
+    dependsOn(prepareViewer)
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("dev.tarkan.titlemanager.simulation.ViewerKt")
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+    workingDir = layout.buildDirectory.dir("viewer-server").get().asFile
+    args(viewer.get().asFile.absolutePath, providers.gradleProperty("title").getOrElse("Hello"),
+        providers.gradleProperty("openViewer").getOrElse("true"))
+    inputs.files(paper)
+    doFirst {
+        workingDir.mkdirs()
+        systemProperty("hud.paper", paper.asPath)
+    }
+}
