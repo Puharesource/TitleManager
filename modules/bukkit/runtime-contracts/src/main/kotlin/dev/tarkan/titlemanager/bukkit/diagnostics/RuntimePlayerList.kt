@@ -22,10 +22,17 @@ class RuntimePlayerList<T : Any>(
         return headerChanged || footerChanged
     }
 
-    fun send(player: Player) = deliver(player, header.value, footer.value)
+    fun send(player: Player) {
+        // A delayed handoff may have advanced back to the last sent frame.
+        if (header.sent == header.value && footer.sent == footer.value) return
+        deliver(player, header.value, footer.value)
+        header.sent = header.value
+        footer.sent = footer.value
+    }
 
     private inner class Field {
         private var rendered: String? = null
+        var sent: T? = null
         lateinit var value: T
             private set
 

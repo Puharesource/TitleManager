@@ -27,7 +27,7 @@ abstract class VariableUpdates : AbstractCoroutineContextElement(Key) {
  */
 class VariablePlaceholderAnimation<TContext>(
     private val placeholder: VariablePlaceholder<TContext, String>,
-    private val timing: Timing,
+    internal val timing: Timing,
     private val unprocessedData: String?
 ) : TimelineAnimation<TContext, String> {
     override fun flowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<String>> {

@@ -129,6 +129,22 @@ The last active display releases the loop, including any API-supplied text.
 A successful reload starts a fresh registry. The test also checks recipient
 names, worlds, external ranks, different colors and staggered starts.
 
+## Reproduce an animation stall
+
+[AnimationStallTest](src/test/kotlin/AnimationStallTest.kt) exercises two
+kinds of delay. By default, `timing(lagMillis = 400)` adds 400 ms to each
+Bukkit tick while background timers keep running. With
+`scenario("1.20.4", pauseWorkersDuringLag = true)`, workers due during the
+slow tick resume together at its end. Call `timing(lagMillis = 0)` to
+restore normal ticks.
+
+The three-frame Player list loop starts at 0 ms. After a normal tick and
+one slow tick the clock reads 500 ms, so the Client should see Pink.
+Adding 99 more 600 ms loops to the delay must still produce a single
+packet. The test counts both the frame prepared before the handoff and
+the correction prepared on recovery. It also checks the next Blue frame
+against the original start time.
+
 ## Reproduce a welcome message
 
 Use the [environment scenarios](src/test/kotlin/EnvironmentTest.kt) to try

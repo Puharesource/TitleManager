@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.animation
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.map
 
 /**
  * Represents an animation that plays a sequence of other animations in order.
@@ -12,6 +13,40 @@ import kotlinx.coroutines.flow.emitAll
  */
 class SequenceAnimation<TContext>(internal val animations: List<Animation<TContext, String>>) :
     TimelineAnimation<TContext, String> {
+    internal fun literalFrames(): List<TimedItem<String>>? = animations.map {
+        val part = (it as? CombinedAnimation)?.animations?.singleOrNull() ?: return null
+        (part as? StaticAnimation)?.items?.singleOrNull() ?: return null
+    }
+
+    // File lines containing variables still have known deadlines. Evaluate
+    // only the selected line, never every player's inputs for skipped lines.
+    private fun timedLines(): List<TimedItem<List<TimelineAnimation<TContext, String>>>>? = animations.map { line ->
+        val parts = (line as? CombinedAnimation)?.animations ?: return null
+        var timing: Timing? = null
+        val fields = parts.map { part ->
+            val duration = when (part) {
+                is StaticAnimation -> part.items.singleOrNull()?.timing ?: return null
+                is VariablePlaceholderAnimation -> part.timing
+                else -> return null
+            }
+            if (timing != null && timing != duration) return null
+            timing = duration
+            part.asTimelineAnimation()
+        }
+        TimedItem(timing ?: return null, fields)
+    }
+
+    override fun flowWithTimings(context: TContext, isInfinite: Boolean) =
+        if (context is PlaybackClock) {
+            literalFrames()?.schedule()?.play(context, isInfinite)
+                ?: timedLines()?.schedule()?.play(context, isInfinite)?.map { (timing, parts) ->
+                    TimedItem(timing, parts.joinToString("") {
+                        it.singleIterationFramesWithTimings(context).single().item
+                    })
+                }
+                ?: super.flowWithTimings(context, isInfinite)
+        } else super.flowWithTimings(context, isInfinite)
+
     /**
      * Produces a flow that emits items from each animation in the sequence, one after the other.
      *
