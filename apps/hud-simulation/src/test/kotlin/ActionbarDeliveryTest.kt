@@ -5,8 +5,23 @@ import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.time.Timing
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertContains
 
 class ActionbarDeliveryTest {
+    @Test
+    fun `Spigot diagnostics identify the actionbar fallback after delivery`() {
+        scenario("1.17.1") {
+            val alice = join("Alice").apply { isOp = true }
+            api.sendActionbar(alice, "Hello")
+            advanceTo(2)
+            assertEquals("Hello", client("Alice").actionbar)
+            command("tm diagnostics", alice)
+            advanceTo(4)
+            val diagnostics = generateSequence { alice.nextMessage() }.joinToString()
+            assertContains(diagnostics, "actionbar=available (Spigot ChatMessageType API)")
+        }
+    }
+
     // Independent CraftPlayer.sendActionBar(String) captures, see REFERENCES.md.
     private val apiHello = "4a0a09000565787472610800000001000548656c6c6f08000474657874000000"
     private val apiReset = "4a0a09000565787472610a000000010100066974616c69630001000a756e6465726c696e656400" +

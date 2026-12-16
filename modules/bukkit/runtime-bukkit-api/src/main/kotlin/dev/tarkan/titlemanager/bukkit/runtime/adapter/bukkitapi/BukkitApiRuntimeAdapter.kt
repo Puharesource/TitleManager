@@ -32,9 +32,12 @@ class BukkitApiRuntimeAdapter(
     override val id = "bukkit-api"
     override val displayName = "$id (${serverVersion.displayVersion})"
     override val threadingPolicy = RuntimeThreadingPolicy.mainThreadOnly()
-    override val capabilities = listOf(
+    override val capabilities get() = listOf(
         DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.ADVENTURE_API),
-        DiagnosticsStatus(RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.ADVENTURE_API),
+        DiagnosticsStatus(
+            RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.AVAILABLE,
+            if (paperActionbar) RuntimeCapabilityDetail.ADVENTURE_API else RuntimeCapabilityDetail.SPIGOT_CHAT_MESSAGE_TYPE_API
+        ),
         DiagnosticsStatus(RuntimeCapability.PLAYER_LIST, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.ADVENTURE_API),
         DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.BUKKIT_SCOREBOARD_API),
         DiagnosticsStatus(RuntimeCapability.DIRECT_NMS, RuntimeCapabilityStatus.UNAVAILABLE, "no direct module selected for ${serverVersion.displayVersion}")
