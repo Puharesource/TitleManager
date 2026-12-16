@@ -14,7 +14,8 @@ data class DiagnosticsSnapshot(
     val capabilities: List<DiagnosticsStatus>,
     val integrations: List<DiagnosticsStatus>,
     val validationErrors: List<String>,
-    val hudWarning: String? = null
+    val hudWarning: String? = null,
+    val externalLookups: List<String> = emptyList()
 )
 
 enum class DiagnosticsMode(val displayName: String) {

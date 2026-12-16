@@ -56,6 +56,7 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
         override fun getAuthor() = "TitleManager"
         override fun getVersion() = "1"
         override fun onRequest(player: OfflinePlayer?, params: String): String? {
+            check(server.isPrimaryThread()) { "PlaceholderAPI called outside the server thread" }
             server.work.lookup()
             return if (params == "rank") responses.ranks[player?.name] else null
         }
@@ -79,7 +80,10 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
         Economy::class.java.classLoader, arrayOf(Economy::class.java)
     ) { proxy, method, args ->
         when (method.name) {
-            "getBalance" -> responses.balances?.get((args.single() as OfflinePlayer).name) ?: 0.0
+            "getBalance" -> {
+                check(server.isPrimaryThread()) { "Vault called outside the server thread" }
+                responses.balances?.get((args.single() as OfflinePlayer).name) ?: 0.0
+            }
             "equals" -> proxy === args.single()
             "hashCode" -> System.identityHashCode(proxy)
             "toString" -> "Simulated economy"

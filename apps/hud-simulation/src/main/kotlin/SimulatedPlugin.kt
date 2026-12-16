@@ -30,6 +30,8 @@ open class SimulatedPlugin : TitleManagerPlugin() {
 
     override fun createAsyncDispatcher() = simulation.dispatcher
 
+    override fun elapsedMilliseconds() = simulation.elapsedMillis
+
     override fun serverClock() = simulation.timeSource
 
     override fun createUpdateClient() = UpdateClient { "" }

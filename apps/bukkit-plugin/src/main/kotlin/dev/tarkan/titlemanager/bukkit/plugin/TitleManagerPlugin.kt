@@ -294,7 +294,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                         }
                     }
 
-                    single<AnimationParser<PlayerContext>>(createdAtStart = true) { AnimationParser(get(), get()) }
+                    single<AnimationParser<PlayerContext>>(createdAtStart = true) { AnimationParser(get(), get(), setOf("balance", "group")) }
                     single { RuntimeAnimationDiagnostics(animationFiles.size) }
                     single<VersionModuleSelector> { versionModuleSelector }
                     single<RuntimeVersionModule> { runtimeVersionModule }
@@ -436,6 +436,8 @@ open class TitleManagerPlugin : JavaPlugin() {
     fun reload() {
         createReloader().reload()
     }
+
+    open fun elapsedMilliseconds(): Long = System.nanoTime() / 1_000_000
 
     protected open fun serverClock(): Clock = Clock.systemDefaultZone()
 
