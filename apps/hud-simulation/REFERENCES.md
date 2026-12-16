@@ -158,9 +158,10 @@ following packets in order using a fresh scoreboard per route.
   add member `§1`, then change the prefix. The direct objective is
   `tm5k42tjgkep`. Create team `tm5k42tjgkep_1` with member `§0` and
   prefix already populated. Both use score zero and an empty suffix.
-* **Ticks 5–7.** Replace both Title lines with 0/70/0 and Next and Two.
-  At tick 6 send Go. Send East and West at tick 7. Both replacements
-  overwrite the previous fields directly, with no intermediate clears.
+* **Ticks 4–7.** In the probe, clear the Title at tick 4 as at tick 8.
+  At tick 5 replace both Title lines with 0/70/0 and Next and Two.
+  At tick 6 send Go and clear the Player list header and footer. Send
+  East and West at tick 7.
 * **Tick 8.** Clear the Title once, even if the caller clears twice.
   The API's timed string overload emits 10/70/20 and two empty components.
   Direct sends clear each line once and retain the prior timings.
@@ -170,6 +171,12 @@ following packets in order using a fresh scoreboard per route.
   specific row, remove the team and remove the objective. For 1.20.2
   use score actions CHANGE and REMOVE. For 1.20.4 leave the score display
   and format absent and use a separate reset packet with the objective.
+
+The plugin now overwrites both fields directly. Keep the independent
+captures intact. For each version the test omits only the intermediate
+Title and Player list clears on lines 13–15 and 20 (API) or 11–12 and 17
+(direct). It checks their bytes against the corresponding tick 8 clears
+and compares every remaining packet in order, including its tick.
 
 The client sees the same text and scores despite different component
 wrappers, invisible entry names and team updates. Immediately after
