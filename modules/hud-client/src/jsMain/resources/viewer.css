@@ -54,8 +54,14 @@ label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
     gap: .75em;
     background: #0005;
 }
-#sidebar > div:first-child { background: #0008; justify-content: center; }
+#sidebar > div:first-child { display: block; background: #0008; text-align: center; }
 #sidebar .score { color: #f55; }
+.struck-dashes {
+    text-decoration-thickness: .125em;
+    text-decoration-skip-ink: none;
+    text-shadow: none;
+    filter: drop-shadow(.125em .125em #0009);
+}
 #viewport { position: relative; container-type: inline-size; aspect-ratio: 16/9; overflow: hidden; background: #3b416e url(landscape.svg) center/cover; }
 #actionbar, #hotbar {
     position: absolute;
@@ -169,6 +175,7 @@ dialog::backdrop { background: #070811bf; }
 #toggleList[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: #1c3736; }
 #playerList {
     position: absolute;
+    background: #0008;
     top: 1.25em;
     left: 50%;
     transform: translateX(-50%);
@@ -181,8 +188,7 @@ dialog::backdrop { background: #070811bf; }
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
-#playerList > div { background: #0008; padding: 0 .125em; }
-#playerList > div + div { margin-top: .125em; }
+#playerList > div { padding: 0 .125em; }
 .roster {
     display: grid;
     grid-auto-columns: minmax(0, 1fr);

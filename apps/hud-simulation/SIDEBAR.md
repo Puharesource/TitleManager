@@ -18,6 +18,13 @@ bottom. A blank line still occupies its own score.
 
 ## Inspect a configured sidebar
 
+For a layout check, start with the bundled scoreboard and player list and set
+`usingConfig: true` in `advanced.yml`. Open **Player list** and step through
+the shine on “My Server”. Both headings should keep their spacing as the
+highlight moves. The roster background should meet the header and footer
+without gaps. The two struck rows of hyphens should look like solid rules.
+Check at 1× and 2× GUI scale.
+
 For a focused preview, use an empty viewer configuration directory. Set
 `usingConfig: true` in `advanced.yml` and `enabled: false` in
 `player-list.yml` and `announcer.yml`. Use the following in **both**
