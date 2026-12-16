@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.hud.TitlePacket
 import kotlinx.serialization.json.*
+import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -11,6 +12,35 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
+    @Test
+    fun `Ravenhold preserves a blank row below the player and animates the Player list across versions`() {
+        val folder = createTempDirectory().toFile()
+        try {
+            File(System.getProperty("ravenholdExample")).copyRecursively(folder)
+            folder.resolve("advanced.yml").writeText("usingConfig: true")
+            val viewer = ViewerSession("Hello", folder)
+            for (version in listOf("1.20.4", "1.8.8")) {
+                val replay = viewer.submit(buildJsonObject {
+                    put("action", "version")
+                    put("version", version)
+                    put("tick", 30)
+                })
+                val client = Client(version).apply { playerListOpen = true }
+                val headers = replay.packets().mapNotNull {
+                    client.receive(it)
+                    client.playerList?.header
+                }
+                assertContains(headers, "§6Ravenhold")
+                assertContains(headers, "§eRavenhold")
+                assertEquals("§6Ravenhold", client.sidebar?.title)
+                assertEquals(listOf("Alice", "", "Online: 1"),
+                    client.sidebar?.rows?.map { it.text.replace(Regex("§."), "") })
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
     @Test
     fun `rewinding before a command allows a replacement with the same packet count`() {
         val folder = createTempDirectory().toFile()

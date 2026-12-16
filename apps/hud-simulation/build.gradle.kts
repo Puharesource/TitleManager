@@ -198,6 +198,9 @@ tasks.withType<JavaExec>().configureEach {
 }
 tasks.test {
     dependsOn(spigot17.classesTaskName)
+    val ravenhold = rootProject.layout.projectDirectory.dir("skills/titlemanager-minecraft-config/examples/ravenhold")
+    inputs.dir(ravenhold)
+    systemProperty("ravenholdExample", ravenhold.asFile.absolutePath)
     inputs.files(spigot17.output.classesDirs)
     systemProperty("hud.spigot17.bridge", spigot17.output.classesDirs.asPath)
 }

@@ -3,6 +3,8 @@ package dev.tarkan.titlemanager.bukkit.configuration
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 
+internal const val MAX_SCOREBOARD_LINES = 15
+
 class RuntimeConfigurationValidator(
     private val vaultEconomyAvailable: Boolean = false,
     private val vaultPermissionGroupsAvailable: Boolean = false
@@ -12,7 +14,6 @@ class RuntimeConfigurationValidator(
         private val VAULT_ECONOMY_PLACEHOLDERS = setOf("balance", "money")
         private val VAULT_PERMISSION_PLACEHOLDERS = setOf("group", "group-name")
         private val BUNGEE_CORD_PLACEHOLDERS = setOf("bungeecord-online", "bungeecord-online-players", "server", "server-name")
-        private const val MAX_SCOREBOARD_LINES = 15
     }
 
     fun validate(configurationManager: ConfigurationManager, runtimeCapabilities: RuntimeCapabilities) {

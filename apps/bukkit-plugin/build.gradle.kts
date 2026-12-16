@@ -421,6 +421,11 @@ kotlin {
     jvmToolchain(25)
 }
 
+// Share the Viewer release matrix without pulling simulated servers into the plugin.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
+    source(rootProject.file("apps/hud-simulation/src/main/kotlin/Releases.kt"))
+}
+
 val hudSkill = rootProject.layout.projectDirectory.dir("skills/titlemanager-minecraft-config")
 tasks.register<JavaExec>("generateHudConfigurationGuide") {
     group = "documentation"

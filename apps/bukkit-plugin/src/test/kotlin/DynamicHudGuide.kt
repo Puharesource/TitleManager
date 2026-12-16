@@ -1,0 +1,136 @@
+import dev.tarkan.titlemanager.api.TitleManagerCoreApi
+import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
+import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
+import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
+import dev.tarkan.titlemanager.bukkit.text.HudFormatting
+import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
+import dev.tarkan.titlemanager.parser.IntermediaryParser
+import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
+import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
+import dev.tarkan.titlemanager.simulation.releases
+import org.bukkit.Server
+import org.koin.core.context.GlobalContext
+import org.mockbukkit.mockbukkit.MockBukkit
+
+// Boot the shipped registrations against a disposable server, including aliases and animation files.
+fun StringBuilder.dynamicHudGuide() {
+    val server = MockBukkit.mock()
+    try {
+        MockBukkit.load(TitleManagerPlugin::class.java)
+        val runtime = GlobalContext.get()
+        variables(runtime.get())
+        animations(runtime.get(), runtime.get())
+        compatibility(server)
+    } finally {
+        MockBukkit.unmock()
+    }
+}
+
+private fun StringBuilder.variables(registry: VariablePlaceholderRegistry<PlayerContext>) {
+    appendLine()
+    appendLine("## Registered values")
+    appendLine()
+    appendLine("Each row lists equivalent spellings. Custom aliases in `placeholder.yml` add literal values.")
+    appendLine()
+    appendLine("| Syntax | Value and requirements |")
+    appendLine("| --- | --- |")
+    for ((id, keys) in registry.keys.groupBy { registry[it]!!.id }) {
+        val data = when (id) {
+            "color" -> ":#ffaa00"
+            "gradient" -> ":[#ffaa00,#ffff55]Ravenhold"
+            else -> ""
+        }
+        val value = when (id) {
+            "name" -> "Player username"
+            "displayname" -> "Formatted display name"
+            "strippeddisplayname" -> "Plain display name"
+            "world" -> "Current world name"
+            "world-time" -> "World time in ticks"
+            "12h-world-time", "24h-world-time" -> "World clock in the indicated format"
+            "world-online" -> "Players in this world"
+            "server-time" -> "Server clock formatted by `placeholder.yml`"
+            "max-players" -> "Local capacity"
+            "online-players" -> "Local count. With BungeeCord, append a server name as in `%{online:lobby}`. Without it this still counts local players."
+            "safe-online" -> "Local players visible to this player"
+            "bungeecord-online" -> "Network count via BungeeCord"
+            "server" -> "Local server name via BungeeCord"
+            "balance" -> "Vault economy service, formatted by `placeholder.yml`"
+            "group" -> "Vault permissions service with group support"
+            "ping" -> "Player latency in milliseconds"
+            "tps" -> "Paper TPS. Use `%{tps:1}`, `%{tps:5}` or `%{tps:15}` for minutes and `%{tps:short}` for all three."
+            "color" -> "RGB colour for following text"
+            "gradient" -> "Static RGB gradient over the supplied text"
+            else -> error("Describe the registered value $id")
+        }
+        val syntax = keys.joinToString(", ") { "`%{$it$data}`" }
+        appendLine("| $syntax | $value |")
+    }
+}
+
+private fun StringBuilder.animations(registry: AnimationPlaceholderRegistry<PlayerContext>, parser: IntermediaryParser) {
+    appendLine()
+    appendLine("## Registered animations")
+    appendLine()
+    appendLine("| Syntax | Effect |")
+    appendLine("| --- | --- |")
+    for (key in registry.keys.sorted()) {
+        val (data, effect) = when (key) {
+            "countdown" -> ":10" to "Count down from ten"
+            "text_write" -> ":Ravenhold" to "Type the text"
+            "text_delete" -> ":Ravenhold" to "Erase the text"
+            "marquee" -> ":[0;2;0][8]Ravenhold" to "Scroll through eight characters at a time"
+            "shine" -> ":[0;2;0][&6;&e]Ravenhold" to "Sweep yellow across gold"
+            "cycle" -> ":sunset" to "Cycle the colour of following text"
+            "gradient" -> ":[sunset]Ravenhold" to "Move a named gradient across text"
+            "cgradient" -> ":[sunset]Ravenhold" to "Fit a moving gradient to the text length"
+            else -> {
+                check("$key.txt" in DefaultAnimationFiles.FILE_NAMES) { "Describe the registered animation $key" }
+                "" to "Shipped file `animations/$key.txt`"
+            }
+        }
+        val example = "\${$key$data}"
+        val node = parser.parseLine(example).parse().single() as IntermediaryAnimationPlaceholderNode
+        checkNotNull(registry[node.id]).compile(node.data)
+        appendLine("| `$example` | $effect |")
+    }
+    val hold = parser.parseLine("[0;20;0]Ravenhold").timing.stayMilliseconds
+    appendLine()
+    appendLine("Use tick timings for shine, marquee and file frames. A file line starting with `[0;20;0]` holds for $hold ms.")
+    appendLine("`cycle`, `gradient` and `cgradient` require the referenced name in `gradients.yml`. The shipped example uses `sunset`.")
+}
+
+private fun StringBuilder.compatibility(server: Server) {
+    val selector = VersionModuleSelector.fromServiceLoader()
+    val gold = TitleManagerCoreApi.legacyColorCode("#ffaa00")
+    val groups = releases.groupBy { release ->
+        val version = RuntimeServerVersion(release.version, release.version, null, release.revision)
+        val adapter = selector.select(server, version)
+        fun available(feature: String) = adapter.capabilities.any {
+            it.name == feature && it.status == RuntimeCapabilityStatus.AVAILABLE
+        }
+        check(available(RuntimeCapability.TITLES) && available(RuntimeCapability.SIDEBAR))
+        val playerList = if (available(RuntimeCapability.PLAYER_LIST)) "yes" else "no"
+        val actionbar = if (available(RuntimeCapability.ACTIONBAR)) "yes" else "no"
+        val colour = if (HudFormatting(version) {}.adapt(gold) == gold) "RGB" else "legacy"
+        "$playerList | $actionbar | $colour"
+    }
+    appendLine()
+    appendLine("## Minecraft compatibility")
+    appendLine()
+    appendLine("These are Java Server version selector results using the known server revisions. Every group offers Titles and Sidebar.")
+    appendLine("Confirm capabilities with `/tm diagnostics`. Packaging and server forks can change selection. These checks do not prove live delivery.")
+    appendLine()
+    appendLine("| Server versions | Player list | Actionbar | Colour |")
+    appendLine("| --- | --- | --- | --- |")
+    for ((limits, group) in groups) {
+        appendLine("| ${group.joinToString { it.version }} | $limits |")
+    }
+    appendLine()
+    appendLine("A legacy server maps RGB to the nearest of 16 colours. A Client version before 1.16 also needs the legacy palette.")
+    appendLine("Through 1.12.2, budget ${RuntimeTextConstants.LEGACY_SCOREBOARD_TITLE_LIMIT} UTF-16 units for a Sidebar heading and two fields of ${RuntimeTextConstants.LEGACY_SCOREBOARD_TEAM_TEXT_LIMIT} for each row, including formatting.")
+}
