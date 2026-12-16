@@ -80,6 +80,10 @@ open class ServerScenario internal constructor(
 ) {
     private val stream = mutableListOf<Packet>()
 
+    private fun record(packet: Packet) {
+        if (server.recordTrace) stream.add(packet)
+    }
+
     private val disconnectedAt = mutableMapOf<String, Int>()
 
     fun join(name: String, returning: Boolean? = null, world: String = "world"): PlayerMock {
@@ -88,9 +92,9 @@ open class ServerScenario internal constructor(
             "Server full. Increase capacity above ${server.maxPlayers} before adding $name."
         }
         val player = when (server) {
-            is SpigotServer -> server.player(name, stream::add)
-            is Spigot17Server -> Spigot17Player(server, name, stream::add)
-            else -> modernPlayer(server, name, stream::add)
+            is SpigotServer -> server.player(name, ::record)
+            is Spigot17Server -> Spigot17Player(server, name, ::record)
+            else -> modernPlayer(server, name, ::record)
         }
         player.returning = returning ?: (name in disconnectedAt)
         player.setLocation(world(world).spawnLocation)
@@ -187,6 +191,7 @@ open class ServerScenario internal constructor(
 class Scenario internal constructor(
     server: SimulatedServer, adapter: String, roster: Boolean, private val plugin: SimulatedPlugin
 ) : ServerScenario(server, adapter, roster, plugin) {
+    internal val simulation get() = server
     val hudWarning get() = GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning
     val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
 
