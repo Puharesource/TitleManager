@@ -20,8 +20,8 @@ class Client(private val version: String) {
     var subtitle: String? = null
         private set
 
-    private var tick = 0L
-    private var started = 0L
+    private var tick = 0.0
+    private var started = 0.0
     private var times = defaultTimes
     private val duration get() = times.fadeIn.toLong() + times.stay + times.fadeOut
 
@@ -31,13 +31,15 @@ class Client(private val version: String) {
             val remaining = duration - elapsed
             return when {
                 title == null -> 0.0
-                elapsed < times.fadeIn -> elapsed.toDouble() / times.fadeIn
-                remaining < times.fadeOut -> remaining.toDouble() / times.fadeOut
+                elapsed < times.fadeIn -> elapsed / times.fadeIn
+                remaining < times.fadeOut -> remaining / times.fadeOut
                 else -> 1.0
             }
         }
 
-    fun advanceTo(tick: Long) {
+    fun advanceTo(tick: Long) = advanceTo(tick.toDouble())
+
+    fun advanceTo(tick: Double) {
         require(tick >= this.tick) { "Cannot rewind a client from ${this.tick} to $tick" }
         this.tick = tick
         if (title != null && tick - started >= duration) {
@@ -46,9 +48,9 @@ class Client(private val version: String) {
         }
     }
 
-    fun receive(packet: Packet): TitlePacket {
+    fun receive(packet: Packet, clientTick: Double = packet.tick.toDouble()): TitlePacket {
         val decoded = decode(packet)
-        advanceTo(packet.tick)
+        advanceTo(clientTick)
         when (decoded) {
             is TitlePacket.Title -> {
                 title = decoded.text
