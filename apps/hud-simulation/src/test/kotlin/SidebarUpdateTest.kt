@@ -53,7 +53,7 @@ class SidebarUpdateTest {
                 }
             }
             val fields = if (version == "1.20.4") 1 else 2
-            assertEquals(HudWork(renders = fields * 2, conversions = fields, scheduled = 7), trace.work(3L..10))
+            assertEquals(HudWork(renders = fields, conversions = fields, scheduled = 7), trace.work(3L..10))
         }
     }
 

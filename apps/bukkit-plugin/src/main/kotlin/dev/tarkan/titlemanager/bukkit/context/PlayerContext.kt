@@ -4,20 +4,25 @@ import dev.tarkan.titlemanager.animation.Animation
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
+import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
 import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh.Frame
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
+import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -49,6 +54,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val playerListConfiguration: PlayerListConfiguration by inject(PlayerListConfiguration::class.java)
     private val playerStorage: PlayerStorage by inject(PlayerStorage::class.java)
     private val runtimeVersionModule: RuntimeVersionModule by inject(RuntimeVersionModule::class.java)
+    private val diagnostics: RuntimeDiagnosticsService by inject(RuntimeDiagnosticsService::class.java)
+    private val placeholders: PlaceholderConfiguration by inject(PlaceholderConfiguration::class.java)
+    private val variables: VariablePlaceholderRegistry<PlayerContext> by inject(VariablePlaceholderRegistry::class.java)
     private val externalPlaceholderIntegration: ExternalPlaceholderIntegration by inject(ExternalPlaceholderIntegration::class.java)
 
     @Volatile private var closed = false
@@ -165,8 +173,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             titleAnimation.flowWithTimings(this@PlayerContext)
                 .timedFrames(delay)
                 .collect { (timings, title) ->
-                    sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
-                    sendTitle(component(title.hudText()))
+                    deliver(title) {
+                        sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
+                        sendTitle(component(title.hudText()))
+                    }
                 }
         }
 
@@ -184,8 +194,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             subtitleAnimation.flowWithTimings(this@PlayerContext)
                 .timedFrames(delay)
                 .collect { (timings, title) ->
-                    sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
-                    sendSubtitle(component(title.hudText()))
+                    deliver(title) {
+                        sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
+                        sendSubtitle(component(title.hudText()))
+                    }
                 }
         }
 
@@ -212,10 +224,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 .combine(subtitleAnimation.flowWithTimings(this@PlayerContext)) { titleFlow, subtitleFlow -> titleFlow to subtitleFlow }
                 .timedFrames(delay)
                 .collect { (title, subtitle) ->
-                    showTitle(Title.title(
-                        component(title.item.hudText()),
-                        component(subtitle.item.hudText()),
-                        maxOf(title.timing, subtitle.timing).toTitleTimes(timing.takeIf { exactTiming })))
+                    deliver(title.item, subtitle.item) {
+                        showTitle(Title.title(
+                            component(title.item.hudText()),
+                            component(subtitle.item.hudText()),
+                            maxOf(title.timing, subtitle.timing).toTitleTimes(timing.takeIf { exactTiming })))
+                    }
                 }
         }
 
@@ -236,7 +250,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             animation.flow(this@PlayerContext)
                 .timedFrames(delay)
                 .collect {
-                    sendActionBar(component(it.hudText()))
+                    deliver(it) { sendActionBar(component(it.hudText())) }
                 }
         }
 
@@ -247,21 +261,34 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     // value available to combine without keeping a timer or a collector alive.
     private inner class PersistentField(source: String) {
         private val fixed: String?
-        val frames: Flow<String>
+        val frames: Flow<Frame>
 
         init {
             val line = intermediaryParser.parseLine(source)
             val text = line.text
-            if ("\${" in text || "%{" in text || EXTERNAL_PLACEHOLDER.containsMatchIn(text)) {
+            if ("\${" in text || "%{" in text || ExternalRefresh.token.containsMatchIn(text)) {
                 fixed = null
-                frames = animationParser.parseAnimation(line).flow(this@PlayerContext, isInfinite = true)
+                val raw = animationParser.parseAnimation(line).flow(this@PlayerContext, isInfinite = true)
+                frames = ExternalRefresh(placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds).frames(raw)
             } else {
                 fixed = staticHudText.render(source, text)
-                frames = flowOf(fixed)
+                frames = flowOf(Frame(fixed))
             }
         }
 
-        fun render(frame: String) = fixed ?: frame.hudText()
+        private var previous: String? = null
+        private var rendered = ""
+
+        fun render(input: Frame): String {
+            if (fixed != null) return fixed
+            val frame = input.expand(::lookup)
+            if (frame != previous) {
+                plugin.hudObserver?.render()
+                rendered = plugin.hudFormatting.adapt(frame.color())
+                previous = frame
+            }
+            return rendered
+        }
     }
 
     fun setPlayerListHeaderAndFooter(
@@ -288,7 +315,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             top.frames
                 .combine(bottom.frames) { headerFlow, footerFlow -> headerFlow to footerFlow }
                 .debounce {
-                    if (firstValue) {
+                    if (firstValue || it.first.mustFlush(updateIntervalMilliseconds) || it.second.mustFlush(updateIntervalMilliseconds)) {
                         firstValue = false
                         0L
                     } else {
@@ -296,9 +323,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { (headerText, footerText) ->
-                    if (delivery.update(top.render(headerText), bottom.render(footerText))) {
-                        callRuntime(runtimeVersionModule.threadingPolicy.playerList) {
-                            delivery.send(player)
+                    deliver(headerText.needsLookup || footerText.needsLookup) {
+                        if (delivery.update(top.render(headerText), bottom.render(footerText))) {
+                            callRuntime(runtimeVersionModule.threadingPolicy.playerList) {
+                                delivery.send(player)
+                            }
                         }
                     }
                 }
@@ -333,7 +362,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     val row = PersistentField(line)
                     row.frames
                         .debounce {
-                            if (firstValue) {
+                            if (firstValue || it.mustFlush(updateIntervalMilliseconds)) {
                                 firstValue = false
                                 0L
                             } else {
@@ -341,13 +370,15 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                             }
                         }
                         .collect { lineText ->
-                            val text = row.render(lineText)
-                            if (delivered != text) {
-                                callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
-                                    plugin.hudObserver?.conversion()
-                                    target.set(index + 1, text)
+                            deliver(lineText.needsLookup) {
+                                val text = row.render(lineText)
+                                if (delivered != text) {
+                                    callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
+                                        plugin.hudObserver?.conversion()
+                                        target.set(index + 1, text)
+                                    }
+                                    delivered = text
                                 }
-                                delivered = text
                             }
                         }
                 }
@@ -358,7 +389,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             val heading = PersistentField(title)
             heading.frames
                 .debounce {
-                    if (firstValue) {
+                    if (firstValue || it.mustFlush(updateIntervalMilliseconds)) {
                         firstValue = false
                         0L
                     } else {
@@ -366,13 +397,15 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { titleText ->
-                    val text = heading.render(titleText)
-                    if (delivered != text) {
-                        callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
-                            plugin.hudObserver?.conversion()
-                            target.title = text
+                    deliver(titleText.needsLookup) {
+                        val text = heading.render(titleText)
+                        if (delivered != text) {
+                            callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
+                                plugin.hudObserver?.conversion()
+                                target.title = text
+                            }
+                            delivered = text
                         }
-                        delivered = text
                     }
                 }
         }
@@ -490,9 +523,36 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return animationParser.parseAnimation(parsedLine)
     }
 
+    private fun lookup(token: String): String {
+        val start = System.nanoTime()
+        try {
+            return when (token) {
+                "%{balance}", "%{group}" -> variables[token.substring(2, token.lastIndex)]!!.compile(null).replace(this)
+                else -> externalPlaceholderIntegration.replace(player, token)
+            }
+        } finally {
+            diagnostics.externalCosts.record(token, System.nanoTime() - start)
+        }
+    }
+
+    // One-shot messages resolve fresh values and deliver in the same server turn.
+    private suspend inline fun deliver(
+        text: String,
+        subtitle: String = "",
+        crossinline action: suspend () -> Unit
+    ) {
+        deliver(ExternalRefresh.token.containsMatchIn(text) || ExternalRefresh.token.containsMatchIn(subtitle), action)
+    }
+
+    private suspend inline fun deliver(needsLookup: Boolean, crossinline action: suspend () -> Unit) {
+        if (needsLookup) {
+            withContext(coroutineScopeManager.syncContext) { action() }
+        } else action()
+    }
+
     private fun String.hudText(): String {
         plugin.hudObserver?.render()
-        return plugin.hudFormatting.adapt(externalPlaceholderIntegration.replace(player, this).color())
+        return plugin.hudFormatting.adapt(ExternalRefresh.token.replace(this) { lookup(it.value) }.color())
     }
 
     private fun component(text: String): Component {
@@ -502,7 +562,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private companion object {
         const val MAX_SCOREBOARD_LINES = 15
-        val EXTERNAL_PLACEHOLDER = Regex("%[^%]*_[^%]*%")
     }
 
     private fun Timing.toTitleTimes(commandTiming: Timing?): Title.Times {
