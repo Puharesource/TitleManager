@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
 import dev.tarkan.titlemanager.animation.Animation
+import dev.tarkan.titlemanager.animation.RepeatingFrames
 import dev.tarkan.titlemanager.bukkit.configuration.GradientConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.parser.animation.serialization.AnimationDataSerializer
@@ -10,7 +11,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
-class ColorCycleAnimation<TContext>(private val timing: Timing? = null, private val gradient: GradientConfiguration) : Animation<TContext, String> {
+class ColorCycleAnimation<TContext>(private val timing: Timing? = null, private val gradient: GradientConfiguration) : Animation<TContext, String>, RepeatingFrames {
+    override fun cycle(): List<TimedItem<String>> {
+        val duration = timing ?: Timing.createStatic(50u)
+        return gradient.cachedRadialColors.map { TimedItem(duration, it) }
+    }
+
     override fun singleIterationFlowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<String>> = flow {
         val colors = if (isInfinite) gradient.cachedRadialColors else gradient.cachedColors
 

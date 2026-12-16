@@ -84,7 +84,7 @@ class PlayerListDeliveryTest {
             }
             val trace = replay()
             val bytes = if (version == "1.16.5") 52L else 12L
-            assertEquals(HudWork(renders = 4, conversions = 4, scheduled = 8, packets = 1, bytes = bytes),
+            assertEquals(HudWork(renders = 3, conversions = 4, scheduled = 8, packets = 1, bytes = bytes, preparedFrames = 2),
                 trace.work(player = "Alice"))
             assertEquals(HudWork(), trace.work(player = "Bob"))
             val repeated = replay()

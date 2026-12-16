@@ -89,6 +89,10 @@ assertEquals(HudWork(), trace.work(2L..1200))
   results count as lookups even when the field needs no new formatting.
   [ExternalRefreshScenarioTest](src/test/kotlin/ExternalRefreshScenarioTest.kt)
   covers timed changes, override intervals, reloads and provider costs.
+- `preparedFrames` counts raw frames built for reusable loops in persistent
+  fields. It counts every frame in the cycle on first use, including frames
+  used later and repeated text. A loop inside personalized text can reuse
+  these frames even when every recipient still needs a separate render.
 - A conversion parses one rendered field into a component or passes a Sidebar
   heading or row to the version adapter for conversion.
 - Scheduled work counts distinct simulated instants when each display session
@@ -106,7 +110,7 @@ count. For packet order and timed Client state, use `trace.packets` and
 The fixed-field Scenario advances one minute per tick for 50 simulated days,
 crossing the unsigned 32-bit millisecond range. It checks both Player list
 fields, a Sidebar heading and repeated and blank rows. After delivery, all
-six work counters stay at zero, even after the players leave. A separate
+seven work counters stay at zero, even after the players leave. A separate
 Scenario checks that an animation beside a fixed field renders only the
 changing field. Timed messages still use their own refresh and expiry rules.
 
@@ -115,7 +119,15 @@ records its render. Other recipients, rows or displays can reuse that
 formatted string. Every display session still owns its delivery state.
 Changing worlds reapplies the affected player's displays. Successful reload
 starts a fresh set of shared strings. Text supplied only by the API stays
-outside the cache, as do animations and built-in and external placeholders.
+outside this fixed-text cache.
+
+[SharedAnimationTest](src/test/kotlin/SharedAnimationTest.kt) runs a two-frame
+file in four fields for one and ten players. Each run prepares two frames
+and formats each once over three deliveries per field. Reuse requires the
+same source and configuration. Each session starts at its own first frame.
+The last active display releases the loop, including any API-supplied text.
+A successful reload starts a fresh registry. The test also checks recipient
+names, worlds, external ranks, different colors and staggered starts.
 
 ## Reproduce a welcome message
 

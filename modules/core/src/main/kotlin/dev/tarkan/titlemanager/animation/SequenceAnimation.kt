@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.emitAll
  * @param TContext The type of context required to execute the animations.
  * @property animations A list of animations to be played sequentially.
  */
-class SequenceAnimation<TContext>(private val animations: List<Animation<TContext, String>>) :
+class SequenceAnimation<TContext>(internal val animations: List<Animation<TContext, String>>) :
     TimelineAnimation<TContext, String> {
     /**
      * Produces a flow that emits items from each animation in the sequence, one after the other.
