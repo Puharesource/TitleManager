@@ -1,11 +1,13 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 
 class RuntimeConfigurationValidator(
-    private val vaultEconomyAvailable: Boolean = false,
-    private val vaultPermissionGroupsAvailable: Boolean = false
+    private val vaultEconomyAvailable: Boolean? = false,
+    private val vaultPermissionGroupsAvailable: Boolean? = false
 ) {
     private companion object {
         private val VARIABLE_PLACEHOLDER_REGEX = """%\{([^}:]+)(?::((?:[^}\\]|\\.)*))?\}""".toRegex()
@@ -16,48 +18,11 @@ class RuntimeConfigurationValidator(
     }
 
     fun validate(configurationManager: ConfigurationManager, runtimeCapabilities: RuntimeCapabilities?) {
-        val errors = buildList {
-            requireCapability(
-                runtimeCapabilities,
-                RuntimeCapability.TITLES,
-                configurationManager.advancedConfiguration.usingConfig && isWelcomeTitleConfigured(configurationManager.welcomeTitleConfiguration),
-                "welcome titles"
-            )
-            requireCapability(
-                runtimeCapabilities,
-                RuntimeCapability.ACTIONBAR,
-                configurationManager.advancedConfiguration.usingConfig && isWelcomeActionbarConfigured(configurationManager.welcomeActionbarConfiguration),
-                "welcome actionbars"
-            )
-            requireCapability(
-                runtimeCapabilities,
-                RuntimeCapability.PLAYER_LIST,
-                configurationManager.advancedConfiguration.usingConfig && isPlayerListConfigured(configurationManager.playerListConfiguration),
-                "player-list headers and footers"
-            )
-            requireCapability(
-                runtimeCapabilities,
-                RuntimeCapability.SIDEBAR,
-                configurationManager.advancedConfiguration.usingConfig && isScoreboardConfigured(configurationManager.scoreboardConfiguration),
-                "scoreboards"
-            )
-            requireCapability(
-                runtimeCapabilities,
-                RuntimeCapability.TITLES,
-                configurationManager.advancedConfiguration.usingConfig && isAnnouncerTitleConfigured(configurationManager.announcerConfiguration),
-                "announcer titles"
-            )
-            requireCapability(
-                runtimeCapabilities,
-                RuntimeCapability.ACTIONBAR,
-                configurationManager.advancedConfiguration.usingConfig && isAnnouncerActionbarConfigured(configurationManager.announcerConfiguration),
-                "announcer actionbars"
-            )
-
-            addUnsupportedLegacyPlaceholderErrors(configurationManager)
-            addScoreboardLineLimitErrors(configurationManager)
+        val errors = inspect(configurationManager) { name ->
+            runtimeCapabilities?.let {
+                it.status(name) ?: DiagnosticsStatus(name, RuntimeCapabilityStatus.UNAVAILABLE, "missing")
+            }
         }
-
         if (errors.isNotEmpty()) {
             throw ConfigurationException(
                 "Runtime capabilities do not support enabled configuration:\n${errors.joinToString("\n")}"
@@ -65,53 +30,82 @@ class RuntimeConfigurationValidator(
         }
     }
 
-    private fun MutableList<String>.requireCapability(
-        runtimeCapabilities: RuntimeCapabilities?,
-        capability: String,
-        enabled: Boolean,
-        featureName: String
-    ) {
-        if (!enabled || runtimeCapabilities == null || runtimeCapabilities.isAvailable(capability)) {
-            return
+    internal fun inspect(
+        configurationManager: ConfigurationManager,
+        onUnchecked: (String) -> Unit = {},
+        capabilityStatus: (String) -> DiagnosticsStatus?
+    ): List<String> = buildList {
+        if (!configurationManager.advancedConfiguration.usingConfig) return@buildList
+
+        fun requireCapability(capability: String, enabled: Boolean, featureName: String) {
+            if (!enabled) return
+            val status = capabilityStatus(capability)
+            val requirement = "$featureName requires capability '$capability'"
+            when {
+                status == null -> onUnchecked("$requirement. Check /tm diagnostics on the server.")
+                status.status != RuntimeCapabilityStatus.AVAILABLE -> add("$requirement, but it is ${status.status} (${status.detail}).")
+            }
         }
 
-        val status = runtimeCapabilities.status(capability)
-        val statusDescription = status?.let { "${it.status} (${it.detail})" } ?: "missing"
-        add("$featureName requires capability '$capability', but it is $statusDescription.")
+        requireCapability(
+            RuntimeCapability.TITLES,
+            isWelcomeTitleConfigured(configurationManager.welcomeTitleConfiguration),
+            "welcome-title.yml: Configuration for welcome titles"
+        )
+        requireCapability(
+            RuntimeCapability.ACTIONBAR,
+            isWelcomeActionbarConfigured(configurationManager.welcomeActionbarConfiguration),
+            "welcome-actionbar.yml: Configuration for welcome actionbars"
+        )
+        requireCapability(
+            RuntimeCapability.PLAYER_LIST,
+            isPlayerListConfigured(configurationManager.playerListConfiguration),
+            "player-list.yml: Configuration for player-list headers and footers"
+        )
+        requireCapability(
+            RuntimeCapability.SIDEBAR,
+            isScoreboardConfigured(configurationManager.scoreboardConfiguration),
+            "scoreboard.yml: Configuration for scoreboards"
+        )
+        requireCapability(
+            RuntimeCapability.TITLES,
+            isAnnouncerTitleConfigured(configurationManager.announcerConfiguration),
+            "announcer.yml: Configuration for announcer titles"
+        )
+        requireCapability(
+            RuntimeCapability.ACTIONBAR,
+            isAnnouncerActionbarConfigured(configurationManager.announcerConfiguration),
+            "announcer.yml: Configuration for announcer actionbars"
+        )
+
+        checkPlaceholders(configurationManager, onUnchecked)
+        addScoreboardLineLimitErrors(configurationManager)
     }
 
-    private fun MutableList<String>.addUnsupportedLegacyPlaceholderErrors(configurationManager: ConfigurationManager) {
-        if (!configurationManager.advancedConfiguration.usingConfig) {
-            return
-        }
-
-        val unsupportedPlaceholders = buildSet {
-            if (!vaultEconomyAvailable) {
-                addAll(VAULT_ECONOMY_PLACEHOLDERS)
-            }
-            if (!vaultPermissionGroupsAvailable) {
-                addAll(VAULT_PERMISSION_PLACEHOLDERS)
-            }
-            if (!configurationManager.advancedConfiguration.usingBungeeCord) {
-                addAll(BUNGEE_CORD_PLACEHOLDERS)
-            }
-        }
-
-        val unsupportedUsages = configuredTextValues(configurationManager)
-            .flatMap { (label, text) ->
-                VARIABLE_PLACEHOLDER_REGEX.findAll(text).mapNotNull { match ->
-                    val name = match.groups[1]?.value?.lowercase() ?: return@mapNotNull null
-                    val data = match.groups[2]?.value
-                    when {
-                        name in unsupportedPlaceholders -> label to "%{$name}"
-                        else -> null
+    private fun MutableList<String>.checkPlaceholders(
+        configurationManager: ConfigurationManager,
+        onUnchecked: (String) -> Unit
+    ) {
+        for ((label, text) in configuredTextValues(configurationManager)) {
+            val file = label.substringBefore(' ') + ".yml"
+            val names = VARIABLE_PLACEHOLDER_REGEX.findAll(text).map { it.groupValues[1].lowercase() }.distinct()
+            for (name in names) {
+                val (available, requirement) = when (name) {
+                    in VAULT_ECONOMY_PLACEHOLDERS -> vaultEconomyAvailable to "a Vault economy provider"
+                    in VAULT_PERMISSION_PLACEHOLDERS -> vaultPermissionGroupsAvailable to "a Vault permission provider with group support"
+                    in BUNGEE_CORD_PLACEHOLDERS -> if (configurationManager.advancedConfiguration.usingBungeeCord) {
+                        null to "a working BungeeCord connection"
+                    } else {
+                        false to "usingBungeeCord in advanced.yml"
                     }
+                    else -> continue
+                }
+                when (available) {
+                    null -> onUnchecked("$file: Configured $label uses '%{$name}'. Verify $requirement.")
+                    false -> add("$file: Configured $label uses unsupported legacy placeholder '%{$name}'. It requires $requirement. Remove or replace it if unavailable.")
+                    true -> Unit
                 }
             }
-            .distinct()
-
-        unsupportedUsages.forEach { (label, placeholder) ->
-            add("Configured $label uses unsupported legacy placeholder '$placeholder'. Remove it or replace it with a supported placeholder before starting.")
         }
     }
 
@@ -141,7 +135,7 @@ class RuntimeConfigurationValidator(
         fun addScoreboard(label: String, configuration: ScoreboardConfigurationPart) {
             if (configuration.enabled) {
                 values += "$label title" to configuration.title
-                configuration.content.lines().forEach { values += "$label content" to it }
+                configuration.content.lines().forEachIndexed { index, line -> values += "$label content row ${index + 1}" to line }
             }
         }
 
@@ -187,10 +181,6 @@ class RuntimeConfigurationValidator(
     }
 
     private fun MutableList<String>.addScoreboardLineLimitErrors(configurationManager: ConfigurationManager) {
-        if (!configurationManager.advancedConfiguration.usingConfig) {
-            return
-        }
-
         fun addScoreboard(label: String, configuration: ScoreboardConfigurationPart) {
             if (!configuration.enabled) {
                 return
@@ -198,7 +188,7 @@ class RuntimeConfigurationValidator(
 
             val lines = configuration.content.lines().size
             if (lines > MAX_SCOREBOARD_LINES) {
-                add("Configured $label has $lines lines, but Bukkit sidebars support at most $MAX_SCOREBOARD_LINES lines.")
+                add("scoreboard.yml: Configured $label has $lines lines, but Bukkit sidebars support at most $MAX_SCOREBOARD_LINES lines.")
             }
         }
 

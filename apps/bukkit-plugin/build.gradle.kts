@@ -401,6 +401,7 @@ dependencies {
     }
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kaml)
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation(libs.snakeyaml)
     implementation(libs.i18n4k)
     implementation(libs.commons.imaging)
