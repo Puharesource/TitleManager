@@ -21,10 +21,8 @@ import org.bukkit.entity.Player
 import org.bukkit.scoreboard.DisplaySlot
 import org.bukkit.scoreboard.Objective
 import org.bukkit.scoreboard.Scoreboard
-import org.bukkit.scoreboard.Team
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
 
 class BukkitApiRuntimeAdapter(
     private val server: Server,
@@ -159,77 +157,26 @@ private data class BukkitApiTitleTicks(
 
 private class BukkitApiScoreboardHandler(
     override val scoreboard: Scoreboard,
-    private val limitedTeamFields: Boolean,
-    title: String = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE,
-    private val lines: MutableMap<Int, String> = ConcurrentHashMap()
+    limitedTeamFields: Boolean
 ) : ScoreboardRuntimeSidebarHandler() {
-    private var objective: Objective
-    private val isUpdatePending = AtomicBoolean(false)
-
-    override var title: String = ""
-        set(value) {
-            if (field == value) {
-                return
-            }
-            field = value
-            objective.setDisplayName(value.heading(128))
-            isUpdatePending.set(true)
-        }
+    override val objective: Objective
+    override val colors = if (limitedTeamFields) SidebarColors.SPIGOT else SidebarColors.PAPER
+    override val titleLimit = 128
+    override val teamLimit = if (limitedTeamFields) 64 else null
+    override val stripColors = true
 
     init {
-        this.objective = getOrCreateObjective(title.sidebarPart(128))
-        this.title = title
+        this.objective = getOrCreateObjective()
+        // Paper registers a literal label. Use the same CraftChatMessage conversion as later headings.
+        this.objective.displayName = title
         this.objective.displaySlot = DisplaySlot.SIDEBAR
     }
 
-    override fun get(index: Int) = lines[index]
-
-    override fun set(index: Int, text: String) {
-        val isNew = lines[index] != text
-        lines[index] = text
-        val team = getOrCreateTeam(index)
-        if (limitedTeamFields) team.setRow(text, 64, stripColors = true, onTruncation)
-        else team.setPrefix(text)
-        objective.getScore(getTeamName(index)).score = RuntimeTextConstants.sidebarScore(index)
-
-        if (isNew) {
-            isUpdatePending.set(true)
-        }
-    }
-
-    override fun remove(index: Int) {
-        val existed = lines.remove(index) != null
-
-        if (existed) {
-            val teamName = getTeamName(index)
-            scoreboard.resetScores(teamName)
-            scoreboard.getTeam(teamName)?.unregister()
-            isUpdatePending.set(true)
-        }
-    }
-
-    private fun getTeamName(index: Int): String = RuntimeTextConstants.scoreboardEntry(index)
-
     // The string overload is available before Bukkit introduced Criteria.
     @Suppress("DEPRECATION")
-    private fun getOrCreateObjective(title: String = this.title): Objective {
+    private fun getOrCreateObjective(): Objective {
         val name = SidebarObjectiveNames.next()
 
-        return scoreboard.getObjective(name) ?: scoreboard.registerNewObjective(name, "dummy", title)
+        return scoreboard.getObjective(name) ?: scoreboard.registerNewObjective(name, RuntimeTextConstants.SCOREBOARD_OBJECTIVE_CRITERIA, title)
     }
-
-    private fun getOrCreateTeam(index: Int): Team {
-        val name = getTeamName(index)
-        var team = scoreboard.getTeam(name)
-
-        if (team != null) {
-            return team
-        }
-
-        team = scoreboard.registerNewTeam(name)
-        team.addEntry(name)
-
-        return team
-    }
-
 }
