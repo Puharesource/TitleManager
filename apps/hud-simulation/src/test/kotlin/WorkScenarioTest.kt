@@ -91,9 +91,9 @@ class WorkScenarioTest {
                 assertEquals("Blue", client.sidebar!!.rows.single().text)
             }
         }
-        assertEquals(HudWork(renders = 4, conversions = 4, scheduled = 6, packets = 8, bytes = 272),
+        assertEquals(HudWork(renders = 2, conversions = 4, scheduled = 4, packets = 8, bytes = 272, preparedFrames = 2),
             trace.work(0L..2))
-        assertEquals(HudWork(renders = 15, scheduled = 30), trace.work(3L..12))
+        assertEquals(HudWork(), trace.work(3L..12))
     }
 
     @Test

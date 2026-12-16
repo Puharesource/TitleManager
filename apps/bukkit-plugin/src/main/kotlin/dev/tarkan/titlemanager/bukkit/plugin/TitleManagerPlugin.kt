@@ -30,6 +30,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.*
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.context.StaticHudText
+import dev.tarkan.titlemanager.bukkit.context.SharedAnimationFrames
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeAnimationDiagnostics
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityRegistry
@@ -80,6 +81,7 @@ interface HudObserver {
     fun session(player: String, capability: String): kotlin.coroutines.CoroutineContext
     fun lookup()
     fun render()
+    fun frame()
     fun conversion()
 }
 
@@ -172,6 +174,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single { CoroutineScopeManager(this@TitleManagerPlugin, createAsyncDispatcher(), coroutineExceptionHandler()) }
                     singleOf(::PlayerContextManager)
                     singleOf(::StaticHudText)
+                    singleOf(::SharedAnimationFrames)
                     single<IntermediaryParser>(createdAtStart = true) { IntermediaryParser(50u) }
 
                     single<VariablePlaceholderRegistry<PlayerContext>>(createdAtStart = true) {

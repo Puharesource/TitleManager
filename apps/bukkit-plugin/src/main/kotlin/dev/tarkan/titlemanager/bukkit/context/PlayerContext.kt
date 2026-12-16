@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -44,6 +45,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val coroutineScopeManager: CoroutineScopeManager by inject(CoroutineScopeManager::class.java)
     private val intermediaryParser: IntermediaryParser by inject(IntermediaryParser::class.java)
     private val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
+    private val sharedFrames: SharedAnimationFrames by inject(SharedAnimationFrames::class.java)
     private val staticHudText: StaticHudText by inject(StaticHudText::class.java)
     private val scoreboardConfiguration: ScoreboardConfiguration by inject(ScoreboardConfiguration::class.java)
     private val playerListConfiguration: PlayerListConfiguration by inject(PlayerListConfiguration::class.java)
@@ -245,23 +247,27 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     // Persistent fields have no expiration. A completed flow leaves its last
     // value available to combine without keeping a timer or a collector alive.
-    private inner class PersistentField(source: String) {
+    private inner class PersistentField(source: String, owner: Job) {
+        private val cycle: SharedAnimationFrames.Cycle?
         private val fixed: String?
         val frames: Flow<String>
 
         init {
             val line = intermediaryParser.parseLine(source)
             val text = line.text
-            if ("\${" in text || "%{" in text || EXTERNAL_PLACEHOLDER.containsMatchIn(text)) {
+            val shared = if ("\${" in text) sharedFrames.acquire(line, owner) else null
+            cycle = shared?.cycle
+            if (shared != null || "%{" in text || EXTERNAL_PLACEHOLDER.containsMatchIn(text)) {
                 fixed = null
-                frames = animationParser.parseAnimation(line).flow(this@PlayerContext, isInfinite = true)
+                val animation = shared?.prepared?.playback ?: animationParser.parseAnimation(line)
+                frames = cycle?.constant?.let { flowOf(it) } ?: animation.flow(this@PlayerContext, isInfinite = true)
             } else {
                 fixed = staticHudText.render(source, text)
                 frames = flowOf(fixed)
             }
         }
 
-        fun render(frame: String) = fixed ?: frame.hudText()
+        fun render(frame: String) = fixed ?: cycle?.render(frame) ?: frame.hudText()
     }
 
     fun setPlayerListHeaderAndFooter(
@@ -283,8 +289,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     parsed.compact()
                 } else parsed
             }
-            val top = PersistentField(header)
-            val bottom = PersistentField(footer)
+            val top = PersistentField(header, coroutineContext.job)
+            val bottom = PersistentField(footer, coroutineContext.job)
             top.frames
                 .combine(bottom.frames) { headerFlow, footerFlow -> headerFlow to footerFlow }
                 .debounce {
@@ -330,7 +336,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 this.launch {
                     var firstValue = true
                     var delivered: String? = null
-                    val row = PersistentField(line)
+                    val row = PersistentField(line, coroutineContext.job)
                     row.frames
                         .debounce {
                             if (firstValue) {
@@ -355,7 +361,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
             var firstValue = true
             var delivered: String? = null
-            val heading = PersistentField(title)
+            val heading = PersistentField(title, coroutineContext.job)
             heading.frames
                 .debounce {
                     if (firstValue) {
