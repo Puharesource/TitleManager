@@ -26,7 +26,7 @@ private fun Payload.nbtComponent(type: Int, depth: Int): JsonElement {
                 val name = nbtString()
                 when {
                     field == 1 && name in styles -> put(name, byte().also { require(it in 0..1) } == 1)
-                    field == 8 && (name == "text" || name == "color") -> put(name, nbtString())
+                    field == 8 && (name == "text" || name == "color" || name.isEmpty()) -> put(name.ifEmpty { "text" }, nbtString())
                     field == 9 && name == "extra" -> {
                         val item = byte()
                         val size = int().also { require(it >= 0) }
@@ -40,19 +40,50 @@ private fun Payload.nbtComponent(type: Int, depth: Int): JsonElement {
     }
 }
 
-private fun JsonElement.formatted(styled: Boolean = true): String = when (this) {
-    is JsonPrimitive -> content
-    is JsonArray -> joinToString("") { it.formatted(styled) }
-    is JsonObject -> buildString {
-        val fields = this@formatted
-        if (styled) fields["color"]?.jsonPrimitive?.content?.let { color ->
-            val index = colors.indexOf(color)
-            if (index >= 0) append('§').append(index.toString(16))
-            else if (color == "reset") append("§r")
-            else if (color.startsWith('#')) append("§x" + color.drop(1).map { "§$it" }.joinToString(""))
+private data class Style(val color: String = "", val decorations: Set<Char> = emptySet()) {
+    fun child(fields: JsonObject): Style {
+        val name = fields["color"]?.jsonPrimitive?.content
+        val next = when {
+            name == null -> color
+            name == "reset" -> ""
+            name in colors -> "§" + colors.indexOf(name).toString(16)
+            name.startsWith('#') -> {
+                require(name.length == 7 && name.drop(1).all { it.digitToIntOrNull(16) != null }) { "Invalid RGB color $name" }
+                "§x" + name.drop(1).lowercase().map { "§$it" }.joinToString("")
+            }
+            else -> throw IllegalArgumentException("Invalid component color $name")
         }
-        if (styled) for ((key, code) in styles) if (fields[key]?.jsonPrimitive?.boolean == true) append('§').append(code)
-        append(requireNotNull(fields["text"]) { "Missing component text" }.jsonPrimitive.content)
-        fields["extra"]?.let { append(it.formatted(styled)) }
+        val active = styles.filter { (key, code) ->
+            fields[key]?.jsonPrimitive?.boolean ?: (name != "reset" && code in decorations)
+        }.values.toSet()
+        return Style(next, active)
     }
+}
+
+// Siblings inherit from their parent, never from the preceding run. Translate
+// back to a flat string only after resolving explicit false flags and resets.
+private fun JsonElement.formatted(styled: Boolean = true): String = buildString {
+    var previous = Style()
+    fun run(text: String, style: Style) {
+        if (text.isEmpty()) return
+        if (styled && previous != style) {
+            val reset = previous.color != style.color || !style.decorations.containsAll(previous.decorations)
+            if (reset) append(style.color.ifEmpty { "§r" })
+            for (code in style.decorations) if (reset || code !in previous.decorations) append('§').append(code)
+            previous = style
+        }
+        append(text)
+    }
+    fun visit(node: JsonElement, parent: Style) {
+        when (node) {
+            is JsonPrimitive -> run(node.content, parent)
+            is JsonArray -> node.forEach { visit(it, parent) }
+            is JsonObject -> {
+                val style = if (styled) parent.child(node) else parent
+                run(requireNotNull(node["text"]) { "Missing component text" }.jsonPrimitive.content, style)
+                node["extra"]?.let { visit(it, style) }
+            }
+        }
+    }
+    visit(this@formatted, Style())
 }

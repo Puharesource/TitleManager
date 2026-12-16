@@ -16,7 +16,7 @@ import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.BukkitApiRuntime
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+import dev.tarkan.titlemanager.bukkit.runtime.hudTextSerializer
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import net.kyori.adventure.title.Title
 import org.bukkit.Server
@@ -29,8 +29,6 @@ import java.math.BigInteger
 import java.time.Duration
 import java.util.Random
 import java.util.concurrent.ConcurrentHashMap
-
-private val legacySerializer = LegacyComponentSerializer.legacySection()
 
 abstract class LegacyDirectNmsRuntimeVersionModuleFactory(
     private val nmsVersion: String,
@@ -88,7 +86,7 @@ class LegacyDirectNmsRuntimeVersionModule(
             return
         }
 
-        packetSink.sendTitle(player, legacySerializer.serialize(title), DEFAULT_TITLE_TICKS)
+        packetSink.sendTitle(player, hudTextSerializer.serialize(title), DEFAULT_TITLE_TICKS)
     }
 
     override fun sendSubtitle(player: Player, subtitle: Component) {
@@ -97,7 +95,7 @@ class LegacyDirectNmsRuntimeVersionModule(
             return
         }
 
-        packetSink.sendSubtitle(player, legacySerializer.serialize(subtitle), DEFAULT_TITLE_TICKS)
+        packetSink.sendSubtitle(player, hudTextSerializer.serialize(subtitle), DEFAULT_TITLE_TICKS)
     }
 
     override fun showTitle(player: Player, title: Title) {
@@ -108,8 +106,8 @@ class LegacyDirectNmsRuntimeVersionModule(
 
         val ticks = (title.times() ?: DEFAULT_TITLE_TIMES).toLegacyTitleTicks()
         packetSink.sendTitleTimes(player, ticks)
-        packetSink.sendTitle(player, legacySerializer.serialize(title.title()), ticks)
-        packetSink.sendSubtitle(player, legacySerializer.serialize(title.subtitle()), ticks)
+        packetSink.sendTitle(player, hudTextSerializer.serialize(title.title()), ticks)
+        packetSink.sendSubtitle(player, hudTextSerializer.serialize(title.subtitle()), ticks)
     }
 
     override fun sendActionBar(player: Player, actionBar: Component) {
@@ -118,14 +116,14 @@ class LegacyDirectNmsRuntimeVersionModule(
             return
         }
 
-        packetSink.sendActionbar(player, legacySerializer.serialize(actionBar))
+        packetSink.sendActionbar(player, hudTextSerializer.serialize(actionBar))
     }
 
     override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component) {
         packetSink.sendPlayerListHeaderAndFooter(
             player,
-            legacySerializer.serialize(header),
-            legacySerializer.serialize(footer)
+            hudTextSerializer.serialize(header),
+            hudTextSerializer.serialize(footer)
         )
     }
 
@@ -221,7 +219,7 @@ interface LegacyDirectNmsPacketSink {
     fun sendPlayerListHeaderAndFooter(player: Player, header: String, footer: String)
 }
 
-fun legacyComponentJson(text: String): String = GsonComponentSerializer.gson().serialize(legacySerializer.deserialize(text))
+fun legacyComponentJson(text: String): String = GsonComponentSerializer.gson().serialize(hudTextSerializer.deserialize(text))
 
 private fun Title.Times.toLegacyTitleTicks(): LegacyTitleTicks {
     return LegacyTitleTicks(

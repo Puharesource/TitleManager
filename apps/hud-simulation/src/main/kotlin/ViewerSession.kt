@@ -10,7 +10,7 @@ class ViewerSession(title: String, directory: File) {
     private data class Command(val line: String, val sender: String? = null) : Input
     private data class Reload(val files: Map<String, String>) : Input
     private data class TimedInput(val tick: Long, val input: Input)
-    private data class Timeline(val trace: Trace, val snapshots: Map<Long, Environment>)
+    private data class Timeline(val trace: Trace, val snapshots: Map<Long, Environment>, val hudWarning: String?)
 
     private var inputs = listOf(
         TimedInput(0, Change(listOf(EnvironmentInput.Join("Alice")))),
@@ -74,7 +74,8 @@ class ViewerSession(title: String, directory: File) {
         }
         val trace = timeline.trace
         return buildJsonObject {
-            warning?.let { put("warning", it) }
+            val warnings = listOfNotNull(warning, timeline.hudWarning)
+            if (warnings.isNotEmpty()) put("warning", warnings.joinToString("\n"))
             put("version", trace.version)
             put("versions", buildJsonArray { titleTargets.forEach { add(it.version) } })
             val target = titleTarget(trace.version)
@@ -132,6 +133,7 @@ class ViewerSession(title: String, directory: File) {
 
     private fun run(version: String, inputs: List<TimedInput>, directory: File, adapter: String? = null): Timeline {
         val snapshots = linkedMapOf<Long, Environment>()
+        var warning: String? = null
         val trace = scenario(version, dataDirectory = directory, adapter = adapter, roster = true) {
             for ((tick, input) in inputs) {
                 advanceTo(tick)
@@ -146,8 +148,9 @@ class ViewerSession(title: String, directory: File) {
             }
             // Precompute ten seconds after the last input for local seeking and frame playback.
             advanceTo(inputs.last().tick + 200)
+            warning = hudWarning
         }
-        return Timeline(trace, snapshots)
+        return Timeline(trace, snapshots, warning)
     }
 
     private fun JsonObject.string(key: String) = getValue(key).jsonPrimitive.content

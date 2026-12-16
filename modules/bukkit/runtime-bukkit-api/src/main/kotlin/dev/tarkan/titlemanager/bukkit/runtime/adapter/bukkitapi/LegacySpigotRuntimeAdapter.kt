@@ -13,11 +13,10 @@ import dev.tarkan.titlemanager.bukkit.runtime.RuntimeCapabilityDetail
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
 import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+import dev.tarkan.titlemanager.bukkit.runtime.hudTextSerializer
 import net.kyori.adventure.title.Title
 import net.md_5.bungee.api.ChatMessageType
 import net.md_5.bungee.api.chat.TextComponent
-import org.bukkit.ChatColor
 import org.bukkit.Server
 import org.bukkit.entity.Player
 import org.bukkit.scoreboard.DisplaySlot
@@ -115,10 +114,8 @@ class LegacySpigotRuntimeAdapter(
     }
 }
 
-private val legacyComponentSerializer = LegacyComponentSerializer.legacySection()
-
 internal fun Component.toLegacyText(): String {
-    return legacyComponentSerializer.serialize(this)
+    return hudTextSerializer.serialize(this)
 }
 
 class LegacySpigotTitleOnlyRuntimeAdapter(
@@ -230,8 +227,8 @@ private class LegacySpigotScoreboardHandler(
         val suffix = if (remaining.isEmpty()) "" else {
             // The entry between the two runs changes color. Restore any
             // active styles unless the suffix starts with a color or reset.
-            val startsColor = remaining.startsWith("§") && remaining.length > 1 && remaining[1].lowercaseChar() in "0123456789abcdefr"
-            val carry = if (startsColor) "" else ChatColor.getLastColors(prefix)
+            val startsColor = remaining.startsWith("§") && remaining.length > 1 && remaining[1].lowercaseChar() in "0123456789abcdefrx"
+            val carry = if (startsColor) "" else prefix.activeFormatting()
             (carry + remaining).sidebarPart(teamLimit)
         }
 
@@ -250,11 +247,6 @@ private class LegacySpigotScoreboardHandler(
         }
     }
 
-    private fun String.sidebarPart(limit: Int): String {
-        if (length <= limit) return this
-        val last = this[limit - 1]
-        return take(if (last == '§' || last.isHighSurrogate()) limit - 1 else limit)
-    }
 
     private fun getTeamName(index: Int): String = RuntimeTextConstants.scoreboardEntry(index)
 
