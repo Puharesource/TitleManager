@@ -146,6 +146,22 @@ function draw(client) {
     actionbar.style.opacity = client.actionbarOpacity;
 }
 
+async function viewerResponse(action, args) {
+    if (sampleReplays) {
+        const sample = sampleReplays[args.version ?? session?.version ?? '1.20.4'];
+        if (action === 'replay') return { ...sample, tick: 0 };
+        if (action === 'start' || action === 'version') return sample;
+        throw new Error('This sample is read-only.');
+    }
+    const response = await fetch('/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, tick, ...args })
+    });
+    if (!response.ok) throw new Error('Cannot reach local simulation');
+    return response.json();
+}
+
 async function submit(action, args = {}) {
     pause();
     const status = byId('status');
@@ -154,13 +170,7 @@ async function submit(action, args = {}) {
     try {
         status.textContent = 'Running…';
         status.className = '';
-        const response = await fetch('/session', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action, tick, ...args })
-        });
-        if (!response.ok) throw new Error('Cannot reach local simulation');
-        const result = await response.json();
+        const result = await viewerResponse(action, args);
         if (result.error) throw new Error(result.error);
         if (action === 'files') {
             files = result.files;
@@ -173,7 +183,7 @@ async function submit(action, args = {}) {
         }
         render(result, action === 'join' ? args.name : recipient.value, action);
         document.querySelector('dialog[open]')?.close();
-        byId('connection').textContent = 'Local simulation';
+        byId('connection').textContent = sampleReplays ? 'Sample replay' : 'Local simulation';
         byId('connection').className = 'push live';
         if (action === 'start') command.value = result.command;
         if (action === 'join' && command.value === result.command) {
@@ -181,7 +191,7 @@ async function submit(action, args = {}) {
         }
         status.textContent = result.warning ?? (action === 'reload' ?
             'Configuration reloaded. Run a command to use the new files.' :
-            'Use <nl> between a title and subtitle.');
+            sampleReplays ? '' : 'Use <nl> between a title and subtitle.');
         if (result.warning) status.className = 'error';
         if (action === 'replay' || action === 'run') resume();
     } catch (error) {
@@ -269,4 +279,12 @@ byId('console').onsubmit = event => {
     event.preventDefault();
     submit('run', { command: command.value, sender: byId('sender').value || null });
 };
-window.addEventListener('DOMContentLoaded', () => submit('start'));
+window.addEventListener('DOMContentLoaded', () => {
+    if (sampleReplays) {
+        document.body.classList.add('sample');
+        byId('sampleInfo').hidden = false;
+        for (const input of document.querySelectorAll('.settings input')) input.disabled = true;
+        for (const close of document.querySelectorAll('.settings .cancel')) close.textContent = 'Close';
+    }
+    submit('start');
+});
