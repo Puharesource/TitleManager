@@ -58,6 +58,16 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
         return player
     }
 
+    fun updatePlayer(name: String, displayName: String? = null, health: Double? = null, ping: Int? = null, permissions: Set<String>? = null) {
+        val player = requireNotNull(server.getPlayerExact(name) as? SimulatedPlayer) { "$name is offline." }
+        player.update(server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single(), displayName, health, ping, permissions)
+    }
+
+    fun capacity(players: Int) {
+        require(players > 0) { "Capacity must be positive." }
+        server.maxPlayers = players
+    }
+
     fun command(line: String, sender: CommandSender = server.consoleSender) {
         check(server.dispatchCommand(sender, line.removePrefix("/"))) { "Unknown command: $line" }
     }
