@@ -35,6 +35,7 @@ class PaperHudTest {
                     assertDisplay("Next", "Two", "Go", "East", "West")
 
                     api.clearTitle(alice)
+                    api.clearTitle(alice) // Closing the same title twice emits no further packets.
                     api.clearActionbar(alice)
                     api.clearPlayerListHeaderAndFooter(alice)
                     api.clearSidebar(alice)

@@ -109,6 +109,12 @@ class V1_20_R2RuntimeVersionModule(
         packetSink.sendSubtitle(subtitle)
     }
 
+    override fun clearTitleAndSubtitle(player: Player) {
+        val packetSink = player.packetSinkOrNull() ?: return delegate.clearTitleAndSubtitle(player)
+        packetSink.sendTitle(AdventureComponent.empty())
+        packetSink.sendSubtitle(AdventureComponent.empty())
+    }
+
     override fun showTitle(player: Player, title: Title) {
         val packetSink = player.packetSinkOrNull()
         if (packetSink == null) {

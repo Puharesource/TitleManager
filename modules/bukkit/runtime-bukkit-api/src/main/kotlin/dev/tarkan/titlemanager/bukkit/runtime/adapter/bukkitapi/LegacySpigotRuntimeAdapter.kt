@@ -66,6 +66,9 @@ class LegacySpigotRuntimeAdapter(
         player.sendTitle("", subtitle.toLegacyText(), times.fadeIn, times.stay, times.fadeOut)
     }
 
+    // Bukkit sends both lines together, even when only one changes.
+    override fun clearTitleAndSubtitle(player: Player) = sendTitle(player, Component.empty())
+
     override fun showTitle(player: Player, title: Title) {
         val times = LegacyTitleTicks.from(title.times() ?: DEFAULT_TITLE_TIMES)
         player.sendTitle(title.title().toLegacyText(), title.subtitle().toLegacyText(), times.fadeIn, times.stay, times.fadeOut)
@@ -155,6 +158,9 @@ class LegacySpigotTitleOnlyRuntimeAdapter(
     override fun sendSubtitle(player: Player, subtitle: Component) {
         player.sendTitle("", subtitle.toLegacyText())
     }
+
+    // Bukkit sends both lines together, even when only one changes.
+    override fun clearTitleAndSubtitle(player: Player) = sendTitle(player, Component.empty())
 
     override fun showTitle(player: Player, title: Title) {
         player.sendTitle(title.title().toLegacyText(), title.subtitle().toLegacyText())
