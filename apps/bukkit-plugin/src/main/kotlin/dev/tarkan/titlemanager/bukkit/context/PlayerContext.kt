@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.animation.Animation
 import dev.tarkan.titlemanager.animation.PlaybackClock
+import dev.tarkan.titlemanager.animation.VariableReader
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
@@ -55,7 +56,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.EmptyCoroutineContext
 
 @OptIn(FlowPreview::class)
-data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : Closeable, PlaybackClock {
+data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : Closeable, PlaybackClock, VariableReader {
+    override suspend fun <T> readVariables(read: () -> T): T = callRuntime(RuntimeThreadingMode.MAIN_THREAD, read)
+
     override fun elapsedMilliseconds() = plugin.elapsedMilliseconds()
 
     private val coroutineScopeManager: CoroutineScopeManager by inject(CoroutineScopeManager::class.java)

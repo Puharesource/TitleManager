@@ -4,11 +4,20 @@ import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholder
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
+
+/** Read unbound variables on the owning thread, including variables inside an animation file. */
+interface VariableReader {
+    suspend fun <T> readVariables(read: () -> T): T
+}
+
+internal suspend fun <T> Any?.resolveVariables(read: () -> T): T =
+    if (this is VariableReader) readVariables(read) else read()
 
 /** Bind live values to one display session without putting the player in a shared animation. */
 abstract class VariableUpdates : AbstractCoroutineContextElement(Key) {
@@ -37,6 +46,12 @@ class VariablePlaceholderAnimation<TContext>(
             if (updates == null) emitAll(super.flowWithTimings(context, true))
             else updates.collect { emit(TimedItem(Timing.never, it)) }
         }
+    }
+
+    override fun singleIterationFlowWithTimings(context: TContext, isInfinite: Boolean) = flow {
+        val frame = context.resolveVariables { singleIterationFramesWithTimings(context, isInfinite).single() }
+        emit(frame)
+        delay(frame.timing.totalMilliseconds.toLong())
     }
 
     /**

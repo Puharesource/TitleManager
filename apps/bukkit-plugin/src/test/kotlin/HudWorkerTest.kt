@@ -2,6 +2,8 @@ import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.plugin.HudObserver
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
+import net.kyori.adventure.text.Component
+import org.mockbukkit.mockbukkit.entity.PlayerMock
 import org.bukkit.Bukkit
 import org.mockbukkit.mockbukkit.MockBukkit
 import java.util.concurrent.ConcurrentHashMap
@@ -129,6 +131,35 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
         } finally {
             waiting.countDown()
             TitleManagerPlugin.updateClientFactory = previous
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `one shot and file animation lookups read the player on the server thread`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.resolve("advanced.yml").writeText("usingConfig: false")
+            plugin.dataFolder.resolve("animations").mkdirs()
+            plugin.dataFolder.resolve("animations/greeting.txt").writeText("[0;20;0]Hello %{displayname}")
+            server.pluginManager.enablePlugin(plugin)
+            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val threads = java.util.concurrent.ConcurrentLinkedQueue<Thread>()
+            val player = object : PlayerMock(server, "Alice") {
+                override fun displayName(): Component {
+                    threads.add(Thread.currentThread())
+                    return Component.text("Alice")
+                }
+            }
+            server.addPlayer(player)
+            threads.clear()
+
+            api.sendActionbar(player, "Hello %{displayname}")
+            api.setPlayerListHeaderAndFooter(player, "\${greeting}", "footer")
+            assertEventually { assertTrue(threads.size >= 2) }
+            assertTrue(threads.all { it == Thread.currentThread() }, "Lookup threads: $threads")
+        } finally {
             MockBukkit.unmock()
         }
     }
