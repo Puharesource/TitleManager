@@ -1,4 +1,4 @@
-"""Instrument only the isolated Paper process launched for a measured run."""
+"""Collect server and client measurements for isolated load-test runs."""
 import csv
 import hashlib
 import json
@@ -23,6 +23,8 @@ def prepare(run):
         raise ValueError("Specify -PloadTestPlayers with -PloadTestJfr")
     if not enabled():
         return
+    if not 0 <= int(os.environ["LOAD_TEST_PLAYERS"]) <= 1000:
+        raise ValueError("loadTestPlayers must be in 0..1000")
     subprocess.run(["javac", "-d", run / "classes", *Path("probe").glob("*.java")], check=True)
     (run / "manifest").write_text("Premain-Class: loadtest.Agent\nBoot-Class-Path: probe.jar\n")
     subprocess.run(["jar", "cfm", "probe.jar", "manifest", "-C", "classes", "."], cwd=run, check=True)
@@ -49,10 +51,25 @@ def retain(run, name):
         time.sleep(0.05)
 
 
-def measure(run):
+def measure(run, port, clients):
+    def verified():
+        phase(run, "warmup")
+        time.sleep(2)
+        phase(run, "steady")
+        time.sleep(6)
+        retain(run, "steady")
+        phase(run, "disconnect")
+
+    time.sleep(4)
     phase(run, "idle")
     time.sleep(6)
     retain(run, "idle")
+    count = int(os.environ["LOAD_TEST_PLAYERS"])
+    if count:
+        phase(run, "join")
+        clients(run, port, count, hold=9, verified=verified)
+        time.sleep(1)
+        retain(run, "disconnect")
     phase(run, "shutdown")
 
 
@@ -71,6 +88,7 @@ def summary(run, name, rows, pauses):
         "ticks": len(rows),
         "durationMs": end - start,
         "maxPlayers": max(int(r["players"]) for r in rows),
+        "finalPlayers": int(rows[-1]["players"]),
         "server": {
             "tickMeanMs": statistics.mean(tick), "tickP99Ms": tick[p99],
             "cpuMs": total("serverCpuNs") / 1e6, "allocatedBytes": total("serverBytes"),
@@ -83,6 +101,7 @@ def summary(run, name, rows, pauses):
             "mainAllocatedBytes": total("mainBytes"),
             "asyncMs": total("asyncNs") / 1e6, "asyncCalls": total("asyncCalls"),
             "pendingMax": max(int(r["pending"]) for r in rows),
+            "pendingFinal": int(rows[-1]["pending"]),
         },
     }
 
@@ -102,17 +121,39 @@ def metadata(run):
     elif Path("/proc/cpuinfo").exists():
         cpu = next((line.split(":")[-1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
                     if line.startswith("model name")), cpu)
+    log = (run / "console.log").read_text(errors="replace")
+    probes = sorted(set(re.findall(r"Probe installed (\S+)", log)))
+    if len(probes) != 6:
+        raise RuntimeError(f"Missing Paper or TitleManager instrumentation. Active probes: {probes}")
     return {
+        "probes": probes,
         "revision": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain")),
         "pluginSha256": digest(run / "plugins/TitleManager.jar"),
         "paperSha256": digest(run / "paper.jar"),
-        "bootstrap": [line.split("[bootstrap] ")[1] for line in (run / "console.log").read_text(
-            errors="replace").splitlines() if "[bootstrap] " in line],
+        "bootstrap": [line.split("[bootstrap] ")[1] for line in log.splitlines() if "[bootstrap] " in line],
         "platform": platform.platform(), "cpu": cpu, "logicalCpus": os.cpu_count(),
         "launcherSha256": digest(run / "AppHost.java"),
         "serverSettingsSha256": digest(Path("server.properties")),
-        "config": {p.name: digest(p) for p in (run / "plugins/TitleManager").glob("*.yml")},
+        "config": {str(p.relative_to(run / "plugins/TitleManager")): digest(p)
+                   for p in sorted((run / "plugins/TitleManager").rglob("*.yml"))},
         "players": int(os.environ["LOAD_TEST_PLAYERS"]),
+    }
+
+
+def client_summary(run, count):
+    if not count:
+        return {"hudPackets": 0, "hudBytes": 0}
+    log = (run / "clients.log").read_text(errors="replace")
+    hud = re.findall(r"HUD received \w+ packets=(\d+) bytes=(\d+)", log)
+    usage = re.search(r"Client JVM cpuNs=(\d+) allocatedBytes=(\d+) heapBytes=(\d+)", log)
+    if len(hud) != count or not usage or "Clients complete" not in log:
+        raise RuntimeError("Incomplete client measurements")
+    return {
+        "hudPackets": sum(int(n) for n, _ in hud),
+        "hudBytes": sum(int(size) for _, size in hud),
+        "cpuMs": int(usage[1]) / 1e6,
+        "allocatedBytes": int(usage[2]),
+        "heapBytes": int(usage[3]),
     }
 
 
@@ -122,17 +163,23 @@ def report(run):
         for row in csv.DictReader(ticks):
             if not row["phase"].startswith("retain-"):
                 phases.setdefault(row["phase"], []).append(row)
+    count = int(os.environ["LOAD_TEST_PLAYERS"])
+    if count and ("steady" not in phases or any(int(r["players"]) != count for r in phases["steady"])):
+        raise RuntimeError("Unexpected player count during steady state")
     if "idle" not in phases or not any(int(row["mainNs"]) for row in phases["setup"]):
         raise RuntimeError("Missing complete tick or diagnostics observations")
     gc = (run / "gc.log").read_text()
     pauses = [(int(at), float(duration)) for at, duration in
               re.findall(r"\[(\d+)ms\].*Pause .* ([\d.]+)ms", gc)]
-    if "Pause Full (System.gc())" not in gc:
+    if count and ("disconnect" not in phases or int(phases["disconnect"][-1]["players"]) != 0):
+        raise RuntimeError("Missing complete disconnect observations")
+    if gc.count("Pause Full (System.gc())") < len(list(run.glob("retain-*"))):
         raise RuntimeError("Missing explicit full collection for retained heap measurement")
     ticks = run.with_suffix(".csv")
     shutil.copyfile(run / "ticks.csv", ticks)
     result = {
         "metadata": metadata(run),
+        "clients": client_summary(run, count),
         "ticksFile": str(ticks),
         "phases": {name: summary(run, name, rows, pauses) for name, rows in phases.items()},
     }

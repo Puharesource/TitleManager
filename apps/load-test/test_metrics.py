@@ -39,4 +39,21 @@ class MetricsTest(unittest.TestCase):
 
     def test_explicit_recording(self):
         report = self.measure(0, "-PloadTestJfr=true")
-        self.assertEqual(Path(report["jfr"]).read_bytes()[:4], b"FLR\x00")
+        with Path(report["jfr"]).open("rb") as recording:
+            self.assertEqual(recording.read(4), b"FLR\x00")
+
+    def test_one_player_costs_separate_from_join_and_client_process(self):
+        report = self.measure(1)
+        self.assertGreater(report["clients"]["cpuMs"], 0)
+        self.assertGreater(report["clients"]["allocatedBytes"], 0)
+        self.assertGreater(report["clients"]["hudPackets"], 0)
+        self.assertGreater(report["clients"]["hudBytes"], report["clients"]["hudPackets"])
+        self.assertGreater(report["phases"]["join"]["plugin"]["asyncCalls"], 0)
+        steady = report["phases"]["steady"]
+        self.assertEqual(steady["maxPlayers"], 1)
+        self.assertGreaterEqual(steady["ticks"], 100)
+        self.assertGreater(steady["plugin"]["mainMeanMs"], 0)
+        self.assertGreater(steady["plugin"]["mainCpuMs"], 0)
+        self.assertGreater(steady["server"]["retainedBytes"], 0)
+        self.assertEqual(report["phases"]["disconnect"]["finalPlayers"], 0)
+        self.assertGreater(report["phases"]["disconnect"]["server"]["retainedBytes"], 0)

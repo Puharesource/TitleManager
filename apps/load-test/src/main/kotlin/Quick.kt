@@ -1,3 +1,6 @@
+import com.sun.management.OperatingSystemMXBean
+import com.sun.management.ThreadMXBean
+import java.lang.management.ManagementFactory
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.Executors
@@ -8,6 +11,10 @@ fun main() {
     val request = Path.of("clients.start")
     while (!Files.exists(request)) Thread.sleep(100)
     val (port, count, hold) = Files.readAllLines(request).map(String::toInt)
+    val os = ManagementFactory.getPlatformMXBean(OperatingSystemMXBean::class.java)
+    val threads = ManagementFactory.getPlatformMXBean(ThreadMXBean::class.java)
+    val cpu = os.processCpuTime
+    val allocated = threads.totalThreadAllocatedBytes
     val pending = (1..count).map { "TM" + it.toString().padStart(4, '0') }.toMutableSet()
     val events = LinkedBlockingQueue<Result<String>>()
     Executors.newVirtualThreadPerTaskExecutor().use { workers ->
@@ -34,5 +41,7 @@ fun main() {
             workers.shutdownNow()
         }
     }
+    val usedHeap = ManagementFactory.getMemoryMXBean().heapMemoryUsage.used
+    println("Client JVM cpuNs=${os.processCpuTime - cpu} allocatedBytes=${threads.totalThreadAllocatedBytes - allocated} heapBytes=$usedHeap")
     println("Clients complete")
 }

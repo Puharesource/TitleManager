@@ -80,7 +80,7 @@ def await_output(run, marker, timeout):
     raise RuntimeError(f"Timed out waiting for {marker!r}")
 
 
-def clients(run, port, count, hold=0):
+def clients(run, port, count, hold=0, verified=None):
     # Publish only once diagnostics have confirmed normal mode.
     request = run / "clients.tmp"
     request.write_text(f"{port}\n{count}\n{hold}\n")
@@ -91,6 +91,9 @@ def clients(run, port, count, hold=0):
         while time.monotonic() < deadline:
             if log.exists():
                 output = log.read_text(errors="replace")
+                if verified and "All clients verified" in output:
+                    verified()
+                    verified = None
                 if "Clients complete" in output:
                     return
                 try:
@@ -123,7 +126,7 @@ def smoke(run, port):
             await_output(run, "Mode: normal", 10)
             print(f"Paper ready on 127.0.0.1:{port}, TitleManager active")
             if metrics.enabled():
-                metrics.measure(run)
+                metrics.measure(run, port, clients)
             else:
                 clients(run, port, 10)
         finally:
