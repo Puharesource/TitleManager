@@ -39,7 +39,7 @@ The following placeholders are natively supported by TitleManager:
 | <p><code>%\{group}</code></p><p><code>%\{group-name}</code></p>                                                                                                       | The player's primary Vault permissions group. Requires Vault API classes at runtime.                                                                                                       |
 | <p><code>%\{tps}</code></p><p><code>%\{tps:1}</code></p><p><code>%\{tps:5}</code></p><p><code>%\{tps:15}</code></p><p><code>%\{tps:short}</code></p>                  | Server ticks per second from Paper's one-, five-, and fifteen-minute TPS samples.                                                                                                          |
 | <p><code>%\{c:#ff0000}</code></p><p><code>%\{color:#ff0000}</code></p><p><code>%\{colour:#ff0000}</code></p>                                                          | Colors the following text using <code>#RRGGBB</code> or <code>oklch(...)</code>.                                                                                                                  |
-| <p><code>%\{gradient:[#ff0000,#00ff00]Text}</code></p>                                                                                                                | Inserts old-style RGB gradient color codes across the supplied text. Optional flags include <code>bold</code>, <code>strikethrough</code>, <code>underline</code>, and <code>magic</code>. |
+| <p><code>%\{gradient:[#ff0000,#00ff00]Text}</code></p>                                                                                                                | Blends hexadecimal or OKLCH stops in RGB by default. Optional flags include <code>bold</code>, <code>strikethrough</code>, <code>underline</code>, and <code>magic</code>. |
 
 ## Text colors
 
@@ -58,6 +58,19 @@ Hue wraps around a circle, starting near pink at zero. Use degrees by default or
 Separate the three values with spaces. Transparency, missing channels and calculations are unsupported. An invalid color
 leaves the current style in place and produces a warning. If a color is too vivid for sRGB, TitleManager reduces chroma
 while keeping lightness and hue fixed. Minecraft 1.8 through 1.15 use the nearest legacy color.
+
+## Inline gradients
+
+Choose each stop independently. These two examples both blend in RGB, even though the second uses only OKLCH stops.
+
+```text
+%{gradient:[oklch(70% 100% 35),bold,#000000]Go}&r
+%{gradient:[oklch(70% 100% 35),bold,oklch(0 0 0)]Go}&r
+```
+
+The first letter is orange and the second is halfway to black. The default RGB gradient stops one step short of
+the last color. One stop gives the whole label that color. An invalid stop leaves the label in its surrounding style
+and skips the gradient's formatting flags.
 
 ## Integration Availability
 

@@ -248,7 +248,11 @@ open class TitleManagerPlugin : JavaPlugin() {
                             }
 
                             addSimple("gradient") { data ->
-                                TitleManagerCoreApi.formatLegacyGradient(data)
+                                val options = data?.substringBefore(']')?.removePrefix("[")
+                                val body = data?.substringAfter(']').orEmpty()
+                                hudFormatting.formatPlaceholder("gradient", options, fallback = body) {
+                                    TitleManagerCoreApi.formatLegacyGradient(data)
+                                }
                             }
 
                             configurationManager.placeholderConfiguration.aliases.forEach { (alias, value) ->
