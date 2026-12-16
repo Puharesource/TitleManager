@@ -28,7 +28,7 @@ class SidebarUpdateTest {
             }
             assertEquals(listOf(6L, 10L, 10L, 14L, 18L, 18L), trace.packets.map { it.tick }.filter { it > 1 })
             assertEquals(HudWork(
-                renders = 6, conversions = 6, scheduled = 18, packets = 13, preparedFrames = 5,
+                renders = 6, conversions = 6, scheduled = 14, packets = 13, preparedFrames = 5,
                 bytes = if (version == "1.12.2") 422 else 1102
             ), trace.work())
         }
@@ -53,7 +53,7 @@ class SidebarUpdateTest {
                 }
             }
             val fields = if (version == "1.20.4") 1 else 2
-            assertEquals(HudWork(renders = 1, conversions = fields, scheduled = 7), trace.work(3L..10))
+            assertEquals(HudWork(renders = 1, conversions = fields, scheduled = 5), trace.work(3L..10))
         }
     }
 
@@ -75,12 +75,12 @@ class SidebarUpdateTest {
                         }
                     }
                 }
-                assertEquals(HudWork(renders = 1, conversions = 2, scheduled = 4), trace.work(3L..6))
+                assertEquals(HudWork(renders = 1, conversions = 2, scheduled = 3), trace.work(3L..6))
                 val bytes = when (version) {
                     "1.20.2" -> if (route == null) 351L else 369L
                     else -> if (route == null) 282L else 300L
                 }
-                assertEquals(HudWork(renders = 1, conversions = 2, scheduled = 4, packets = 2, bytes = bytes),
+                assertEquals(HudWork(renders = 1, conversions = 2, scheduled = 3, packets = 2, bytes = bytes),
                     trace.work(7L..10))
             }
         }

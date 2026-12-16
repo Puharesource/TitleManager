@@ -332,7 +332,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 val refresh = inputs?.refresh(source)
                 frames = when {
                     cycle?.constant != null -> flowOf(Frame(cycle.constant))
-                    playback != null -> playback.changes()
+                    playback != null -> playback.changes(coroutineScopeManager.deadlines)
                     refresh == BuiltInPlaceholders.Refresh.ONCE -> raw.take(1).map { Frame(it) }
                     refresh == BuiltInPlaceholders.Refresh.ON_CHANGE -> raw.map { Frame(it) }
                     else -> ExternalRefresh(placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds).frames(raw)

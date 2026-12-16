@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.context
 import dev.tarkan.titlemanager.animation.FrameSchedule
 import dev.tarkan.titlemanager.animation.PersistentAnimation
 import dev.tarkan.titlemanager.animation.PlaybackClock
+import dev.tarkan.titlemanager.bukkit.concurrency.HudDeadlines
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
@@ -10,7 +11,6 @@ import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.time.TimedItem
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -62,18 +62,15 @@ internal class SharedAnimationFrames(
 
             suspend fun deliver(action: suspend () -> Unit) = delivery.withLock { action() }
 
-            fun changes() = flow {
-                var first = true
-                schedule.play(clock, repeat = true, start = start).collect { frame ->
-                    // A waiting handoff samples the current frame on delivery.
-                    // Resume at the next deadline instead of queuing more work.
+            fun changes(deadlines: HudDeadlines) = flow {
+                while (true) {
+                    // A queued Bukkit handoff already samples the current frame.
                     if (delivery.isLocked) delivery.withLock { }
-                    else {
-                        // Match CombinedAnimation's settling time after the first frame.
-                        if (!first) delay(10)
-                        first = false
-                        emit(ExternalRefresh.Frame(frame.item))
-                    }
+                    else emit(ExternalRefresh.Frame(schedule.current(clock.elapsedMilliseconds() - start).item))
+
+                    // Include CombinedAnimation's settling time in the same alarm.
+                    val elapsed = clock.elapsedMilliseconds() - start
+                    deadlines.await(start + schedule.nextDeadline(elapsed) + 10)
                 }
             }
         }
