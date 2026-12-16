@@ -97,6 +97,27 @@ test("a release copy points to the exact published knowledge file, even for snap
   assert.ok(artifact("browse.txt").includes(url), url);
 });
 
+test("installed and offline guides take a proposal through the downloadable Viewer to a reviewed export", () => {
+  const zip = unzipSync(readFileSync(join(assets, "titlemanager-minecraft-config.zip")));
+  const installed = strFromU8(zip["titlemanager-minecraft-config/SKILL.md"]);
+  for (const guide of [installed, artifact("prompt.txt"), artifact("reference.md")]) {
+    for (const step of [
+      "Import ZIP", "Fresh", "Focused changes", "baseline ZIP", "Alice", "Bob", "10–120",
+      "Replay", "Edit files", "Apply and replay", "Download ZIP",
+    ]) assert.ok(guide.includes(step), step);
+    assert.ok(/consent.*declined.*text mockup/i.test(guide));
+    assert.ok(/validate.*export.*baseline/i.test(guide));
+    assert.ok(/text mockup.*offline check.*simulated.*live/i.test(guide), "report evidence separately");
+  }
+});
+
+test("the browsing prompt offers a local Viewer handoff and a fallback without consent", () => {
+  const prompt = artifact("browse.txt");
+  assert.match(prompt, /local Viewer/);
+  assert.match(prompt, /text mockup/);
+  assert.match(prompt, /export/);
+});
+
 test("the release ZIP contains exactly one skill and its complete offline references", () => {
   const page = JSON.parse(read(join(site, ".generated/hud-chat.json")));
   const name = "titlemanager-minecraft-config";
