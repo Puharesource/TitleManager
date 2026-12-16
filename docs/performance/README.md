@@ -1,8 +1,10 @@
-# Original HUD baseline
+# HUD performance
+
+Start with [validation after review](reviewed.md) for the latest runtime, stricter client checks, remaining performance gaps and reproducible comparisons. The [pre-review report](combined.md) records the first combined build, including the blocked placeholder regression and its correction.
+
+## Original HUD baseline
 
 [Issue #557](https://github.com/Puharesource/TitleManager/issues/557) measures the plugin before the [#548](https://github.com/Puharesource/TitleManager/issues/548) optimizations. Use the [archived reports](original) for historical context. For regression decisions, rerun the original and the candidate on the same machine.
-
-See the [combined validation](combined.md) for the final comparison, the blocked placeholder regression and the remaining live performance gaps.
 
 ## Reproduce the measurements
 
