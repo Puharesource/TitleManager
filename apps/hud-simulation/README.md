@@ -170,57 +170,112 @@ the supplied files, the viewer reports the error and tries defaults.
 
 ## Verify the simulation
 
-```sh
-./gradlew --offline :apps:hud-simulation:test :modules:hud-client:jvmTest :modules:hud-client:jsNodeTest
-```
-
-Read the [Kotlin scenario guide](SCENARIOS.md), [target matrix](MATRIX.md)
-and [reference packets](REFERENCES.md) for virtual time, adapter overrides
-and independent checks. The simulated server and viewer are separate from
-the shipped plugin and documentation playground.
-
-## Repeat the CI title check
-
-Run `./gradlew :apps:hud-simulation:test` once to populate the Gradle cache.
-CI runs the same tests during `check`, then repeats the two required
-[Hello cases](src/test/kotlin/HelloScenarioTest.kt) with this command.
+Use JDK 25 and Node.js 26. Run this once with network access from the
+repository root to resolve server artifacts, Kotlin toolchains and test
+dependencies, run the suite and build the viewer.
 
 ```sh
-time ./gradlew --offline :apps:hud-simulation:test --tests HelloScenarioTest --rerun
+./gradlew :apps:hud-simulation:test :modules:hud-client:jvmTest \
+  :modules:hud-client:jsNodeTest :apps:hud-simulation:prepareViewer
 ```
 
-Use either command to focus on one automatic route. The test names and
-expected adapters are fixed independently of the available targets.
-`--rerun` forces a fresh test run even when the inputs are unchanged.
+[CI](../../.github/workflows/ci.yml) runs these checks alongside the plugin
+and documentation build. Repeat the same matrix offline with the following
+command. Each `--rerun` forces fresh tests even with unchanged inputs.
+
+```sh
+time ./gradlew --offline \
+  :apps:hud-simulation:test --rerun \
+  :modules:hud-client:jvmTest --rerun \
+  :modules:hud-client:jsNodeTest --rerun
+```
+
+The [matrix](MATRIX.md) covers 31 matching targets, with 31 automatic and
+33 forced routes. It checks all four surfaces, text limits, RGB fallback,
+client state, malformed packets and [independent references](REFERENCES.md).
+The [Kotlin scenario guide](SCENARIOS.md) shows how to add a test, control
+virtual time and compare traces. [IntegrationScenarioTest](src/test/kotlin/IntegrationScenarioTest.kt)
+changes rank, balance and lobby count at tick 9 and repeats the run.
+[ViewerSessionTest](src/test/kotlin/ViewerSessionTest.kt) also changes
+responses during playback and switches away and back.
+
+On macOS ARM64 with Temurin 25.0.5.1 and warm dependency caches, two
+offline runs took 37.14 s and 34.69 s including Gradle startup. Both
+used `--no-daemon` and blocked outbound IP connections except loopback.
+Each passed 76 simulation tests and 19 client tests on each of JVM and
+Kotlin/JS under Node. No game or live server was running.
+
+The unrelated site build and npm audit need network access. To check the
+shipped plugin separately, run `./gradlew preparePluginReleaseJar`. This
+copies the checked shadow jar to `build/release-assets/`. The build rejects
+HUD client, simulator, MockBukkit, coroutine test and server classes there.
+
+## Reproduce a packet mismatch
+
+This [focused case](src/test/kotlin/ViewerSessionTest.kt) deliberately
+compares two title commands. It catches the expected failure, then checks
+the viewer's regenerated stream and client state. The test should pass.
+Use an empty configuration directory for this example.
+
+```sh
+./gradlew --offline :apps:hud-simulation:test --tests ViewerSessionTest.reproduceTitleMismatch --rerun
+./gradlew --offline runViewer '-Ptitle=World<nl>One' -PviewerConfig=apps/hud-simulation/build/mismatch
+```
+
+```text
+/tm title msg Alice World<nl>One 1.8.8 (legacy-direct-nms-v1_8_R3) packet #3: expected tick 1 Alice 0x45 00072248656c6c6f22, got tick 1 Alice 0x45 000722576f726c6422
+```
+
+1. Choose **Minecraft 1.8.8**, **Automatic** and Alice. Drag the seek
+   slider to the start, then click **+1 tick**. Check **Tick 1 · 0.050 s**.
+2. Select Alice's **Title** packet after the roster and timing packets.
+   The inspector includes the ID. Expect `45 00 07 22 57 6f 72 6c 64 22`
+   for `World`. The control run with `'-Ptitle=Hello<nl>One'` gives
+   `45 00 07 22 48 65 6c 6c 6f 22`.
+3. Both titles have subtitle `One` and start at zero opacity. Step ten
+   more ticks to see them halfway through the fade at tick 11, 0.550 s.
+   Changing versions while paused keeps the elapsed time. Switch back to
+   verify the original bytes.
+
+For a regression, match the original configuration, roster, commands and
+timed inputs. Use the same adapter and recipient. With lag or custom TPS,
+use the recorded tick durations to find the elapsed time. A server tick
+only corresponds to 50 ms at the default speed.
+
+## Focus on an API title
+
+The [Hello cases](src/test/kotlin/HelloScenarioTest.kt) use the public API
+with no roster packets and a static title. Run one automatic route at a time.
 
 ```sh
 ./gradlew --offline :apps:hud-simulation:test --tests HelloScenarioTest.hello_1_8_8 --rerun
 ./gradlew --offline :apps:hud-simulation:test --tests HelloScenarioTest.hello_1_20_4 --rerun
 ```
 
-Each run calls `TitleManagerApi.showTitle` for Alice with `Hello`, an empty
-subtitle and a static duration of 2,500 ms. TitleManager adds a second of
-stay time, giving 0, 70 and 0 ticks for fade-in, stay and fade-out.
-The check compares the server build, protocol, selected adapter and every
-packet against the [reference packets](REFERENCES.md). It expects timings,
-title and subtitle in that order for Alice at tick 1. The client must display
-`Hello` at full opacity with an empty subtitle, retain the title through
-tick 70 and clear it at tick 71.
+Each calls `TitleManagerApi.showTitle` with `Hello`, an empty subtitle and
+a duration of 2,500 ms. The plugin adds one second of stay, so Alice receives
+timings (0, 70, 0), title and subtitle at tick 1. The title stays fully
+visible through tick 70 and clears at tick 71. [TitleReferenceTest](src/test/kotlin/TitleReferenceTest.kt)
+checks the diagnostics for missing evidence and a changed packet.
 
-The [diagnostic tests](src/test/kotlin/TitleReferenceTest.kt) omit the
-reference and send `World` instead of `Hello` in separate runs. Run them with
-`--tests TitleReferenceTest`. A failure identifies the target, adapter,
-action and tick. For example, a changed title produces the first difference
-below. The bytes after the packet ID are the payload.
+## Manual HUD checks
 
-```text
-showTitle(Hello) 1.8.8 (legacy-direct-nms-v1_8_R3) packet #2: expected tick 1 Alice 0x45 00072248656c6c6f22, got tick 1 Alice 0x45 000722576f726c6422
-```
+Try 854×480 at GUI scale 2 and 1280×720 at scale 3, then repeat across
+the [version boundaries](MATRIX.md#feature-and-hud-boundaries).
 
-Two local runs on macOS ARM64 with JDK 25 took 11.60 s and 8.32 s including
-Gradle startup (2.44 s and 2.57 s in the test suite). Both used
-`--no-daemon` and a sandbox blocking outbound IP connections except loopback.
-The scenarios advance virtual time without sleeps, a game or a live server.
+- During a title fade, check centering, subtitle spacing, shadows and
+  replacement. Send an [actionbar](#try-an-actionbar-during-a-title)
+  and watch it fade above the hotbar without moving the title.
+- [Open the player list](#inspect-the-player-list), add a long header
+  and check wrapping, alignment and background. Try 21 players for two
+  columns. Close the list, change the roster and reopen it.
+- [Configure a sidebar](SIDEBAR.md#inspect-a-configured-sidebar). Check
+  right-aligned scores, blank rows, row order and background. Shorten it
+  and check that old rows disappear. Toggle it off and on.
+
+The bundled regular and bold fonts approximate the HUD. Glyph widths,
+line breaks and clipping can vary across game versions and resource packs.
+These visual checks are manual.
 
 ## Inspect the player list
 

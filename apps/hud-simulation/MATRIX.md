@@ -7,13 +7,17 @@ with those inputs and checks the service-loaded factory inventory. It makes no
 claim that the plugin can start on each server.
 
 [TitleTargets.kt](src/main/kotlin/TitleTargets.kt) lists the matching server
-and client pairs with verified title delivery. The viewer and Kotlin scenarios
-use this same list. All other combinations remain **unverified**. Run the
-[title case](src/test/kotlin/TargetTest.kt) across every automatic and forced
-route with the following command after the first build.
+and client pairs used in the viewer and Kotlin scenarios. The independent
+[required list](src/test/kotlin/MatrixTargetTest.kt) checks all 31 targets,
+their adapter references and coverage of all packaged NMS factories.
+The [mixed scenario](src/test/kotlin/MixedHudTest.kt) exercises all four HUD
+surfaces on 31 automatic and 33 forced routes. Other combinations remain
+**unverified**. The [modern matrix](MODERN.md) distinguishes native writers
+from shared conversions. Run the [title case](src/test/kotlin/TargetTest.kt)
+and mixed scenario after [setup](README.md#verify-the-simulation).
 
 ```sh
-./gradlew --offline :apps:hud-simulation:test --tests '*TargetTest'
+./gradlew --offline :apps:hud-simulation:test --tests '*TargetTest' --tests MixedHudTest
 ```
 
 | Server and client | Automatic title | Also verified by forcing | Protocol and title format |
@@ -223,13 +227,28 @@ list ordering and avatar layout remain unverified.
 
 ## Add a verified target
 
-1. Add the exact release, protocol and confirmed runtime key to the release
-   inventory. Update the release count and identify any changed behavior above.
-2. Connect a matching simulated server and client. Reuse an existing codec
-   only where the IDs and payloads agree. Register the server in `titleTargets`.
-3. Capture the Hello action independently as described in [REFERENCES.md](REFERENCES.md).
-   Add a [reference](src/test/kotlin/TitleReference.kt) for each route and
-   supply the actual server manifest build to the test in Gradle.
-4. Run the same matrix command. The case checks the build, protocol, format,
-   selected adapter, ordered bytes and matching client state. A missing or
-   duplicate reference fails the case. Never copy expected bytes from a trace.
+1. Add the release and protocol to [Releases.kt](src/main/kotlin/Releases.kt).
+   Confirm the runtime key from the server artifact or leave it unknown.
+   Update the selector inventory and this document. Compare packet IDs and
+   layout, API conversion, feature limits and client behavior separately.
+   A release with identical behavior can share an existing representative.
+2. For a new representative, add it to the required list in
+   [MatrixTargetTest](src/test/kotlin/MatrixTargetTest.kt). Run the focused
+   command at the top of this page and check that it flags the missing target.
+3. Probe the server **without TitleManager or the simulator**. Record build,
+   protocol, input, recipient, ordering, tick assumptions and ID plus payload.
+   Follow [REFERENCES.md](REFERENCES.md), the [sidebar probes](SIDEBAR.md#reference-provenance)
+   and the [modern probes](MODERN.md#reproduce-the-reference-packets). Reuse
+   bytes only after an independent match. Document any borrowed conversion
+   and the behavior still unverified.
+4. Add [Hello references](src/test/kotlin/TitleReference.kt) for every route
+   and independent cases for each changed surface. Exercise the captured
+   bytes in the [shared client tests](../../modules/hud-client/src/commonTest/kotlin/dev/tarkan/titlemanager/hud)
+   before checking simulated output against them. Include malformed or
+   incompatible input. Never populate fixtures from a simulation trace.
+5. Wire the matching server and client into `titleTargets`, including the
+   actual writer build in [Gradle](build.gradle.kts). Run the focused command,
+   then the [full offline checks](README.md#verify-the-simulation). Verify
+   automatic selection, compatible overrides and rejection of mismatches.
+   Repeat the [manual HUD checks](README.md#manual-hud-checks) on both sides
+   of the boundary. Record the results and any remaining gaps here.
