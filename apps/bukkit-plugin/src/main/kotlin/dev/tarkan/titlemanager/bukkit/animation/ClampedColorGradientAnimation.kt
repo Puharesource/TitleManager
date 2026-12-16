@@ -19,7 +19,10 @@ class ClampedColorGradientAnimation<TContext>(private val timing: Timing?, priva
     override fun cycle(): List<TimedItem<String>>? = frames(true).cycle()
 
     override fun singleIterationFlowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<String>> =
-        frames(isInfinite).play()
+        frames(isInfinite).play(context)
+
+    override fun flowWithTimings(context: TContext, isInfinite: Boolean) =
+        frames(isInfinite).play(context, isInfinite)
 
     data class Data(val timing: Timing? = null, val gradientName: String, val gradient: GradientConfiguration, val separator: String, val text: String)
 

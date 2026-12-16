@@ -262,12 +262,14 @@ fun scenario(
     adapter: String? = null,
     roster: Boolean = false,
     integrations: IntegrationResponses = IntegrationResponses(),
+    pauseWorkersDuringLag: Boolean = false,
     run: Scenario.() -> Unit
 ): Trace {
     check(GlobalContext.getOrNull() == null) { "A plugin runtime is already active" }
     val target = titleTarget(version)
     try {
         return withServer(target, adapter) { server ->
+            server.pauseWorkersDuringLag = pauseWorkersDuringLag
             server.dataDirectory = dataDirectory
             server.integrations.install(integrations)
             // Keep the real commands, aliases and permissions when loading a subclass.

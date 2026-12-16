@@ -10,6 +10,12 @@ interface RepeatingFrames {
 /** Core text effects have the same frames in a loop and in a single pass. */
 interface TextEffect<C> : TimelineAnimation<C, String>, RepeatingFrames {
     override fun cycle(): List<TimedItem<String>>
+
+    override fun flowWithTimings(context: C, isInfinite: Boolean) =
+        if (context is PlaybackClock) cycle().schedule()?.play(context, isInfinite)
+            ?: super.flowWithTimings(context, isInfinite)
+        else super.flowWithTimings(context, isInfinite)
+
     override fun singleIterationFramesWithTimings(context: C, isInfinite: Boolean) = cycle()
 }
 
@@ -38,17 +44,18 @@ class PersistentAnimation<C>(
     }
 
     private class PreparedLoop<C>(val frames: List<TimedItem<String>>) : TimelineAnimation<C, String> {
+        private val schedule by lazy { FrameSchedule(frames) }
         override fun singleIterationFramesWithTimings(context: C, isInfinite: Boolean) = frames
+        override fun flowWithTimings(context: C, isInfinite: Boolean) =
+            if (context is PlaybackClock) schedule.play(context, isInfinite)
+            else super.flowWithTimings(context, isInfinite)
     }
 
     private fun Animation<C, String>.loop(): List<TimedItem<String>>? {
         val frames = when (this) {
             is RepeatingFrames -> cycle() ?: return null
             // An animation file with literal lines has one timer per line in sequence.
-            is SequenceAnimation -> animations.map {
-                val part = (it as? CombinedAnimation)?.animations?.singleOrNull() ?: return null
-                (part as? StaticAnimation)?.items?.singleOrNull() ?: return null
-            }
+            is SequenceAnimation -> literalFrames() ?: return null
             else -> return null
         }
         return frames.takeUnless { it.isEmpty() || it.any { frame -> frame.timing.totalMilliseconds == 0u } }
@@ -71,3 +78,6 @@ class PersistentAnimation<C>(
         return loop.frames.map { TimedItem(it.timing, "$before${it.item}$after") }
     }
 }
+
+internal fun <T> List<TimedItem<T>>.schedule() =
+    if (isEmpty() || any { it.timing.totalMilliseconds == 0u }) null else FrameSchedule(this)

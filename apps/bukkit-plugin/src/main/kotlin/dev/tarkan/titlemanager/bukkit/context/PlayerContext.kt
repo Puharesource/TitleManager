@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.animation.Animation
+import dev.tarkan.titlemanager.animation.PlaybackClock
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
@@ -26,6 +27,7 @@ import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRe
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -33,9 +35,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -48,10 +51,13 @@ import org.bukkit.entity.Player
 import org.koin.java.KoinJavaComponent.inject
 import java.io.Closeable
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.EmptyCoroutineContext
 
 @OptIn(FlowPreview::class)
-data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : Closeable {
+data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : Closeable, PlaybackClock {
+    override fun elapsedMilliseconds() = plugin.elapsedMilliseconds()
+
     private val coroutineScopeManager: CoroutineScopeManager by inject(CoroutineScopeManager::class.java)
     private val intermediaryParser: IntermediaryParser by inject(IntermediaryParser::class.java)
     private val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
@@ -157,22 +163,39 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     // One handoff and at most one newer frame per animated field. Sample the
     // pending value on Bukkit's thread, after any delay in its task queue.
-    private suspend fun <T : Any> Flow<T>.collectFrames(animated: Boolean, first: PersistentField, second: PersistentField? = null, action: suspend (T) -> Unit) {
-        if (!animated) return collect(action)
-        if (first.playback != null || second?.playback != null) {
-            return collect { value ->
-                first.deliver {
-                    if (second != null) second.deliver { action(value) } else action(value)
+    private suspend fun <T : Any> Flow<T>.collectFrames(
+        streaming: Boolean,
+        action: suspend (T) -> Unit
+    ) {
+        if (!streaming) return collect(action)
+        coroutineScope {
+            val ended = AtomicBoolean()
+            val pending = onCompletion { ended.set(true) }.conflate().produceIn(this)
+            var delivered = false
+            for (frame in pending) {
+                withContext(coroutineScopeManager.syncContext) {
+                    val current = pending.tryReceive().getOrNull() ?: frame
+                    // Honor the explicit application even for a very short
+                    // message. Later frames must not revive an expired display.
+                    if (!delivered || !ended.get()) {
+                        action(current)
+                        delivered = true
+                    }
                 }
             }
         }
+    }
+
+    // Keep formatting and packet preparation off the server thread. A mixed
+    // animation can change as we wait for Bukkit, so keep its newest input.
+    private suspend fun <T : Any> Flow<T>.collectPersistent(
+        streaming: Boolean,
+        action: suspend (T, ReceiveChannel<T>?) -> Unit
+    ) {
+        if (!streaming) return collect { action(it, null) }
         coroutineScope {
             val pending = conflate().produceIn(this)
-            for (frame in pending) {
-                withContext(coroutineScopeManager.syncContext) {
-                    action(pending.tryReceive().getOrNull() ?: frame)
-                }
-            }
+            for (frame in pending) action(frame, pending)
         }
     }
 
@@ -201,7 +224,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         titleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES)) {
             titleAnimation.flowWithTimings(this@PlayerContext)
                 .timedFrames(delay)
-                .collect { (timings, title) ->
+                .collectFrames("\${" in title) { (timings, title) ->
                     deliver(title) {
                         sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
                         sendTitle(component(title.hudText()))
@@ -222,7 +245,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         subtitleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES)) {
             subtitleAnimation.flowWithTimings(this@PlayerContext)
                 .timedFrames(delay)
-                .collect { (timings, title) ->
+                .collectFrames("\${" in subtitle) { (timings, title) ->
                     deliver(title) {
                         sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
                         sendSubtitle(component(title.hudText()))
@@ -252,7 +275,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             titleAnimation.flowWithTimings(this@PlayerContext)
                 .combine(subtitleAnimation.flowWithTimings(this@PlayerContext)) { titleFlow, subtitleFlow -> titleFlow to subtitleFlow }
                 .timedFrames(delay)
-                .collect { (title, subtitle) ->
+                .collectFrames("\${" in title || "\${" in subtitle) { (title, subtitle) ->
                     deliver(title.item, subtitle.item) {
                         showTitle(Title.title(
                             component(title.item.hudText()),
@@ -278,7 +301,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         actionbarJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.ACTIONBAR)) {
             animation.flow(this@PlayerContext)
                 .timedFrames(delay)
-                .collect {
+                .collectFrames("\${" in message) {
                     deliver(it) { sendActionBar(component(it.hudText())) }
                 }
         }
@@ -290,7 +313,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     // value available to combine without keeping a timer or a collector alive.
     private inner class PersistentField(source: String, owner: Job, inputs: BuiltInPlaceholders.Inputs?) {
         private val cycle: SharedAnimationFrames.Cycle?
-        val playback: FrameSchedule.Playback?
+        val streaming: Boolean
+        private val playback: SharedAnimationFrames.Cycle.Playback?
         private val fixed: String?
         val frames: Flow<Frame>
 
@@ -299,7 +323,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             val text = line.text
             val shared = if ("\${" in text) sharedFrames.acquire(line, owner) else null
             cycle = shared?.cycle
-            playback = cycle?.takeIf { it.constant == null }?.schedule?.Playback(plugin::elapsedMilliseconds)
+            streaming = shared != null && cycle == null
+            playback = cycle?.takeIf { it.constant == null }?.Playback(this@PlayerContext)
             if (shared != null || "%{" in text || ExternalRefresh.token.containsMatchIn(text)) {
                 fixed = null
                 val animation = shared?.prepared?.playback ?: animationParser.parseAnimation(line)
@@ -318,9 +343,15 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             }
         }
 
-        suspend fun deliver(action: suspend () -> Unit) {
+        suspend fun duringHandoff(action: suspend () -> Unit) {
             if (playback == null) action()
-            else playback.deliver { withContext(coroutineScopeManager.syncContext) { action() } }
+            else playback.deliver(action)
+        }
+
+        fun current(prepared: String, pending: Frame?): String = when {
+            pending != null -> render(pending)
+            playback != null -> playback.current()
+            else -> prepared
         }
 
         private var previous: String? = null
@@ -328,7 +359,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         fun render(input: Frame): String {
             if (fixed != null) return fixed
-            val frame = playback?.current() ?: input.expand(::lookup)
+            if (playback != null) return playback.current()
+            val frame = input.expand(::lookup)
             if (cycle != null) return cycle.render(frame)
             if (frame != previous) {
                 plugin.hudObserver?.render()
@@ -388,11 +420,23 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                         updateIntervalMilliseconds
                     }
                 }
-                .collectFrames("\${" in header || "\${" in footer, top, bottom) { (headerText, footerText) ->
+                .collectPersistent(top.streaming || bottom.streaming) { (headerText, footerText), pending ->
                     deliver(headerText.needsLookup || footerText.needsLookup) {
-                        if (delivery.update(top.render(headerText), bottom.render(footerText))) {
-                            callRuntime(runtimeVersionModule.threadingPolicy.playerList) {
-                                delivery.send(player)
+                        val headerValue = top.render(headerText)
+                        val footerValue = bottom.render(footerText)
+                        if (delivery.update(headerValue, footerValue)) {
+                            top.duringHandoff {
+                                bottom.duringHandoff {
+                                    callRuntime(runtimeVersionModule.threadingPolicy.playerList) {
+                                        val newer = pending?.tryReceive()?.getOrNull()
+                                        val currentHeader = top.current(headerValue, newer?.first)
+                                        val currentFooter = bottom.current(footerValue, newer?.second)
+                                        if (headerValue != currentHeader || footerValue != currentFooter) {
+                                            delivery.update(currentHeader, currentFooter)
+                                        }
+                                        delivery.send(player)
+                                    }
+                                }
                             }
                         }
                     }
@@ -402,6 +446,37 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
 
         return sessionId
+    }
+
+    private suspend fun PersistentField.collectSidebar(
+        interval: Long,
+        clockDue: (() -> Boolean)?,
+        send: (String) -> Unit
+    ) {
+        var firstValue = true
+        var delivered: String? = null
+        frames.debounce {
+            if (firstValue || it.mustFlush(interval) || clockDue?.invoke() == true) {
+                firstValue = false
+                0L
+            } else interval
+        }.collectPersistent(streaming) { input, pending ->
+            deliver(input.needsLookup) {
+                val prepared = render(input)
+                if (delivered != prepared) {
+                    duringHandoff {
+                        callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
+                            val latest = current(prepared, pending?.tryReceive()?.getOrNull())
+                            if (delivered != latest) {
+                                plugin.hudObserver?.conversion()
+                                send(latest)
+                                delivered = latest
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     fun setScoreboard(
@@ -428,59 +503,17 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 ensureActive()
 
                 this.launch {
-                    var firstValue = true
-                    var delivered: String? = null
-                    val clockDue = clockDeadline(updateIntervalMilliseconds, line)
                     val row = PersistentField(line, coroutineContext.job, inputs)
-                    row.frames
-                        .debounce {
-                            if (firstValue || it.mustFlush(updateIntervalMilliseconds) || clockDue?.invoke() == true) {
-                                firstValue = false
-                                0L
-                            } else {
-                                updateIntervalMilliseconds
-                            }
-                        }
-                        .collectFrames("\${" in line, row) { lineText ->
-                            deliver(lineText.needsLookup) {
-                                val text = row.render(lineText)
-                                if (delivered != text) {
-                                    callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
-                                        plugin.hudObserver?.conversion()
-                                        target.set(index + 1, text)
-                                    }
-                                    delivered = text
-                                }
-                            }
-                        }
+                    row.collectSidebar(updateIntervalMilliseconds, clockDeadline(updateIntervalMilliseconds, line)) {
+                        target.set(index + 1, it)
+                    }
                 }
             }
 
-            var firstValue = true
-            var delivered: String? = null
-            val clockDue = clockDeadline(updateIntervalMilliseconds, title)
             val heading = PersistentField(title, coroutineContext.job, inputs)
-            heading.frames
-                .debounce {
-                    if (firstValue || it.mustFlush(updateIntervalMilliseconds) || clockDue?.invoke() == true) {
-                        firstValue = false
-                        0L
-                    } else {
-                        updateIntervalMilliseconds
-                    }
-                }
-                .collectFrames("\${" in title, heading) { titleText ->
-                    deliver(titleText.needsLookup) {
-                        val text = heading.render(titleText)
-                        if (delivered != text) {
-                            callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
-                                plugin.hudObserver?.conversion()
-                                target.title = text
-                            }
-                            delivered = text
-                        }
-                    }
-                }
+            heading.collectSidebar(updateIntervalMilliseconds, clockDeadline(updateIntervalMilliseconds, title)) {
+                target.title = it
+            }
         }.also { job ->
             if (inputs != null) job.invokeOnCompletion { inputs.close() }
         }
