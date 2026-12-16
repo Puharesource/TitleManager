@@ -200,6 +200,8 @@ class Scenario internal constructor(
         change.applyTo(this)
     }
 
+    fun pendingPluginTasks() = server.scheduler.pendingTasks.count { it.owner === plugin }
+
     fun visibility(viewer: String, subject: String, visible: Boolean) {
         val recipient = player(viewer)
         val target = player(subject)

@@ -40,6 +40,11 @@ class FrameSchedule<T>(private val frames: List<TimedItem<T>>) {
 
     fun current(elapsed: Long) = frames[index(elapsed % period)]
 
+    fun nextDeadline(elapsed: Long): Long {
+        val offset = elapsed % period
+        return elapsed - offset + ends[index(offset)]
+    }
+
     fun play(clock: PlaybackClock, repeat: Boolean, start: Long? = null) = flow {
         val origin = start ?: clock.elapsedMilliseconds()
         while (true) {
@@ -49,8 +54,7 @@ class FrameSchedule<T>(private val frames: List<TimedItem<T>>) {
             // A suspended collector may already have sampled a later frame.
             val time = clock.elapsedMilliseconds() - origin
             if (!repeat && time >= period) break
-            val offset = time % period
-            delay(ends[index(offset)] - offset)
+            delay(nextDeadline(time) - time)
         }
     }
 }
