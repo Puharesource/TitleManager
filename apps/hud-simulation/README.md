@@ -16,22 +16,32 @@ dependencies. It needs no game installation, game assets or live server.
 
 1. Alice joins automatically and receives `Hello`. Use `-Ptitle=World` to
    change the initial message. Choose **+ Join** and enter `Bob`.
-2. Run `/tm title msg Bob Welcome<nl>Back`. Switch the player above the
-   HUD to check that Alice still sees her own title. Change **GUI scale**
-   to check alignment and clipping.
-3. Select a packet row to see its decoded fields and hex bytes. The first
+2. Run `/tm msg -fadein=40 -stay=20 -fadeout=20 Bob Welcome<nl>Back`.
+   Playback starts after the command. Click **Pause** during the fade.
+   Switch the player above the HUD to check Alice’s title, then return to
+   Bob. Change **GUI scale** to check alignment and clipping.
+3. Drag the slider or use its arrow keys to seek. **+1 tick** advances
+   to the next server tick. **+1 frame** advances 1/60 of a second.
+   **Play** resumes from the current frame. **Replay** runs the original
+   inputs again and plays from the beginning.
+4. Select a packet row to see its decoded fields and hex bytes. The first
    byte is the packet ID on these targets. Framing and compression are
    omitted. The browser feeds each recipient's bytes to a separate instance
    of the same Kotlin client used by the JVM tests.
-4. Switch Minecraft versions. The viewer repeats the joins and commands
-   with the selected server's automatic adapter. For example, the title
-   packet changes from `0x63` on 1.20.4 to `0x45` on 1.8.8.
+5. Switch Minecraft versions while paused. A fresh simulation repeats the
+   inputs and the viewer returns to the same elapsed time. The title packet
+   changes from `0x63` on 1.20.4 to `0x45` on 1.8.8. Use **Adapter** to
+   compare the automatic selection with a compatible forced path. Switching
+   to an incompatible version restores automatic selection.
 
-Each command advances two server ticks so the plugin can send timing and
-text separately. The HUD shows a static, full-brightness preview of the
-retained plain title and subtitle. The packet stream includes the timing
-fields. Playback and styled components are outside this preview. The
-backdrop is a local illustration. The bundled fonts may differ from
+The viewer stores joins, commands and successful reloads at the selected
+server tick in the running session. Commands advance two ticks to allow
+separate timings and text. Playback extends 200 server ticks past the last
+input. Seeking preserves later inputs. **Adding an input after rewinding
+replaces later inputs** in the session.
+
+The HUD displays the shared client’s plain title, subtitle and opacity.
+The backdrop is a local illustration. The bundled fonts may differ from
 particular game releases.
 
 ## Edit configuration and animations
@@ -53,8 +63,9 @@ edit the files on disk and click **Reload**. Try adding
 `/tm title msg Alice ${greeting}`.
 
 The viewer copies root `*.yml` and `animations/*.txt` into a disposable
-plugin directory. A successful reload reruns all commands with the new
-files. A failed reload keeps the last working inputs for later commands.
+plugin directory. A successful reload records the file contents for future
+commands. Earlier commands still use the files in effect when they ran.
+A failed reload keeps the last working inputs for later commands.
 Invalid external edits stay on disk for correction. If startup fails with
 the supplied files, the viewer reports the error and tries defaults.
 
