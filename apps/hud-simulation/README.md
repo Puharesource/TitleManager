@@ -1,7 +1,8 @@
 # Inspect TitleManager packets locally
 
 [Open the read-only Ravenhold sample](https://titlemanager.tarkan.dev/hud-preview/) with just a browser.
-Use the local Viewer below for live edits and commands.
+[Preview a package in the downloadable Viewer](https://titlemanager.tarkan.dev/web-viewer#preview-your-own-package)
+with Java 25. Use the local Viewer below for live edits and commands.
 
 Use the repository's JDK 25 and Node.js setup. From the repository root, run
 
@@ -189,6 +190,21 @@ No JVM or connection to a simulation service is needed for playback.
 3. Open a second tab. It starts independently at tick 22 with Alice. Disable networking in the
    browser after loading and repeat playback. The sample has no transfer or consent step
    because it accepts no user configuration and sends no playback data.
+
+## Verify the downloadable Viewer
+
+Build `./gradlew :apps:hud-simulation:bundleHudViewer` and extract the ZIP from
+`build/distributions/` outside the repository. Run `sh Viewer.command --offline`
+or `Viewer.bat --offline` with the build’s cached dependencies. The release includes the compiled
+Viewer and plugin. The wrapper provisions server classes separately using the same definitions as
+`runViewer`. First-time users need internet access during startup.
+
+1. ZIP the contents of `skills/titlemanager-minecraft-config/examples/ravenhold/` at the archive root.
+   Select **Import ZIP**. Leave consent unchecked and verify that no request goes to `/preview`.
+2. Confirm local preview. Check the Sidebar and animated Player list, then switch versions at tick 22.
+   Compare Alice’s first visit with Bob’s return. A second tab should start with the original sample.
+3. Supply the same ZIP as a baseline for **Focused changes** and replace just the animation.
+   Check its first frame, then import a malformed ZIP. Verify the last good Replay still works.
 
 ## Verify the simulation
 

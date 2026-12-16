@@ -22,6 +22,7 @@
       <label class="local-only">Adapter <select id="adapter"></select></label>
       <button class="push" id="environment">Environment</button>
       <button id="integrations">Integrations</button>
+      <button id="importZip" class="primary" hidden>Import ZIP</button>
       <button class="local-only" id="configuration">Configuration</button>
       <button class="local-only" id="reload" title="Reload from disk">
         <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -77,6 +78,15 @@
               when the site was built. Playback stays in this tab. No configuration or player data is sent.</p>
             <p>Provider values are simulated. Check integrations on your server.
               Bundled fonts can change line breaks and spacing compared with your game or resource pack.</p>
+            <p id="downloadViewer"><a href="https://titlemanager.tarkan.dev/web-viewer#preview-your-own-package"
+              rel="noreferrer">Preview your own ZIP in the downloadable Viewer</a></p>
+          </div>
+          <div id="packageInfo" hidden>
+            <h2>Imported HUD · Local simulation</h2>
+            <p>Alice joins for the first time and Bob returns. Choose a player above the HUD.
+              Inspect simulated Vault balances, PlaceholderAPI ranks and the BungeeCord lobby count under Integrations.
+              Check providers and font spacing in game.</p>
+            <p id="packageDefaults"></p>
           </div>
           <div class="bar local-only"><h2>Command</h2>
             <label class="push">Run as <select id="sender"><option value="">Console</option></select></label>
@@ -103,6 +113,34 @@
       </section>
     </div>
   </main>
+  <dialog id="importDialog" aria-labelledby="importTitle">
+    <form id="importForm" class="settings">
+      <h2 id="importTitle">Preview a TitleManager 3.x package</h2>
+      <p>Include only your 3.x YAML files at the ZIP root and animations/name.txt.
+        Redact credentials and player data. Each ZIP can be up to 256 KiB.</p>
+      <label>Installation
+        <select id="packageMode">
+          <option value="fresh">Fresh · Use plugin defaults for omitted files</option>
+          <option value="focused">Focused changes · Supply a baseline ZIP</option>
+        </select>
+      </label>
+      <label id="baselineLabel" hidden>Current configuration ZIP<input type="file" id="baseline" accept=".zip" disabled required></label>
+      <label>Package or changes ZIP<input type="file" id="archive" accept=".zip" required></label>
+      <div class="bar">
+        <label>Alice · First visit world<input id="firstWorld" value="world" required maxlength="64"></label>
+        <label>Bob · Return world<input id="returningWorld" value="world" required maxlength="64"></label>
+      </div>
+      <label>Playback in seconds (10–120)<input id="seconds" type="number" value="10" min="10" max="120" required></label>
+      <label id="consentLabel"><input id="consent" type="checkbox" required>
+        I agree to send these files to the Viewer on this computer for preview and Replay.
+        It uses temporary copies. Nothing goes to a remote service.</label>
+      <div role="alert"></div>
+      <div class="bar">
+        <button type="button" class="push cancel">Cancel</button>
+        <button class="primary">Preview</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="editor" aria-labelledby="editorTitle">
     <h2 id="editorTitle">Configuration</h2>
     <p id="directory"></p>
@@ -190,6 +228,7 @@
   <script src="player-list.js"></script>
   <script src="scenario.js"></script>
   <script src="viewer.js"></script>
+  <script src="package.js"></script>
   <script src="environment.js"></script>
 </body>
 </html>
