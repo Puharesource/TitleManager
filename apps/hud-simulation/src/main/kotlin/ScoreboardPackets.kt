@@ -1,6 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
-import dev.tarkan.titlemanager.hud.nbtProtocols
+import dev.tarkan.titlemanager.hud.paperProtocols
 import dev.tarkan.titlemanager.hud.TeamEncoding
 import org.bukkit.craftbukkit.v1_17_R1.Spigot17Runtime
 import org.bukkit.craftbukkit.v1_20_R3.JsonPaperRuntime
@@ -12,15 +12,15 @@ import java.util.function.BiConsumer
 // Keep the original CraftScoreboard conversions, NMS packet constructors,
 // PLAY registry and packet writers together on the other side of the loader.
 internal class ScoreboardPackets(version: String, private val output: BiConsumer<Int, ByteArray>) {
-    private val wire = nbtProtocols[version]
-    private val runtime = when (version) {
+    private val wire = paperProtocols[version]
+    private val runtime = when (wire?.writerVersion) {
         "1.20.2" -> JsonPaperRuntime
-        in nbtProtocols -> PaperRuntime
+        "1.20.4" -> PaperRuntime
         else -> null
     }
     private val spigot17 = if (version == "1.17.1") Spigot17Runtime.bridge(output) else null
     private val paper = runtime != null
-    private val revision = if (wire != null) "v1_20_R3" else requireNotNull(releases.single { it.version == version }.revision)
+    private val revision = requireNotNull(releases.single { it.version == (wire?.writerVersion ?: version) }.revision)
     private val loader = runtime?.serialize?.declaringClass?.classLoader ?: spigot17?.javaClass?.classLoader ?: spigot(version)
     private fun nms(name: String) = when {
         spigot17 == null -> loader.loadClass("net.minecraft.server.$revision.$name")
@@ -34,7 +34,7 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
         .getDeclaredConstructor(board.javaClass).apply { isAccessible = true }.newInstance(board)
     private val objectives = mutableMapOf<String, Any>()
     private val teams = mutableMapOf<String, Any>()
-    private val json = version == "1.20.2" || (!paper && version.substringAfter('.').substringBefore('.').toInt() >= 13)
+    private val json = wire?.nbt == false || (!paper && version.substringAfter('.').substringBefore('.').toInt() >= 13)
 
     private fun Any.call(name: String, vararg args: Any) = try {
         javaClass.getMethod(name, *args.map { it.javaClass }.toTypedArray())
@@ -142,8 +142,8 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
     }
 
     private val scoreboardOutput = BiConsumer<Int, ByteArray> { id, bytes ->
-        val paper = nbtProtocols.getValue("1.20.4")
-        val target = if (wire == null) id else when (id) {
+        val paper = paperProtocols.getValue(requireNotNull(wire).writerVersion)
+        val target = when (id) {
             paper.objective -> wire.objective
             paper.display -> wire.display
             paper.team -> wire.team

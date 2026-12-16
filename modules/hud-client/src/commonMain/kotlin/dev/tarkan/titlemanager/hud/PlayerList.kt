@@ -34,15 +34,15 @@ internal class Roster {
 }
 
 internal fun Payload.playerListPacket(version: String, id: Int): PlayerListPacket? {
-    val wire = nbtProtocols[version]
-    val modern = wire != null || version == "1.20.2"
+    val wire = paperProtocols[version]
+    val modern = (wire?.rosterFlags ?: 0) != 0
     val legacy = legacyHud(version)
-    if (!modern && legacy == null && version != "1.17.1") return null
-    val header = wire?.header ?: legacy?.header ?: if (modern) 0x68 else 0x5e
-    val roster = wire?.info ?: legacy?.roster ?: if (modern) 0x3c else 0x36
+    if (wire == null && legacy == null && version != "1.17.1") return null
+    val header = wire?.header ?: legacy?.header ?: 0x5e
+    val roster = wire?.info ?: legacy?.roster ?: 0x36
     fun uuid() = ByteArray(16) { byte().toByte() }.toHexString()
     fun count() = varInt().also { require(it in 0..16384) { "Invalid roster size" } }
-    fun text() = if (wire != null) component() else jsonComponent()
+    fun text() = if (wire?.nbt == true) component() else jsonComponent()
 
     val packet = when (id) {
         header -> PlayerListPacket.HeaderFooter(text(), text())
@@ -51,7 +51,7 @@ internal fun Payload.playerListPacket(version: String, id: Int): PlayerListPacke
             val action = if (modern) byte() else varInt()
             val size = count()
             when (action) {
-                wire?.rosterFlags ?: if (modern) 0x3f else 0 -> PlayerListPacket.Add(buildMap {
+                wire?.rosterFlags ?: 0 -> PlayerListPacket.Add(buildMap {
                     repeat(size) {
                         val id = uuid()
                         val name = string()
@@ -61,6 +61,7 @@ internal fun Payload.playerListPacket(version: String, id: Int): PlayerListPacke
                         if (modern) require(byte() == 1) { "Expected a listed player" }
                         put(id, ListedPlayer(name, varInt()))
                         require(byte() == 0) { "Unexpected list name" }
+                        if (version == "1.19" || version == "1.19.2") require(byte() == 0) { "Unexpected profile key" }
                         if (action >= 0x7f) require(varInt() == 0) { "Unexpected list order" }
                         if (action == 0xff) require(byte() in 0..1) { "Invalid hat flag" }
                     }

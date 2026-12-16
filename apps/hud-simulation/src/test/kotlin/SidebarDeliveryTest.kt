@@ -7,7 +7,8 @@ import dev.tarkan.titlemanager.hud.SidebarRow
 import kotlin.test.*
 
 class SidebarDeliveryTest {
-    private val versions = listOf("1.8.8", "1.12.2", "1.13", "1.20.2", "1.20.4")
+    private val versions = listOf("1.8.8", "1.12.2", "1.13") +
+        titleTargets.filter { it.release.protocol >= 755 }.map { it.version }
 
     @Test
     fun `sidebar sessions preserve repeated and blank rows in descending score order and replace only their owner`() {

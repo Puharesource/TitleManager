@@ -29,7 +29,8 @@ class FormattingDeliveryTest {
         val gradient = "%{gradient:[#fe5555,#ffaa00,bold]Go}&r!"
         val supported = "§x§f§e§5§5§5§5§lG§x§f§e§7§f§2§a§lo§r!"
         val approximated = "§c§lG§6§lo§r!"
-        for ((version, text) in mapOf("1.20.4" to supported, "1.8.8" to approximated)) {
+        val modern = titleTargets.filter { it.release.protocol >= 755 }.associate { it.version to supported }
+        for ((version, text) in modern + ("1.8.8" to approximated)) {
             scenario(version) {
                 val alice = join("Alice")
                 api.showTitle(alice, gradient, gradient, Timing.createStatic(2500u))
@@ -40,14 +41,16 @@ class FormattingDeliveryTest {
                 val packets = decoded("Alice")
                 assertEquals(text, packets.filterIsInstance<TitlePacket.Title>().single().text)
                 assertEquals(text, packets.filterIsInstance<TitlePacket.Subtitle>().single().text)
-                assertEquals(text, packets.filterIsInstance<ActionbarPacket>().single().text)
+                // Spigot Bungee maps reset to an explicit white run on the actionbar.
+                val bar = if (version == "1.17.1") text.replace("§r!", "§f!") else text
+                assertEquals(bar, packets.filterIsInstance<ActionbarPacket>().single().text)
                 assertEquals(PlayerListPacket.HeaderFooter(text, text), packets.filterIsInstance<PlayerListPacket.HeaderFooter>().single())
                 assertEquals(text, packets.filterIsInstance<SidebarPacket.Objective>().last().title)
                 assertEquals(text, packets.filterIsInstance<SidebarPacket.Team>().last().prefix)
                 val client = client("Alice").apply { playerListOpen = true }
                 assertEquals(text, client.title)
                 assertEquals(text, client.subtitle)
-                assertEquals(text, client.actionbar)
+                assertEquals(bar, client.actionbar)
                 assertEquals(text, client.playerList?.header)
                 assertEquals(text, client.playerList?.footer)
                 assertEquals(Sidebar(text, listOf(SidebarRow(text, 0))), client.sidebar)

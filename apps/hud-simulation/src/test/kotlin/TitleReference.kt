@@ -21,7 +21,17 @@ private fun nbtTitle(version: String, protocol: Int, times: String, title: Strin
         subtitle + "080000"
     ))
 
+private fun jsonTitle(version: String, protocol: Int): TitleReference {
+    val capture = checkNotNull(TitleReference::class.java.getResource("/modern/$version.hex")).readText().lines()
+    return TitleReference(version, "git-Paper-318", protocol, "split-json", "bukkit-api", capture.slice(1..3))
+}
+
 val helloReferences = listOf(
+    jsonTitle("1.18.2", 758),
+    jsonTitle("1.19", 759),
+    jsonTitle("1.19.2", 760),
+    jsonTitle("1.19.3", 761),
+    jsonTitle("1.20.1", 763),
     nbtTitle("1.21.1", 767, "66", "65", "63"),
     nbtTitle("1.21.3", 768, "6d", "6c", "6a"),
     nbtTitle("1.21.4", 769, "6d", "6c", "6a"),
@@ -85,7 +95,11 @@ fun Trace.assertHello(references: List<TitleReference> = helloReferences) {
     val reference = references.singleOrNull { it.version == version && it.adapter == adapter }
         ?: throw AssertionError("$context missing reference or duplicate")
     val release = titleTarget(version).release
-    val writerVersion = if (release.protocol > 765) "1.20.4" else version
+    val writerVersion = when {
+        release.protocol > 765 -> "1.20.4"
+        release.protocol in 757..764 -> "1.20.2"
+        else -> version
+    }
     assertEquals(reference.build, System.getProperty("hud.build.$writerVersion"), context)
     assertEquals(reference.protocol, release.protocol, context)
     assertEquals(reference.format, release.titleFormat, context)

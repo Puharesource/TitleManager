@@ -67,11 +67,13 @@ class ModernApiTest {
 
     @Test
     @Suppress("DEPRECATION")
-    fun `NBT API packets match independent writers through the team layout changes`() {
-        for (version in listOf("1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.11", "26.1.2", "26.2", "26.3")) {
+    fun `API packets match independent writers through the roster and team layout changes`() {
+        val json = listOf("1.18.2", "1.19", "1.19.2", "1.19.3", "1.20.1")
+        for (version in json + listOf("1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.11", "26.1.2", "26.2", "26.3")) {
             val expected = checkNotNull(javaClass.getResource("/modern/$version.hex")).readText().trim().lines()
-            scenario(version) {
+            scenario(version, roster = version in json) {
                 val player = join("Alice")
+                if (version in json) player.sendTitle("Hello", "", 0, 70, 0)
                 player.sendActionBar("Hello")
                 player.setPlayerListHeaderFooter("Hello", "")
                 val board = player.server.scoreboardManager.newScoreboard
@@ -89,6 +91,7 @@ class ModernApiTest {
                 assertEquals("Hello", client.playerList!!.header)
                 assertEquals("prerow", client.sidebar!!.rows.single().text)
                 assertEquals(42, client.sidebar!!.rows.single().score)
+                if (version in json) assertEquals("Hello", client.title)
                 board.resetScores("row")
                 assertEquals(emptyList(), client("Alice").sidebar!!.rows)
                 team.unregister()
@@ -99,6 +102,13 @@ class ModernApiTest {
                 expected.forEachIndexed { index, hex ->
                     val packet = packets[index]
                     assertEquals(hex, packet.id.toString(16) + packet.payload.toHexString(), "packet #${index + 1}")
+                }
+                if (version in json) {
+                    join("Bob")
+                    updatePlayer("Alice", ping = 325)
+                    disconnect("Bob")
+                    val roster = client("Alice").apply { playerListOpen = true }.playerList!!
+                    assertEquals(325, roster.columns.single().single().ping)
                 }
             }
         }

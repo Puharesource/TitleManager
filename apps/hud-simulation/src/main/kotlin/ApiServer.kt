@@ -1,18 +1,18 @@
 package dev.tarkan.titlemanager.simulation
 
-import dev.tarkan.titlemanager.hud.nbtProtocols
+import dev.tarkan.titlemanager.hud.paperProtocols
 import java.util.function.BiConsumer
 
-// These API-only servers have no versioned CraftBukkit package or NMS override.
-internal class NbtServer(private val version: String) : SimulatedServer() {
+// Shared API profiles have no compatible packaged NMS override.
+internal class ApiServer(private val version: String) : SimulatedServer() {
     override fun getBukkitVersion() = "$version-R0.1-SNAPSHOT"
 }
 
 /** Reuse Paper's CraftPlayer conversion and common payloads. The simulated roster
  * adds one listed survival player at a time with default order and hat enabled. */
 internal fun playerWriter(version: String, output: BiConsumer<Int, ByteArray>): BiConsumer<Int, ByteArray> {
-    val wire = nbtProtocols[version] ?: return output
-    val paper = nbtProtocols.getValue("1.20.4")
+    val wire = paperProtocols[version] ?: return output
+    val paper = paperProtocols.getValue(wire.writerVersion)
     if (wire == paper) return output
     return BiConsumer { id, payload ->
         val target = when (id) {
