@@ -1,7 +1,7 @@
 'use strict';
 
-function environmentAt(tick) {
-    return Object.values(session.environment).findLast(snapshot => snapshot.tick <= tick);
+function environmentAt(tick, replay = session) {
+    return Object.values(replay.environment).findLast(snapshot => snapshot.tick <= tick);
 }
 
 function showRoster(snapshot) {
@@ -40,16 +40,18 @@ byId('environment').onclick = () => {
 
 byId('conditions').onsubmit = event => {
     event.preventDefault();
+    const player = recipient.value && {
+        name: recipient.value, displayName: byId('displayName').value,
+        health: byId('health').valueAsNumber, ping: byId('ping').valueAsNumber,
+        permissions: byId('permissions').value.split(/[\s,]+/).filter(Boolean),
+        world: byId('world').value.trim(), worldTime: byId('worldTime').valueAsNumber
+    };
+    if (packageRequest) return applyPlayerEdit(player);
     const changes = [{
         type: 'server', capacity: byId('capacity').valueAsNumber, tps: byId('tps').valueAsNumber,
         lagMillis: byId('lagMillis').valueAsNumber, serverTime: byId('serverTime').valueAsNumber
     }];
-    if (recipient.value) changes.push({
-        type: 'player', name: recipient.value, displayName: byId('displayName').value,
-        health: byId('health').valueAsNumber, ping: byId('ping').valueAsNumber,
-        permissions: byId('permissions').value.split(/[\s,]+/).filter(Boolean),
-        world: byId('world').value.trim(), worldTime: byId('worldTime').valueAsNumber
-    });
+    if (player) changes.push({ type: 'player', ...player });
     submit('environment', { changes });
 };
 

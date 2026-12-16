@@ -60,7 +60,6 @@ function resume() {
 }
 
 function render(result, player, action) {
-    session = result;
     version.replaceChildren(...result.versions.map(v => new Option('Minecraft ' + v, v)));
     version.value = result.version;
     adapter.replaceChildren(new Option('Automatic · ' + result.automatic, ''),
@@ -71,14 +70,16 @@ function render(result, player, action) {
     clock = new BrowserClock(JSON.stringify(result.tickDurations));
     tickTimes = clock.tickTimes(result.endTick);
     slider.max = tickTimes.at(-1);
+    // Seed seeking from the new timeline, even if the previous replay was longer.
+    tick = result.tick;
     // Keep the partial client frame when regenerating the packet stream.
     let time = action === 'version' || action === 'adapter' ? elapsed : tickTimes[result.tick];
     // Open on the initial Hello after its 20-tick fade-in.
     if (action === 'start' && result.tick === 2) time = tickTimes[22];
-    seek(time, player, true);
+    seek(time, player, true, result);
 }
 
-function seek(milliseconds, player = recipient.value, force = false) {
+function seek(milliseconds, player = recipient.value, force = false, replay = session) {
     const previous = elapsed;
     elapsed = Math.max(0, Math.min(milliseconds, tickTimes.at(-1)));
     // Three 60 Hz frame steps must land on the 50 ms tick boundary.
@@ -87,7 +88,7 @@ function seek(milliseconds, player = recipient.value, force = false) {
     while (tickTimes[tick + 1] <= elapsed) tick++;
     slider.value = Math.round(elapsed);
     byId('position').textContent = 'Tick ' + tick + ' · ' + (elapsed / 1000).toFixed(3) + ' s';
-    const current = environmentAt(tick);
+    const current = environmentAt(tick, replay);
     const count = packets.childElementCount;
     // A client cannot rewind. Rebuild on backward seeks, roster changes and packet arrivals.
     if (force || elapsed < previous || snapshot !== current || stream[count]?.tick <= tick) {
@@ -96,7 +97,7 @@ function seek(milliseconds, player = recipient.value, force = false) {
         const names = current.online.map(p => p.name);
         recipient.replaceChildren(...names.map(name => new Option(name, name)));
         recipient.value = names.includes(player) ? player : names[0] ?? '';
-        client = inspectStream();
+        client = inspectStream(replay.version);
         showPlayerList();
         resizeHud();
     }
@@ -104,9 +105,9 @@ function seek(milliseconds, player = recipient.value, force = false) {
     draw(client);
 }
 
-function inspectStream() {
+function inspectStream(serverVersion) {
     const name = recipient.value;
-    const target = new BrowserClient(session.version, clock, name, snapshot.disconnectedAt[name] ?? 0);
+    const target = new BrowserClient(serverVersion, clock, name, snapshot.disconnectedAt[name] ?? 0);
     packets.replaceChildren();
     let selected;
     for (const [index, packet] of stream.entries()) {
@@ -157,7 +158,7 @@ async function viewerResponse(action, args) {
     const response = await fetch('/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, tick, ...args })
+        body: JSON.stringify({ action, tick: action === 'start' ? undefined : tick, ...args })
     });
     if (!response.ok) throw new Error('Cannot reach local simulation');
     return response.json();
@@ -178,7 +179,19 @@ async function submit(action, args = {}) {
             status.textContent = '';
             return;
         }
-        render(result, action === 'join' ? args.name : recipient.value, action);
+        const previousTime = elapsed;
+        const previousPlayer = recipient.value;
+        try {
+            render(result, action === 'join' ? args.name : previousPlayer, action);
+        } catch (error) {
+            if (session) {
+                elapsed = previousTime;
+                render(session, previousPlayer, 'version');
+            }
+            throw error;
+        }
+        // Only a fully rendered replay may replace the editor inputs and download.
+        session = result;
         if (action === 'import' || action === 'edit') showPackage(args, result);
         document.querySelector('dialog[open]')?.close();
         byId('connection').textContent = sampleReplays && !packageRequest ? 'Sample replay' : 'Local simulation';

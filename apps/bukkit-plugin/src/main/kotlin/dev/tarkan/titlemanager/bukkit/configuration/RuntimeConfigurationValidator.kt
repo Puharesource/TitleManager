@@ -4,6 +4,11 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
+import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
+import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
+import dev.tarkan.titlemanager.time.Timing
+
+internal data class ConfiguredText(val file: String, val setting: String, val value: String)
 
 internal const val MAX_SCOREBOARD_LINES = 15
 
@@ -12,7 +17,6 @@ class RuntimeConfigurationValidator(
     private val vaultPermissionGroupsAvailable: Boolean? = false
 ) {
     private companion object {
-        private val VARIABLE_PLACEHOLDER_REGEX = """%\{([^}:]+)(?::((?:[^}\\]|\\.)*))?\}""".toRegex()
         private val VAULT_ECONOMY_PLACEHOLDERS = setOf("balance", "money")
         private val VAULT_PERMISSION_PLACEHOLDERS = setOf("group", "group-name")
         private val BUNGEE_CORD_PLACEHOLDERS = setOf("bungeecord-online", "bungeecord-online-players", "server", "server-name")
@@ -79,17 +83,18 @@ class RuntimeConfigurationValidator(
             "announcer.yml: Configuration for announcer actionbars"
         )
 
-        checkPlaceholders(configurationManager, onUnchecked)
+        addAll(inspectPlaceholders(configurationManager, configuredTextValues(configurationManager), onUnchecked))
         addScoreboardLineLimitErrors(configurationManager)
     }
 
-    private fun MutableList<String>.checkPlaceholders(
+    internal fun inspectPlaceholders(
         configurationManager: ConfigurationManager,
+        values: List<ConfiguredText>,
         onUnchecked: (String) -> Unit
-    ) {
-        for ((label, text) in configuredTextValues(configurationManager)) {
-            val file = label.substringBefore(' ') + ".yml"
-            val names = VARIABLE_PLACEHOLDER_REGEX.findAll(text).map { it.groupValues[1].lowercase() }.distinct()
+    ): List<String> = buildList {
+        for ((file, label, text) in values) {
+            val names = IntermediaryParsedAnimationLine(Timing.default, text).parse()
+                .filterIsInstance<IntermediaryVariablePlaceholderNode>().map { it.id.lowercase() }.distinct()
             for (name in names) {
                 val (available, requirement) = when (name) {
                     in VAULT_ECONOMY_PLACEHOLDERS -> vaultEconomyAvailable to "a Vault economy provider"
@@ -110,33 +115,36 @@ class RuntimeConfigurationValidator(
         }
     }
 
-    internal fun configuredTextValues(configurationManager: ConfigurationManager): List<Pair<String, String>> {
-        val values = mutableListOf<Pair<String, String>>()
+    internal fun configuredTextValues(configurationManager: ConfigurationManager): List<ConfiguredText> {
+        val values = mutableListOf<ConfiguredText>()
 
         fun addWelcomeTitle(label: String, configuration: WelcomeTitleConfigurationPart) {
             if (configuration.enabled) {
-                values += "$label title" to configuration.title
-                values += "$label subtitle" to configuration.subtitle
+                values += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
+                values += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label subtitle", configuration.subtitle)
             }
         }
 
         fun addWelcomeActionbar(label: String, configuration: WelcomeActionbarConfigurationPart) {
             if (configuration.enabled) {
-                values += "$label title" to configuration.title
+                values += ConfiguredText(ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
             }
         }
 
         fun addPlayerList(label: String, configuration: PlayerListConfigurationPart) {
             if (configuration.enabled) {
-                values += "$label header" to configuration.header
-                values += "$label footer" to configuration.footer
+                values += ConfiguredText(ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME, "$label header", configuration.header)
+                values += ConfiguredText(ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME, "$label footer", configuration.footer)
             }
         }
 
         fun addScoreboard(label: String, configuration: ScoreboardConfigurationPart) {
             if (configuration.enabled) {
-                values += "$label title" to configuration.title
-                configuration.content.lines().forEachIndexed { index, line -> values += "$label content row ${index + 1}" to line }
+                val file = ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME
+                values += ConfiguredText(file, "$label title", configuration.title)
+                configuration.content.lines().forEachIndexed { index, line ->
+                    values += ConfiguredText(file, "$label content row ${index + 1}", line)
+                }
             }
         }
 
@@ -170,10 +178,10 @@ class RuntimeConfigurationValidator(
         if (announcer.enabled) {
             announcer.announcements.forEach { (name, announcement) ->
                 announcement.titles.forEachIndexed { index, title ->
-                    values += "announcer '$name' title ${index + 1}" to title
+                    values += ConfiguredText(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME, "announcer '$name' title ${index + 1}", title)
                 }
                 announcement.actionbar.forEachIndexed { index, actionbar ->
-                    values += "announcer '$name' actionbar ${index + 1}" to actionbar
+                    values += ConfiguredText(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME, "announcer '$name' actionbar ${index + 1}", actionbar)
                 }
             }
         }

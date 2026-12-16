@@ -28,6 +28,50 @@ class ValidatorCliTest {
     private val examples = Path("../../skills/titlemanager-minecraft-config/examples")
 
     @Test
+    fun `unreadable scripts subtree reports an invocation error in JSON`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val child = candidate.resolve("scripts/blocked").createDirectories()
+        org.junit.jupiter.api.Assumptions.assumeTrue(child.fileSystem.supportedFileAttributeViews().contains("posix"))
+        val permissions = child.getPosixFilePermissions()
+        try {
+            child.setPosixFilePermissions(emptySet())
+            org.junit.jupiter.api.Assumptions.assumeFalse(Files.isReadable(child))
+            val output = Json.parseToJsonElement(invokeCli(candidate, 2, "--json")).jsonObject
+            assertEquals("2", output.getValue("exitCode").jsonPrimitive.content)
+            assertContains(output.getValue("errors").toString(), "blocked")
+        } finally {
+            child.setPosixFilePermissions(permissions)
+        }
+    }
+
+    @Test
+    fun `only reachable animation frames require providers`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val animations = candidate.resolve("animations").createDirectory()
+        animations.resolve("banner.txt").writeText("[0;60;0]\${cash}")
+        animations.resolve("cash.txt").writeText("[0;60;0]%{balance}")
+        animations.resolve("unused.txt").writeText("[0;60;0]%{group}")
+        val header = candidate.resolve("player-list.yml")
+        header.writeText("header: '\${banner}'")
+        val missing = arrayOf("--vault-economy=unavailable", "--vault-groups=unavailable")
+        val error = report(candidate, 1, *missing).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "animations/cash.txt")
+        assertContains(error, "Vault economy")
+        assertContains(report(candidate, 0).getValue("runtimeChecks").toString(), "animations/cash.txt")
+        header.writeText("enabled: false\nheader: '\${banner}'")
+        report(candidate, 0, *missing)
+    }
+
+    @Test
+    fun `aliases cannot shadow registered placeholder names regardless of case`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {NaMe: Hero}")
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "placeholder.yml")
+        assertContains(error, "NaMe")
+    }
+
+    @Test
     fun `the matching validator can be identified before execution`() {
         val version = System.getProperty("titleManagerVersion")
         JarFile(System.getProperty("validator.jar")).use { jar ->
@@ -309,6 +353,12 @@ class ValidatorCliTest {
 
     private fun validate(candidate: Path, expectedExit: Int, vararg options: String): String {
         val before = contents(candidate)
+        val output = invokeCli(candidate, expectedExit, *options)
+        assertEquals(before, contents(candidate))
+        return output
+    }
+
+    private fun invokeCli(candidate: Path, expectedExit: Int, vararg options: String): String {
         val jar = Path(System.getProperty("validator.jar")).copyTo(workspace.resolve("TitleManager.jar"), overwrite = true)
         val process = ProcessBuilder(
             Path(System.getProperty("java.home"), "bin", "java").toString(),
@@ -317,7 +367,6 @@ class ValidatorCliTest {
         try {
             assertTrue(process.waitFor(30, TimeUnit.SECONDS), "CLI timed out")
             val output = process.inputStream.bufferedReader().readText()
-            assertEquals(before, contents(candidate))
             assertEquals(expectedExit, process.exitValue(), output)
             return output
         } finally {

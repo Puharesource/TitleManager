@@ -2,22 +2,24 @@ package dev.tarkan.titlemanager.bukkit.configuration
 
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
+import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
+import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
 import dev.tarkan.titlemanager.bukkit.text.usesLegacyColors
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
-import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
-import kotlinx.serialization.Serializable
 import java.io.IOException
+import java.io.UncheckedIOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import kotlin.io.path.*
+import kotlinx.serialization.Serializable
 
 private val availabilityOptions = listOf(
     RuntimeCapability.TITLES, RuntimeCapability.ACTIONBAR, RuntimeCapability.PLAYER_LIST, RuntimeCapability.SIDEBAR,
@@ -56,11 +58,16 @@ fun validateOffline(candidate: Path, evidence: Map<String, String> = emptyMap())
     } catch (failure: ConfigurationException) {
         report.errors += failure.message.orEmpty()
     } catch (failure: IOException) {
-        return invocationError("Cannot read the candidate or create its temporary copy: ${failure.message}")
+        return fileError(failure)
+    } catch (failure: UncheckedIOException) {
+        return fileError(failure.cause ?: failure)
     }
     if (report.errors.isNotEmpty()) report.exitCode = 1
     return report
 }
+
+private fun fileError(failure: Exception) =
+    invocationError("Cannot read the candidate or create its temporary copy: ${failure.message}")
 
 private fun validateCopy(candidate: Path, report: ValidationReport) {
     val temp = Path(System.getProperty("java.io.tmpdir")).toRealPath()
@@ -103,7 +110,8 @@ private fun validateCopy(candidate: Path, report: ValidationReport) {
             report.assumptions.getValue(name).takeUnless { it == UNKNOWN }?.let { DiagnosticsStatus(name, it, "supplied") }
         }
         val folder = DefaultAnimationFiles.copyMissingTo(copy, resources::openResource)
-        validateAnimations(config, folder.listDirectoryEntries("*.txt"), validator.configuredTextValues(config))
+        val frames = validateAnimations(config, folder.listDirectoryEntries("*.txt"), validator.configuredTextValues(config))
+        report.errors += validator.inspectPlaceholders(config, frames, report.runtimeChecks::add)
     } finally {
         copy.toFile().deleteRecursively()
         Runtime.getRuntime().removeShutdownHook(cleanup)
@@ -118,33 +126,54 @@ private fun copyInput(file: Path, destination: Path) {
 private fun validateAnimations(
     config: ConfigurationManager,
     files: List<Path>,
-    enabledText: List<Pair<String, String>>
-) {
+    enabledText: List<ConfiguredText>
+): List<ConfiguredText> {
     val lines = IntermediaryParser(50u)
-    lateinit var parser: AnimationParser<Unit>
+    lateinit var parser: AnimationParser<PlayerContext>
     val registry = checkAnimation("animations/") {
         animationPlaceholders(config.gradientsConfiguration, files, lines) { parser }
     }
-    parser = AnimationParser(VariablePlaceholderRegistry.build {}, registry)
+    parser = AnimationParser(variablePlaceholders(config), registry)
     // The runtime substitutes a fallback string for an unregistered animation.
     fun checkReferences(line: IntermediaryParsedAnimationLine) {
         for (reference in line.parse().filterIsInstance<IntermediaryAnimationPlaceholderNode>()) {
             require(registry[reference.id] != null) { "Missing animation '${reference.id}'. Include animations/${reference.id}.txt" }
         }
     }
-    for (file in files) {
-        checkAnimation("animations/${file.name}") {
-            lines.parseText(file.readText()).forEach(::checkReferences)
+    val animations = files.associate { file ->
+        val path = "animations/${file.name}"
+        file.nameWithoutExtension.lowercase() to checkAnimation(path) {
+            val frames = lines.parseText(file.readText())
+            frames.forEach(::checkReferences)
             registry[file.nameWithoutExtension]!!.compile(null)
+            frames.mapIndexed { index, frame -> ConfiguredText(path, "frame ${index + 1}", frame.text) }
         }
     }
-    if (config.advancedConfiguration.usingConfig) {
-        for ((setting, value) in enabledText) {
-            checkAnimation(setting) {
-                parser.parseAnimation(lines.parseLine(value).also(::checkReferences))
+    if (!config.advancedConfiguration.usingConfig) return emptyList()
+
+    // Compile every asset above, but require providers only for frames reached from enabled settings.
+    val reached = mutableSetOf<String>()
+    val frames = mutableListOf<ConfiguredText>()
+    fun visit(line: IntermediaryParsedAnimationLine) {
+        for (reference in line.parse().filterIsInstance<IntermediaryAnimationPlaceholderNode>()) {
+            val id = reference.id.lowercase()
+            if (reached.add(id)) {
+                for (frame in animations[id].orEmpty()) {
+                    frames += frame
+                    visit(lines.parseLine(frame.value))
+                }
             }
         }
     }
+    for ((file, setting, value) in enabledText) {
+        checkAnimation("$file: $setting") {
+            val line = lines.parseLine(value)
+            checkReferences(line)
+            parser.parseAnimation(line)
+            visit(line)
+        }
+    }
+    return frames
 }
 
 private fun <T> checkAnimation(location: String, compile: () -> T): T = try {

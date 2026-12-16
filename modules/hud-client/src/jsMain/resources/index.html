@@ -178,6 +178,8 @@
   <dialog id="environmentDialog" aria-labelledby="environmentTitle">
     <form id="conditions" class="settings">
       <div class="bar"><h2 id="environmentTitle">Environment</h2><code class="push" id="editTick"></code></div>
+      <p id="scenarioHint" hidden>Apply changes at this tick. This replaces any later player changes.
+        Replay keeps these settings across versions. Downloads exclude them.</p>
       <fieldset id="playerSettings">
         <legend id="editingPlayer"></legend>
         <label>Display name<input id="displayName" maxlength="64" required></label>

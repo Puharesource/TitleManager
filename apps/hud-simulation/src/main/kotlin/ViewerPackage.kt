@@ -13,6 +13,25 @@ import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
+private const val MAX_FILES = 64
+private const val MAX_FILE_BYTES = 64 * 1024
+private const val MAX_ARCHIVE_BYTES = 256 * 1024
+private const val MAX_UNPACKED_BYTES = 512 * 1024
+
+private fun checkCount(count: Int) = require(count <= MAX_FILES) { "Include at most $MAX_FILES files." }
+private fun checkArchiveSize(bytes: Int) = require(bytes <= MAX_ARCHIVE_BYTES) { "ZIP exceeds ${MAX_ARCHIVE_BYTES / 1024} KiB." }
+private fun checkFileSize(path: String, bytes: Int) = require(bytes <= MAX_FILE_BYTES) { "$path exceeds ${MAX_FILE_BYTES / 1024} KiB." }
+
+private class UnpackedSize {
+    private var remaining = MAX_UNPACKED_BYTES
+
+    fun include(path: String, data: ByteArray) {
+        checkFileSize(path, data.size)
+        remaining -= data.size
+        require(remaining >= 0) { "Uncompressed ZIP exceeds ${MAX_UNPACKED_BYTES / 1024} KiB." }
+    }
+}
+
 /** Run a fresh simulation from tab-local inputs. No archive or session identifier is retained. */
 fun previewPackage(input: JsonObject): JsonObject {
     require(input["consent"] == JsonPrimitive(true)) { "Explicit consent is required to send files to the local Viewer." }
@@ -25,11 +44,12 @@ fun previewPackage(input: JsonObject): JsonObject {
     }
     val imported = readPackage(input.getValue("archive").jsonPrimitive.content)
     val draft = input["edits"]?.jsonObject.orEmpty()
-    require(draft.size <= 64) { "Edit at most 64 files." }
+    checkCount(draft.size)
     val edits = draft.mapValues { (path, value) ->
         checkPath(path)
         val text = value.jsonPrimitive
-        require(text.isString && text.content.encodeToByteArray().size <= 65536) { "$path must be text up to 64 KiB." }
+        require(text.isString) { "$path must be text." }
+        checkFileSize(path, text.content.encodeToByteArray().size)
         checkText(path, text.content)
     }
     val changes = imported + edits
@@ -40,8 +60,20 @@ fun previewPackage(input: JsonObject): JsonObject {
     }
     val seconds = input["seconds"]?.jsonPrimitive?.long ?: 10L
     require(seconds in 10..120) { "Choose between 10 and 120 seconds of playback." }
-    fun world(key: String) = (input[key]?.jsonPrimitive?.content ?: "world").also {
-        require(it.matches(Regex("[a-zA-Z0-9_ -]{1,64}")) && it.isNotBlank()) { "Invalid world name." }
+    fun checkWorld(name: String) {
+        require(name.matches(Regex("[a-zA-Z0-9_ -]{1,64}")) && name.isNotBlank()) { "Invalid world name." }
+    }
+    fun world(key: String) = (input[key]?.jsonPrimitive?.content ?: "world").also(::checkWorld)
+    val editsByTick = input["playerEdits"]?.let { Json.decodeFromJsonElement<List<TimedPlayerEdit>>(it) }.orEmpty()
+    require(editsByTick.size <= 64) { "Use at most 64 player edits per Scenario." }
+    var previous = 0L
+    for ((tick, player) in editsByTick) {
+        require(tick in previous..(seconds * 20)) { "Player edits must follow the playback timeline." }
+        require(player.name == "Alice" || player.name == "Bob") { "Select Alice or Bob." }
+        player.world?.let(::checkWorld)
+        require((player.displayName?.length ?: 0) <= 64) { "Display name exceeds 64 characters." }
+        require(player.permissions.orEmpty().sumOf { it.length + 1 } <= 4096) { "Shorten the permissions list." }
+        previous = tick
     }
     return withViewerFiles(files) { folder ->
         val report = validateOffline(folder.toPath())
@@ -55,7 +87,7 @@ fun previewPackage(input: JsonObject): JsonObject {
                 EnvironmentInput.Join("Bob", true, world("returningWorld"))
             ),
             integrations = viewerProviders, initialVersion = input.getValue("version").jsonPrimitive.content,
-            strict = true, playbackTicks = seconds * 20
+            strict = true, playbackTicks = seconds * 20, playerEdits = editsByTick
         )
         val result = session.submit(buildJsonObject {
             put("action", "start")
@@ -82,21 +114,20 @@ fun previewPackage(input: JsonObject): JsonObject {
 }
 
 private fun writePackage(files: Map<String, String>): String {
-    require(files.size <= 64) { "Reduce the export to 64 files." }
+    checkCount(files.size)
     val bytes = ByteArrayOutputStream()
     ZipOutputStream(bytes).use { zip ->
-        var remaining = 512 * 1024
+        val size = UnpackedSize()
         for ((path, text) in files) {
             val data = text.encodeToByteArray()
-            remaining -= data.size
-            require(remaining >= 0) { "Uncompressed export exceeds 512 KiB." }
+            size.include(path, data)
             // Avoid recording the local time of the preview in the installation files.
             zip.putNextEntry(ZipEntry(path).apply { timeLocal = LocalDateTime.of(2000, 1, 1, 0, 0) })
             zip.write(data)
             zip.closeEntry()
         }
     }
-    require(bytes.size() <= 256 * 1024) { "Compressed export exceeds 256 KiB." }
+    checkArchiveSize(bytes.size())
     return Base64.getEncoder().encodeToString(bytes.toByteArray())
 }
 
@@ -116,23 +147,21 @@ private fun checkText(path: String, text: String): String {
 
 private fun readPackage(encoded: String): Map<String, String> = try {
     val bytes = Base64.getDecoder().decode(encoded)
-    require(bytes.size <= 256 * 1024) { "Select a ZIP up to 256 KiB." }
+    checkArchiveSize(bytes.size)
     ZipFile.builder().setByteArray(bytes).get().use { zip ->
         buildMap {
-            var remaining = 512 * 1024
+            val size = UnpackedSize()
             val names = mutableSetOf<String>()
             for (entry in zip.entries) {
                 val path = entry.name
                 require(names.add(path.lowercase())) { "Duplicate ZIP entry: $path" }
-                require(names.size <= 64) { "Select a ZIP with at most 64 entries." }
+                checkCount(names.size)
                 require(!entry.isUnixSymlink && zip.canReadEntryData(entry)) { "Unsafe ZIP entry: $path" }
                 if (path == "animations/") continue
                 checkPath(path)
                 require(entry.method in listOf(0, 8)) { "Use a stored or deflated ZIP." }
-                val data = zip.getInputStream(entry).use { it.readNBytes(65537) }
-                require(data.size <= 65536) { "$path exceeds 64 KiB." }
-                remaining -= data.size
-                require(remaining >= 0) { "Uncompressed ZIP exceeds 512 KiB." }
+                val data = zip.getInputStream(entry).use { it.readNBytes(MAX_FILE_BYTES + 1) }
+                size.include(path, data)
                 require(data.size.toLong() == entry.size && CRC32().apply { update(data) }.value == entry.crc) {
                     "Corrupt ZIP entry: $path"
                 }
