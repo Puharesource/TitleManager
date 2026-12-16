@@ -33,9 +33,7 @@ import org.bukkit.Server
 import org.bukkit.craftbukkit.v1_20_R3.entity.CraftPlayer
 import org.bukkit.craftbukkit.v1_20_R3.util.CraftChatMessage
 import org.bukkit.entity.Player
-import java.math.BigInteger
 import java.time.Duration
-import java.util.Random
 import java.util.concurrent.ConcurrentHashMap
 
 class V1_20_R3RuntimeVersionModule(
@@ -217,7 +215,7 @@ internal class V1_20_R3RuntimeSidebar(
     initialTitle: String = "TitleManager"
 ) : RuntimeSidebar {
     private val scoreboard = Scoreboard()
-    private val objectiveName = generateRandomString()
+    private val objectiveName = RuntimeTextConstants.SCOREBOARD_OBJECTIVE_NAME
     private val objective = scoreboard.addObjective(
         objectiveName,
         ObjectiveCriteria.DUMMY,
@@ -303,14 +301,11 @@ internal class V1_20_R3RuntimeSidebar(
     )
 
     private companion object {
-        private val random = Random()
         private val entries = listOf(
             "§0", "§1", "§2", "§3", "§4",
             "§5", "§6", "§7", "§8", "§9",
             "§a", "§b", "§c", "§d", "§e"
         )
-
-        private fun generateRandomString(): String = "tm" + BigInteger(50, random).toString(32).take(14)
 
         private fun entryName(index: Int): String = entries[index - 1]
 

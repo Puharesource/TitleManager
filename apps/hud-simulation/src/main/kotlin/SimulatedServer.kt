@@ -5,6 +5,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.mockbukkit.mockbukkit.ServerMock
 import java.io.File
+import org.mockbukkit.mockbukkit.scoreboard.ScoreboardManagerMock
 import org.mockbukkit.mockbukkit.world.WorldMock
 import kotlin.math.roundToLong
 import java.time.Clock
@@ -13,6 +14,12 @@ import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class SimulatedServer : ServerMock() {
+    private val boards = object : ScoreboardManagerMock() {
+        override fun getNewScoreboard() = DeliveryScoreboard(bukkitVersion.substringBefore('-'))
+    }
+
+    override fun getScoreboardManager(): ScoreboardManagerMock = boards
+
     var adapter: String? = null
     var dataDirectory: File? = null
     val timeSource: Clock = ServerClock(ZoneId.of("UTC"))

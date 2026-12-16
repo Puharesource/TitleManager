@@ -5,6 +5,7 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.permissions.PermissionAttachment
 import org.bukkit.plugin.Plugin
+import org.bukkit.scoreboard.Scoreboard
 import org.mockbukkit.mockbukkit.ServerMock
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.util.UUID
@@ -15,6 +16,15 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
     protected val deliver: (Packet) -> Unit = { packet -> if (isOnline) send(packet) }
     private var latency = 0
     private var grants: PermissionAttachment? = null
+
+    override fun setScoreboard(board: Scoreboard) {
+        if (scoreboard === board) return
+        (scoreboard as? DeliveryScoreboard)?.detach(this)
+        super.setScoreboard(board)
+        (board as? DeliveryScoreboard)?.attach(this) { id, payload ->
+            deliver(Packet(server.scheduler.currentTick, name, id, payload))
+        }
+    }
 
     internal var returning = false
 

@@ -19,8 +19,6 @@ import org.bukkit.scoreboard.DisplaySlot
 import org.bukkit.scoreboard.Objective
 import org.bukkit.scoreboard.Scoreboard
 import org.bukkit.scoreboard.Team
-import java.math.BigInteger
-import java.util.Random
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -180,7 +178,7 @@ private class BukkitApiScoreboardHandler(
     private fun getTeamName(index: Int): String = RuntimeTextConstants.scoreboardEntry(index)
 
     private fun getOrCreateObjective(title: String = this.title): Objective {
-        val name = generateRandomString()
+        val name = RuntimeTextConstants.SCOREBOARD_OBJECTIVE_NAME
 
         return scoreboard.getObjective(name) ?: scoreboard.registerNewObjective(name, Criteria.DUMMY, title)
     }
@@ -198,9 +196,5 @@ private class BukkitApiScoreboardHandler(
 
         return team
     }
-    private companion object {
-        private val random = Random()
 
-        private fun generateRandomString(): String = BigInteger(80, random).toString(32)
-    }
 }

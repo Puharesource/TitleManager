@@ -1,0 +1,131 @@
+package dev.tarkan.titlemanager.hud
+
+data class Sidebar(val title: String, val rows: List<SidebarRow>)
+data class SidebarRow(val text: String, val score: Int?)
+
+sealed interface SidebarPacket : HudPacket {
+    data class Objective(val name: String, val mode: Int, val title: String?, val blank: Boolean = false) : SidebarPacket
+    data class Display(val slot: Int, val name: String) : SidebarPacket
+    data class Score(val entry: String, val objective: String?, val value: Int?, val display: String? = null, val blank: Boolean = false) : SidebarPacket
+    data class Team(val name: String, val mode: Int, val prefix: String, val suffix: String, val entries: List<String>) : SidebarPacket
+}
+
+private val formattingOnly = Regex("(§[0-9a-fk-orA-FK-OR])+")
+
+internal class Scoreboard {
+    private val objectives = mutableMapOf<String, SidebarPacket.Objective>()
+    private val teams = mutableMapOf<String, SidebarPacket.Team>()
+    private val membership = mutableMapOf<String, String>()
+    private val scores = mutableMapOf<Pair<String, String>, SidebarPacket.Score>()
+    private var displayed = ""
+
+    val sidebar: Sidebar?
+        get() {
+            val objective = objectives[displayed] ?: return null
+            val rows = scores.values.filter { it.objective == displayed && !it.entry.startsWith('#') }
+                .sortedWith(compareByDescending<SidebarPacket.Score> { it.value }.thenBy { it.entry.lowercase() })
+                .take(15).map { score ->
+                    val team = teams[membership[score.entry]]
+                    val entry = score.display ?: score.entry
+                    val visible = if (formattingOnly.matches(entry)) "" else entry
+                    val text = if (team == null) visible else team.prefix + visible + team.suffix
+                    SidebarRow(text, score.value.takeUnless { score.blank || objective.blank })
+                }
+            return Sidebar(checkNotNull(objective.title), rows)
+        }
+
+    fun apply(packet: SidebarPacket) {
+        when (packet) {
+            is SidebarPacket.Display -> if (packet.slot == 1) displayed = packet.name
+            is SidebarPacket.Objective -> if (packet.mode == 1) {
+                objectives.remove(packet.name)
+                scores.keys.removeAll { it.first == packet.name }
+                if (displayed == packet.name) displayed = ""
+            } else objectives[packet.name] = packet
+            is SidebarPacket.Score -> if (packet.value == null) {
+                scores.keys.removeAll { it.second == packet.entry && (packet.objective == null || it.first == packet.objective) }
+            } else scores[checkNotNull(packet.objective) to packet.entry] = packet
+            is SidebarPacket.Team -> when (packet.mode) {
+                1 -> {
+                    teams.remove(packet.name)
+                    membership.values.removeAll { it == packet.name }
+                }
+                4 -> packet.entries.forEach { if (membership[it] == packet.name) membership.remove(it) }
+                else -> {
+                    if (packet.mode != 3) teams[packet.name] = packet
+                    packet.entries.forEach { membership[it] = packet.name }
+                }
+            }
+        }
+    }
+}
+
+private fun Payload.flag() = byte().also { require(it in 0..1) } == 1
+private fun Payload.blankFormat() = flag() && varInt().also { require(it == 0) { "Unsupported number format" } } == 0
+
+internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
+    val (objective, display, team, score, reset) = when (version) {
+        "1.8.8" -> listOf(0x3b, 0x3d, 0x3e, 0x3c, -1)
+        "1.12.2" -> listOf(0x42, 0x3b, 0x44, 0x45, -1)
+        "1.13" -> listOf(0x45, 0x3e, 0x47, 0x48, -1)
+        "1.20.4" -> listOf(0x5c, 0x55, 0x5e, 0x5f, 0x42)
+        else -> return null
+    }
+    val modern = reset != -1
+    val legacy = !modern && version != "1.13"
+    fun text() = when {
+        modern -> component()
+        legacy -> string()
+        else -> jsonComponent()
+    }
+    val packet = when (id) {
+        objective -> {
+            val name = string()
+            val mode = byte().also { require(it in 0..2) }
+            if (mode == 1) SidebarPacket.Objective(name, mode, null)
+            else {
+                val title = text()
+                if (legacy) require(string() == "integer") else require(varInt() == 0)
+                SidebarPacket.Objective(name, mode, title, modern && blankFormat())
+            }
+        }
+        display -> SidebarPacket.Display(varInt(), string())
+        score -> if (modern) {
+            SidebarPacket.Score(string(), string(), varInt(), if (flag()) component() else null, blankFormat())
+        } else {
+            val entry = string()
+            val action = varInt().also { require(it in 0..1) }
+            SidebarPacket.Score(entry, string().ifEmpty { null }, if (action == 0) varInt() else null)
+        }
+        reset -> {
+            require(modern)
+            SidebarPacket.Score(string(), if (flag()) string() else null, null)
+        }
+        team -> {
+            val name = string()
+            val mode = byte().also { require(it in 0..4) }
+            var prefix = ""
+            var suffix = ""
+            if (mode == 0 || mode == 2) {
+                text() // team display name
+                if (legacy) {
+                    prefix = string()
+                    suffix = string()
+                }
+                byte() // flags
+                string() // name tag visibility
+                if (version != "1.8.8") string() // collision
+                if (legacy) byte() else {
+                    varInt() // color
+                    prefix = text()
+                    suffix = text()
+                }
+            }
+            val entries = if (mode == 1 || mode == 2) emptyList() else List(varInt().also { require(it in 0..16384) }) { string() }
+            SidebarPacket.Team(name, mode, prefix, suffix, entries)
+        }
+        else -> return null
+    }
+    requireEnd()
+    return packet
+}
