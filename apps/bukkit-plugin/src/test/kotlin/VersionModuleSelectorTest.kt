@@ -177,7 +177,16 @@ class VersionModuleSelectorTest {
 
             assertEquals("legacy-direct-nms-v1_8_R3", selector.select(server, runtimeVersion("1.8.8", "v1_8_R3")).id)
             assertEquals("legacy-direct-nms-v1_12_R1", selector.select(server, runtimeVersion("1.12.2", "v1_12_R1")).id)
-            assertEquals("legacy-direct-nms-v1_16_R1", selector.select(server, runtimeVersion("1.16.5", "v1_16_R1")).id)
+            assertEquals("legacy-direct-nms-v1_16_R1", selector.select(server, runtimeVersion("1.16.1", "v1_16_R1")).id)
+            for ((version, revision) in mapOf(
+                "1.16.2" to "v1_16_R2", "1.16.3" to "v1_16_R2", "1.16.4" to "v1_16_R3", "1.16.5" to "v1_16_R3"
+            )) {
+                val module = selector.select(server, runtimeVersion(version, revision))
+                assertEquals("legacy-spigot-api", module.id, version)
+                val statuses = module.capabilities.associate { it.name to it.status }
+                assertEquals(RuntimeCapabilityStatus.AVAILABLE, statuses[RuntimeCapability.PLAYER_LIST], version)
+                assertEquals(RuntimeCapabilityStatus.UNAVAILABLE, statuses[RuntimeCapability.DIRECT_NMS], version)
+            }
             assertEquals("bukkit-api", selector.select(server, runtimeVersion("1.20.4", "v1_20_R3")).id)
             assertEquals("bukkit-api", selector.select(server, runtimeVersion("1.21.1", "v1_21_R1")).id)
             val paperVersion = "26.3.build.277-stable"
