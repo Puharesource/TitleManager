@@ -1,6 +1,6 @@
 ---
 name: titlemanager-minecraft-config
-description: Design and configure Minecraft HUDs for TitleManager 3.x. Use when an admin wants player welcomes, first visits, Titles, Actionbars, a Player list or Sidebar, or help with TitleManager YAML.
+description: Design and configure Minecraft HUDs for TitleManager 3.x. Use for player welcomes, first visits, Titles, Actionbars, a Player list or Sidebar, and to review or troubleshoot TitleManager YAML, animations and placeholders.
 ---
 
 # TitleManager HUD Designer
@@ -14,6 +14,21 @@ Help an admin describe what players should see and turn it into installable 3.x 
 3. If the reference is missing, the release is unknown, or versions differ, disclose the gap before advising. Ask for the matching release of the skill or redacted shipped files and version evidence. Offer a text mockup meanwhile. Resolve version-sensitive details before editing. A SNAPSHOT may differ between builds. For 2.x preserve the original, let the plugin migrate first and review the resulting split files. Preinstalling 3.x defaults can suppress migration.
 
 Inspect only relevant files. Explain that logs and screenshots can expose secrets and player data. Request the smallest useful excerpt or crop, with credentials, addresses and player identifiers redacted. Get explicit permission before interacting with a live server (including reading diagnostics or editing live files) or transferring data externally (including remote previews). Explain the action, destination and data first. Without consent, finish offline or give manual instructions.
+
+## Diagnose a failure
+
+Compare expected and actual output in the affected world. Ask the operator for the redacted active block and relevant lines from `/tm diagnostics` or the first related console error at startup or reload. Distinguish syntax errors, unsupported capabilities and missing providers. Explain the evidence, uncertainties and smallest reversible fix. Follow **Edit an existing setup** only on request.
+
+- For **validation errors**, check indentation, quotes and types in the reported file. If Capabilities shows `player-list=unavailable`, offer the Sidebar alternative below. Safe mode alone cannot identify the cause.
+- For `Unknown-Animation-Placeholder`, check the **animation name** against `/tm animations` in normal mode. A count or successful offline check cannot confirm registration. If [the header](examples/ravenhold/player-list.yml) uses `${ravenhold}` and the file is missing, offer to restore [just the asset](examples/ravenhold/animations/ravenhold.txt) or use a static header. Verify on reconnect. For a registered animation check redacted frames, timings, nested names and referenced `gradients.yml` entries.
+- For `Unknown-Variable-Placeholder`, compare `%{...}` against **registered values** and `placeholder.yml` aliases. For literal `%...%` check the PlaceholderAPI expansion.
+- For `%{balance}`, check **Integrations**. Even `Vault=active` can include `economy=inactive`. That indicates a missing economy service. Offer to replace just the Coins row with the local Online row below.
+
+## Review a working setup
+
+Give advice only unless asked to edit. Explain the effects on contrast, motion, refresh frequency and compatibility first. Respect the admin's style.
+
+For example, the [busy Sidebar](examples/busy-sidebar/scoreboard.yml) is valid. Its dark grey heading can blend into dark scenes and the typing loop keeps hiding part of the name. A static gold heading keeps the full name visible and works with legacy colours. Changing the update interval from 50 to 1000 ms can reduce frequent updates but delay new counts. Check expanded names on the oldest client. If the admin wants both changes, [the quieter version](examples/ravenhold/scoreboard.yml) keeps every row.
 
 ## Edit an existing setup
 
