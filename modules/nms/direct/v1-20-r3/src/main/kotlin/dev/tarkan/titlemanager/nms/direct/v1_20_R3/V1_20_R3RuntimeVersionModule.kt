@@ -7,6 +7,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
+import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.BukkitApiRuntimeAdapter
 import net.kyori.adventure.text.Component as AdventureComponent
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
@@ -215,7 +216,7 @@ internal class V1_20_R3RuntimeSidebar(
     initialTitle: String = "TitleManager"
 ) : RuntimeSidebar {
     private val scoreboard = Scoreboard()
-    private val objectiveName = RuntimeTextConstants.SCOREBOARD_OBJECTIVE_NAME
+    private val objectiveName = SidebarObjectiveNames.nextDirect()
     private val objective = scoreboard.addObjective(
         objectiveName,
         ObjectiveCriteria.DUMMY,
