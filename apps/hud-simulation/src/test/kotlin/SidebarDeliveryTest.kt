@@ -112,9 +112,10 @@ class SidebarDeliveryTest {
             val automatic = run(null)
             run(null).assertMatches(automatic)
             run(automatic.adapter).assertMatches(automatic)
-            if (version == "1.20.4") {
-                val forced = run("nms-v1_20_R3")
-                run("nms-v1_20_R3").assertMatches(forced)
+            if (version == "1.20.2" || version == "1.20.4") {
+                val adapter = if (version == "1.20.2") "nms-v1_20_R2" else "nms-v1_20_R3"
+                val forced = run(adapter)
+                run(adapter).assertMatches(forced)
                 val packets = forced.packets.map(Client(version)::receive)
                 assertEquals(listOf(0, null), packets.filterIsInstance<SidebarPacket.Score>().map { it.value })
                 assertEquals(listOf(0, 1), packets.filterIsInstance<SidebarPacket.Team>().map { it.mode })

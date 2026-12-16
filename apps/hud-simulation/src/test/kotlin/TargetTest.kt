@@ -19,8 +19,18 @@ class TargetTest {
     }
 
     @Test
-    fun `a different NMS revision cannot silently fall back to Bukkit`() {
-        assertFailsWith<IllegalArgumentException> { runTitle("1.20.4", "Hello", "nms-v1_20_R2") }
-        assertEquals("bukkit-api", runTitle("1.20.4", "Hello").adapter)
+    fun `each Paper override sends direct title bytes and returning to automatic restores API conversion`() {
+        for ((version, direct, mismatch) in listOf(
+            Triple("1.20.2", "nms-v1_20_R2", "nms-v1_20_R3"),
+            Triple("1.20.4", "nms-v1_20_R3", "nms-v1_20_R2")
+        )) {
+            assertFailsWith<IllegalArgumentException> { runTitle(version, "Hello", mismatch) }
+            val forced = runTitle(version, "Hello", direct)
+            assertEquals(direct, forced.adapter)
+            forced.assertHello()
+            val automatic = runTitle(version, "Hello")
+            assertEquals("bukkit-api", automatic.adapter)
+            automatic.assertHello()
+        }
     }
 }

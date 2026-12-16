@@ -98,6 +98,11 @@ class LegacyDirectNmsRuntimeVersionModule(
         packetSink.sendSubtitle(player, hudTextSerializer.serialize(subtitle), DEFAULT_TITLE_TICKS)
     }
 
+    override fun clearTitleAndSubtitle(player: Player) {
+        if (usesApiTitle()) delegate?.clearTitleAndSubtitle(player)
+        else super.clearTitleAndSubtitle(player)
+    }
+
     override fun showTitle(player: Player, title: Title) {
         if (usesApiTitle()) {
             delegate?.showTitle(player, title)

@@ -71,19 +71,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
 
     private var titleJob: Job? = null
-        set(value) {
-            cancelTitleJob()
-
-            field = value
-        }
-
     private var subtitleJob: Job? = null
-        set(value) {
-            cancelSubtitleJob()
-
-            field = value
-        }
-
     private var actionbarJob: Job? = null
 
     fun hasScoreboard(): Boolean {
@@ -161,6 +149,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val titleAnimation: Animation<PlayerContext, String> = createAnimation(title, timing)
         val sessionId = nextTitleSessionId()
 
+        cancelTitleJob()
         titleJob = coroutineScopeManager.scope.launch {
             var firstValue = true
 
@@ -188,6 +177,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val subtitleAnimation: Animation<PlayerContext, String> = createAnimation(subtitle, timing)
         val sessionId = nextSubtitleSessionId()
 
+        cancelSubtitleJob()
         subtitleJob = coroutineScopeManager.scope.launch {
             var firstValue = true
 
@@ -214,6 +204,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         val sessionId = nextTitleSessionId()
         subtitleSessionId = sessionId
+        cancelTitleJob()
+        cancelSubtitleJob()
         titleJob = coroutineScopeManager.scope.launch {
             val titleAnimation = createAnimation(title, timing)
             val subtitleAnimation = createAnimation(subtitle, timing)
@@ -394,29 +386,26 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     fun cancelTitleJob() {
-        val hadJob = titleJob != null
-        val shouldClearSubtitle = subtitleJob == titleJob
+        val job = titleJob ?: return
+        val shared = subtitleJob === job
+        titleJob = null
+        if (shared) subtitleJob = null
+        job.cancel()
 
-        titleJob?.cancel()
-
-        if (hadJob && player.isOnline) {
+        if (player.isOnline) {
             callRuntimeBlocking(runtimeVersionModule.threadingPolicy.title) {
-                runtimeVersionModule.sendTitle(player, Component.empty())
-            }
-            if (shouldClearSubtitle) {
-                callRuntimeBlocking(runtimeVersionModule.threadingPolicy.title) {
-                    runtimeVersionModule.sendSubtitle(player, Component.empty())
-                }
+                if (shared) runtimeVersionModule.clearTitleAndSubtitle(player)
+                else runtimeVersionModule.sendTitle(player, Component.empty())
             }
         }
     }
 
     fun cancelSubtitleJob() {
-        val hadJob = subtitleJob != null
+        val job = subtitleJob ?: return
+        subtitleJob = null
+        job.cancel()
 
-        subtitleJob?.cancel()
-
-        if (hadJob && player.isOnline) {
+        if (player.isOnline) {
             callRuntimeBlocking(runtimeVersionModule.threadingPolicy.title) {
                 runtimeVersionModule.sendSubtitle(player, Component.empty())
             }
@@ -471,11 +460,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     override fun close() {
         cancelPlayerListJob()
-        val subtitleSharesTitleJob = subtitleJob === titleJob
         cancelTitleJob()
-        if (!subtitleSharesTitleJob) {
-            cancelSubtitleJob()
-        }
+        cancelSubtitleJob()
         cancelActionbarJob()
         cancelScoreboardJob()
     }

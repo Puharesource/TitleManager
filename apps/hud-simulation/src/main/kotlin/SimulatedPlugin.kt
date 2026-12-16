@@ -7,7 +7,7 @@ import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import java.io.File
-import org.bukkit.craftbukkit.v1_20_R3.PaperRuntime
+import org.bukkit.craftbukkit.v1_20_R3.directPaper
 import java.util.ServiceLoader
 
 open class SimulatedPlugin : TitleManagerPlugin() {
@@ -49,8 +49,8 @@ open class SimulatedPlugin : TitleManagerPlugin() {
         val factory = ServiceLoader.load(RuntimeVersionModuleFactory::class.java, VersionModuleSelector::class.java.classLoader)
             .single { it.id == adapter }
         require(factory.isCompatible(RuntimeServerVersion.from(server)))
-        if (adapter != "nms-v1_20_R3") return VersionModuleSelector(listOf(factory))
-        val direct = PaperRuntime.direct.loadClass(factory.javaClass.name)
+        val paper = directPaper(adapter) ?: return VersionModuleSelector(listOf(factory))
+        val direct = paper.direct.loadClass(factory.javaClass.name)
             .getDeclaredConstructor().newInstance() as RuntimeVersionModuleFactory
         // The selector gives non-exact factories precedence over its complete Bukkit fallback.
         // Wrap only after checking the exact production factory against this server.

@@ -9,7 +9,6 @@ import dev.tarkan.titlemanager.simulation.SimulatedPlayer
 import dev.tarkan.titlemanager.simulation.SimulatedServer
 import java.io.File
 import java.net.URLClassLoader
-import java.util.function.BiConsumer
 import org.mockbukkit.mockbukkit.ServerMock
 
 class ModernServer : SimulatedServer() {
@@ -44,18 +43,23 @@ open class ModernPlayer(private val simulation: ServerMock, name: String, send: 
         runtime.actionbar.invoke(null, message, receiver)
     }
 
-    protected val receiver = playerWriter(version) { id, payload ->
+    protected fun sendDirect(packet: Any) {
+        runtime.serialize.invoke(null, packet, receiver)
+    }
+
+    private val receiver = playerWriter(version) { id, payload ->
         deliver(Packet(simulation.scheduler.currentTick, name, id, payload))
     }
 }
 
-internal object PaperRuntime : PaperBridge("hud.paper") {
+internal object PaperRuntime : PaperBridge("hud.paper", "v1_20_R3") {
     val teamWriter = serialize.declaringClass.classLoader.loadClass("dev.tarkan.titlemanager.simulation.TeamWriter")
         .methods.single { it.name == "write" }
 }
-internal object JsonPaperRuntime : PaperBridge("hud.paperJson")
+internal object JsonPaperRuntime : PaperBridge("hud.paperJson", "v1_20_R2")
 
-internal open class PaperBridge(property: String) {
+internal open class PaperBridge(property: String, revision: String) {
+    val playerClass = "org.bukkit.craftbukkit.$revision.entity.CraftPlayer"
     private val paper = URLClassLoader(
         System.getProperty(property).split(File.pathSeparator).map { File(it).toURI().toURL() }.toTypedArray(),
         ClassLoader.getPlatformClassLoader()
@@ -73,23 +77,29 @@ internal open class PaperBridge(property: String) {
         override fun loadClass(name: String): Class<*> {
             findLoadedClass(name)?.let { return it }
             return when {
-                name.startsWith("dev.tarkan.titlemanager.nms.direct.v1_20_R3.") ||
-                    name == "org.bukkit.craftbukkit.v1_20_R3.entity.CraftPlayer" ||
+                name.startsWith("dev.tarkan.titlemanager.nms.direct.$revision.") ||
+                    name == playerClass ||
                     name == "net.minecraft.server.level.ServerPlayer" ||
                     name == "net.minecraft.server.network.ServerGamePacketListenerImpl" -> {
                     val bytes = parent.getResourceAsStream(name.replace('.', '/') + ".class")!!.use { it.readBytes() }
                     defineClass(name, bytes, 0, bytes.size)
                 }
                 name.startsWith("net.minecraft.") ||
-                    name == "org.bukkit.craftbukkit.v1_20_R3.util.CraftChatMessage" -> paper.loadClass(name)
+                    name == "org.bukkit.craftbukkit.$revision.util.CraftChatMessage" -> paper.loadClass(name)
                 else -> super.loadClass(name)
             }
         }
     }
 }
 
+internal fun directPaper(adapter: String?) = when (adapter) {
+    "nms-v1_20_R2" -> JsonPaperRuntime
+    "nms-v1_20_R3" -> PaperRuntime
+    else -> null
+}
+
 fun modernPlayer(server: SimulatedServer, name: String, deliver: (Packet) -> Unit): ModernPlayer {
-    if (server.adapter != "nms-v1_20_R3") return ModernPlayer(server, name, deliver)
-    return PaperRuntime.direct.loadClass("org.bukkit.craftbukkit.v1_20_R3.entity.CraftPlayer")
+    val paper = directPaper(server.adapter) ?: return ModernPlayer(server, name, deliver)
+    return paper.direct.loadClass(paper.playerClass)
         .constructors.single().newInstance(server, name, deliver) as ModernPlayer
 }

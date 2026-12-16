@@ -72,6 +72,11 @@ interface RuntimeVersionModule {
 
     fun showTitle(player: Player, title: Title)
 
+    fun clearTitleAndSubtitle(player: Player) {
+        sendTitle(player, Component.empty())
+        sendSubtitle(player, Component.empty())
+    }
+
     fun sendActionBar(player: Player, actionBar: Component)
 
     fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component)

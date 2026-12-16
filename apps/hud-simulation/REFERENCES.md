@@ -119,6 +119,54 @@ The [matrix](MATRIX.md) checks both routes against separate fixtures. The API
 conversion adds an empty parent component around the title. A direct send
 that falls back to the API will therefore fail the byte comparison.
 
+## Paper HUD comparison
+
+[PaperHudTest](src/test/kotlin/PaperHudTest.kt) uses [four fixed streams](src/test/resources/paper/).
+Each line gives the expected scenario tick in decimal followed by the
+hexadecimal Play ID and payload for Alice. The ticks and send order specify
+the scenario. The bytes come from a standalone Java 21 probe using the
+Paperweight server jars below, without the plugin or simulation.
+
+| Paper build | Protocol | Jar SHA-1 |
+|---|---|---|
+| git-Paper-318 (9271ee7) | 764 | `428e0426c09b407eff3c42deb87f2a92521260b6` |
+| git-Paper-499 (9de3f75) | 765 | `893bde0c23cdbabe77023b41200c92c431bd667d` |
+
+Use the same bootstrap flag, registry lookup and writer as the title probe.
+Enable player collisions in Paper's global configuration. Construct the
+following packets in order using a fresh scoreboard per route.
+
+* **Ticks 1–3.** Send 0/70/0 timings, Hello and One, then Ready on the
+  actionbar, then North and South in a single header/footer packet. Encode
+  plain title, subtitle and actionbar text with
+  `CraftChatMessage.fromString(text)[0]` for Bukkit and literal components
+  for direct sends. Both player lists use literal components. The same
+  direct probe with an empty subtitle supplies [the Hello references](src/test/kotlin/TitleReference.kt).
+* **Ticks 3–4.** Add a dummy integer objective titled TitleManager and
+  display it in the sidebar. Change its title to Stats at tick 4. Use
+  CraftChatMessage for both labels and the End prefix. The seed-zero
+  Bukkit objective is `c2q21epoa7ct8umb`. Create an empty team `§1`,
+  add member `§1`, then change the prefix. The direct objective is
+  `tm5k42tjgkep`. Create team `tm5k42tjgkep_1` with member `§0` and
+  prefix already populated. Both use score zero and an empty suffix.
+* **Ticks 4–7.** Clear the two lines at tick 4. The API's timed string
+  overload emits 10/70/20 and two empty components. Direct sends clear
+  each line once and retain the prior timings. At tick 5 replace both
+  with 0/70/0 and Next and Two. At tick 6 send Go, then an empty player
+  list header and footer. Send East and West at tick 7.
+* **Tick 8.** Repeat the title clear once, even if the caller clears
+  twice. Clear the actionbar with a Bukkit formatting reset (`§r`) or
+  an empty direct component. Empty the header and footer. Bukkit detaches
+  the board with objective then team removal. Direct sends reset the
+  specific row, remove the team and remove the objective. For 1.20.2
+  use score actions CHANGE and REMOVE. For 1.20.4 leave the score display
+  and format absent and use a separate reset packet with the objective.
+
+The client sees the same text and scores despite different component
+wrappers, invisible entry names and team updates. Immediately after
+clearing, the two routes retain different timing data for the empty title.
+The test checks the cleared text and then expiry after both timers elapse.
+
 ## Timing, clear and reset inputs
 
 The shared client tests use additional protocol vectors. Reproduce these with

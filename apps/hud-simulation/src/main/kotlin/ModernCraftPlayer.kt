@@ -7,5 +7,5 @@ import org.bukkit.craftbukkit.v1_20_R3.ModernPlayer
 import org.mockbukkit.mockbukkit.ServerMock
 
 class CraftPlayer(server: ServerMock, name: String, deliver: (Packet) -> Unit) : ModernPlayer(server, name, deliver) {
-    val handle = ServerPlayer(ServerGamePacketListenerImpl(receiver))
+    val handle = ServerPlayer(ServerGamePacketListenerImpl { sendDirect(it) })
 }
