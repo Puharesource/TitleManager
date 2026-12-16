@@ -52,4 +52,66 @@ class PlayerListDeliveryTest {
             }
         }
     }
+
+    @Test
+    fun `the roster balances columns at twenty rows and reveals the next player after a departure`() {
+        scenario("1.8.8", roster = true) {
+            fun columns() = client("Player01").apply { playerListOpen = true }.playerList!!.columns
+            capacity(100)
+            val sizes = mapOf(
+                20 to listOf(20), 21 to listOf(11, 10), 40 to listOf(20, 20),
+                41 to listOf(14, 14, 13), 61 to listOf(16, 16, 16, 13), 81 to listOf(20, 20, 20, 20)
+            )
+            for (i in 1..81) {
+                join("Player" + i.toString().padStart(2, '0'))
+                sizes[i]?.let { assertEquals(it, columns().map { it.size }, "$i players") }
+            }
+            assertEquals("Player80", columns().last().last().name)
+            disconnect("Player10")
+            assertEquals("Player81", columns().last().last().name)
+        }
+    }
+
+    @Test
+    fun `toggling the configured player list affects only the sender and preserves both rosters`() {
+        val folder = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            folder.resolve("advanced.yml").writeText("usingConfig: true")
+            for (file in listOf("scoreboard", "welcome-title", "welcome-actionbar")) {
+                folder.resolve("$file.yml").writeText("enabled: false")
+            }
+            folder.resolve("player-list.yml").writeText("""
+                header: |-
+                  &aHello
+
+                  %{name}
+                footer: '&lBye'
+            """.trimIndent())
+            for (version in listOf("1.8.8", "1.20.4")) scenario(version, folder, roster = true) {
+                val alice = join("Alice", returning = true)
+                join("Bob", returning = true)
+                updatePlayer("Alice", permissions = setOf("titlemanager.command.playerlist.toggle"))
+                fun overlay(name: String) = client(name).apply { playerListOpen = true }.playerList!!
+                advanceTo(5)
+                val before = overlay("Alice")
+                assertEquals("§aHello\n\nAlice", before.header)
+                assertEquals("§lBye", before.footer)
+                assertEquals("§aHello\n\nBob", overlay("Bob").header)
+                if (version == "1.20.4") {
+                    assertEquals("0a080005636f6c6f720005677265656e08000474657874000c48656c6c6f0a0a416c696365000a010004626f6c640108000474657874000342796500",
+                        packets("Alice").single { it.id == 0x6a }.payload.toHexString())
+                }
+                val bob = packets("Bob")
+                command("tm playerlist toggle", alice)
+                advanceTo(10)
+                assertEquals(before.copy(header = "", footer = ""), overlay("Alice"))
+                command("tm playerlist toggle", alice)
+                advanceTo(15)
+                assertEquals(before, overlay("Alice"))
+                assertEquals(bob, packets("Bob"))
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
 }

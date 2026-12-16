@@ -132,7 +132,7 @@ class ViewerSession(title: String, directory: File) {
 
     private fun run(version: String, inputs: List<TimedInput>, directory: File, adapter: String? = null): Timeline {
         val snapshots = linkedMapOf<Long, Environment>()
-        val trace = scenario(version, dataDirectory = directory, adapter = adapter) {
+        val trace = scenario(version, dataDirectory = directory, adapter = adapter, roster = true) {
             for ((tick, input) in inputs) {
                 advanceTo(tick)
                 when (input) {

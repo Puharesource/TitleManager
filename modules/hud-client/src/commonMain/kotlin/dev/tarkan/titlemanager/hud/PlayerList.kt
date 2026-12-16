@@ -15,8 +15,10 @@ internal class Roster {
     private val entries = mutableMapOf<String, ListedPlayer>()
 
     fun overlay(): PlayerList {
-        val players = entries.values.sortedBy { it.name.lowercase() }
-        return PlayerList(text.header, text.footer, listOf(players))
+        val players = entries.values.sortedBy { it.name.lowercase() }.take(80)
+        val columns = maxOf(1, (players.size + 19) / 20)
+        val rows = maxOf(1, (players.size + columns - 1) / columns)
+        return PlayerList(text.header, text.footer, players.chunked(rows))
     }
 
     fun apply(packet: PlayerListPacket) {
