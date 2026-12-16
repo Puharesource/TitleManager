@@ -65,6 +65,26 @@ Check the plugin release in the [bundled reference](skills/titlemanager-minecraf
 
 See the [example welcome file](skills/titlemanager-minecraft-config/examples/welcome-title.yml). The installed skill includes its own references and works without browsing or a checkout.
 
+## Validate a configuration offline
+
+Use **Java 25 or later** and the plugin JAR from the [GitHub release](https://github.com/Puharesource/TitleManager/releases) you intend to deploy. Releases with this command run the validator directly, without a Minecraft installation, extra libraries or a source checkout. Rename the downloaded JAR to `TitleManager.jar` for this example.
+
+```sh
+mkdir candidate
+echo 'updateIntervalMilliseconds: 50' > candidate/player-list.yml
+java -jar TitleManager.jar ./candidate
+```
+
+For an existing installation, pass `./plugins/TitleManager` instead. Use the plugin data directory itself. Missing or empty split files use bundled defaults, so an empty directory tests the defaults. The validator uses a disposable copy for defaults, 2.x migration and backups. It leaves the original files untouched. To upgrade, back up your installation and let the plugin migrate it on startup.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Offline checks passed. Verify the remaining checks on the target server. |
+| `1` | Invalid configuration. Correct the reported setting or animation and run again. |
+| `2` | Invocation or file access error. Check the directory, permissions and temporary storage. |
+
+Offline checks cover configuration loading, Sidebar row limits, disabled proxy placeholders and animation compilation. Server capabilities, installed Vault providers, PlaceholderAPI values and in-game appearance still need a live server. Review diagnostics for sensitive values before sharing them.
+
 ## Configuration preview
 
 ```yaml
