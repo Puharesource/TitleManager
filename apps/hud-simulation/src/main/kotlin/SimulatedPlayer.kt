@@ -9,12 +9,23 @@ import org.mockbukkit.mockbukkit.ServerMock
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.util.UUID
 
-open class SimulatedPlayer(server: ServerMock, name: String, protected val deliver: (Packet) -> Unit) :
+open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> Unit) :
     PlayerMock(server, name, UUID.nameUUIDFromBytes("OfflinePlayer:$name".toByteArray())) {
+    // A scheduled send on an old connection must never reach a later session with the same UUID.
+    protected val deliver: (Packet) -> Unit = { packet -> if (isOnline) send(packet) }
     private var latency = 0
     private var grants: PermissionAttachment? = null
 
     internal var returning = false
+
+    private var connected = true
+
+    override fun isOnline() = connected && super.isOnline()
+
+    override fun disconnect(): Boolean {
+        connected = false
+        return super.disconnect()
+    }
 
     override fun hasPlayedBefore() = returning
 

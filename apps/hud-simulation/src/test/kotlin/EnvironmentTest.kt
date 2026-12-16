@@ -137,4 +137,18 @@ class EnvironmentTest {
         }
         assertEquals(0.75, trace.client("Alice").opacity)
     }
+
+    @Test
+    fun `a pending title cannot leak from a disconnected player into a new session`() {
+        for (version in listOf("1.20.4", "1.8.8")) scenario(version) {
+            join("Alice")
+            command("tm msg Alice Late<nl>First")
+            advanceTo(0)
+            disconnect("Alice")
+            join("Alice")
+            advanceTo(2)
+            assertEquals(emptyList(), packets("Alice"))
+            assertEquals(null, client("Alice").title)
+        }
+    }
 }
