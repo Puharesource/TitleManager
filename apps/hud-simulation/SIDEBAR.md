@@ -50,10 +50,20 @@ were probed in isolation without loading TitleManager or the simulator.
 
 | Release | Implementation version | Server jar SHA-1 |
 | --- | --- | --- |
+| 1.8 | git-Spigot-c3c767f-33d5de3 | `a73209e2d2c6b0a8f1eff5573b887177735eb3b6` |
+| 1.8.3 | git-Spigot-870264a-0a645a2 | `3283958c3675ed825ef57237131082024cdfd0ce` |
 | 1.8.8 | git-Spigot-e4d4710-e1ebe52 | `cc310674a0adcac87488bfc9c85093d2c5ff08f6` |
+| 1.9 | git-Spigot-d20369f-7fc5cd8 | `b2ef4e7adb46932e72854877d696b911ffaeeb32` |
+| 1.9.4 | git-Spigot-798f32d-0cd0397 | `ed2a5d514e55d6b127491ebabb99394912a5f7c7` |
+| 1.10.2 | git-Spigot-850da7e-b5fb9a1 | `a488b07996ca373ff06962a8626ea575bb583f3a` |
+| 1.11.2 | git-Spigot-3fb9445-fbb47e8 | `838bf592786aac490e12e703eccc638940ade53e` |
 | 1.12.2 | git-Spigot-642f6d2-6103339 | `5501711b30899ef8cab213cffbe1de50dc4011b5` |
 | 1.13 | git-Spigot-2b0e71c-4a24108 | `59df42e6dadae2f2e40608dff4c027ef4449b687` |
 | 1.20.4 | git-Paper-499 | `893bde0c23cdbabe77023b41200c92c431bd667d` (Paperweight output) |
+
+The 1.8, 1.8.3 and 1.8.8 probes produced identical streams, stored as
+`1.8.8.hex`. The 1.9, 1.9.4, 1.10.2 and 1.11.2 probes share `1.9.hex`.
+The second group includes a collision rule in each team definition.
 
 To repeat the capture, use each server's own API, libraries and packet classes.
 The probe ran under JDK 21 with ASM 9.7. For Paper, mark Bootstrap initialized

@@ -8,10 +8,8 @@ import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.time.Timing
 import org.bukkit.command.CommandSender
-import org.bukkit.craftbukkit.v1_8_R3.LegacyServer
 import org.bukkit.craftbukkit.v1_17_R1.Spigot17Server
 import org.bukkit.craftbukkit.v1_17_R1.Spigot17Player
-import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer
 import org.bukkit.craftbukkit.v1_20_R3.modernPlayer
 import org.bukkit.craftbukkit.v1_12_R1.SidebarServer as sidebar112
 import org.bukkit.craftbukkit.v1_13_R1.SidebarServer as sidebar113
@@ -75,7 +73,7 @@ data class Trace(
 }
 
 class Scenario internal constructor(private val server: SimulatedServer, val adapter: String, private val roster: Boolean) {
-    val api = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+    val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
     private val stream = mutableListOf<Packet>()
 
     private val disconnectedAt = mutableMapOf<String, Int>()
@@ -85,20 +83,28 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
         change.applyTo(this)
     }
 
+    fun integrations(values: IntegrationResponses) {
+        val vaultChanged = server.integrations.install(values)
+        // TitleManager detects Vault during startup. Changing amounts alone needs no reload.
+        if (vaultChanged) server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single().reload()
+        else server.integrations.sendLobbyCount()
+    }
+
     fun join(name: String, returning: Boolean? = null, world: String = "world"): PlayerMock {
         require(server.onlinePlayers.none { it.name.equals(name, true) }) { "$name already joined." }
         require(server.onlinePlayers.size < server.maxPlayers) {
             "Server full. Increase capacity above ${server.maxPlayers} before adding $name."
         }
         val player = when (server) {
+            is SpigotServer -> server.player(name, stream::add)
             is Spigot17Server -> Spigot17Player(server, name, stream::add)
-            is LegacyServer -> CraftPlayer(server, name, stream::add)
             is sidebar112, is sidebar113 -> SimulatedPlayer(server, name, stream::add)
             else -> modernPlayer(server, name, stream::add)
         }
         player.returning = returning ?: (name in disconnectedAt)
         player.setLocation(world(world).spawnLocation)
         server.addPlayer(player)
+        server.integrations.sendLobbyCount()
         if (roster) {
             for (other in server.onlinePlayers) {
                 if (other != player) player.playerInfo(PlayerInfo.ADD, other as SimulatedPlayer)
@@ -179,7 +185,7 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
     fun environment() = Environment(
         server.scheduler.currentTick, server.onlinePlayers.map { (it as SimulatedPlayer).snapshot() },
         server.maxPlayers, server.worlds.associate { it.name to it.time },
-        server.timeSource.millis(), server.ticksPerSecond, server.lagMillis, disconnectedAt.toMap()
+        server.timeSource.millis(), server.ticksPerSecond, server.lagMillis, server.integrations.responses, disconnectedAt.toMap()
     )
 
     internal fun trace() = Trace(
@@ -197,7 +203,14 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
 }
 
 @Synchronized
-fun scenario(version: String, dataDirectory: File? = null, adapter: String? = null, roster: Boolean = false, run: Scenario.() -> Unit): Trace {
+fun scenario(
+    version: String,
+    dataDirectory: File? = null,
+    adapter: String? = null,
+    roster: Boolean = false,
+    integrations: IntegrationResponses = IntegrationResponses(),
+    run: Scenario.() -> Unit
+): Trace {
     check(GlobalContext.getOrNull() == null) { "A plugin runtime is already active" }
     val target = when (version) {
         "1.12.2" -> TitleTarget(version, ::sidebar112)
@@ -209,6 +222,7 @@ fun scenario(version: String, dataDirectory: File? = null, adapter: String? = nu
         server.addSimpleWorld("world")
         server.maxPlayers = 20
         server.dataDirectory = dataDirectory
+        server.integrations.install(integrations)
         // Keep the real commands, aliases and permissions when loading a subclass.
         checkNotNull(TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")).use {
             MockBukkit.loadWith(SimulatedPlugin::class.java, it)

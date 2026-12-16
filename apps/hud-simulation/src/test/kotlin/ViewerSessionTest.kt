@@ -12,6 +12,40 @@ import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
     @Test
+    fun `the viewer replays integration responses and restores unavailable services`() {
+        val folder = createTempDirectory().toFile()
+        try {
+            folder.resolve("advanced.yml").writeText("usingConfig: false\nusingBungeeCord: true")
+            val viewer = ViewerSession("Hello", folder)
+            fun submit(json: String) = viewer.submit(Json.parseToJsonElement(json).jsonObject)
+            submit("""{"action":"join","name":"Bob"}""")
+            submit("""{"action":"environment","tick":6,"changes":[{"type":"integrations","balances":{"Alice":81,"Bob":7},"ranks":{"Alice":"Guide","Bob":"Guest"},"lobbyCount":31}]}""")
+            fun message(name: String) = submit(
+                """{"action":"run","command":"tm msg $name %hud_rank% %{balance}<nl>%{online:lobby}"}"""
+            )
+            message("Alice")
+            val result = message("Bob")
+            val snapshot = result.getValue("environment").jsonObject.getValue("6").jsonObject
+            assertEquals(31, snapshot.getValue("integrations").jsonObject.getValue("lobbyCount").jsonPrimitive.int)
+            for ((player, title) in listOf("Alice" to "Guide 81", "Bob" to "Guest 7")) {
+                val client = Client("1.20.4")
+                result.packets().filter { it.recipient == player }.forEach { client.receive(it) }
+                assertEquals(title, client.title)
+                assertEquals("31", client.subtitle)
+            }
+            submit("""{"action":"version","version":"1.8.8"}""")
+            assertEquals(result, submit("""{"action":"version","version":"1.20.4"}"""))
+            submit("""{"action":"environment","changes":[{"type":"integrations"}]}""")
+            val client = Client("1.20.4")
+            message("Alice").packets().filter { it.recipient == "Alice" }.forEach { client.receive(it) }
+            assertEquals("%hud_rank% no-econ", client.title)
+            assertEquals("0", client.subtitle)
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `a compatible override persists on replay and clears on a switch to an incompatible target`() {
         val folder = createTempDirectory().toFile()
         try {

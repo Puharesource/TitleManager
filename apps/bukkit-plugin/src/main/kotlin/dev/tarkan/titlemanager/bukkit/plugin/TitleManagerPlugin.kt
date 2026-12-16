@@ -298,7 +298,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::WelcomeTitleToggleSubCommand)
                     singleOf(::WelcomeActionbarToggleSubCommand)
                     singleOf(::TitleManagerCommand)
-                    single { ExternalPlaceholderIntegration(this@TitleManagerPlugin) }
+                    single { createExternalPlaceholderIntegration() }
                     single { BungeeCordService(this@TitleManagerPlugin) }
                     singleOf(::AnnouncerService)
                     if (isVaultEconomyAvailable || isVaultPermissionGroupsAvailable) {
@@ -416,6 +416,8 @@ open class TitleManagerPlugin : JavaPlugin() {
     protected open fun serverClock(): Clock = Clock.systemDefaultZone()
 
     protected open fun createUpdateClient(): UpdateClient = updateClientFactory()
+
+    protected open fun createExternalPlaceholderIntegration() = ExternalPlaceholderIntegration(this)
 
     protected open fun createAsyncDispatcher(): CoroutineDispatcher =
         Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher()

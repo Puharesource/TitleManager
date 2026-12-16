@@ -1,6 +1,5 @@
 package dev.tarkan.titlemanager.simulation
 
-import org.bukkit.craftbukkit.v1_8_R3.LegacyServer
 import dev.tarkan.titlemanager.hud.nbtProtocols
 import org.bukkit.craftbukkit.v1_17_R1.Spigot17Server
 import org.bukkit.craftbukkit.v1_20_R2.JsonServer
@@ -23,7 +22,13 @@ class TitleTarget(
 }
 
 val titleTargets = listOf(
-    TitleTarget("1.8.8", ::LegacyServer),
+    TitleTarget("1.8") { org.bukkit.craftbukkit.v1_8_R1.LegacyServer() },
+    TitleTarget("1.8.3") { org.bukkit.craftbukkit.v1_8_R2.LegacyServer() },
+    TitleTarget("1.8.8") { org.bukkit.craftbukkit.v1_8_R3.LegacyServer() },
+    TitleTarget("1.9") { org.bukkit.craftbukkit.v1_9_R1.LegacyServer() },
+    TitleTarget("1.9.4") { org.bukkit.craftbukkit.v1_9_R2.LegacyServer() },
+    TitleTarget("1.10.2") { org.bukkit.craftbukkit.v1_10_R1.LegacyServer() },
+    TitleTarget("1.11.2") { org.bukkit.craftbukkit.v1_11_R1.LegacyServer() },
     TitleTarget("1.17.1", ::Spigot17Server),
     TitleTarget("1.20.2", ::JsonServer),
     TitleTarget("1.20.4", ::ModernServer)

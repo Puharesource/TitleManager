@@ -66,7 +66,8 @@ private fun Payload.blankFormat() = flag() && varInt().also { require(it == 0) {
 internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
     val wire = nbtProtocols[version]
     val (objective, display, team, score, reset) = when (version) {
-        "1.8.8" -> listOf(0x3b, 0x3d, 0x3e, 0x3c, -1)
+        "1.8", "1.8.3", "1.8.8" -> listOf(0x3b, 0x3d, 0x3e, 0x3c, -1)
+        "1.9", "1.9.4", "1.10.2", "1.11.2" -> listOf(0x3f, 0x38, 0x41, 0x42, -1)
         "1.12.2" -> listOf(0x42, 0x3b, 0x44, 0x45, -1)
         "1.13" -> listOf(0x45, 0x3e, 0x47, 0x48, -1)
         "1.17.1" -> listOf(0x53, 0x4c, 0x55, 0x56, -1)
@@ -126,7 +127,7 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
                         require(varInt() in 0..3 && varInt() in 0..3)
                     } else {
                         string() // name tag visibility
-                        if (version != "1.8.8") string() // collision
+                        if (version != "1.8" && !version.startsWith("1.8.")) string() // collision
                     }
                     if (legacy) byte() else {
                         varInt() // color

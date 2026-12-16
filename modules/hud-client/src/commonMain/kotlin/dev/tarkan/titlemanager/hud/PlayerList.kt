@@ -36,14 +36,17 @@ internal class Roster {
 internal fun Payload.playerListPacket(version: String, id: Int): PlayerListPacket? {
     val wire = nbtProtocols[version]
     val modern = wire != null || version == "1.20.2"
-    if (!modern && version != "1.8.8" && version != "1.17.1") return null
+    val legacy = legacyHud(version)
+    if (!modern && legacy == null && version != "1.17.1") return null
+    val header = wire?.header ?: legacy?.header ?: if (modern) 0x68 else 0x5e
+    val roster = wire?.info ?: legacy?.roster ?: if (modern) 0x3c else 0x36
     fun uuid() = ByteArray(16) { byte().toByte() }.toHexString()
     fun count() = varInt().also { require(it in 0..16384) { "Invalid roster size" } }
     fun text() = if (wire != null) component() else jsonComponent()
 
     val packet = when (id) {
-        wire?.header ?: when (version) { "1.17.1" -> 0x5e; "1.20.2" -> 0x68; else -> 0x47 } -> PlayerListPacket.HeaderFooter(text(), text())
-        wire?.info ?: when (version) { "1.17.1" -> 0x36; "1.20.2" -> 0x3c; else -> 0x38 } -> {
+        header -> PlayerListPacket.HeaderFooter(text(), text())
+        roster -> {
             // The simulation sends offline survival profiles without skins, chat keys or custom list names.
             val action = if (modern) byte() else varInt()
             val size = count()
