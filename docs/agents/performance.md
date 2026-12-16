@@ -4,7 +4,7 @@ Apply these requirements to changes that can affect the running plugin, includin
 
 ## Before implementation
 
-Identify how often the work runs and how its cost scales with players, worlds and configured content. Check which inputs can trigger updates, which calculations can be shared, which operations require the main thread, what gets allocated and which packets can be sent. Decide how to test those costs before writing the feature.
+Identify how often the work runs and how its cost scales with players, worlds and configured content. Check which inputs can trigger updates, which calculations can be shared, which thread each operation requires, what gets allocated and which packets can be sent. Decide how to test those costs before writing the feature.
 
 Follow [the HUD work and threading priorities](../adr/0005-avoid-unnecessary-hud-work-before-adding-parallelism.md). After initial delivery, unchanged static HUD content must cause no recurring rendering, allocations, scheduled wake-ups, placeholder lookups or packets. Test necessary refreshes separately.
 
@@ -16,12 +16,54 @@ Bound caches and define invalidation or eviction. Share immutable data where pos
 
 ## Before opening a PR
 
-1. Run deterministic checks on every PR. Assert exact work and packet counts alongside timed client state. Add or extend performance coverage for each new runtime feature. Document any justified coverage exemption.
-2. For runtime changes, run the relevant CPU and memory benchmarks and explicitly run the standard real-server profile, even for draft PRs. Compare the target branch and candidate on the same machine under matching conditions. Record both revisions, hardware, JVM, server build, configuration and workload.
-3. Stop and report failed or unavailable required checks before opening the PR. A coverage exemption does not waive the standard profile for a runtime change.
-4. Include before-and-after measurements, check outcomes and any exemptions in the PR's Evidence section. Explain any accepted regression. Never automatically relax a budget.
+Run `./gradlew check` for every PR. Add or extend performance coverage for each new runtime feature, or justify the specific coverage gap in Evidence. Use [Scenarios](../../apps/hud-simulation/SCENARIOS.md) to assert exact work and packet counts alongside timed Client state. [Simulated time and suite duration](../adr/0006-measure-plugin-performance-separately-from-simulated-time.md) cannot establish live tick cost.
 
-Run [the HUD benchmark](../../apps/hud-simulation/BENCHMARKS.md) with `./gradlew hudBenchmark`. Report any unavailable real-server launcher as a verification gap. Simulated time and Gradle suite duration cannot establish live tick cost. See [the testing decision](../adr/0006-measure-plugin-performance-separately-from-simulated-time.md).
+**For every runtime PR, including drafts**, run both comparisons below before opening the PR. A coverage exemption waives neither benchmarks nor Standard. If any required check fails or is unavailable, stop and report the command, failure or missing prerequisite and which evidence is missing. Leave the PR unopened until the check passes.
+
+Use clean target and candidate checkouts on the same quiet machine. Record both commits with `git rev-parse HEAD`. Match hardware, JVM, server build, configuration, workload and profiler settings across revisions. Run the comparisons sequentially and record the order.
+
+### Compare CPU and memory
+
+Run the [HUD benchmark](../../apps/hud-simulation/BENCHMARKS.md#pull-request-checks) from each checkout. Run six times per revision in shuffled order to match CI. Use one fresh, shared directory outside both checkouts for the reports.
+
+```sh
+./gradlew hudBenchmark -PbenchmarkPlayers=100 -PbenchmarkWarmups=3 -PbenchmarkSamples=3
+```
+
+After **each** run, copy `apps/hud-simulation/build/reports/hud-benchmark.json` into that directory as `target-1.json` through `target-6.json` or `candidate-1.json` through `candidate-6.json`. From the candidate checkout, supply the directory to the comparator.
+
+```sh
+python3 .github/scripts/compare-hud.py /path/to/reports .github/hud-limits.json
+```
+
+### Compare live ticks
+
+Follow the [Paper prerequisites](../../apps/load-test/README.md). Run [Standard](../../apps/load-test/STANDARD.md) explicitly in both checkouts only if you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA). Quick with a custom player count skips required workloads.
+
+```sh
+./gradlew loadTest -PacceptMinecraftEula=true -PloadTestProfile=standard
+```
+
+Alternate revisions across repeated pairs. From the candidate checkout, compare the printed `run-*.json` paths for each pair, target first. Preserve the reports and accompanying logs. A single pair is inconclusive.
+
+```sh
+python3 apps/load-test/compare_standard.py /path/to/target.json /path/to/candidate.json
+```
+
+### PR Evidence
+
+Use the existing **Before** and **After** entries in [Evidence](../../.agents/skills/pr/SKILL.md#evidence). Give the exact commands and check outcomes. For runtime changes, record revisions, environment, settings and repetitions. Include both comparison tables and the affected Scenario counts. Separate TitleManager time from Paper tick health and client costs, and bursts from steady state. Explain uncertainty, exemptions and any accepted regression, including its benefit. Never automatically relax a budget.
+
+**Runtime example.** Suppose a Player list change reuses a static header while the footer animates. In a Scenario with ten footer changes, show the header render count before and after, verify all ten updates arrived on time and check each player's name. Run both comparisons above. If CPU falls but retained heap rises, report both and explain how the extra state is bounded.
+
+**Reading a Standard comparison.** This control pair used unchanged plugin code on an Apple M5 Pro, macOS 27.2.1, Temurin 25.0.5.1+2 and Paper 1.21.11 build 133. All 100 clients passed the HUD checks. The change in tick time is inconclusive.
+
+| Shipped defaults, steady state | TitleManager mean / p99 ms per tick | Paper p99 ms per tick |
+| --- | ---: | ---: |
+| Before (`d54d077`) | 2.093 / 3.603 | 11.560 |
+| After (`fa60c59`) | 1.974 / 3.191 | 10.169 |
+
+**Documentation-only example.** “Before, the README omitted the Standard command. After, it links to the verified invocation. Only Markdown changed, so the plugin, its dependencies and shipped defaults are unchanged. CPU and memory benchmarks and Paper are exempt.” Include the actual `./gradlew check` result. For any other non-runtime change, identify why the changed code cannot reach the plugin.
 
 ## Implementation order
 
