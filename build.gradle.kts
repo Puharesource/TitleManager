@@ -108,10 +108,21 @@ tasks.register<Copy>("preparePluginReleaseJar") {
     rename { "TitleManager-${pluginVersion.get()}.jar" }
 }
 
+val prepareHudDesigner = tasks.register<Sync>("prepareHudDesigner") {
+    group = LifecycleBasePlugin.BUILD_GROUP
+    description = "Stage the installable skill and chat downloads served by the release docs."
+    dependsOn("buildDocsSite")
+    from("docs/site/build/hud-designer") {
+        include("titlemanager-minecraft-config.zip", "titlemanager-hud-prompt.txt",
+                "titlemanager-hud-browse.txt", "titlemanager-hud-reference.md")
+    }
+    into(layout.buildDirectory.dir("release-assets/hud-designer"))
+}
+
 tasks.register("prepareReleaseAssets") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Prepare release assets for GitHub, Hangar, and optional Spigot publishing."
-    dependsOn("preparePluginReleaseJar", "bundlePublicMavenRepository", "bundleApiReferenceDocs", "bundleDocsSite")
+    dependsOn(prepareHudDesigner, "preparePluginReleaseJar", "bundlePublicMavenRepository", "bundleApiReferenceDocs", "bundleDocsSite")
 }
 
 val installWebViewer = tasks.register<Exec>("installWebViewer") {
@@ -211,6 +222,7 @@ val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     inputs.files(fileTree("docs/site/scripts"))
     outputs.files(
         "docs/site/.generated/hud-chat.json",
+        "docs/site/static/hud-designer/titlemanager-minecraft-config.zip",
         "docs/site/static/hud-designer/titlemanager-hud-prompt.txt",
         "docs/site/static/hud-designer/titlemanager-hud-browse.txt",
         "docs/site/static/hud-designer/titlemanager-hud-reference.md"

@@ -53,13 +53,23 @@ Fresh installs include default configs and animation files, so the default playe
 
 ## TitleManager HUD Designer
 
-Install just the Minecraft configuration skill in your agent project with the skills CLI.
+Run `/tm version` in Minecraft or check the startup log. Find that version on [GitHub Releases](https://github.com/Puharesource/TitleManager/releases). For a snapshot, match the build commit too. Use **Assets** from the same release as your JAR. The GitHub source archives can contain a development reference.
+
+- **Skill upload** — Import `titlemanager-minecraft-config.zip` intact in a client that supports skill ZIPs and bundled files.
+- **Chat** — Paste `titlemanager-hud-prompt.txt` offline, attach `titlemanager-hud-reference.md` or paste `titlemanager-hud-browse.txt` in a chat that can open links.
+- **Skills CLI** — With Node.js and npm installed, extract the skill ZIP into your agent project. From the directory containing the extracted folder, install only HUD Designer.
 
 ```sh
-npx skills add Puharesource/TitleManager --skill titlemanager-minecraft-config
+npx skills@latest add ./titlemanager-minecraft-config --skill titlemanager-minecraft-config
 ```
 
-Check the plugin release in the [bundled reference](skills/titlemanager-minecraft-config/references/configuration.md) against `/tm version`. Give the assistant that release and your Minecraft versions, then describe what players should see.
+For the current development snapshot, install directly from the default branch.
+
+```sh
+npx skills@latest add Puharesource/TitleManager --skill titlemanager-minecraft-config
+```
+
+Check the installed `references/configuration.md` against your plugin. If the release predates these assets or you cannot confirm a match, share the exact version and redacted shipped files. Ask for a mockup until release-specific settings can be verified. For 2.x, back up and let the plugin migrate first. Give the assistant your Minecraft server and client versions and describe what players should see.
 
 > Wait 1.5 seconds after joining. Show “Welcome to Ravenhold” on the first visit and “Welcome back” on later visits. Hold for three seconds with a half-second fade on each end.
 
@@ -172,6 +182,7 @@ Useful outputs:
 - Plugin jar: `apps/bukkit-plugin/build/libs/bukkit-plugin-<version>-all.jar`
 - Documentation site: `docs/site/build/`
 - Browser preview bundle: `docs/site/vite-dist/`
+- HUD Designer skill ZIP and chat downloads: `build/release-assets/hud-designer/`
 - Local public Maven repository bundle: `build/maven-repository/`
 
 ## Preview the HUD locally
