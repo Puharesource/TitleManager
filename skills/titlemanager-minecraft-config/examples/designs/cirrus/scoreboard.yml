@@ -1,0 +1,9 @@
+enabled: true
+updateIntervalMilliseconds: 1000
+title: "&bCirrus"
+content: |-
+  &bOnline: &f%{online}
+  &bWorld: &f%{world}
+
+  &f%{name}
+worlds: {}

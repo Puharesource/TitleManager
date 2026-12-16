@@ -1,0 +1,8 @@
+enabled: true
+delayMilliseconds: 0
+title: "&fWelcome back, %{name}"
+firstJoin:
+  enabled: true
+  delayMilliseconds: 0
+  title: "&bSkyblock &f/ Watch the edge"
+worlds: {}

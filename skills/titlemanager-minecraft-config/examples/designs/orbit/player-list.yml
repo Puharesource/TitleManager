@@ -1,0 +1,5 @@
+enabled: true
+updateIntervalMilliseconds: 250
+header: "${portals}"
+footer: "&bMinigames &f/ &ePick a portal"
+worlds: {}
