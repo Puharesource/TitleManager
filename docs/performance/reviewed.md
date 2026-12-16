@@ -39,10 +39,12 @@ Original Stress finished the independent 500-player server and saved a valid rep
 
 ## Paper with matched input
 
-The two arms use identical configuration and the same reviewed load test. For 1,000 players only the reviewed results are valid. See the [reproduction commands](#how-to-repeat-the-run). **Standard compares pre-review → reviewed. Stress and Soak compare unoptimized → reviewed.** Standard uses 100 players. Its idle phase has zero players online. TitleManager main-thread mean/p99 and whole-server p99 are milliseconds per tick. CPU, allocation and logged GC pauses are whole Paper JVM phase totals. Heap is measured after a separate full collection. Tasks are peak/final pending plugin Bukkit tasks sampled at tick end. See [measurement scope](../../apps/load-test/MEASUREMENTS.md).
+The two arms use identical configuration and the same reviewed load test. For 1,000 players only the reviewed results are valid. See the [reproduction commands](#how-to-repeat-the-run). **Standard compares pre-review → reviewed. Measured Quick, Stress and Soak compare unoptimized → reviewed.** Measured Quick uses one and ten players. It checks welcome delivery and population. It does not track steady animation progress. Standard uses 100 players. Its idle phase has zero players online. TitleManager main-thread mean/p99 and whole-server p99 are milliseconds per tick. CPU, allocation and logged GC pauses are whole Paper JVM phase totals. Heap is measured after a separate full collection. Tasks are peak/final pending plugin Bukkit tasks sampled at tick end. See [measurement scope](../../apps/load-test/MEASUREMENTS.md).
 
 | Players (pair) | Phase | Ticks | Plugin mean/p99 | Paper p99 | CPU ms | Alloc MiB | GC ms | Heap MiB | Tasks |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | steady | 120 → 120 | 0.224/0.695 → 0.332/0.860 | 12.881 → 8.238 | 1,322 → 1,381 | 27.4 → 23.6 | 0.0 → 0.0 | 252.0 → 251.7 | 3/1 → 3/2 |
+| 10 | steady | 120 → 120 | 0.388/1.373 → 0.424/1.176 | 6.276 → 4.114 | 2,906 → 1,990 | 130.6 → 105.6 | 7.6 → 0.0 | 262.1 → 262.9 | 21/0 → 3/2 |
 | 100 (1) | idle | 120 → 120 | 0.000/0.000 → 0.000/0.000 | 1.295 → 1.266 | 418 → 431 | 1.6 → 1.6 | 0.0 → 0.0 | 216.6 → 216.4 | 0/0 → 0/0 |
 | 100 (1) | steady | 122 → 122 | 1.764/3.256 → 1.671/3.383 | 6.819 → 10.427 | 5,150 → 5,625 | 882.0 → 888.1 | 13.7 → 13.0 | 347.9 → 347.9 | 3/3 → 3/3 |
 | 100 (1) | static | 123 → 123 | 0.000/0.000 → 0.000/0.000 | 8.283 → 7.408 | 2,750 → 2,134 | 145.1 → 92.4 | 0.0 → 0.0 | 347.0 → 340.2 | 0/0 → 0/0 |
@@ -54,9 +56,11 @@ The two arms use identical configuration and the same reviewed load test. For 1,
 | 500 | steady | 123 → 122 | 8.292/16.759 → 7.261/16.350 | 33.369 → 27.600 | 32,336 → 10,765 | 5,862.8 → 4,382.5 | 55.3 → 52.2 | 793.3 → 770.5 | 310/134 → 3/3 |
 | 1,000 reviewed | steady | 123 | 18.497/33.556 | 66.017 | 24,453 | 8,958.9 | 88.5 | 1,315.0 | 3/3 |
 
+Both revisions missed the provisional plugin mean/p99 goals of 0.02/0.1 ms for one player and 0.05/0.25 ms for ten. The reviewed mean rose at both populations. Plugin p99 rose at one and fell at ten, while Paper p99 and total allocation fell at both. All 22 Quick sessions passed the client checks, with the expected population throughout each 120-tick steady window. A single pair per population leaves the timing changes uncertain.
+
 Both matched Standard comparisons passed the fingerprint and client checks. The reviewed steady means fell 5% and 11% relative to pre-review, while plugin p99 rose about 4% in each pair. The animated means fell about 10% and their p99 moved in opposite directions. Whole-server steady CPU and Paper p99 were mixed. Idle and static windows had zero measured plugin calls or pending tasks. Two short pairs cannot establish statistical significance. The second-worst tick sets p99 in each steady sample.
 
-Against the unoptimized plugin at 500, plugin mean fell 12%, Paper CPU fell 67% and pending Bukkit tasks peaked at three versus 310. Reduced probe overhead may contribute to the CPU change. At 1,000 the reviewed run completed 123 ticks with a Paper p99 above 50 ms. Both measured tiers missed the [provisional goals](../agents/performance.md#evaluate-measurements). These single runs cannot support a firm scaling limit. The earlier one- and ten-player measurements predate review.
+Against the unoptimized plugin at 500, plugin mean fell 12%, Paper CPU fell 67% and pending Bukkit tasks peaked at three versus 310. Reduced probe overhead may contribute to the CPU change. At 1,000 the reviewed run completed 123 ticks with a Paper p99 above 50 ms. Both measured tiers missed the [provisional goals](../agents/performance.md#evaluate-measurements). These single runs cannot support a firm scaling limit.
 
 The [separate fresh Standard run](reviewed/fresh-standard-100-0.json) at `0365172` had the same Git tree as `5469805` but different configuration, harness and JAR fingerprints from the upgrade runs. It passed all client checks. Plugin steady mean/p99 was 1.760/3.925 ms and Paper p99 was 12.741 ms.
 
@@ -64,6 +68,10 @@ The [separate fresh Standard run](reviewed/fresh-standard-100-0.json) at `036517
 
 | Players (pair) | Phase | Ticks | Plugin mean/p99 | Paper p99 | CPU ms | Alloc MiB | GC ms | Heap MiB | Tasks |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | join | 35 → 36 | 0.742/15.740 → 0.915/22.991 | 24.737 → 21.032 | 3,957 → 3,703 | 304.5 → 366.3 | 0.0 → 0.0 | – → – | 13/0 → 3/2 |
+| 1 | disconnect | 45 → 45 | 0.277/9.328 → 0.177/3.084 | 73.035 → 25.557 | 847 → 532 | 68.5 → 11.3 | 0.0 → 0.0 | 255.6 → 248.2 | 2/0 → 3/0 |
+| 10 | join | 36 → 38 | 1.365/35.562 → 1.409/22.917 | 132.716 → 80.631 | 6,573 → 5,818 | 429.4 → 418.2 | 0.0 → 0.0 | – → – | 4/2 → 3/3 |
+| 10 | disconnect | 46 → 43 | 0.504/18.742 → 0.246/6.607 | 107.528 → 74.517 | 1,171 → 841 | 29.0 → 24.6 | 0.0 → 0.0 | 251.4 → 251.2 | 13/0 → 3/0 |
 | 100 (1) | join | 53 → 49 | 3.201/53.689 → 3.526/52.058 | 253.178 → 176.146 | 14,797 → 14,897 | 1,339.6 → 1,363.6 | 13.5 → 14.9 | – → – | 3/3 → 3/3 |
 | 100 (1) | reload-static | 5 → 5 | 18.221/80.810 → 16.218/78.662 | 83.309 → 81.517 | 783 → 655 | 36.7 → 37.1 | 0.0 → 0.0 | – → – | 2/0 → 2/0 |
 | 100 (1) | reload-animated | 5 → 5 | 11.009/41.446 → 10.211/37.020 | 43.880 → 39.247 | 375 → 350 | 68.0 → 68.5 | 0.0 → 0.0 | – → – | 1/1 → 1/1 |
@@ -87,10 +95,12 @@ Reload peaks fell in both Standard pairs, but each static reload still had a plu
 
 ### Client cost and HUD traffic
 
-These totals cover the separate client JVM for the entire session, including joins, reloads and disconnects. Soak covers three cycles of 100 new identities.
+These totals cover the separate client JVM for the entire session, including joins, any reloads and disconnects. Full-session HUD bytes rose 9% at one player and 8% at ten. Quick provides no separate steady traffic count. Soak covers three cycles of 100 new identities.
 
 | Players (pair) | Client CPU ms | Client allocated MiB | HUD bytes |
 | --- | --- | ---: | ---: |
+| 1 | 323 → 326 | 17.1 → 17.8 | 85,003 → 92,666 |
+| 10 | 1,144 → 1,091 | 104.0 → 109.1 | 849,968 → 918,692 |
 | 100 (1) | 6,466 → 6,215 | 6,552.2 → 6,283.1 | 52,760,132 → 50,830,013 |
 | 100 (2) | 6,367 → 6,272 | 6,519.3 → 6,366.2 | 52,681,490 → 51,711,117 |
 | 500 | 17,877 → 16,680 | 7,135.8 → 8,271.7 | 69,331,084 → 79,971,064 |
@@ -146,13 +156,13 @@ The local measurement commits are identified below by parent and harness. Recrea
 
 | Workloads | Parent | Measurement commit | Load-test tree |
 | --- | --- | --- | --- |
-| Standard attempts, Stress original | `3d1506f` | `4ed59cb` | `e9b72a9` |
+| Standard attempts, measured Quick and Stress original | `3d1506f` | `4ed59cb` | `e9b72a9` |
 | Standard controls before review | `cb6dc56` | `9eec625` | `e9b72a9` |
-| Standard and Stress reviewed | `5469805` | `24804c6` | `e9b72a9` |
+| Standard, measured Quick and Stress reviewed | `5469805` | `24804c6` | `e9b72a9` |
 | Soak original | `3d1506f` | `57ac8c0` | `a17f898` |
 | Soak reviewed | `28e11d7` | `49f92eb` | `a17f898` |
 
-For each matched Paper pair, copy the exact reviewed harness onto both parents and seed both with the original `advanced.yml`. The two included parts of the [earlier measurement patch](combined.patch) add that fixture and copy it before each server starts. The reviewed harness already includes the disconnect acknowledgement. Use a disposable clean checkout for each parent and save the printed logs, CSV and JSON outside it. Use `5469805` for the harness in Standard and Stress and `28e11d7` for Soak. Both harnesses are in the same repository as the parent checkouts.
+For each matched Paper pair, copy the exact reviewed harness onto both parents and seed both with the original `advanced.yml`. The two included parts of the [earlier measurement patch](combined.patch) add that fixture and copy it before each server starts. The reviewed harness already includes the disconnect acknowledgement. Use a disposable clean checkout for each parent and save the printed logs, CSV and JSON outside it. Use `5469805` for the harness in measured Quick, Standard and Stress and `28e11d7` for Soak. Both harnesses are in the same repository as the parent checkouts.
 
 ```sh
 reviewed=54698053ccdb1509821f20cfc50a97cd3cdab19a
@@ -166,9 +176,11 @@ git commit -m 'Measure reviewed harness with original settings'
 git rev-parse HEAD HEAD:apps/load-test
 ```
 
-Only after accepting the [Minecraft EULA](https://aka.ms/MinecraftEULA), explicitly run the selected profile. The order was rejected original Standard 1, reviewed Standard 1, reviewed Stress, rejected reviewed Soak, reviewed Standard 2, rejected original Standard 2, original Stress, two pre-review Standard controls and finally original then reviewed Soak. The controls were added after the original failures, so they ran after both reviewed Standards. Differences may include drift during the session. Each Stress invocation starts a separate server for each of 500 and 1,000 players.
+Only after accepting the [Minecraft EULA](https://aka.ms/MinecraftEULA), explicitly run the selected profile. The order was rejected original Standard 1, reviewed Standard 1, reviewed Stress, rejected reviewed Soak, reviewed Standard 2, rejected original Standard 2, original Stress, two pre-review Standard controls and original then reviewed Soak. Measured Quick followed in original 1, reviewed 1, reviewed 10, original 10 order. The controls were added after the original failures, so they ran after both reviewed Standards. Differences may include drift during the session. Each Stress invocation starts a separate server for each of 500 and 1,000 players.
 
 ```sh
+./gradlew --offline loadTest -PacceptMinecraftEula=true -PloadTestPlayers=1
+./gradlew --offline loadTest -PacceptMinecraftEula=true -PloadTestPlayers=10
 ./gradlew --offline loadTest -PacceptMinecraftEula=true -PloadTestProfile=standard
 ./gradlew --offline loadTest -PacceptMinecraftEula=true -PloadTestProfile=stress
 ./gradlew --offline loadTest -PacceptMinecraftEula=true -PloadTestProfile=soak -PloadTestCycles=3
