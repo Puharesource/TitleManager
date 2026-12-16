@@ -117,6 +117,46 @@ welcome().assertMatches(welcome())
   Lag adds a fixed delay to every tick until changed. Clients run at 20 ticks
   per second throughout. Inspect `environment()` for the current snapshot.
 
+## Simulate integrations
+
+Set `usingBungeeCord: true` in the scenario folder's `advanced.yml` to
+receive the lobby count. The [integration tests](src/test/kotlin/IntegrationScenarioTest.kt)
+run entirely in memory with local plugin files.
+
+```kotlin
+val initial = IntegrationResponses(
+    balances = mapOf("Alice" to 81.0, "Bob" to 7.0),
+    ranks = mapOf("Alice" to "Guide", "Bob" to "Guest"),
+    lobbyCount = 31
+)
+fun run() = scenario("1.20.4", folder, integrations = initial) {
+    join("Alice")
+    join("Bob")
+    val message = "tm msg Alice %hud_rank% %{balance}<nl>%{online:lobby}"
+    command(message)
+    advanceTo(2)
+    assertEquals("Guide 81", client("Alice").title)
+    at(9, initial.copy(lobbyCount = 70))
+    command(message)
+    advanceTo(10)
+    assertEquals("70", client("Alice").subtitle)
+}
+run().assertMatches(run())
+```
+
+Each timed input replaces all responses. Use `copy` to keep unchanged
+values. Player names match exactly.
+
+- PlaceholderAPI's percent parser uses a local `hud` expansion. Unset ranks
+  and unknown placeholders remain literal.
+- A Bukkit service supplies Vault balances. TitleManager formats the values
+  using `placeholder.yml`. A missing account returns zero. Setting `balances`
+  to `null` removes the economy service and produces `no-econ`. Changing
+  service availability triggers a TitleManager reload.
+- Bukkit delivers a BungeeCord `PlayerCount` response for `lobby` through an
+  online player on join, reload or response change. A missing server counts
+  as zero. The simulation requires no live proxy or expansion downloads.
+
 ## Include the player list
 
 Set `roster = true` on 1.8.8 or 1.20.4 to include player info packets for

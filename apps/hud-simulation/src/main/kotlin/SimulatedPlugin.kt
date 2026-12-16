@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.simulation
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
 import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
+import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import java.io.File
@@ -20,6 +21,7 @@ open class SimulatedPlugin : TitleManagerPlugin() {
         if (!advanced.exists()) advanced.writeText("usingConfig: false\n")
         super.onEnable()
         configurationFailure?.let { throw it }
+        simulation.integrations.sendLobbyCount()
         if (inputs != null) dataFolder.copyInputsTo(inputs)
     }
 
@@ -28,6 +30,9 @@ open class SimulatedPlugin : TitleManagerPlugin() {
     override fun serverClock() = simulation.timeSource
 
     override fun createUpdateClient() = UpdateClient { "" }
+
+    override fun createExternalPlaceholderIntegration() =
+        ExternalPlaceholderIntegration(this, simulation.integrations::expand)
 
     private fun File.copyInputsTo(destination: File) {
         fun copyMissing(file: File) {

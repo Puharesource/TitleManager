@@ -93,8 +93,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.test)
     implementation("io.papermc.paper:paper-api:${providers.gradleProperty("titleManagerPaperApiVersion").get()}")
     implementation(libs.koin)
-    runtimeOnly(libs.vault.api)
-    runtimeOnly(libs.placeholderapi)
+    implementation(libs.vault.api)
+    implementation(libs.placeholderapi)
     testImplementation(kotlin("test"))
 }
 

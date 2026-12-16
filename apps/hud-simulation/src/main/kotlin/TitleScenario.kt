@@ -71,7 +71,7 @@ data class Trace(
 }
 
 class Scenario internal constructor(private val server: SimulatedServer, val adapter: String, private val roster: Boolean) {
-    val api = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+    val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
     private val stream = mutableListOf<Packet>()
 
     private val disconnectedAt = mutableMapOf<String, Int>()
@@ -79,6 +79,13 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
     fun at(tick: Long, change: EnvironmentInput) {
         advanceTo(tick)
         change.applyTo(this)
+    }
+
+    fun integrations(values: IntegrationResponses) {
+        val vaultChanged = server.integrations.install(values)
+        // TitleManager detects Vault during startup. Changing amounts alone needs no reload.
+        if (vaultChanged) server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single().reload()
+        else server.integrations.sendLobbyCount()
     }
 
     fun join(name: String, returning: Boolean? = null, world: String = "world"): PlayerMock {
@@ -94,6 +101,7 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
         player.returning = returning ?: (name in disconnectedAt)
         player.setLocation(world(world).spawnLocation)
         server.addPlayer(player)
+        server.integrations.sendLobbyCount()
         if (roster) {
             for (other in server.onlinePlayers) {
                 if (other != player) player.playerInfo(PlayerInfo.ADD, other as SimulatedPlayer)
@@ -174,7 +182,7 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
     fun environment() = Environment(
         server.scheduler.currentTick, server.onlinePlayers.map { (it as SimulatedPlayer).snapshot() },
         server.maxPlayers, server.worlds.associate { it.name to it.time },
-        server.timeSource.millis(), server.ticksPerSecond, server.lagMillis, disconnectedAt.toMap()
+        server.timeSource.millis(), server.ticksPerSecond, server.lagMillis, server.integrations.responses, disconnectedAt.toMap()
     )
 
     internal fun trace() = Trace(
@@ -192,7 +200,14 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
 }
 
 @Synchronized
-fun scenario(version: String, dataDirectory: File? = null, adapter: String? = null, roster: Boolean = false, run: Scenario.() -> Unit): Trace {
+fun scenario(
+    version: String,
+    dataDirectory: File? = null,
+    adapter: String? = null,
+    roster: Boolean = false,
+    integrations: IntegrationResponses = IntegrationResponses(),
+    run: Scenario.() -> Unit
+): Trace {
     check(GlobalContext.getOrNull() == null) { "A plugin runtime is already active" }
     val target = when (version) {
         "1.12.2" -> TitleTarget(version, ::sidebar112)
@@ -204,6 +219,7 @@ fun scenario(version: String, dataDirectory: File? = null, adapter: String? = nu
         server.addSimpleWorld("world")
         server.maxPlayers = 20
         server.dataDirectory = dataDirectory
+        server.integrations.install(integrations)
         // Keep the real commands, aliases and permissions when loading a subclass.
         checkNotNull(TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")).use {
             MockBukkit.loadWith(SimulatedPlugin::class.java, it)
