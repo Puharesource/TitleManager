@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.runtime
 
 object RuntimeTextConstants {
+    // A sidebar owns a fresh per-player board. Keep the name stable across replays.
+    const val SCOREBOARD_OBJECTIVE_NAME = "tm_sidebar"
     const val SCOREBOARD_DEFAULT_TITLE = "TitleManager"
     const val SCOREBOARD_OBJECTIVE_CRITERIA = "dummy"
     const val LEGACY_SCOREBOARD_TITLE_LIMIT = 32

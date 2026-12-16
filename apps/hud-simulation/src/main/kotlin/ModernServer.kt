@@ -44,7 +44,8 @@ internal object PaperRuntime {
                     val bytes = parent.getResourceAsStream(name.replace('.', '/') + ".class")!!.use { it.readBytes() }
                     defineClass(name, bytes, 0, bytes.size)
                 }
-                name.startsWith("net.minecraft.") -> paper.loadClass(name)
+                name.startsWith("net.minecraft.") ||
+                    name == "org.bukkit.craftbukkit.v1_20_R3.util.CraftChatMessage" -> paper.loadClass(name)
                 else -> super.loadClass(name)
             }
         }

@@ -23,9 +23,7 @@ import org.bukkit.scoreboard.DisplaySlot
 import org.bukkit.scoreboard.Objective
 import org.bukkit.scoreboard.Scoreboard
 import org.bukkit.scoreboard.Team
-import java.math.BigInteger
 import java.time.Duration
-import java.util.Random
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -260,7 +258,7 @@ private class LegacySpigotScoreboardHandler(
     private fun getTeamName(index: Int): String = RuntimeTextConstants.scoreboardEntry(index)
 
     private fun getOrCreateObjective(): Objective {
-        val name = generateRandomString()
+        val name = RuntimeTextConstants.SCOREBOARD_OBJECTIVE_NAME
 
         return scoreboard.getObjective(name) ?: scoreboard.registerNewObjective(name, RuntimeTextConstants.SCOREBOARD_OBJECTIVE_CRITERIA)
     }
@@ -277,12 +275,6 @@ private class LegacySpigotScoreboardHandler(
         team.addEntry(name)
 
         return team
-    }
-
-    private companion object {
-        private val random = Random()
-
-        private fun generateRandomString(): String = BigInteger(80, random).toString(32)
     }
 }
 
