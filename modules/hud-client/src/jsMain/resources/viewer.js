@@ -30,21 +30,88 @@ function inspect(row, packet, decoded) {
     byId('bytes').textContent = bytes.match(/../g).join(' ');
 }
 
-function render(result, player) {
+const adapter = byId('adapter');
+const slider = byId('seek');
+const play = byId('play');
+let tick = 0;
+let elapsed = 0;
+let tickTimes;
+let stream;
+let snapshot;
+let client;
+let animation;
+
+function pause() {
+    cancelAnimationFrame(animation);
+    animation = null;
+    play.textContent = 'Play';
+}
+
+function resume() {
+    const start = performance.now() - elapsed;
+    function frame(now) {
+        seek(now - start);
+        if (elapsed < tickTimes.at(-1)) animation = requestAnimationFrame(frame);
+        else pause();
+    }
+    play.textContent = 'Pause';
+    animation = requestAnimationFrame(frame);
+}
+
+function render(result, player, action) {
     session = result;
     version.replaceChildren(...result.versions.map(v => new Option('Minecraft ' + v, v)));
     version.value = result.version;
-    recipient.replaceChildren(...result.players.map(name => new Option(name, name)));
-    recipient.value = result.players.includes(player) ? player : result.players[0];
-    byId('adapter').textContent = result.adapter;
-    byId('count').textContent = result.packets.length;
-    const clients = new Map(result.players.map(name => [name, new BrowserClient(result.version)]));
+    adapter.replaceChildren(new Option('Automatic · ' + result.automatic, ''),
+        ...result.adapters.map(name => new Option('Force · ' + name, name)));
+    adapter.value = result.override ?? '';
+
+    stream = [...result.packets, ...result.upcoming];
+    tickTimes = [0];
+    let duration = 50;
+    for (let i = 0; i < result.endTick; i++) {
+        duration = result.tickDurations?.[i] ?? duration;
+        tickTimes.push(tickTimes[i] + duration);
+    }
+    slider.max = tickTimes.at(-1);
+    // Keep the partial client frame when regenerating the packet stream.
+    let time = action === 'version' || action === 'adapter' ? elapsed : tickTimes[result.tick];
+    // Open on the initial Hello after its 20-tick fade-in.
+    if (action === 'start' && result.tick === 2) time = tickTimes[22];
+    seek(time, player, true);
+}
+
+function seek(milliseconds, player = recipient.value, force = false) {
+    const previous = elapsed;
+    elapsed = Math.max(0, Math.min(milliseconds, tickTimes.at(-1)));
+    // Three 60 Hz frame steps must land on the 50 ms tick boundary.
+    if (Math.abs(elapsed - Math.round(elapsed)) < 1e-8) elapsed = Math.round(elapsed);
+    while (tick > 0 && tickTimes[tick] > elapsed) tick--;
+    while (tickTimes[tick + 1] <= elapsed) tick++;
+    slider.value = Math.round(elapsed);
+    byId('position').textContent = 'Tick ' + tick + ' · ' + (elapsed / 1000).toFixed(3) + ' s';
+    const current = Object.entries(session.environment).findLast(([at]) => at <= tick)[1];
+    const count = packets.childElementCount;
+    // A client cannot rewind. Rebuild on backward seeks, roster changes and packet arrivals.
+    if (force || elapsed < previous || snapshot !== current || stream[count]?.tick <= tick) {
+        snapshot = current;
+        recipient.replaceChildren(...current.map(name => new Option(name, name)));
+        recipient.value = current.includes(player) ? player : current[0];
+        client = inspectStream(current);
+    }
+    client.advanceTo(elapsed / 50);
+    draw(client);
+}
+
+function inspectStream(players) {
+    const clients = new Map(players.map(name => [name, new BrowserClient(session.version)]));
     packets.replaceChildren();
     let selected;
-    for (const packet of result.packets) {
+    for (const packet of stream) {
+        if (packet.tick > tick) break;
         let decoded;
         try {
-            decoded = clients.get(packet.recipient).receive(packet.tick, packet.recipient, packet.id, packet.payload);
+            decoded = clients.get(packet.recipient).receive(tickTimes[packet.tick] / 50, packet.recipient, packet.id, packet.payload);
         } catch (error) {
             decoded = { type: 'Decode error', error: error.message };
         }
@@ -56,27 +123,34 @@ function render(result, player) {
         packets.append(row);
         if (decoded.type === 'Title' && packet.recipient === recipient.value || decoded.error) selected = row;
     }
+    byId('count').textContent = packets.childElementCount;
     const row = selected ?? packets.lastElementChild;
     byId('detail').hidden = !row;
     if (row) {
         row.click();
         packets.scrollTop = row.offsetTop - packets.clientHeight / 2;
     }
-    const client = clients.get(recipient.value);
-    client.advanceTo(result.tick);
+    return clients.get(recipient.value);
+}
+
+function draw(client) {
     byId('title').textContent = client.title;
     byId('subtitle').textContent = client.subtitle;
+    byId('hud').style.opacity = client.opacity;
 }
 
 async function submit(action, args = {}) {
+    pause();
     const status = byId('status');
+    document.querySelector('main').inert = true;
+    byId('save').disabled = true;
     try {
         status.textContent = 'Running…';
         status.className = '';
         const response = await fetch('/session', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action, ...args })
+            body: JSON.stringify({ action, tick, ...args })
         });
         if (!response.ok) throw new Error('Cannot reach local simulation');
         const result = await response.json();
@@ -90,7 +164,7 @@ async function submit(action, args = {}) {
             status.textContent = '';
             return;
         }
-        render(result, action === 'join' ? args.name : recipient.value);
+        render(result, action === 'join' ? args.name : recipient.value, action);
         document.querySelector('dialog[open]')?.close();
         byId('connection').textContent = 'Local simulation';
         byId('connection').className = 'push live';
@@ -99,21 +173,28 @@ async function submit(action, args = {}) {
             command.value = '/tm title msg ' + args.name + ' Hello';
         }
         status.textContent = result.warning ?? (action === 'reload' ?
-            'Configuration reloaded. Commands ran again with the updated files.' :
+            'Configuration reloaded. Run a command to use the new files.' :
             'Use <nl> between a title and subtitle.');
         if (result.warning) status.className = 'error';
+        if (action === 'replay' || action === 'run') resume();
     } catch (error) {
         if (error instanceof TypeError) {
             byId('connection').textContent = 'Disconnected';
             byId('connection').classList.remove('live');
         }
-        if (session) version.value = session.version;
+        if (session) {
+            version.value = session.version;
+            adapter.value = session.override ?? '';
+        }
         const alert = document.querySelector('dialog[open] [role=alert]');
         const message = action === 'reload' ?
             'Reload failed. Keeping the last working configuration. ' + error.message : error.message;
         if (alert) alert.textContent = message;
         status.className = 'error';
         status.textContent = message;
+    } finally {
+        document.querySelector('main').inert = false;
+        byId('save').disabled = false;
     }
 }
 
@@ -129,8 +210,28 @@ byId('save').onclick = () => submit('reload', {
     name: filename.value, original: files[filename.value], text: text.value
 });
 version.onchange = () => submit('version', { version: version.value });
-recipient.onchange = () => render(session, recipient.value);
+adapter.onchange = () => submit('adapter', { adapter: adapter.value || null });
+recipient.onchange = () => seek(elapsed, recipient.value, true);
+slider.oninput = () => {
+    pause();
+    seek(slider.valueAsNumber);
+};
+play.onclick = () => {
+    if (animation) pause();
+    else if (elapsed === tickTimes.at(-1)) submit('replay', { tick: 0 });
+    else resume();
+};
+byId('replay').onclick = () => submit('replay', { tick: 0 });
+byId('tick').onclick = () => {
+    pause();
+    seek(tickTimes[tick + 1] ?? elapsed);
+};
+byId('frame').onclick = () => {
+    pause();
+    seek(elapsed + 1000 / 60);
+};
 byId('join').onclick = () => {
+    pause();
     byId('joinPlayer').reset();
     byId('joinDialog').querySelector('[role=alert]').textContent = '';
     byId('joinDialog').showModal();
@@ -142,7 +243,7 @@ byId('joinPlayer').onsubmit = event => {
 for (const cancel of document.querySelectorAll('.cancel')) {
     cancel.onclick = () => cancel.closest('dialog').close();
 }
-byId('scale').onchange = event => byId('hud').style.setProperty('--scale', event.target.value);
+byId('scale').onchange = event => byId('viewport').style.setProperty('--scale', event.target.value);
 byId('console').onsubmit = event => {
     event.preventDefault();
     submit('run', { command: command.value });

@@ -21,7 +21,7 @@
   <main>
     <div class="bar toolbar">
       <select aria-label="Minecraft version" id="version"></select>
-      <code id="adapter"></code>
+      <label>Adapter <select id="adapter"></select></label>
       <button class="push" id="configuration">Configuration</button>
       <button id="reload" title="Reload from disk">
         <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -45,6 +45,16 @@
           </div>
           <div id="viewport">
             <output id="hud"><span id="title"></span><span id="subtitle"></span></output>
+          </div>
+          <div class="playback">
+            <input id="seek" aria-label="Seek in milliseconds" type="range" min="0" max="0" value="0">
+            <div class="bar">
+              <button id="play" class="primary">Play</button>
+              <button id="replay" title="Start a fresh run from the beginning">Replay</button>
+              <button id="tick" title="Step to the next server tick">+1 tick</button>
+              <button id="frame" title="Advance 1/60 of a second">+1 frame</button>
+              <output class="push" id="position"></output>
+            </div>
           </div>
         </section>
         <section class="console">
