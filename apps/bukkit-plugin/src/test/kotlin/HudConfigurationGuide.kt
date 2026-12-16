@@ -27,10 +27,13 @@ fun hudConfigurationGuide(version: String): String = buildString {
     section<WelcomeTitleConfiguration>(files.WELCOME_TITLE_CONFIGURATION_FILE_NAME, resources)
     section<WelcomeActionbarConfiguration>(files.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, resources)
     section<ScoreboardConfiguration>(files.SCOREBOARD_CONFIGURATION_FILE_NAME, resources)
+    appendLine()
+    appendLine("Use at most $MAX_SCOREBOARD_LINES rows of `content`, counting blank lines. The first line is the bottom row.")
     section<GradientsConfiguration>(files.GRADIENTS_CONFIGURATION_FILE_NAME, resources)
     section<AnnouncerConfiguration>(files.ANNOUNCER_CONFIGURATION_FILE_NAME, resources)
     fallback<AnnouncerEntryConfiguration>("For each named announcement, omitted keys use these values.")
     section<HooksConfiguration>(files.HOOKS_CONFIGURATION_FILE_NAME, resources)
+    dynamicHudGuide()
 }
 
 private inline fun <reified T> StringBuilder.section(file: String, resources: ConfigurationResourceProvider) {
