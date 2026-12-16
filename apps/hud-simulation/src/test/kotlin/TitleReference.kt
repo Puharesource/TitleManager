@@ -1,5 +1,8 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.hud.Packet
+import kotlin.test.assertEquals
+
 // Independent server writer probes. See REFERENCES.md for inputs and reproduction.
 data class TitleReference(
     val version: String,
@@ -24,3 +27,29 @@ val helloReferences = listOf(
         listOf("64000000000000004600000000", "6308000548656c6c6f", "61080000")
     )
 )
+
+fun Trace.assertHello(references: List<TitleReference> = helloReferences) {
+    val context = "$version ($adapter) showTitle(Hello) tick $tick"
+    val reference = references.singleOrNull { it.version == version && it.adapter == adapter }
+        ?: throw AssertionError("$context missing reference or duplicate")
+    val release = titleTarget(version).release
+    assertEquals(reference.build, System.getProperty("hud.build.$version"), context)
+    assertEquals(reference.protocol, release.protocol, context)
+    assertEquals(reference.format, release.titleFormat, context)
+    val expected = reference.packets.map { hex ->
+        Packet(1, "Alice", hex.take(2).toInt(16), hex.drop(2).hexToByteArray())
+    }
+    try {
+        assertMatches(Trace(version, adapter, expected, 1))
+    } catch (failure: AssertionError) {
+        throw AssertionError("showTitle(Hello) ${failure.message}", failure)
+    }
+    val client = client("Alice")
+    assertEquals("Hello", client.title, context)
+    assertEquals("", client.subtitle, context)
+    assertEquals(1.0, client.opacity, context)
+    client.advanceTo(70)
+    assertEquals("Hello", client.title, "$version ($adapter) showTitle(Hello) tick 70")
+    client.advanceTo(71)
+    assertEquals(null, client.title, "$version ($adapter) showTitle(Hello) tick 71")
+}

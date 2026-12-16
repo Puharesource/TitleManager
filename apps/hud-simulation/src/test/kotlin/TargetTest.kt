@@ -11,16 +11,9 @@ class TargetTest {
             for (override in listOf(null) + target.adapters) {
                 val route = override ?: target.automatic
                 val context = "${target.version} ${override ?: "automatic ($route)"} showTitle(Hello)"
-                val reference = checkNotNull(helloReferences.singleOrNull { it.version == target.version && it.adapter == route }) {
-                    "$context missing or ambiguous reference"
-                }
-                assertEquals(reference.build, System.getProperty("hud.build.${target.version}"), context)
-                assertEquals(target.release.protocol, reference.protocol, context)
-                assertEquals(target.release.titleFormat, reference.format, context)
                 val trace = runTitle(target.version, "Hello", override)
                 assertEquals(route, trace.adapter, context)
-                assertEquals(reference.packets, trace.packets.map { it.id.toString(16) + it.payload.toHexString() }, context)
-                assertEquals("Hello", trace.client("Alice").title, context)
+                trace.assertHello()
             }
         }
     }
