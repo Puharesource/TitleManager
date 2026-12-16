@@ -81,7 +81,7 @@ At the threshold, assuming exchangeable observations after scaling, only one of 
 
 If every target allocation sample is zero, any candidate allocation blocks. Elapsed CPU and retained heap can hit zero through measurement noise. A nonpositive baseline for those metrics yields no percentage. Use Scenario assertions for zero-work guarantees.
 
-[Calibrated limits](../../.github/hud-limits.json) map `workload.metric` keys such as `static.allocatedBytes` to nonnegative integer maxima in the raw units per 60 ticks. A candidate summary median above its limit blocks regardless of relative noise. The file starts empty pending calibration. Changes require an explicit edit. Do not copy provisional live tick targets into simulator limits.
+[Calibrated limits](../../.github/hud-limits.json) map `workload.metric` keys such as `static.allocatedBytes` to nonnegative integer maxima in the raw units per 60 ticks. A candidate summary median above its limit blocks regardless of relative noise. The [original baseline](../../docs/performance/README.md#blocking-limits) records the six JVM medians, their spread and the rationale for fixed limits at the CI population and sample length. Changes require an explicit edit. Do not copy provisional live tick targets into simulator limits.
 
 ### Intentional regression check
 

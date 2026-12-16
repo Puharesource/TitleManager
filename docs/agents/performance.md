@@ -69,7 +69,7 @@ Use the existing **Before** and **After** entries in [Evidence](../../.agents/sk
 
 1. Count renders, placeholder lookups, conversions, scheduled work, packets and bytes in reproducible scenarios. Add CPU and memory benchmarks. Verify that CI detects an intentional regression.
 2. Build the isolated Aspire Java AppHost, Paper server and automated client runner. Verify that the standard profile exercises all intended displays and reports server costs separately from client costs.
-3. Capture the unoptimized baseline and repeat it to quantify measurement noise. Calibrate absolute limits before enforcing them.
+3. Use the [original measurements and calibrated limits](../performance/README.md) to compare later work. Repeat measurements to quantify noise before enforcing any additional absolute limit.
 4. Optimize packet delivery and retire both [obsolete settings](../adr/0007-suppress-redundant-packets-within-a-display-session.md#configuration-upgrades). Test fresh defaults, 2.x migration, existing files with either or both keys, reloads without repeated warnings and rejection of unrelated unknown keys.
 5. Share rendering and refresh placeholders according to their dependencies. Test that an external placeholder updates even on an otherwise static Sidebar row and that players never see each other's values.
 6. Compare centralized scheduling and bounded parallelism with the existing flows. Adopt measured improvements that preserve timing, session ownership and thread safety.

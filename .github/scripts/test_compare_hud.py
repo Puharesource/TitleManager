@@ -88,6 +88,20 @@ class ComparisonTest(unittest.TestCase):
         self.compare(0, {"static.allocatedBytes": 100})
         self.assertIn("BLOCK (limit 99)", self.compare(1, {"static.allocatedBytes": 99}))
 
+    def test_calibrated_static_limit_blocks_even_if_both_revisions_regress(self):
+        github = Path(__file__).resolve().parents[1]
+        limits = json.loads((github / "hud-limits.json").read_text())
+        archive = github.parent / "docs/performance/original"
+        self.target = self.candidate = [
+            json.loads((archive / f"target-{i}.json").read_text()) for i in range(1, 7)
+        ]
+        self.compare(0, limits)
+        for run in self.candidate:
+            static = next(w for w in run["workloads"] if w["name"] == "static")
+            for sample in static["samples"]:
+                sample["allocatedBytes"] += 1024 * run["ticks"]
+        self.assertRegex(self.compare(1, limits), r"static \| allocatedBytes .*\+0.0% \| BLOCK \(limit ")
+
     def test_refuses_unmatched_inputs(self):
         self.candidate[-1]["workloads"][1]["configuration"] = "b" * 64
         self.assertIn("candidate-6.json: mismatched", self.compare(2))
