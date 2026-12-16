@@ -83,7 +83,8 @@ def await_output(run, marker, timeout):
 def clients(run, port, count, hold=0, verified=None):
     # Publish only once diagnostics have confirmed normal mode.
     request = run / "clients.tmp"
-    request.write_text(f"{port}\n{count}\n{hold}\n")
+    profile = os.environ["LOAD_TEST_PROFILE"]
+    request.write_text(f"{port}\n{count}\n{hold}\n{profile}\n")
     request.rename(run / "clients.start")
     log = run / "clients.log"
     deadline = time.monotonic() + 40 + hold
@@ -125,7 +126,7 @@ def smoke(run, port):
             await_output(run, "Mode: normal", 10)
             print(f"Paper ready on 127.0.0.1:{port}, TitleManager active")
             if metrics.enabled():
-                metrics.measure(run, port, clients)
+                metrics.measure(run, port, clients, console)
             else:
                 clients(run, port, 10)
         finally:
@@ -140,6 +141,13 @@ def smoke(run, port):
 def main():
     if len(sys.argv) not in (3, 4) or sys.argv[2] != "true":
         sys.exit("Read https://aka.ms/MinecraftEULA and pass -PacceptMinecraftEula=true only if you accept.")
+    profile = os.environ["LOAD_TEST_PROFILE"]
+    if profile == "standard":
+        if os.environ["LOAD_TEST_PLAYERS"] or len(sys.argv) == 4:
+            sys.exit("Standard requires 100 players and shipped defaults. Omit loadTestPlayers and loadTestConfig.")
+        os.environ["LOAD_TEST_PLAYERS"] = "100"
+    elif profile:
+        sys.exit(f"Unknown loadTestProfile: {profile}")
     BUILD.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=BUILD, prefix="run-") as directory:
         run = Path(directory)

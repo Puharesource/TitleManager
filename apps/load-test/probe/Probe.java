@@ -83,6 +83,7 @@ public final class Probe {
             long heap = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed();
             Files.writeString(Path.of(next), Long.toString(heap));
         }
+        if (!next.equals(phase)) Files.writeString(Path.of("active-phase.txt"), next);
         phase = next;
         start = System.nanoTime();
     }

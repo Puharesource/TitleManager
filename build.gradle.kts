@@ -231,11 +231,12 @@ tasks.named("check") {
 
 tasks.register<Exec>("loadTest") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "Run the Quick profile against isolated Paper through Aspire."
+    description = "Run an explicit load profile against isolated Paper through Aspire."
     val pluginJar = project(":apps:bukkit-plugin").tasks.named<Jar>("shadowJar").flatMap { it.archiveFile }
     dependsOn(pluginJar, ":apps:load-test:installDist")
     workingDir("apps/load-test")
     val accepted = providers.gradleProperty("acceptMinecraftEula")
+    val profile = providers.gradleProperty("loadTestProfile")
     val players = providers.gradleProperty("loadTestPlayers")
     val jfr = providers.gradleProperty("loadTestJfr")
     val config = providers.gradleProperty("loadTestConfig").map { file(it).absolutePath }
@@ -246,6 +247,7 @@ tasks.register<Exec>("loadTest") {
         val home = jdk.get().metadata.installationPath.asFile
         environment("JAVA_HOME", home)
         environment("PATH", "$home/bin" + File.pathSeparator + System.getenv("PATH"))
+        environment("LOAD_TEST_PROFILE", profile.getOrElse(""))
         environment("LOAD_TEST_PLAYERS", players.getOrElse(""))
         environment("LOAD_TEST_JFR", jfr.getOrElse("false"))
         commandLine("python3", "-u", "run.py", pluginJar.get().asFile, accepted.getOrElse("false"))

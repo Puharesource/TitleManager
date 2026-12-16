@@ -10,17 +10,19 @@ import java.util.concurrent.TimeUnit
 fun main() {
     val request = Path.of("clients.start")
     while (!Files.exists(request)) Thread.sleep(100)
-    val (port, count, hold) = Files.readAllLines(request).map(String::toInt)
+    val lines = Files.readAllLines(request)
+    val (port, count, hold) = lines.take(3).map(String::toInt)
     val os = ManagementFactory.getPlatformMXBean(OperatingSystemMXBean::class.java)
     val threads = ManagementFactory.getPlatformMXBean(ThreadMXBean::class.java)
     val cpu = os.processCpuTime
     val allocated = threads.totalThreadAllocatedBytes
     val pending = (1..count).map { "TM" + it.toString().padStart(4, '0') }.toMutableSet()
     val events = LinkedBlockingQueue<Result<String>>()
+    val clients = pending.map { name -> QuickHud(name) { events.add(Result.success(name)) } }
     Executors.newVirtualThreadPerTaskExecutor().use { workers ->
         try {
-            for (name in pending) workers.execute {
-                val hud = QuickHud(name) { events.add(Result.success(name)) }
+            for (hud in clients) workers.execute {
+                val name = hud.name
                 try {
                     connect(name, port, hud)
                 } catch (failure: Exception) {
@@ -36,7 +38,11 @@ fun main() {
                 pending.remove(event.getOrThrow())
             }
             println("All clients verified")
-            events.poll(hold.toLong(), TimeUnit.SECONDS)?.getOrThrow()
+            if (lines[3] == "standard") {
+                verifyStandard(clients) { events.poll(100, TimeUnit.MILLISECONDS)?.getOrThrow() }
+            } else {
+                events.poll(hold.toLong(), TimeUnit.SECONDS)?.getOrThrow()
+            }
         } finally {
             workers.shutdownNow()
         }

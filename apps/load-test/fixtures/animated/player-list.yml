@@ -1,0 +1,5 @@
+enabled: true
+updateIntervalMilliseconds: 50
+header: "${shine:[0;1;0][&3;&b]Animated} %{name}"
+footer: "${shine:[0;1;0][&4;&c]Playing} %{world}"
+worlds: {}

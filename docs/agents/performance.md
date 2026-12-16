@@ -59,4 +59,4 @@ Run these explicitly on an isolated Paper server with automated clients. Measure
 | Stress | 500–1,000 | On request to evaluate scaling |
 | Soak | Sustained load | On request to check long-term stability |
 
-The standard profile covers shipped defaults, static and heavily animated displays, placeholders, broadcasts, bursts of joins and disconnects, world changes and reloads. Verify that clients receive the intended HUD throughout each workload.
+The [Standard profile](../../apps/load-test/STANDARD.md) covers shipped defaults, static and heavily animated displays, placeholders, broadcasts, bursts of joins and disconnects, world changes and reloads. Verify that clients receive the intended HUD throughout each workload.
