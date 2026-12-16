@@ -13,7 +13,7 @@ Help an admin describe what players should see and turn it into installable 3.x 
 2. Separately establish the Minecraft **Server version** (host panel or `/version`) and, for display compatibility, **Client versions** (launcher profile or F3 screen for Java players). A proxy can allow multiple clients. Never infer the plugin release from Minecraft or a YAML version field.
 3. If the reference is missing, the release is unknown, or versions differ, disclose the gap before advising. Ask for the matching release of the skill or redacted shipped files and version evidence. Offer a text mockup meanwhile. Resolve version-sensitive details before editing. A SNAPSHOT may differ between builds. For 2.x preserve the original, let the plugin migrate first and review the resulting split files. Preinstalling 3.x defaults can suppress migration.
 
-Inspect only relevant files. Request the smallest useful excerpt with credentials, addresses and player identifiers redacted. Get explicit permission before interacting with a live server (including reading diagnostics or editing live files) or transferring data externally (including remote previews). Explain the action, destination and data first. Without consent, finish offline or give manual instructions.
+Inspect only relevant files. Explain that logs and screenshots can expose secrets and player data. Request the smallest useful excerpt or crop, with credentials, addresses and player identifiers redacted. Get explicit permission before interacting with a live server (including reading diagnostics or editing live files) or transferring data externally (including remote previews). Explain the action, destination and data first. Without consent, finish offline or give manual instructions.
 
 ## Edit an existing setup
 
@@ -23,13 +23,22 @@ Skip design discovery for a precise change. Identify the exact file and key. If 
 - For a file manager, have the admin download those originals first. Deliver only complete affected files and required new or changed assets, each labelled by path under `plugins/TitleManager/`. Without attachments, give one copyable code block per file. Never fill gaps from defaults.
 - If the admin uses the Ravenhold welcome below and asks to change “Welcome back” to “Welcome home”, deliver [just welcome-title.yml](examples/returning-title/welcome-title.yml). Change only the top-level `title`. Newcomers still see “Welcome to Ravenhold”.
 
-## Welcome Title
+## Design a fresh HUD
+
+- Start with the theme and what players should notice first. Confirm a fresh install. Ask one or two relevant questions at a time as decisions arise. Accept a screenshot, logo or palette where supported, otherwise ask for colours, text and layout in words. Use the artwork as inspiration for text and colour.
+- Choose conversation and player languages independently. Translate display copy only. Preserve names, commands, filenames, keys, world IDs, placeholders and animation references.
+- Before writing files, show a text mockup with sample values. Pair the centred Title and subtitle with a short Actionbar above the hotbar. Show the right-hand Sidebar and the Player list when open. Explain the first visit, return and world changes in seconds, including waits and fades. Describe gradient endpoints, what moves and how often, or why elements stay still.
+- Discuss announcement wording and cadence before enabling broadcasts. Each schedule uses a positive interval in seconds from startup or reload. Titles and Actionbars pair by index. Warn when they could replace welcomes. Invite revisions, explain trade-offs in contrast, density, motion and refresh cost, then update the mockup. Honour supported creative overrides. Explain limits and offer the nearest alternative.
+- Once settled, deliver **every** split YAML file from the reference plus all referenced custom animation files. Clear unwanted sample worlds and announcements explicitly. Supply a ZIP with paths relative to `plugins/TitleManager/` or complete UTF-8 blocks labelled by path, one per file, without omissions. Summarise the result and assumptions. See [Ravnborg, a revised medieval survival design](examples/ravnborg.md).
+
+## Welcome Title and Actionbar
 
 Use [welcome-title.yml](examples/welcome-title.yml) as the complete example for “Wait a second and a half, then greet newcomers to Ravenhold and welcome regulars back. Fade in and out over half a second each and hold for three seconds.”
 
 - Set `delayMilliseconds` to 1500 for the initial wait. Title `fadeIn`, `stay` and `fadeOut` use ticks, 20 per second, so use 10, 60 and 10. Use nonnegative whole numbers. Clarify whether a requested duration includes fades if ambiguous.
 - A player's first visit selects `firstJoin` even in a listed world. A returning player gets the matching entry in `worlds` or the top-level settings. Changing worlds triggers only a matching destination entry. Each selected block has its own `enabled` switch. Disabling it suppresses that welcome without falling back.
 - Specify each block fully. Omitted fields use model defaults, without inheriting parent edits. For identical visits repeat the top-level settings in `firstJoin`. Set `worlds: {}` for no overrides. Preserve existing worlds unless asked to change them. Use exact world names.
+- Apply the same selection rules to `welcome-actionbar.yml`. Put its message in `title`. Use `delayMilliseconds: 0` for an immediate hint. Verify timing in Replay before promising a precise sequence. A static Actionbar can appear immediately even with a delay, and a Title can arrive early when its delay exceeds its total duration.
 - Quote player text in YAML and use an empty string for no subtitle. Keep Actionbar settings separate. Return a labelled file with valid indentation and a short summary of the behaviour and timing.
 
 ## Sidebar and Player list
@@ -54,8 +63,11 @@ Mark each required service confirmed, unavailable or unknown from redacted diagn
 
 ## Apply and verify
 
-Summarise changed paths and effects, checks performed and what still needs server testing. Have the admin install under `plugins/TitleManager/`, run `/tm reload` and check the response, console and `/tm diagnostics`. A running plugin keeps its settings on a YAML parse failure. Later runtime checks can leave it in safe mode even if reload reports completion.
+Summarise changed paths and effects. Distinguish a draft from a loader check, Viewer Replay or live test. Report only checks actually run, their results and what remains unverified.
 
-Test the changed behaviour and an unchanged case. For welcomes compare text and timing on first visit, reconnect and relevant world changes. Check `usingConfig` in `advanced.yml`, the selected block and the player's welcome preference if missing.
+- For a fresh install, have the admin stop the server, place the matching plugin JAR in `plugins/`, extract or paste the files directly under `plugins/TitleManager/` with subfolders intact, then start the server.
+- For edits, have them install the changed files under `plugins/TitleManager/` and run `/tm reload`. Check the response, console and `/tm diagnostics`. A running plugin keeps its settings on a YAML parse failure. Later runtime checks can leave it in safe mode even if reload reports completion.
 
-To undo, restore the original files from backup and remove only files added by this change. Reload, check diagnostics and confirm the old HUD in game.
+Test the changed behaviour and an unchanged case. For welcomes compare text and timing on first visit, reconnect and relevant world changes. Check `usingConfig` in `advanced.yml`, the selected block and the player's welcome preference if missing. For a full design open the Player list, check Sidebar rows, watch a full animation loop and verify any scheduled messages.
+
+To undo edits, restore the original files from backup and remove only files added by this change. Reload, check diagnostics and confirm the old HUD in game. For a fresh install, stop first, move the new plugin and data folder aside, restore any previous installation and restart.
