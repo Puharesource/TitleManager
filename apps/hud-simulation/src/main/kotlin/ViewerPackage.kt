@@ -60,8 +60,20 @@ fun previewPackage(input: JsonObject): JsonObject {
     }
     val seconds = input["seconds"]?.jsonPrimitive?.long ?: 10L
     require(seconds in 10..120) { "Choose between 10 and 120 seconds of playback." }
-    fun world(key: String) = (input[key]?.jsonPrimitive?.content ?: "world").also {
-        require(it.matches(Regex("[a-zA-Z0-9_ -]{1,64}")) && it.isNotBlank()) { "Invalid world name." }
+    fun checkWorld(name: String) {
+        require(name.matches(Regex("[a-zA-Z0-9_ -]{1,64}")) && name.isNotBlank()) { "Invalid world name." }
+    }
+    fun world(key: String) = (input[key]?.jsonPrimitive?.content ?: "world").also(::checkWorld)
+    val editsByTick = input["playerEdits"]?.let { Json.decodeFromJsonElement<List<TimedPlayerEdit>>(it) }.orEmpty()
+    require(editsByTick.size <= 64) { "Use at most 64 player edits per Scenario." }
+    var previous = 0L
+    for ((tick, player) in editsByTick) {
+        require(tick in previous..(seconds * 20)) { "Player edits must follow the playback timeline." }
+        require(player.name == "Alice" || player.name == "Bob") { "Select Alice or Bob." }
+        player.world?.let(::checkWorld)
+        require((player.displayName?.length ?: 0) <= 64) { "Display name exceeds 64 characters." }
+        require(player.permissions.orEmpty().sumOf { it.length + 1 } <= 4096) { "Shorten the permissions list." }
+        previous = tick
     }
     return withViewerFiles(files) { folder ->
         val report = validateOffline(folder.toPath())
@@ -75,7 +87,7 @@ fun previewPackage(input: JsonObject): JsonObject {
                 EnvironmentInput.Join("Bob", true, world("returningWorld"))
             ),
             integrations = viewerProviders, initialVersion = input.getValue("version").jsonPrimitive.content,
-            strict = true, playbackTicks = seconds * 20
+            strict = true, playbackTicks = seconds * 20, playerEdits = editsByTick
         )
         val result = session.submit(buildJsonObject {
             put("action", "start")

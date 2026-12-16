@@ -26,6 +26,26 @@ class ViewerPackageTest {
     """.trimIndent()
 
     @Test
+    fun timedPlayerEditsReplayAcrossVersionsWithoutChangingTheInstallation() {
+        val scoreboard = "title: Realm\nupdateIntervalMilliseconds: 500\ncontent: '%{world} %{ping}'"
+        val zip = archive("scoreboard.yml" to scoreboard)
+        val edits = Json.parseToJsonElement("""
+            [{"tick":10,"player":{"name":"Alice","world":"Keep","worldTime":18000,"ping":42,"permissions":["hud.vip"]}}]
+        """)
+        for (version in listOf("1.20.4", "1.8.8")) {
+            val request = request(zip, version)
+            val original = previewPackage(request)
+            val result = previewPackage(JsonObject(request + mapOf(
+                "playerEdits" to edits, "tick" to JsonPrimitive(80)
+            )))
+            assertEquals(listOf("Keep 42"), result.client("Alice").visibleRows())
+            assertEquals(listOf("world 0"), result.client("Bob").visibleRows())
+            assertEquals(original.getValue("endTick"), result.getValue("endTick"))
+            assertEquals(original.getValue("download"), result.getValue("download"))
+        }
+    }
+
+    @Test
     fun freshPackageRunsBothVisitsWithPluginDefaultsOnEachVersion() {
         val zip = archive("welcome-title.yml" to welcome)
         for (version in listOf("1.20.4", "1.8.8")) {

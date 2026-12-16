@@ -1,7 +1,11 @@
 package dev.tarkan.titlemanager.simulation
 
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 import java.io.File
+
+@Serializable
+data class TimedPlayerEdit(val tick: Long, val player: EnvironmentInput.Player)
 
 /** A single local session. HttpServer serializes requests on its default executor. */
 class ViewerSession(
@@ -11,7 +15,8 @@ class ViewerSession(
     private val integrations: IntegrationResponses = IntegrationResponses(),
     private val initialVersion: String = "1.20.4",
     private val strict: Boolean = false,
-    private val playbackTicks: Long = 200
+    private val playbackTicks: Long? = null,
+    playerEdits: List<TimedPlayerEdit> = emptyList()
 ) {
     private sealed interface Input
     private data class Change(val edits: List<EnvironmentInput>) : Input
@@ -23,6 +28,7 @@ class ViewerSession(
     private var inputs = buildList {
         add(TimedInput(0, Change(initialEnvironment)))
         if (title != null) add(TimedInput(0, Command("/tm title msg Alice $title")))
+        for ((tick, player) in playerEdits) add(TimedInput(tick, Change(listOf(player))))
     }
     private var forced: String? = null
     private var position = 2L
@@ -148,7 +154,7 @@ class ViewerSession(
 
     private fun run(
         version: String, inputs: List<TimedInput>, directory: File, adapter: String? = null,
-        endTick: Long = inputs.last().tick + playbackTicks
+        endTick: Long = playbackTicks ?: (inputs.last().tick + 200)
     ): Timeline {
         val snapshots = linkedMapOf<Long, Environment>()
         var warning: String? = null

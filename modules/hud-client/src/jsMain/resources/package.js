@@ -22,6 +22,10 @@ async function packageResponse(action, args) {
 
 function showPackage(request, result) {
     packageRequest = request;
+    for (const input of byId('playerSettings').querySelectorAll('input')) input.disabled = false;
+    byId('conditions').querySelector('.primary').classList.remove('local-only');
+    byId('conditions').querySelector('.cancel').textContent = 'Cancel';
+    byId('scenarioHint').hidden = false;
     byId('sampleInfo').hidden = true;
     byId('packageInfo').hidden = false;
     byId('packageTitle').textContent = request.mode === 'fresh' ? 'Fresh installation' : 'Focused changes';
@@ -29,6 +33,21 @@ function showPackage(request, result) {
         'ZIP contents · ' + result.exported.join(', ') : 'No files differ from the baseline yet.');
     byId('downloadZip').disabled = !result.download;
     byId('packageDefaults').textContent = 'Plugin defaults · ' + (result.defaults.join(', ') || 'None');
+}
+
+async function applyPlayerEdit(player) {
+    const dialog = byId('environmentDialog');
+    dialog.inert = true;
+    dialog.oncancel = event => event.preventDefault();
+    dialog.querySelector('[role=alert]').textContent = 'Replaying player changes…';
+    try {
+        const playerEdits = (packageRequest.playerEdits ?? []).filter(edit => edit.tick <= tick);
+        playerEdits.push({ tick, player });
+        await submit('edit', { ...packageRequest, playerEdits });
+    } finally {
+        dialog.inert = false;
+        dialog.oncancel = null;
+    }
 }
 
 byId('downloadZip').onclick = () => {
