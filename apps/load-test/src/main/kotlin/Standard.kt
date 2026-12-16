@@ -99,7 +99,10 @@ fun verifyWorkload(clients: List<QuickHud>, prefix: String, awaitEvents: () -> U
     while (true) {
         awaitEvents()
         val phase = Files.readString(Path.of("phase.txt")).removePrefix(prefix)
-        if (phase == "disconnect") return
+        if (phase == "disconnect") {
+            if (Files.readString(Path.of("active-phase.txt")) == prefix + phase) return
+            continue
+        }
         if (phase == previous || phase in setOf("join", "warmup", "diagnostics") || phase.startsWith("retain-")) continue
         val start = clients.map { it.volume() }
         val check = HudCheck(phase, clients)
