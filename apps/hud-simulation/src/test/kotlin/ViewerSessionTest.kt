@@ -22,7 +22,7 @@ class ViewerSessionTest {
         ))
         val result = viewer.submit(buildJsonObject {
             put("action", "replay")
-            put("tick", 130)
+            put("tick", 140)
         })
         assertEquals(null, result["warning"])
         val packets = result.packets()
@@ -50,7 +50,7 @@ class ViewerSessionTest {
         assertEquals("§fVelkommen, Alice", later.subtitle)
         assertEquals("§e> §fRavnborg §e<", later.playerList?.header)
         assertEquals("§6Ravnborg", at("Alice", 100).title)
-        val end = at("Alice", 130)
+        val end = at("Alice", 140)
         assertEquals(null, end.title)
         assertEquals(first.playerList?.header, end.playerList?.header)
     }

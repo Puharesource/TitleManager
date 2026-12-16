@@ -16,7 +16,7 @@ A fresh installation matching the [bundled release](../references/configuration.
 
 ## Revised design
 
-The brackets change between gold and yellow every three seconds. The white letters stay legible through both frames. A half-second minimum between Player list updates is fast enough for this slow pulse. The Sidebar uses a one-second minimum and leaves one blank row to separate the player and population. No gradient or world-specific welcome is active.
+The brackets switch from gold to yellow about 3.5 seconds after joining, then alternate every three seconds. The white letters stay legible through both frames. A half-second minimum between Player list updates is fast enough for this slow pulse. The Sidebar uses a one-second minimum and leaves one blank row to separate the player and population. No gradient or world-specific welcome is active.
 
 ```text
 Player list, when open             Sidebar, right
@@ -44,4 +44,4 @@ Use the contents of `designs/ravnborg/` at the root of the ZIP. In a text-only c
 - [scoreboard.yml](designs/ravnborg/scoreboard.yml), [player-list.yml](designs/ravnborg/player-list.yml), [animations/gates.txt](designs/ravnborg/animations/gates.txt)
 - [gradients.yml](designs/ravnborg/gradients.yml), [announcer.yml](designs/ravnborg/announcer.yml)
 
-Include the installation, verification and rollback steps from the skill. Check both greetings, open the Player list for six seconds, and compare the rows above. In the file manager, verify that `plugins/TitleManager/animations/gates.txt` has no extra extension or enclosing example folder.
+Include the installation, verification and rollback steps from the skill. Check both greetings, open the Player list for seven seconds, and compare the rows above. In the file manager, verify that `plugins/TitleManager/animations/gates.txt` has no extra extension or enclosing example folder.
