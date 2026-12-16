@@ -19,7 +19,7 @@ class PlayerListDeliveryTest {
                 "3c1001faa5dca3c3d4354bae1bdde9e5a14b3bc502",
                 "3b01faa5dca3c3d4354bae1bdde9e5a14b3b"
             )
-        )) scenario(version, roster = true) {
+        )) serverScenario(version, roster = true) {
             join("Alice")
             advanceTo(1)
             join("Bob")
@@ -38,7 +38,7 @@ class PlayerListDeliveryTest {
     @Test
     fun `Bukkit conversion preserves a styled multiline header and bold footer`() {
         assertEquals("git-Paper-499", System.getProperty("hud.build.1.20.4"))
-        scenario("1.20.4") {
+        serverScenario("1.20.4") {
             join("Alice").setPlayerListHeaderFooter("§aHello\n\nAlice", "§lBye")
             val packet = packets("Alice").single()
             assertEquals(0x6a, packet.id)
@@ -70,7 +70,7 @@ class PlayerListDeliveryTest {
 
     @Test
     fun `the roster balances columns at twenty rows and reveals the next player after a departure`() {
-        scenario("1.8.8", roster = true) {
+        serverScenario("1.8.8", roster = true) {
             fun columns() = client("Player01").apply { playerListOpen = true }.playerList!!.columns
             capacity(100)
             val sizes = mapOf(

@@ -16,7 +16,7 @@ class LegacyMixedHudTest {
     @Test
     @Suppress("DEPRECATION")
     fun `R2 and R3 Spigot API conversions match CraftPlayer captures`() {
-        for (version in listOf("1.16.3", "1.16.5")) scenario(version) {
+        for (version in listOf("1.16.3", "1.16.5")) serverScenario(version) {
             val alice = join("Alice")
             alice.setPlayerListHeaderFooter("Hello", "")
             alice.setPlayerListHeaderFooter("", "")

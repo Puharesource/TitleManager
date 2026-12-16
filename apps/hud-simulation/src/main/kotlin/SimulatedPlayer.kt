@@ -52,7 +52,8 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
         grants?.permissions?.keys?.toSet().orEmpty(), world.name
     )
 
-    internal fun update(plugin: Plugin, displayName: String?, health: Double?, ping: Int?, permissions: Set<String>?) {
+    internal fun update(change: EnvironmentInput.Player, plugin: Plugin?) {
+        val (_, displayName, health, ping, permissions) = change
         if (displayName != null) displayName(Component.text(displayName))
         if (health != null) {
             require(health in 0.0..20.0) { "Health must be between 0 and 20." }
@@ -64,7 +65,7 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
         }
         if (permissions != null) {
             grants?.remove()
-            grants = addAttachment(plugin).apply { permissions.forEach { setPermission(it, true) } }
+            grants = addAttachment(requireNotNull(plugin) { "Permissions require a plugin scenario" }).apply { permissions.forEach { setPermission(it, true) } }
         }
     }
 }

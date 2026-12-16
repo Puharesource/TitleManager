@@ -32,13 +32,13 @@ class ActionbarDeliveryTest {
     @Test
     fun `Paper string conversion skips empty messages but sends an empty component for a formatting reset`() {
         assertEquals("git-Paper-499", System.getProperty("hud.build.1.20.4"))
-        val trace = scenario("1.20.4") {
+        val trace = serverScenario("1.20.4") {
             val alice = join("Alice")
             alice.sendActionBar("Hello")
             alice.sendActionBar("")
             alice.sendActionBar("§r")
         }
-        trace.assertMatches(Trace("1.20.4", "bukkit-api", listOf(packet(0, apiHello), packet(0, apiReset))))
+        trace.assertMatches(Trace("1.20.4", "server", listOf(packet(0, apiHello), packet(0, apiReset))))
     }
 
     @Test

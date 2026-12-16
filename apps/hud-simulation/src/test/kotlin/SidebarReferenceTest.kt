@@ -66,8 +66,9 @@ class SidebarReferenceTest {
     fun `Bukkit sidebar operations reproduce each independent server sequence byte for byte`() {
         for ((version, build) in builds) {
             assertEquals(build, System.getProperty("hud.build.$version"), version)
-            val trace = scenario(version) {
+            val trace = serverScenario(version) {
                 val player = join("Alice")
+                assertNull(player.server.pluginManager.getPlugin("TitleManager"))
                 val board = player.server.scoreboardManager.newScoreboard
                 player.scoreboard = board
                 val objective = board.registerNewObjective("obj", "dummy")
@@ -94,8 +95,9 @@ class SidebarReferenceTest {
     @Test
     fun `the CraftBukkit limit probes accept the boundary and reject one more character`() {
         for ((version, limit) in mapOf("1.12.2" to 16, "1.13" to 64)) {
-            scenario(version) {
+            serverScenario(version) {
                 val player = join("Alice")
+                assertNull(player.server.pluginManager.getPlugin("TitleManager"))
                 val board = player.server.scoreboardManager.newScoreboard
                 player.scoreboard = board
                 val objective = board.registerNewObjective("obj", "dummy")

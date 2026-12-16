@@ -60,7 +60,7 @@ sealed interface EnvironmentInput {
         val worldTime: Long? = null
     ) : EnvironmentInput {
         override fun applyTo(scenario: Scenario) {
-            scenario.updatePlayer(name, displayName, health, ping, permissions)
+            scenario.updatePlayer(this)
             val current = scenario.player(name).world.name
             if (worldTime != null) scenario.worldTime(world ?: current, worldTime)
             if (world != null && world != current) scenario.changeWorld(name, world)

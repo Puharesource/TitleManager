@@ -83,24 +83,15 @@ data class Trace(
     }
 }
 
-class Scenario internal constructor(private val server: SimulatedServer, val adapter: String, private val roster: Boolean) {
-    val hudWarning get() = GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning
-    val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+open class ServerScenario internal constructor(
+    protected val server: SimulatedServer,
+    val adapter: String,
+    private val roster: Boolean,
+    private val permissionOwner: org.bukkit.plugin.Plugin? = null
+) {
     private val stream = mutableListOf<Packet>()
 
     private val disconnectedAt = mutableMapOf<String, Int>()
-
-    fun at(tick: Long, change: EnvironmentInput) {
-        advanceTo(tick)
-        change.applyTo(this)
-    }
-
-    fun integrations(values: IntegrationResponses) {
-        val vaultChanged = server.integrations.install(values)
-        // TitleManager detects Vault during startup. Changing amounts alone needs no reload.
-        if (vaultChanged) server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single().reload()
-        else server.integrations.sendLobbyCount()
-    }
 
     fun join(name: String, returning: Boolean? = null, world: String = "world"): PlayerMock {
         require(server.onlinePlayers.none { it.name.equals(name, true) }) { "$name already joined." }
@@ -149,9 +140,13 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
     internal fun player(name: String) = requireNotNull(server.getPlayerExact(name) as? SimulatedPlayer) { "$name is offline." }
 
     fun updatePlayer(name: String, displayName: String? = null, health: Double? = null, ping: Int? = null, permissions: Set<String>? = null) {
-        val player = player(name)
+        updatePlayer(EnvironmentInput.Player(name, displayName, health, ping, permissions))
+    }
+
+    internal fun updatePlayer(change: EnvironmentInput.Player) {
+        val player = player(change.name)
         val oldPing = player.ping
-        player.update(server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single(), displayName, health, ping, permissions)
+        player.update(change, permissionOwner)
         if (roster && oldPing != player.ping) broadcastInfo(PlayerInfo.LATENCY, player)
     }
 
@@ -167,20 +162,6 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
     fun capacity(players: Int) {
         require(players > 0) { "Capacity must be positive." }
         server.maxPlayers = players
-    }
-
-    fun command(line: String, sender: CommandSender = server.consoleSender) {
-        check(server.dispatchCommand(sender, line.removePrefix("/"))) { "Unknown command: $line" }
-    }
-
-    internal fun reload(inputs: Map<String, String>) {
-        val plugin = server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single()
-        val files = ViewerFiles(plugin.dataFolder)
-        // Replace just the editable files inside this disposable plugin directory.
-        files.read().keys.forEach { check(plugin.dataFolder.resolve(it).delete()) }
-        files.initialize(inputs)
-        server.dataDirectory = null
-        plugin.reload()
     }
 
     fun advanceTo(tick: Long) = server.advanceTo(tick)
@@ -203,7 +184,7 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
         version, adapter, stream.toList(), server.scheduler.currentTick, environment(), server.tickDurations.toMap()
     )
 
-    internal fun execute(actions: Scenario.() -> Unit): Trace {
+    internal fun execute(actions: () -> Unit): Trace {
         try {
             actions()
             return trace()
@@ -212,6 +193,57 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
         }
     }
 }
+
+class Scenario internal constructor(
+    server: SimulatedServer, adapter: String, roster: Boolean, private val plugin: SimulatedPlugin
+) : ServerScenario(server, adapter, roster, plugin) {
+    val hudWarning get() = GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning
+    val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+
+    fun at(tick: Long, change: EnvironmentInput) {
+        advanceTo(tick)
+        change.applyTo(this)
+    }
+
+    fun integrations(values: IntegrationResponses) {
+        val vaultChanged = server.integrations.install(values)
+        // TitleManager detects Vault during startup. Changing amounts alone needs no reload.
+        if (vaultChanged) plugin.reload()
+        else server.integrations.sendLobbyCount()
+    }
+
+    fun command(line: String, sender: CommandSender = server.consoleSender) {
+        check(server.dispatchCommand(sender, line.removePrefix("/"))) { "Unknown command: $line" }
+    }
+
+    internal fun reload(inputs: Map<String, String>) {
+        val files = ViewerFiles(plugin.dataFolder)
+        // Replace just the editable files inside this disposable plugin directory.
+        files.read().keys.forEach { check(plugin.dataFolder.resolve(it).delete()) }
+        files.initialize(inputs)
+        server.dataDirectory = null
+        plugin.reload()
+    }
+}
+
+@Synchronized
+private fun withServer(target: TitleTarget, adapter: String?, run: (SimulatedServer) -> Trace): Trace {
+    val server = MockBukkit.mock(target.server(adapter))
+    try {
+        server.addSimpleWorld("world")
+        server.maxPlayers = 20
+        return run(server)
+    } finally {
+        MockBukkit.unmock()
+    }
+}
+
+/** Exercise the target's Bukkit conversions without enabling TitleManager or selecting an adapter. */
+fun serverScenario(version: String, roster: Boolean = false, run: ServerScenario.() -> Unit): Trace =
+    withServer(titleTarget(version), null) { server ->
+        val scenario = ServerScenario(server, "server", roster)
+        scenario.execute { scenario.run() }
+    }
 
 @Synchronized
 fun scenario(
@@ -224,28 +256,24 @@ fun scenario(
 ): Trace {
     check(GlobalContext.getOrNull() == null) { "A plugin runtime is already active" }
     val target = titleTarget(version)
-    val server = MockBukkit.mock(target.server(adapter))
     try {
-        server.addSimpleWorld("world")
-        server.maxPlayers = 20
-        server.dataDirectory = dataDirectory
-        server.integrations.install(integrations)
-        // Keep the real commands, aliases and permissions when loading a subclass.
-        checkNotNull(TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")).use {
-            MockBukkit.loadWith(SimulatedPlugin::class.java, it)
+        return withServer(target, adapter) { server ->
+            server.dataDirectory = dataDirectory
+            server.integrations.install(integrations)
+            // Keep the real commands, aliases and permissions when loading a subclass.
+            val plugin = checkNotNull(TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")).use {
+                MockBukkit.loadWith(SimulatedPlugin::class.java, it)
+            }
+            val selected = GlobalContext.get().get<RuntimeVersionModule>().id
+            check(selected == (adapter ?: target.automatic)) {
+                "$version expected ${adapter ?: target.automatic}, selected $selected"
+            }
+            val scenario = Scenario(server, selected, roster, plugin)
+            SidebarObjectiveNames.withSeed(0L) { scenario.execute { scenario.run() } }
         }
-        val selected = GlobalContext.get().get<RuntimeVersionModule>().id
-        check(selected == (adapter ?: target.automatic)) {
-            "$version expected ${adapter ?: target.automatic}, selected $selected"
-        }
-        return SidebarObjectiveNames.withSeed(0L) { Scenario(server, selected, roster).execute(run) }
     } finally {
-        try {
-            MockBukkit.unmock()
-        } finally {
-            // Startup can fail after Koin starts but before Bukkit enables the plugin.
-            if (GlobalContext.getOrNull() != null) GlobalContext.stopKoin()
-        }
+        // Startup can fail after Koin starts but before Bukkit enables the plugin.
+        if (GlobalContext.getOrNull() != null) GlobalContext.stopKoin()
     }
 }
 

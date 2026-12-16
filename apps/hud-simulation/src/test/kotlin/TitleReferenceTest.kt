@@ -6,6 +6,19 @@ import kotlin.test.assertFailsWith
 
 class TitleReferenceTest {
     @Test
+    @Suppress("DEPRECATION")
+    fun `timed Bukkit titles reproduce the server captures without loading TitleManager`() {
+        for (reference in helloReferences.filter { it.protocol >= 335 && !it.adapter.startsWith("nms-") }) {
+            val trace = serverScenario(reference.version) {
+                val alice = join("Alice")
+                advanceTo(1)
+                alice.sendTitle("Hello", "", 0, 70, 0)
+            }
+            trace.assertHello(listOf(reference.copy(adapter = "server")))
+        }
+    }
+
+    @Test
     fun `a missing reference fails the required action`() {
         val trace = runTitle("1.8.8", "Hello")
         val failure = assertFailsWith<AssertionError> { trace.assertHello(emptyList()) }
