@@ -1,0 +1,326 @@
+package dev.tarkan.titlemanager.simulation
+
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
+import dev.tarkan.titlemanager.hud.Client
+import dev.tarkan.titlemanager.hud.Packet
+import kotlinx.serialization.json.*
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.Base64
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+
+class ViewerPackageTest {
+    private val welcome = """
+        delayMilliseconds: 0
+        title: 'Back %{name}'
+        firstJoin:
+          delayMilliseconds: 0
+          title: 'First %{name}'
+    """.trimIndent()
+
+    @Test
+    fun timedPlayerEditsReplayAcrossVersionsWithoutChangingTheInstallation() {
+        val scoreboard = "title: Realm\nupdateIntervalMilliseconds: 500\ncontent: '%{world} %{ping}'"
+        val zip = archive("scoreboard.yml" to scoreboard)
+        val edits = Json.parseToJsonElement("""
+            [{"tick":10,"player":{"name":"Alice","world":"Keep","worldTime":18000,"ping":42,"permissions":["hud.vip"]}}]
+        """)
+        for (version in listOf("1.20.4", "1.8.8")) {
+            val request = request(zip, version)
+            val original = previewPackage(request)
+            val result = previewPackage(JsonObject(request + mapOf(
+                "playerEdits" to edits, "tick" to JsonPrimitive(80)
+            )))
+            assertEquals(listOf("Keep 42"), result.client("Alice").visibleRows())
+            assertEquals(listOf("world 0"), result.client("Bob").visibleRows())
+            assertEquals(original.getValue("endTick"), result.getValue("endTick"))
+            assertEquals(original.getValue("download"), result.getValue("download"))
+        }
+    }
+
+    @Test
+    fun freshPackageRunsBothVisitsWithPluginDefaultsOnEachVersion() {
+        val zip = archive("welcome-title.yml" to welcome)
+        for (version in listOf("1.20.4", "1.8.8")) {
+            val result = previewPackage(request(zip, version))
+            assertEquals("First Alice", result.client("Alice").title)
+            assertEquals("Back Bob", result.client("Bob").title)
+            assertContains(result.getValue("defaults").jsonArray, JsonPrimitive("advanced.yml"))
+            assertEquals(welcome, result.getValue("files").jsonObject.getValue("welcome-title.yml").jsonPrimitive.content)
+        }
+    }
+
+    @Test
+    fun focusedChangesResolveAnimationsAndRetainTheBaseline() {
+        val zip = archive("animations/banner.txt" to "[0;60;0]Festival")
+        val changes = request(zip).toMutableMap().apply { put("mode", JsonPrimitive("focused")) }
+        val error = assertFailsWith<IllegalArgumentException> { previewPackage(JsonObject(changes)) }
+        assertContains(error.message.orEmpty(), "baseline")
+        val baseline = archive(
+            "welcome-title.yml" to welcome,
+            "welcome-actionbar.yml" to "delayMilliseconds: 0\ntitle: '\${banner}'",
+            "animations/banner.txt" to "[0;60;0]Yesterday"
+        )
+        changes["baseline"] = JsonPrimitive(baseline)
+        val bob = previewPackage(JsonObject(changes)).client("Bob")
+        assertEquals("Back Bob", bob.title)
+        assertEquals("Festival", bob.actionbar)
+    }
+
+    @Test
+    fun rejectsDeclinedAndUnsafePackagesBeforeReplay() {
+        val declined = request("never decode this") + ("consent" to JsonPrimitive(false))
+        val failure = assertFailsWith<IllegalArgumentException> { previewPackage(JsonObject(declined)) }
+        assertContains(failure.message.orEmpty(), "consent")
+        for ((archive, diagnostic) in listOf(
+            archive("../welcome-title.yml" to welcome) to "Unsafe",
+            archive("animations/../welcome-title.yml" to welcome) to "Unsafe",
+            archive("animations/banner.txt" to "One", "animations/BANNER.txt" to "Two") to "Duplicate",
+            archive("welcome-title.yml" to "#".repeat(65537)) to "64 KiB",
+            archive("welcome-title.yml" to "") to "empty",
+            "bm90IFpJUA==" to "ZIP"
+        )) {
+            val error = assertFailsWith<IllegalArgumentException> { previewPackage(request(archive)) }
+            assertContains(error.message.orEmpty(), diagnostic)
+        }
+    }
+
+    @Test
+    fun replayUsesSelectedWorldAndSimulatedProvidersBeyondTenSeconds() {
+        val zip = archive("welcome-title.yml" to "stay: 400\ntitle: '%{world} %hud_rank% %{balance}'")
+        val response = previewPackage(JsonObject(request(zip) + mapOf(
+            "returningWorld" to JsonPrimitive("Isle"),
+            "seconds" to JsonPrimitive(15),
+            "tick" to JsonPrimitive(267)
+        )))
+        assertEquals("Isle Guest 7", response.client("Bob").title)
+    }
+
+    @Test
+    fun malformedYamlOrMissingAnimationDoesNotReplaceTheWorkingReplay() {
+        val working = request(archive("welcome-title.yml" to welcome))
+        val original = previewPackage(working)
+        for ((content, diagnostic) in listOf(
+            "title: [" to "welcome-title.yml",
+            "worlds:\n  volcano:\n    title: '\${absent}'" to "absent"
+        )) {
+            val invalid = request(archive("welcome-title.yml" to content))
+            val error = assertFailsWith<IllegalArgumentException> { previewPackage(invalid) }
+            assertContains(error.message.orEmpty(), diagnostic)
+        }
+        assertEquals("Back Bob", original.client("Bob").title)
+        assertEquals("Back Bob", previewPackage(working).client("Bob").title)
+    }
+
+    @Test
+    fun fullInstallationShowsTheSameDanishWelcomeAndAnimatedHeaderAsTheViewer() {
+        val result = design("ravnborg", tick = 73)
+        val alice = result.client("Alice").apply { playerListOpen = true }
+        assertEquals("§fVelkommen, Alice", alice.subtitle)
+        assertEquals("§6Ravnborg", alice.sidebar?.title)
+        assertEquals("§e> §fRavnborg §e<", alice.playerList?.header)
+    }
+
+    @Test
+    fun editsReplaceTheSidebarAndAnimationFromTheBeginningOfTheReplay() {
+        val original = request(archive(
+            "scoreboard.yml" to "title: Old",
+            "player-list.yml" to "header: '\${banner}'",
+            "animations/banner.txt" to "[0;60;0]Yesterday"
+        ))
+        val edited = JsonObject(original + ("edits" to buildJsonObject {
+            put("scoreboard.yml", "title: Festival")
+            put("animations/banner.txt", "[0;60;0]Today")
+        }))
+        val alice = previewPackage(edited).client("Alice").apply { playerListOpen = true }
+        assertEquals("Festival", alice.sidebar?.title)
+        assertEquals("Today", alice.playerList?.header)
+        assertEquals("Old", previewPackage(original).client("Alice").sidebar?.title)
+    }
+
+    @Test
+    fun focusedDownloadInstallsOnlyChangedFilesAndReplaysAgainstTheOriginalBaseline() {
+        val baseline = mapOf(
+            "welcome-title.yml" to welcome,
+            "player-list.yml" to "header: '\${banner}'\nfooter: 'Custom footer'",
+            "scoreboard.yml" to "title: Old\ncontent: '%{name}'",
+            "animations/unused.txt" to "[0;60;0]Unrelated"
+        )
+        val source = request(archive("animations/banner.txt" to "[0;60;0]Draft")) + mapOf(
+            "mode" to JsonPrimitive("focused"),
+            "baseline" to JsonPrimitive(archive(*baseline.toList().toTypedArray())),
+            "firstWorld" to JsonPrimitive("PrivateWorld")
+        )
+        val changed = mapOf(
+            "scoreboard.yml" to "title: Festival\ncontent: '%{name}'",
+            "animations/banner.txt" to "[0;20;0]Morning\n[0;20;0]Evening"
+        )
+        val draft = source + ("edits" to Json.encodeToJsonElement(changed))
+        val download = previewPackage(JsonObject(draft)).getValue("download").jsonPrimitive.content
+        val entries = unzip(download)
+        assertEquals(changed, entries)
+        withViewerFiles(baseline + entries) { directory ->
+            val resources = ConfigurationManager::class.java.classLoader
+            val plugin = ConfigurationManager(resources::getResourceAsStream, directory.toPath())
+            assertEquals("Custom footer", plugin.playerListConfiguration.footer)
+            assertEquals("Festival", plugin.scoreboardConfiguration.title)
+        }
+        for (tick in listOf(10, 30)) {
+            fun replay(input: Map<String, JsonElement>) =
+                previewPackage(JsonObject(input + ("tick" to JsonPrimitive(tick)))).client("Alice")
+                    .apply { playerListOpen = true }
+            val reviewed = replay(draft)
+            val installed = replay(source + ("archive" to JsonPrimitive(download)))
+            assertEquals(if (tick == 10) "Morning" else "Evening", reviewed.playerList?.header)
+            assertEquals(reviewed.playerList?.header, installed.playerList?.header)
+            assertEquals(reviewed.sidebar, installed.sidebar)
+            assertEquals("First Alice", installed.title)
+        }
+    }
+
+    @Test
+    fun freshDownloadIncludesPluginDefaultsAndOnlyInstallationFiles() {
+        val source = request(archive("welcome-title.yml" to "title: '%{world} %hud_rank% %{balance}'"))
+        val result = previewPackage(JsonObject(source + ("returningWorld" to JsonPrimitive("PrivateWorld"))))
+        assertEquals("PrivateWorld Guest 7", result.client("Bob").title)
+        val download = result.getValue("download").jsonPrimitive.content
+        val entries = unzip(download)
+        assertEquals(setOf(
+            "advanced.yml", "announcer.yml", "gradients.yml", "hooks.yml", "placeholder.yml", "player-list.yml",
+            "scoreboard.yml", "welcome-title.yml", "welcome-actionbar.yml",
+            "animations/left-to-right.txt", "animations/right-to-left.txt"
+        ), entries.keys)
+        assertEquals("title: '%{world} %hud_rank% %{balance}'", entries["welcome-title.yml"])
+        val fresh = previewPackage(request(download))
+        assertEquals("world Guest 7", fresh.client("Bob").title)
+        assertEquals(JsonArray(emptyList()), fresh.getValue("defaults"))
+    }
+
+    @Test
+    fun pluginDefaultsCanPushTheDownloadPastTheZipLimitWithoutBlockingImport() {
+        val files = (1..54).map { "animations/name$it.txt" to "[0;60;0]Custom" }
+        val result = previewPackage(request(archive("welcome-title.yml" to welcome, *files.toTypedArray())))
+        assertEquals("Back Bob", result.client("Bob").title)
+        assertContains(result.getValue("exportError").jsonPrimitive.content, "64 files")
+        assertNull(result["download"])
+    }
+
+    private fun unzip(encoded: String) = ZipInputStream(Base64.getDecoder().decode(encoded).inputStream()).use { zip ->
+        buildMap {
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                put(entry.name, zip.readBytes().decodeToString())
+            }
+        }
+    }
+
+    @Test
+    fun skyblockKeepsTheGradientInThePlayerList() {
+        val replay = design("cirrus")
+        val alice = replay.client("Alice").apply { playerListOpen = true }
+        assertEquals("§bCirrus", alice.title)
+        assertEquals("§fSave a sapling", alice.subtitle)
+        assertEquals("§fWelcome back, Bob", replay.client("Bob").actionbar)
+        assertContains(alice.playerList!!.header, "§bC§x")
+        assertEquals("§bCirrus", alice.sidebar?.title)
+        assertEquals(listOf("Alice", "", "World: world", "Online: 2"), alice.visibleRows())
+    }
+
+    @Test
+    fun competitiveLayoutKeepsTheCentreClearForBothVisits() {
+        val replay = design("clash")
+        val alice = replay.client("Alice")
+        assertEquals(null, alice.title)
+        assertEquals("§fPick a kit before the duel", alice.actionbar)
+        assertEquals(listOf("Ping: 0 ms", "Online: 2"), alice.visibleRows())
+        val bob = replay.client("Bob")
+        assertEquals(null, bob.title)
+        assertEquals(null, bob.actionbar)
+    }
+
+    @Test
+    fun vanillaMovesTheCountOffTheSidebar() {
+        val replay = design("grove")
+        val alice = replay.client("Alice").apply { playerListOpen = true }
+        assertEquals(null, alice.sidebar)
+        assertEquals("§fWelcome to Grove", alice.actionbar)
+        assertEquals("§f2 online", alice.playerList?.footer)
+        assertEquals(null, replay.client("Bob").actionbar)
+    }
+
+    @Test
+    fun minigameLobbyMovesTheLightsWithoutMovingTheMenu() {
+        val replay = design("orbit")
+        val alice = replay.client("Alice").apply { playerListOpen = true }
+        assertEquals("§fPick a portal", alice.subtitle)
+        assertEquals(listOf("Alice", "", "Here: 2", "Online: 2", "", "Pick a portal"), alice.visibleRows())
+        val arrival = replay.client("Alice", tick = 9).apply { playerListOpen = true }
+        assertEquals("§e> §7> §dOrbit §7< §e<", arrival.playerList?.header)
+        assertEquals("§7> §e> §dOrbit §e< §7<", alice.playerList?.header)
+        assertEquals("§ePlay again, Bob!", replay.client("Bob").actionbar)
+    }
+
+    @Test
+    fun retroKeepsTheLegacyBannerAndRowsOnMinecraft188() {
+        val replay = design("classic", version = "1.8.8")
+        val alice = replay.client("Alice").apply { playerListOpen = true }
+        assertEquals("§eClassic", alice.title)
+        assertEquals("§fPunch a tree", alice.subtitle)
+        assertEquals("§a[ §eClassic §a]", alice.playerList?.header)
+        assertEquals(listOf("Alice", "Online: 2"), alice.visibleRows())
+        assertEquals("§eBack to mining!", replay.client("Bob").actionbar)
+    }
+
+    private fun Client.visibleRows() = sidebar?.rows?.map { it.text.replace(Regex("§."), "") }
+
+    private fun design(name: String, version: String = "1.20.4", tick: Int = 22): JsonObject {
+        val folder = File(System.getProperty("hudExamples"), "designs/$name")
+        val entries = folder.walk().filter { it.isFile }.map {
+            it.relativeTo(folder).invariantSeparatorsPath to it.readText()
+        }.toList()
+        val input = request(archive(*entries.toTypedArray()), version)
+        return previewPackage(JsonObject(input + ("tick" to JsonPrimitive(tick))))
+    }
+
+    private fun request(zip: String, version: String = "1.20.4") = buildJsonObject {
+        put("consent", true)
+        put("mode", "fresh")
+        put("archive", zip)
+        put("version", version)
+        put("tick", 22)
+    }
+
+    private fun archive(vararg entries: Pair<String, String>): String {
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            for ((path, text) in entries) {
+                zip.putNextEntry(ZipEntry(path))
+                zip.write(text.encodeToByteArray())
+                zip.closeEntry()
+            }
+        }
+        return Base64.getEncoder().encodeToString(bytes.toByteArray())
+    }
+
+    private fun JsonObject.client(name: String, tick: Long = getValue("tick").jsonPrimitive.long): Client {
+        val client = Client(getValue("version").jsonPrimitive.content)
+        for (value in getValue("packets").jsonArray) {
+            val packet = value.jsonObject
+            val sent = packet.getValue("tick").jsonPrimitive.long
+            if (sent > tick || packet.getValue("recipient").jsonPrimitive.content != name) continue
+            client.receive(Packet(
+                sent, name, packet.getValue("id").jsonPrimitive.int,
+                packet.getValue("payload").jsonPrimitive.content.hexToByteArray()
+            ))
+        }
+        client.advanceTo(tick)
+        return client
+    }
+}

@@ -1,0 +1,382 @@
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
+import dev.tarkan.titlemanager.bukkit.configuration.UnsupportedLegacyFeatureException
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
+import dev.tarkan.titlemanager.bukkit.configuration.RuntimeConfigurationValidator
+import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
+import java.util.jar.JarFile
+import kotlin.io.path.*
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class ValidatorCliTest {
+    @TempDir
+    lateinit var workspace: Path
+
+    private val examples = Path("../../skills/titlemanager-minecraft-config/examples")
+
+    @Test
+    fun `unreadable scripts subtree reports an invocation error in JSON`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val child = candidate.resolve("scripts/blocked").createDirectories()
+        org.junit.jupiter.api.Assumptions.assumeTrue(child.fileSystem.supportedFileAttributeViews().contains("posix"))
+        val permissions = child.getPosixFilePermissions()
+        try {
+            child.setPosixFilePermissions(emptySet())
+            org.junit.jupiter.api.Assumptions.assumeFalse(Files.isReadable(child))
+            val output = Json.parseToJsonElement(invokeCli(candidate, 2, "--json")).jsonObject
+            assertEquals("2", output.getValue("exitCode").jsonPrimitive.content)
+            assertContains(output.getValue("errors").toString(), "blocked")
+        } finally {
+            child.setPosixFilePermissions(permissions)
+        }
+    }
+
+    @Test
+    fun `only reachable animation frames require providers`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val animations = candidate.resolve("animations").createDirectory()
+        animations.resolve("banner.txt").writeText("[0;60;0]\${cash}")
+        animations.resolve("cash.txt").writeText("[0;60;0]%{balance}")
+        animations.resolve("unused.txt").writeText("[0;60;0]%{group}")
+        val header = candidate.resolve("player-list.yml")
+        header.writeText("header: '\${banner}'")
+        val missing = arrayOf("--vault-economy=unavailable", "--vault-groups=unavailable")
+        val error = report(candidate, 1, *missing).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "animations/cash.txt")
+        assertContains(error, "Vault economy")
+        assertContains(report(candidate, 0).getValue("runtimeChecks").toString(), "animations/cash.txt")
+        header.writeText("enabled: false\nheader: '\${banner}'")
+        report(candidate, 0, *missing)
+    }
+
+    @Test
+    fun `aliases cannot shadow registered placeholder names regardless of case`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {NaMe: Hero}")
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "placeholder.yml")
+        assertContains(error, "NaMe")
+    }
+
+    @Test
+    fun `the matching validator can be identified before execution`() {
+        val version = System.getProperty("titleManagerVersion")
+        JarFile(System.getProperty("validator.jar")).use { jar ->
+            val plugin = jar.getInputStream(jar.getJarEntry("plugin.yml")).bufferedReader().use { it.readLines() }
+            assertContains(plugin, "name: TitleManager")
+            assertContains(plugin, "version: $version")
+            assertEquals("dev.tarkan.titlemanager.bukkit.configuration.ValidatorCliKt", jar.manifest.mainAttributes.getValue("Main-Class"))
+        }
+    }
+
+    @Test
+    fun `curated designs pass the packaged offline checks`() {
+        val designs = examples.resolve("designs").listDirectoryEntries().filter { it.isDirectory() }
+        assertTrue(designs.isNotEmpty())
+        for (design in designs) {
+            val candidate = workspace.resolve(design.name)
+            design.toFile().copyRecursively(candidate.toFile())
+            val result = report(candidate, 0)
+            assertTrue(result.getValue("errors").jsonArray.isEmpty(), design.name)
+        }
+    }
+
+    @Test
+    fun `a generated Ravenhold edit is rechecked in context after replacing a missing economy`() {
+        val candidate = workspace.resolve("candidate")
+        examples.resolve("designs/classic").toFile().copyRecursively(candidate.toFile())
+        examples.resolve("welcome-title.yml").copyTo(candidate.resolve("welcome-title.yml"), overwrite = true)
+        examples.resolve("ravenhold/player-list.yml").copyTo(candidate.resolve("player-list.yml"), overwrite = true)
+        val sidebar = candidate.resolve("scoreboard.yml")
+        examples.resolve("ravenhold-vault/scoreboard.yml").copyTo(sidebar, overwrite = true)
+
+        assertContains(report(candidate, 1).getValue("errors").toString(), "animations/ravenhold.txt")
+        examples.resolve("ravenhold/animations").toFile().copyRecursively(candidate.resolve("animations").toFile())
+        val unknown = report(candidate, 0)
+        assertContains(unknown.getValue("runtimeChecks").toString(), "Vault economy")
+        val evidence = arrayOf("--server-version=1.15.2", "--vault-economy=unavailable")
+        val rejected = report(candidate, 1, *evidence)
+        assertContains(rejected.getValue("errors").toString(), "%{balance}")
+
+        examples.resolve("ravenhold/scoreboard.yml").copyTo(sidebar, overwrite = true)
+        val corrected = report(candidate, 0, *evidence)
+        assertEquals(rejected.getValue("assumptions"), corrected.getValue("assumptions"))
+        assertTrue(corrected.getValue("errors").jsonArray.isEmpty())
+        assertContains(corrected.getValue("warnings").toString(), "RGB")
+        assertContains(corrected.getValue("runtimeChecks").toString(), "player-list")
+    }
+
+    @Test
+    fun `reviewing the busy Sidebar leaves it untouched and the requested calmer version preserves its rows`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val file = candidate.resolve("scoreboard.yml")
+        examples.resolve("busy-sidebar/scoreboard.yml").copyTo(file)
+        validate(candidate, 0)
+
+        val before = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, candidate).scoreboardConfiguration
+        assertEquals("&8\${text_write:Ravenhold}", before.title)
+        assertEquals(50L, before.updateIntervalMilliseconds)
+        examples.resolve("ravenhold/scoreboard.yml").copyTo(file, overwrite = true)
+        val after = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, candidate).scoreboardConfiguration
+        assertEquals("&6Ravenhold", after.title)
+        assertEquals(1000L, after.updateIntervalMilliseconds)
+        assertEquals(before.content, after.content)
+        assertEquals(before.worlds, after.worlds)
+        assertEquals(before.enabled, after.enabled)
+    }
+
+    @Test
+    fun `bundled defaults load offline without populating the candidate`() {
+        val candidate = workspace.resolve("new installation").createDirectory()
+        ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, workspace.resolve("plugin"))
+
+        val output = validate(candidate, 0)
+        assertContains(output, "Offline checks passed")
+        assertContains(output, "Vault")
+    }
+
+    @Test
+    fun `a truncated welcome edit fails in the plugin and offline before delivery`() {
+        val candidate = workspace.resolve("candidate")
+        examples.resolve("designs/classic").toFile().copyRecursively(candidate.toFile())
+        val edited = examples.resolve("returning-title/welcome-title.yml").readText()
+        val welcome = candidate.resolve("welcome-title.yml")
+        welcome.writeText(edited.substringBefore("Welcome home"))
+        val failure = assertFailsWith<ConfigurationLoadException> {
+            ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, candidate)
+        }
+        assertEquals("welcome-title.yml", failure.fileName)
+        assertContains(report(candidate, 1).getValue("errors").toString(), "welcome-title.yml")
+
+        welcome.writeText(edited)
+        assertTrue(report(candidate, 0).getValue("errors").jsonArray.isEmpty())
+    }
+
+    @Test
+    fun `invalid timing is reported with the plugin diagnostic and the input file`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("welcome-title.yml").writeText("delayMilliseconds: -1")
+        val plugin = workspace.resolve("plugin")
+        candidate.toFile().copyRecursively(plugin.toFile())
+        val failure = assertFailsWith<ConfigurationLoadException> {
+            ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, plugin)
+        }
+
+        val output = validate(candidate, 1)
+        assertContains(output, "welcome-title.yml")
+        assertContains(output, failure.message!!)
+    }
+
+    @Test
+    fun `missing directory is an invocation error`() {
+        val output = validate(workspace.resolve("missing"), 2)
+        assertContains(output, "missing")
+        assertContains(output, "Usage")
+    }
+
+    @Test
+    fun `broken animation identifies the file and missing gradient`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("animations").createDirectory().resolve("banner.txt").writeText("[2]\${cycle:absent}")
+
+        val output = validate(candidate, 1)
+        assertContains(output, "animations/banner.txt")
+        assertContains(output, "No gradient with name 'absent' found")
+    }
+
+    @Test
+    fun `offline runtime rules reject proxy placeholders when proxy integration is disabled`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("header: '%{server-name}'")
+
+        val output = validate(candidate, 1)
+        assertContains(output, "player-list header")
+        assertContains(output, "%{server-name}")
+    }
+
+    @Test
+    fun `legacy scripts still fail after migration without creating split files or backups`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("config.yml").writeText("config-version: 2")
+        candidate.resolve("scripts/legacy").createDirectories().resolve("example.js").writeText("untrusted")
+        val plugin = workspace.resolve("plugin")
+        candidate.toFile().copyRecursively(plugin.toFile())
+        val failure = assertFailsWith<UnsupportedLegacyFeatureException> {
+            ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, plugin)
+        }
+        assertTrue(plugin.resolve("config.yml.legacy-backup").exists())
+
+        val output = validate(candidate, 1)
+        assertContains(output, failure.message!!)
+    }
+
+    @Test
+    fun `inline animations in migrated player list headers are compiled without touching config yml`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("config.yml").writeText("player-list:\n  header: '\${cycle:absent}'")
+
+        val output = validate(candidate, 1)
+        assertContains(output, "player-list header")
+        assertContains(output, "No gradient with name 'absent' found")
+    }
+
+    @Test
+    fun `JSON reports the same configuration failure as readable output`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("welcome-title.yml").writeText("delayMilliseconds: -1")
+        val output = validate(candidate, 1)
+        val report = report(candidate, 1)
+        val error = report.getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "welcome-title.yml")
+        assertContains(output, error)
+        assertTrue(report.getValue("warnings").jsonArray.isEmpty())
+    }
+
+    @Test
+    fun `capability diagnostics match plugin decisions and preserve unknowns`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val plugin = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, workspace.resolve("plugin"))
+        val capabilities = RuntimeCapabilities("test", "main", listOf(
+            DiagnosticsStatus("titles", "available", "supplied"),
+            DiagnosticsStatus("actionbar", "available", "supplied"),
+            DiagnosticsStatus("sidebar", "available", "supplied"),
+            DiagnosticsStatus("player-list", "unavailable", "supplied")
+        ))
+        val failure = assertFailsWith<ConfigurationException> {
+            RuntimeConfigurationValidator().validate(plugin, capabilities)
+        }
+        val options = arrayOf("--titles=available", "--player-list=unavailable")
+        val report = report(candidate, 1, *options)
+        val error = report.getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "player-list")
+        assertContains(failure.message!!, error)
+        val outstanding = report.getValue("runtimeChecks").jsonArray.toString()
+        assertContains(outstanding, "sidebar")
+        assertTrue("titles" !in outstanding && "player-list" !in outstanding)
+        assertContains(validate(candidate, 1, *options), error)
+        validate(candidate, 0, "--player-list=available")
+    }
+
+    @Test
+    fun `Vault provider requirements are specific to enabled placeholders and supplied evidence`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("header: '%{balance}'\nfooter: '%{group-name}'")
+        val unknown = report(candidate, 0).getValue("runtimeChecks").jsonArray
+        assertTrue(unknown.any { "player-list header" in it.toString() && "Vault economy" in it.toString() })
+        assertTrue(unknown.any { "player-list footer" in it.toString() && "Vault permission" in it.toString() })
+
+        val available = report(candidate, 0, "--vault-economy=available", "--vault-groups=available")
+        assertTrue("Vault" !in available.getValue("runtimeChecks").toString())
+
+        val options = arrayOf("--vault-economy=unavailable", "--vault-groups=unknown")
+        val unavailable = report(candidate, 1, *options)
+        val error = unavailable.getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "Vault economy")
+        assertContains(error, "%{balance}")
+        assertContains(validate(candidate, 1, *options), error)
+        assertContains(unavailable.getValue("runtimeChecks").toString(), "Vault permission")
+    }
+
+    @Test
+    fun `Server version predicts RGB fallback without assuming a server adapter`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("header: '\${cycle:sunset}Welcome'")
+        val legacy = report(candidate, 0, "--server-version=1.15.2")
+        val warning = legacy.getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "RGB")
+        assertContains(warning, "1.15.2")
+        assertContains(validate(candidate, 0, "--server-version=1.15.2"), warning)
+        assertContains(legacy.getValue("runtimeChecks").toString(), "player-list")
+        val modern = report(candidate, 0, "--server-version=1.16")
+        assertTrue(modern.getValue("warnings").jsonArray.isEmpty())
+        assertEquals("1.16", modern.getValue("assumptions").jsonObject.getValue("server-version").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `proxy and Sidebar failures are reported together with the affected files`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("header: '%{server-name}'")
+        candidate.resolve("scoreboard.yml").writeText("content: |-\n" + (1..16).joinToString("\n") { "  Row $it" })
+        val plugin = workspace.resolve("plugin")
+        candidate.toFile().copyRecursively(plugin.toFile())
+        val config = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, plugin)
+        val failure = assertFailsWith<ConfigurationException> { RuntimeConfigurationValidator().validate(config, null) }
+        val errors = report(candidate, 1).getValue("errors").jsonArray.map { it.jsonPrimitive.content }
+        val readable = validate(candidate, 1)
+        assertEquals(2, errors.size)
+        assertTrue(errors.any { "usingBungeeCord" in it && "player-list.yml" in it })
+        assertTrue(errors.any { "16 lines" in it && "scoreboard.yml" in it })
+        errors.forEach {
+            assertContains(failure.message!!, it)
+            assertContains(readable, it)
+        }
+    }
+
+    @Test
+    fun `invalid evidence gives a machine readable invocation error with the allowed options`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val invalid = report(candidate, 2, "--vault=installed")
+        val error = invalid.getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "--vault-economy")
+        assertContains(error, "--vault-groups")
+        assertTrue(invalid.getValue("runtimeChecks").jsonArray.isEmpty())
+        report(candidate, 2, "--server-version=latest")
+        report(candidate, 2, "--sidebar=available", "--sidebar=unavailable")
+    }
+
+    @Test
+    fun `enabling proxy settings still leaves the connection to check live`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("advanced.yml").writeText("usingBungeeCord: true")
+        candidate.resolve("player-list.yml").writeText("header: '%{server-name}'")
+        val checks = report(candidate, 0).getValue("runtimeChecks").jsonArray
+        assertTrue(checks.any { "BungeeCord" in it.toString() && "server-name" in it.toString() })
+    }
+
+    private fun report(candidate: Path, expectedExit: Int, vararg options: String) =
+        Json.parseToJsonElement(validate(candidate, expectedExit, "--json", *options)).jsonObject.also {
+            assertEquals(expectedExit.toString(), it.getValue("exitCode").jsonPrimitive.content)
+        }
+
+    private fun validate(candidate: Path, expectedExit: Int, vararg options: String): String {
+        val before = contents(candidate)
+        val output = invokeCli(candidate, expectedExit, *options)
+        assertEquals(before, contents(candidate))
+        return output
+    }
+
+    private fun invokeCli(candidate: Path, expectedExit: Int, vararg options: String): String {
+        val jar = Path(System.getProperty("validator.jar")).copyTo(workspace.resolve("TitleManager.jar"), overwrite = true)
+        val process = ProcessBuilder(
+            Path(System.getProperty("java.home"), "bin", "java").toString(),
+            "-jar", jar.name, candidate.name, *options
+        ).directory(workspace.toFile()).redirectErrorStream(true).start()
+        try {
+            assertTrue(process.waitFor(30, TimeUnit.SECONDS), "CLI timed out")
+            val output = process.inputStream.bufferedReader().readText()
+            assertEquals(expectedExit, process.exitValue(), output)
+            return output
+        } finally {
+            process.destroyForcibly()
+        }
+    }
+
+    private fun contents(directory: Path) = if (directory.exists()) {
+        Files.walk(directory).use { paths ->
+            paths.toList().associate { it.relativeTo(directory) to if (it.isDirectory()) null else it.readText() }
+        }
+    } else null
+}

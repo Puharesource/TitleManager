@@ -1,0 +1,11 @@
+enabled: true
+updateIntervalMilliseconds: 1000
+title: "&dOrbit"
+content: |-
+  &ePick a portal
+
+  &bOnline: &f%{online}
+  &bHere: &f%{world-online}
+
+  &f%{name}
+worlds: {}

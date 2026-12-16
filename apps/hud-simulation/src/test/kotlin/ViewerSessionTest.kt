@@ -4,6 +4,8 @@ import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.hud.TitlePacket
 import kotlinx.serialization.json.*
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -11,6 +13,123 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
+    @Test
+    fun `restoring only the missing Ravenhold animation repairs the Player list header`(@TempDir folder: File) {
+        val example = File(System.getProperty("hudExamples"), "ravenhold")
+        example.resolve("player-list.yml").copyTo(folder.resolve("player-list.yml"))
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        fun onJoin() = Client("1.20.4").apply {
+            playerListOpen = true
+            val replay = ViewerSession(null, folder).submit(buildJsonObject { put("action", "start") })
+            replay.packets().filter { it.tick <= 10 }.forEach { receive(it) }
+        }.playerList!!
+
+        val broken = onJoin()
+        assertEquals("Unknown-Animation-Placeholder", broken.header)
+        val asset = "animations/ravenhold.txt"
+        example.resolve(asset).copyTo(folder.resolve(asset))
+        val repaired = onJoin()
+        assertEquals("§6Ravenhold", repaired.header)
+        assertEquals(broken.footer, repaired.footer)
+    }
+
+    @Test
+    fun `Ravnborg greets Danish players with a short hint followed by a Title`(@TempDir folder: File) {
+        File(System.getProperty("hudExamples"), "designs/ravnborg").copyRecursively(folder)
+        val viewer = ViewerSession(null, folder, listOf(
+            EnvironmentInput.Join("Alice", returning = false),
+            EnvironmentInput.Join("Bob", returning = true)
+        ))
+        val result = viewer.submit(buildJsonObject {
+            put("action", "replay")
+            put("tick", 140)
+        })
+        assertEquals(null, result["warning"])
+        val packets = result.packets()
+        fun at(name: String, tick: Long) = Client("1.20.4").apply {
+            playerListOpen = true
+            packets.filter { it.recipient == name && it.tick <= tick }.forEach { receive(it) }
+            advanceTo(tick)
+        }
+
+        val first = at("Alice", 20)
+        assertEquals("§fByg et ly før mørket falder på.", first.actionbar)
+        assertEquals("§fPorten står åben.", at("Bob", 10).actionbar)
+        assertEquals("§6Ravnborg", first.sidebar?.title)
+        assertEquals(listOf("Alice", "", "I riget: 2"), first.sidebar?.rows?.map { it.text.replace(Regex("§."), "") })
+        assertEquals("§7Verden: §fworld", first.playerList?.footer)
+        assertEquals("§6> §fRavnborg §6<", first.playerList?.header)
+
+        assertEquals(null, at("Bob", 19).title)
+        assertEquals("§fVelkommen igen, Bob", at("Bob", 33).subtitle)
+        assertEquals(null, at("Bob", 55).title)
+        assertEquals(null, at("Alice", 59).title)
+        val later = at("Alice", 73)
+        assertEquals(null, later.actionbar)
+        assertEquals("§6Ravnborg", later.title)
+        assertEquals("§fVelkommen, Alice", later.subtitle)
+        assertEquals("§e> §fRavnborg §e<", later.playerList?.header)
+        assertEquals("§6Ravnborg", at("Alice", 100).title)
+        val end = at("Alice", 140)
+        assertEquals(null, end.title)
+        assertEquals(first.playerList?.header, end.playerList?.header)
+    }
+
+    @Test
+    fun `Ravenhold preserves a blank row below the player and animates the Player list across versions`() {
+        val examples = File(System.getProperty("hudExamples"))
+        val folder = createTempDirectory().toFile()
+        try {
+            examples.resolve("ravenhold").copyRecursively(folder)
+            folder.resolve("advanced.yml").writeText("usingConfig: true")
+            checkRavenhold(ViewerSession(null, folder), "Online: 1")
+
+            examples.resolve("ravenhold-vault/scoreboard.yml").copyTo(folder.resolve("scoreboard.yml"), overwrite = true)
+            val economy = IntegrationResponses(balances = mapOf("Alice" to 81.0))
+            checkRavenhold(ViewerSession(null, folder, integrations = economy), "Coins: 81")
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    private fun checkRavenhold(viewer: ViewerSession, bottom: String) {
+        for (version in listOf("1.20.4", "1.8.8")) {
+            val replay = viewer.submit(buildJsonObject {
+                put("action", "version")
+                put("version", version)
+                put("tick", 30)
+            })
+            val client = Client(version).apply { playerListOpen = true }
+            val headers = replay.packets().mapNotNull {
+                client.receive(it)
+                client.playerList?.header
+            }
+            assertContains(headers, "§6Ravenhold")
+            assertContains(headers, "§eRavenhold")
+            assertEquals("§6Ravenhold", client.sidebar?.title)
+            assertEquals(listOf("Alice", "", bottom),
+                client.sidebar?.rows?.map { it.text.replace(Regex("§."), "") })
+        }
+    }
+
+    @Test
+    fun browserSampleReplaysTheSameWelcomeWithVersionSpecificPackets() {
+        val samples = sampleReplays()
+        assertEquals(titleTargets.map { it.version }.toSet(), samples.keys)
+        for ((version, titleId) in mapOf("1.8.8" to 0x45, "1.20.4" to 0x63)) {
+            val result = samples.getValue(version).jsonObject
+            val client = Client(version)
+            val packets = result.packets().filter { it.recipient == "Alice" && it.tick <= 22 }
+            val decoded = packets.map { it.id to client.receive(it) }
+            assertEquals(titleId, decoded.single { it.second is TitlePacket.Title }.first)
+            client.advanceTo(22)
+            assertEquals("§6Ravenhold", client.title)
+            assertEquals("Welcome, Alice", client.subtitle)
+            assertEquals(1.0, client.opacity)
+            assertEquals("Guide · 81 coins", client.actionbar)
+        }
+    }
+
     @Test
     fun `rewinding before a command allows a replacement with the same packet count`() {
         val folder = createTempDirectory().toFile()

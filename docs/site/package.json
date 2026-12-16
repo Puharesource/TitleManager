@@ -4,15 +4,17 @@
   "private": true,
   "scripts": {
     "generate:defaults": "node scripts/generate-default-docs.mjs",
+    "generate:hud-chat": "node scripts/generate-hud-chat.mjs && node --test scripts/hud-chat.test.mjs",
     "prepare:core": "node scripts/copy-core.mjs",
-    "start": "npm run generate:defaults && npm run prepare:core && docusaurus start --host 127.0.0.1",
-    "build": "npm run generate:defaults && npm run prepare:core && docusaurus build",
+    "start": "npm run generate:defaults && npm run generate:hud-chat && npm run prepare:core && docusaurus start --host 127.0.0.1",
+    "build": "npm run generate:defaults && npm run generate:hud-chat && npm run prepare:core && docusaurus build",
     "serve": "docusaurus serve --host 127.0.0.1",
     "clear": "docusaurus clear",
     "build:vite": "npm run prepare:core && vite build",
     "dev:vite": "npm run prepare:core && vite --host 127.0.0.1",
     "check": "npm run build && npm run build:vite",
-    "vp:check": "vp check"
+    "vp:check": "vp check",
+    "postbuild": "node --test scripts/configure-with-ai.test.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
@@ -30,6 +32,8 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "cheerio": "1.0.0-rc.12",
+    "fflate": "0.8.4",
     "typescript": "7.0.2",
     "vite": "8.4.4",
     "vite-plus": "1.11.0"

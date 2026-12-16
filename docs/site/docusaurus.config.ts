@@ -14,7 +14,8 @@ const config: Config = {
   projectName: "TitleManager",
   onBrokenLinks: "throw",
   onDuplicateRoutes: "throw",
-  trailingSlash: false,
+  // Keep directory URLs intact when serving static assets such as /hud-preview/.
+  trailingSlash: process.argv[2] === "serve" ? undefined : false,
   i18n: {
     defaultLocale: "en",
     locales: ["en"],

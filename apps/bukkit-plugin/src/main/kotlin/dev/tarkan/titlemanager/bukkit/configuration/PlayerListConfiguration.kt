@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 abstract class PlayerListConfigurationPart(
     val enabled: Boolean = true,
-    val updateIntervalMilliseconds: Long = 50,
+    @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long = 50,
     val header: String = """
         
         ${"\${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"}

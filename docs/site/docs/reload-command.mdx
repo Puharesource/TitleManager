@@ -3,7 +3,12 @@ id: reload-command
 title: Reload Command
 ---
 
-Reloads TitleManager's split configuration and animation files transactionally. If validation fails, the previous running configuration remains active. Legacy script files are not loaded in TitleManager Next.
+Back up affected files before editing. Use `/tm reload` to apply changes to split configuration and animation files. Legacy script files are unsupported.
+
+- If a running TitleManager cannot parse the new YAML, the command reports the error and the previous settings stay active. Correct the file on disk before restarting.
+- After parsing, TitleManager stops the old runtime. A failed capability or provider check can leave the plugin in safe mode without a working HUD. Check `/tm diagnostics` and the console even if the command reports completion.
+
+To undo the change, restore the backed-up files and remove only files added by this change. Run `/tm reload` again, check diagnostics and confirm the previous HUD in game.
 
 ### Format
 

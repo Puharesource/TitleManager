@@ -1,0 +1,10 @@
+enabled: false
+firstJoin:
+  enabled: true
+  delayMilliseconds: 500
+  title: "&eClassic"
+  subtitle: "&fPunch a tree"
+  fadeIn: 5
+  stay: 40
+  fadeOut: 5
+worlds: {}

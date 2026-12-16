@@ -1,0 +1,10 @@
+enabled: false
+firstJoin:
+  enabled: true
+  delayMilliseconds: 0
+  title: "&dOrbit"
+  subtitle: "&fPick a portal"
+  fadeIn: 5
+  stay: 30
+  fadeOut: 5
+worlds: {}

@@ -9,6 +9,9 @@ TitleManager controls the messages and information a player sees on their Minecr
 **HUD**:
 The heads-up display over the game world. TitleManager controls the **Title**, **Actionbar**, **Player list** header and footer, and **Sidebar**.
 
+**HUD design**:
+The intended appearance and behaviour of the **HUD**, including what players see, where it appears and how it changes over time.
+
 **Title**:
 A timed message in the center of the screen. It can include a smaller subtitle beneath the main text.
 
