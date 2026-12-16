@@ -152,4 +152,18 @@ class BuiltInRefreshTest {
         assertEquals(26, trace.work().lookups)
         assertEquals(HudWork(), trace.work(14L..40))
     }
+
+    @Test
+    fun `a fast clock cannot starve a slower display interval`() {
+        val files = mapOf("scoreboard.yml" to "updateIntervalMilliseconds: 200")
+        withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder) {
+                api.setSidebar(join("Alice"), "%{world-time}", emptyList())
+                advanceTo(6)
+                assertEquals("4", client("Alice").sidebar!!.title)
+                advanceTo(10)
+                assertEquals("8", client("Alice").sidebar!!.title)
+            }
+        }
+    }
 }

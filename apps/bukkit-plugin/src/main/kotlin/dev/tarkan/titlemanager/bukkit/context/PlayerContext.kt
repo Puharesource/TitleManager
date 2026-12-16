@@ -292,6 +292,19 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
+    // A raw or fractional clock can emit every tick. Trailing debounce alone
+    // never delivers those updates if the configured interval exceeds a tick.
+    private fun clockDeadline(interval: Long, first: String, second: String = ""): (() -> Boolean)? {
+        if (interval <= 50L || !(first.hasClock() || second.hasClock())) return null
+        var last = plugin.elapsedMilliseconds()
+        return {
+            val now = plugin.elapsedMilliseconds()
+            (now - last >= interval).also { due -> if (due) last = now }
+        }
+    }
+
+    private fun String.hasClock() = "%{" in this && contains("-time}", ignoreCase = true)
+
     fun setPlayerListHeaderAndFooter(
         header: String,
         footer: String,
@@ -314,12 +327,14 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     parsed.compact()
                 } else parsed
             }
+            val clockDue = clockDeadline(updateIntervalMilliseconds, header, footer)
             val top = PersistentField(header)
             val bottom = PersistentField(footer)
             top.frames
                 .combine(bottom.frames) { headerFlow, footerFlow -> headerFlow to footerFlow }
                 .debounce {
-                    if (firstValue || it.first.mustFlush(updateIntervalMilliseconds) || it.second.mustFlush(updateIntervalMilliseconds)) {
+                    if (firstValue || it.first.mustFlush(updateIntervalMilliseconds) || it.second.mustFlush(updateIntervalMilliseconds) ||
+                        clockDue?.invoke() == true) {
                         firstValue = false
                         0L
                     } else {
@@ -368,10 +383,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 this.launch {
                     var firstValue = true
                     var delivered: String? = null
+                    val clockDue = clockDeadline(updateIntervalMilliseconds, line)
                     val row = PersistentField(line)
                     row.frames
                         .debounce {
-                            if (firstValue || it.mustFlush(updateIntervalMilliseconds)) {
+                            if (firstValue || it.mustFlush(updateIntervalMilliseconds) || clockDue?.invoke() == true) {
                                 firstValue = false
                                 0L
                             } else {
@@ -395,10 +411,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
             var firstValue = true
             var delivered: String? = null
+            val clockDue = clockDeadline(updateIntervalMilliseconds, title)
             val heading = PersistentField(title)
             heading.frames
                 .debounce {
-                    if (firstValue || it.mustFlush(updateIntervalMilliseconds)) {
+                    if (firstValue || it.mustFlush(updateIntervalMilliseconds) || clockDue?.invoke() == true) {
                         firstValue = false
                         0L
                     } else {
