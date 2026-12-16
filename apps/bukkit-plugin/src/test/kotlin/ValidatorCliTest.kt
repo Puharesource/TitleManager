@@ -28,6 +28,24 @@ class ValidatorCliTest {
     private val examples = Path("../../skills/titlemanager-minecraft-config/examples")
 
     @Test
+    fun `only reachable animation frames require providers`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val animations = candidate.resolve("animations").createDirectory()
+        animations.resolve("banner.txt").writeText("[0;60;0]\${cash}")
+        animations.resolve("cash.txt").writeText("[0;60;0]%{balance}")
+        animations.resolve("unused.txt").writeText("[0;60;0]%{group}")
+        val header = candidate.resolve("player-list.yml")
+        header.writeText("header: '\${banner}'")
+        val missing = arrayOf("--vault-economy=unavailable", "--vault-groups=unavailable")
+        val error = report(candidate, 1, *missing).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "animations/cash.txt")
+        assertContains(error, "Vault economy")
+        assertContains(report(candidate, 0).getValue("runtimeChecks").toString(), "animations/cash.txt")
+        header.writeText("enabled: false\nheader: '\${banner}'")
+        report(candidate, 0, *missing)
+    }
+
+    @Test
     fun `aliases cannot shadow registered placeholder names regardless of case`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("aliases: {NaMe: Hero}")
