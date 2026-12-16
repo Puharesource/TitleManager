@@ -1,4 +1,5 @@
 """Run from Gradle after the Minecraft EULA opt-in."""
+import metrics
 import hashlib
 import os
 from pathlib import Path
@@ -57,6 +58,7 @@ def prepare(run, plugin, config=None):
     (run / "server.properties").write_text(properties)
     (run / "eula.txt").write_text("eula=true\n")
     os.mkfifo(run / "commands")
+    metrics.prepare(run)
     return port
 
 
@@ -95,6 +97,8 @@ def smoke(run, port):
             print("tm diagnostics", file=console)
             await_output(run, "Mode: normal", 10)
             print(f"Paper ready on 127.0.0.1:{port}, TitleManager active")
+            if metrics.enabled():
+                metrics.measure(run)
         finally:
             try:
                 if (run / "paper.pid").exists():
@@ -114,6 +118,8 @@ def main():
         port = prepare(run, sys.argv[1], *sys.argv[3:])
         try:
             smoke(run, port)
+            if metrics.enabled():
+                metrics.report(run)
         finally:
             if (run / "console.log").exists():
                 log = run.with_suffix(".log")
