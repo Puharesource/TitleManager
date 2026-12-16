@@ -9,6 +9,8 @@ import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.time.Timing
 import org.bukkit.command.CommandSender
+import org.bukkit.craftbukkit.v1_17_R1.Spigot17Server
+import org.bukkit.craftbukkit.v1_17_R1.Spigot17Player
 import org.bukkit.craftbukkit.v1_20_R3.modernPlayer
 import org.bukkit.craftbukkit.v1_12_R1.SidebarServer as sidebar112
 import org.bukkit.craftbukkit.v1_13_R1.SidebarServer as sidebar113
@@ -97,6 +99,7 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
         }
         val player = when (server) {
             is SpigotServer -> server.player(name, stream::add)
+            is Spigot17Server -> Spigot17Player(server, name, stream::add)
             is sidebar112, is sidebar113 -> SimulatedPlayer(server, name, stream::add)
             else -> modernPlayer(server, name, stream::add)
         }

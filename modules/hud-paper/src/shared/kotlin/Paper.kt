@@ -23,7 +23,6 @@ import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket
 import net.minecraft.network.protocol.game.ClientboundTabListPacket
 import net.minecraft.server.Bootstrap
 import net.minecraft.world.level.GameType
-import org.bukkit.craftbukkit.v1_20_R3.util.CraftChatMessage
 
 object Paper {
     init {

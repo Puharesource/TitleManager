@@ -10,6 +10,10 @@ repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://maven.elmakers.com/repository/") {
+        content { includeVersion("org.spigotmc", "spigot", "1.17.1-R0.1-SNAPSHOT") }
+        metadataSources { artifact() }
+    }
+    maven("https://maven.elmakers.com/repository/") {
         content { includeModule("org.spigotmc", "spigot") }
     }
     maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
@@ -28,7 +32,7 @@ val directRevisions = mapOf(
     "1.10.2" to "v1_10_R1",
     "1.11.2" to "v1_11_R1",
 )
-val sidebarServers = (directRevisions.keys + listOf("1.12.2", "1.13")).associateWith { version ->
+val sidebarServers = (directRevisions.keys + listOf("1.12.2", "1.13", "1.17.1")).associateWith { version ->
     configurations.create("sidebar$version") { isTransitive = false }.also {
         dependencies.add(it.name, "org.spigotmc:spigot:$version-R0.1-SNAPSHOT")
     }
@@ -66,11 +70,12 @@ val legacyPackets = tasks.register<Jar>("legacyPackets") {
     }
 }
 
+val paperJson = configurations.create("paperJson")
 val paper = configurations.create("paper")
 
 // Compile the connection fixture against the actual packet signature. The server
 // jar only enters the isolated class loader at runtime.
-val paperServer = paper.filter { file ->
+fun Configuration.serverJar() = filter { file ->
     file.isFile && JarFile(file).use { it.getEntry("net/minecraft/network/protocol/Packet.class") != null }
 }
 
@@ -79,7 +84,8 @@ fun File.serverBuild(): String = JarFile(this).use {
 }
 
 dependencies {
-    compileOnly(paperServer)
+    compileOnly(paper.serverJar())
+    paperJson(project(path = ":modules:hud-paper-json", configuration = "server"))
     paper(project(path = ":modules:hud-paper", configuration = "server"))
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation(files(legacyPackets))
@@ -119,15 +125,17 @@ tasks.test {
     failOnNoDiscoveredTests = true
     testLogging.exceptionFormat = TestExceptionFormat.FULL
     workingDir = layout.buildDirectory.dir("test-server").get().asFile
-    inputs.files(sidebarServers.values, paper)
+    inputs.files(sidebarServers.values, paper, paperJson)
     doFirst {
         workingDir.mkdirs()
         systemProperty("hud.paper", paper.asPath)
+        systemProperty("hud.paperJson", paperJson.asPath)
         sidebarServers.forEach { (version, server) -> systemProperty("hud.spigot.$version", server.asPath) }
         sidebarServers.forEach { (version, server) ->
             systemProperty("hud.build.$version", server.singleFile.serverBuild())
         }
-        systemProperty("hud.build.1.20.4", paperServer.singleFile.serverBuild())
+        systemProperty("hud.build.1.20.4", paper.serverJar().singleFile.serverBuild())
+        systemProperty("hud.build.1.20.2", paperJson.serverJar().singleFile.serverBuild())
     }
 }
 
@@ -151,10 +159,24 @@ tasks.register<JavaExec>("runViewer") {
         providers.gradleProperty("openViewer").getOrElse("true"),
         providers.gradleProperty("viewerConfig").map { rootProject.file(it).absolutePath }
             .getOrElse(layout.buildDirectory.dir("viewer-config").get().asFile.absolutePath))
-    inputs.files(paper, sidebarServers.values)
+    inputs.files(paper, paperJson, sidebarServers.values)
     doFirst {
         workingDir.mkdirs()
         systemProperty("hud.paper", paper.asPath)
+        systemProperty("hud.paperJson", paperJson.asPath)
         sidebarServers.forEach { (version, server) -> systemProperty("hud.spigot.$version", server.asPath) }
     }
+}
+
+val spigot17 = sourceSets.create("spigot17") {
+    compileClasspath = sidebarServers.getValue("1.17.1")
+}
+tasks.withType<JavaExec>().configureEach {
+    dependsOn(spigot17.classesTaskName)
+    systemProperty("hud.spigot17.bridge", spigot17.output.classesDirs.asPath)
+}
+tasks.test {
+    dependsOn(spigot17.classesTaskName)
+    inputs.files(spigot17.output.classesDirs)
+    systemProperty("hud.spigot17.bridge", spigot17.output.classesDirs.asPath)
 }

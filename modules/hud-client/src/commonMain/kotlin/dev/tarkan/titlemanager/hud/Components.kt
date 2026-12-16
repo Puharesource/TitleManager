@@ -73,6 +73,7 @@ private fun JsonElement.formatted(styled: Boolean = true): String = buildString 
     }
     fun visit(node: JsonElement, parent: Style) {
         when (node) {
+            JsonNull -> Unit // Spigot may write JSON null for an empty title or subtitle.
             is JsonPrimitive -> run(node.content, parent)
             is JsonArray -> node.forEach { visit(it, parent) }
             is JsonObject -> {

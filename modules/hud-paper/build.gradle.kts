@@ -14,6 +14,7 @@ dependencies {
 
 kotlin {
     jvmToolchain(25)
+    sourceSets.main { kotlin.srcDir("src/shared/kotlin") }
 }
 
 // Resolve this with the target Paper API, isolated from MockBukkit's newer API.

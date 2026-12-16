@@ -64,16 +64,17 @@ private fun Payload.flag() = byte().also { require(it in 0..1) } == 1
 private fun Payload.blankFormat() = flag() && varInt().also { require(it == 0) { "Unsupported number format" } } == 0
 
 internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
+    val wire = paperProtocols[version]
     val (objective, display, team, score, reset) = when (version) {
         "1.8", "1.8.3", "1.8.8" -> listOf(0x3b, 0x3d, 0x3e, 0x3c, -1)
         "1.9", "1.9.4", "1.10.2", "1.11.2" -> listOf(0x3f, 0x38, 0x41, 0x42, -1)
         "1.12.2" -> listOf(0x42, 0x3b, 0x44, 0x45, -1)
         "1.13" -> listOf(0x45, 0x3e, 0x47, 0x48, -1)
-        "1.20.4" -> listOf(0x5c, 0x55, 0x5e, 0x5f, 0x42)
-        else -> return null
+        "1.17.1" -> listOf(0x53, 0x4c, 0x55, 0x56, -1)
+        else -> wire?.run { listOf(objective, display, team, score, reset) } ?: return null
     }
     val modern = reset != -1
-    val legacy = !modern && version != "1.13"
+    val legacy = wire == null && version != "1.13" && version != "1.17.1"
     fun text() = when {
         modern -> component()
         legacy -> string()
@@ -90,7 +91,7 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
                 SidebarPacket.Objective(name, mode, title, modern && blankFormat())
             }
         }
-        display -> SidebarPacket.Display(varInt(), string())
+        display -> SidebarPacket.Display(if (modern || version == "1.20.2") varInt() else byte(), string())
         score -> if (modern) {
             SidebarPacket.Score(string(), string(), varInt(), if (flag()) component() else null, blankFormat())
         } else {
@@ -109,17 +110,29 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
             var suffix = ""
             if (mode == 0 || mode == 2) {
                 text() // team display name
-                if (legacy) {
-                    prefix = string()
-                    suffix = string()
-                }
-                byte() // flags
-                string() // name tag visibility
-                if (version != "1.8" && !version.startsWith("1.8.")) string() // collision rule introduced in 1.9
-                if (legacy) byte() else {
-                    varInt() // color
+                if (wire?.teamEncoding == TeamEncoding.OPTIONAL_COLOR) {
                     prefix = text()
                     suffix = text()
+                    require(varInt() in 0..3 && varInt() in 0..3)
+                    if (flag()) require(varInt() in 0..15)
+                    byte() // flags
+                } else {
+                    if (legacy) {
+                        prefix = string()
+                        suffix = string()
+                    }
+                    byte() // flags
+                    if (wire?.teamEncoding == TeamEncoding.VARINTS) {
+                        require(varInt() in 0..3 && varInt() in 0..3)
+                    } else {
+                        string() // name tag visibility
+                        if (version != "1.8" && !version.startsWith("1.8.")) string() // collision
+                    }
+                    if (legacy) byte() else {
+                        varInt() // color
+                        prefix = text()
+                        suffix = text()
+                    }
                 }
             }
             val entries = if (mode == 1 || mode == 2) emptyList() else List(varInt().also { require(it in 0..16384) }) { string() }

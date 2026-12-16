@@ -1,5 +1,8 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.hud.paperProtocols
+import org.bukkit.craftbukkit.v1_17_R1.Spigot17Server
+import org.bukkit.craftbukkit.v1_20_R2.JsonServer
 import org.bukkit.craftbukkit.v1_20_R3.ModernServer
 
 class TitleTarget(
@@ -8,7 +11,7 @@ class TitleTarget(
 ) {
     val release = releases.single { it.version == version }
     val automatic = release.automatic
-    val adapters = listOfNotNull(automatic, release.direct).distinct()
+    val adapters = listOfNotNull(automatic, release.direct.takeUnless { version == "1.20.2" }).distinct()
 
     internal fun server(adapter: String?): SimulatedServer {
         require(adapter == null || adapter in adapters) {
@@ -26,8 +29,15 @@ val titleTargets = listOf(
     TitleTarget("1.9.4") { org.bukkit.craftbukkit.v1_9_R2.LegacyServer() },
     TitleTarget("1.10.2") { org.bukkit.craftbukkit.v1_10_R1.LegacyServer() },
     TitleTarget("1.11.2") { org.bukkit.craftbukkit.v1_11_R1.LegacyServer() },
+    TitleTarget("1.17.1", ::Spigot17Server),
+    TitleTarget("1.18.2") { ApiServer("1.18.2") },
+    TitleTarget("1.19") { ApiServer("1.19") },
+    TitleTarget("1.19.2") { ApiServer("1.19.2") },
+    TitleTarget("1.19.3") { ApiServer("1.19.3") },
+    TitleTarget("1.20.1") { ApiServer("1.20.1") },
+    TitleTarget("1.20.2", ::JsonServer),
     TitleTarget("1.20.4", ::ModernServer)
-)
+) + (paperProtocols.filterValues { it.nbt }.keys - "1.20.4").map { version -> TitleTarget(version) { ApiServer(version) } }
 
 fun titleTarget(version: String) = requireNotNull(titleTargets.singleOrNull { it.version == version }) {
     "Unverified title target $version"

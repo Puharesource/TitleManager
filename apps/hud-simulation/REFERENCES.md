@@ -5,6 +5,9 @@ for fade-in, stay and fade-out. These are clientbound Play packets. Each line
 starts with the packet ID and continues with the payload in hex. Framing,
 compression, recipient and simulation time are outside these bytes.
 
+The [modern API guide](MODERN.md) records the Spigot 1.17.1 and Paper 1.20.2
+probes, shared API conversions and independent reference streams through 26.3.
+
 ## Independent checks
 
 Two standalone Java 21 probes ran without TitleManager or a running server.
