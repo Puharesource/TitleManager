@@ -231,9 +231,9 @@ tasks.named("check") {
 
 tasks.register<Exec>("loadTest") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "Start isolated Paper through Aspire and verify TitleManager readiness."
+    description = "Run the Quick profile against isolated Paper through Aspire."
     val pluginJar = project(":apps:bukkit-plugin").tasks.named<Jar>("shadowJar").flatMap { it.archiveFile }
-    dependsOn(pluginJar)
+    dependsOn(pluginJar, ":apps:load-test:installDist")
     workingDir("apps/load-test")
     val accepted = providers.gradleProperty("acceptMinecraftEula")
     val players = providers.gradleProperty("loadTestPlayers")
