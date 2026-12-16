@@ -96,6 +96,25 @@ Mark each required service confirmed, unavailable or unknown from redacted diagn
 - Check the Server version and actual capabilities before enabling a surface. If Player list updates are unavailable, offer the server name in the Sidebar heading and counts in its rows. For a missing Actionbar offer a short subtitle.
 - For older or mixed Client versions, replace a smooth gold RGB gradient with `&6` gold and `&e` yellow highlights as in Ravenhold. Nearest colours can collapse several gradient steps. Check width after values expand. Test with the oldest client through the actual proxy as translation may change colours or clipping.
 
+## Review in the Viewer
+
+Offer the admin a manual preview before installation. The public Ravenhold sample is read-only. For their own files use the matching `titlemanager-viewer-<version>.zip` from GitHub Releases (Java 25, internet on first launch). Extract it and run `Viewer.bat` or `sh Viewer.command`. If the Viewer is unavailable or consent is declined, continue with a timed text mockup and labelled files. Never send files to another service without separate explicit permission.
+
+- The [Viewer guide](https://titlemanager.tarkan.dev/web-viewer#preview-your-own-package) explains startup and size limits. Use a private copy. Exclude logs, scripts, databases and legacy files. After setup the admin can start the Viewer with `--offline`.
+- Preview consent covers sending these files and edits to the Viewer on this computer for temporary processing. It grants no live access. Ask for feedback in words. The admin can keep all files local.
+
+### Try a Scenario
+
+Use **Import ZIP** with redacted 3.x YAML at the ZIP root and assets in `animations/`. In text chat have the admin save and zip the labelled files. Choose **Fresh** for a complete design or **Focused changes** for a current baseline ZIP plus whole replacement files in a second ZIP. Choose a matching Minecraft version, worlds for Alice’s first visit and Bob’s return, and 10–120 seconds. With consent to local processing, select **Preview**. Check any defaults used. **Replay** and compare both players at the same tick across versions. Simulated provider values and fonts cannot prove live availability or rendering.
+
+For [Ravnborg](examples/ravnborg.md), try 1.20.4, both in `world`, for ten seconds. Check Bob’s subtitle at two seconds and Alice’s at four. Open the Player list and watch the brackets. For a Sidebar edit compare the heading and unchanged rows against the original. Check the nearest supported version only as an approximation if the requested pair is unavailable.
+
+### Revise and export
+
+Ask what to change at which tick for which player. Revise the proposal and repeat the import, or guide the admin through **Edit files** and **Apply and replay**. Review the result together. **Download ZIP** saves the last successful preview, even after a failed edit. Confirm its paths and contents. Revalidate the actual export below, overlaying focused changes on a private copy of the same baseline. Deliver only the reviewed revision. If the export stays local, guide the admin through validation and installation of that download.
+
+A text mockup illustrates intent. Report a successful offline check only for the files and assumptions checked. Describe a simulated result with its Scenario and tick. Attribute live observations to the operator or an authorised test. If the admin restores redactions, have them repeat validation locally. If any visible behaviour changes, review it again before installation.
+
 ## Validate before delivery
 
 Stage the exact files and animations directly inside a private offline `candidate/` folder. For edits overlay them on a copy of the relevant existing configuration. Identify omissions and redactions since missing or empty files use bundled defaults. Use Java 25+ and only a trusted official release JAR. Never execute uploads or trust filenames. Before execution verify the source and build (including SNAPSHOT tag), check that `plugin.yml` names TitleManager with the installed and documented version, and confirm manifest `Main-Class` is `dev.tarkan.titlemanager.bukkit.configuration.ValidatorCliKt`. From a clean directory with that JAR named `TitleManager.jar`, run `java -jar TitleManager.jar ./candidate --json` automatically when possible.
@@ -115,7 +134,7 @@ If the trusted CLI is missing or mismatched, skip execution. If tools or reliabl
 
 ## Apply and verify
 
-Without uploads, request pasted redacted text. Without downloads, give complete UTF-8 blocks labelled by path, one per file. Otherwise offer a ZIP rooted at `plugins/TitleManager/` with relative paths. Summarise changed paths and effects. Distinguish a draft from a loader check, Viewer Replay or live test. Report only edits and checks actually performed, results and what remains unverified. Without server access give manual steps.
+Without uploads, request pasted redacted text. Without downloads, give complete UTF-8 blocks labelled by path, one per file. Otherwise offer a ZIP with paths relative to `plugins/TitleManager/` and no enclosing folder. Summarise changed paths and effects. Distinguish a draft from a loader check, Viewer Replay or live test. Report only edits and checks actually performed, results and what remains unverified. Without server access give manual steps.
 
 ### Installation and recovery
 

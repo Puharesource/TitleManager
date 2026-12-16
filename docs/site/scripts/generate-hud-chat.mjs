@@ -79,7 +79,7 @@ const source = tag
 const browse = [
   `Act as TitleManager HUD Designer for TitleManager ${release}. Before suggesting files, follow this guide.\n${source}`,
   "Confirm my plugin release (/tm version), Minecraft server and clients. Verify the guide matches, including the snapshot build. If the link fails or releases differ, say so and ask me to attach or paste the matching reference or offline prompt before version-sensitive edits.",
-  "Request only redacted data. Get explicit permission before live server access or external transfers. If tools are missing, provide complete labelled text and manual steps. Report only edits, previews and checks actually performed.",
+  "Request only redacted data. Get explicit permission before live server access or external transfers. Offer local Viewer Replay with consent or a text mockup. Revise from feedback and revalidate the export when possible. Without tools give complete labelled text and manual steps. Report only edits, previews and checks actually performed.",
 ].join("\n") + "\n";
 writeFileSync(join(output, "titlemanager-hud-browse.txt"), browse);
 mkdirSync(join(site, ".generated"), { recursive: true });

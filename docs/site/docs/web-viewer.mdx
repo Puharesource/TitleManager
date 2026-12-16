@@ -70,6 +70,36 @@ simulated players, worlds, provider responses and playback details. Your own com
 in the files, so review any redactions before installation. Back up your current configuration, then
 extract into the TitleManager plugin folder. Test on a staging server and restore the backup if needed.
 
+## Review an AI proposal
+
+Ask [TitleManager HUD Designer](./configure-with-ai) for a timed text mockup. Once you like it, request a ZIP or complete
+files labelled by path. If your chat cannot create downloads, save the text as UTF-8 and zip the
+files without an enclosing folder. Keep your originals private. You can describe what you see in words.
+Give separate permission for any transfer to an external service or interaction with your live server.
+
+1. Use the [downloadable Viewer](#preview-your-own-package) for your files. For a new themed setup,
+   import the full design as **Fresh**. For a Sidebar edit, choose **Focused changes** and supply a
+   redacted copy of your current setup and a ZIP with just the proposed `scoreboard.yml`.
+   If you prefer to skip local processing or lack the tools, revise the text mockup instead.
+2. **Replay** on a supported Minecraft version and compare the same moment after revising.
+   Give specific feedback such as “At tick 40 in the lobby, Bob’s welcome covers the gate. Shorten it
+   for returning players only.” Import the revised files or [edit them locally](#edit-and-download-your-hud).
+3. Confirm the last successful preview shows the requested changes. Choose **Download ZIP**.
+   Check its contents against the assistant’s change summary. Keep this revision for installation.
+4. To check the export offline, extract it to a private `candidate` folder. For a focused edit, start
+   with a copy of the same original configuration and extract over it. Restore redacted values locally.
+   With Java 25 and the matching official plugin JAR saved as `TitleManager.jar` alongside the folder,
+   run `java -jar TitleManager.jar ./candidate --json`. Fix errors and repeat the check after edits.
+   Review warnings and outstanding runtime checks. If you skip this step, mark the files unchecked.
+
+A successful offline check covers the supplied configuration. Replay shows a simulation. Only an
+in-game check can confirm the result with your actual clients and providers. Back up the original
+files before installing the reviewed changes in `plugins/TitleManager/`. For a new installation,
+follow [Setup](./setup) with the server stopped. For edits, run `/tm reload` and check `/tm diagnostics`.
+To undo an edit, restore the originals, remove only newly added files, reload and verify. To undo
+a new installation, stop the server, move the new plugin and data folder aside, restore any previous
+installation and restart.
+
 ## Animation viewer
 
 TitleManager Next includes a TypeScript/Vite web viewer in `apps/web-viewer`. It consumes the generated Kotlin/JS package from `:modules:core`, so the browser preview uses the same shared parser, timeline builder, safety limits, and legacy text renderer as the Minecraft-facing code path.
