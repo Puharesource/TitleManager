@@ -26,6 +26,30 @@ Two standalone Java 21 probes ran without TitleManager or a running server.
   for each non-null string. The title becomes an anonymous NBT compound with
   empty root text and one child. The empty subtitle becomes an NBT string.
 
+## Spigot 1.8 through 1.11 captures
+
+Repeat the 1.8.8 title probe on the [seven Spigot builds](SIDEBAR.md#reference-provenance).
+Also send `PacketPlayOutChat` with literal `Hello` at position 2, the two
+header/footer pairs and the offline Alice profile described under
+[Player list](#player-list). On 1.8 the action enums and `PlayerInfoData`
+are top-level classes. Use the nested equivalents on later builds.
+[TitleReference.kt](src/test/kotlin/TitleReference.kt) and
+[LegacyHudTest.kt](src/test/kotlin/LegacyHudTest.kt) record these independent
+Java 21 outputs, including the ID as the first byte.
+
+- Spigot 1.9 writes literal text as JSON objects. The chat ID
+  changes from `02` to `0f`, roster from `38` to `2d` and header/footer from
+  `47` to `48`. On 1.9.4 the header/footer ID returns to `47`.
+- On 1.11.2 construct title actions ACTIONBAR with literal `Hello`, CLEAR
+  and RESET to check indices 2, 4 and 5. The plugin still uses chat position
+  2 for the actionbar. The client handles both encodings.
+
+Gradle compiles [connection fixtures](src/legacy/) for each revision.
+The production module constructs the packet, and the fixture invokes its
+original writer. The simulator looks up each packet class in the isolated
+server jar's PLAY registry because initialization also loads inventory
+classes tied to that server's Bukkit API.
+
 ## Reproduce the bytes
 
 PrismarineJS produced the same six packets independently with its
@@ -140,8 +164,7 @@ inputs without TitleManager.
   `PacketPlayOutChat(new ChatComponentText(message), (byte) 2)`
   with `"Hello"`, `"§a§lHello"` and `""`. The ID is `02`. A JSON component
   precedes the final position byte `02`. The styled literal also produced
-  the same bytes with the 1.8 and 1.8.3 writers. Only 1.8.8 has a complete
-  plugin scenario here. As a negative control, pass
+  the same bytes with the 1.8 and 1.8.3 writers. As a negative control, pass
   `{"text":"Hello","bold":true,"color":"green"}` through
   `IChatBaseComponent.ChatSerializer.a` in place of the literal.
   The [1.8 client overlay](https://github.com/Marcelektro/MCP-919/blob/main/src/minecraft/net/minecraft/client/gui/GuiIngame.java#L1166-L1169)
