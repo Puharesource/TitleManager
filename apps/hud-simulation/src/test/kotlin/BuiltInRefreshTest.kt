@@ -5,6 +5,32 @@ import kotlin.test.assertEquals
 
 class BuiltInRefreshTest {
     @Test
+    fun `colors gradients and literal aliases stay idle while expanded tokens refresh`() {
+        val files = mapOf("placeholder.yml" to "aliases: {label: Welcome, rank: '%hud_rank%'}")
+        val initial = IntegrationResponses(ranks = mapOf("Bob" to "Guest"))
+        val trace = withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder, integrations = initial) {
+                val alice = join("Alice")
+                api.setPlayerListHeaderAndFooter(alice, "%{color:#fe5555}%{label}", "%{gradient:[#fe5555,#ffaa00,bold]Go}")
+                api.setSidebar(alice, "%{label}", emptyList())
+                api.setSidebar(join("Bob"), "%{rank}", emptyList())
+                advanceTo(3)
+                val list = client("Alice").apply { playerListOpen = true }.playerList!!
+                assertEquals("§x§f§e§5§5§5§5Welcome", list.header)
+                assertEquals("§x§f§e§5§5§5§5§lG§x§f§e§7§f§2§a§lo", list.footer)
+                assertEquals("Welcome", client("Alice").sidebar!!.title)
+                assertEquals("Guest", client("Bob").sidebar!!.title)
+                integrations(IntegrationResponses(ranks = mapOf("Bob" to "Guide")))
+                advanceTo(23)
+                assertEquals("Guide", client("Bob").sidebar!!.title)
+                advanceTo(200)
+            }
+        }
+        assertEquals(HudWork(), trace.work(4L..200, "Alice"))
+        assertEquals(10, trace.work(4L..200, "Bob").lookups)
+    }
+
+    @Test
     fun `only the changed display name refreshes and account names stay idle`() {
         val trace = scenario("1.20.4") {
             for (name in listOf("Alice", "Bob")) {
