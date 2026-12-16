@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.simulation
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.time.Timing
@@ -210,7 +211,7 @@ fun scenario(version: String, dataDirectory: File? = null, adapter: String? = nu
         check(selected == (adapter ?: target.automatic)) {
             "$version expected ${adapter ?: target.automatic}, selected $selected"
         }
-        return Scenario(server, selected, roster).execute(run)
+        return SidebarObjectiveNames.withSeed(0L) { Scenario(server, selected, roster).execute(run) }
     } finally {
         try {
             MockBukkit.unmock()

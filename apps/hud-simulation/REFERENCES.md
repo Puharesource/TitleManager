@@ -125,3 +125,5 @@ if (version === "1.8.8") {
 1.20.4 clear_titles 0f00
 1.20.4 clear_titles 0f01
 ```
+
+See [sidebar reference probes](SIDEBAR.md) for scoreboard captures and the Spigot text limits.

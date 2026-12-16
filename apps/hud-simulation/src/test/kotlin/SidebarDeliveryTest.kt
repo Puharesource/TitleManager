@@ -30,7 +30,11 @@ class SidebarDeliveryTest {
                 api.clearSidebar(alice)
                 advanceTo(104)
                 assertNull(client("Alice").sidebar)
-                assertEquals(listOf(0, 1, 0, 1), decoded("Alice").filterIsInstance<SidebarPacket.Objective>().map { it.mode }.filter { it != 2 })
+                val objectives = decoded("Alice").filterIsInstance<SidebarPacket.Objective>().filter { it.mode != 2 }
+                assertEquals(listOf(0, 1, 0, 1), objectives.map { it.mode })
+                assertNotEquals(objectives.first().name, objectives.last().name)
+                assertEquals(objectives[0].name, objectives[1].name)
+                assertEquals(objectives[2].name, objectives[3].name)
                 assertTrue(packets("Bob").isEmpty())
             }
         }
