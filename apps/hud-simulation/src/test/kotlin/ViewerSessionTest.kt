@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
+import dev.tarkan.titlemanager.hud.TitlePacket
 import kotlinx.serialization.json.*
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
@@ -10,6 +11,105 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
+    @Test
+    fun `a compatible override persists on replay and clears on a switch to an incompatible target`() {
+        val folder = createTempDirectory().toFile()
+        try {
+            val session = ViewerSession("Hello", folder)
+            val forced = session.submit(buildJsonObject {
+                put("action", "adapter")
+                put("adapter", "nms-v1_20_R3")
+            })
+            assertEquals("bukkit-api", forced.getValue("automatic").jsonPrimitive.content)
+            assertEquals("nms-v1_20_R3", forced.getValue("adapter").jsonPrimitive.content)
+            assertEquals(forced, session.submit(buildJsonObject { put("action", "replay") }))
+            val legacy = session.submit(buildJsonObject {
+                put("action", "version")
+                put("version", "1.8.8")
+            })
+            assertEquals("legacy-direct-nms-v1_8_R3", legacy.getValue("adapter").jsonPrimitive.content)
+            assertEquals(JsonNull, legacy["override"])
+            assertEquals(listOf("legacy-direct-nms-v1_8_R3"), legacy.getValue("adapters").jsonArray.map { it.jsonPrimitive.content })
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `a replay uses the animation in effect when each command ran`() {
+        val folder = createTempDirectory().toFile()
+        try {
+            val animation = folder.resolve("animations/greeting.txt")
+            animation.parentFile.mkdirs()
+            animation.writeText("[0;20;0]Before")
+            val session = ViewerSession("\${greeting}", folder)
+            animation.writeText("[0;20;0]After")
+            session.submit(buildJsonObject { put("action", "reload") })
+            assertEquals("After", session.greeting())
+            animation.writeText("[0;20;0]Unrelated")
+            val replay = session.submit(buildJsonObject {
+                put("action", "version")
+                put("version", "1.8.8")
+            })
+            val client = Client("1.8.8")
+            val titles = replay.packets().map { client.receive(it) }.filterIsInstance<TitlePacket.Title>()
+            assertEquals(listOf("Before", "After"), titles.map { it.text }.filter { it.isNotEmpty() })
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `switching away and back mid fade replays only the inputs up to that instant`() {
+        val folder = createTempDirectory().toFile()
+        try {
+            val session = ViewerSession("Hello", folder)
+            session.submit(buildJsonObject {
+                put("action", "join")
+                put("tick", 6)
+                put("name", "Bob")
+            })
+            session.submit(buildJsonObject {
+                put("action", "run")
+                put("tick", 9)
+                put("command", "tm msg -fadein=4 -stay=2 -fadeout=6 Bob New<nl>Hi")
+            })
+            fun switch(version: String, tick: Int) = session.submit(buildJsonObject {
+                put("action", "version")
+                put("version", version)
+                put("tick", tick)
+            })
+            val beforeJoin = switch("1.8.8", 5)
+            assertEquals(listOf("Alice"), beforeJoin.getValue("players").jsonArray.map { it.jsonPrimitive.content })
+            val legacy = switch("1.8.8", 12)
+            val modern = switch("1.20.4", 12)
+            for ((response, titleId) in listOf(legacy to 0x45, modern to 0x63)) {
+                val client = Client(response.getValue("version").jsonPrimitive.content)
+                val packets = response.packets().filter { it.recipient == "Bob" }
+                assertEquals(titleId, packets[1].id)
+                assertEquals(10L, packets[1].tick)
+                packets.forEach { client.receive(it) }
+                client.advanceTo(response.getValue("tick").jsonPrimitive.long)
+                assertEquals("New", client.title)
+                assertEquals("Hi", client.subtitle)
+                assertEquals(0.5, client.opacity)
+            }
+            assertEquals(legacy, switch("1.8.8", 12))
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    private fun JsonObject.packets() = getValue("packets").jsonArray.map { item ->
+        val data = item.jsonObject
+        Packet(
+            data.getValue("tick").jsonPrimitive.long,
+            data.getValue("recipient").jsonPrimitive.content,
+            data.getValue("id").jsonPrimitive.int,
+            data.getValue("payload").jsonPrimitive.content.hexToByteArray()
+        )
+    }
+
     @Test
     fun `a failed reload preserves animation files used by subsequent title commands`() {
         val folder = createTempDirectory().toFile()
@@ -40,15 +140,7 @@ class ViewerSessionTest {
             put("command", "/tm title msg Alice \${greeting}")
         })
         val client = Client(response.getValue("version").jsonPrimitive.content)
-        for (packet in response.getValue("packets").jsonArray) {
-            val data = packet.jsonObject
-            client.receive(Packet(
-                data.getValue("tick").jsonPrimitive.long,
-                data.getValue("recipient").jsonPrimitive.content,
-                data.getValue("id").jsonPrimitive.int,
-                data.getValue("payload").jsonPrimitive.content.hexToByteArray()
-            ))
-        }
+        response.packets().forEach { client.receive(it) }
         return client.title
     }
 }
