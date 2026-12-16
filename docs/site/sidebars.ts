@@ -35,6 +35,7 @@ const sidebars: SidebarsConfig = {
         "configuration",
         "generated-defaults",
         "placeholders",
+        "gradient-colors",
         "permissions",
         "animations",
         "built-in-animation-examples",
