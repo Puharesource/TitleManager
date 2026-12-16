@@ -6,12 +6,22 @@ import kotlin.test.assertNull
 
 class TitleTimingTest {
     @Test
+    fun clientFadesFromTheArrivalTimeEvenBetweenServerTicks() {
+        val client = Client("1.8.8")
+        client.receive(Packet(1, "Alex", 0x45, "00072248656c6c6f22".hexToByteArray()), clientTick = 2.5)
+        client.advanceTo(7.5)
+        assertEquals(0.5, client.opacity)
+    }
+
+    @Test
     fun bothLinesFadeTogetherStayAndExpire() {
         val client = Client("1.8.8")
         client.receive(Packet(5, "Alex", 0x45, "02000000040000000200000006".hexToByteArray()))
         client.receive(Packet(5, "Alex", 0x45, "00072248656c6c6f22".hexToByteArray()))
         client.receive(Packet(5, "Alex", 0x45, "010422486922".hexToByteArray()))
         assertEquals(0.0, client.opacity)
+        client.advanceTo(6.5)
+        assertEquals(0.375, client.opacity)
         client.advanceTo(7)
         assertEquals(0.5, client.opacity)
         client.advanceTo(9)

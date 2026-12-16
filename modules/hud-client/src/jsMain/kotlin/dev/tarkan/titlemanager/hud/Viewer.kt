@@ -9,12 +9,13 @@ class BrowserClient(version: String) {
     private val client = Client(version)
     val title get() = client.title
     val subtitle get() = client.subtitle
+    val opacity get() = client.opacity
 
-    fun advanceTo(tick: Double) = client.advanceTo(tick.toLong())
+    fun advanceTo(tick: Double) = client.advanceTo(tick)
 
     fun receive(tick: Double, recipient: String, id: Int, payload: String): dynamic {
         val packet = Packet(tick.toLong(), recipient, id, payload.hexToByteArray())
-        return when (val decoded = client.receive(packet)) {
+        return when (val decoded = client.receive(packet, tick)) {
             is TitlePacket.Title -> json("type" to "Title", "text" to decoded.text)
             is TitlePacket.Subtitle -> json("type" to "Subtitle", "text" to decoded.text)
             is TitlePacket.Clear -> json("type" to "Clear titles", "reset" to decoded.reset)
