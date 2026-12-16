@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import kotlinx.serialization.json.*
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.Base64
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -93,6 +94,20 @@ class ViewerPackageTest {
         }
         assertEquals("Back Bob", original.client("Bob").title)
         assertEquals("Back Bob", previewPackage(working).client("Bob").title)
+    }
+
+    @Test
+    fun fullInstallationShowsTheSameDanishWelcomeAndAnimatedHeaderAsTheViewer() {
+        val folder = File(System.getProperty("hudExamples"), "designs/ravnborg")
+        val entries = folder.walk().filter { it.isFile }.map {
+            it.relativeTo(folder).invariantSeparatorsPath to it.readText()
+        }.toList()
+        val zip = archive(*entries.toTypedArray())
+        val result = previewPackage(JsonObject(request(zip) + ("tick" to JsonPrimitive(73))))
+        val alice = result.client("Alice").apply { playerListOpen = true }
+        assertEquals("§fVelkommen, Alice", alice.subtitle)
+        assertEquals("§6Ravnborg", alice.sidebar?.title)
+        assertEquals("§e> §fRavnborg §e<", alice.playerList?.header)
     }
 
     private fun request(zip: String, version: String = "1.20.4") = buildJsonObject {
