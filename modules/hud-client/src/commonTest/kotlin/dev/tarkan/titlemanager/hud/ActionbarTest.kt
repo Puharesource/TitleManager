@@ -44,4 +44,16 @@ class ActionbarTest {
         client.receive(Packet(1, "Alice", 2, "0d22c2a761c2a76c48656c6c6f2202".hexToByteArray()))
         assertEquals("§a§lHello", client.actionbar)
     }
+
+    @Test
+    fun aLargeGuiScaleLeavesRoomForTheActionbarAndTitle() {
+        for (version in listOf("1.8.8", "1.20.4")) {
+            val client = Client(version)
+            assertEquals(2, client.guiScale(886, 498, 4))
+            assertEquals(3, client.guiScale(1280, 720, 4))
+            assertEquals(4, client.guiScale(1920, 1080, 4))
+            assertEquals(1, client.guiScale(1920, 1080, 1))
+            assertEquals(2, client.guiScale(959, 1080, 4))
+        }
+    }
 }

@@ -16,6 +16,8 @@ class BrowserClient(version: String) {
     val subtitle get() = client.subtitle
     val opacity get() = client.opacity
 
+    fun guiScale(width: Int, height: Int, requested: Int) = client.guiScale(width, height, requested)
+
     fun advanceTo(tick: Double) = client.advanceTo(tick)
 
     fun receive(tick: Double, recipient: String, id: Int, payload: String): dynamic {

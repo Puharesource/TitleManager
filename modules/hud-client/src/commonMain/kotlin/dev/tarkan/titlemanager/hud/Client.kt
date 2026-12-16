@@ -49,6 +49,10 @@ class Client(private val version: String) {
             }
         }
 
+    // Both clients keep at least 320 × 240 logical pixels when scaling the GUI.
+    fun guiScale(width: Int, height: Int, requested: Int): Int =
+        minOf(requested, width / 320, height / 240).coerceAtLeast(1)
+
     fun advanceTo(tick: Long) = advanceTo(tick.toDouble())
 
     fun advanceTo(tick: Double) {
