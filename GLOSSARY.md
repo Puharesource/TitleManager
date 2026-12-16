@@ -23,6 +23,9 @@ _Avoid_: Tab list
 The scoreboard displayed on the right of the screen, with a heading and up to 15 visible rows.
 _Avoid_: Scoreboard when referring to the sidebar alone
 
+**Display session**:
+One application of a **Title**, **Actionbar**, **Player list** header and footer, or **Sidebar** for a player. A replacement starts a new session even if the text is identical, and closing the old session leaves the replacement intact.
+
 ### Compatibility
 
 **Server version**:
@@ -39,6 +42,9 @@ A packet from an independently verified source for a known **Server version** an
 
 **Client state**:
 The information a player's client retains about the **HUD** as it processes the **Packet stream** and time passes.
+
+**Redundant packet**:
+A packet that can be omitted from a player's **Packet stream** without changing the intended **Client state** now or later. An identical **Actionbar** message that restarts its fade is a refresh, not a redundant packet.
 
 ### Simulation
 
