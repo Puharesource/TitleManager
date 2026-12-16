@@ -1,12 +1,13 @@
 package org.bukkit.craftbukkit.v1_20_R3
 
 import dev.tarkan.titlemanager.hud.Packet
-import dev.tarkan.titlemanager.simulation.SimulatedServer
-import org.mockbukkit.mockbukkit.ServerMock
+import dev.tarkan.titlemanager.simulation.PlayerInfo
 import dev.tarkan.titlemanager.simulation.SimulatedPlayer
+import dev.tarkan.titlemanager.simulation.SimulatedServer
 import java.io.File
 import java.net.URLClassLoader
 import java.util.function.BiConsumer
+import org.mockbukkit.mockbukkit.ServerMock
 
 class ModernServer : SimulatedServer() {
     override fun getBukkitVersion() = "1.20.4-R0.1-SNAPSHOT"
@@ -15,6 +16,14 @@ class ModernServer : SimulatedServer() {
 open class ModernPlayer(private val simulation: ServerMock, name: String, send: (Packet) -> Unit) : SimulatedPlayer(simulation, name, send) {
     override fun sendTitle(title: String?, subtitle: String?, fadeIn: Int, stay: Int, fadeOut: Int) {
         PaperRuntime.convert.invoke(null, title, subtitle, fadeIn, stay, fadeOut, receiver)
+    }
+
+    internal override fun playerInfo(action: PlayerInfo, subject: SimulatedPlayer) {
+        PaperRuntime.info.invoke(null, action.name, subject.uniqueId, subject.name, subject.ping, receiver)
+    }
+
+    override fun setPlayerListHeaderFooter(header: String?, footer: String?) {
+        PaperRuntime.headerFooter.invoke(null, header, footer, receiver)
     }
 
     override fun sendActionBar(message: String) {
@@ -32,6 +41,8 @@ internal object PaperRuntime {
         ClassLoader.getPlatformClassLoader()
     )
     private val bridge = Class.forName("dev.tarkan.titlemanager.simulation.Paper", true, paper)
+    val headerFooter = bridge.methods.single { it.name == "headerFooter" }
+    val info = bridge.methods.single { it.name == "playerInfo" }
     val convert = bridge.methods.single { it.name == "sendTitle" }
     val actionbar = bridge.methods.single { it.name == "sendActionBar" }
     val serialize = bridge.methods.single { it.name == "send" }

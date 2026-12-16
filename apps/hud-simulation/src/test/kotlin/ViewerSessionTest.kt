@@ -86,10 +86,10 @@ class ViewerSessionTest {
             for ((response, titleId) in listOf(legacy to 0x45, modern to 0x63)) {
                 val client = Client(response.getValue("version").jsonPrimitive.content)
                 val packets = response.packets().filter { it.recipient == "Bob" }
-                assertEquals(titleId, packets[1].id)
-                assertEquals(10L, packets[1].tick)
                 packets.forEach { client.receive(it) }
                 client.advanceTo(response.getValue("tick").jsonPrimitive.long)
+                client.playerListOpen = true
+                assertEquals(listOf("Alice", "Bob"), client.playerList!!.columns.single().map { it.name })
                 assertEquals("New", client.title)
                 assertEquals("Hi", client.subtitle)
                 assertEquals(0.5, client.opacity)

@@ -16,6 +16,10 @@ sealed interface TitlePacket : HudPacket {
 private val defaultTimes = TitlePacket.Times(10, 70, 20)
 
 class Client(private val version: String) {
+    private val roster = Roster()
+    var playerListOpen = false
+    val playerList get() = if (playerListOpen) roster.overlay() else null
+
     private val scoreboard = Scoreboard()
     val sidebar get() = scoreboard.sidebar
 
@@ -69,6 +73,7 @@ class Client(private val version: String) {
         val decoded = decode(packet)
         advanceTo(clientTick)
         when (decoded) {
+            is PlayerListPacket -> roster.apply(decoded)
             is ActionbarPacket -> {
                 actionbar = decoded.text.ifEmpty { null }
                 actionbarExpires = tick + 60
@@ -94,6 +99,7 @@ class Client(private val version: String) {
 
     private fun decode(packet: Packet): HudPacket {
         val input = Payload(packet.payload)
+        input.playerListPacket(version, packet.id)?.let { return it }
         input.sidebarPacket(version, packet.id)?.let { return it }
         return when (version) {
             "1.8.8" -> {

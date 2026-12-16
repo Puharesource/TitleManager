@@ -72,7 +72,7 @@ data class Trace(
     }
 }
 
-class Scenario internal constructor(private val server: SimulatedServer, val adapter: String) {
+class Scenario internal constructor(private val server: SimulatedServer, val adapter: String, private val roster: Boolean) {
     val api = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
     private val stream = mutableListOf<Packet>()
 
@@ -85,6 +85,9 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
 
     fun join(name: String, returning: Boolean? = null, world: String = "world"): PlayerMock {
         require(server.onlinePlayers.none { it.name.equals(name, true) }) { "$name already joined." }
+        require(server.onlinePlayers.size < server.maxPlayers) {
+            "Server full. Increase capacity above ${server.maxPlayers} before adding $name."
+        }
         val player = when (server) {
             is LegacyServer -> CraftPlayer(server, name, stream::add)
             is sidebar112, is sidebar113 -> SimulatedPlayer(server, name, stream::add)
@@ -93,6 +96,12 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
         player.returning = returning ?: (name in disconnectedAt)
         player.setLocation(world(world).spawnLocation)
         server.addPlayer(player)
+        if (roster) {
+            for (other in server.onlinePlayers) {
+                if (other != player) player.playerInfo(PlayerInfo.ADD, other as SimulatedPlayer)
+                (other as SimulatedPlayer).playerInfo(PlayerInfo.ADD, player)
+            }
+        }
         return player
     }
 
@@ -100,6 +109,11 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
         val player = player(name)
         check(player.disconnect())
         disconnectedAt[player.name] = stream.size
+        if (roster) broadcastInfo(PlayerInfo.REMOVE, player)
+    }
+
+    private fun broadcastInfo(action: PlayerInfo, player: SimulatedPlayer) {
+        for (recipient in server.onlinePlayers) (recipient as SimulatedPlayer).playerInfo(action, player)
     }
 
     private fun world(name: String): org.bukkit.World {
@@ -115,7 +129,10 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
     internal fun player(name: String) = requireNotNull(server.getPlayerExact(name) as? SimulatedPlayer) { "$name is offline." }
 
     fun updatePlayer(name: String, displayName: String? = null, health: Double? = null, ping: Int? = null, permissions: Set<String>? = null) {
-        player(name).update(server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single(), displayName, health, ping, permissions)
+        val player = player(name)
+        val oldPing = player.ping
+        player.update(server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single(), displayName, health, ping, permissions)
+        if (roster && oldPing != player.ping) broadcastInfo(PlayerInfo.LATENCY, player)
     }
 
     fun worldTime(world: String, ticks: Long) {
@@ -177,7 +194,7 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
 }
 
 @Synchronized
-fun scenario(version: String, dataDirectory: File? = null, adapter: String? = null, run: Scenario.() -> Unit): Trace {
+fun scenario(version: String, dataDirectory: File? = null, adapter: String? = null, roster: Boolean = false, run: Scenario.() -> Unit): Trace {
     check(GlobalContext.getOrNull() == null) { "A plugin runtime is already active" }
     val target = when (version) {
         "1.12.2" -> TitleTarget(version, ::sidebar112)
@@ -197,7 +214,7 @@ fun scenario(version: String, dataDirectory: File? = null, adapter: String? = nu
         check(selected == (adapter ?: target.automatic)) {
             "$version expected ${adapter ?: target.automatic}, selected $selected"
         }
-        return SidebarObjectiveNames.withSeed(0L) { Scenario(server, selected).execute(run) }
+        return SidebarObjectiveNames.withSeed(0L) { Scenario(server, selected, roster).execute(run) }
     } finally {
         try {
             MockBukkit.unmock()

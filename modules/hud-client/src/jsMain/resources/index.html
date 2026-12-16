@@ -37,6 +37,7 @@
             <h2>Player HUD</h2>
             <select id="recipient" aria-label="Player HUD"></select>
             <button id="join">+ Join</button>
+            <button id="toggleList" aria-pressed="false" aria-controls="playerList">Player list</button>
             <label class="push">Viewport
               <select id="resolution">
                 <option>854×480</option><option>1024×768</option>
@@ -55,6 +56,7 @@
             <div id="hotbar" aria-hidden="true"></div>
             <output id="actionbar" aria-label="Actionbar"></output>
             <output id="hud"><span id="title"></span><span id="subtitle"></span></output>
+            <div id="playerList" aria-label="Player list" hidden></div>
           </div>
           <div class="playback">
             <input id="seek" aria-label="Seek in milliseconds" type="range" min="0" max="0" value="0">
@@ -158,6 +160,7 @@
   <script src="kotlinx-serialization-kotlinx-serialization-json.js"></script>
   <script src="TitleManager-modules-hud-client.js"></script>
   <script src="sidebar.js"></script>
+  <script src="player-list.js"></script>
   <script src="viewer.js"></script>
   <script src="environment.js"></script>
 </body>
