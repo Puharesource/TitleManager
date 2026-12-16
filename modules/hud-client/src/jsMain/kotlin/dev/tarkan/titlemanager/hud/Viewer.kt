@@ -11,6 +11,12 @@ class BrowserClock(changes: String) {
     fun tickTimes(end: Int) = DoubleArray(end + 1) { clock.millisAt(it.toLong()).toDouble() }
 }
 
+private fun ScoreFormat.inspect() = when (this) {
+    ScoreFormat.Blank -> json("type" to "blank")
+    is ScoreFormat.Fixed -> json("type" to "fixed", "text" to text)
+    is ScoreFormat.Styled -> json("type" to "styled", "style" to style)
+}
+
 /** Keep the packet parser and state machine in commonMain, including in the viewer. */
 @OptIn(ExperimentalJsExport::class)
 @JsExport
@@ -27,7 +33,9 @@ class BrowserClient(version: String, clock: BrowserClock, recipient: String, fir
     }
 
     val sidebar: dynamic get() = client.sidebar?.let { sidebar ->
-        json("title" to sidebar.title, "rows" to sidebar.rows.map { json("text" to it.text, "score" to it.score) }.toTypedArray())
+        json("title" to sidebar.title, "rows" to sidebar.rows.map {
+            json("text" to it.text, "score" to it.score, "value" to it.value)
+        }.toTypedArray())
     }
     val actionbar get() = client.actionbar
     val actionbarOpacity get() = client.actionbarOpacity
@@ -56,7 +64,7 @@ class BrowserClient(version: String, clock: BrowserClock, recipient: String, fir
             is SidebarPacket.Display -> json("type" to "Display objective", "slot" to decoded.slot, "name" to decoded.name)
             is SidebarPacket.Objective -> json(
                 "type" to "Objective", "mode" to decoded.mode, "name" to decoded.name,
-                "title" to decoded.title, "blank" to decoded.blank
+                "title" to decoded.title, "blank" to decoded.blank, "format" to decoded.format?.inspect()
             )
             is SidebarPacket.Team -> json(
                 "type" to "Team", "mode" to decoded.mode, "name" to decoded.name,
@@ -65,7 +73,7 @@ class BrowserClient(version: String, clock: BrowserClock, recipient: String, fir
             is SidebarPacket.Score -> json(
                 "type" to if (decoded.value == null) "Reset score" else "Score", "entry" to decoded.entry,
                 "objective" to decoded.objective, "score" to decoded.value, "display" to decoded.display,
-                "blank" to decoded.blank
+                "blank" to decoded.blank, "format" to decoded.format?.inspect()
             )
             is ActionbarPacket -> json("type" to "Actionbar", "text" to decoded.text).apply {
                 decoded.position?.let { this["position"] = it }
