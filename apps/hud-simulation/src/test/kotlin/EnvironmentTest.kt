@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import kotlinx.serialization.json.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -92,6 +93,34 @@ class EnvironmentTest {
                 advanceTo(10)
                 kotlin.test.assertContains(packets("Alice").last().payload.decodeToString(), "\"text\":\"10.0\"")
             }
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `the viewer replays timed edits to player and world settings on a fresh server`() {
+        val folder = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val viewer = ViewerSession("Hello", folder)
+            fun send(json: String) = viewer.submit(kotlinx.serialization.json.Json.parseToJsonElement(json).jsonObject)
+            send("""{"action":"environment","changes":[{"type":"server","capacity":55,"tps":10,"lagMillis":20,"serverTime":1200}]}""")
+            send("""{"action":"environment","changes":[{"type":"player","name":"Alice","health":5,"ping":42,"displayName":"Ace","world":"reef","worldTime":6000,"permissions":["titlemanager.command.title.message"]}]}""")
+            val result = send("""{"action":"run","command":"tm msg Alice %{nick} %{ping}<nl>%{world} %{world-time} %{max}","sender":"Alice"}""")
+            val environment = result.getValue("environment").jsonObject.getValue("2").jsonObject
+            assertEquals(5.0, environment.getValue("online").jsonArray.single().jsonObject.getValue("health").jsonPrimitive.double)
+            assertEquals(120, result.getValue("tickDurations").jsonObject.getValue("2").jsonPrimitive.int)
+            send("""{"action":"version","version":"1.8.8"}""")
+            val replay = send("""{"action":"version","version":"1.20.4"}""")
+            assertEquals(result["packets"], replay["packets"])
+            val client = dev.tarkan.titlemanager.hud.Client("1.20.4")
+            for (packet in replay.getValue("packets").jsonArray) {
+                val data = packet.jsonObject
+                client.receive(dev.tarkan.titlemanager.hud.Packet(data.getValue("tick").jsonPrimitive.long,
+                    "Alice", data.getValue("id").jsonPrimitive.int, data.getValue("payload").jsonPrimitive.content.hexToByteArray()))
+            }
+            assertEquals("Ace 42", client.title)
+            assertEquals("reef 6000 55", client.subtitle)
         } finally {
             folder.deleteRecursively()
         }
