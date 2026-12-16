@@ -1,10 +1,10 @@
 package dev.tarkan.titlemanager.hud
 
-import kotlinx.serialization.json.Json
-
 class Packet(val tick: Long, val recipient: String, val id: Int, val payload: ByteArray)
 
-sealed interface TitlePacket {
+sealed interface HudPacket
+
+sealed interface TitlePacket : HudPacket {
     data class Title(val text: String) : TitlePacket
     data class Subtitle(val text: String) : TitlePacket
     data class Clear(val reset: Boolean) : TitlePacket
@@ -14,6 +14,9 @@ sealed interface TitlePacket {
 private val defaultTimes = TitlePacket.Times(10, 70, 20)
 
 class Client(private val version: String) {
+    private val scoreboard = Scoreboard()
+    val sidebar get() = scoreboard.sidebar
+
     var title: String? = null
         private set
 
@@ -46,10 +49,11 @@ class Client(private val version: String) {
         }
     }
 
-    fun receive(packet: Packet): TitlePacket {
+    fun receive(packet: Packet): HudPacket {
         val decoded = decode(packet)
         advanceTo(packet.tick)
         when (decoded) {
+            is SidebarPacket -> scoreboard.apply(decoded)
             is TitlePacket.Title -> {
                 title = decoded.text
                 started = tick
@@ -68,8 +72,9 @@ class Client(private val version: String) {
         return decoded
     }
 
-    private fun decode(packet: Packet): TitlePacket {
+    private fun decode(packet: Packet): HudPacket {
         val input = Payload(packet.payload)
+        input.sidebarPacket(version, packet.id)?.let { return it }
         return when (version) {
             "1.8.8" -> {
                 require(packet.id == 0x45) { "Expected a 1.8.8 title packet" }
@@ -83,8 +88,8 @@ class Client(private val version: String) {
             }
             "1.20.4" -> when (packet.id) {
                 0x0f -> TitlePacket.Clear(input.reset())
-                0x63 -> TitlePacket.Title(input.component())
-                0x61 -> TitlePacket.Subtitle(input.component())
+                0x63 -> TitlePacket.Title(input.component()).also { input.requireEnd() }
+                0x61 -> TitlePacket.Subtitle(input.component()).also { input.requireEnd() }
                 0x64 -> input.timings()
                 else -> throw IllegalArgumentException("Expected a 1.20.4 title packet")
             }
@@ -93,42 +98,15 @@ class Client(private val version: String) {
     }
 }
 
-private class Payload(private val bytes: ByteArray) {
+internal class Payload(private val bytes: ByteArray) {
     private var offset = 0
 
-    fun jsonString(): String = Json.decodeFromString<String>(text(varInt())).also { requireEnd() }
+    fun jsonString(): String = jsonComponent().also { requireEnd() }
 
     fun timings(): TitlePacket.Times {
         require(bytes.size - offset == 12) { "Expected three title timings" }
         return TitlePacket.Times(int(), int(), int())
     }
-
-    // Plain text from CraftChatMessage is either an anonymous string or a
-    // compound with a text field and a list of extra strings.
-    fun component(): String = when (byte()) {
-        8 -> nbtString()
-        10 -> {
-            var text: String? = null
-            val extra = StringBuilder()
-            while (true) {
-                val type = byte()
-                if (type == 0) break
-                val name = nbtString()
-                when {
-                    type == 8 && name == "text" -> text = nbtString()
-                    type == 9 && name == "extra" -> {
-                        require(byte() == 8) { "Expected a list of plain strings" }
-                        val size = int()
-                        require(size >= 0) { "Negative list length" }
-                        repeat(size) { extra.append(nbtString()) }
-                    }
-                    else -> throw IllegalArgumentException("Unsupported component field $name")
-                }
-            }
-            requireNotNull(text) { "Missing component text" } + extra
-        }
-        else -> throw IllegalArgumentException("Expected a plain NBT component")
-    }.also { requireEnd() }
 
     fun reset(): Boolean {
         val flag = byte()
@@ -141,11 +119,13 @@ private class Payload(private val bytes: ByteArray) {
         require(offset == bytes.size) { "Trailing title data" }
     }
 
-    private fun nbtString(): String = text((byte() shl 8) or byte())
+    fun nbtString(): String = text((byte() shl 8) or byte())
 
-    private fun int() = (byte() shl 24) or (byte() shl 16) or (byte() shl 8) or byte()
+    fun int() = (byte() shl 24) or (byte() shl 16) or (byte() shl 8) or byte()
 
-    private fun byte(): Int {
+    fun string() = text(varInt())
+
+    fun byte(): Int {
         require(offset < bytes.size) { "Truncated title packet" }
         return bytes[offset++].toInt() and 0xff
     }

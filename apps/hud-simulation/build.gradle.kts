@@ -29,6 +29,11 @@ val legacyPackets = tasks.register<Jar>("legacyPackets") {
 }
 
 val paper = configurations.create("paper")
+val sidebarServers = mapOf("1.8.8" to spigot) + listOf("1.12.2", "1.13").associateWith { version ->
+    configurations.create("sidebar$version") { isTransitive = false }.also {
+        dependencies.add(it.name, "org.spigotmc:spigot:$version-R0.1-SNAPSHOT")
+    }
+}
 
 // Compile the connection fixture against the actual packet signature. The server
 // jar only enters the isolated class loader at runtime.
@@ -68,11 +73,14 @@ kotlin {
 tasks.test {
     useJUnitPlatform()
     workingDir = layout.buildDirectory.dir("test-server").get().asFile
-    inputs.files(spigot, paper)
+    inputs.files(sidebarServers.values, paper)
     doFirst {
         workingDir.mkdirs()
         systemProperty("hud.paper", paper.asPath)
-        systemProperty("hud.build.1.8.8", spigot.singleFile.serverBuild())
+        sidebarServers.forEach { (version, server) -> systemProperty("hud.spigot.$version", server.asPath) }
+        sidebarServers.forEach { (version, server) ->
+            systemProperty("hud.build.$version", server.singleFile.serverBuild())
+        }
         systemProperty("hud.build.1.20.4", paperServer.singleFile.serverBuild())
     }
 }
@@ -97,9 +105,10 @@ tasks.register<JavaExec>("runViewer") {
         providers.gradleProperty("openViewer").getOrElse("true"),
         providers.gradleProperty("viewerConfig").map { rootProject.file(it).absolutePath }
             .getOrElse(layout.buildDirectory.dir("viewer-config").get().asFile.absolutePath))
-    inputs.files(paper)
+    inputs.files(paper, sidebarServers.values)
     doFirst {
         workingDir.mkdirs()
         systemProperty("hud.paper", paper.asPath)
+        sidebarServers.forEach { (version, server) -> systemProperty("hud.spigot.$version", server.asPath) }
     }
 }

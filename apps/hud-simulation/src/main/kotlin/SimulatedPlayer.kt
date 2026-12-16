@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.hud.Packet
 import net.kyori.adventure.text.Component
 import org.bukkit.permissions.PermissionAttachment
 import org.bukkit.plugin.Plugin
+import org.bukkit.scoreboard.Scoreboard
 import org.mockbukkit.mockbukkit.ServerMock
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.util.UUID
@@ -12,6 +13,15 @@ open class SimulatedPlayer(server: ServerMock, name: String, protected val deliv
     PlayerMock(server, name, UUID.nameUUIDFromBytes("OfflinePlayer:$name".toByteArray())) {
     private var latency = 0
     private var grants: PermissionAttachment? = null
+
+    override fun setScoreboard(board: Scoreboard) {
+        if (scoreboard === board) return
+        (scoreboard as? DeliveryScoreboard)?.detach(this)
+        super.setScoreboard(board)
+        (board as? DeliveryScoreboard)?.attach(this) { id, payload ->
+            deliver(Packet(server.scheduler.currentTick, name, id, payload))
+        }
+    }
 
     override fun getPing() = latency
 

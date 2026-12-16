@@ -7,6 +7,9 @@ import kotlin.js.json
 @JsExport
 class BrowserClient(version: String) {
     private val client = Client(version)
+    val sidebar: dynamic get() = client.sidebar?.let { sidebar ->
+        json("title" to sidebar.title, "rows" to sidebar.rows.map { json("text" to it.text, "score" to it.score) }.toTypedArray())
+    }
     val title get() = client.title
     val subtitle get() = client.subtitle
 
@@ -15,6 +18,20 @@ class BrowserClient(version: String) {
     fun receive(tick: Double, recipient: String, id: Int, payload: String): dynamic {
         val packet = Packet(tick.toLong(), recipient, id, payload.hexToByteArray())
         return when (val decoded = client.receive(packet)) {
+            is SidebarPacket.Display -> json("type" to "Display objective", "slot" to decoded.slot, "name" to decoded.name)
+            is SidebarPacket.Objective -> json(
+                "type" to "Objective", "mode" to decoded.mode, "name" to decoded.name,
+                "title" to decoded.title, "blank" to decoded.blank
+            )
+            is SidebarPacket.Team -> json(
+                "type" to "Team", "mode" to decoded.mode, "name" to decoded.name,
+                "prefix" to decoded.prefix, "suffix" to decoded.suffix, "entries" to decoded.entries.toTypedArray()
+            )
+            is SidebarPacket.Score -> json(
+                "type" to if (decoded.value == null) "Reset score" else "Score", "entry" to decoded.entry,
+                "objective" to decoded.objective, "score" to decoded.value, "display" to decoded.display,
+                "blank" to decoded.blank
+            )
             is TitlePacket.Title -> json("type" to "Title", "text" to decoded.text)
             is TitlePacket.Subtitle -> json("type" to "Subtitle", "text" to decoded.text)
             is TitlePacket.Clear -> json("type" to "Clear titles", "reset" to decoded.reset)
