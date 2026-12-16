@@ -39,6 +39,11 @@ jobs:
       - name: Install only the public HUD Designer skill
         run: scripts/test-hud-skill.sh
 
+      - name: Check docs as a snapshot of this commit
+        run: |
+          GITHUB_REF_TYPE=branch GITHUB_REF_NAME=main python3 .github/scripts/derive-release-context.py |
+            sed -n 's/^release_tag=/TITLEMANAGER_RELEASE_TAG=/p' >> "$GITHUB_ENV"
+
       - name: Verify
         run: ./gradlew check buildDocsSite preparePluginReleaseJar prepareHudDesigner :apps:hud-simulation:bundleHudViewer
 

@@ -15,6 +15,19 @@ test("admins can find Configure with AI and inspect both release prompts before 
   }
 });
 
+test("the published browsing prompt pins the matching release download", {
+  skip: process.env.GITHUB_REF !== "refs/heads/main" && !process.env.TITLEMANAGER_RELEASE_TAG,
+}, () => {
+  const tag = process.env.GITHUB_REF === "refs/heads/main"
+    ? "snapshot-" + process.env.GITHUB_SHA.slice(0, 7)
+    : process.env.TITLEMANAGER_RELEASE_TAG;
+  const guide = load(built("configure-with-ai.html"));
+  const prompts = guide("article textarea").map((_, field) => guide(field).val()).get();
+  const link = "https://github.com/Puharesource/TitleManager/releases/download/" + tag + "/titlemanager-hud-reference.md";
+  assert.ok(prompts.some((text) => text.includes(link)), link);
+  if (tag.startsWith("snapshot-")) assert.ok(prompts.every((text) => text.includes(tag)));
+});
+
 test("the guide offers the downloadable reference and skill, with both targeted installs", () => {
   const guide = load(built("configure-with-ai.html"));
   for (const asset of ["titlemanager-hud-reference.md", "titlemanager-minecraft-config.zip"]) {
