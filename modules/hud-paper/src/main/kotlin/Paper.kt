@@ -16,6 +16,10 @@ import java.util.function.BiConsumer
 
 object Paper {
     init {
+        val config = io.papermc.paper.configuration.GlobalConfiguration()
+        config.collisions = config.Collisions()
+        config.collisions.enablePlayerCollisions = true
+        config.javaClass.getDeclaredMethod("set", config.javaClass).apply { isAccessible = true }.invoke(null, config)
         SharedConstants.tryDetectVersion()
         // Bootstrap installs process-wide log streams. Keep the host's streams intact.
         val out = System.out

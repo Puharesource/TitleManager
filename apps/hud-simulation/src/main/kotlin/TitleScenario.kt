@@ -10,6 +10,8 @@ import org.bukkit.command.CommandSender
 import org.bukkit.craftbukkit.v1_8_R3.LegacyServer
 import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer
 import org.bukkit.craftbukkit.v1_20_R3.modernPlayer
+import org.bukkit.craftbukkit.v1_12_R1.SidebarServer as sidebar112
+import org.bukkit.craftbukkit.v1_13_R1.SidebarServer as sidebar113
 import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
@@ -52,10 +54,21 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
     fun join(name: String): PlayerMock {
         val player = when (server) {
             is LegacyServer -> CraftPlayer(server, name, stream::add)
+            is sidebar112, is sidebar113 -> SimulatedPlayer(server, name, stream::add)
             else -> modernPlayer(server, name, stream::add)
         }
         server.addPlayer(player)
         return player
+    }
+
+    fun updatePlayer(name: String, displayName: String? = null, health: Double? = null, ping: Int? = null, permissions: Set<String>? = null) {
+        val player = requireNotNull(server.getPlayerExact(name) as? SimulatedPlayer) { "$name is offline." }
+        player.update(server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single(), displayName, health, ping, permissions)
+    }
+
+    fun capacity(players: Int) {
+        require(players > 0) { "Capacity must be positive." }
+        server.maxPlayers = players
     }
 
     fun command(line: String, sender: CommandSender = server.consoleSender) {
@@ -97,7 +110,11 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
 @Synchronized
 fun scenario(version: String, dataDirectory: File? = null, adapter: String? = null, run: Scenario.() -> Unit): Trace {
     check(GlobalContext.getOrNull() == null) { "A plugin runtime is already active" }
-    val target = titleTarget(version)
+    val target = when (version) {
+        "1.12.2" -> TitleTarget(version, ::sidebar112)
+        "1.13" -> TitleTarget(version, ::sidebar113)
+        else -> titleTarget(version)
+    }
     val server = MockBukkit.mock(target.server(adapter))
     try {
         server.dataDirectory = dataDirectory
