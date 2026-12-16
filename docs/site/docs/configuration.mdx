@@ -52,16 +52,14 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 ## `advanced.yml`
 
 ```yaml
-threadPoolSize: 4
 debug: false
 usingConfig: true
 usingBungeeCord: false
 checkForUpdates: false
-preventDuplicatePackets: true
 databaseConnectionString: "username"
 ```
 
-`usingConfig` controls config-driven player-facing features. `preventDuplicatePackets` skips repeated player-list and sidebar output when the rendered text has not changed.
+`usingConfig` controls config-driven player-facing features. TitleManager automatically skips unchanged Player list and Sidebar updates within a display session.
 
 ## `player-list.yml`
 

@@ -3,7 +3,6 @@ package dev.tarkan.titlemanager.bukkit.context
 import dev.tarkan.titlemanager.animation.Animation
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
 import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
@@ -41,7 +40,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val coroutineScopeManager: CoroutineScopeManager by inject(CoroutineScopeManager::class.java)
     private val intermediaryParser: IntermediaryParser by inject(IntermediaryParser::class.java)
     private val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
-    private val advancedConfiguration: AdvancedConfiguration by inject(AdvancedConfiguration::class.java)
     private val scoreboardConfiguration: ScoreboardConfiguration by inject(ScoreboardConfiguration::class.java)
     private val playerListConfiguration: PlayerListConfiguration by inject(PlayerListConfiguration::class.java)
     private val playerStorage: PlayerStorage by inject(PlayerStorage::class.java)
@@ -303,7 +301,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     val footerLine = footerText.hudText()
                     val playerListState = headerLine to footerLine
 
-                    if (advancedConfiguration.preventDuplicatePackets && playerListState == lastPlayerListHeaderAndFooter) {
+                    if (playerListState == lastPlayerListHeaderAndFooter) {
                         return@collect
                     }
 
@@ -566,7 +564,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     private suspend fun setScoreboardTitleAsync(title: String) {
-        if (advancedConfiguration.preventDuplicatePackets && title == lastScoreboardTitle) {
+        if (title == lastScoreboardTitle) {
             return
         }
         lastScoreboardTitle = title
@@ -582,7 +580,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private suspend fun setScoreboardValueAsync(index: Int, value: String) {
         requireScoreboardIndex(index)
 
-        if (advancedConfiguration.preventDuplicatePackets && lastScoreboardValues[index] == value) {
+        if (lastScoreboardValues[index] == value) {
             return
         }
         lastScoreboardValues[index] = value

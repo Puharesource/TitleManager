@@ -102,6 +102,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     private lateinit var koin: KoinApplication
     private var koinStarted = false
+    private val warnedRetiredSettings = mutableSetOf<String>()
     protected var configurationFailure: ConfigurationException? = null
         private set
     private var configurationFailureRuntimeCapabilities: RuntimeCapabilities? = null
@@ -120,6 +121,10 @@ open class TitleManagerPlugin : JavaPlugin() {
     private fun enablePlugin() {
         configurationFailureRuntimeCapabilities = null
         val configurationManager = ConfigurationManager(this, dataFolder.toPath())
+        val retired = configurationManager.retiredAdvancedSettings.filter(warnedRetiredSettings::add)
+        if (retired.isNotEmpty()) {
+            logger.warning("Ignoring retired settings in advanced.yml. You can remove ${retired.joinToString()}.")
+        }
         val clock = serverClock()
         configurationManager.placeholderConfiguration.simpleDateFormat.timeZone = TimeZone.getTimeZone(clock.zone)
         val versionModuleSelector = createVersionModuleSelector()
