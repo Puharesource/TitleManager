@@ -90,15 +90,14 @@ def clients(run, port, count, hold=0, verified=None):
     try:
         while time.monotonic() < deadline:
             if log.exists():
-                output = log.read_text(errors="replace")
-                if verified and "All clients verified" in output:
+                if verified and "All clients verified" in log.read_text(errors="replace").splitlines():
                     verified()
                     verified = None
-                if "Clients complete" in output:
-                    return
                 try:
                     os.kill(int((run / "clients.pid").read_text()), 0)
                 except ProcessLookupError:
+                    if "Clients complete" in log.read_text(errors="replace").splitlines():
+                        return
                     raise RuntimeError("Client verification failed") from None
             time.sleep(0.1)
         raise RuntimeError(f"Timed out waiting for {count} clients")

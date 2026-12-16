@@ -1,5 +1,6 @@
 import dev.tarkan.titlemanager.hud.*
 import java.io.DataInputStream
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 private const val VERSION = "1.21.11"
@@ -24,17 +25,19 @@ class QuickHud(private val name: String, private val verified: () -> Unit) {
 
     fun joined() {
         start = System.nanoTime()
-        println("Joined $name")
+        println("Joined $name at ${Instant.now()}")
     }
 
     fun receive(id: Int, data: DataInputStream) {
         if (id !in hudIds) return
+        check(start != 0L) { "$name received HUD before Play login" }
         val ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
         val packet = Packet(ms / 50, name, id, data.readBytes())
         packets++
         bytes += 1 + packet.payload.size
         val decoded = client.receive(packet)
         if (complete) return
+        check(ms <= 5000) { "$name HUD delivery timed out at ${ms}ms" }
 
         when (decoded) {
             is TitlePacket.Times -> timings = decoded
@@ -44,7 +47,11 @@ class QuickHud(private val name: String, private val verified: () -> Unit) {
                 list = decoded.header.plain() == "My Server" && "Online Players" in decoded.footer.plain()
             }
             is SidebarPacket -> {
-                val display = client.sidebar ?: return
+                val display = client.sidebar
+                if (display == null) {
+                    sidebar = false
+                    return
+                }
                 val rows = display.rows.map { it.text.plain() }
                 for (row in rows) {
                     check(identity.findAll(row).all { it.value == name }) { "$name Sidebar showed $row" }
@@ -68,6 +75,17 @@ class QuickHud(private val name: String, private val verified: () -> Unit) {
     }
 
     fun report() {
+        if (!complete) {
+            val missing = buildList {
+                if (start == 0L) add("Play login")
+                if (titleAt == null || timings == null || client.subtitle == null) add("Title")
+                if (actionAt == null) add("Actionbar")
+                if (!list) add("Player list")
+                if (!sidebar) add("Sidebar")
+            }
+            println("$name missing or incorrect $missing, Title=${client.title}, Actionbar=${client.actionbar}, " +
+                "Player list=${client.playerList}, Sidebar=${client.sidebar}")
+        }
         println("HUD received $name packets=$packets bytes=$bytes")
     }
 }
