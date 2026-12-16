@@ -13,7 +13,8 @@ data class DiagnosticsSnapshot(
     val registeredAnimationPlaceholders: Int,
     val capabilities: List<DiagnosticsStatus>,
     val integrations: List<DiagnosticsStatus>,
-    val validationErrors: List<String>
+    val validationErrors: List<String>,
+    val hudWarning: String? = null
 )
 
 enum class DiagnosticsMode(val displayName: String) {

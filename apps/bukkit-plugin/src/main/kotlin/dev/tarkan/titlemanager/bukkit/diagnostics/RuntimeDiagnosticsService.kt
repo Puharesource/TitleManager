@@ -21,6 +21,8 @@ class RuntimeDiagnosticsService(
     private val updateService: UpdateService,
     private val metricsService: MetricsService
 ) {
+    val hudWarning get() = plugin.hudFormatting.warning
+
     fun snapshot(): DiagnosticsSnapshot {
         val announcerEnabled = advancedConfiguration.usingConfig && announcerConfiguration.enabled
 
@@ -45,7 +47,7 @@ class RuntimeDiagnosticsService(
             latestVersion = updateService.latestVersion,
             updateAvailable = updateService.isUpdateAvailable,
             metricsEnabled = metricsService.enabled
-        )
+        ).copy(hudWarning = hudWarning)
     }
 
     companion object {

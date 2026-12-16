@@ -215,3 +215,41 @@ Run the probes independently of the plugin and simulator.
 These captures verify the bytes for individual actions. The simulation
 sends one entry per packet and applies ping edits immediately. It does
 not reproduce a live server's batching or periodic ping broadcasts.
+
+## Formatting
+
+[FormattingDeliveryTest](src/test/kotlin/FormattingDeliveryTest.kt) uses
+[title packets](src/test/resources/formatting) captured independently with
+the five-argument CraftPlayer probe described above. For Spigot, replace
+`getHandle().playerConnection.sendPacket` with the collector and use the
+Spigot PLAY registry and writer. Each file contains the title ID and
+payload alone, excluding the timing and subtitle packets. Invoke
+`sendTitle(input, "", 0, 70, 0)` with these inputs.
+
+| Build | Protocol | Input | Result for B |
+|---|---|---|---|
+| Spigot 1.15.2 git-Spigot-a99063f-ffc2b25 | 578 | `§aA§c§lB§rC` | Bold red |
+| Spigot 1.16.1 git-Spigot-9639cf7-8fb6585 | 736 | `§aA§x§f§e§5§5§5§5§lB§rC` | Bold #fe5555 |
+| Paper 1.20.4 git-Paper-499 | 765 | `§aA§x§f§e§5§5§5§5§lB§rC` | Bold #fe5555 |
+
+The server encodes green A and an unstyled C. The 1.15.2 JSON uses
+`color: reset`. On 1.16.1 and Paper, C has false style flags and no color.
+A sibling inherits the parent style. It cannot inherit B’s color or bold.
+
+For `%{gradient:[#fe5555,#ffaa00,bold]Go}`, sample the start and midpoint
+of the range, rounding channels down. The resulting colors are #fe5555
+and #fe7f2a. A standalone Adventure `NamedTextColor.nearestTo` probe
+gives red and gold. For both Spigot builds, an independent call to
+`TextComponent.fromLegacyText` with a final `§r!` gives white for the
+exclamation mark. The 1.15.2 actionbar converts back to legacy text and
+1.16.1 writes the Bungee components.
+
+The simulation excludes MockBukkit's legacy serializer provider. Otherwise
+its RGB defaults can mask color loss in the plugin's bundled Adventure.
+The server writers keep their own class loaders and conversions.
+
+Both Spigot builds accepted 128 code units for a display name and 64 for
+a team prefix or suffix, rejecting one more in a standalone CraftScoreboard
+probe. The 1.16.1 `ChatColor.getLastColors` returned `§5§l` for text
+prefixed with bold #fe5555. TitleManager carries the entire RGB escape
+across a split and omits the carry if the suffix sets its own color.

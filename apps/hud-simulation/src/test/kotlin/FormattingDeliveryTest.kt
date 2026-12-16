@@ -75,8 +75,26 @@ class FormattingDeliveryTest {
             assertContains(warning, "#fe5555")
             assertContains(warning, "red")
             assertNull(switch("1.20.4")["warning"])
+            val reloaded = viewer.submit(buildJsonObject { put("action", "reload") })
+            assertNull(reloaded["warning"])
         } finally {
             folder.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `diagnostics retain the first RGB substitution after a second color`() {
+        scenario("1.8.8") {
+            val alice = join("Alice").apply { isOp = true }
+            api.sendActionbar(alice, "%{color:#fe5555}One")
+            advanceTo(2)
+            api.sendActionbar(alice, "%{color:#fe7f2a}Two")
+            advanceTo(4)
+            command("tm diagnostics", alice)
+            advanceTo(6)
+            val warning = generateSequence { alice.nextMessage() }.single { "RGB" in it }
+            assertContains(warning, "#fe5555")
+            assertContains(warning, "red")
         }
     }
 
