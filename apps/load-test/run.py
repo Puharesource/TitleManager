@@ -55,6 +55,9 @@ def prepare(run, plugin, config=None):
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     properties = Path("server.properties").read_text().replace("@PORT@", str(port))
+    if os.environ["LOAD_TEST_PROFILE"] == "stress":
+        properties = properties.replace("view-distance=4", "view-distance=2")
+        (run / "spigot.yml").write_text("world-settings:\n  default:\n    entity-tracking-range:\n      players: 12\n")
     (run / "server.properties").write_text(properties)
     (run / "eula.txt").write_text("eula=true\n")
     os.mkfifo(run / "commands")
@@ -84,7 +87,8 @@ def clients(run, port, count, hold=0, verified=None):
     # Publish only once diagnostics have confirmed normal mode.
     request = run / "clients.tmp"
     profile = os.environ["LOAD_TEST_PROFILE"]
-    request.write_text(f"{port}\n{count}\n{hold}\n{profile}\n")
+    cycles = os.environ["LOAD_TEST_CYCLES"] or "1"
+    request.write_text(f"{port}\n{count}\n{hold}\n{profile}\n{cycles}\n")
     request.rename(run / "clients.start")
     log = run / "clients.log"
     deadline = time.monotonic() + 40 + hold
@@ -94,6 +98,8 @@ def clients(run, port, count, hold=0, verified=None):
                 if verified and "All clients verified" in log.read_text(errors="replace").splitlines():
                     verified()
                     verified = None
+                    # The verified callback has its own per-check timeouts. Soak can run for hours.
+                    deadline = time.monotonic() + 40
                 try:
                     os.kill(int((run / "clients.pid").read_text()), 0)
                 except ProcessLookupError:
@@ -104,7 +110,12 @@ def clients(run, port, count, hold=0, verified=None):
         raise RuntimeError(f"Timed out waiting for {count} clients")
     finally:
         if log.exists():
-            print(log.read_text(errors="replace"))
+            if profile in ("stress", "soak"):
+                path = run.with_suffix(".clients.log")
+                shutil.copyfile(log, path)
+                print(f"Client log: {path}")
+            else:
+                print(log.read_text(errors="replace"))
 
 
 def smoke(run, port):
@@ -142,12 +153,26 @@ def main():
     if len(sys.argv) not in (3, 4) or sys.argv[2] != "true":
         sys.exit("Read https://aka.ms/MinecraftEULA and pass -PacceptMinecraftEula=true only if you accept.")
     profile = os.environ["LOAD_TEST_PROFILE"]
-    if profile == "standard":
+    if profile == "soak":
+        cycles = os.environ["LOAD_TEST_CYCLES"] or "120"
+        if not cycles.isdecimal() or not 2 <= int(cycles) <= 1000:
+            sys.exit("Soak requires loadTestCycles in 2..1000.")
+        os.environ["LOAD_TEST_CYCLES"] = str(int(cycles))
+    elif os.environ["LOAD_TEST_CYCLES"]:
+        sys.exit("Only Soak accepts loadTestCycles.")
+    if profile in ("standard", "stress", "soak"):
         if os.environ["LOAD_TEST_PLAYERS"] or len(sys.argv) == 4:
-            sys.exit("Standard requires 100 players and shipped defaults. Omit loadTestPlayers and loadTestConfig.")
-        os.environ["LOAD_TEST_PLAYERS"] = "100"
-    elif profile:
+            sys.exit(f"{profile} requires shipped defaults. Omit loadTestPlayers and loadTestConfig.")
+        for count in ((500, 1000) if profile == "stress" else (100,)):
+            os.environ["LOAD_TEST_PLAYERS"] = str(count)
+            run_once()
+        return
+    if profile:
         sys.exit(f"Unknown loadTestProfile: {profile}")
+    run_once()
+
+
+def run_once():
     BUILD.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=BUILD, prefix="run-") as directory:
         run = Path(directory)
@@ -157,6 +182,10 @@ def main():
             smoke(run, port)
             if metrics.enabled():
                 metrics.report(run)
+        except Exception as error:
+            if os.environ["LOAD_TEST_PROFILE"] in ("stress", "soak"):
+                metrics.incomplete(run, error)
+            raise
         finally:
             if (run / "console.log").exists():
                 log = run.with_suffix(".log")

@@ -1,4 +1,4 @@
-"""Standard workload commands and completion requirements."""
+"""Live workload commands and Standard completion requirements."""
 import os
 from pathlib import Path
 import shutil
@@ -12,6 +12,30 @@ def exercise(run, console, count, phase, retain):
     for path in config.glob("*.yml"):
         shutil.copyfile(path, shipped / path.name)
 
+    # Each client checkpoint has a unique name. Read only new output on long runs.
+    position = 0
+
+    def wait_for(marker):
+        nonlocal position
+        deadline = time.monotonic() + 40
+        with (run / "clients.log").open("rb") as log:
+            log.seek(position)
+            while True:
+                line = log.readline()
+                if line.endswith(b"\n"):
+                    position = log.tell()
+                    if line.startswith(marker.encode()):
+                        return
+                    continue
+                log.seek(position)
+                try:
+                    os.kill(int((run / "clients.pid").read_text()), 0)
+                except ProcessLookupError:
+                    raise RuntimeError(f"Client verification failed waiting for {marker}") from None
+                if time.monotonic() > deadline:
+                    raise RuntimeError(f"Missing HUD verification for {marker}")
+                time.sleep(0.1)
+
     def verify(name, command=None):
         phase(run, name)
         deadline = time.monotonic() + 20
@@ -22,30 +46,52 @@ def exercise(run, console, count, phase, retain):
                     raise RuntimeError(f"No Paper tick for {name}")
                 time.sleep(0.005)
             print(command, file=console)
-        while f"Checked {name} players={count}" not in (run / "clients.log").read_text().splitlines():
-            try:
-                os.kill(int((run / "clients.pid").read_text()), 0)
-            except ProcessLookupError:
-                raise RuntimeError(f"Client verification failed during {name}") from None
-            if time.monotonic() > deadline:
-                raise RuntimeError(f"Missing HUD verification during {name}")
-            time.sleep(0.1)
+        wait_for(f"Checked {name} players={count} ")
+
+    def change_world(name, offset):
+        # Use distinct locations on the bedrock roof to avoid entity cramming.
+        verify(name, "\n".join(
+            f"minecraft:execute in minecraft:the_nether run minecraft:tp TM{offset+i:04} {i % 16} 128 {i // 16}"
+            for i in range(1, count // 2 + 1)))
+
+    def replace(name, source):
+        for file in ("player-list.yml", "scoreboard.yml"):
+            shutil.copyfile(source / file, config / file)
+        verify(name, "tm reload")
+
+    if os.environ["LOAD_TEST_PROFILE"] == "soak":
+        for cycle in range(1, int(os.environ["LOAD_TEST_CYCLES"]) + 1):
+            prefix = f"{cycle}-"
+            phase(run, prefix + "join")
+            wait_for(f"Ready {prefix}")
+            phase(run, prefix + "warmup")
+            time.sleep(2)
+            verify(prefix + "steady")
+            retain(run, prefix + "steady")
+            replace(prefix + "reload-animated", Path("fixtures/animated"))
+            change_world(prefix + "world-change", (cycle - 1) * count)
+            replace(prefix + "reload-steady", shipped)
+            phase(run, prefix + "disconnect")
+            wait_for(f"Closed {prefix}")
+            time.sleep(1)
+            phase(run, prefix + "cleanup")
+            time.sleep(3)
+            retain(run, prefix + "cleanup")
+        return
 
     phase(run, "warmup")
     time.sleep(2)
     verify("steady")
     retain(run, "steady")
+    if os.environ["LOAD_TEST_PROFILE"] == "stress":
+        phase(run, "disconnect")
+        return
     for workload in ("static", "animated"):
-        for path in (Path("fixtures") / workload).glob("*.yml"):
-            shutil.copyfile(path, config / path.name)
-        verify(f"reload-{workload}", "tm reload")
+        replace(f"reload-{workload}", Path("fixtures") / workload)
         verify(workload)
         retain(run, workload)
     verify("broadcast", "tm broadcast -fadein=5 -stay=20 -fadeout=5 Global")
-    # Use distinct locations on the bedrock roof to avoid entity cramming.
-    verify("world-change", "\n".join(
-        f"minecraft:execute in minecraft:the_nether run minecraft:tp TM{i:04} {i % 16} 128 {i // 16}"
-        for i in range(1, count // 2 + 1)))
+    change_world("world-change", 0)
     verify("world-broadcast", "tm abroadcast -world=world_nether Nether")
     phase(run, "diagnostics")
     print("tm diagnostics", file=console)
@@ -69,7 +115,7 @@ def validate(run, phases, results, count):
         raise RuntimeError("Missing successful configuration reloads")
     for name in ("steady", "reload-static", "static", "reload-animated", "animated",
                  "broadcast", "world-change", "world-broadcast"):
-        if (f"Checked {name} players={count}" not in log or not phases.get(name)
+        if (not any(line.startswith(f"Checked {name} players={count} ") for line in log) or not phases.get(name)
                 or any(int(r["players"]) != count for r in phases[name])):
             raise RuntimeError(f"Incomplete workload: {name}")
         results[name]["verifiedPlayers"] = count

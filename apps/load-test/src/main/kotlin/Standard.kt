@@ -17,7 +17,7 @@ data class Snapshot(
         val rows = sidebar.rows.asReversed().map { it.text.plain() }
         val header = list.header.plain()
         val footer = list.footer.plain()
-        val world = if (workload.startsWith("world-") && name.drop(2).toInt() <= count / 2) "world_nether" else "world"
+        val world = if (workload.startsWith("world-") && (name.drop(2).toInt() - 1) % count < count / 2) "world_nether" else "world"
         return when (workload) {
             "steady" -> title == "My Server" && header == "My Server" && "Online Players" in footer &&
                 name in rows && "$count players" in rows
@@ -94,16 +94,20 @@ private class HudCheck(val phase: String, val clients: List<QuickHud>) {
     }
 }
 
-fun verifyStandard(clients: List<QuickHud>, awaitEvents: () -> Unit) {
+fun verifyWorkload(clients: List<QuickHud>, prefix: String, awaitEvents: () -> Unit) {
     var previous = ""
     while (true) {
         awaitEvents()
-        val phase = Files.readString(Path.of("phase.txt"))
+        val phase = Files.readString(Path.of("phase.txt")).removePrefix(prefix)
         if (phase == "disconnect") return
         if (phase == previous || phase in setOf("join", "warmup", "diagnostics") || phase.startsWith("retain-")) continue
+        val start = clients.map { it.volume() }
         val check = HudCheck(phase, clients)
         while (!check.complete()) awaitEvents()
-        println("Checked $phase players=${clients.size}")
+        val end = clients.map { it.volume() }
+        val packets = end.sumOf { it.first } - start.sumOf { it.first }
+        val bytes = end.sumOf { it.second } - start.sumOf { it.second }
+        println("Checked $prefix$phase players=${clients.size} packets=$packets bytes=$bytes")
         previous = phase
     }
 }

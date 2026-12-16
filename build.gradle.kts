@@ -238,6 +238,7 @@ tasks.register<Exec>("loadTest") {
     val accepted = providers.gradleProperty("acceptMinecraftEula")
     val profile = providers.gradleProperty("loadTestProfile")
     val players = providers.gradleProperty("loadTestPlayers")
+    val cycles = providers.gradleProperty("loadTestCycles")
     val jfr = providers.gradleProperty("loadTestJfr")
     val config = providers.gradleProperty("loadTestConfig").map { file(it).absolutePath }
     val jdk = project(":apps:bukkit-plugin").extensions.getByType<JavaToolchainService>().launcherFor {
@@ -249,6 +250,7 @@ tasks.register<Exec>("loadTest") {
         environment("PATH", "$home/bin" + File.pathSeparator + System.getenv("PATH"))
         environment("LOAD_TEST_PROFILE", profile.getOrElse(""))
         environment("LOAD_TEST_PLAYERS", players.getOrElse(""))
+        environment("LOAD_TEST_CYCLES", cycles.getOrElse(""))
         environment("LOAD_TEST_JFR", jfr.getOrElse("false"))
         commandLine("python3", "-u", "run.py", pluginJar.get().asFile, accepted.getOrElse("false"))
         config.orNull?.let { args(it) }

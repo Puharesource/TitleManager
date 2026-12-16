@@ -6,13 +6,13 @@ void main(String[] args) throws Exception {
     builder.addExecutable("paper", "/bin/sh", ".", new String[] {
         "-c", "echo $$ > paper.pid; exec \"$@\" < commands > console.log 2>&1", "paper",
         System.getProperty("java.home") + "/bin/java",
-        "@server.args", "-Xms1G", "-Xmx2G", "-XX:+UseG1GC", "-Duser.timezone=UTC",
+        "-Xms1G", "-Xmx2G", "@server.args", "-XX:+UseG1GC", "-Duser.timezone=UTC",
         "-Dterminal.jline=false", "-Dterminal.ansi=false", "-jar", "paper.jar", "nogui"
     });
     builder.addExecutable("clients", "/bin/sh", ".", new String[] {
         "-c", "echo $$ > clients.pid; exec \"$@\" > clients.log 2>&1", "clients",
         System.getProperty("java.home") + "/bin/java",
-        "-cp", "../install/load-test/lib/*", "QuickKt"
+        "-Xmx1G", "-cp", "../install/load-test/lib/*", "QuickKt"
     });
     builder.build().run();
 }

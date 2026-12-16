@@ -16,19 +16,53 @@ fun main() {
     val threads = ManagementFactory.getPlatformMXBean(ThreadMXBean::class.java)
     val cpu = os.processCpuTime
     val allocated = threads.totalThreadAllocatedBytes
-    val pending = (1..count).map { "TM" + it.toString().padStart(4, '0') }.toMutableSet()
+    val profile = lines[3]
+    repeat(lines[4].toInt()) { index ->
+        val prefix = if (profile == "soak") "${index + 1}-" else ""
+        if (index > 0) {
+            while (Files.readString(Path.of("phase.txt")) != "${prefix}join") Thread.sleep(100)
+        }
+        runClients(profile, port, count, hold, index * count, prefix)
+        if (profile == "soak") println("Closed $prefix")
+    }
+    val usedHeap = ManagementFactory.getMemoryMXBean().heapMemoryUsage.used
+    println("Client JVM cpuNs=${os.processCpuTime - cpu} allocatedBytes=${threads.totalThreadAllocatedBytes - allocated} heapBytes=$usedHeap")
+    println("Clients complete")
+}
+
+private fun runClients(profile: String, port: Int, count: Int, hold: Int, offset: Int, prefix: String) {
+    val stress = profile == "stress"
+    val pending = (offset + 1..offset + count).map { "TM" + it.toString().padStart(4, '0') }.toMutableSet()
     val events = LinkedBlockingQueue<Result<String>>()
     val clients = pending.map { name -> QuickHud(name) { events.add(Result.success(name)) } }
     Executors.newVirtualThreadPerTaskExecutor().use { workers ->
         try {
-            for (hud in clients) workers.execute {
-                val name = hud.name
-                try {
-                    connect(name, port, hud)
-                } catch (failure: Exception) {
-                    events.add(Result.failure(IllegalStateException("$name session failed: ${failure.message}", failure)))
-                } finally {
-                    hud.report()
+            if (stress || profile == "soak") workers.execute {
+                var worst = -1L
+                while (!Thread.currentThread().isInterrupted) {
+                    val start = System.nanoTime()
+                    try { Thread.sleep(100) } catch (_: InterruptedException) { break }
+                    val lag = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start) - 100
+                    if (lag > worst) {
+                        println("Generator lagMs=$lag")
+                        worst = lag
+                    }
+                }
+            }
+            for ((index, hud) in clients.withIndex()) {
+                if (stress && index > 0 && index % 20 == 0) {
+                    while (true) pending.remove(events.poll()?.getOrThrow() ?: break)
+                    Thread.sleep(600)
+                }
+                workers.execute {
+                    val name = hud.name
+                    try {
+                        connect(name, port, hud)
+                    } catch (failure: Exception) {
+                        events.add(Result.failure(IllegalStateException("$name session failed: ${failure.message}", failure)))
+                    } finally {
+                        hud.report()
+                    }
                 }
             }
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
@@ -38,8 +72,9 @@ fun main() {
                 pending.remove(event.getOrThrow())
             }
             println("All clients verified")
-            if (lines[3] == "standard") {
-                verifyStandard(clients) { events.poll(100, TimeUnit.MILLISECONDS)?.getOrThrow() }
+            if (profile == "soak") println("Ready $prefix")
+            if (profile.isNotEmpty()) {
+                verifyWorkload(clients, prefix) { events.poll(100, TimeUnit.MILLISECONDS)?.getOrThrow() }
             } else {
                 events.poll(hold.toLong(), TimeUnit.SECONDS)?.getOrThrow()
             }
@@ -47,7 +82,4 @@ fun main() {
             workers.shutdownNow()
         }
     }
-    val usedHeap = ManagementFactory.getMemoryMXBean().heapMemoryUsage.used
-    println("Client JVM cpuNs=${os.processCpuTime - cpu} allocatedBytes=${threads.totalThreadAllocatedBytes - allocated} heapBytes=$usedHeap")
-    println("Clients complete")
 }

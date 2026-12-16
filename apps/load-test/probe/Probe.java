@@ -81,6 +81,8 @@ public final class Probe {
         if (!next.equals(phase) && next.startsWith("retain-")) {
             System.gc();
             long heap = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed();
+            if (Boolean.getBoolean("loadtest.soak") && !next.equals("retain-idle"))
+                Resources.sample(next.substring("retain-".length()), THREADS.getThreadCount());
             Files.writeString(Path.of(next), Long.toString(heap));
         }
         if (!next.equals(phase)) Files.writeString(Path.of("active-phase.txt"), next);
@@ -93,7 +95,10 @@ public final class Probe {
         // The agent loads before Paper's isolated classloader exists.
         var loader = server.getClass().getClassLoader();
         Class<?> bukkit = loader.loadClass("org.bukkit.Bukkit");
-        int players = ((Collection<?>) bukkit.getMethod("getOnlinePlayers").invoke(null)).size();
+        Collection<?> online = (Collection<?>) bukkit.getMethod("getOnlinePlayers").invoke(null);
+        int players = online.size();
+        if (Boolean.getBoolean("loadtest.soak") && phase.startsWith("retain-") && phase.endsWith("-steady"))
+            Resources.players(online);
         Object scheduler = bukkit.getMethod("getScheduler").invoke(null);
         var tasks = loader.loadClass("org.bukkit.scheduler.BukkitScheduler").getMethod("getPendingTasks");
         var owner = loader.loadClass("org.bukkit.scheduler.BukkitTask").getMethod("getOwner");
