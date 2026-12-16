@@ -315,6 +315,37 @@ changes in 1.16. The 1.16.1 `ChatColor.getLastColors` returned `§5§l` for text
 prefixed with bold #fe5555. TitleManager carries the entire RGB escape
 across a split and omits the carry if the suffix sets its own color.
 
+### Nested Title styles
+
+The [JSON](src/test/resources/formatting/1.20.2-rich-title.hex) and
+[NBT](src/test/resources/formatting/1.20.4-rich-title.hex) samples were
+captured with the Paper 318 and 499 writers in separate JVMs without
+TitleManager. Bootstrap each server as in the direct packet probe, then
+pass this input to `net.minecraft.network.chat.Component.Serializer.fromJson`.
+
+```json
+{
+  "text": "Welcome ", "color": "gold", "bold": true, "italic": true, "font": "myserver:heading",
+  "extra": [
+    {
+      "text": "Alice", "color": "green", "bold": false, "underlined": true,
+      "extra": [
+        {
+          "text": "☆", "color": "#12ab34", "font": "minecraft:uniform",
+          "italic": false, "strikethrough": true, "obfuscated": true
+        }
+      ]
+    },
+    { "text": "!" }
+  ]
+}
+```
+
+Construct a `ClientboundSetTitleTextPacket` with that component. Write the
+clientbound Play ID as a VarInt and call `packet.write(FriendlyByteBuf)`.
+Both writers uppercase the RGB digits. The packet preserves local overrides.
+The shared client resolves each child's style against its parent for display.
+
 ## Mixed Spigot output
 
 Use the [exact Spigot builds](SIDEBAR.md#reference-provenance) from 1.12.2

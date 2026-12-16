@@ -34,6 +34,39 @@ val session = api.showTitle(player, "Welcome", "Enjoy your stay")
 
 `Timing` values are measured in milliseconds. The Kotlin API can construct custom `Timing` values directly; Java callers should use the provided default timing unless a Java-friendly timing factory is added.
 
+## Sending a styled greeting
+
+Use `RichText` for a static Title with literal content. The name below
+inherits the heading font, turns green and switches off bold. The final
+exclamation mark inherits gold and bold from the greeting.
+
+```kotlin
+import dev.tarkan.titlemanager.text.RichStyle
+import dev.tarkan.titlemanager.text.RichText
+
+val greeting = RichText(
+    "Welcome ",
+    RichStyle(color = "gold", bold = true, font = "minecraft:uniform"),
+    children = listOf(
+        RichText(player.name, RichStyle(color = "green", bold = false)),
+        RichText("!")
+    )
+)
+val session = api.showTitle(player, greeting)
+```
+
+A span can set a named color or an RGB value such as `#12AB34`, a
+namespaced font key and any of the five Minecraft text decorations.
+Omit a property to inherit it. `greeting.runs()` returns the visible spans
+with inheritance resolved on both JVM and Kotlin/JS. Text in these spans
+is literal, including placeholder expressions and markup.
+
+Direct Title delivery on Paper 1.20.2 and 1.20.4 preserves font keys.
+The default Bukkit string adapter uses the default font and reports the
+change in HUD diagnostics. A custom font such as `myserver:heading`
+requires a matching resource pack on the client. A font key alone cannot
+confirm which glyphs the player can see.
+
 ## Clearing titles
 
 <Tabs>

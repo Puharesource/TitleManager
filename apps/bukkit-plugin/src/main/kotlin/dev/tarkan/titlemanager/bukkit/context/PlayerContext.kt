@@ -16,8 +16,10 @@ import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
+import dev.tarkan.titlemanager.bukkit.text.toComponent
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
+import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -144,6 +146,23 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         callRuntimeBlocking(runtimeVersionModule.threadingPolicy.sidebar) {
             sidebar?.remove(index)
         }
+    }
+
+    fun sendTitle(title: RichText, timing: Timing): Long {
+        requireRuntimeCapability(RuntimeCapability.TITLES)
+        val message = Title.title(title.toComponent(plugin.hudFormatting), Component.empty(), timing.toTitleTimes(null))
+        val sessionId = nextTitleSessionId()
+        subtitleSessionId = sessionId
+        cancelTitleJob()
+        cancelSubtitleJob()
+        titleJob = coroutineScopeManager.scope.launch {
+            callRuntime(runtimeVersionModule.threadingPolicy.title) {
+                if (!runtimeVersionModule.supportsTitleFonts(player)) plugin.hudFormatting.titleFontFallback(title)
+                runtimeVersionModule.showTitle(player, message)
+            }
+        }
+        subtitleJob = titleJob
+        return sessionId
     }
 
     fun sendTitle(title: String, timing: Timing = Timing.default, delay: Long = 0, exactTiming: Boolean = false): Long {

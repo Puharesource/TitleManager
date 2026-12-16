@@ -1,10 +1,14 @@
 package dev.tarkan.titlemanager.bukkit.api
 
+import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.Timing
 import org.bukkit.entity.Player
 
 interface TitleManagerApi {
     fun showTitle(player: Player, title: String, subtitle: String, timing: Timing = Timing.default): TitleManagerSession
+
+    /** Shows a literal, static Title. No placeholder, animation or markup expansion is applied. */
+    fun showTitle(player: Player, title: RichText, timing: Timing = Timing.default): TitleManagerSession
 
     fun sendActionbar(player: Player, message: String): TitleManagerSession
 
