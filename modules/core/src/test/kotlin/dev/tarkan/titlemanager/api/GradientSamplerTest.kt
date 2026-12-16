@@ -8,9 +8,10 @@ class GradientSamplerTest {
     // Reference samples from Color.js 0.7.1 with chroma reduced to the sRGB boundary at fixed L and h.
     @Test
     fun `OKLCH maps samples after interpolating across mixed stops`() {
-        val gradient = TitleManagerCoreApi.createGradient(arrayOf("#ff0000", "oklch(.6 .5 30)", "#00ff00"), "OKLCH")
+        val gradient = TitleManagerCoreApi.createGradient(arrayOf("#ff0000", "oklch(.6 .5 30)", "#bbbbbb"), "OKLCH")
+        // Mapping the middle stop to #ee1300 before interpolation would give #de7f70 at 75%.
         assertEquals(
-            listOf(0xff0000, 0xf60c00, 0xee1300, 0xd2a000, 0x00ff00),
+            listOf(0xff0000, 0xf60c00, 0xee1300, 0xff624e, 0xbbbbbb),
             (0..4).map { gradient.sampleRgb(it / 4.0) }
         )
     }
