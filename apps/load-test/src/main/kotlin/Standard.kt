@@ -15,19 +15,26 @@ data class Snapshot(
     val name: String, val list: PlayerList, val sidebar: Sidebar?,
     val message: String?, val timing: TitlePacket.Times?, val opacity: Double, val actionbar: String?
 ) {
-    fun matches(workload: String, count: Int): Boolean {
+    fun matches(phase: String, count: Int): Boolean {
+        val workload = phase.removePrefix("reload-")
         val title = sidebar?.title?.plain() ?: return false
         // The Sidebar displays descending scores. Fixture line one has score zero.
         val rows = sidebar.rows.asReversed().map { it.text.plain() }
         val header = list.header.plain()
         val footer = list.footer.plain()
-        val world = if (workload.startsWith("world-") && (name.drop(2).toInt() - 1) % count < count / 2) "world_nether" else "world"
+        // Soak restores defaults before disconnecting the group. The first
+        // half of each cycle is still in the Nether at this checkpoint.
+        val changedWorld = phase == "reload-steady" || workload.startsWith("world-")
+        val nether = changedWorld && (name.drop(2).toInt() - 1) % count < count / 2
+        val world = if (nether) "world_nether" else "world"
         return when (workload) {
             "steady" -> title == "My Server" && header == "My Server" && "Online Players" in footer &&
-                name in rows && "$count players" in rows && list.header.shines() && sidebar.title.shines() &&
+                name in rows && "$count players" in rows && list.header.shines() &&
+                (if (nether) "§4" in sidebar.title || "§c" in sidebar.title else sidebar.title.shines()) &&
                 list.footer.leftBar().plain() == "----------" && list.footer.rightBar().plain() == "----------" &&
                 rows.size == 10 && rows.first() == "-".repeat(34) && rows.last() == rows.first() &&
-                "§m" in sidebar.rows.first().text && "§m" in sidebar.rows.last().text
+                "§m" in sidebar.rows.first().text && "§m" in sidebar.rows.last().text &&
+                (!nether || sidebar.rows.all { it.text.isEmpty() || it.text.startsWith("§c") })
             "static" -> title == "Static" && header == "Static header" && footer == "Static footer" &&
                 rows == listOf("First", "Second", "Third")
             "animated", "broadcast", "world-change", "world-broadcast" ->
@@ -97,7 +104,7 @@ internal class HudCheck(val phase: String, initial: List<Snapshot>) {
     fun complete(
         current: List<Snapshot>, elapsed: Long = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
     ): Boolean {
-        val bad = current.firstOrNull { !it.matches(workload, count) }
+        val bad = current.firstOrNull { !it.matches(phase, count) }
         if (phase.startsWith("reload-") || phase == "world-change") {
             check(elapsed < 10000) { "Timed out in $phase: $bad" }
             return bad == null
