@@ -13,7 +13,15 @@ Help an admin describe what players should see and turn it into installable 3.x 
 2. Separately establish the Minecraft **Server version** (host panel or `/version`) and, for display compatibility, **Client versions** (launcher profile or F3 screen for Java players). A proxy can allow multiple clients. Never infer the plugin release from Minecraft or a YAML version field.
 3. If the reference is missing, the release is unknown, or versions differ, disclose the gap before advising. Ask for the matching release of the skill or redacted shipped files and version evidence. Offer a text mockup meanwhile. Resolve version-sensitive details before editing. A SNAPSHOT may differ between builds. For 2.x preserve the original, let the plugin migrate first and review the resulting split files. Preinstalling 3.x defaults can suppress migration.
 
-Inspect only relevant files. Ask for short redacted excerpts without credentials, addresses or player identifiers. Get explicit permission before interacting with a live server or sending configuration to an external service.
+Inspect only relevant files. Request the smallest useful excerpt with credentials, addresses and player identifiers redacted. Get explicit permission before interacting with a live server (including reading diagnostics or editing live files) or transferring data externally (including remote previews). Explain the action, destination and data first. Without consent, finish offline or give manual instructions.
+
+## Edit an existing setup
+
+Skip design discovery for a precise change. Identify the exact file and key. If essential context is missing, ask for that redacted source. For a complete replacement, get the entire affected file with sensitive values redacted. Preserve redaction markers and tell the admin to restore private values locally before installing.
+
+- Before writing locally, copy affected originals to a fresh private backup outside the plugin folder, keeping relative paths. Verify the copy and report its location. If backup fails, give manual steps instead. Record new paths. Change only requested values and compare against the originals. Keep unrelated settings, comments, other files and custom animations intact.
+- For a file manager, have the admin download those originals first. Deliver only complete affected files and required new or changed assets, each labelled by path under `plugins/TitleManager/`. Without attachments, give one copyable code block per file. Never fill gaps from defaults.
+- If the admin uses the Ravenhold welcome below and asks to change “Welcome back” to “Welcome home”, deliver [just welcome-title.yml](examples/returning-title/welcome-title.yml). Change only the top-level `title`. Newcomers still see “Welcome to Ravenhold”.
 
 ## Welcome Title
 
@@ -46,6 +54,8 @@ Mark each required service confirmed, unavailable or unknown from redacted diagn
 
 ## Apply and verify
 
-Back up affected files before editing. Preserve unrelated settings. Place the file under `plugins/TitleManager/` and have the admin run `/tm reload`. Check `/tm diagnostics` for errors. Failed reloads retain the previous running settings. For missing welcomes check `usingConfig` in `advanced.yml`, the selected block and the player's welcome preference.
+Summarise changed paths and effects, checks performed and what still needs server testing. Have the admin install under `plugins/TitleManager/`, run `/tm reload` and check the response, console and `/tm diagnostics`. A running plugin keeps its settings on a YAML parse failure. Later runtime checks can leave it in safe mode even if reload reports completion.
 
-Test with a first-time player, reconnect as a regular and enter any configured worlds. Compare text, wait and visible duration. To undo, restore the backup and reload again. Say exactly what you checked and which steps still require the admin's server.
+Test the changed behaviour and an unchanged case. For welcomes compare text and timing on first visit, reconnect and relevant world changes. Check `usingConfig` in `advanced.yml`, the selected block and the player's welcome preference if missing.
+
+To undo, restore the original files from backup and remove only files added by this change. Reload, check diagnostics and confirm the old HUD in game.
