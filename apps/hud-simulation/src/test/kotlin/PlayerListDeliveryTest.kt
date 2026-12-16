@@ -36,6 +36,21 @@ class PlayerListDeliveryTest {
     }
 
     @Test
+    fun `Bukkit conversion preserves a styled multiline header and bold footer`() {
+        assertEquals("git-Paper-499", System.getProperty("hud.build.1.20.4"))
+        scenario("1.20.4") {
+            join("Alice").setPlayerListHeaderFooter("§aHello\n\nAlice", "§lBye")
+            val packet = packets("Alice").single()
+            assertEquals(0x6a, packet.id)
+            assertEquals(
+                "0a080005636f6c6f720005677265656e08000474657874000c48656c6c6f0a0a416c69636500" +
+                    "0a010004626f6c640108000474657874000342796500",
+                packet.payload.toHexString()
+            )
+        }
+    }
+
+    @Test
     fun `automatic and forced sends match the header and footer references with unchanged updates suppressed`() {
         for ((version, adapter) in listOf("1.8.8" to null, "1.20.4" to null, "1.20.4" to "nms-v1_20_R3")) {
             scenario(version, adapter = adapter) {
@@ -97,10 +112,6 @@ class PlayerListDeliveryTest {
                 assertEquals("§aHello\n\nAlice", before.header)
                 assertEquals("§lBye", before.footer)
                 assertEquals("§aHello\n\nBob", overlay("Bob").header)
-                if (version == "1.20.4") {
-                    assertEquals("0a080005636f6c6f720005677265656e08000474657874000c48656c6c6f0a0a416c696365000a010004626f6c640108000474657874000342796500",
-                        packets("Alice").single { it.id == 0x6a }.payload.toHexString())
-                }
                 val bob = packets("Bob")
                 command("tm playerlist toggle", alice)
                 advanceTo(10)
@@ -112,6 +123,19 @@ class PlayerListDeliveryTest {
             }
         } finally {
             folder.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `a full roster explains how to admit another player`() {
+        scenario("1.20.4", roster = true) {
+            capacity(1)
+            join("Alice")
+            val error = kotlin.test.assertFailsWith<IllegalArgumentException> { join("Bob") }
+            kotlin.test.assertContains(error.message.orEmpty(), "capacity")
+            capacity(2)
+            join("Bob")
+            assertEquals(2, client("Bob").apply { playerListOpen = true }.playerList!!.columns.single().size)
         }
     }
 }

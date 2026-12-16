@@ -1,29 +1,29 @@
 package dev.tarkan.titlemanager.simulation
 
 import com.mojang.authlib.GameProfile
-import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket
-import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
-import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action
-import net.minecraft.world.level.GameType
-import java.util.EnumSet
-import java.util.UUID
-import io.papermc.paper.adventure.PaperAdventure
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
-import net.minecraft.network.protocol.game.ClientboundTabListPacket
 import io.netty.buffer.ByteBufUtil
 import io.netty.buffer.Unpooled
+import io.papermc.paper.adventure.PaperAdventure
+import java.util.EnumSet
+import java.util.UUID
+import java.util.function.BiConsumer
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.minecraft.SharedConstants
 import net.minecraft.network.ConnectionProtocol
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.PacketFlow
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket
+import net.minecraft.network.protocol.game.ClientboundTabListPacket
 import net.minecraft.server.Bootstrap
+import net.minecraft.world.level.GameType
 import org.bukkit.craftbukkit.v1_20_R3.util.CraftChatMessage
-import java.util.function.BiConsumer
 
 object Paper {
     init {

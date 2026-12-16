@@ -54,4 +54,22 @@ class PlayerListTest {
             assertEquals(listOf(listOf(ListedPlayer("Bob", 325))), client.playerList?.columns)
         }
     }
+
+    @Test
+    fun malformedUpdatesDoNotReplaceThePreviousOverlay() {
+        val client = Client("1.20.4")
+        client.playerListOpen = true
+        client.receive("6a08000548656c6c6f080000")
+        val previous = client.playerList
+        for (packet in listOf(
+            "6a08000008", // missing footer length
+            "6a08000008000000", // trailing byte
+            "3c100110920508d5d83eed93d292f193afe7d7c5", // incomplete ping
+            "3b0110920508", // incomplete UUID
+            "38040110920508d5d83eed93d292f193afe7d7" // wrong version
+        )) {
+            kotlin.test.assertFailsWith<IllegalArgumentException> { client.receive(packet) }
+            assertEquals(previous, client.playerList)
+        }
+    }
 }

@@ -1,15 +1,15 @@
 package org.bukkit.craftbukkit.v1_8_R3.entity
 
+import com.mojang.authlib.GameProfile
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.simulation.PlayerInfo
-import com.mojang.authlib.GameProfile
+import dev.tarkan.titlemanager.simulation.SimulatedPlayer
+import net.minecraft.server.v1_8_R3.EntityPlayer
 import net.minecraft.server.v1_8_R3.PacketPlayOutPlayerInfo
 import net.minecraft.server.v1_8_R3.PacketPlayOutPlayerInfo.EnumPlayerInfoAction
-import net.minecraft.server.v1_8_R3.WorldSettings
-import net.minecraft.server.v1_8_R3.EntityPlayer
 import net.minecraft.server.v1_8_R3.PlayerConnection
+import net.minecraft.server.v1_8_R3.WorldSettings
 import org.mockbukkit.mockbukkit.ServerMock
-import dev.tarkan.titlemanager.simulation.SimulatedPlayer
 
 // Binary boundary used by the unmodified Spigot adapter.
 class CraftPlayer(server: ServerMock, name: String, send: (Packet) -> Unit) : SimulatedPlayer(server, name, send) {

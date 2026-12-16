@@ -169,3 +169,28 @@ Two local runs on macOS ARM64 with JDK 25 took 11.60 s and 8.32 s including
 Gradle startup (2.44 s and 2.57 s in the test suite). Both used
 `--no-daemon` and a sandbox blocking outbound IP connections except loopback.
 The scenarios advance virtual time without sleeps, a game or a live server.
+
+## Inspect the player list
+
+Click **Player list** to open or close the overlay. Choose **+ Join** to
+add players. In **Environment**, change a ping, disconnect a player or raise
+capacity to try more than 20 players. Closing the overlay keeps the roster,
+header and footer current as playback continues.
+
+To display a formatted greeting, save the following as `player-list.yml`
+in **Configuration**. Then set `usingConfig: true` in `advanced.yml`,
+save and step a few ticks. This also enables other configured features.
+
+```yaml
+header: |-
+  &b&lWelcome
+
+  &aHello %{name}
+footer: '&e%{online} players online'
+```
+
+Give Alice `titlemanager.command.playerlist.toggle` in **Environment**,
+choose **Run as** Alice and run `/tm playerlist toggle`. This switches
+her configured header and footer off or back on. The roster stays visible.
+See the [Kotlin scenario](SCENARIOS.md#include-the-player-list) and
+[reference captures](REFERENCES.md#player-list) for details.

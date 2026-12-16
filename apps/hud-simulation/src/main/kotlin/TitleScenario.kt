@@ -85,6 +85,9 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
 
     fun join(name: String, returning: Boolean? = null, world: String = "world"): PlayerMock {
         require(server.onlinePlayers.none { it.name.equals(name, true) }) { "$name already joined." }
+        require(server.onlinePlayers.size < server.maxPlayers) {
+            "Server full. Increase capacity above ${server.maxPlayers} before adding $name."
+        }
         val player = when (server) {
             is LegacyServer -> CraftPlayer(server, name, stream::add)
             is sidebar112, is sidebar113 -> SimulatedPlayer(server, name, stream::add)

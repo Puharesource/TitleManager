@@ -7,6 +7,15 @@ import kotlin.js.json
 @JsExport
 class BrowserClient(version: String) {
     private val client = Client(version)
+    fun playerList(open: Boolean): dynamic {
+        client.playerListOpen = open
+        return client.playerList?.let { list ->
+            json("header" to list.header, "footer" to list.footer, "columns" to list.columns.map { column ->
+                column.map { json("name" to it.name, "ping" to it.ping) }.toTypedArray()
+            }.toTypedArray())
+        }
+    }
+
     val sidebar: dynamic get() = client.sidebar?.let { sidebar ->
         json("title" to sidebar.title, "rows" to sidebar.rows.map { json("text" to it.text, "score" to it.score) }.toTypedArray())
     }
@@ -23,6 +32,16 @@ class BrowserClient(version: String) {
     fun receive(tick: Double, recipient: String, id: Int, payload: String): dynamic {
         val packet = Packet(tick.toLong(), recipient, id, payload.hexToByteArray())
         return when (val decoded = client.receive(packet, tick)) {
+            is PlayerListPacket.HeaderFooter -> json(
+                "type" to "Header/footer", "header" to decoded.header, "footer" to decoded.footer
+            )
+            is PlayerListPacket.Add -> json("type" to "Add players", "players" to decoded.players.map { (id, player) ->
+                json("uuid" to id, "name" to player.name, "ping" to player.ping)
+            }.toTypedArray())
+            is PlayerListPacket.Latency -> json("type" to "Latency", "updates" to decoded.updates.map { (id, ping) ->
+                json("uuid" to id, "ping" to ping)
+            }.toTypedArray())
+            is PlayerListPacket.Remove -> json("type" to "Remove players", "ids" to decoded.ids.toTypedArray())
             is SidebarPacket.Display -> json("type" to "Display objective", "slot" to decoded.slot, "name" to decoded.name)
             is SidebarPacket.Objective -> json(
                 "type" to "Objective", "mode" to decoded.mode, "name" to decoded.name,

@@ -100,6 +100,7 @@ function seek(milliseconds, player = recipient.value, force = false) {
         recipient.replaceChildren(...names.map(name => new Option(name, name)));
         recipient.value = names.includes(player) ? player : names[0] ?? '';
         client = inspectStream(names);
+        showPlayerList();
         resizeHud();
     }
     client.advanceTo(elapsed / 50);
