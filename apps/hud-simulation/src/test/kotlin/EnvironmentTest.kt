@@ -125,4 +125,16 @@ class EnvironmentTest {
             folder.deleteRecursively()
         }
     }
+
+    @Test
+    fun `a client keeps fading as the server slows down`() {
+        val trace = scenario("1.8.8") {
+            join("Alice")
+            command("tm msg -fadein=4 -stay=2 -fadeout=6 Alice Hello<nl>Hi")
+            at(1, EnvironmentInput.Server(20, 20, 25, 50))
+            advanceTo(3)
+            assertEquals(0.75, client("Alice").opacity)
+        }
+        assertEquals(0.75, trace.client("Alice").opacity)
+    }
 }
