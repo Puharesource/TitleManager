@@ -175,6 +175,12 @@ interface RuntimeSidebar {
 
     fun set(index: Int, value: String)
 
+    /** Score visibility is fixed for the lifetime of a row. Returns false if the score must remain visible. */
+    fun set(index: Int, value: String, showScore: Boolean): Boolean {
+        set(index, value)
+        return showScore
+    }
+
     fun remove(index: Int)
 
     fun close()

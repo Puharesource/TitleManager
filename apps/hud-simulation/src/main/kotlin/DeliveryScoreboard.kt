@@ -2,6 +2,7 @@
 
 package dev.tarkan.titlemanager.simulation
 
+import io.papermc.paper.scoreboard.numbers.NumberFormat
 import net.kyori.adventure.text.Component
 import org.bukkit.scoreboard.*
 import org.mockbukkit.mockbukkit.scoreboard.*
@@ -64,10 +65,18 @@ internal class DeliveryScoreboard(private val version: String) : ScoreboardMock(
         override fun getScore(entry: String): ScoreMock = entries.getOrPut(entry) {
             object : ScoreMock(this, entry) {
                 private var previous: Int? = null
+                private var blank = false
+
+                override fun numberFormat(format: NumberFormat?) {
+                    if (!packets.scoreFormats) throw NoSuchMethodError("Score.numberFormat")
+                    require(format == null || format == NumberFormat.blank())
+                    blank = format != null
+                    packets.score(name, entry, previous ?: 0, previous == null, blank)
+                }
 
                 override fun setScore(value: Int) {
                     if (value == previous) return
-                    packets.score(name, entry, value, previous == null)
+                    packets.score(name, entry, value, previous == null, blank)
                     previous = value
                 }
             }

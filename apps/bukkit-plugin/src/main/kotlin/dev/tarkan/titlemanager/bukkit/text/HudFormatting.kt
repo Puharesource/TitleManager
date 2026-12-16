@@ -16,6 +16,10 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         if (warnings.putIfAbsent(field, message) == null) warn(message)
     }
 
+    fun visibleScores() {
+        report("scores", "This server cannot hide Sidebar numbers. Ordering scores remain visible.")
+    }
+
     fun truncated(field: String, limit: Int) {
         report(field, "Minecraft ${version.minecraftVersion} truncated a sidebar $field to fit the $limit UTF-16 unit limit.")
     }

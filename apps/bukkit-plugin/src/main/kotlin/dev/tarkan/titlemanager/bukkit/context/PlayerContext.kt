@@ -6,6 +6,7 @@ import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.SidebarRow
 import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
@@ -339,6 +340,15 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         content: List<String>,
         updateIntervalMilliseconds: Long = scoreboardConfiguration.updateIntervalMilliseconds
     ): Long {
+        return startSidebar(title, content.map { SidebarRow(it) }, updateIntervalMilliseconds, showScores = true)
+    }
+
+    private fun startSidebar(
+        title: String,
+        content: List<SidebarRow>,
+        updateIntervalMilliseconds: Long,
+        showScores: Boolean
+    ): Long {
         requireSidebarCapability()
         require(content.size <= MAX_SCOREBOARD_LINES) {
             "Sidebars support at most $MAX_SCOREBOARD_LINES lines. Lines provided: ${content.size}"
@@ -354,7 +364,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 ensureActive()
 
                 this.launch {
-                    val parsedLineValue = intermediaryParser.parseLine(line)
+                    val parsedLineValue = intermediaryParser.parseLine(line.text.orEmpty())
                     val lineAnimation = animationParser.parseAnimation(parsedLineValue)
                     var firstValue = true
 
@@ -368,7 +378,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                             }
                         }
                         .collect { lineText ->
-                            setScoreboardValueAsync(index + 1, lineText.hudText())
+                            setScoreboardValueAsync(index + 1, lineText.hudText(), line.showScore ?: showScores)
                         }
                 }
             }
@@ -498,7 +508,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             return
         }
 
-        setScoreboard(config.title, config.content.split('\n'), config.updateIntervalMilliseconds)
+        val lines = config.rows?.asReversed() ?: config.content.lines().map { SidebarRow(it) }
+        startSidebar(config.title, lines, config.updateIntervalMilliseconds, config.showScores)
     }
 
     fun setConfigPlayerList() {
@@ -584,7 +595,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
-    private suspend fun setScoreboardValueAsync(index: Int, value: String) {
+    private suspend fun setScoreboardValueAsync(index: Int, value: String, showScore: Boolean) {
         requireScoreboardIndex(index)
 
         if (advancedConfiguration.preventDuplicatePackets && lastScoreboardValues[index] == value) {
@@ -593,7 +604,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         lastScoreboardValues[index] = value
 
         callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
-            sidebar?.set(index, value)
+            if (sidebar?.set(index, value, showScore) == false) plugin.hudFormatting.visibleScores()
         }
     }
 

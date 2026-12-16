@@ -76,7 +76,7 @@ Use [welcome-title.yml](examples/welcome-title.yml) as the complete example for 
 
 ## Sidebar and Player list
 
-Check `usingConfig` in `advanced.yml`, `enabled` and world overrides. Keep `updateIntervalMilliseconds` positive. Write Sidebar `content` bottom first in a `|-` block, at most 15 rows including blanks. Keep Player list lines in reading order. File animations use `${name}` for `animations/name.txt`, one frame per line in ticks. Avoid cycles.
+Check `usingConfig` in `advanced.yml`, `enabled` and world overrides. Keep `updateIntervalMilliseconds` positive. Keep the Sidebar within 15 rows including blanks and duplicates. Write new `rows` top first, using strings or objects with `text` and optional `showScore`. Scores default to hidden where supported. Worlds inherit omitted settings and replace whole row lists. Preserve legacy `content` bottom first in a `|-` block, with scores visible by default and whole-layout world overrides. Never combine both keys in one layout. Keep Player list lines in reading order. File animations use `${name}` for `animations/name.txt`, one frame per line in ticks. Avoid cycles.
 
 Read the registered values, animations and Minecraft compatibility sections of the configuration reference. Use only its keys and syntax plus verified local aliases, assets and expansion tokens.
 

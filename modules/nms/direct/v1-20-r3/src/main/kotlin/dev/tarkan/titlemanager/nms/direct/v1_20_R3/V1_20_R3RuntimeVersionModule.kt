@@ -13,6 +13,7 @@ import net.kyori.adventure.text.Component as AdventureComponent
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import net.kyori.adventure.title.Title
 import net.minecraft.network.chat.Component as VanillaComponent
+import net.minecraft.network.chat.numbers.BlankFormat
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientboundResetScorePacket
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket
@@ -260,16 +261,18 @@ internal class V1_20_R3RuntimeSidebar(
     override fun get(index: Int): String? = lines[index]?.value
 
     override fun set(index: Int, value: String) {
+        set(index, value, showScore = true)
+    }
+
+    override fun set(index: Int, value: String, showScore: Boolean): Boolean {
         val existing = lines[index]
         if (existing != null) {
-            if (existing.value == value) {
-                return
-            }
+            if (existing.value == value) return true
 
             existing.value = value
             existing.team.setPlayerPrefix(value.toVanillaLegacyComponent())
             sendPacket(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(existing.team, false))
-            return
+            return true
         }
 
         val entryName = entryName(index)
@@ -280,7 +283,9 @@ internal class V1_20_R3RuntimeSidebar(
         lines[index] = line
 
         sendPacket(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team, true))
-        sendPacket(ClientboundSetScorePacket(entryName, objective.name, RuntimeTextConstants.sidebarScore(index), null, null))
+        val format = if (showScore) null else BlankFormat.INSTANCE
+        sendPacket(ClientboundSetScorePacket(entryName, objective.name, RuntimeTextConstants.sidebarScore(index), null, format))
+        return true
     }
 
     override fun remove(index: Int) {

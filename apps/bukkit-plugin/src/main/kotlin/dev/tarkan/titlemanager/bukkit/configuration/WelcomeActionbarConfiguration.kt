@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -10,6 +11,10 @@ abstract class WelcomeActionbarConfigurationPart(
 
     val title: String = "Welcome to My Server"
 ) {
+    @TimeUnit("ticks or elapsed")
+    @Serializable(with = DurationSerializer::class)
+    val duration: TitleManagerDuration? = null
+
     init {
         require(delayMilliseconds >= 0) { "Welcome actionbar delay must not be negative" }
     }
