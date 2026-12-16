@@ -1,28 +1,50 @@
 package dev.tarkan.titlemanager.simulation
 
-import org.bukkit.plugin.Plugin
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.mockbukkit.mockbukkit.ServerMock
-import org.mockbukkit.mockbukkit.scheduler.BukkitSchedulerMock
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executor
-import java.util.concurrent.TimeUnit
+import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
 
+@OptIn(ExperimentalCoroutinesApi::class)
 abstract class SimulatedServer : ServerMock() {
-    private val scheduled = CountDownLatch(1)
-    private val clock = object : BukkitSchedulerMock() {
-        override fun getMainThreadExecutor(plugin: Plugin): Executor {
-            val executor = super.getMainThreadExecutor(plugin)
-            return Executor { task ->
-                executor.execute(task)
-                scheduled.countDown()
-            }
+    var dataDirectory: File? = null
+    val timeSource: Clock = ServerClock(ZoneId.of("UTC"))
+
+    private inner class ServerClock(private val zoneId: ZoneId) : Clock() {
+        override fun instant(): Instant = Instant.ofEpochMilli(clock.currentTime)
+        override fun getZone(): ZoneId = zoneId
+        override fun withZone(zone: ZoneId): Clock = ServerClock(zone)
+    }
+
+    private val clock = TestCoroutineScheduler()
+    val dispatcher = StandardTestDispatcher(clock)
+    private var runningAsync = false
+
+    // Plugin work and Bukkit work run serially, but async calls must still
+    // take the plugin's normal handoff to the Bukkit main thread.
+    override fun isPrimaryThread() = !runningAsync && super.isPrimaryThread()
+
+    private fun drain(milliseconds: Long = 0) {
+        runningAsync = true
+        try {
+            if (milliseconds > 0) clock.advanceTimeBy(milliseconds)
+            clock.runCurrent()
+        } finally {
+            runningAsync = false
         }
     }
 
-    override fun getScheduler(): BukkitSchedulerMock = clock
-
-    fun awaitDeliveryTick() {
-        check(scheduled.await(5, TimeUnit.SECONDS)) { "No main-thread update scheduled on $bukkitVersion" }
-        clock.performOneTick()
+    fun advanceTo(tick: Long) {
+        require(tick >= scheduler.currentTick)
+        drain()
+        while (scheduler.currentTick < tick) {
+            drain(50)
+            scheduler.performOneTick()
+            drain()
+        }
     }
 }

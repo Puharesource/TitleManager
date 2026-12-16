@@ -54,6 +54,8 @@ import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.animation.addCoreAnimationPlaceholders
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.plugin.java.JavaPlugin
@@ -63,7 +65,9 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
+import java.time.Clock
 import java.util.*
+import java.util.concurrent.Executors
 import kotlin.io.path.*
 import kotlin.math.roundToInt
 
@@ -82,7 +86,8 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     private lateinit var koin: KoinApplication
     private var koinStarted = false
-    private var configurationFailure: ConfigurationException? = null
+    protected var configurationFailure: ConfigurationException? = null
+        private set
     private var configurationFailureRuntimeCapabilities: RuntimeCapabilities? = null
 
     override fun onEnable() {
@@ -99,6 +104,8 @@ open class TitleManagerPlugin : JavaPlugin() {
     private fun enablePlugin() {
         configurationFailureRuntimeCapabilities = null
         val configurationManager = ConfigurationManager(this, dataFolder.toPath())
+        val clock = serverClock()
+        configurationManager.placeholderConfiguration.simpleDateFormat.timeZone = TimeZone.getTimeZone(clock.zone)
         val versionModuleSelector = createVersionModuleSelector()
         val runtimeVersionModule = versionModuleSelector.select(server)
         val runtimeCapabilityRegistry = RuntimeCapabilityRegistry(runtimeVersionModule)
@@ -140,7 +147,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
                     single<PlayerStorage>(createdAtStart = true) { SqlitePlayerStorage(this@TitleManagerPlugin) }
 
-                    singleOf(::CoroutineScopeManager)
+                    single { CoroutineScopeManager(this@TitleManagerPlugin, createAsyncDispatcher()) }
                     singleOf(::PlayerContextManager)
                     single<IntermediaryParser>(createdAtStart = true) { IntermediaryParser(50u) }
 
@@ -198,7 +205,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                             }
 
                             addWithContextNoData("server-time") {
-                                configurationManager.placeholderConfiguration.simpleDateFormat.format(Date(System.currentTimeMillis()))
+                                configurationManager.placeholderConfiguration.simpleDateFormat.format(Date(clock.millis()))
                             }
 
                             addWithContextNoData("24h-world-time") {
@@ -268,7 +275,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single<VersionModuleSelector> { versionModuleSelector }
                     single<RuntimeVersionModule> { runtimeVersionModule }
                     single<RuntimeCapabilityRegistry> { runtimeCapabilityRegistry }
-                    single<UpdateClient> { updateClientFactory() }
+                    single<UpdateClient> { createUpdateClient() }
                     singleOf(::UpdateService)
                     singleOf(::RuntimeDiagnosticsService)
                     singleOf(::MetricsService)
@@ -405,6 +412,13 @@ open class TitleManagerPlugin : JavaPlugin() {
     fun reload() {
         createReloader().reload()
     }
+
+    protected open fun serverClock(): Clock = Clock.systemDefaultZone()
+
+    protected open fun createUpdateClient(): UpdateClient = updateClientFactory()
+
+    protected open fun createAsyncDispatcher(): CoroutineDispatcher =
+        Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher()
 
     protected open fun createVersionModuleSelector(): VersionModuleSelector = versionModuleSelectorFactory()
 

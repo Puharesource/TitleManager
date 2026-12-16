@@ -12,7 +12,7 @@ class ModernServer : SimulatedServer() {
     override fun getBukkitVersion() = "1.20.4-R0.1-SNAPSHOT"
 }
 
-class ModernPlayer(private val simulation: ServerMock, name: String, private val deliver: (Packet) -> Unit) : PlayerMock(simulation, name) {
+class ModernPlayer(private val simulation: ServerMock, name: String, private val deliver: (Packet) -> Unit) : PlayerMock(simulation, name, java.util.UUID.nameUUIDFromBytes("OfflinePlayer:$name".toByteArray())) {
     override fun sendTitle(title: String?, subtitle: String?, fadeIn: Int, stay: Int, fadeOut: Int) {
         convert.invoke(null, title, subtitle, fadeIn, stay, fadeOut, BiConsumer<Int, ByteArray> { id, payload ->
             deliver(Packet(simulation.scheduler.currentTick, name, id, payload))

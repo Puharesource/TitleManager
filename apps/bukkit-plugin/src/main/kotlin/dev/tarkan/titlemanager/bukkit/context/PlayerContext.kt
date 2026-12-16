@@ -179,10 +179,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { (timings, title) ->
-                    val stay = timings.totalMilliseconds.toInt() + 1000
-                    val times = Title.Times.times(Duration.ofMillis(0), Duration.ofMillis(stay.toLong()), Duration.ofMillis(0))
-
-                    sendTitleTimes(times)
+                    sendTitleTimes(timings.toTitleTimes())
                     sendTitle(ComponentSerializer.deserialize(title.processExternalPlaceholders().color()))
                 }
         }
@@ -209,10 +206,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { (timings, title) ->
-                    val stay = timings.totalMilliseconds.toInt() + 1000
-                    val times = Title.Times.times(Duration.ofMillis(0), Duration.ofMillis(stay.toLong()), Duration.ofMillis(0))
-
-                    sendTitleTimes(times)
+                    sendTitleTimes(timings.toTitleTimes())
                     sendSubtitle(ComponentSerializer.deserialize(title.processExternalPlaceholders().color()))
                 }
         }
@@ -242,12 +236,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { (title, subtitle) ->
-                    val stay = maxOf(title.timing.totalMilliseconds, subtitle.timing.totalMilliseconds).toInt() + 1000
-
                     showTitle(Title.title(
                         ComponentSerializer.deserialize(title.item.processExternalPlaceholders().color()),
                         ComponentSerializer.deserialize(subtitle.item.processExternalPlaceholders().color()),
-                        Title.Times.times(Duration.ofMillis(0), Duration.ofMillis(stay.toLong()), Duration.ofMillis(0))))
+                        maxOf(title.timing, subtitle.timing).toTitleTimes()))
                 }
         }
 
@@ -529,6 +521,16 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private companion object {
         const val MAX_SCOREBOARD_LINES = 15
+    }
+
+    private fun Timing.toTitleTimes(): Title.Times {
+        // Keep the existing one-second overlap for static animation frames.
+        val overlap = if (fadeInMilliseconds == 0u && fadeOutMilliseconds == 0u) 1000L else 0L
+        return Title.Times.times(
+            Duration.ofMillis(fadeInMilliseconds.toLong()),
+            Duration.ofMillis(stayMilliseconds.toLong() + overlap),
+            Duration.ofMillis(fadeOutMilliseconds.toLong())
+        )
     }
 
     private suspend fun sendTitleTimes(times: Title.Times) {

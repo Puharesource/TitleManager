@@ -1,7 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.concurrency
 
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -9,14 +9,12 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.Closeable
-import java.util.concurrent.Executors
 
-class CoroutineScopeManager(plugin: TitleManagerPlugin, advancedConfiguration: AdvancedConfiguration) : Closeable {
+class CoroutineScopeManager(plugin: TitleManagerPlugin, val context: CoroutineDispatcher) : Closeable {
     private val syncJob = SupervisorJob()
     private val asyncJob = SupervisorJob()
 
     val syncContext = plugin.server.scheduler.getMainThreadExecutor(plugin).asCoroutineDispatcher()
-    val context = Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher()
 
     val syncScope = CoroutineScope(syncJob + syncContext)
     val scope = CoroutineScope(asyncJob + context)
@@ -38,6 +36,6 @@ class CoroutineScopeManager(plugin: TitleManagerPlugin, advancedConfiguration: A
     override fun close() {
         syncScope.cancel("TitleManager disabled")
         scope.cancel("TitleManager disabled")
-        context.close()
+        (context as? AutoCloseable)?.close()
     }
 }
