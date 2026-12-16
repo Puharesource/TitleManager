@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.api
 
+import dev.tarkan.titlemanager.color.OklchColor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -376,6 +377,17 @@ class TitleManagerCoreApiTest {
         for (hex in listOf("#ff0000", "#00ff00", "#0000ff", "#123456", "#ffffff", "#000000")) {
             assertEquals(hex.drop(1).toInt(16), TitleManagerCoreApi.parseColor(hex).rgb)
         }
+    }
+
+    @Test
+    fun `public OKLCH conversion normalizes channels and rejects non-finite numbers`() {
+        val color = OklchColor(1.5, -0.5, -450.0)
+        assertEquals(1.0, color.lightness)
+        assertEquals(0.0, color.chroma)
+        assertEquals(270.0, color.hue)
+        assertFailsWith<IllegalArgumentException> { OklchColor(Double.NaN, 0.1, 25.0) }
+        assertFailsWith<IllegalArgumentException> { OklchColor(0.5, Double.POSITIVE_INFINITY, 25.0) }
+        assertFailsWith<IllegalArgumentException> { OklchColor(0.5, 0.1, Double.NEGATIVE_INFINITY) }
     }
 
     @Test

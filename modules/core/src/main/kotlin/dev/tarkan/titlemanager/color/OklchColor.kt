@@ -8,7 +8,16 @@ import kotlin.math.*
 
 /** Opaque OKLCH channels, with lightness in 0..1 and hue in degrees. */
 @JsExport
-class OklchColor(val lightness: Double, val chroma: Double, val hue: Double) {
+class OklchColor(lightness: Double, chroma: Double, hue: Double) {
+    init {
+        require(lightness.isFinite() && chroma.isFinite() && hue.isFinite()) { "OKLCH channels must be finite" }
+    }
+
+    val lightness = lightness.coerceIn(0.0, 1.0)
+    val chroma = chroma.coerceAtLeast(0.0)
+    val hue = hue.mod(360.0)
+
+
     /** Packed 24-bit sRGB for display. */
     val rgb: Int
         get() {
@@ -45,8 +54,7 @@ internal fun parseOklch(value: String): OklchColor {
         "rad" -> angle * (180.0 / PI)
         else -> angle
     }
-    require(lightness.isFinite() && chroma.isFinite() && degrees.isFinite()) { "OKLCH channels must be finite" }
-    return OklchColor(lightness.coerceIn(0.0, 1.0), chroma.coerceAtLeast(0.0), degrees.mod(360.0))
+    return OklchColor(lightness, chroma, degrees)
 }
 
 private const val number = """[+-]?(?:[0-9]*\.)?[0-9]+(?:[Ee][+-]?[0-9]+)?"""
@@ -99,5 +107,5 @@ internal fun Int.toOklch(): OklchColor {
     val lightness = 0.2104542683093140 * l + 0.7936177747023054 * m - 0.0040720430116193 * s
     val labA = 1.9779985324311684 * l - 2.4285922420485799 * m + 0.4505937096174110 * s
     val labB = 0.0259040424655478 * l + 0.7827717124575296 * m - 0.8086757549230774 * s
-    return OklchColor(lightness, hypot(labA, labB), (atan2(labB, labA) * 180.0 / PI).mod(360.0))
+    return OklchColor(lightness, hypot(labA, labB), atan2(labB, labA) * 180.0 / PI)
 }

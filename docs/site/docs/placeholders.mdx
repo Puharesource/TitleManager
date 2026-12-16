@@ -38,8 +38,26 @@ The following placeholders are natively supported by TitleManager:
 | <p><code>%\{balance}</code></p><p><code>%\{money}</code></p>                                                                                                          | The player's Vault economy balance, formatted with the configured number format. Requires Vault API classes at runtime.                                                                    |
 | <p><code>%\{group}</code></p><p><code>%\{group-name}</code></p>                                                                                                       | The player's primary Vault permissions group. Requires Vault API classes at runtime.                                                                                                       |
 | <p><code>%\{tps}</code></p><p><code>%\{tps:1}</code></p><p><code>%\{tps:5}</code></p><p><code>%\{tps:15}</code></p><p><code>%\{tps:short}</code></p>                  | Server ticks per second from Paper's one-, five-, and fifteen-minute TPS samples.                                                                                                          |
-| <p><code>%\{c:#ff0000}</code></p><p><code>%\{color:#ff0000}</code></p><p><code>%\{colour:#ff0000}</code></p>                                                          | Inserts a legacy RGB color code for the following text on modern servers.                                                                                                                  |
+| <p><code>%\{c:#ff0000}</code></p><p><code>%\{color:#ff0000}</code></p><p><code>%\{colour:#ff0000}</code></p>                                                          | Colors the following text using <code>#RRGGBB</code> or <code>oklch(...)</code>.                                                                                                                  |
 | <p><code>%\{gradient:[#ff0000,#00ff00]Text}</code></p>                                                                                                                | Inserts old-style RGB gradient color codes across the supplied text. Optional flags include <code>bold</code>, <code>strikethrough</code>, <code>underline</code>, and <code>magic</code>. |
+
+## Text colors
+
+Use `%{color}`, `%{colour}` or `%{c}` with a color value. Put formatting codes like `&l` after the color and use `&r` to reset the style.
+
+```text
+%{color:oklch(65% 0.18 25)}&lWelcome&r back!
+%{colour:oklch(.65 45% 25deg)}Welcome
+%{c:#e85854}Welcome
+```
+
+All three examples use the same shade of red. In `oklch(lightness chroma hue)` the first value sets perceived lightness
+from black (`0` or `0%`) to white (`1` or `100%`). Chroma controls intensity. Zero gives gray and `100%` means `0.4`.
+Hue wraps around a circle, starting near pink at zero. Use degrees by default or add `deg`, `grad`, `rad` or `turn`.
+
+Separate the three values with spaces. Transparency, missing channels and calculations are unsupported. An invalid color
+leaves the current style in place and produces a warning. If a color is too vivid for sRGB, TitleManager reduces chroma
+while keeping lightness and hue fixed. Minecraft 1.8 through 1.15 use the nearest legacy color.
 
 ## Integration Availability
 

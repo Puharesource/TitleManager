@@ -242,9 +242,9 @@ open class TitleManagerPlugin : JavaPlugin() {
                             }
 
                             addSimple("color", "colour", "c") { data ->
-                                require(!data.isNullOrBlank()) { "No legacy color value found" }
-
-                                TitleManagerCoreApi.legacyColorCode(data)
+                                hudFormatting.formatPlaceholder("color", data) {
+                                    TitleManagerCoreApi.legacyColorCode(data.orEmpty())
+                                }
                             }
 
                             addSimple("gradient") { data ->
