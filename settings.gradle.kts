@@ -38,6 +38,9 @@ include("modules:nms:legacy:v1-16-r1")
 include("modules:nms:direct:v1-20-r2")
 include("modules:nms:direct:v1-20-r3")
 include("apps:bukkit-plugin")
+include("modules:hud-client")
+include("modules:hud-paper")
+include("apps:hud-simulation")
 
 dependencyResolutionManagement {
     versionCatalogs {

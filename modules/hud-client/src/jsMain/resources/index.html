@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TitleManager · Title delivery</title>
+  <style>
+    @font-face { font-family: Minecraft; src: url("fonts/Minecraft.otf"); }
+    @font-face { font-family: Minecraft; font-weight: bold; src: url("fonts/Minecraft-Bold.otf"); }
+    body { margin: 6vh auto; width: min(92%, 74rem); font: 1rem system-ui; color: #eef4fa; background: #10161c; }
+    header { color: #76ddba; font: bold 1.125rem Minecraft, monospace; }
+    h1 { margin: .5rem 0 2rem; font-size: 2rem; }
+    main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); gap: 2rem; }
+    section { min-width: 0; }
+    h2 { font-size: 1.125rem; margin: 0; }
+    p { margin: .25rem 0 1rem; color: #a9bacb; overflow-wrap: anywhere; }
+    output {
+      display: grid; place-items: center; aspect-ratio: 16 / 9;
+      font: clamp(2rem, 5vw, 4rem) Minecraft, monospace;
+      color: white; text-shadow: .09em .09em #333; background: linear-gradient(#597dab, #a4c6de);
+      overflow-wrap: anywhere; text-align: center; white-space: pre-wrap;
+    }
+    output.error { font: 1rem system-ui; background: #713536; }
+    ol { list-style: none; padding: 0; }
+    li { font-size: .875rem; padding: .6rem 0; border-top: 1px solid #2e3e4c; overflow-wrap: anywhere; }
+    code { display: block; margin-top: .25rem; color: #92dec8; }
+  </style>
+</head>
+<body>
+  <header>TitleManager</header>
+  <h1>Title delivery</h1>
+  <main></main>
+  <script src="traces.js"></script>
+  <script src="kotlin-kotlin-stdlib.js"></script>
+  <script src="kotlinx-serialization-kotlinx-serialization-core.js"></script>
+  <script src="kotlinx-serialization-kotlinx-serialization-json.js"></script>
+  <script src="TitleManager-modules-hud-client.js"></script>
+</body>
+</html>
