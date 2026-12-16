@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.context
 import dev.tarkan.titlemanager.animation.FrameSchedule
 import dev.tarkan.titlemanager.animation.PersistentAnimation
 import dev.tarkan.titlemanager.animation.PlaybackClock
+import dev.tarkan.titlemanager.bukkit.concurrency.HudDeadlines
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
@@ -54,6 +55,9 @@ internal class SharedAnimationFrames(
     class Cycle(frames: List<TimedItem<String>>, private val plugin: TitleManagerPlugin) {
         private val rendered = ConcurrentHashMap<String, String>()
         private val schedule = FrameSchedule(frames)
+        // A one-tick frame can be sampled by Bukkit inside the 10 ms
+        // settling window. Preserve the order of those two waits.
+        private val singleTick = frames.any { it.timing.totalMilliseconds <= 50u }
 
         inner class Playback(private val clock: PlaybackClock) {
             private val start = clock.elapsedMilliseconds()
@@ -62,16 +66,18 @@ internal class SharedAnimationFrames(
 
             suspend fun deliver(action: suspend () -> Unit) = delivery.withLock { action() }
 
-            fun changes() = flow {
-                var first = true
-                schedule.play(clock, repeat = true, start = start).collect { frame ->
-                    // A waiting handoff samples the current frame on delivery.
-                    // Resume at the next deadline instead of queuing more work.
+            fun changes(deadlines: HudDeadlines) = flow {
+                emit(ExternalRefresh.Frame(schedule.current(clock.elapsedMilliseconds() - start).item))
+                while (true) {
+                    val elapsed = clock.elapsedMilliseconds() - start
+                    val next = start + schedule.nextDeadline(elapsed)
+                    deadlines.await(if (singleTick) next else next + 10)
+
+                    // A queued Bukkit handoff already samples the current frame.
                     if (delivery.isLocked) delivery.withLock { }
                     else {
-                        // Match CombinedAnimation's settling time after the first frame.
-                        if (!first) delay(10)
-                        first = false
+                        val frame = schedule.current(clock.elapsedMilliseconds() - start)
+                        if (singleTick) delay(10)
                         emit(ExternalRefresh.Frame(frame.item))
                     }
                 }

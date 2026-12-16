@@ -30,7 +30,7 @@ class AnimationStallTest {
                 }
             }
             assertEquals(listOf(1L, 2L, 6L), trace.packets.map { it.tick })
-            assertEquals(HudWork(renders = 2, conversions = 2, scheduled = 5, packets = 1, bytes = 11), trace.work(2L..2))
+            assertEquals(HudWork(renders = 2, conversions = 2, scheduled = 4, packets = 1, bytes = 11), trace.work(2L..2))
         }
     }
 
