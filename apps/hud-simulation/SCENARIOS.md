@@ -116,3 +116,28 @@ welcome().assertMatches(welcome())
   interval is 1000 ms divided by TPS, rounded to the nearest millisecond.
   Lag adds a fixed delay to every tick until changed. Clients run at 20 ticks
   per second throughout. Inspect `environment()` for the current snapshot.
+
+## Include the player list
+
+Set `roster = true` on 1.8.8 or 1.20.4 to include player info packets for
+joins, ping changes and disconnects. The viewer always enables this option.
+The default Kotlin scenario omits those server-generated packets to keep
+plugin-only traces focused. Header and footer packets are captured in either case.
+
+```kotlin
+scenario("1.20.4", roster = true) {
+    val alice = join("Alice")
+    join("Bob")
+    api.setPlayerListHeaderAndFooter(alice, "&aHello\n\nAlice", "&lBye")
+    advanceTo(2)
+    val hud = client("Alice")
+    hud.playerListOpen = true
+    assertEquals("§aHello\n\nAlice", hud.playerList!!.header)
+    assertEquals(listOf("Alice", "Bob"), hud.playerList!!.columns.single().map { it.name })
+}
+```
+
+The overlay initially stays closed. Closing it retains the client state
+and packets received while hidden apply normally. The roster uses offline
+survival profiles sorted by account name, with up to 80 visible players
+and 20 rows per column. Change capacity before adding more than 20 players.

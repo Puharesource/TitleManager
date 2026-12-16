@@ -161,3 +161,34 @@ inputs without TitleManager.
 
 Run `./gradlew --offline :apps:hud-simulation:test --tests ActionbarDeliveryTest`
 to compare complete streams, including replacements and session closure.
+
+## Player list
+
+[PlayerListDeliveryTest](src/test/kotlin/PlayerListDeliveryTest.kt) and
+[PlayerListTest](../../modules/hud-client/src/commonTest/kotlin/dev/tarkan/titlemanager/hud/PlayerListTest.kt)
+use fixed captures from Java 21 probes on the Spigot 1.8.8 and Paper 1.20.4
+builds above. Use the same Play ID lookups and packet writers as for titles.
+Run the probes independently of the plugin and simulator.
+
+- **Header and footer.** Use the pairs `("Hello", "")` and `("", "")`.
+  On Spigot set fields `a` and `b` of `PacketPlayOutPlayerListHeaderFooter`
+  to the corresponding `ChatComponentText` values (ID `47`). On Paper
+  construct `ClientboundTabListPacket` with literal components (ID `6a`).
+  For the API capture, copy `CraftPlayer.setPlayerListHeaderFooter(String, String)`
+  and `updatePlayerListHeaderFooter()` with ASM as for titles, retaining the
+  header and footer fields between calls. Also send `("§aHello\n\nAlice", "§lBye")`.
+  Paper converts the strings with Adventure's legacy section serializer
+  and `PaperAdventure.asVanilla`. The two plain pairs match the direct output.
+- **Roster.** Use Alice and Bob with `UUID.nameUUIDFromBytes` applied to the
+  UTF-8 bytes of `OfflinePlayer:` followed by the name. Use survival mode,
+  no profile properties, no custom list name, and ping 0 on add. Send a
+  latency update with ping 325 and then remove the profile.
+  On Spigot, construct `PacketPlayOutPlayerInfo` (ID `38`) with each action
+  and populate list field `b` with one `PlayerInfoData`. On Paper use a
+  listed `ClientboundPlayerInfoUpdatePacket.Entry` without a chat session,
+  all actions on add and only `UPDATE_LATENCY` on update (ID `3c`).
+  Use `ClientboundPlayerInfoRemovePacket` with the UUID for removal (ID `3b`).
+
+These captures verify the bytes for individual actions. The simulation
+sends one entry per packet and applies ping edits immediately. It does
+not reproduce a live server's batching or periodic ping broadcasts.

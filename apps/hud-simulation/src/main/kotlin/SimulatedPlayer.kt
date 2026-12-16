@@ -10,6 +10,8 @@ import org.mockbukkit.mockbukkit.ServerMock
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.util.UUID
 
+internal enum class PlayerInfo { ADD, LATENCY, REMOVE }
+
 open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> Unit) :
     PlayerMock(server, name, UUID.nameUUIDFromBytes("OfflinePlayer:$name".toByteArray())) {
     // A scheduled send on an old connection must never reach a later session with the same UUID.
@@ -24,6 +26,10 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
         (board as? DeliveryScoreboard)?.attach(this) { id, payload ->
             deliver(Packet(server.scheduler.currentTick, name, id, payload))
         }
+    }
+
+    internal open fun playerInfo(action: PlayerInfo, subject: SimulatedPlayer) {
+        error("Player info is unavailable for ${server.bukkitVersion}")
     }
 
     internal var returning = false

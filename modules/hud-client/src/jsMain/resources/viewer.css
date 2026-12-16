@@ -165,3 +165,48 @@ dialog::backdrop { background: #070811bf; }
     .playback button { padding-inline: 8px; }
     #position { width: 100%; }
 }
+
+#toggleList[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: #1c3736; }
+#playerList {
+    position: absolute;
+    top: 1.25em;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 6.25em);
+    font: var(--gui-font) / 1.125 Minecraft, monospace;
+    text-align: center;
+    color: #fff;
+    text-shadow: .125em .125em #0009;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+#playerList > div { background: #0008; padding: 0 .125em; }
+#playerList > div + div { margin-top: .125em; }
+.roster {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    column-gap: .625em;
+    margin-inline: auto;
+    width: max-content;
+    max-width: 100%;
+    white-space: nowrap;
+}
+.roster > div > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .375em;
+    background: #ffffff20;
+    height: 1em;
+    margin-bottom: .125em;
+}
+.roster > div > div > :first-child { overflow: hidden; text-overflow: ellipsis; }
+.signal { display: flex; align-items: end; gap: .0625em; padding-right: .125em; }
+.signal span { width: .15em; height: .75em; background: #0009; }
+.signal span:nth-child(1) { height: .15em; }
+.signal span:nth-child(2) { height: .3em; }
+.signal span:nth-child(3) { height: .45em; }
+.signal span:nth-child(4) { height: .6em; }
+.signal .lit { background: #4fff50; }
