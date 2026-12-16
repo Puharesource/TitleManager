@@ -33,7 +33,7 @@ kotlin {
         compilations["main"].packageJson {
             name = "@titlemanager/core"
             customField("description", "Portable TitleManager animation parser and timeline engine for Minecraft plugins and web previews.")
-            customField("license", "MIT")
+            customField("license", "Apache-2.0")
             customField("sideEffects", false)
             customField("type", "module")
             customField("keywords", listOf("titlemanager", "minecraft", "animation", "kotlin", "typescript"))
@@ -98,8 +98,8 @@ publishing {
             url.set("https://titlemanager.tarkan.dev")
             licenses {
                 license {
-                    name.set("MIT License")
-                    url.set("https://github.com/Puharesource/TitleManager/blob/main/LICENSE.md")
+                    name.set("Apache License, Version 2.0")
+                    url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
                 }
             }
             developers {

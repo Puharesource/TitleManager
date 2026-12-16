@@ -1,0 +1,5 @@
+enabled: true
+updateIntervalMilliseconds: 2000
+header: "%{gradient:[#55ffff,#bbff88]Cirrus}"
+footer: "&bSkyblock &7/ &f%{world}"
+worlds: {}
