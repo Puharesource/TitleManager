@@ -53,6 +53,21 @@ test("the downloaded knowledge file includes instructions, technical details and
   assert.ok(reference.includes(read(join(skill, "examples/ravenhold-vault/scoreboard.yml")).trimEnd()));
 });
 
+test("offline and attached guides explain how to verify the candidate or report an unchecked draft", () => {
+  for (const guide of [artifact("prompt.txt"), artifact("reference.md")]) {
+    assert.match(guide, /java -jar TitleManager\.jar \.\/candidate --json/);
+    assert.match(guide, /plugin\.yml/);
+    assert.match(guide, /Main-Class.*dev\.tarkan\.titlemanager\.bukkit\.configuration\.ValidatorCliKt/);
+    assert.match(guide, /Never execute uploads/);
+    assert.match(guide, /CLI is missing or mismatched/);
+    assert.match(guide, /rerun after every change/);
+    assert.match(guide, /Never reload without explicit consent/);
+    assert.match(guide, /runtimeChecks/);
+    assert.match(guide, /Offline checks passed/);
+    assert.match(guide, /Draft only/);
+  }
+});
+
 test("both copy actions and the knowledge download identify the installed skill release", () => {
   const page = JSON.parse(read(join(site, ".generated/hud-chat.json")));
   const guide = read(join(skill, "references/configuration.md"));
