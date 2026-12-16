@@ -11,6 +11,23 @@ class AnimationStallTest {
     )
 
     @Test
+    fun `a personalized file selects its frame when Bukkit can read the player`() {
+        withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder) {
+                api.setSidebar(join("Alice"), "\${greeting}", emptyList())
+                advanceTo(1)
+                timing(lagMillis = 350)
+                advanceTo(2) // Workers requested Gold at 200 ms, Bukkit resumes at 450 ms.
+                timing(lagMillis = 0)
+                advanceTo(4)
+                assertEquals("Pink Alice", client("Alice").sidebar!!.title)
+                advanceTo(7)
+                assertEquals("Blue Alice", client("Alice").sidebar!!.title)
+            }
+        }
+    }
+
+    @Test
     fun `a slow Bukkit tick delivers only the current frame and keeps the original deadlines`() {
         for (lag in listOf(59800L, 400L)) {
             val trace = withViewerFiles(files) { folder ->

@@ -45,12 +45,22 @@ class FrameSchedule<T>(private val frames: List<TimedItem<T>>) {
         return elapsed - offset + ends[index(offset)]
     }
 
-    fun play(clock: PlaybackClock, repeat: Boolean, start: Long? = null) = flow {
+    fun play(clock: PlaybackClock, repeat: Boolean, start: Long? = null) =
+        playMapped(clock, repeat, start) { frame, _ -> frame }
+
+    internal fun <R> playMapped(
+        clock: PlaybackClock, repeat: Boolean, start: Long? = null,
+        resolve: suspend (TimedItem<T>, current: () -> TimedItem<T>?) -> TimedItem<R>?
+    ) = flow {
         val origin = start ?: clock.elapsedMilliseconds()
-        while (true) {
+        fun sample(): TimedItem<T>? {
             val elapsed = clock.elapsedMilliseconds() - origin
-            if (!repeat && elapsed >= period) break
-            emit(current(elapsed))
+            return if (!repeat && elapsed >= period) null else current(elapsed)
+        }
+        val current = ::sample
+        while (true) {
+            val frame = sample() ?: break
+            emit(resolve(frame, current) ?: break)
             // A suspended collector may already have sampled a later frame.
             val time = clock.elapsedMilliseconds() - origin
             if (!repeat && time >= period) break
