@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.hud.TitlePacket
 import kotlinx.serialization.json.*
+import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -11,6 +12,43 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
+    @Test
+    fun `Ravenhold preserves a blank row below the player and animates the Player list across versions`() {
+        val examples = File(System.getProperty("hudExamples"))
+        val folder = createTempDirectory().toFile()
+        try {
+            examples.resolve("ravenhold").copyRecursively(folder)
+            folder.resolve("advanced.yml").writeText("usingConfig: true")
+            checkRavenhold(ViewerSession(null, folder), "Online: 1")
+
+            examples.resolve("ravenhold-vault/scoreboard.yml").copyTo(folder.resolve("scoreboard.yml"), overwrite = true)
+            val economy = IntegrationResponses(balances = mapOf("Alice" to 81.0))
+            checkRavenhold(ViewerSession(null, folder, integrations = economy), "Coins: 81")
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    private fun checkRavenhold(viewer: ViewerSession, bottom: String) {
+        for (version in listOf("1.20.4", "1.8.8")) {
+            val replay = viewer.submit(buildJsonObject {
+                put("action", "version")
+                put("version", version)
+                put("tick", 30)
+            })
+            val client = Client(version).apply { playerListOpen = true }
+            val headers = replay.packets().mapNotNull {
+                client.receive(it)
+                client.playerList?.header
+            }
+            assertContains(headers, "§6Ravenhold")
+            assertContains(headers, "§eRavenhold")
+            assertEquals("§6Ravenhold", client.sidebar?.title)
+            assertEquals(listOf("Alice", "", bottom),
+                client.sidebar?.rows?.map { it.text.replace(Regex("§."), "") })
+        }
+    }
+
     @Test
     fun browserSampleReplaysTheSameWelcomeWithVersionSpecificPackets() {
         val samples = sampleReplays()

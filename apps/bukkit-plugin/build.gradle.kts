@@ -401,6 +401,7 @@ dependencies {
     }
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kaml)
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation(libs.snakeyaml)
     implementation(libs.i18n4k)
     implementation(libs.commons.imaging)
@@ -420,6 +421,11 @@ dependencies {
 
 kotlin {
     jvmToolchain(25)
+}
+
+// Share the Viewer release matrix without pulling simulated servers into the plugin.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
+    source(rootProject.file("apps/hud-simulation/src/main/kotlin/Releases.kt"))
 }
 
 val hudSkill = rootProject.layout.projectDirectory.dir("skills/titlemanager-minecraft-config")

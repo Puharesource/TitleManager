@@ -83,7 +83,18 @@ For an existing installation, pass `./plugins/TitleManager` instead. Use the plu
 | `1` | Invalid configuration. Correct the reported setting or animation and run again. |
 | `2` | Invocation or file access error. Check the directory, permissions and temporary storage. |
 
-Offline checks cover configuration loading, Sidebar row limits, disabled proxy placeholders and animation compilation. Server capabilities, installed Vault providers, PlaceholderAPI values and in-game appearance still need a live server. Review diagnostics for sensitive values before sharing them.
+Offline checks include loading, animation compilation, the 15-row Sidebar limit and the proxy setting in `advanced.yml`. To check compatibility, supply evidence from the target server's `/tm diagnostics` or your host. For example, this command checks a server that can display the Player list and lacks an economy provider.
+
+```sh
+java -jar TitleManager.jar ./candidate --server-version=1.15.2 \
+  --player-list=available --vault-economy=unavailable --json
+```
+
+- `--server-version` accepts a numeric Minecraft release such as `1.15.2` or `26.3`. It determines the RGB fallback warning. The same release can use different server adapters, so confirm capabilities separately.
+- Set `--titles`, `--actionbar`, `--player-list`, `--sidebar`, `--vault-economy` and `--vault-groups` individually with `=available`, `=unavailable` or `=unknown`. Vault needs a registered economy provider for balances and a permission provider with group support for group names.
+- Omitted evidence is unknown. A required feature known to be unavailable is an error. An unknown requirement stays on the runtime checklist. Warnings describe possible changes in appearance. Neither warnings nor outstanding checks change a successful exit code.
+
+Use `--json` for one JSON object on standard output, including on failure. The integer `exitCode` matches the process status. The `assumptions` object records option names without the leading dashes and their string values, or is empty for invocation errors. The `errors`, `warnings` and `runtimeChecks` arrays contain the same diagnostic strings as readable output. Fix errors and rerun before relying on the checklist, since loading may have stopped early. Check live placeholder values, proxy responses and in-game appearance on the server. Review diagnostics for sensitive values before sharing them.
 
 ## Configuration preview
 

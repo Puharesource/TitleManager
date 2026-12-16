@@ -1,0 +1,5 @@
+enabled: true
+updateIntervalMilliseconds: 100
+header: "${ravenhold}"
+footer: "&7Online: &f%{online}/%{max}"
+worlds: {}
