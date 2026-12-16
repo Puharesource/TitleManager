@@ -90,7 +90,7 @@ private fun BenchmarkWorkload.measure(warmups: Int, samples: Int): Result {
             val retained = liveHeap() - baseline
             if (iteration >= warmups) measurements.add(Sample(meter.nanos, total, bytes, retained))
         }
-        check(trace.packets.isEmpty()) { "Benchmark retained packet history" }
+        check(trace.packets.isEmpty() && trace.operations.isEmpty()) { "Benchmark retained packet or work history" }
     }
     return Result(name, players, configuration, measurements)
 }

@@ -74,7 +74,18 @@ import java.util.concurrent.Executors
 import kotlin.io.path.*
 import kotlin.math.roundToInt
 
+/** Optional observations of HUD work. Only the simulator installs an observer. */
+interface HudObserver {
+    fun session(player: String, capability: String): kotlin.coroutines.CoroutineContext
+    fun lookup()
+    fun render()
+    fun conversion()
+}
+
 open class TitleManagerPlugin : JavaPlugin() {
+    var hudObserver: HudObserver? = null
+        protected set
+
     companion object {
         internal var versionModuleSelectorFactory: () -> VersionModuleSelector = { VersionModuleSelector.fromServiceLoader() }
         internal var updateClientFactory: () -> UpdateClient = { GitHubReleaseUpdateClient() }
@@ -157,7 +168,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single<IntermediaryParser>(createdAtStart = true) { IntermediaryParser(50u) }
 
                     single<VariablePlaceholderRegistry<PlayerContext>>(createdAtStart = true) {
-                        VariablePlaceholderRegistry.build {
+                        val variables = VariablePlaceholderRegistry.build<PlayerContext> {
                             addWithContextNoData("max-players", "max") {
                                 it.plugin.server.maxPlayers.toString()
                             }
@@ -255,6 +266,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                                 addSimple(alias) { value }
                             }
                         }
+                        hudObserver?.let { variables.observingReplacements(it::lookup) } ?: variables
                     }
 
                     single<AnimationPlaceholderRegistry<PlayerContext>>(createdAtStart = true) {

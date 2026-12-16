@@ -25,7 +25,8 @@ data class Trace(
     val packets: List<Packet>,
     val tick: Long = packets.lastOrNull()?.tick ?: 0,
     val environment: Environment? = null,
-    val tickDurations: Map<Long, Long> = mapOf(0L to 50L)
+    val tickDurations: Map<Long, Long> = mapOf(0L to 50L),
+    val operations: List<HudOperation> = emptyList()
 ) {
     fun client(recipient: String): Client {
         val clock = ReplayClock(tickDurations)
@@ -173,7 +174,8 @@ open class ServerScenario internal constructor(
     )
 
     internal fun trace() = Trace(
-        version, adapter, stream.toList(), server.scheduler.currentTick, environment(), server.tickDurations.toMap()
+        version, adapter, stream.toList(), server.scheduler.currentTick, environment(), server.tickDurations.toMap(),
+        server.work.operations.toList()
     )
 
     internal fun execute(actions: () -> Unit): Trace {

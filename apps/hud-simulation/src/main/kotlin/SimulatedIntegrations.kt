@@ -55,8 +55,10 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
         override fun getIdentifier() = "hud"
         override fun getAuthor() = "TitleManager"
         override fun getVersion() = "1"
-        override fun onRequest(player: OfflinePlayer?, params: String) =
-            if (params == "rank") responses.ranks[player?.name] else null
+        override fun onRequest(player: OfflinePlayer?, params: String): String? {
+            server.work.lookup()
+            return if (params == "rank") responses.ranks[player?.name] else null
+        }
     }
 
     fun expand(player: Player, text: String): String =
