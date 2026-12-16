@@ -13,7 +13,8 @@ import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.title.Title
 import java.time.Duration
-import org.bukkit.scoreboard.Criteria
+import net.md_5.bungee.api.ChatMessageType
+import net.md_5.bungee.api.chat.TextComponent
 import org.bukkit.Server
 import org.bukkit.entity.Player
 import org.bukkit.scoreboard.DisplaySlot
@@ -60,9 +61,22 @@ class BukkitApiRuntimeAdapter(
         player.sendTitle(title.title().toLegacyText(), title.subtitle().toLegacyText(), times.fadeIn, times.stay, times.fadeOut)
     }
 
+    private var paperActionbar = true
+
+    @Suppress("DEPRECATION")
     override fun sendActionBar(player: Player, actionBar: Component) {
-        // Paper drops empty strings. A reset alone sends an empty component and clears the previous message.
-        player.sendActionBar(actionBar.toLegacyText().ifEmpty { "§r" })
+        val text = actionBar.toLegacyText()
+        if (paperActionbar) {
+            try {
+                // Paper drops empty strings. A reset alone clears the previous message.
+                player.sendActionBar(text.ifEmpty { "§r" })
+                return
+            } catch (_: NoSuchMethodError) {
+                // Spigot provides the Bungee chat overload instead.
+                paperActionbar = false
+            }
+        }
+        player.spigot().sendMessage(ChatMessageType.ACTION_BAR, *TextComponent.fromLegacyText(text))
     }
 
     override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component) {
@@ -179,10 +193,12 @@ private class BukkitApiScoreboardHandler(
 
     private fun getTeamName(index: Int): String = RuntimeTextConstants.scoreboardEntry(index)
 
+    // The string overload is available before Bukkit introduced Criteria.
+    @Suppress("DEPRECATION")
     private fun getOrCreateObjective(title: String = this.title): Objective {
         val name = SidebarObjectiveNames.next()
 
-        return scoreboard.getObjective(name) ?: scoreboard.registerNewObjective(name, Criteria.DUMMY, title)
+        return scoreboard.getObjective(name) ?: scoreboard.registerNewObjective(name, "dummy", title)
     }
 
     private fun getOrCreateTeam(index: Int): Team {

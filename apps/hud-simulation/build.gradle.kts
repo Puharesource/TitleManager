@@ -10,6 +10,10 @@ repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://maven.elmakers.com/repository/") {
+        content { includeVersion("org.spigotmc", "spigot", "1.17.1-R0.1-SNAPSHOT") }
+        metadataSources { artifact() }
+    }
+    maven("https://maven.elmakers.com/repository/") {
         content { includeModule("org.spigotmc", "spigot") }
     }
     maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
@@ -32,7 +36,7 @@ val legacyPackets = tasks.register<Jar>("legacyPackets") {
 
 val paperJson = configurations.create("paperJson")
 val paper = configurations.create("paper")
-val sidebarServers = mapOf("1.8.8" to spigot) + listOf("1.12.2", "1.13").associateWith { version ->
+val sidebarServers = mapOf("1.8.8" to spigot) + listOf("1.12.2", "1.13", "1.17.1").associateWith { version ->
     configurations.create("sidebar$version") { isTransitive = false }.also {
         dependencies.add(it.name, "org.spigotmc:spigot:$version-R0.1-SNAPSHOT")
     }
@@ -120,4 +124,17 @@ tasks.register<JavaExec>("runViewer") {
         systemProperty("hud.paperJson", paperJson.asPath)
         sidebarServers.forEach { (version, server) -> systemProperty("hud.spigot.$version", server.asPath) }
     }
+}
+
+val spigot17 = sourceSets.create("spigot17") {
+    compileClasspath = sidebarServers.getValue("1.17.1")
+}
+tasks.withType<JavaExec>().configureEach {
+    dependsOn(spigot17.classesTaskName)
+    systemProperty("hud.spigot17.bridge", spigot17.output.classesDirs.asPath)
+}
+tasks.test {
+    dependsOn(spigot17.classesTaskName)
+    inputs.files(spigot17.output.classesDirs)
+    systemProperty("hud.spigot17.bridge", spigot17.output.classesDirs.asPath)
 }

@@ -68,12 +68,13 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
         "1.8.8" -> listOf(0x3b, 0x3d, 0x3e, 0x3c, -1)
         "1.12.2" -> listOf(0x42, 0x3b, 0x44, 0x45, -1)
         "1.13" -> listOf(0x45, 0x3e, 0x47, 0x48, -1)
+        "1.17.1" -> listOf(0x53, 0x4c, 0x55, 0x56, -1)
         "1.20.2" -> listOf(0x5a, 0x53, 0x5c, 0x5d, -1)
         "1.20.4" -> listOf(0x5c, 0x55, 0x5e, 0x5f, 0x42)
         else -> return null
     }
     val modern = reset != -1
-    val legacy = !modern && version != "1.13" && version != "1.20.2"
+    val legacy = !modern && version != "1.13" && version != "1.20.2" && version != "1.17.1"
     fun text() = when {
         modern -> component()
         legacy -> string()

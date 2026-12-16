@@ -15,6 +15,10 @@ data class TitleReference(
 
 val helloReferences = listOf(
     TitleReference(
+        "1.17.1", "3171-Spigot-610a8c0-fb556bf", 756, "split-json", "bukkit-api",
+        listOf("5a000000000000004600000000", "59267b226578747261223a5b7b2274657874223a2248656c6c6f227d5d2c2274657874223a22227d", "57046e756c6c")
+    ),
+    TitleReference(
         "1.20.2", "git-Paper-318", 764, "split-json", "bukkit-api",
         listOf("62000000000000004600000000", "61267b226578747261223a5b7b2274657874223a2248656c6c6f227d5d2c2274657874223a22227d", "5f0b7b2274657874223a22227d")
     ),

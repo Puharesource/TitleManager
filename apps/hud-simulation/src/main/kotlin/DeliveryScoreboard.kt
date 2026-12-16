@@ -9,7 +9,7 @@ import org.mockbukkit.mockbukkit.scoreboard.*
 /** Bridge the Bukkit string API to the target server's isolated CraftScoreboard.
  * Only tracked objectives produce packets. Changing boards discards the old
  * display and all its teams, as in CraftScoreboardManager.setPlayerBoard. */
-internal class DeliveryScoreboard(version: String) : ScoreboardMock() {
+internal class DeliveryScoreboard(private val version: String) : ScoreboardMock() {
     private val listeners = mutableMapOf<SimulatedPlayer, (Int, ByteArray) -> Unit>()
     private val packets = ScoreboardPackets(version) { id, bytes -> listeners.values.forEach { it(id, bytes) } }
     private var displayed: BoardObjective? = null
@@ -31,12 +31,18 @@ internal class DeliveryScoreboard(version: String) : ScoreboardMock() {
     override fun getObjectives(): Set<Objective> = objectivesByName.values.toSet()
 
     override fun registerNewObjective(name: String, criteria: String): ObjectiveMock =
-        registerNewObjective(name, Criteria.DUMMY, name)
+        registerNewObjective(name, criteria, name)
 
-    override fun registerNewObjective(name: String, criteria: Criteria, displayName: String): ObjectiveMock {
-        require(criteria == Criteria.DUMMY)
+    override fun registerNewObjective(name: String, criteria: String, displayName: String): ObjectiveMock {
+        require(criteria == "dummy")
         packets.createObjective(name, displayName)
         return BoardObjective(name, displayName).also { objectivesByName[name] = it }
+    }
+
+    override fun registerNewObjective(name: String, criteria: Criteria, displayName: String): ObjectiveMock {
+        if (version == "1.17.1") throw NoClassDefFoundError("org/bukkit/scoreboard/Criteria")
+        require(criteria == Criteria.DUMMY)
+        return registerNewObjective(name, "dummy", displayName)
     }
 
     private inner class BoardObjective(name: String, title: String) :

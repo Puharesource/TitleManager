@@ -38,6 +38,7 @@ private fun Payload.nbtComponent(type: Int, depth: Int): JsonElement {
 }
 
 private fun JsonElement.formatted(styled: Boolean = true): String = when (this) {
+    JsonNull -> ""
     is JsonPrimitive -> content
     is JsonArray -> joinToString("") { it.formatted(styled) }
     is JsonObject -> buildString {

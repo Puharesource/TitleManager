@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import org.bukkit.craftbukkit.v1_8_R3.LegacyServer
+import org.bukkit.craftbukkit.v1_17_R1.Spigot17Server
 import org.bukkit.craftbukkit.v1_20_R2.JsonServer
 import org.bukkit.craftbukkit.v1_20_R3.ModernServer
 
@@ -22,6 +23,7 @@ class TitleTarget(
 
 val titleTargets = listOf(
     TitleTarget("1.8.8", ::LegacyServer),
+    TitleTarget("1.17.1", ::Spigot17Server),
     TitleTarget("1.20.2", ::JsonServer),
     TitleTarget("1.20.4", ::ModernServer)
 )
