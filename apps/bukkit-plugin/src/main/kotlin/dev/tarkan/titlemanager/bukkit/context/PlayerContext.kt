@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.job
@@ -313,6 +314,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     // value available to combine without keeping a timer or a collector alive.
     private inner class PersistentField(source: String, owner: Job, inputs: BuiltInPlaceholders.Inputs?) {
         private val cycle: SharedAnimationFrames.Cycle?
+        val animated get() = streaming || playback != null
         val streaming: Boolean
         private val playback: SharedAnimationFrames.Cycle.Playback?
         private val fixed: String?
@@ -371,6 +373,33 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
+    // A busy animation may have no quiet interval, especially when two
+    // Player list fields change independently. Keep the latest value but
+    // count the interval from the first pending change until delivery.
+    private fun <T> Flow<T>.displayFrames(
+        interval: Long,
+        animated: Boolean,
+        mustFlush: (T) -> Boolean
+    ): Flow<T> {
+        var first = true
+        var pendingSince = Long.MIN_VALUE
+        val frames = debounce { value ->
+            when {
+                first || mustFlush(value) -> {
+                    first = false
+                    0L
+                }
+                !animated -> interval
+                else -> {
+                    val now = plugin.elapsedMilliseconds()
+                    if (pendingSince == Long.MIN_VALUE) pendingSince = now
+                    (interval - (now - pendingSince)).coerceAtLeast(0L)
+                }
+            }
+        }
+        return if (animated) frames.onEach { pendingSince = Long.MIN_VALUE } else frames
+    }
+
     // A raw or fractional clock can emit every tick. Trailing debounce alone
     // never delivers those updates if the configured interval exceeds a tick.
     private fun clockDeadline(interval: Long, first: String, second: String = ""): (() -> Boolean)? {
@@ -398,7 +427,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, listOf(header, footer)) }
         } else null
         playerListJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.PLAYER_LIST) + (inputs ?: EmptyCoroutineContext)) {
-            var firstValue = true
             val delivery = runtimeVersionModule.createPlayerList { text ->
                 val parsed = component(text)
                 // Adjacent spans can repeat the same RGB color with distinct color objects.
@@ -411,14 +439,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             val bottom = PersistentField(footer, coroutineContext.job, inputs)
             top.frames
                 .combine(bottom.frames) { headerFlow, footerFlow -> headerFlow to footerFlow }
-                .debounce {
-                    if (firstValue || it.first.mustFlush(updateIntervalMilliseconds) || it.second.mustFlush(updateIntervalMilliseconds) ||
-                        clockDue?.invoke() == true) {
-                        firstValue = false
-                        0L
-                    } else {
-                        updateIntervalMilliseconds
-                    }
+                .displayFrames(updateIntervalMilliseconds, top.animated || bottom.animated) {
+                    it.first.mustFlush(updateIntervalMilliseconds) || it.second.mustFlush(updateIntervalMilliseconds) ||
+                        clockDue?.invoke() == true
                 }
                 .collectPersistent(top.streaming || bottom.streaming) { (headerText, footerText), pending ->
                     deliver(headerText.needsLookup || footerText.needsLookup) {
@@ -453,13 +476,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         clockDue: (() -> Boolean)?,
         send: (String) -> Unit
     ) {
-        var firstValue = true
         var delivered: String? = null
-        frames.debounce {
-            if (firstValue || it.mustFlush(interval) || clockDue?.invoke() == true) {
-                firstValue = false
-                0L
-            } else interval
+        frames.displayFrames(interval, animated) {
+            it.mustFlush(interval) || clockDue?.invoke() == true
         }.collectPersistent(streaming) { input, pending ->
             deliver(input.needsLookup) {
                 val prepared = render(input)
