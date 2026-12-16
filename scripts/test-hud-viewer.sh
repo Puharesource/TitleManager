@@ -19,6 +19,7 @@ cleanup() {
       exit 1
     fi
   fi
+  if [[ -n ${launcher:-} ]]; then sleep 2; fi
   node -e 'require("node:fs").rmSync(process.argv[1], {recursive: true, maxRetries: 5})' "$staging"
 }
 trap cleanup EXIT
