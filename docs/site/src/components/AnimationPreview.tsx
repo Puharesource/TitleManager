@@ -32,7 +32,7 @@ const defaultLimits = {
 };
 
 const defaultGradient = ["#833AB4", "#FD1D1D", "#FCB045"];
-const defaultGradientPrecision = 80;
+const defaultGradientPrecision = 100;
 
 const animationPresets: Record<NonNullable<AnimationPreviewProps["preset"]>, string> = {
   "left-to-right": [
