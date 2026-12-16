@@ -134,6 +134,7 @@ function inspectStream(players) {
 }
 
 function draw(client) {
+    renderSidebar(client.sidebar);
     byId('title').textContent = client.title;
     byId('subtitle').textContent = client.subtitle;
     byId('hud').style.opacity = client.opacity;
