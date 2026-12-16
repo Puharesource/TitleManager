@@ -58,19 +58,29 @@ internal class SharedAnimationFrames(
         inner class Playback(private val clock: PlaybackClock) {
             private val start = clock.elapsedMilliseconds()
             private val delivery = Mutex()
-            fun current() = render(schedule.current(clock.elapsedMilliseconds() - start).item)
+            @Volatile private var sampledAt = Long.MIN_VALUE
+            fun current(): String {
+                val now = clock.elapsedMilliseconds()
+                // If Bukkit sampled the frame during its settling window, the
+                // next worker wake must skip it. Requeuing it can phase-lock a
+                // two-frame, one-tick loop to just one of its colors.
+                if (delivery.isLocked) sampledAt = now
+                return render(schedule.current(now - start).item)
+            }
 
             suspend fun deliver(action: suspend () -> Unit) = delivery.withLock { action() }
 
             fun changes(deadlines: HudDeadlines) = flow {
+                var due = start
                 while (true) {
                     // A queued Bukkit handoff already samples the current frame.
                     if (delivery.isLocked) delivery.withLock { }
-                    else emit(ExternalRefresh.Frame(schedule.current(clock.elapsedMilliseconds() - start).item))
+                    else if (sampledAt < due) emit(ExternalRefresh.Frame(schedule.current(clock.elapsedMilliseconds() - start).item))
 
                     // Include CombinedAnimation's settling time in the same alarm.
                     val elapsed = clock.elapsedMilliseconds() - start
-                    deadlines.await(start + schedule.nextDeadline(elapsed) + 10)
+                    due = start + schedule.nextDeadline(elapsed)
+                    deadlines.await(due + 10)
                 }
             }
         }
