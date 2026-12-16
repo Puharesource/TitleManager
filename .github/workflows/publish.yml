@@ -83,11 +83,16 @@ jobs:
       - name: Add Maven repository index
         run: python3 .github/scripts/write-maven-index.py
 
-      - name: Collect release assets
+      - name: Collect and verify release assets
+        env:
+          TITLEMANAGER_RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
+          TITLEMANAGER_JVM_VERSION: ${{ steps.context.outputs.gradle_version }}
         run: |
           mkdir -p build/github-release-assets
           cp build/release-assets/TitleManager-${{ steps.context.outputs.gradle_version }}.jar build/github-release-assets/
           cp build/distributions/*.zip build/github-release-assets/
+          cp build/release-assets/hud-designer/* build/github-release-assets/
+          scripts/test-hud-skill.sh build/github-release-assets
           python3 .github/scripts/write-checksums.py build/github-release-assets/*
 
       - name: Prepare release notes
