@@ -17,6 +17,9 @@ import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.File
+import java.util.logging.Handler
+import java.util.logging.Level
+import java.util.logging.LogRecord
 
 data class Trace(
     val version: String,
@@ -159,6 +162,23 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
 
     fun command(line: String, sender: CommandSender = server.consoleSender) {
         check(server.dispatchCommand(sender, line.removePrefix("/"))) { "Unknown command: $line" }
+    }
+
+    fun <T> captureWarnings(warnings: MutableList<String>, run: Scenario.() -> T): T {
+        val logger = server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single().logger
+        val handler = object : Handler() {
+            override fun publish(record: LogRecord) {
+                if (record.level.intValue() >= Level.WARNING.intValue()) warnings.add(record.message)
+            }
+            override fun close() = Unit
+            override fun flush() = Unit
+        }
+        logger.addHandler(handler)
+        return try {
+            run()
+        } finally {
+            logger.removeHandler(handler)
+        }
     }
 
     internal fun reload(inputs: Map<String, String>) {

@@ -143,12 +143,12 @@ private class BukkitApiScoreboardHandler(
                 return
             }
             field = value
-            objective.setDisplayName(value.take(128))
+            objective.setDisplayName(value.sidebarPart(128))
             isUpdatePending.set(true)
         }
 
     init {
-        this.objective = getOrCreateObjective(title.take(128))
+        this.objective = getOrCreateObjective(title.sidebarPart(128))
         this.title = title
         this.objective.displaySlot = DisplaySlot.SIDEBAR
     }

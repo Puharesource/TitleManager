@@ -127,7 +127,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         requireSidebarCapability()
 
         callRuntimeBlocking(runtimeVersionModule.threadingPolicy.sidebar) {
-            sidebar?.title = title
+            sidebar?.title = plugin.hudFormatting.adapt(title)
         }
     }
 
@@ -142,7 +142,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         requireScoreboardIndex(index)
 
         callRuntimeBlocking(runtimeVersionModule.threadingPolicy.sidebar) {
-            sidebar?.set(index, value)
+            sidebar?.set(index, plugin.hudFormatting.adapt(value))
         }
     }
 
@@ -175,7 +175,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 }
                 .collect { (timings, title) ->
                     sendTitleTimes(timings.toTitleTimes())
-                    sendTitle(ComponentSerializer.deserialize(title.processExternalPlaceholders().color()))
+                    sendTitle(ComponentSerializer.deserialize(title.hudText()))
                 }
         }
 
@@ -202,7 +202,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 }
                 .collect { (timings, title) ->
                     sendTitleTimes(timings.toTitleTimes())
-                    sendSubtitle(ComponentSerializer.deserialize(title.processExternalPlaceholders().color()))
+                    sendSubtitle(ComponentSerializer.deserialize(title.hudText()))
                 }
         }
 
@@ -232,8 +232,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 }
                 .collect { (title, subtitle) ->
                     showTitle(Title.title(
-                        ComponentSerializer.deserialize(title.item.processExternalPlaceholders().color()),
-                        ComponentSerializer.deserialize(subtitle.item.processExternalPlaceholders().color()),
+                        ComponentSerializer.deserialize(title.item.hudText()),
+                        ComponentSerializer.deserialize(subtitle.item.hudText()),
                         maxOf(title.timing, subtitle.timing).toTitleTimes()))
                 }
         }
@@ -264,7 +264,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect {
-                    sendActionBar(ComponentSerializer.deserialize(it.processExternalPlaceholders().color()))
+                    sendActionBar(ComponentSerializer.deserialize(it.hudText()))
                 }
         }
 
@@ -300,8 +300,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { (headerText, footerText) ->
-                    val headerLine = headerText.processExternalPlaceholders().color()
-                    val footerLine = footerText.processExternalPlaceholders().color()
+                    val headerLine = headerText.hudText()
+                    val footerLine = footerText.hudText()
                     val playerListState = headerLine to footerLine
 
                     if (advancedConfiguration.preventDuplicatePackets && playerListState == lastPlayerListHeaderAndFooter) {
@@ -354,7 +354,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                             }
                         }
                         .collect { lineText ->
-                            setScoreboardValueAsync(index + 1, lineText.processExternalPlaceholders().color())
+                            setScoreboardValueAsync(index + 1, lineText.hudText())
                         }
                 }
             }
@@ -373,7 +373,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { titleText ->
-                    setScoreboardTitleAsync(titleText.processExternalPlaceholders().color())
+                    setScoreboardTitleAsync(titleText.hudText())
                 }
         }
 
@@ -512,9 +512,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return animationParser.parseAnimation(parsedLine)
     }
 
-    private fun String.processExternalPlaceholders(): String {
-        return externalPlaceholderIntegration.replace(player, this)
-    }
+    private fun String.hudText(): String =
+        plugin.hudFormatting.adapt(externalPlaceholderIntegration.replace(player, this).color())
 
     private companion object {
         const val MAX_SCOREBOARD_LINES = 15

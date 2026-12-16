@@ -9,7 +9,7 @@ function formattedText(text) {
     let style = {};
     for (const token of text.split(/(§x(?:§[0-9a-f]){6}|§[0-9a-fk-or])/i)) {
         if (!token) continue;
-        if (token[0] !== '§') {
+        if (!/^§[0-9a-fk-orx]/i.test(token)) {
             const span = document.createElement('span');
             span.textContent = token;
             Object.assign(span.style, style);
@@ -19,8 +19,11 @@ function formattedText(text) {
         const code = token[1].toLowerCase();
         if (code === 'l') style.fontWeight = 'bold';
         else if (code === 'o') style.fontStyle = 'italic';
-        else if (code === 'n') style.textDecoration = 'underline';
-        else if (code === 'm') style.textDecoration = 'line-through';
+        else if (code === 'n' || code === 'm') {
+            const decoration = code === 'n' ? 'underline' : 'line-through';
+            const applied = style.textDecoration ?? '';
+            if (!applied.includes(decoration)) style.textDecoration = (applied + ' ' + decoration).trim();
+        }
         else if (code === 'r') style = {};
         else if (code === 'x') style = { color: '#' + token.slice(2).replaceAll('§', '') };
         else if (code !== 'k') style = { color: palette[parseInt(code, 16)] };

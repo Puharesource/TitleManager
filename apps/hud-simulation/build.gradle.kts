@@ -72,7 +72,18 @@ kotlin {
     jvmToolchain(25)
 }
 
+// MockBukkit supplies a LegacyComponentSerializer provider that preserves RGB.
+// The shaded plugin cannot see it. Use Adventure's own defaults in both runs.
+val standaloneMock = tasks.register<Jar>("standaloneMock") {
+    archiveClassifier.set("standalone-mock")
+    from(provider { zipTree(configurations.runtimeClasspath.get().single { it.name.startsWith("mockbukkit-") }) })
+    exclude("META-INF/services/net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer\$Provider")
+}
+
+fun FileCollection.withStandaloneAdventure() = filter { !it.name.startsWith("mockbukkit-") } + files(standaloneMock)
+
 tasks.test {
+    classpath = classpath.withStandaloneAdventure()
     useJUnitPlatform()
     failOnNoDiscoveredTests = true
     testLogging.exceptionFormat = TestExceptionFormat.FULL
@@ -101,7 +112,7 @@ tasks.register<JavaExec>("runViewer") {
     group = "application"
     description = "Start the local TitleManager HUD viewer and packet inspector."
     dependsOn(prepareViewer)
-    classpath = sourceSets.main.get().runtimeClasspath
+    classpath = sourceSets.main.get().runtimeClasspath.withStandaloneAdventure()
     mainClass.set("dev.tarkan.titlemanager.simulation.ViewerKt")
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
     workingDir = layout.buildDirectory.dir("viewer-server").get().asFile

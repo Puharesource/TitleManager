@@ -10,7 +10,7 @@ class ViewerSession(title: String, directory: File) {
     private data class Command(val line: String, val sender: String? = null) : Input
     private data class Reload(val files: Map<String, String>) : Input
     private data class TimedInput(val tick: Long, val input: Input)
-    private data class Timeline(val trace: Trace, val snapshots: Map<Long, Environment>)
+    private data class Timeline(val trace: Trace, val snapshots: Map<Long, Environment>, val warnings: List<String>)
 
     private var inputs = listOf(
         TimedInput(0, Change(listOf(EnvironmentInput.Join("Alice")))),
@@ -74,7 +74,8 @@ class ViewerSession(title: String, directory: File) {
         }
         val trace = timeline.trace
         return buildJsonObject {
-            warning?.let { put("warning", it) }
+            val warnings = listOfNotNull(warning) + timeline.warnings
+            if (warnings.isNotEmpty()) put("warning", warnings.joinToString("\n"))
             put("version", trace.version)
             put("versions", buildJsonArray { titleTargets.forEach { add(it.version) } })
             val target = titleTarget(trace.version)
@@ -132,22 +133,25 @@ class ViewerSession(title: String, directory: File) {
 
     private fun run(version: String, inputs: List<TimedInput>, directory: File, adapter: String? = null): Timeline {
         val snapshots = linkedMapOf<Long, Environment>()
+        val warnings = mutableListOf<String>()
         val trace = scenario(version, dataDirectory = directory, adapter = adapter, roster = true) {
-            for ((tick, input) in inputs) {
-                advanceTo(tick)
-                when (input) {
-                    is Change -> {
-                        input.edits.forEach { it.applyTo(this) }
-                        snapshots[tick] = environment()
+            captureWarnings(warnings) {
+                for ((tick, input) in inputs) {
+                    advanceTo(tick)
+                    when (input) {
+                        is Change -> {
+                            input.edits.forEach { it.applyTo(this) }
+                            snapshots[tick] = environment()
+                        }
+                        is Command -> if (input.sender == null) command(input.line) else command(input.line, player(input.sender))
+                        is Reload -> reload(input.files)
                     }
-                    is Command -> if (input.sender == null) command(input.line) else command(input.line, player(input.sender))
-                    is Reload -> reload(input.files)
                 }
+                // Precompute ten seconds after the last input for local seeking and frame playback.
+                advanceTo(inputs.last().tick + 200)
             }
-            // Precompute ten seconds after the last input for local seeking and frame playback.
-            advanceTo(inputs.last().tick + 200)
         }
-        return Timeline(trace, snapshots)
+        return Timeline(trace, snapshots, warnings)
     }
 
     private fun JsonObject.string(key: String) = getValue(key).jsonPrimitive.content
