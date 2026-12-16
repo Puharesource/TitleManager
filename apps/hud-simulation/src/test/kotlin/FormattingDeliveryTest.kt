@@ -7,6 +7,22 @@ import kotlinx.serialization.json.put
 import kotlin.test.*
 
 class FormattingDeliveryTest {
+    @Test
+    fun `Spigot 1_16 does not count gradient codes against the team limit`() {
+        for (version in listOf("1.16.1", "1.16.3", "1.16.5")) scenario(version) {
+            val letters = "ABCDEFGHIJKLMNO"
+            val gradient = "%{gradient:[#fe5555,#ffaa00,bold]$letters}"
+            api.setSidebar(join("Alice"), "Gradient", listOf(gradient))
+            advanceTo(2)
+            val sidebar = assertNotNull(client("Alice").sidebar)
+            val text = sidebar.rows.single().text
+            val run = Regex("§x(?:§[0-9a-f]){6}§l")
+            assertEquals(letters, run.replace(text, ""))
+            assertEquals(letters.length, run.findAll(text).count())
+            assertNull(hudWarning)
+        }
+    }
+
     private val styled = "&aA%{color:#fe5555}&lB&rC"
     private val rgb = "§aA§x§f§e§5§5§5§5§lB§rC"
 
@@ -139,13 +155,13 @@ class FormattingDeliveryTest {
         scenario("1.16.1") {
             val color = "%{color:#fe5555}"
             val code = "§x§f§e§5§5§5§5"
-            val first = "&a" + "A".repeat(58) + color + "B".repeat(50)
-            val second = color + "&l" + "C".repeat(48) + "tail"
+            val first = "&a" + "A".repeat(64) + color + "B".repeat(50)
+            val second = color + "&l" + "C".repeat(64) + "tail"
             api.setSidebar(join("Alice"), "Split", listOf(first, second))
             advanceTo(2)
             val updates = decoded("Alice").filterIsInstance<SidebarPacket.Team>().filter { it.mode == 2 }
             val split = updates.last { it.name == "§1" }
-            assertEquals("§a" + "A".repeat(58), split.prefix)
+            assertEquals("§a" + "A".repeat(64), split.prefix)
             assertEquals(code + "B".repeat(50), split.suffix)
             assertEquals(code + "§ltail", updates.last { it.name == "§2" }.suffix)
             assertEquals(split.prefix + split.suffix, client("Alice").sidebar!!.rows.last().text)
