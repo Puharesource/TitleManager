@@ -209,10 +209,24 @@ dialog::backdrop { background: #070811bf; }
     margin-bottom: .125em;
 }
 .roster > div > div > :first-child { overflow: hidden; text-overflow: ellipsis; }
-.signal { display: flex; align-items: end; gap: .0625em; padding-right: .125em; }
-.signal span { width: .15em; height: .75em; background: #0009; }
-.signal span:nth-child(1) { height: .15em; }
-.signal span:nth-child(2) { height: .3em; }
-.signal span:nth-child(3) { height: .45em; }
-.signal span:nth-child(4) { height: .6em; }
-.signal .lit { background: #4fff50; }
+/* Ten by eight GUI pixels, including the one-pixel shadow. */
+.signal {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: end;
+    flex: none;
+    width: 1.25em;
+    height: 1em;
+    padding-bottom: .125em;
+}
+.signal span {
+    width: .125em;
+    height: .75em;
+    background: #0009;
+    box-shadow: .125em .125em #0005;
+}
+.signal span:nth-child(1) { height: .25em; }
+.signal span:nth-child(2) { height: .375em; }
+.signal span:nth-child(3) { height: .5em; }
+.signal span:nth-child(4) { height: .625em; }
+.signal .lit { background: #00ff20; box-shadow: .125em .125em #008810; }
