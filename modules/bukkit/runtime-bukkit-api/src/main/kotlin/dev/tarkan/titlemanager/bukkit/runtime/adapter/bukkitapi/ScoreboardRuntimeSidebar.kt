@@ -20,6 +20,8 @@ internal abstract class ScoreboardRuntimeSidebarHandler {
 
     abstract fun set(index: Int, value: String)
 
+    open fun hideScore(index: Int): Boolean = false
+
     abstract fun remove(index: Int)
 
     fun close() {
@@ -49,6 +51,12 @@ internal class ScoreboardRuntimeSidebar(
 
     override fun set(index: Int, value: String) {
         handler.set(index, value)
+    }
+
+    override fun set(index: Int, value: String, showScore: Boolean): Boolean {
+        val first = handler.get(index) == null
+        handler.set(index, value)
+        return showScore || !first || handler.hideScore(index)
     }
 
     override fun remove(index: Int) {

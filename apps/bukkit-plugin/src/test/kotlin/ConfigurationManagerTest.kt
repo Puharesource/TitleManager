@@ -43,7 +43,10 @@ class ConfigurationManagerTest {
             assertEquals(50L, configurationManager.playerListConfiguration.updateIntervalMilliseconds)
             assertEquals(50L, configurationManager.scoreboardConfiguration.updateIntervalMilliseconds)
             assertTrue(configurationManager.playerListConfiguration.footer.contains("%{server-time}"))
-            assertTrue(configurationManager.scoreboardConfiguration.content.contains("\${cycle:sunset}"))
+            val sidebar = configurationManager.scoreboardConfiguration
+            assertTrue(sidebar.worlds.isEmpty())
+            assertFalse(sidebar.showScores)
+            assertTrue(sidebar.rows.orEmpty().any { "\${cycle:sunset}" in it.text.orEmpty() })
             assertTrue(configurationManager.gradientsConfiguration.findGradient("RAINBOW") != null)
             assertFalse(configurationManager.announcerConfiguration.enabled)
             assertTrue(configurationManager.announcerConfiguration.announcements.containsKey("example"))
@@ -82,11 +85,7 @@ class ConfigurationManagerTest {
             }
 
             compile(configurationManager.scoreboardConfiguration.title)
-            compile(configurationManager.scoreboardConfiguration.content)
-            configurationManager.scoreboardConfiguration.worlds.values.forEach { worldConfig ->
-                compile(worldConfig.title)
-                compile(worldConfig.content)
-            }
+            configurationManager.scoreboardConfiguration.rows.orEmpty().forEach { compile(it.text.orEmpty()) }
         } finally {
             tempDirectory.toFile().deleteRecursively()
         }
@@ -372,6 +371,8 @@ class ConfigurationManagerTest {
 
             val configurationManager = ConfigurationManager(classpathResourceProvider(), tempDirectory)
             val migratedLines = configurationManager.scoreboardConfiguration.content.lines()
+            assertEquals(null, configurationManager.scoreboardConfiguration.rows)
+            assertTrue(configurationManager.scoreboardConfiguration.showScores)
 
             assertEquals(15, migratedLines.size)
             assertEquals("Line 15", migratedLines.last())

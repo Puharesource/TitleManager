@@ -29,9 +29,13 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine()
     appendLine("The validator accepts `duration: 20t` for server ticks or `duration: 1m30s` for elapsed time. Bare whole numbers count ticks.")
     appendLine("This build still uses native expiry for Welcome Actionbars. Omit `duration` in live designs.")
-    section<ScoreboardConfiguration>(files.SCOREBOARD_CONFIGURATION_FILE_NAME, resources)
+    section<ScoreboardFile>(files.SCOREBOARD_CONFIGURATION_FILE_NAME, resources)
     appendLine()
-    appendLine("Use at most $MAX_SCOREBOARD_LINES rows of `content`, counting blank lines. The first line is the bottom row.")
+    appendLine("Use at most $MAX_SCOREBOARD_LINES rows, counting repeated and blank entries. Choose one layout per world.")
+    appendLine("Write `rows` top first. A string is shorthand for `text`. Scores are hidden by default where supported.")
+    appendLine("Set `showScore` on a row to override `showScores`. Worlds inherit settings and replace whole row lists.")
+    appendLine("Legacy `content` starts at the bottom, shows scores by default and replaces the whole layout per world.")
+    appendLine("Omitting `worlds` keeps the legacy Nether override for `content` only.")
     section<GradientsConfiguration>(files.GRADIENTS_CONFIGURATION_FILE_NAME, resources)
     section<AnnouncerConfiguration>(files.ANNOUNCER_CONFIGURATION_FILE_NAME, resources)
     fallback<AnnouncerEntryConfiguration>("For each named announcement, omitted keys use these values.")
@@ -53,7 +57,7 @@ private inline fun <reified T> StringBuilder.section(file: String, resources: Co
     appendLine("```yaml")
     appendLine(yaml)
     appendLine("```")
-    if ((0 until model.descriptor.elementsCount).all(model.descriptor::isElementOptional)) {
+    if (shipped !is ScoreboardFile && (0 until model.descriptor.elementsCount).all(model.descriptor::isElementOptional)) {
         fallback<T>("When you omit keys from an existing file, the plugin uses these values.", shipped)
     }
 }
@@ -80,6 +84,11 @@ private fun StringBuilder.fields(model: SerialDescriptor, prefix: String) {
         val field = model.getElementDescriptor(index)
         val unit = model.getElementAnnotations(index).filterIsInstance<TimeUnit>().singleOrNull()?.name ?: "—"
         val required = if (model.isElementOptional(index)) "no" else "yes"
+        if (model.getElementName(index) == "rows" && field.kind == StructureKind.LIST) {
+            appendLine("| `$key` | list of strings or objects | $unit | $required |")
+            fields(serializer<SidebarRow>().descriptor, "$key[].")
+            continue
+        }
         appendLine("| `$key` | ${field.typeName()} | $unit | $required |")
         when (field.kind) {
             StructureKind.CLASS -> fields(field, "$key.")
@@ -96,5 +105,5 @@ private fun SerialDescriptor.typeName(): String = when (kind) {
     StructureKind.CLASS -> "object"
     StructureKind.MAP -> "map of ${getElementDescriptor(1).typeName()}"
     StructureKind.LIST -> "list of ${getElementDescriptor(0).typeName()}"
-    else -> serialName.substringAfterLast('.')
+    else -> serialName.substringAfterLast('.').removeSuffix("?")
 }

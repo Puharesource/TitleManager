@@ -14,6 +14,14 @@ internal fun Payload.jsonComponent(styled: Boolean = true): String = Json.parseT
 }
 internal fun Payload.component(): String = nbtComponent(byte(), 0).formatted()
 
+// Styled score formats contain the style compound alone, without component text.
+internal fun Payload.scoreStyle(): String {
+    val fields = nbtComponent(byte(), 0)
+    require(fields is JsonObject && fields.keys.all { it == "color" || it in styles }) { "Expected a score style" }
+    val style = Style().child(fields)
+    return style.color + style.decorations.joinToString("") { "§$it" }
+}
+
 // CraftChatMessage serializes plain runs as strings, styled runs as compounds.
 private fun Payload.nbtComponent(type: Int, depth: Int): JsonElement {
     require(depth < 64) { "Component nesting too deep" }

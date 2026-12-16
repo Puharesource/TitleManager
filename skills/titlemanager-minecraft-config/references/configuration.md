@@ -245,17 +245,17 @@ worlds:
 | `enabled` | Boolean | — | no |
 | `delayMilliseconds` | Long | milliseconds | no |
 | `title` | String | — | no |
-| `duration` | TitleManagerDuration? | ticks or elapsed | no |
+| `duration` | TitleManagerDuration | ticks or elapsed | no |
 | `firstJoin` | object | — | no |
 | `firstJoin.enabled` | Boolean | — | no |
 | `firstJoin.delayMilliseconds` | Long | milliseconds | no |
 | `firstJoin.title` | String | — | no |
-| `firstJoin.duration` | TitleManagerDuration? | ticks or elapsed | no |
+| `firstJoin.duration` | TitleManagerDuration | ticks or elapsed | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
 | `worlds.*.delayMilliseconds` | Long | milliseconds | no |
 | `worlds.*.title` | String | — | no |
-| `worlds.*.duration` | TitleManagerDuration? | ticks or elapsed | no |
+| `worlds.*.duration` | TitleManagerDuration | ticks or elapsed | no |
 
 ```yaml
 enabled: true
@@ -303,93 +303,62 @@ This build still uses native expiry for Welcome Actionbars. Omit `duration` in l
 | `updateIntervalMilliseconds` | Long | milliseconds | no |
 | `title` | String | — | no |
 | `content` | String | — | no |
+| `rows` | list of strings or objects | — | no |
+| `rows[].text` | String | — | no |
+| `rows[].value` | String | — | no |
+| `rows[].showScore` | Boolean | — | no |
+| `rows[].scoreStyle` | String | — | no |
+| `rows[].fallback` | String | — | no |
+| `showScores` | Boolean | — | no |
+| `scoreStyle` | String | — | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
 | `worlds.*.updateIntervalMilliseconds` | Long | milliseconds | no |
 | `worlds.*.title` | String | — | no |
 | `worlds.*.content` | String | — | no |
+| `worlds.*.rows` | list of strings or objects | — | no |
+| `worlds.*.rows[].text` | String | — | no |
+| `worlds.*.rows[].value` | String | — | no |
+| `worlds.*.rows[].showScore` | Boolean | — | no |
+| `worlds.*.rows[].scoreStyle` | String | — | no |
+| `worlds.*.rows[].fallback` | String | — | no |
+| `worlds.*.showScores` | Boolean | — | no |
+| `worlds.*.scoreStyle` | String | — | no |
 
 ```yaml
-############################################################
-# +------------------------------------------------------+ #
-# |                      Scoreboard                      | #
-# +------------------------------------------------------+ #
-############################################################
-
-# Toggles this feature.
-enabled: true
-
-# Minimum delay between animated scoreboard updates in milliseconds.
-updateIntervalMilliseconds: 50
-
-# The title displayed at the very top of the scoreboard.
-# The title must consist of 32 or fewer characters (this includes color codes).
-title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
-
-# The content of the scoreboard (Maximum of 15 lines allowed)
-# Each line can only have 40 characters (this includes color codes)
-content: |-
-  ${cycle:sunset}&m----------------------------------
-  &b> &3&lPlayer Name:
-  &b%{name}
-
-  &b> &3&lOnline:
-  &b%{online} players
-
-  &b> &3&lServer Time:
-  &b%{server-time}
-  ${cycle:sunset}&m----------------------------------
-
-############################################################
-# +------------------------------------------------------+ #
-# |             World specific configuration             | #
-# +------------------------------------------------------+ #
-############################################################
-
-# Each key under "worlds" is the name of the world that you want to the specific scoreboard in.
-# Setting enabled to false, will disable scoreboards in the given world.
-# Otherwise, the configuration is the exact same as before, just specific to the world you're configuring.
-
-worlds:
-  "world_nether":
-    enabled: true
-    updateIntervalMilliseconds: 50
-    title: "${shine:[0;2;0][0;25;0][0;25;0][&4;&c]My Server}"
-    content: |-
-      &c&m----------------------------------
-      &c> &4&lPlayer Name:
-      &c%{name}
-
-      &c> &4&lOnline:
-      &c%{online} players
-
-      &c> &4&lServer Time:
-      &c%{server-time}
-      &c&m----------------------------------
-  "world_the_end":
-    enabled: false
-```
-
-When you omit keys from an existing file, the plugin uses these values.
-
-```text
+# The Sidebar appears on the right side of the screen.
 enabled: true
 updateIntervalMilliseconds: 50
 title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
-content: "&b&m----------------------------------\n&b> &3&lPlayer Name:\n&b%{name}\n\
-  &r\n&b> &3&lOnline:\n&b%{online} players\n&r&r\n&b> &3&lServer Time:\n&b%{server-time}\n\
-  &b&m----------------------------------&r"
-worlds:
-  "world_nether":
-    enabled: true
-    updateIntervalMilliseconds: 50
-    title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
-    content: "&b&m----------------------------------\n&b> &3&lPlayer Name:\n&b%{name}\n\
-      &r\n&b> &3&lOnline:\n&b%{online} players\n&r&r\n&b> &3&lServer Time:\n&b%{server-time}\n\
-      &b&m----------------------------------&r"
+
+# Use up to 15 rows in reading order. An empty string reserves a blank row.
+# Older servers may still display the ordering numbers.
+showScores: false
+rows:
+  - "${cycle:sunset}&m----------------------------------"
+  - text: "&b> &3&lPlayer Name:"
+  - "&b%{name}"
+  - ""
+  - "&b> &3&lOnline:"
+  - "&b%{online} players"
+  - ""
+  - "&b> &3&lServer Time:"
+  - "&b%{server-time}"
+  - "${cycle:sunset}&m----------------------------------"
+
+# Worlds inherit the main Sidebar. A new rows list replaces the entire list.
+# worlds:
+#   world_nether:
+#     title: "&cThe Nether"
+#   world_the_end:
+#     enabled: false
 ```
 
-Use at most 15 rows of `content`, counting blank lines. The first line is the bottom row.
+Use at most 15 rows, counting repeated and blank entries. Choose one layout per world.
+Write `rows` top first. A string is shorthand for `text`. Scores are hidden by default where supported.
+Set `showScore` on a row to override `showScores`. Worlds inherit settings and replace whole row lists.
+Legacy `content` starts at the bottom, shows scores by default and replaces the whole layout per world.
+Omitting `worlds` keeps the legacy Nether override for `content` only.
 
 ## `gradients.yml`
 
