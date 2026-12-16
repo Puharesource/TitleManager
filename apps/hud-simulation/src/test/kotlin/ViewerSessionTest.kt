@@ -13,6 +13,31 @@ import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
     @Test
+    fun `restoring only the missing Ravenhold animation repairs the Player list header`() {
+        val example = File(System.getProperty("hudExamples"), "ravenhold")
+        val folder = createTempDirectory().toFile()
+        try {
+            example.resolve("player-list.yml").copyTo(folder.resolve("player-list.yml"))
+            folder.resolve("advanced.yml").writeText("usingConfig: true")
+            fun onJoin() = Client("1.20.4").apply {
+                playerListOpen = true
+                val replay = ViewerSession(null, folder).submit(buildJsonObject { put("action", "start") })
+                replay.packets().filter { it.tick <= 10 }.forEach { receive(it) }
+            }.playerList!!
+
+            val broken = onJoin()
+            assertEquals("Unknown-Animation-Placeholder", broken.header)
+            val asset = "animations/ravenhold.txt"
+            example.resolve(asset).copyTo(folder.resolve(asset))
+            val repaired = onJoin()
+            assertEquals("§6Ravenhold", repaired.header)
+            assertEquals(broken.footer, repaired.footer)
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `Ravenhold preserves a blank row below the player and animates the Player list across versions`() {
         val examples = File(System.getProperty("hudExamples"))
         val folder = createTempDirectory().toFile()
