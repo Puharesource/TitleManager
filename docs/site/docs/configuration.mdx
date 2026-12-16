@@ -152,6 +152,22 @@ worlds:
     title: "${shine:[0;2;0][&5;&d]Welcome to My Server}"
 ```
 
+### Check a duration offline
+
+The [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline) accepts an optional `duration` at the root of `welcome-actionbar.yml`, under `firstJoin` or in a world override.
+This build still lets Minecraft expire Welcome Actionbars. Omit `duration` in live designs.
+
+```yaml
+duration: 20t
+firstJoin:
+  duration: 1m30s
+```
+
+- `20t`, `20` and `"20"` mean 20 server ticks. At 10 ticks per second they take two seconds. Existing `delayMilliseconds: 20` still means 20 milliseconds.
+- For elapsed time, use each unit once in descending order, from weeks to milliseconds (`w`, `d`, `h`, `m`, `s`, `ms`). Case and spaces between components are optional.
+- Only the final elapsed component can have a fraction. It must give whole milliseconds, as in `1m0.25s`. Use nonnegative values and keep ticks separate from elapsed units.
+- If `firstJoin.duration` contains `1s10t`, choose one clock and write the full duration in that clock, for example `1.5s` or `30t`.
+
 ## `scoreboard.yml`
 
 ```yaml
