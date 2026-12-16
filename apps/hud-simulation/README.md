@@ -34,7 +34,7 @@ dependencies. It needs no game installation, game assets or live server.
    compare the automatic selection with a compatible forced path. Switching
    to an incompatible version restores automatic selection.
 
-The viewer stores joins, commands and successful reloads at the selected
+The viewer stores environment changes, commands and successful reloads at the selected
 server tick in the running session. Commands advance two ticks to allow
 separate timings and text. Playback extends 200 server ticks past the last
 input. Seeking preserves later inputs. **Adding an input after rewinding
@@ -43,6 +43,29 @@ replaces later inputs** in the session.
 The HUD displays the shared client’s plain title, subtitle and opacity.
 The backdrop is a local illustration. The bundled fonts may differ from
 particular game releases.
+
+## Change a player or world
+
+Select Alice and open **Environment**. Set her display name to Ace,
+ping to 87, world to reef, world time to 6100 and server capacity to 67.
+Add `titlemanager.command.title.message` under **Permissions** and click
+**Apply**. Set **Run as** to Alice and run this command.
+
+```text
+/tm msg Alice %{nick} %{ping}<nl>%{world} %{world-time} %{max}
+```
+
+The title reads `Ace 87` and the subtitle reads `reef 6100 67`. Changing
+the name or ping affects subsequent messages. Server time uses UTC.
+Lowering TPS or adding lag slows the server while title fades continue
+in elapsed time.
+
+To try automatic welcomes, start the viewer with the
+[welcome configuration](SCENARIOS.md#reproduce-a-welcome-message).
+Use **+ Join** for Bob, then **+1 tick** to see `First Bob` in the
+packet stream. Change Bob's world to `island` and step again.
+**Disconnect** in **Environment** closes Bob's connection. Join Bob
+again to see `Back Bob`. Select **Play** to watch the fade.
 
 ## Edit configuration and animations
 

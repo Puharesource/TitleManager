@@ -91,6 +91,19 @@ dialog::backdrop { background: #070811bf; }
     section > .bar { height: auto; min-height: 60px; flex-wrap: wrap; padding-block: 10px; }
     #version { font-size: 14px; }
 }
+
+#environmentDialog { width: min(94%, 490px); }
+.settings, .settings fieldset, .settings label { display: grid; align-items: stretch; }
+.settings fieldset { gap: 10px; margin: 0; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.settings legend { font-weight: 600; color: var(--accent); padding-inline: 5px; }
+.settings label { gap: 4px; min-width: 0; flex: 1; }
+.settings input, .settings select { color: #eef0f8; width: 100%; }
+#disconnect { color: #ffabb2; }
+.settings [hidden] { display: none; }
+@media (max-width: 540px) {
+    #environment { margin-left: 0; }
+    .settings input, .settings button { padding: 6px; }
+}
 .playback { padding: 14px 20px 16px; }
 .playback .bar { flex-wrap: wrap; gap: 8px; }
 .playback button { padding: 6px 12px; font-size: 13px; }
