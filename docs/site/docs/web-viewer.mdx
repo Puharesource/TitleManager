@@ -5,6 +5,25 @@ title: Web Viewer
 
 import AnimationPreview from "@site/src/components/AnimationPreview";
 
+## Preview a Minecraft HUD
+
+<a href="/hud-preview/" target="_blank" rel="noopener noreferrer">Open the Ravenhold sample in the HUD Viewer</a>.
+You only need a browser. The sample opens paused at tick 22, just after the welcome Title fades in.
+
+- Choose **Replay**, then **Pause** during the fade. Change Minecraft versions to compare the same instant.
+- Switch from Alice to Bob to compare a first visit with a returning visit. Open **Environment** to check their worlds.
+- Choose **Integrations** to inspect the simulated ranks, balances and lobby count. Use **Player list** to see how many players the proxy reports.
+
+The site build runs the plugin with the same sample configuration and joins on each simulated server.
+Your tab replays the selected version’s packets using a matching simulated client. Playback stays in that tab.
+The sample accepts no uploads and sends no configuration or player data. The simulated values cannot confirm
+which providers work on your server. Bundled fonts may differ from your client and resource packs.
+
+To run your own commands, try different settings or inspect a local configuration, follow the
+[local HUD Viewer guide](https://github.com/Puharesource/TitleManager/tree/main/apps/hud-simulation#inspect-titlemanager-packets-locally).
+
+## Animation viewer
+
 TitleManager Next includes a TypeScript/Vite web viewer in `apps/web-viewer`. It consumes the generated Kotlin/JS package from `:modules:core`, so the browser preview uses the same shared parser, timeline builder, safety limits, and legacy text renderer as the Minecraft-facing code path.
 
 ## Build and verification

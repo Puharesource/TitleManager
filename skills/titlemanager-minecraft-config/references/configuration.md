@@ -380,6 +380,8 @@ worlds:
       &b&m----------------------------------&r"
 ```
 
+Use at most 15 rows of `content`, counting blank lines. The first line is the bottom row.
+
 ## `gradients.yml`
 
 | Key | Type | Unit | Required |
@@ -529,3 +531,64 @@ actionbar: []
 ```yaml
 combatLogX: true
 ```
+
+## Registered values
+
+Each row lists equivalent spellings. Custom aliases in `placeholder.yml` add literal values.
+
+| Syntax | Value and requirements |
+| --- | --- |
+| `%{max-players}`, `%{max}` | Local capacity |
+| `%{online-players}`, `%{online}` | Local count. With BungeeCord, append a server name as in `%{online:lobby}`. Without it this still counts local players. |
+| `%{safe-online}`, `%{safe-online-players}` | Local players visible to this player |
+| `%{bungeecord-online}`, `%{bungeecord-online-players}` | Network count via BungeeCord |
+| `%{server}`, `%{server-name}` | Local server name via BungeeCord |
+| `%{balance}`, `%{money}` | Vault economy service, formatted by `placeholder.yml` |
+| `%{group}`, `%{group-name}` | Vault permissions service with group support |
+| `%{world-online}`, `%{world-players}` | Players in this world |
+| `%{world}`, `%{world-name}` | Current world name |
+| `%{world-time}` | World time in ticks |
+| `%{server-time}` | Server clock formatted by `placeholder.yml` |
+| `%{24h-world-time}` | World clock in the indicated format |
+| `%{12h-world-time}` | World clock in the indicated format |
+| `%{name}`, `%{player}`, `%{username}` | Player username |
+| `%{displayname}`, `%{display-name}`, `%{nickname}`, `%{nick}` | Formatted display name |
+| `%{strippeddisplayname}`, `%{stripped-displayname}`, `%{stripped-nickname}`, `%{stripped-nick}` | Plain display name |
+| `%{ping}` | Player latency in milliseconds |
+| `%{tps}` | Paper TPS. Use `%{tps:1}`, `%{tps:5}` or `%{tps:15}` for minutes and `%{tps:short}` for all three. |
+| `%{color:#ffaa00}`, `%{colour:#ffaa00}`, `%{c:#ffaa00}` | RGB colour for following text |
+| `%{gradient:[#ffaa00,#ffff55]Ravenhold}` | Static RGB gradient over the supplied text |
+
+## Registered animations
+
+| Syntax | Effect |
+| --- | --- |
+| `${cgradient:[sunset]Ravenhold}` | Fit a moving gradient to the text length |
+| `${countdown:10}` | Count down from ten |
+| `${cycle:sunset}` | Cycle the colour of following text |
+| `${gradient:[sunset]Ravenhold}` | Move a named gradient across text |
+| `${left-to-right}` | Shipped file `animations/left-to-right.txt` |
+| `${marquee:[0;2;0][8]Ravenhold}` | Scroll through eight characters at a time |
+| `${right-to-left}` | Shipped file `animations/right-to-left.txt` |
+| `${shine:[0;2;0][&6;&e]Ravenhold}` | Sweep yellow across gold |
+| `${text_delete:Ravenhold}` | Erase the text |
+| `${text_write:Ravenhold}` | Type the text |
+
+Use tick timings for shine, marquee and file frames. A file line starting with `[0;20;0]` holds for 1000 ms.
+`cycle`, `gradient` and `cgradient` require the referenced name in `gradients.yml`. The shipped example uses `sunset`.
+
+## Minecraft compatibility
+
+These are Java Server version selector results using the known server revisions. Every group offers Titles and Sidebar.
+Confirm capabilities with `/tm diagnostics`. Packaging and server forks can change selection. These checks do not prove live delivery.
+
+| Server versions | Player list | Actionbar | Colour |
+| --- | --- | --- | --- |
+| 1.8, 1.8.3, 1.8.8, 1.9, 1.9.2, 1.9.4, 1.10.2, 1.11, 1.11.2, 1.12, 1.12.1, 1.12.2, 1.13, 1.13.1, 1.13.2, 1.14, 1.14.2, 1.14.3, 1.14.4, 1.15, 1.15.1, 1.15.2 | yes | yes | legacy |
+| 1.8.1, 1.8.2, 1.8.4, 1.8.5, 1.8.6, 1.8.7, 1.8.9, 1.9.1, 1.9.3, 1.10, 1.10.1, 1.11.1 | no | no | legacy |
+| 1.14.1 | no | yes | legacy |
+| 1.16 | no | yes | RGB |
+| 1.16.1, 1.16.2, 1.16.3, 1.16.4, 1.16.5, 1.17, 1.17.1, 1.18, 1.18.1, 1.18.2, 1.19, 1.19.1, 1.19.2, 1.19.3, 1.19.4, 1.20, 1.20.1, 1.20.2, 1.20.3, 1.20.4, 1.20.5, 1.20.6, 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3 | yes | yes | RGB |
+
+A legacy server maps RGB to the nearest of 16 colours. A Client version before 1.16 also needs the legacy palette.
+Through 1.12.2, budget 32 UTF-16 units for a Sidebar heading and two fields of 16 for each row, including formatting.

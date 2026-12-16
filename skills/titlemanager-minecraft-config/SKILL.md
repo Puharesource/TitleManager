@@ -24,6 +24,26 @@ Use [welcome-title.yml](examples/welcome-title.yml) as the complete example for 
 - Specify each block fully. Omitted fields use model defaults, without inheriting parent edits. For identical visits repeat the top-level settings in `firstJoin`. Set `worlds: {}` for no overrides. Preserve existing worlds unless asked to change them. Use exact world names.
 - Quote player text in YAML and use an empty string for no subtitle. Keep Actionbar settings separate. Return a labelled file with valid indentation and a short summary of the behaviour and timing.
 
+## Sidebar and Player list
+
+Read the registered values, animations and Minecraft compatibility sections of the configuration reference. Use only its keys and syntax plus verified local aliases, assets and expansion tokens. Check `usingConfig` in `advanced.yml`, each surface's `enabled` flag and any exact-world overrides. Keep `updateIntervalMilliseconds` positive.
+
+For Ravenhold, show a gold Sidebar heading with the player's name, one blank row and their balance below. The Player list header alternates gold and yellow once a second while the footer shows local population. Deliver the following paths under `plugins/TitleManager/` with complete contents.
+
+- Choose **one** `scoreboard.yml`. With a confirmed Vault economy use [the balance version](examples/ravenhold-vault/scoreboard.yml). Otherwise use [the local online count](examples/ravenhold/scoreboard.yml) and explain the substitution.
+- Include [player-list.yml](examples/ravenhold/player-list.yml) and [animations/ravenhold.txt](examples/ravenhold/animations/ravenhold.txt). A reference like `${ravenhold}` uses the filename without `.txt`. Use a unique name, one frame per line and no circular references. Deliver every custom file and any required `gradients.yml` entries. For a static header use `"&6Ravenhold"` and omit the animation file.
+- Show the mockup top to bottom. Write Sidebar `content` in reverse order as a YAML `|-` block so the final newline adds no row. Count every blank and repeated row toward the limit of 15, excluding the heading. If a design needs 16, offer to move the least important row to the Player list footer or remove a spacer. Check each world separately. Keep Player list lines in reading order.
+
+### Confirm values and effects
+
+Mark each required service confirmed, unavailable or unknown from redacted diagnostics, startup evidence or a working token on that server. A plugin name alone cannot establish service availability. When uncertain, ask for the relevant evidence and supply a working local alternative meanwhile.
+
+- Vault must have an economy service for a balance or a permissions service with group support for a group. Missing services can prevent the configuration from loading. Use `%{name}` in place of a missing group. Never invent a balance.
+- PlaceholderAPI runs after TitleManager. Require the enabled plugin, the relevant expansion and its exact verified `%...%` token. Unresolved tokens can appear literally. Prefer a registered built-in when it meets the request.
+- Network counts and server names require `usingBungeeCord: true` in `advanced.yml` and working proxy messaging. Without those, relabel the count as local and use `%{online}`. Use `%{world}` for a world name.
+- Check the Server version and actual capabilities before enabling a surface. If Player list updates are unavailable, offer the server name in the Sidebar heading and counts in its rows. Disable unsupported blocks including world overrides. For a missing Actionbar offer a short subtitle.
+- For older or mixed Client versions, replace a smooth gold RGB gradient with `&6` gold and `&e` yellow highlights as in Ravenhold. Nearest colours can collapse several gradient steps. Check width after values expand. Test with the oldest client through the actual proxy as translation may change colours or clipping.
+
 ## Apply and verify
 
 Back up affected files before editing. Preserve unrelated settings. Place the file under `plugins/TitleManager/` and have the admin run `/tm reload`. Check `/tm diagnostics` for errors. Failed reloads retain the previous running settings. For missing welcomes check `usingConfig` in `advanced.yml`, the selected block and the player's welcome preference.

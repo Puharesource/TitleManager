@@ -168,18 +168,9 @@ val prepareViewer = tasks.register<Sync>("prepareViewer") {
     into(viewer)
 }
 
-tasks.register<JavaExec>("runViewer") {
-    group = "application"
-    description = "Start the local TitleManager HUD viewer and packet inspector."
-    dependsOn(prepareViewer)
+fun JavaExec.useViewerRuntime() {
     classpath = sourceSets.main.get().runtimeClasspath.withStandaloneAdventure()
-    mainClass.set("dev.tarkan.titlemanager.simulation.ViewerKt")
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
-    workingDir = layout.buildDirectory.dir("viewer-server").get().asFile
-    args(viewer.get().asFile.absolutePath, providers.gradleProperty("title").getOrElse("Hello"),
-        providers.gradleProperty("openViewer").getOrElse("true"),
-        providers.gradleProperty("viewerConfig").map { rootProject.file(it).absolutePath }
-            .getOrElse(layout.buildDirectory.dir("viewer-config").get().asFile.absolutePath))
     inputs.files(paper, paperJson, sidebarServers.values)
     doFirst {
         workingDir.mkdirs()
@@ -189,15 +180,49 @@ tasks.register<JavaExec>("runViewer") {
     }
 }
 
+tasks.register<JavaExec>("runViewer") {
+    group = "application"
+    description = "Start the local TitleManager HUD viewer and packet inspector."
+    dependsOn(prepareViewer)
+    useViewerRuntime()
+    mainClass.set("dev.tarkan.titlemanager.simulation.ViewerKt")
+    workingDir = layout.buildDirectory.dir("viewer-server").get().asFile
+    args(viewer.get().asFile.absolutePath, providers.gradleProperty("title").getOrElse("Hello"),
+        providers.gradleProperty("openViewer").getOrElse("true"),
+        providers.gradleProperty("viewerConfig").map { rootProject.file(it).absolutePath }
+            .getOrElse(layout.buildDirectory.dir("viewer-config").get().asFile.absolutePath))
+}
+
+val sampleReplays = tasks.register<JavaExec>("sampleReplays") {
+    useViewerRuntime()
+    mainClass.set("dev.tarkan.titlemanager.simulation.SamplePreviewKt")
+    workingDir = layout.buildDirectory.dir("sample-server").get().asFile
+    val output = layout.buildDirectory.file("sample/scenario.js").get().asFile
+    outputs.file(output)
+    args(output.absolutePath)
+}
+
+tasks.register<Sync>("prepareHudPreview") {
+    description = "Bundle the Viewer and the version-specific sample replays for the documentation site."
+    from(prepareViewer) { exclude("scenario.js") }
+    from(sampleReplays)
+    into(rootProject.layout.projectDirectory.dir("docs/site/static/hud-preview"))
+}
+
 val spigot17 = sourceSets.create("spigot17") {
     compileClasspath = sidebarServers.getValue("1.17.1")
 }
 tasks.withType<JavaExec>().configureEach {
     dependsOn(spigot17.classesTaskName)
+    inputs.files(spigot17.output.classesDirs)
     systemProperty("hud.spigot17.bridge", spigot17.output.classesDirs.asPath)
 }
 tasks.test {
     dependsOn(spigot17.classesTaskName)
+    val examples = rootProject.layout.projectDirectory.dir("skills/titlemanager-minecraft-config/examples")
+    inputs.dir(examples.dir("ravenhold"))
+    inputs.dir(examples.dir("ravenhold-vault"))
+    systemProperty("hudExamples", examples.asFile.absolutePath)
     inputs.files(spigot17.output.classesDirs)
     systemProperty("hud.spigot17.bridge", spigot17.output.classesDirs.asPath)
 }
