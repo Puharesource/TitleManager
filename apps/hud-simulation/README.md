@@ -12,6 +12,10 @@ to skip automatic launch. Keep the task running. Press Ctrl+C to stop it.
 The viewer runs offline after Gradle has downloaded the toolchains and
 dependencies. It needs no game installation, game assets or live server.
 
+The [modern API matrix](MODERN.md) lists the 16 viewer targets from 1.17.1
+through 26.3, the builds that supply their conversions and the independent
+checks for packet layout changes.
+
 ## Try a title
 
 1. Alice joins automatically and receives `Hello`. Use `-Ptitle=World` to
