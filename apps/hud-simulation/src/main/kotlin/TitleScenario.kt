@@ -186,6 +186,7 @@ fun scenario(version: String, dataDirectory: File? = null, adapter: String? = nu
     val server = MockBukkit.mock(target.server(adapter))
     try {
         server.addSimpleWorld("world")
+        server.maxPlayers = 20
         server.dataDirectory = dataDirectory
         // Keep the real commands, aliases and permissions when loading a subclass.
         checkNotNull(TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")).use {

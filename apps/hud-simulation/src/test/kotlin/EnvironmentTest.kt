@@ -151,4 +151,18 @@ class EnvironmentTest {
             assertEquals(null, client("Alice").title)
         }
     }
+
+    @Test
+    fun `a player joining an existing world sees only its online roster and default capacity`() {
+        scenario("1.20.4") {
+            join("Alice")
+            join("Bob", world = "island")
+            join("Chris", world = "island")
+            disconnect("Chris")
+            command("tm msg Bob %{world-online} in %{world}<nl>%{online}/%{max}")
+            advanceTo(1)
+            assertEquals("1 in island", client("Bob").title)
+            assertEquals("2/20", client("Bob").subtitle)
+        }
+    }
 }

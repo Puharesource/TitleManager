@@ -111,7 +111,7 @@ class ViewerSession(title: String, directory: File) {
         val next = if (input is Command) tick + 2 else tick
         if (input is Command) require(candidate.trace.packets.count { it.tick <= next } >
             timeline.trace.packets.count { it.tick <= next }) {
-            "No new title packets. Check command syntax, recipient and sender permissions."
+            "No new HUD packets. Check command syntax, recipient and sender permissions."
         }
         commit()
         timeline = candidate
