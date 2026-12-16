@@ -167,4 +167,40 @@ class AnimationStallTest {
         }.client("Alice").actionbar
         assertEquals(gradient(false), gradient(true))
     }
+
+    @Test
+    fun `continuous animated displays keep changing when frames arrive before a display update`() {
+        for (interval in listOf(50, 100)) {
+            val inputs = mapOf(
+                "player-list.yml" to "updateIntervalMilliseconds: $interval",
+                "scoreboard.yml" to "updateIntervalMilliseconds: $interval"
+            )
+            val trace = withViewerFiles(inputs) { folder ->
+                scenario("1.20.4", folder) {
+                    val alice = join("Alice")
+                    val heading = "\${shine:[0;1;0][&3;&b]Animated}"
+                    val footer = "\${shine:[0;1;0][&4;&c]Playing}"
+                    api.setPlayerListHeaderAndFooter(alice, "$heading %{name}", "$footer %{world}")
+                    api.setSidebar(alice, heading, listOf("$footer %{name}"))
+                    fun fields() = client("Alice").run {
+                        playerListOpen = true
+                        listOf(playerList!!.header, playerList!!.footer, sidebar!!.title, sidebar!!.rows.single().text)
+                    }
+                    advanceTo(1)
+                    assertEquals(
+                        listOf("§3Animated Alice", "§4Playing world", "§bA§3nimated", "§4Playing Alice"), fields()
+                    )
+                    advanceTo(5)
+                    val header = if (interval == 50) "§bAni§3mated" else "§bAn§3imated"
+                    val playing = if (interval == 50) "§cPla§4ying" else "§cPl§4aying"
+                    assertEquals(
+                        listOf("$header Alice", "$playing world", "§3An§bima§3ted", "$playing Alice"), fields()
+                    )
+                }
+            }
+            assertEquals(2, trace.work().lookups)
+            assertEquals(20, trace.work().scheduled)
+            assertEquals(if (interval == 50) 8 else 3, trace.work(2L..5).packets)
+        }
+    }
 }
