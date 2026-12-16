@@ -19,23 +19,54 @@ repositories {
     maven("https://repo.extendedclip.com/releases/")
 }
 
-val spigot = configurations.create("spigot") { isTransitive = false }
-
-// Spigot 1.8.8 is a fat jar containing a second Bukkit API, Guava, Gson and Netty.
-val legacyPackets = tasks.register<Jar>("legacyPackets") {
-    archiveClassifier.set("legacy-packets")
-    from(provider { spigot.map { zipTree(it) } }) {
-        include("net/minecraft/server/v1_8_R3/**", "com/mojang/authlib/**")
-        exclude("**/EntityPlayer.class", "**/PlayerConnection.class")
-    }
-}
-
-val paper = configurations.create("paper")
-val sidebarServers = mapOf("1.8.8" to spigot) + listOf("1.12.2", "1.13").associateWith { version ->
+val directRevisions = mapOf(
+    "1.8" to "v1_8_R1",
+    "1.8.3" to "v1_8_R2",
+    "1.8.8" to "v1_8_R3",
+    "1.9" to "v1_9_R1",
+    "1.9.4" to "v1_9_R2",
+    "1.10.2" to "v1_10_R1",
+    "1.11.2" to "v1_11_R1",
+)
+val sidebarServers = (directRevisions.keys + listOf("1.12.2", "1.13")).associateWith { version ->
     configurations.create("sidebar$version") { isTransitive = false }.also {
         dependencies.add(it.name, "org.spigotmc:spigot:$version-R0.1-SNAPSHOT")
     }
 }
+
+// Each production adapter links to a revision-specific CraftPlayer and connection.
+// Compile the same boundary against each matching set of packet classes.
+val legacyFixtures = tasks.register<Sync>("legacyFixtures") {
+    into(layout.buildDirectory.dir("generated/legacy"))
+    directRevisions.forEach { (version, revision) ->
+        from("src/legacy") {
+            into(revision)
+            expand(
+                "revision" to revision,
+                "version" to version,
+                "packetType" to if (version == "1.8") "Packet" else "Packet<*>",
+                "infoScope" to if (version == "1.8") "" else "PacketPlayOutPlayerInfo.",
+                "infoConstructor" to if (version == "1.8") "PlayerInfoData(packet, " else "packet.PlayerInfoData(",
+                "gameModeScope" to if (version in listOf("1.8.3", "1.8.8", "1.9", "1.9.4")) "WorldSettings." else ""
+            )
+        }
+    }
+}
+
+// The full server jars also bundle incompatible Bukkit, Guava, Gson and Netty classes.
+val legacyPackets = tasks.register<Jar>("legacyPackets") {
+    archiveClassifier.set("legacy-packets")
+    directRevisions.forEach { (version, revision) ->
+        from(provider { zipTree(sidebarServers.getValue(version).singleFile) }) {
+            include("net/minecraft/server/$revision/**")
+            if (version == "1.8") include("org/bukkit/craftbukkit/libs/com/google/gson/**")
+            if (version == "1.8.8") include("com/mojang/authlib/**")
+            exclude("**/EntityPlayer.class", "**/PlayerConnection.class")
+        }
+    }
+}
+
+val paper = configurations.create("paper")
 
 // Compile the connection fixture against the actual packet signature. The server
 // jar only enters the isolated class loader at runtime.
@@ -51,7 +82,6 @@ dependencies {
     compileOnly(paperServer)
     paper(project(path = ":modules:hud-paper", configuration = "server"))
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
-    spigot("org.spigotmc:spigot:1.8.8-R0.1-SNAPSHOT")
     implementation(files(legacyPackets))
     implementation("io.netty:netty-codec:4.1.97.Final")
     implementation(project(":modules:hud-client"))
@@ -70,6 +100,7 @@ dependencies {
 
 kotlin {
     jvmToolchain(25)
+    sourceSets.main { kotlin.srcDir(legacyFixtures) }
 }
 
 // MockBukkit supplies a LegacyComponentSerializer provider that preserves RGB.

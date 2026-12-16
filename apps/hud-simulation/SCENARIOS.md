@@ -159,7 +159,7 @@ values. Player names match exactly.
 
 ## Include the player list
 
-Set `roster = true` on 1.8.8 or 1.20.4 to include player info packets for
+Set `roster = true` on a [verified viewer target](MATRIX.md) to include player info packets for
 joins, ping changes and disconnects. The viewer always enables this option.
 The default Kotlin scenario omits those server-generated packets to keep
 plugin-only traces focused. Header and footer packets are captured in either case.

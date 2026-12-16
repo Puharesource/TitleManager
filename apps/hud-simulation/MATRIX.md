@@ -18,7 +18,13 @@ route with the following command after the first build.
 
 | Server and client | Automatic title | Also verified by forcing | Protocol and title format |
 |---|---|---|---|
+| Spigot 1.8 | `legacy-direct-nms-v1_8_R1` | Same | 47, combined JSON |
+| Spigot 1.8.3 | `legacy-direct-nms-v1_8_R2` | Same | 47, combined JSON |
 | Spigot 1.8.8 | `legacy-direct-nms-v1_8_R3` | Same | 47, combined JSON |
+| Spigot 1.9 | `legacy-direct-nms-v1_9_R1` | Same | 107, combined JSON |
+| Spigot 1.9.4 | `legacy-direct-nms-v1_9_R2` | Same | 110, combined JSON |
+| Spigot 1.10.2 | `legacy-direct-nms-v1_10_R1` | Same | 210, combined JSON |
+| Spigot 1.11.2 | `legacy-direct-nms-v1_11_R1` | Same | 316, combined JSON with actionbar |
 | Paper 1.20.4 | `bukkit-api` | Same and `nms-v1_20_R3` | 765, separate packets with network NBT |
 
 ```kotlin
@@ -33,11 +39,37 @@ unmodified direct module with the target's packet types and a simulated
 CraftPlayer connection. Both routes use the same Paper writer. Only the
 simulation supplies a selector override.
 
+## Spigot 1.8 through 1.11
+
+[LegacyHudTest](src/test/kotlin/LegacyHudTest.kt) runs a single session with
+all four surfaces on each of the seven revisions above. Automatic and forced
+runs must produce identical per-player bytes. The plugin sends the title,
+actionbar and player list directly. Its sidebar uses the Bukkit scoreboard
+API. The [sidebar cases](SIDEBAR.md) check the conversion separately.
+
+```sh
+./gradlew --offline :apps:hud-simulation:test --tests LegacyHudTest --tests SidebarReferenceTest
+```
+
+Enable the [sidebar](SIDEBAR.md#inspect-a-configured-sidebar) and
+[player list](README.md#inspect-the-player-list), then run
+`/tm actionbar msg Alice &a&lReady` at tick 22. Seek back to the title
+fade and switch from 1.8 to 1.9, then to 1.9.4 and 1.11.2. Watch the
+header ID change from `0x47` to `0x48` and back, and the first timing
+byte change from `02` to `03` on 1.11.2. At 1280×720
+with GUI scales 2 and 3, a manual check showed the same centered title
+at tick 7, a green bold actionbar above the hotbar at tick 30 and an
+unchanged player list and sidebar after both messages expired.
+
+Coverage is per revision. Only the listed builds have delivery evidence.
+Other patch releases, unmatched-key fallbacks, skins, live server startup
+and exact game rendering remain outside these checks.
+
 ## Server paths and gaps
 
 | Versions | Packaged NMS keys | Automatic behavior with a matching key | Missing coverage |
 |---|---|---|---|
-| 1.8–1.11.2 | v1_8_R1/R2/R3, v1_9_R1/R2, v1_10_R1, v1_11_R1 | Direct title, actionbar and player list, Bukkit sidebar | All except the 1.8.8 title |
+| 1.8–1.11.2 | v1_8_R1/R2/R3, v1_9_R1/R2, v1_10_R1, v1_11_R1 | Direct title, actionbar and player list, Bukkit sidebar | No missing keys. One build per key |
 | 1.12–1.16.1 | v1_12_R1, v1_13_R1/R2, v1_14_R1, v1_15_R1, v1_16_R1 | Spigot timed title and actionbar, direct player list, Bukkit sidebar | Mixed routes |
 | 1.16.2–1.16.3 | Missing v1_16_R2 | Incomplete legacy Spigot API fallback | Player list unavailable |
 | 1.16.4–1.16.5 | Missing v1_16_R3 | Incomplete legacy Spigot API fallback | Player list unavailable |
