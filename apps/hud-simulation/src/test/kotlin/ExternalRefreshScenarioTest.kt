@@ -33,9 +33,9 @@ class ExternalRefreshScenarioTest {
                 advanceTo(100)
             }
         }
-        assertEquals(HudWork(renders = 3, lookups = 3, conversions = 3, scheduled = 7, packets = 8, bytes = 335),
+        assertEquals(HudWork(renders = 3, lookups = 3, conversions = 3, scheduled = 6, packets = 8, bytes = 335),
             trace.work(player = "Alice"))
-        assertEquals(HudWork(renders = 4, lookups = 3, conversions = 13, scheduled = 33, packets = 11, bytes = 176, preparedFrames = 2),
+        assertEquals(HudWork(renders = 4, lookups = 3, conversions = 13, scheduled = 34, packets = 11, bytes = 176, preparedFrames = 2),
             trace.work(player = "Bob"))
         assertEquals(HudWork(), trace.work(45L..100))
     }
@@ -176,5 +176,50 @@ class ExternalRefreshScenarioTest {
         }
         assertEquals(1, trace.work(25L..44).lookups)
         assertEquals(HudWork(), trace.work(65L..125))
+    }
+
+    @Test
+    fun `a repeated token refreshes once across its Sidebar fields and leaves literals intact`() {
+        val trace = scenario("1.20.4", integrations = IntegrationResponses(ranks = mapOf("Alice" to "Guide"))) {
+            val alice = join("Alice")
+            api.setSidebar(alice, "%{name} %hud_rank%", listOf("%hud_rank%", "[%hud_rank%] %hud_rank%!"))
+            advanceTo(1)
+            fun state() = client("Alice").sidebar!!.let { sidebar ->
+                listOf(sidebar.title) + sidebar.rows.map { it.text }
+            }
+            assertEquals(listOf("Alice Guide", "[Guide] Guide!", "Guide"), state())
+            integrations(IntegrationResponses(ranks = mapOf("Alice" to "Owner")))
+            advanceTo(20)
+            assertEquals(listOf("Alice Guide", "[Guide] Guide!", "Guide"), state())
+            advanceTo(21)
+            assertEquals(listOf("Alice Owner", "[Owner] Owner!", "Owner"), state())
+            advanceTo(43)
+        }
+        assertEquals(1, trace.work(2L..21).lookups)
+        assertEquals(1, trace.work(22L..43).lookups)
+        assertEquals(0, trace.work(22L..43).packets)
+    }
+
+    @Test
+    fun `coincident periodic requests share one sample but new sessions always read fresh values`() {
+        fun ranks(rank: String) = IntegrationResponses(ranks = mapOf("Alice" to rank))
+        val trace = scenario("1.20.4", integrations = ranks("Guide")) {
+            val alice = join("Alice")
+            api.setSidebar(alice, "%{name} %hud_rank%", listOf("%hud_rank%"))
+            api.setPlayerListHeaderAndFooter(alice, "%{name} %hud_rank%", "")
+            advanceTo(2)
+            integrations(ranks("Owner"))
+            advanceTo(21)
+            fun header() = client("Alice").apply { playerListOpen = true }.playerList!!.header
+            assertEquals("Alice Owner", header())
+            assertEquals("Alice Owner", client("Alice").sidebar!!.title)
+            assertEquals("Owner", client("Alice").sidebar!!.rows.single().text)
+            integrations(ranks("Staff"))
+            api.setPlayerListHeaderAndFooter(alice, "%{name} %hud_rank%", "")
+            advanceTo(22)
+            assertEquals("Alice Staff", header())
+            assertEquals("Alice Owner", client("Alice").sidebar!!.title)
+        }
+        assertEquals(1, trace.work(3L..20).lookups)
     }
 }

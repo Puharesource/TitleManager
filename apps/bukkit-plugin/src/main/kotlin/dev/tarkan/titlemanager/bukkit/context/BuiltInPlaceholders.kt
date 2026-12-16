@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.animation.VariableUpdates
+import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.extensions.formatWorldMinute
 import dev.tarkan.titlemanager.bukkit.extensions.worldMinute
@@ -11,6 +12,7 @@ import dev.tarkan.titlemanager.parser.IntermediaryTextNode
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import java.io.Closeable
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -26,7 +28,8 @@ internal class BuiltInPlaceholders(
     private val parser: IntermediaryParser,
     private val registry: VariablePlaceholderRegistry<PlayerContext>,
     private val config: AdvancedConfiguration,
-    private val serverTime: ServerTime
+    private val serverTime: ServerTime,
+    private val workers: CoroutineScopeManager
 ) : Closeable {
     private class Input<T : Any>(private val read: () -> T, private val format: (T) -> String) {
         private var last = read()
@@ -40,12 +43,20 @@ internal class BuiltInPlaceholders(
             return stream
         }
 
-        fun refresh() {
+        fun sample(): Boolean {
             val value = read()
-            if (value == last) return
+            if (value == last) return false
             last = value
             current = snapshot(value)
+            return true
+        }
+
+        fun publish() {
             for (subscriber in subscribers) subscriber.value = current
+        }
+
+        fun refresh() {
+            if (sample()) publish()
         }
     }
 
@@ -89,6 +100,25 @@ internal class BuiltInPlaceholders(
     private val active = mutableMapOf<InputKey, Input<*>>()
     private val clocks = mutableSetOf<Input<*>>()
     private var clockTask: BukkitTask? = null
+    private val changedClocks = mutableSetOf<Input<*>>()
+    private var publishing = false
+
+    // Sample Bukkit on the server thread, then notify the potentially many
+    // display collectors on a worker. One pending publication per runtime.
+    @Synchronized
+    private fun sampleClocks() {
+        for (clock in clocks) if (clock.sample()) changedClocks.add(clock)
+        if (changedClocks.isEmpty() || publishing) return
+        publishing = true
+        workers.scope.launch {
+            synchronized(this@BuiltInPlaceholders) {
+                for (clock in changedClocks) clock.publish()
+                changedClocks.clear()
+                publishing = false
+            }
+        }
+    }
+
     private var sampler: BukkitTask? = null
 
     private fun inputFor(key: InputKey): Input<*>? {
@@ -129,6 +159,7 @@ internal class BuiltInPlaceholders(
             active.remove(key)
             sampled.remove(input)
             clocks.remove(input)
+            changedClocks.remove(input)
         }
     }
 
@@ -229,11 +260,7 @@ internal class BuiltInPlaceholders(
             inputs.bind(line)
         }
         if (clockTask == null && clocks.isNotEmpty()) {
-            clockTask = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
-                synchronized(this) {
-                    for (input in clocks) input.refresh()
-                }
-            }, 1L, 1L)
+            clockTask = plugin.server.scheduler.runTaskTimer(plugin, Runnable(::sampleClocks), 1L, 1L)
         }
         // Account names are immutable for the connection. Bukkit exposes no display name change event.
         if (sampler == null && sampled.isNotEmpty()) {
@@ -258,6 +285,7 @@ internal class BuiltInPlaceholders(
         clockTask?.cancel()
         clockTask = null
         clocks.clear()
+        changedClocks.clear()
         worldSubscribers.clear()
         sampled.clear()
         active.clear()

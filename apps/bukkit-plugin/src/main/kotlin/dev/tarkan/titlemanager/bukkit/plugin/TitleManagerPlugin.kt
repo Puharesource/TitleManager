@@ -181,7 +181,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::PlayerContextManager)
                     singleOf(::StaticHudText)
                     singleOf(::SharedAnimationFrames)
-                    single { BuiltInPlaceholders(get(), get(), get(), get(), serverTime) }
+                    single { BuiltInPlaceholders(get(), get(), get(), get(), serverTime, get()) }
                     single<IntermediaryParser>(createdAtStart = true) { IntermediaryParser(50u) }
 
                     single<VariablePlaceholderRegistry<PlayerContext>>(createdAtStart = true) {

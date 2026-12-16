@@ -130,8 +130,8 @@ class WorkScenarioTest {
             assertEquals(listOf(1L, 41L), packets("Alice").map { it.tick })
         }
         assertEquals(HudWork(), trace.work(2L..19))
-        assertEquals(HudWork(scheduled = 1), trace.work(20L..20))
-        assertEquals(HudWork(lookups = 1, scheduled = 2), trace.work(2L..25))
+        assertEquals(HudWork(lookups = 1, scheduled = 1), trace.work(20L..20))
+        assertEquals(HudWork(lookups = 1, scheduled = 1), trace.work(2L..25))
         assertEquals(HudWork(renders = 1, lookups = 1, conversions = 1, scheduled = 2, packets = 1, bytes = 17),
             trace.work(26L..45))
     }
