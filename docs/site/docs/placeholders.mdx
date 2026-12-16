@@ -39,7 +39,7 @@ The following placeholders are natively supported by TitleManager:
 | <p><code>%\{group}</code></p><p><code>%\{group-name}</code></p>                                                                                                       | The player's primary Vault permissions group. Requires Vault API classes at runtime.                                                                                                       |
 | <p><code>%\{tps}</code></p><p><code>%\{tps:1}</code></p><p><code>%\{tps:5}</code></p><p><code>%\{tps:15}</code></p><p><code>%\{tps:short}</code></p>                  | Server ticks per second from Paper's one-, five-, and fifteen-minute TPS samples.                                                                                                          |
 | <p><code>%\{c:#ff0000}</code></p><p><code>%\{color:#ff0000}</code></p><p><code>%\{colour:#ff0000}</code></p>                                                          | Colors the following text using <code>#RRGGBB</code> or <code>oklch(...)</code>.                                                                                                                  |
-| <p><code>%\{gradient:[#ff0000,#00ff00]Text}</code></p>                                                                                                                | Blends hexadecimal or OKLCH stops in RGB by default. Optional flags include <code>bold</code>, <code>strikethrough</code>, <code>underline</code>, and <code>magic</code>. |
+| <p><code>%\{gradient:[#ff0000,#00ff00]Text}</code></p>                                                                                                                | Blends colors in RGB by default. See [Inline gradients](#inline-gradients) for OKLCH and formatting options. |
 
 ## Text colors
 
@@ -69,8 +69,24 @@ Choose each stop independently. These two examples both blend in RGB, even thoug
 ```
 
 The first letter is orange and the second is halfway to black. The default RGB gradient stops one step short of
-the last color. One stop gives the whole label that color. An invalid stop leaves the label in its surrounding style
-and skips the gradient's formatting flags.
+the last color. One stop gives the whole label that color.
+
+Add `oklch` for the shorter path around the hue circle or `oklch long` for the longer path.
+Put the selector anywhere among the stops and the optional `bold`, `strikethrough`, `underline` and `magic` flags.
+Capitalization is optional. Use `&r` to reset the style for the text that follows.
+
+```text
+%{gradient:[oklch(68.06% .2053 24.4),oklch,bold,#fe7f2a]Go}&r!
+%{gradient:[oklch(.7 .1 0),underline,oklch(.7 .1 0),oklch long]Fly}&r!
+```
+
+Both modes include the first and last colors. In **Go**, the bold G is coral and the bold o is orange.
+In the underlined **Fly**, the two pink stops have the same hue, so the longer path makes a full turn.
+The middle letter is teal. [Compare the hue paths](./gradient-colors#compare-the-transitions) to see more examples.
+
+TitleManager assigns one color per Unicode code point in both OKLCH modes. A single code point takes the first color.
+If a stop is invalid or you include both selectors, TitleManager warns you and keeps the text in its surrounding
+style without applying the gradient or its flags.
 
 ## Integration Availability
 

@@ -415,6 +415,49 @@ class TitleManagerCoreApiTest {
     }
 
     @Test
+    fun `inline OKLCH samples the original mixed stops and reapplies every flag at each color`() {
+        val label = TitleManagerCoreApi.formatLegacyGradient(
+            "[bold,#ff0000,magic,OkLcH,oklch(.6 .5 30),underline,#bbbbbb,strikethrough]Hello"
+        )
+        val runs = TitleManagerCoreApi.renderLegacyText(label)
+
+        // Color.js reference samples at 0, 25, 50, 75 and 100 percent.
+        assertEquals(listOf("#ff0000", "#f60c00", "#ee1300", "#ff624e", "#bbbbbb"), runs.map { it.color })
+        assertTrue(runs.all { it.bold && it.underlined && it.strikethrough && it.obfuscated })
+    }
+
+    @Test
+    fun `inline OKLCH assigns each code point a color from the first to the last stop`() {
+        val options = "[oklch,#000000,#ffffff]"
+        val black = "§x§0§0§0§0§0§0"
+        val gray = "§x§6§3§6§3§6§3"
+        val white = "§x§f§f§f§f§f§f"
+        assertEquals("${black}🚀", TitleManagerCoreApi.formatLegacyGradient("${options}🚀"))
+        assertEquals("${black}G${white}o", TitleManagerCoreApi.formatLegacyGradient("${options}Go"))
+        assertEquals("${black}A${gray}🚀${white}B", TitleManagerCoreApi.formatLegacyGradient("${options}A🚀B"))
+        assertEquals("${black}A", TitleManagerCoreApi.formatLegacyGradient("${options}A"))
+    }
+
+    @Test
+    fun `inline OKLCH Long makes a full turn between equal colored stops`() {
+        val color = "oklch(.7 .1 0)"
+        val label = TitleManagerCoreApi.formatLegacyGradient("[$color,underline,$color,OKLch LoNg]Fly")
+        val runs = TitleManagerCoreApi.renderLegacyText(label)
+
+        assertEquals(listOf("#d2849c", "#4bb3a1", "#d2849c"), runs.map { it.color })
+        assertTrue(runs.all { it.underlined })
+    }
+
+    @Test
+    fun `inline gradients reject conflicting interpolation selectors in either order`() {
+        for (options in listOf("oklch,bold,OKLCH Long", "oklch long,magic,OKLCH")) {
+            assertFailsWith<IllegalArgumentException> {
+                TitleManagerCoreApi.formatLegacyGradient("[#ffffff,$options,#000000]Go")
+            }
+        }
+    }
+
+    @Test
     fun `a single OKLCH stop formats the entire inline label including brackets`() {
         val result = TitleManagerCoreApi.formatLegacyGradient("[underline,oklch(1 0 0)][A]!")
 

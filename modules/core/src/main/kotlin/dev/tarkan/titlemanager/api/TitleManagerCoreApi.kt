@@ -573,10 +573,15 @@ private object LegacyTextRenderer {
         var strikethrough = false
         var underline = false
         var magic = false
+        var colorSpace: String? = null
         val stops = mutableListOf<String>()
         for (item in colorAndFormatData?.split(",") ?: listOf("#ff0000", "#00ff00")) {
             val value = item.trim()
-            when (value.lowercase()) {
+            when (val option = value.lowercase()) {
+                "oklch", "oklch long" -> {
+                    require(colorSpace == null || colorSpace == option) { "Choose either OKLCH or OKLCH Long" }
+                    colorSpace = option
+                }
                 "bold" -> bold = true
                 "strikethrough" -> strikethrough = true
                 "underline" -> underline = true
@@ -585,13 +590,32 @@ private object LegacyTextRenderer {
             }
         }
 
-        val colors = stops.map { RgbColor.fromRgbInt(TitleManagerCoreApi.parseColorRgb(it)) }
-        require(colors.isNotEmpty()) { "Parameter 'colors' cannot be empty" }
+        require(stops.isNotEmpty()) { "Parameter 'colors' cannot be empty" }
+        val gradient = if (colorSpace == null || stops.size == 1) {
+            rgbGradient(stops.toTypedArray())
+        } else {
+            TitleManagerCoreApi.createGradient(stops.toTypedArray(), colorSpace)
+        }
+
+        fun continuesCodePoint(i: Int) = text[i].isLowSurrogate() && i > 0 && text[i - 1].isHighSurrogate()
+        val lastPoint = if (colorSpace == null) 0 else text.lastIndex - text.indices.count(::continuesCodePoint)
 
         return buildString {
+            var point = 0
             for (i in text.indices) {
-                val percentage = i.toFloat() / text.length.toFloat()
-                append(encodeLegacyHexColor(colors.interpolateLegacyGradientColor(percentage)))
+                if (continuesCodePoint(i)) {
+                    append(text[i])
+                    continue
+                }
+
+                val position = if (colorSpace == null) {
+                    // Preserve the original RGB positions, including Float rounding and the open end.
+                    (i.toFloat() / text.length).toDouble()
+                } else {
+                    point.toDouble() / lastPoint.coerceAtLeast(1)
+                }
+                point++
+                append(legacyRgbIntColorCode(gradient.sampleRgb(position)))
 
                 if (bold) append("§l")
                 if (strikethrough) append("§m")

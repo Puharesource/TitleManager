@@ -79,6 +79,23 @@ class FormattingDeliveryTest {
     }
 
     @Test
+    fun `conflicting inline selectors preserve surrounding styles and warn once across updates`() {
+        scenario("1.20.4") {
+            val alice = join("Alice")
+            val conflict = "#ff0000,oklch,bold,#000000,OKLCH Long"
+            api.sendActionbar(alice, "&a%{gradient:[$conflict]One}&r!")
+            advanceTo(2)
+            assertEquals("§aOne§r!", client("Alice").actionbar)
+            val fullTurn = "%{gradient:[oklch(.7 .1 0),underline,oklch(.7 .1 0),oklch long]Fly}&r!"
+            api.sendActionbar(alice, "%{gradient:[$conflict]Two} $fullTurn")
+            advanceTo(4)
+            assertEquals("Two §x§d§2§8§4§9§c§nF§x§4§b§b§3§a§1§nl§x§d§2§8§4§9§c§ny§r!", client("Alice").actionbar)
+            val warning = assertNotNull(hudWarning)
+            assertEquals(1, Regex(Regex.escape(conflict)).findAll(warning).count())
+        }
+    }
+
+    @Test
     fun `many different bad colors keep recent diagnostics without displacing legacy fallback advice`() {
         scenario("1.15.2") {
             val errors = (1..80).joinToString("") { "%{color:bad-$it!}" }
@@ -147,7 +164,15 @@ class FormattingDeliveryTest {
 
     @Test
     fun `a bold gradient reaches every surface with the closest available colors`() {
-        val gradient = "%{gradient:[#fe5555,#ffaa00,bold]Go}&r!"
+        assertBoldGradientDelivery("%{gradient:[#fe5555,#ffaa00,bold]Go}&r!")
+    }
+
+    @Test
+    fun `inline OKLCH endpoints match the reference colors across every HUD surface`() {
+        assertBoldGradientDelivery("%{gradient:[oklch(68.06% .2053 24.4),oklch,bold,#fe7f2a]Go}&r!")
+    }
+
+    private fun assertBoldGradientDelivery(gradient: String) {
         val supported = "§x§f§e§5§5§5§5§lG§x§f§e§7§f§2§a§lo§r!"
         val approximated = "§c§lG§6§lo§r!"
         val modern = titleTargets.filter { it.release.protocol >= 735 }.associate { it.version to supported }
