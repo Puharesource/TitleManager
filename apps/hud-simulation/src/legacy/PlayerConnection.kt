@@ -1,13 +1,15 @@
-package net.minecraft.server.v1_8_R3
+package net.minecraft.server.${revision}
 
+import dev.tarkan.titlemanager.simulation.spigot
+import dev.tarkan.titlemanager.simulation.spigotId
 import io.netty.buffer.ByteBufUtil
 import io.netty.buffer.Unpooled
 
 class EntityPlayer(@JvmField val playerConnection: PlayerConnection)
 
 class PlayerConnection(private val deliver: (Int, ByteArray) -> Unit) {
-    fun sendPacket(packet: Packet<*>) {
-        val id = EnumProtocol.PLAY.a(EnumProtocolDirection.CLIENTBOUND, packet)
+    fun sendPacket(packet: ${packetType}) {
+        val id = spigotId(spigot("${version}").loadClass(packet.javaClass.name))
         val buffer = Unpooled.buffer()
         try {
             packet.b(PacketDataSerializer(buffer))

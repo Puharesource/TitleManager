@@ -65,7 +65,8 @@ private fun Payload.blankFormat() = flag() && varInt().also { require(it == 0) {
 
 internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
     val (objective, display, team, score, reset) = when (version) {
-        "1.8.8" -> listOf(0x3b, 0x3d, 0x3e, 0x3c, -1)
+        "1.8", "1.8.3", "1.8.8" -> listOf(0x3b, 0x3d, 0x3e, 0x3c, -1)
+        "1.9", "1.9.4", "1.10.2", "1.11.2" -> listOf(0x3f, 0x38, 0x41, 0x42, -1)
         "1.12.2" -> listOf(0x42, 0x3b, 0x44, 0x45, -1)
         "1.13" -> listOf(0x45, 0x3e, 0x47, 0x48, -1)
         "1.20.4" -> listOf(0x5c, 0x55, 0x5e, 0x5f, 0x42)
@@ -114,7 +115,7 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
                 }
                 byte() // flags
                 string() // name tag visibility
-                if (version != "1.8.8") string() // collision
+                if (version != "1.8" && !version.startsWith("1.8.")) string() // collision rule introduced in 1.9
                 if (legacy) byte() else {
                     varInt() // color
                     prefix = text()
