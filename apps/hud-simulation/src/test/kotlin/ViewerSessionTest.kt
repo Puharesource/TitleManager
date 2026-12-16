@@ -42,6 +42,24 @@ class ViewerSessionTest {
     }
 
     @Test
+    fun browserSampleReplaysTheSameWelcomeWithVersionSpecificPackets() {
+        val samples = sampleReplays()
+        assertEquals(titleTargets.map { it.version }.toSet(), samples.keys)
+        for ((version, titleId) in mapOf("1.8.8" to 0x45, "1.20.4" to 0x63)) {
+            val result = samples.getValue(version).jsonObject
+            val client = Client(version)
+            val packets = result.packets().filter { it.recipient == "Alice" && it.tick <= 22 }
+            val decoded = packets.map { it.id to client.receive(it) }
+            assertEquals(titleId, decoded.single { it.second is TitlePacket.Title }.first)
+            client.advanceTo(22)
+            assertEquals("§6Ravenhold", client.title)
+            assertEquals("Welcome, Alice", client.subtitle)
+            assertEquals(1.0, client.opacity)
+            assertEquals("Guide · 81 coins", client.actionbar)
+        }
+    }
+
+    @Test
     fun `rewinding before a command allows a replacement with the same packet count`() {
         val folder = createTempDirectory().toFile()
         try {

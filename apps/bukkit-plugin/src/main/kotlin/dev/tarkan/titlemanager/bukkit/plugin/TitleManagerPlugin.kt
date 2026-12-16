@@ -2,11 +2,8 @@ package dev.tarkan.titlemanager.bukkit.plugin
 
 import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
-import dev.tarkan.titlemanager.bukkit.animation.ClampedColorGradientAnimation
-import dev.tarkan.titlemanager.bukkit.animation.ColorCycleAnimation
-import dev.tarkan.titlemanager.bukkit.animation.ColorGradientAnimation
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
-import dev.tarkan.titlemanager.bukkit.animation.addAnimationFilePlaceholders
+import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.api.DefaultTitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.command.SafeModeReloadResult
@@ -54,7 +51,6 @@ import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
-import dev.tarkan.titlemanager.parser.placeholder.animation.addCoreAnimationPlaceholders
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -258,21 +254,9 @@ open class TitleManagerPlugin : JavaPlugin() {
                     }
 
                     single<AnimationPlaceholderRegistry<PlayerContext>>(createdAtStart = true) {
-                        AnimationPlaceholderRegistry.build {
-                            addCoreAnimationPlaceholders()
-
-                            addSimple("cycle", dataSerializer = ColorCycleAnimation.DataSerializer(configurationManager.gradientsConfiguration)) { ColorCycleAnimation(it?.timing, it!!.gradient) }
-
-                            addSimple("gradient", dataSerializer = ColorGradientAnimation.DataSerializer(configurationManager.gradientsConfiguration)) { ColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text) }
-                            addSimple("cgradient", dataSerializer = ClampedColorGradientAnimation.DataSerializer(configurationManager.gradientsConfiguration)) { ClampedColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text) }
-
-                            addAnimationFilePlaceholders(
-                                animationFiles,
-                                koin.get<IntermediaryParser>()
-                            ) {
-                                koin.get<AnimationParser<PlayerContext>>()
-                            }
-                        }
+                        animationPlaceholders(
+                            configurationManager.gradientsConfiguration, animationFiles, koin.get<IntermediaryParser>()
+                        ) { koin.get<AnimationParser<PlayerContext>>() }
                     }
 
                     single<AnimationParser<PlayerContext>>(createdAtStart = true) { AnimationParser(get(), get()) }

@@ -1,9 +1,11 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
+import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.animation.serialization.StringAnimationDataSerializer
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
+import dev.tarkan.titlemanager.parser.placeholder.animation.addCoreAnimationPlaceholders
 import java.nio.file.Path
 import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readText
@@ -22,4 +24,23 @@ fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addAnimationFilePl
     }
 
     return this
+}
+
+internal fun <TContext> animationPlaceholders(
+    gradients: GradientsConfiguration,
+    animationFiles: Iterable<Path>,
+    intermediaryParser: IntermediaryParser,
+    animationParser: () -> AnimationParser<TContext>
+) = AnimationPlaceholderRegistry.build<TContext> {
+    addCoreAnimationPlaceholders()
+    addSimple("cycle", dataSerializer = ColorCycleAnimation.DataSerializer(gradients)) {
+        ColorCycleAnimation(it?.timing, it!!.gradient)
+    }
+    addSimple("gradient", dataSerializer = ColorGradientAnimation.DataSerializer(gradients)) {
+        ColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text)
+    }
+    addSimple("cgradient", dataSerializer = ClampedColorGradientAnimation.DataSerializer(gradients)) {
+        ClampedColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text)
+    }
+    addAnimationFilePlaceholders(animationFiles, intermediaryParser, animationParser)
 }
