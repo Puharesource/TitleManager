@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import org.bukkit.craftbukkit.v1_8_R3.LegacyServer
+import dev.tarkan.titlemanager.hud.nbtProtocols
 import org.bukkit.craftbukkit.v1_17_R1.Spigot17Server
 import org.bukkit.craftbukkit.v1_20_R2.JsonServer
 import org.bukkit.craftbukkit.v1_20_R3.ModernServer
@@ -26,7 +27,7 @@ val titleTargets = listOf(
     TitleTarget("1.17.1", ::Spigot17Server),
     TitleTarget("1.20.2", ::JsonServer),
     TitleTarget("1.20.4", ::ModernServer)
-)
+) + (nbtProtocols.keys - "1.20.4").map { version -> TitleTarget(version) { NbtServer(version) } }
 
 fun titleTarget(version: String) = requireNotNull(titleTargets.singleOrNull { it.version == version }) {
     "Unverified title target $version"

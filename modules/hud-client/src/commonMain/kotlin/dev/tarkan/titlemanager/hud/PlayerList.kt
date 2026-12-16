@@ -34,20 +34,21 @@ internal class Roster {
 }
 
 internal fun Payload.playerListPacket(version: String, id: Int): PlayerListPacket? {
-    val modern = version == "1.20.4" || version == "1.20.2"
+    val wire = nbtProtocols[version]
+    val modern = wire != null || version == "1.20.2"
     if (!modern && version != "1.8.8" && version != "1.17.1") return null
     fun uuid() = ByteArray(16) { byte().toByte() }.toHexString()
     fun count() = varInt().also { require(it in 0..16384) { "Invalid roster size" } }
-    fun text() = if (version == "1.20.4") component() else jsonComponent()
+    fun text() = if (wire != null) component() else jsonComponent()
 
     val packet = when (id) {
-        if (version == "1.17.1") 0x5e else if (version == "1.20.2") 0x68 else if (modern) 0x6a else 0x47 -> PlayerListPacket.HeaderFooter(text(), text())
-        if (modern) 0x3c else if (version == "1.17.1") 0x36 else 0x38 -> {
+        wire?.header ?: when (version) { "1.17.1" -> 0x5e; "1.20.2" -> 0x68; else -> 0x47 } -> PlayerListPacket.HeaderFooter(text(), text())
+        wire?.info ?: when (version) { "1.17.1" -> 0x36; "1.20.2" -> 0x3c; else -> 0x38 } -> {
             // The simulation sends offline survival profiles without skins, chat keys or custom list names.
             val action = if (modern) byte() else varInt()
             val size = count()
             when (action) {
-                if (modern) 0x3f else 0 -> PlayerListPacket.Add(buildMap {
+                wire?.rosterFlags ?: if (modern) 0x3f else 0 -> PlayerListPacket.Add(buildMap {
                     repeat(size) {
                         val id = uuid()
                         val name = string()
@@ -57,6 +58,8 @@ internal fun Payload.playerListPacket(version: String, id: Int): PlayerListPacke
                         if (modern) require(byte() == 1) { "Expected a listed player" }
                         put(id, ListedPlayer(name, varInt()))
                         require(byte() == 0) { "Unexpected list name" }
+                        if (action >= 0x7f) require(varInt() == 0) { "Unexpected list order" }
+                        if (action == 0xff) require(byte() in 0..1) { "Invalid hat flag" }
                     }
                 })
                 if (modern) 0x10 else 2 -> PlayerListPacket.Latency(buildMap {
@@ -69,7 +72,7 @@ internal fun Payload.playerListPacket(version: String, id: Int): PlayerListPacke
                 else -> throw IllegalArgumentException("Unsupported player info action $action")
             }
         }
-        0x3b -> if (modern) PlayerListPacket.Remove(List(count()) { uuid() }) else return null
+        wire?.remove ?: 0x3b -> if (modern) PlayerListPacket.Remove(List(count()) { uuid() }) else return null
         else -> return null
     }
     requireEnd()

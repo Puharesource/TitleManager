@@ -1,6 +1,7 @@
 package org.bukkit.craftbukkit.v1_20_R3
 
 import dev.tarkan.titlemanager.hud.Packet
+import dev.tarkan.titlemanager.simulation.playerWriter
 import dev.tarkan.titlemanager.simulation.PlayerInfo
 import dev.tarkan.titlemanager.simulation.SimulatedPlayer
 import dev.tarkan.titlemanager.simulation.SimulatedServer
@@ -32,12 +33,15 @@ open class ModernPlayer(private val simulation: ServerMock, name: String, send: 
         runtime.actionbar.invoke(null, message, receiver)
     }
 
-    protected val receiver = BiConsumer<Int, ByteArray> { id, payload ->
+    protected val receiver = playerWriter(simulation.bukkitVersion.substringBefore('-')) { id, payload ->
         deliver(Packet(simulation.scheduler.currentTick, name, id, payload))
     }
 }
 
-internal object PaperRuntime : PaperBridge("hud.paper")
+internal object PaperRuntime : PaperBridge("hud.paper") {
+    val teamWriter = serialize.declaringClass.classLoader.loadClass("dev.tarkan.titlemanager.simulation.TeamWriter")
+        .methods.single { it.name == "write" }
+}
 internal object JsonPaperRuntime : PaperBridge("hud.paperJson")
 
 internal open class PaperBridge(property: String) {

@@ -13,7 +13,23 @@ data class TitleReference(
     val packets: List<String>
 )
 
+// Shared CraftPlayer conversion build. IDs come from independent protocol probes.
+private fun nbtTitle(version: String, protocol: Int, times: String, title: String, subtitle: String) =
+    TitleReference(version, "git-Paper-499", protocol, "split-nbt", "bukkit-api", listOf(
+        times + "000000000000004600000000",
+        title + "0a09000565787472610800000001000548656c6c6f08000474657874000000",
+        subtitle + "080000"
+    ))
+
 val helloReferences = listOf(
+    nbtTitle("1.21.1", 767, "66", "65", "63"),
+    nbtTitle("1.21.3", 768, "6d", "6c", "6a"),
+    nbtTitle("1.21.4", 769, "6d", "6c", "6a"),
+    nbtTitle("1.21.5", 770, "6c", "6b", "69"),
+    nbtTitle("1.21.11", 774, "71", "70", "6e"),
+    nbtTitle("26.1.2", 775, "73", "72", "70"),
+    nbtTitle("26.2", 776, "73", "72", "70"),
+    nbtTitle("26.3", 777, "75", "74", "72"),
     TitleReference(
         "1.17.1", "3171-Spigot-610a8c0-fb556bf", 756, "split-json", "bukkit-api",
         listOf("5a000000000000004600000000", "59267b226578747261223a5b7b2274657874223a2248656c6c6f227d5d2c2274657874223a22227d", "57046e756c6c")
@@ -41,7 +57,8 @@ fun Trace.assertHello(references: List<TitleReference> = helloReferences) {
     val reference = references.singleOrNull { it.version == version && it.adapter == adapter }
         ?: throw AssertionError("$context missing reference or duplicate")
     val release = titleTarget(version).release
-    assertEquals(reference.build, System.getProperty("hud.build.$version"), context)
+    val writerVersion = if (release.protocol > 765) "1.20.4" else version
+    assertEquals(reference.build, System.getProperty("hud.build.$writerVersion"), context)
     assertEquals(reference.protocol, release.protocol, context)
     assertEquals(reference.format, release.titleFormat, context)
     val expected = reference.packets.map { hex ->
