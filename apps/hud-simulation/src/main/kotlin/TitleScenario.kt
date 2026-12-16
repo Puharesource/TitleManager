@@ -15,9 +15,9 @@ import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.File
 
-data class Trace(val version: String, val adapter: String, val packets: List<Packet>, val tick: Long = packets.lastOrNull()?.tick ?: 0) {
+data class Trace(val version: String, val adapter: String, val packets: List<Packet>, val tick: Long = packets.lastOrNull()?.tick ?: 0, val environment: Environment = Environment()) {
     fun client(recipient: String): Client = Client(version).apply {
-        packets.filter { it.recipient == recipient }.forEach(::receive)
+        packets.drop(environment.disconnectedAt[recipient] ?: 0).filter { it.recipient == recipient }.forEach(::receive)
         advanceTo(this@Trace.tick)
     }
 
@@ -49,19 +49,44 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
     val api = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
     private val stream = mutableListOf<Packet>()
 
-    fun join(name: String): PlayerMock {
+    private val disconnectedAt = mutableMapOf<String, Int>()
+
+    fun join(name: String, returning: Boolean = name in disconnectedAt): PlayerMock {
+        require(server.onlinePlayers.none { it.name.equals(name, true) }) { "$name already joined." }
         val player = when (server) {
             is LegacyServer -> CraftPlayer(server, name, stream::add)
             else -> modernPlayer(server, name, stream::add)
         }
+        player.returning = returning
         server.addPlayer(player)
         return player
     }
 
-    fun updatePlayer(name: String, displayName: String? = null, health: Double? = null, ping: Int? = null, permissions: Set<String>? = null) {
-        val player = requireNotNull(server.getPlayerExact(name) as? SimulatedPlayer) { "$name is offline." }
-        player.update(server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single(), displayName, health, ping, permissions)
+    fun disconnect(name: String) {
+        val player = player(name)
+        check(player.disconnect())
+        disconnectedAt[player.name] = stream.size
     }
+
+    fun changeWorld(name: String, world: String) {
+        val destination = server.getWorld(world) ?: server.addSimpleWorld(world)
+        check(player(name).teleport(destination.spawnLocation)) { "Could not move $name to $world." }
+    }
+
+    internal fun player(name: String) = requireNotNull(server.getPlayerExact(name) as? SimulatedPlayer) { "$name is offline." }
+
+    fun updatePlayer(name: String, displayName: String? = null, health: Double? = null, ping: Int? = null, permissions: Set<String>? = null) {
+        player(name).update(server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single(), displayName, health, ping, permissions)
+    }
+
+    fun worldTime(world: String, ticks: Long) {
+        require(ticks in 0..23999) { "World time must be between 0 and 23999 ticks." }
+        (server.getWorld(world) ?: server.addSimpleWorld(world)).time = ticks
+    }
+
+    fun serverTime(value: java.time.Instant) = server.serverTime(value)
+
+    fun timing(tps: Int = server.ticksPerSecond, lagMillis: Long = server.lagMillis) = server.timing(tps, lagMillis)
 
     fun capacity(players: Int) {
         require(players > 0) { "Capacity must be positive." }
@@ -82,7 +107,7 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
 
     private val version = server.bukkitVersion.substringBefore('-')
 
-    internal fun trace() = Trace(version, adapter, stream.toList(), server.scheduler.currentTick)
+    internal fun trace() = Trace(version, adapter, stream.toList(), server.scheduler.currentTick, Environment(disconnectedAt.toMap()))
 
     internal fun execute(actions: Scenario.() -> Unit): Trace {
         try {
@@ -100,6 +125,7 @@ fun scenario(version: String, dataDirectory: File? = null, adapter: String? = nu
     val target = titleTarget(version)
     val server = MockBukkit.mock(target.server(adapter))
     try {
+        server.addSimpleWorld("world")
         server.dataDirectory = dataDirectory
         // Keep the real commands, aliases and permissions when loading a subclass.
         checkNotNull(TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")).use {

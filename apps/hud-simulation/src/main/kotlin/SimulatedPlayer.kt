@@ -13,6 +13,10 @@ open class SimulatedPlayer(server: ServerMock, name: String, protected val deliv
     private var latency = 0
     private var grants: PermissionAttachment? = null
 
+    internal var returning = false
+
+    override fun hasPlayedBefore() = returning
+
     override fun getPing() = latency
 
     internal fun update(plugin: Plugin, displayName: String?, health: Double?, ping: Int?, permissions: Set<String>?) {

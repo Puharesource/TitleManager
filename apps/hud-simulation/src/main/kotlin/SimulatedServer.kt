@@ -5,6 +5,8 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.mockbukkit.mockbukkit.ServerMock
 import java.io.File
+import org.mockbukkit.mockbukkit.world.WorldMock
+import kotlin.math.roundToLong
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -16,9 +18,39 @@ abstract class SimulatedServer : ServerMock() {
     val timeSource: Clock = ServerClock(ZoneId.of("UTC"))
 
     private inner class ServerClock(private val zoneId: ZoneId) : Clock() {
-        override fun instant(): Instant = Instant.ofEpochMilli(clock.currentTime)
+        override fun instant(): Instant = Instant.ofEpochMilli(epochMillis + clock.currentTime)
         override fun getZone(): ZoneId = zoneId
         override fun withZone(zone: ZoneId): Clock = ServerClock(zone)
+    }
+
+    private var epochMillis = 0L
+    var ticksPerSecond = 20
+        private set
+    var lagMillis = 0L
+        private set
+    private val tickMillis get() = (1000.0 / ticksPerSecond).roundToLong() + lagMillis
+
+    fun serverTime(value: Instant) {
+        epochMillis = value.toEpochMilli() - clock.currentTime
+    }
+
+    override fun getTPS() = DoubleArray(3) { ticksPerSecond.toDouble() }
+
+    fun timing(tps: Int, lag: Long) {
+        require(tps in 1..20) { "TPS must be between 1 and 20." }
+        require(lag in 0..60000) { "Lag must be between 0 and 60000 ms." }
+        ticksPerSecond = tps
+        lagMillis = lag
+    }
+
+    // Derive world time lazily so ticking never generates synthetic time-skip events.
+    override fun addSimpleWorld(name: String): WorldMock = object : WorldMock() {
+        private var offset = -scheduler.currentTick
+        override fun getFullTime() = scheduler.currentTick + offset
+        override fun setFullTime(value: Long) { offset = value - scheduler.currentTick }
+    }.also {
+        it.name = name
+        addWorld(it)
     }
 
     private val clock = TestCoroutineScheduler()
@@ -43,7 +75,7 @@ abstract class SimulatedServer : ServerMock() {
         require(tick >= scheduler.currentTick)
         drain()
         while (scheduler.currentTick < tick) {
-            drain(50)
+            drain(tickMillis)
             scheduler.performOneTick()
             drain()
         }
