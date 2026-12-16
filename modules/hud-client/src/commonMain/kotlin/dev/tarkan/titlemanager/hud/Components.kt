@@ -27,6 +27,7 @@ private fun Payload.nbtComponent(type: Int, depth: Int): JsonElement {
                 when {
                     field == 1 && name in styles -> put(name, byte().also { require(it in 0..1) } == 1)
                     field == 8 && (name == "text" || name == "color" || name.isEmpty()) -> put(name.ifEmpty { "text" }, nbtString())
+                    field == 10 && name == "clickEvent" -> readLink()
                     field == 9 && name == "extra" -> {
                         val item = byte()
                         val size = int().also { require(it >= 0) }
@@ -38,6 +39,17 @@ private fun Payload.nbtComponent(type: Int, depth: Int): JsonElement {
         }
         else -> throw IllegalArgumentException("Expected a text component")
     }
+}
+
+// CraftChatMessage auto-links domains. HUD text is visible but never interactive.
+private fun Payload.readLink() {
+    val fields = mutableMapOf<String, String>()
+    while (true) {
+        val type = byte()
+        if (type == 0) break
+        require(type == 8 && fields.put(nbtString(), nbtString()) == null) { "Invalid clickEvent" }
+    }
+    require(fields.size == 2 && fields["action"] == "open_url" && "value" in fields) { "Unsupported clickEvent" }
 }
 
 private data class Style(val color: String = "", val decorations: Set<Char> = emptySet()) {
