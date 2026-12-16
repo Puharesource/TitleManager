@@ -259,7 +259,13 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             val footerAnimation = animationParser.parseAnimation(parsedFooterValue)
 
             var firstValue = true
-            var delivered: Pair<String, String>? = null
+            val delivery = runtimeVersionModule.createPlayerList { text ->
+                val parsed = component(text)
+                // Adjacent spans can repeat the same RGB color with distinct color objects.
+                if (parsed.children().isNotEmpty() && (text.contains("§x", ignoreCase = true) || text.contains("§#"))) {
+                    parsed.compact()
+                } else parsed
+            }
             headerAnimation.flow(this@PlayerContext, isInfinite = true)
                 .combine(footerAnimation.flow(this@PlayerContext, isInfinite = true)) { headerFlow, footerFlow -> headerFlow to footerFlow }
                 .debounce {
@@ -271,19 +277,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { (headerText, footerText) ->
-                    val headerLine = headerText.hudText()
-                    val footerLine = footerText.hudText()
-                    val playerListState = headerLine to footerLine
-
-                    if (playerListState == delivered) {
-                        return@collect
+                    if (delivery.update(headerText.hudText(), footerText.hudText())) {
+                        callRuntime(runtimeVersionModule.threadingPolicy.playerList) {
+                            delivery.send(player)
+                        }
                     }
-
-                    sendPlayerListHeaderAndFooter(
-                        component(headerLine),
-                        component(footerLine)
-                    )
-                    delivered = playerListState
                 }
         }
 
@@ -526,12 +524,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private suspend fun sendActionBar(actionBar: Component) {
         callRuntime(runtimeVersionModule.threadingPolicy.actionbar) {
             runtimeVersionModule.sendActionBar(player, actionBar)
-        }
-    }
-
-    private suspend fun sendPlayerListHeaderAndFooter(header: Component, footer: Component) {
-        callRuntime(runtimeVersionModule.threadingPolicy.playerList) {
-            runtimeVersionModule.sendPlayerListHeaderAndFooter(player, header, footer)
         }
     }
 
