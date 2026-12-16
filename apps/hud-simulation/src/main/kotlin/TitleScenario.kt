@@ -75,6 +75,16 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
         check(server.dispatchCommand(sender, line.removePrefix("/"))) { "Unknown command: $line" }
     }
 
+    internal fun reload(inputs: Map<String, String>) {
+        val plugin = server.pluginManager.plugins.filterIsInstance<SimulatedPlugin>().single()
+        val files = ViewerFiles(plugin.dataFolder)
+        // Replace just the editable files inside this disposable plugin directory.
+        files.read().keys.forEach { check(plugin.dataFolder.resolve(it).delete()) }
+        files.initialize(inputs)
+        server.dataDirectory = null
+        plugin.reload()
+    }
+
     fun advanceTo(tick: Long) = server.advanceTo(tick)
 
     fun packets(name: String) = stream.filter { it.recipient == name }

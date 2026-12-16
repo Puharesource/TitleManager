@@ -68,3 +68,46 @@ Read the [Kotlin scenario guide](SCENARIOS.md), [target matrix](MATRIX.md)
 and [reference packets](REFERENCES.md) for virtual time, adapter overrides
 and independent checks. The simulated server and viewer are separate from
 the shipped plugin and documentation playground.
+
+## Repeat the CI title check
+
+Run `./gradlew :apps:hud-simulation:test` once to populate the Gradle cache.
+CI runs the same tests during `check`, then repeats the two required
+[Hello cases](src/test/kotlin/HelloScenarioTest.kt) with this command.
+
+```sh
+time ./gradlew --offline :apps:hud-simulation:test --tests HelloScenarioTest --rerun
+```
+
+Use either command to focus on one automatic route. The test names and
+expected adapters are fixed independently of the available targets.
+`--rerun` forces a fresh test run even when the inputs are unchanged.
+
+```sh
+./gradlew --offline :apps:hud-simulation:test --tests HelloScenarioTest.hello_1_8_8 --rerun
+./gradlew --offline :apps:hud-simulation:test --tests HelloScenarioTest.hello_1_20_4 --rerun
+```
+
+Each run calls `TitleManagerApi.showTitle` for Alice with `Hello`, an empty
+subtitle and a static duration of 2,500 ms. TitleManager adds a second of
+stay time, giving 0, 70 and 0 ticks for fade-in, stay and fade-out.
+The check compares the server build, protocol, selected adapter and every
+packet against the [reference packets](REFERENCES.md). It expects timings,
+title and subtitle in that order for Alice at tick 1. The client must display
+`Hello` at full opacity with an empty subtitle, retain the title through
+tick 70 and clear it at tick 71.
+
+The [diagnostic tests](src/test/kotlin/TitleReferenceTest.kt) omit the
+reference and send `World` instead of `Hello` in separate runs. Run them with
+`--tests TitleReferenceTest`. A failure identifies the target, adapter,
+action and tick. For example, a changed title produces the first difference
+below. The bytes after the packet ID are the payload.
+
+```text
+showTitle(Hello) 1.8.8 (legacy-direct-nms-v1_8_R3) packet #2: expected tick 1 Alice 0x45 00072248656c6c6f22, got tick 1 Alice 0x45 000722576f726c6422
+```
+
+Two local runs on macOS ARM64 with JDK 25 took 11.60 s and 8.32 s including
+Gradle startup (2.44 s and 2.57 s in the test suite). Both used
+`--no-daemon` and a sandbox blocking outbound IP connections except loopback.
+The scenarios advance virtual time without sleeps, a game or a live server.

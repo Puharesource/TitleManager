@@ -12,12 +12,13 @@ class BrowserClient(version: String) {
     }
     val title get() = client.title
     val subtitle get() = client.subtitle
+    val opacity get() = client.opacity
 
-    fun advanceTo(tick: Double) = client.advanceTo(tick.toLong())
+    fun advanceTo(tick: Double) = client.advanceTo(tick)
 
     fun receive(tick: Double, recipient: String, id: Int, payload: String): dynamic {
         val packet = Packet(tick.toLong(), recipient, id, payload.hexToByteArray())
-        return when (val decoded = client.receive(packet)) {
+        return when (val decoded = client.receive(packet, tick)) {
             is SidebarPacket.Display -> json("type" to "Display objective", "slot" to decoded.slot, "name" to decoded.name)
             is SidebarPacket.Objective -> json(
                 "type" to "Objective", "mode" to decoded.mode, "name" to decoded.name,

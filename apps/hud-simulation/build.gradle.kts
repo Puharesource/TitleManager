@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import java.util.jar.JarFile
 
 plugins {
@@ -72,6 +73,8 @@ kotlin {
 
 tasks.test {
     useJUnitPlatform()
+    failOnNoDiscoveredTests = true
+    testLogging.exceptionFormat = TestExceptionFormat.FULL
     workingDir = layout.buildDirectory.dir("test-server").get().asFile
     inputs.files(sidebarServers.values, paper)
     doFirst {
