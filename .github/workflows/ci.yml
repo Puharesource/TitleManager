@@ -38,3 +38,6 @@ jobs:
 
       - name: Verify
         run: ./gradlew check buildDocsSite :apps:bukkit-plugin:shadowJar
+
+      - name: Repeat 1.8.8 and 1.20.4 title scenarios offline
+        run: time ./gradlew --offline :apps:hud-simulation:test --tests HelloScenarioTest --rerun
