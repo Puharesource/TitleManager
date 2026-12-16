@@ -26,6 +26,14 @@ val titleTargets = listOf(
     TitleTarget("1.9.4") { org.bukkit.craftbukkit.v1_9_R2.LegacyServer() },
     TitleTarget("1.10.2") { org.bukkit.craftbukkit.v1_10_R1.LegacyServer() },
     TitleTarget("1.11.2") { org.bukkit.craftbukkit.v1_11_R1.LegacyServer() },
+    TitleTarget("1.12.2") { org.bukkit.craftbukkit.v1_12_R1.LegacyServer() },
+    TitleTarget("1.13") { org.bukkit.craftbukkit.v1_13_R1.LegacyServer() },
+    TitleTarget("1.13.2") { org.bukkit.craftbukkit.v1_13_R2.LegacyServer() },
+    TitleTarget("1.14.4") { org.bukkit.craftbukkit.v1_14_R1.LegacyServer() },
+    TitleTarget("1.15.2") { org.bukkit.craftbukkit.v1_15_R1.LegacyServer() },
+    TitleTarget("1.16.1") { org.bukkit.craftbukkit.v1_16_R1.LegacyServer() },
+    TitleTarget("1.16.3") { org.bukkit.craftbukkit.v1_16_R2.LegacyServer() },
+    TitleTarget("1.16.5") { org.bukkit.craftbukkit.v1_16_R3.LegacyServer() },
     TitleTarget("1.20.4", ::ModernServer)
 )
 

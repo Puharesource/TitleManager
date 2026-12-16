@@ -8,6 +8,15 @@ plugins {
 
 repositories {
     mavenCentral()
+    // These server snapshots have unpublished parent POMs. Only their jars are needed.
+    exclusiveContent {
+        forRepository { maven("https://maven.elmakers.com/repository/") { metadataSources { artifact() } } }
+        filter { includeVersion("org.spigotmc", "spigot", "1.16.3-R0.1-SNAPSHOT") }
+    }
+    exclusiveContent {
+        forRepository { maven("https://repo.codemc.io/repository/nms/") { metadataSources { artifact() } } }
+        filter { includeVersion("org.spigotmc", "spigot", "1.16.5-R0.1-SNAPSHOT") }
+    }
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://maven.elmakers.com/repository/") {
         content { includeModule("org.spigotmc", "spigot") }
@@ -19,7 +28,7 @@ repositories {
     maven("https://repo.extendedclip.com/releases/")
 }
 
-val directRevisions = mapOf(
+val spigotRevisions = mapOf(
     "1.8" to "v1_8_R1",
     "1.8.3" to "v1_8_R2",
     "1.8.8" to "v1_8_R3",
@@ -27,8 +36,16 @@ val directRevisions = mapOf(
     "1.9.4" to "v1_9_R2",
     "1.10.2" to "v1_10_R1",
     "1.11.2" to "v1_11_R1",
+    "1.12.2" to "v1_12_R1",
+    "1.13" to "v1_13_R1",
+    "1.13.2" to "v1_13_R2",
+    "1.14.4" to "v1_14_R1",
+    "1.15.2" to "v1_15_R1",
+    "1.16.1" to "v1_16_R1",
+    "1.16.3" to "v1_16_R2",
+    "1.16.5" to "v1_16_R3",
 )
-val sidebarServers = (directRevisions.keys + listOf("1.12.2", "1.13")).associateWith { version ->
+val sidebarServers = spigotRevisions.keys.associateWith { version ->
     configurations.create("sidebar$version") { isTransitive = false }.also {
         dependencies.add(it.name, "org.spigotmc:spigot:$version-R0.1-SNAPSHOT")
     }
@@ -38,7 +55,7 @@ val sidebarServers = (directRevisions.keys + listOf("1.12.2", "1.13")).associate
 // Compile the same boundary against each matching set of packet classes.
 val legacyFixtures = tasks.register<Sync>("legacyFixtures") {
     into(layout.buildDirectory.dir("generated/legacy"))
-    directRevisions.forEach { (version, revision) ->
+    spigotRevisions.forEach { (version, revision) ->
         from("src/legacy") {
             into(revision)
             expand(
@@ -56,7 +73,7 @@ val legacyFixtures = tasks.register<Sync>("legacyFixtures") {
 // The full server jars also bundle incompatible Bukkit, Guava, Gson and Netty classes.
 val legacyPackets = tasks.register<Jar>("legacyPackets") {
     archiveClassifier.set("legacy-packets")
-    directRevisions.forEach { (version, revision) ->
+    spigotRevisions.forEach { (version, revision) ->
         from(provider { zipTree(sidebarServers.getValue(version).singleFile) }) {
             include("net/minecraft/server/$revision/**")
             if (version == "1.8") include("org/bukkit/craftbukkit/libs/com/google/gson/**")

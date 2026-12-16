@@ -43,6 +43,38 @@ val helloReferences = listOf(
         listOf("4503000000000000004600000000", "4500107b2274657874223a2248656c6c6f227d", "45010b7b2274657874223a22227d")
     ),
     TitleReference(
+        "1.12.2", "git-Spigot-642f6d2-6103339", 340, "combined-json-actionbar", "legacy-direct-nms-v1_12_R1",
+        listOf("4803000000000000004600000000", "4800267b226578747261223a5b7b2274657874223a2248656c6c6f227d5d2c2274657874223a22227d", "48010b7b2274657874223a22227d")
+    ),
+    TitleReference(
+        "1.13", "git-Spigot-2b0e71c-4a24108", 393, "combined-json-actionbar", "legacy-direct-nms-v1_13_R1",
+        listOf("4b03000000000000004600000000", "4b00267b226578747261223a5b7b2274657874223a2248656c6c6f227d5d2c2274657874223a22227d", "4b01046e756c6c")
+    ),
+    TitleReference(
+        "1.13.2", "git-Spigot-f09662d-51d62de", 404, "combined-json-actionbar", "legacy-direct-nms-v1_13_R2",
+        listOf("4b03000000000000004600000000", "4b00267b226578747261223a5b7b2274657874223a2248656c6c6f227d5d2c2274657874223a22227d", "4b01046e756c6c")
+    ),
+    TitleReference(
+        "1.14.4", "git-Spigot-56f8471-6567017", 498, "combined-json-actionbar", "legacy-direct-nms-v1_14_R1",
+        listOf("4f03000000000000004600000000", "4f00267b226578747261223a5b7b2274657874223a2248656c6c6f227d5d2c2274657874223a22227d", "4f01046e756c6c")
+    ),
+    TitleReference(
+        "1.15.2", "git-Spigot-a99063f-ffc2b25", 578, "combined-json-actionbar", "legacy-direct-nms-v1_15_R1",
+        listOf("5003000000000000004600000000", "5000267b226578747261223a5b7b2274657874223a2248656c6c6f227d5d2c2274657874223a22227d", "5001046e756c6c")
+    ),
+    TitleReference(
+        "1.16.1", "git-Spigot-9639cf7-8fb6585", 736, "combined-json-actionbar", "legacy-direct-nms-v1_16_R1",
+        listOf("4f03000000000000004600000000", "4f00267b226578747261223a5b7b2274657874223a2248656c6c6f227d5d2c2274657874223a22227d", "4f01046e756c6c")
+    ),
+    TitleReference(
+        "1.16.3", "git-Spigot-57bbdd8-b8dd5ec", 753, "combined-json-actionbar", "legacy-spigot-api",
+        listOf("4f03000000000000004600000000", "4f00267b226578747261223a5b7b2274657874223a2248656c6c6f227d5d2c2274657874223a22227d", "4f01046e756c6c")
+    ),
+    TitleReference(
+        "1.16.5", "git-Spigot-9fb885e-296df56", 754, "combined-json-actionbar", "legacy-spigot-api",
+        listOf("4f03000000000000004600000000", "4f00267b226578747261223a5b7b2274657874223a2248656c6c6f227d5d2c2274657874223a22227d", "4f01046e756c6c")
+    ),
+    TitleReference(
         "1.20.4", "git-Paper-499", 765, "split-nbt", "bukkit-api",
         listOf("64000000000000004600000000", "630a09000565787472610800000001000548656c6c6f08000474657874000000", "61080000")
     ),
