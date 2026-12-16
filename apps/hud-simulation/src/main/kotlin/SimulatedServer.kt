@@ -28,6 +28,7 @@ abstract class SimulatedServer : ServerMock() {
         private set
     var lagMillis = 0L
         private set
+    internal val tickDurations = linkedMapOf(0L to 50L)
     private val tickMillis get() = (1000.0 / ticksPerSecond).roundToLong() + lagMillis
 
     fun serverTime(value: Instant) {
@@ -41,6 +42,7 @@ abstract class SimulatedServer : ServerMock() {
         require(lag in 0..60000) { "Lag must be between 0 and 60000 ms." }
         ticksPerSecond = tps
         lagMillis = lag
+        tickDurations[scheduler.currentTick] = tickMillis
     }
 
     // Derive world time lazily so ticking never generates synthetic time-skip events.

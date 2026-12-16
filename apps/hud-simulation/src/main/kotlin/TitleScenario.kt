@@ -15,9 +15,16 @@ import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.File
 
-data class Trace(val version: String, val adapter: String, val packets: List<Packet>, val tick: Long = packets.lastOrNull()?.tick ?: 0, val environment: Environment = Environment()) {
+data class Trace(
+    val version: String,
+    val adapter: String,
+    val packets: List<Packet>,
+    val tick: Long = packets.lastOrNull()?.tick ?: 0,
+    val environment: Environment? = null,
+    val tickDurations: Map<Long, Long> = mapOf(0L to 50L)
+) {
     fun client(recipient: String): Client = Client(version).apply {
-        packets.drop(environment.disconnectedAt[recipient] ?: 0).filter { it.recipient == recipient }.forEach(::receive)
+        packets.drop(environment?.disconnectedAt?.get(recipient) ?: 0).filter { it.recipient == recipient }.forEach(::receive)
         advanceTo(this@Trace.tick)
     }
 
@@ -51,13 +58,19 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
 
     private val disconnectedAt = mutableMapOf<String, Int>()
 
-    fun join(name: String, returning: Boolean = name in disconnectedAt): PlayerMock {
+    fun at(tick: Long, change: EnvironmentInput) {
+        advanceTo(tick)
+        change.applyTo(this)
+    }
+
+    fun join(name: String, returning: Boolean? = null, world: String = "world"): PlayerMock {
         require(server.onlinePlayers.none { it.name.equals(name, true) }) { "$name already joined." }
         val player = when (server) {
             is LegacyServer -> CraftPlayer(server, name, stream::add)
             else -> modernPlayer(server, name, stream::add)
         }
-        player.returning = returning
+        player.returning = returning ?: (name in disconnectedAt)
+        player.setLocation(world(world).spawnLocation)
         server.addPlayer(player)
         return player
     }
@@ -68,8 +81,13 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
         disconnectedAt[player.name] = stream.size
     }
 
+    private fun world(name: String): org.bukkit.World {
+        require(name.isNotBlank()) { "World name cannot be empty." }
+        return server.getWorld(name) ?: server.addSimpleWorld(name)
+    }
+
     fun changeWorld(name: String, world: String) {
-        val destination = server.getWorld(world) ?: server.addSimpleWorld(world)
+        val destination = world(world)
         check(player(name).teleport(destination.spawnLocation)) { "Could not move $name to $world." }
     }
 
@@ -81,7 +99,7 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
 
     fun worldTime(world: String, ticks: Long) {
         require(ticks in 0..23999) { "World time must be between 0 and 23999 ticks." }
-        (server.getWorld(world) ?: server.addSimpleWorld(world)).time = ticks
+        world(world).time = ticks
     }
 
     fun serverTime(value: java.time.Instant) = server.serverTime(value)
@@ -107,7 +125,15 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
 
     private val version = server.bukkitVersion.substringBefore('-')
 
-    internal fun trace() = Trace(version, adapter, stream.toList(), server.scheduler.currentTick, Environment(disconnectedAt.toMap()))
+    fun environment() = Environment(
+        server.scheduler.currentTick, server.onlinePlayers.map { (it as SimulatedPlayer).snapshot() },
+        server.maxPlayers, server.worlds.associate { it.name to it.time },
+        server.timeSource.millis(), server.ticksPerSecond, server.lagMillis, disconnectedAt.toMap()
+    )
+
+    internal fun trace() = Trace(
+        version, adapter, stream.toList(), server.scheduler.currentTick, environment(), server.tickDurations.toMap()
+    )
 
     internal fun execute(actions: Scenario.() -> Unit): Trace {
         try {

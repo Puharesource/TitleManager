@@ -2,6 +2,7 @@ import java.util.jar.JarFile
 
 plugins {
     kotlin("jvm")
+    kotlin("plugin.serialization")
 }
 
 repositories {
