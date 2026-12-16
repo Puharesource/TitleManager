@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { TitleManagerCoreApi } from "@titlemanager/core";
+import { NamedGradient, TitleManagerCoreApi } from "@titlemanager/core";
 
 type TimelineFrame = {
   startMilliseconds: number;
@@ -187,17 +187,14 @@ function createFrames(
 function createCycleFrames(
   props: Pick<AnimationPreviewProps, "gradient" | "colorSpace" | "label" | "precision">,
 ): TimelineFrame[] {
-  const colors = gradientColors(
-    props.gradient,
-    props.colorSpace,
-    props.precision ?? defaultGradientPrecision,
-  );
+  const gradient = namedGradient(props.gradient, props.colorSpace);
+  const colors = gradient.sampleColors(props.precision ?? defaultGradientPrecision, true);
   const label = props.label ?? "████████";
 
   return colors.map((color, index) => ({
     startMilliseconds: index * 50,
     endMilliseconds: (index + 1) * 50,
-    text: `${api.legacyRgbIntColorCode(color)}${label}`,
+    text: `${color}${label}`,
   }));
 }
 
@@ -209,40 +206,29 @@ function createGradientFrames(
   clamped: boolean,
 ): TimelineFrame[] {
   const text = props.text ?? "Gradient text";
+  const gradient = namedGradient(props.gradient, props.colorSpace);
   const precision = clamped
-    ? Array.from(text).length + 1
+    ? gradient.clampedPrecision(text)
     : (props.precision ?? defaultGradientPrecision);
-  const colors = gradientColors(props.gradient, props.colorSpace, precision);
+  const colors = gradient.sampleColors(precision, true);
 
   return colors.map((_, frameIndex) => ({
     startMilliseconds: frameIndex * 50,
     endMilliseconds: (frameIndex + 1) * 50,
-    text: colorText(text, props.separator ?? "", colors, frameIndex),
+    text: gradient.renderFrame(text, props.separator ?? "", colors, frameIndex),
   }));
 }
 
-function gradientColors(
+function namedGradient(
   gradient: string | undefined,
   colorSpace: AnimationPreviewProps["colorSpace"],
-  precision: number,
-): number[] {
+): NamedGradient {
   const stops = gradient
     ?.split(",")
     .map((color) => color.trim())
     .filter(Boolean);
   const base = stops && stops.length >= 2 ? stops : defaultGradient;
-  const mirrored = [...base, ...base.slice(0, -1).reverse()];
-  const sampler = api.createGradient(mirrored, colorSpace ?? "HSL");
-  return Array.from({ length: precision }, (_, index) => sampler.sampleRgb(index / precision));
-}
-
-function colorText(text: string, separator: string, colors: number[], frameIndex: number): string {
-  return Array.from(text)
-    .map(
-      (character, textIndex) =>
-        `${api.legacyRgbIntColorCode(colors[(frameIndex + textIndex) % colors.length])}${separator}${character}`,
-    )
-    .join("");
+  return new NamedGradient(base, colorSpace ?? "HSL");
 }
 
 function calculateTotalMilliseconds(frames: TimelineFrame[]): number | null {

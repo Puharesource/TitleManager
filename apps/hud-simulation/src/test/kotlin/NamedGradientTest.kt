@@ -5,6 +5,37 @@ import kotlin.test.*
 
 class NamedGradientTest {
     @Test
+    fun `named gradients color supplementary characters once and clamp by code point on later frames`() {
+        val gradients = """
+            gradients:
+              fade:
+                colorSpace: OKLCH
+                precision: 4
+                colors: ["#000000", "#ffffff"]
+        """.trimIndent()
+        withViewerFiles(mapOf("gradients.yml" to gradients)) { folder ->
+            scenario("1.20.4", dataDirectory = folder) {
+                val alice = join("Alice")
+                api.setPlayerListHeaderAndFooter(
+                    alice, "\${gradient:[0;200;0][fade]A🚀B}", "\${cgradient:[0;200;0][fade]A🚀B}"
+                )
+                val black = "§0"
+                val gray = "§x§6§3§6§3§6§3"
+                val white = "§f"
+                fun checkFrame(tick: Long, expected: String) {
+                    advanceTo(tick)
+                    val hud = client("Alice").apply { playerListOpen = true }
+                    assertEquals(expected, hud.playerList?.header, "gradient at tick $tick")
+                    assertEquals(expected, hud.playerList?.footer, "cgradient at tick $tick")
+                }
+                checkFrame(2, "${black}A${gray}🚀${white}B")
+                checkFrame(6, "${gray}A${white}🚀${gray}B")
+                checkFrame(14, "${gray}A${black}🚀${gray}B")
+            }
+        }
+    }
+
+    @Test
     fun `a named gradient can blend hexadecimal stops in OKLCH`() {
         val gradients = """
             gradients:

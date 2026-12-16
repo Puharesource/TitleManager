@@ -11,24 +11,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 class ClampedColorGradientAnimation<TContext>(private val timing: Timing?, private val gradient: GradientConfiguration, private val separator: String, private val text: String) : Animation<TContext, String> {
-    private val regularGradient: List<String> by lazy { gradient.getColors(false, text.length + 1) }
-    private val radialGradient: List<String> by lazy { gradient.getColors(true, text.length + 1) }
+    private val regularGradient: List<String> by lazy { gradient.getColors(false, gradient.animation.clampedPrecision(text)) }
+    private val radialGradient: List<String> by lazy { gradient.getColors(true, gradient.animation.clampedPrecision(text)) }
 
     override fun singleIterationFlowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<String>> = flow {
         val colors = if (isInfinite) radialGradient else regularGradient
 
         for (i in colors.indices) {
-            val coloredText = buildString {
-                for ((textIndex, c) in text.withIndex()) {
-                    val colorIndex = (i + textIndex) % colors.size
-                    val color = colors[colorIndex]
-
-                    append(color)
-                    append(separator)
-                    append(c)
-                }
-            }
-
+            val coloredText = gradient.animation.renderFrame(text, separator, colors, i)
             emit(TimedItem(Timing.createStatic(50u), coloredText))
             delay(timing?.totalMilliseconds?.toLong() ?: 50L)
         }

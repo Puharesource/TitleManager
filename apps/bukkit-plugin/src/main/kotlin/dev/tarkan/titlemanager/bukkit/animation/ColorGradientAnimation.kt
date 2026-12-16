@@ -15,17 +15,7 @@ class ColorGradientAnimation<TContext>(private val timing: Timing?, private val 
         val colors = if (isInfinite) gradient.cachedRadialColors else gradient.cachedColors
 
         for (i in colors.indices) {
-            val coloredText = buildString {
-                for ((textIndex, c) in text.withIndex()) {
-                    val colorIndex = (i + textIndex) % colors.size
-                    val color = colors[colorIndex]
-
-                    append(color)
-                    append(separator)
-                    append(c)
-                }
-            }
-
+            val coloredText = gradient.animation.renderFrame(text, separator, colors, i)
             emit(TimedItem(Timing.createStatic(50u), coloredText))
             delay(timing?.totalMilliseconds?.toLong() ?: 50L)
         }

@@ -242,15 +242,21 @@ object TitleManagerCoreApi {
     @JsName("createGradient")
     fun createGradient(colors: Array<String>, colorSpace: String): GradientSampler {
         require(colors.size >= 2) { "A gradient requires at least two color stops" }
-        return when (val mode = colorSpace.lowercase()) {
-            "rgb" -> LegacyTextRenderer.rgbGradient(colors)
-            "hsl", "hsl long" -> {
-                val stops = colors.map { parseColorRgb(it).hsl }
-                val gradient = if (mode == "hsl") HslColorGradient(stops) else LongHslColorGradient(stops)
+        fun <T> parseStop(value: String, parse: (String) -> T): T = try {
+            parse(value)
+        } catch (error: IllegalArgumentException) {
+            throw IllegalArgumentException("Invalid color '$value'. ${error.message}", error)
+        }
+        return when (val mode = GradientMode.find(colorSpace)) {
+            GradientMode.RGB -> LegacyTextRenderer.rgbGradient(colors)
+            GradientMode.HSL, GradientMode.HSL_LONG -> {
+                val stops = colors.map { parseStop(it, ::parseColorRgb).hsl }
+                val gradient = if (mode == GradientMode.HSL) HslColorGradient(stops) else LongHslColorGradient(stops)
                 GradientSampler { gradient.interpolate(it.toFloat()).rgb }
             }
-            "oklch", "oklch long" -> GradientSampler.oklch(colors.map(::parseColor), mode == "oklch long")
-            else -> throw IllegalArgumentException("Unknown gradient color space '$colorSpace'")
+            GradientMode.OKLCH, GradientMode.OKLCH_LONG ->
+                GradientSampler.oklch(colors.map { parseStop(it, ::parseColor) }, mode == GradientMode.OKLCH_LONG)
+            null -> throw IllegalArgumentException("Unknown gradient color space '$colorSpace'")
         }
     }
 
@@ -574,16 +580,18 @@ private object LegacyTextRenderer {
         var strikethrough = false
         var underline = false
         var magic = false
-        var colorSpace: String? = null
+        var colorSpace: GradientMode? = null
         val stops = mutableListOf<String>()
         for (item in options?.split(",") ?: listOf("#ff0000", "#00ff00")) {
             val value = item.trim()
             require(value.isNotEmpty()) { "Empty inline gradient option" }
-            when (val option = value.lowercase()) {
-                "oklch", "oklch long" -> {
-                    require(colorSpace == null || colorSpace == option) { "Choose either OKLCH or OKLCH Long" }
-                    colorSpace = option
-                }
+            val mode = GradientMode.find(value)
+            if (mode != null && mode.isOklch) {
+                require(colorSpace == null || colorSpace == mode) { "Choose either OKLCH or OKLCH Long" }
+                colorSpace = mode
+                continue
+            }
+            when (value.lowercase()) {
                 "bold" -> bold = true
                 "strikethrough" -> strikethrough = true
                 "underline" -> underline = true
@@ -596,16 +604,15 @@ private object LegacyTextRenderer {
         val gradient = if (colorSpace == null || stops.size == 1) {
             rgbGradient(stops.toTypedArray())
         } else {
-            TitleManagerCoreApi.createGradient(stops.toTypedArray(), colorSpace)
+            TitleManagerCoreApi.createGradient(stops.toTypedArray(), colorSpace.label)
         }
 
-        fun continuesCodePoint(i: Int) = text[i].isLowSurrogate() && i > 0 && text[i - 1].isHighSurrogate()
-        val lastPoint = if (colorSpace == null) 0 else text.lastIndex - text.indices.count(::continuesCodePoint)
+        val lastPoint = if (colorSpace == null) 0 else text.lastIndex - text.indices.count(text::continuesCodePoint)
 
         return buildString {
             var point = 0
             for (i in text.indices) {
-                if (continuesCodePoint(i)) {
+                if (text.continuesCodePoint(i)) {
                     append(text[i])
                     continue
                 }

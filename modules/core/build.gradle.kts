@@ -178,6 +178,14 @@ val verifyJsPackageMetadata = tasks.register("verifyJsPackageMetadata") {
         ) {
             "Generated JS package must expose the shared gradient sampler."
         }
+        require(
+            "export declare class NamedGradient" in typeDefinitions &&
+                "sampleColors(precision: number, mirrored: boolean): Array<string>" in typeDefinitions &&
+                "clampedPrecision(text: string): number" in typeDefinitions &&
+                "renderFrame(text: string, separator: string, colors: Array<string>, frame: number): string" in typeDefinitions
+        ) {
+            "Generated JS package must expose named animation sampling for documentation previews."
+        }
         require("legacyColorCode(color: string): string" in typeDefinitions) {
             "Generated JS package must expose legacy color-code helpers for browser/Minecraft parity checks."
         }

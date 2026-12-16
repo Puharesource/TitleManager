@@ -35,6 +35,18 @@ class GradientSamplerTest {
         assertEquals(0xb79c51, sample("OKLCH Long", "-1e-13", "0", .25))
     }
 
+    @Test
+    fun `named gradients mirror stops and sample one open loop per animation`() {
+        val fade = NamedGradient(arrayOf("#000000", "#ffffff"), "oKlCh LoNg")
+        val black = "§x§0§0§0§0§0§0"
+        val gray = "§x§6§3§6§3§6§3"
+        val white = "§x§f§f§f§f§f§f"
+        assertEquals(listOf(black, gray), fade.sampleColors(2, false).toList())
+        val loop = fade.sampleColors(fade.clampedPrecision("A🚀B"), true)
+        assertEquals(listOf(black, gray, white, gray), loop.toList())
+        assertEquals("${gray}A${black}🚀${gray}B", fade.renderFrame("A🚀B", "", loop, 3))
+    }
+
     // Reference samples from Color.js 0.7.1 with chroma reduced to the sRGB boundary at fixed L and h.
     @Test
     fun `OKLCH maps samples after interpolating across mixed stops`() {
