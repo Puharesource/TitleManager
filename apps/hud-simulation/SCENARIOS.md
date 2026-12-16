@@ -69,6 +69,38 @@ also handles protocol clear and reset packets. Reset restores 10, 70 and 20
 ticks. See the [client tests](../../modules/hud-client/src/commonTest/kotlin/dev/tarkan/titlemanager/hud/TitleTimingTest.kt)
 for examples.
 
+## Measure HUD work
+
+Use [WorkScenarioTest](src/test/kotlin/WorkScenarioTest.kt) to compare initial
+delivery with later ticks. Both ends of the interval are inclusive. Omit
+any filter to include all ticks, players or displays.
+
+```kotlin
+val trace = scenario("1.20.4") {
+    api.setPlayerListHeaderAndFooter(join("Alice"), "Hello", "")
+    advanceTo(1200)
+}
+val initial = trace.work(0L..1, "Alice", Display.PLAYER_LIST)
+assertEquals(HudWork(), trace.work(2L..1200))
+```
+
+- A render prepares one text field, including formatting and external expansion,
+  before duplicate suppression. A lookup evaluates a built-in variable or calls
+  a simulated PlaceholderAPI expansion. Unchanged results count too.
+- A conversion parses one rendered field into a component or passes a Sidebar
+  heading or row to the version adapter for conversion.
+- Scheduled work counts distinct simulated instants when each display session
+  runs, including initial work, timers and main-thread delivery. Work for the
+  same session at the same instant counts once. A timer reached while advancing
+  to a tick belongs to that tick.
+- Packets include the selected recipients' entire matching stream, including
+  roster updates when enabled. Bytes include the VarInt packet ID and payload
+  before framing and compression.
+
+Inspect `trace.operations` for the tick, player and display behind each work
+count. For packet order and timed Client state, use `trace.packets` and
+`client(name)`. These counts measure simulated operations, not live CPU time.
+
 ## Reproduce a welcome message
 
 Use the [environment scenarios](src/test/kotlin/EnvironmentTest.kt) to try

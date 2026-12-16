@@ -15,6 +15,11 @@ import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class SimulatedServer : ServerMock() {
+    internal var recordTrace = true
+    internal val work = WorkRecorder(this)
+    internal var workTick = 0L
+        private set
+
     internal val integrations = SimulatedIntegrations(this)
     private val boards = object : ScoreboardManagerMock() {
         override fun getNewScoreboard() = DeliveryScoreboard(bukkitVersion.substringBefore('-'))
@@ -74,6 +79,7 @@ abstract class SimulatedServer : ServerMock() {
     }
 
     private val clock = TestCoroutineScheduler()
+    internal val elapsedMillis get() = clock.currentTime
     val dispatcher = StandardTestDispatcher(clock)
     private var runningAsync = false
 
@@ -97,6 +103,8 @@ abstract class SimulatedServer : ServerMock() {
         drain()
         checkJobs(action)
         while (scheduler.currentTick < tick) {
+            // A timer reached during this advance belongs to the new tick, even before Bukkit runs.
+            workTick = scheduler.currentTick + 1
             drain(tickMillis)
             checkJobs(action)
             scheduler.performOneTick()

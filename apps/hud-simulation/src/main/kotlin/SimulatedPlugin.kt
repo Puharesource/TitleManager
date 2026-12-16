@@ -19,6 +19,7 @@ open class SimulatedPlugin : TitleManagerPlugin() {
         inputs?.copyInputsTo(dataFolder)
         val advanced = dataFolder.resolve("advanced.yml")
         if (!advanced.exists()) advanced.writeText("usingConfig: false\n")
+        hudObserver = simulation.work.takeIf { simulation.recordTrace }
         super.onEnable()
         configurationFailure?.let { throw it }
         simulation.integrations.sendLobbyCount()
