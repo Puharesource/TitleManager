@@ -44,6 +44,30 @@ The HUD displays the shared client’s plain title, subtitle and opacity.
 The backdrop is a local illustration. The bundled fonts may differ from
 particular game releases.
 
+## Try an actionbar during a title
+
+Run `/tm actionbar msg Alice &a&lReady` as console while Alice's title
+is visible. The message appears above an empty, illustrative hotbar.
+Seek 50 ticks past the actionbar packet to see it at half opacity.
+It disappears after 60 ticks. Send it again during the fade to refresh it.
+Switch between 1.8.8 and 1.20.4 or force the direct adapter and compare the
+[actionbar packets](REFERENCES.md#actionbars).
+
+For an animation, add `animations/startline.txt` to the viewer configuration
+directory with the two lines below. Reload and run
+`/tm actionbar msg Alice ${startline}`. Watch the green bold text change
+to gold before fading.
+
+```text
+[0;20;0]&a&lReady
+[0;20;0]&6Go!
+```
+
+**Viewport** sets a simulated screen resolution independent of the browser
+window. **GUI scale** applies to the whole HUD. Options that would leave
+less than 320 × 240 logical pixels are disabled. Try 854×480 at 1× and 2×,
+1280×720 at 3× and 1920×1080 at 4×.
+
 ## Change a player or world
 
 Select Alice and open **Environment**. Set her display name to Ace,

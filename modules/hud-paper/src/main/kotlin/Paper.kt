@@ -17,6 +17,7 @@ import net.minecraft.network.ConnectionProtocol
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.PacketFlow
+import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket
@@ -66,6 +67,13 @@ object Paper {
         send(ClientboundSetTitlesAnimationPacket(fadeIn, stay, fadeOut), deliver)
         if (title != null) send(ClientboundSetTitleTextPacket(CraftChatMessage.fromString(title)[0]), deliver)
         if (subtitle != null) send(ClientboundSetSubtitleTextPacket(CraftChatMessage.fromString(subtitle)[0]), deliver)
+    }
+
+    @JvmStatic
+    fun sendActionBar(message: String, deliver: BiConsumer<Int, ByteArray>) {
+        // CraftPlayer.sendActionBar(String) discards empty input before conversion.
+        if (message.isEmpty()) return
+        send(ClientboundSetActionBarTextPacket(CraftChatMessage.fromStringOrNull(message)), deliver)
     }
 
     @JvmStatic

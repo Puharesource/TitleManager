@@ -127,3 +127,37 @@ if (version === "1.8.8") {
 ```
 
 See [sidebar reference probes](SIDEBAR.md) for scoreboard captures and the Spigot text limits.
+
+## Actionbars
+
+[ActionbarDeliveryTest](src/test/kotlin/ActionbarDeliveryTest.kt) records the
+clientbound Play ID and payload for plain `Hello`, bold green `Hello` and
+clearing. The independent Java 21 probes used the builds, registry lookups
+and writers from the title checks above. To reproduce them, use the following
+inputs without TitleManager.
+
+- **Spigot 1.8.8, protocol 47.** Construct
+  `PacketPlayOutChat(new ChatComponentText(message), (byte) 2)`
+  with `"Hello"`, `"§a§lHello"` and `""`. The ID is `02`. A JSON component
+  precedes the final position byte `02`. The styled literal also produced
+  the same bytes with the 1.8 and 1.8.3 writers. Only 1.8.8 has a complete
+  plugin scenario here. As a negative control, pass
+  `{"text":"Hello","bold":true,"color":"green"}` through
+  `IChatBaseComponent.ChatSerializer.a` in place of the literal.
+  The [1.8 client overlay](https://github.com/Marcelektro/MCP-919/blob/main/src/minecraft/net/minecraft/client/gui/GuiIngame.java#L1166-L1169)
+  reads unformatted component text, losing JSON styling but preserving
+  embedded formatting codes. The shared client tests cover both inputs.
+- **Paper 1.20.4, protocol 765, direct.** Construct
+  `ClientboundSetActionBarTextPacket` with `Component.literal("Hello")`,
+  that literal with `.withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD)`,
+  and `Component.literal("")`. The ID is `4a` followed by an anonymous
+  NBT component. There is no position byte.
+- **Paper 1.20.4, protocol 765, Bukkit API.** Apply the CraftPlayer ASM probe
+  above to `sendActionBar(String)`. Call it with `"Hello"`, `"§a§lHello"`,
+  `""` and `"§r"`. The empty string delivers no packet. A formatting reset
+  delivers an empty component. Paper uses `CraftChatMessage.fromStringOrNull`
+  and the dedicated packet writer, producing a compound with an empty parent
+  and a styled child for formatted input.
+
+Run `./gradlew --offline :apps:hud-simulation:test --tests ActionbarDeliveryTest`
+to compare complete streams, including replacements and session closure.

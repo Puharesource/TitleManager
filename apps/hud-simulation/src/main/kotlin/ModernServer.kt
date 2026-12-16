@@ -26,6 +26,10 @@ open class ModernPlayer(private val simulation: ServerMock, name: String, send: 
         PaperRuntime.headerFooter.invoke(null, header, footer, receiver)
     }
 
+    override fun sendActionBar(message: String) {
+        PaperRuntime.actionbar.invoke(null, message, receiver)
+    }
+
     protected val receiver = BiConsumer<Int, ByteArray> { id, payload ->
         deliver(Packet(simulation.scheduler.currentTick, name, id, payload))
     }
@@ -40,6 +44,7 @@ internal object PaperRuntime {
     val headerFooter = bridge.methods.single { it.name == "headerFooter" }
     val info = bridge.methods.single { it.name == "playerInfo" }
     val convert = bridge.methods.single { it.name == "sendTitle" }
+    val actionbar = bridge.methods.single { it.name == "sendActionBar" }
     val serialize = bridge.methods.single { it.name == "send" }
 
     // Only the direct module and connection fixtures link against the target's packet classes.
