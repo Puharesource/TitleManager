@@ -33,6 +33,17 @@ class VariablePlaceholderRegistry<TContext> private constructor(private val plac
      */
     operator fun get(id: String) = placeholderVariables[id.lowercase()]
 
+    /** Observe actual evaluations, including repeats that produce the same value. */
+    fun observingReplacements(onReplace: () -> Unit) =
+        VariablePlaceholderRegistry(placeholderVariables.mapValues { (_, variable) ->
+            object : StringDataVariablePlaceholder<TContext>(variable.id, variable.cacheTime, variable.durationUnit) {
+                override fun processReplace(data: String?, context: TContext): String {
+                    onReplace()
+                    return variable.compile(data).replace(context)
+                }
+            }
+        })
+
     /**
      * A builder for constructing instances of [VariablePlaceholderRegistry].
      *

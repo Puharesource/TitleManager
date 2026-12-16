@@ -34,6 +34,7 @@ import org.bukkit.entity.Player
 import org.koin.java.KoinJavaComponent.inject
 import java.io.Closeable
 import java.time.Duration
+import kotlin.coroutines.EmptyCoroutineContext
 
 @OptIn(FlowPreview::class)
 data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : Closeable {
@@ -74,6 +75,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private var titleJob: Job? = null
     private var subtitleJob: Job? = null
     private var actionbarJob: Job? = null
+
+    private fun session(capability: String) =
+        plugin.hudObserver?.session(player.name, capability) ?: EmptyCoroutineContext
 
     fun hasScoreboard(): Boolean {
         return sidebar?.isAppliedTo(player) ?: false
@@ -153,7 +157,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val sessionId = nextTitleSessionId()
 
         cancelTitleJob()
-        titleJob = coroutineScopeManager.scope.launch {
+        titleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES)) {
             var firstValue = true
 
             titleAnimation.flowWithTimings(this@PlayerContext)
@@ -167,7 +171,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 }
                 .collect { (timings, title) ->
                     sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
-                    sendTitle(ComponentSerializer.deserialize(title.hudText()))
+                    sendTitle(component(title.hudText()))
                 }
         }
 
@@ -181,7 +185,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val sessionId = nextSubtitleSessionId()
 
         cancelSubtitleJob()
-        subtitleJob = coroutineScopeManager.scope.launch {
+        subtitleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES)) {
             var firstValue = true
 
             subtitleAnimation.flowWithTimings(this@PlayerContext)
@@ -195,7 +199,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 }
                 .collect { (timings, title) ->
                     sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
-                    sendSubtitle(ComponentSerializer.deserialize(title.hudText()))
+                    sendSubtitle(component(title.hudText()))
                 }
         }
 
@@ -209,7 +213,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         subtitleSessionId = sessionId
         cancelTitleJob()
         cancelSubtitleJob()
-        titleJob = coroutineScopeManager.scope.launch {
+        titleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES)) {
             val titleAnimation = createAnimation(title, timing)
             val subtitleAnimation = createAnimation(subtitle, timing)
 
@@ -227,8 +231,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 }
                 .collect { (title, subtitle) ->
                     showTitle(Title.title(
-                        ComponentSerializer.deserialize(title.item.hudText()),
-                        ComponentSerializer.deserialize(subtitle.item.hudText()),
+                        component(title.item.hudText()),
+                        component(subtitle.item.hudText()),
                         maxOf(title.timing, subtitle.timing).toTitleTimes(timing.takeIf { exactTiming })))
                 }
         }
@@ -246,7 +250,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         // An immediate replacement refreshes the client directly. Clearing first causes a blank frame.
         if (delay > 0) cancelActionbarJob() else actionbarJob?.cancel()
-        actionbarJob = coroutineScopeManager.scope.launch {
+        actionbarJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.ACTIONBAR)) {
             var firstValue = true
 
             animation.flow(this@PlayerContext)
@@ -259,7 +263,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect {
-                    sendActionBar(ComponentSerializer.deserialize(it.hudText()))
+                    sendActionBar(component(it.hudText()))
                 }
         }
 
@@ -275,7 +279,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         val sessionId = nextPlayerListSessionId()
 
-        playerListJob = coroutineScopeManager.scope.launch {
+        playerListJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.PLAYER_LIST)) {
             val parsedHeaderValue = intermediaryParser.parseLine(header)
             val headerAnimation = animationParser.parseAnimation(parsedHeaderValue)
 
@@ -306,8 +310,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     lastPlayerListHeaderAndFooter = playerListState
 
                     sendPlayerListHeaderAndFooter(
-                        ComponentSerializer.deserialize(headerLine),
-                        ComponentSerializer.deserialize(footerLine)
+                        component(headerLine),
+                        component(footerLine)
                     )
                 }
         }
@@ -330,7 +334,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         cancelScoreboardJob()
         giveScoreboard()
 
-        scoreboardJob = coroutineScopeManager.scope.launch {
+        scoreboardJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.SIDEBAR)) {
             for ((index, line) in content.withIndex()) {
                 ensureActive()
 
@@ -501,8 +505,15 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return animationParser.parseAnimation(parsedLine)
     }
 
-    private fun String.hudText(): String =
-        plugin.hudFormatting.adapt(externalPlaceholderIntegration.replace(player, this).color())
+    private fun String.hudText(): String {
+        plugin.hudObserver?.render()
+        return plugin.hudFormatting.adapt(externalPlaceholderIntegration.replace(player, this).color())
+    }
+
+    private fun component(text: String): Component {
+        plugin.hudObserver?.conversion()
+        return ComponentSerializer.deserialize(text)
+    }
 
     private companion object {
         const val MAX_SCOREBOARD_LINES = 15
@@ -561,7 +572,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         lastScoreboardTitle = title
 
         callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
-            sidebar?.title = title
+            sidebar?.let {
+                plugin.hudObserver?.conversion()
+                it.title = title
+            }
         }
     }
 
@@ -574,7 +588,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         lastScoreboardValues[index] = value
 
         callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
-            sidebar?.set(index, value)
+            sidebar?.let {
+                plugin.hudObserver?.conversion()
+                it.set(index, value)
+            }
         }
     }
 
