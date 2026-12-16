@@ -55,6 +55,7 @@ tasks {
     }
 
     named("shadowJar", com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar::class) {
+        manifest.attributes["Main-Class"] = "dev.tarkan.titlemanager.bukkit.configuration.ValidatorCliKt"
         val exactNmsReobfJars = paperweightNmsModules.map { (_, nmsProject) ->
             nmsProject.layout.buildDirectory.file("libs/${nmsProject.name}-${nmsProject.version}.jar")
         }
@@ -432,6 +433,9 @@ tasks.register<JavaExec>("generateHudConfigurationGuide") {
 
 tasks.test {
     useJUnitPlatform()
+    val pluginJar = tasks.shadowJar.flatMap { it.archiveFile }
+    inputs.file(pluginJar)
+    systemProperty("validator.jar", pluginJar.get().asFile.absolutePath)
     inputs.dir(hudSkill)
     systemProperty("titleManagerVersion", project.version.toString())
 }

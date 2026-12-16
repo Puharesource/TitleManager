@@ -15,7 +15,7 @@ class RuntimeConfigurationValidator(
         private const val MAX_SCOREBOARD_LINES = 15
     }
 
-    fun validate(configurationManager: ConfigurationManager, runtimeCapabilities: RuntimeCapabilities) {
+    fun validate(configurationManager: ConfigurationManager, runtimeCapabilities: RuntimeCapabilities?) {
         val errors = buildList {
             requireCapability(
                 runtimeCapabilities,
@@ -66,12 +66,12 @@ class RuntimeConfigurationValidator(
     }
 
     private fun MutableList<String>.requireCapability(
-        runtimeCapabilities: RuntimeCapabilities,
+        runtimeCapabilities: RuntimeCapabilities?,
         capability: String,
         enabled: Boolean,
         featureName: String
     ) {
-        if (!enabled || runtimeCapabilities.isAvailable(capability)) {
+        if (!enabled || runtimeCapabilities == null || runtimeCapabilities.isAvailable(capability)) {
             return
         }
 
@@ -115,7 +115,7 @@ class RuntimeConfigurationValidator(
         }
     }
 
-    private fun configuredTextValues(configurationManager: ConfigurationManager): List<Pair<String, String>> {
+    internal fun configuredTextValues(configurationManager: ConfigurationManager): List<Pair<String, String>> {
         val values = mutableListOf<Pair<String, String>>()
 
         fun addWelcomeTitle(label: String, configuration: WelcomeTitleConfigurationPart) {
@@ -141,7 +141,7 @@ class RuntimeConfigurationValidator(
         fun addScoreboard(label: String, configuration: ScoreboardConfigurationPart) {
             if (configuration.enabled) {
                 values += "$label title" to configuration.title
-                values += "$label content" to configuration.content
+                configuration.content.lines().forEach { values += "$label content" to it }
             }
         }
 
