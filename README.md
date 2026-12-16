@@ -185,6 +185,8 @@ Useful outputs:
 - HUD Designer skill ZIP and chat downloads: `build/release-assets/hud-designer/`
 - Local public Maven repository bundle: `build/maven-repository/`
 
+Run the [HUD Designer conversation evaluations](evals/hud-designer/README.md) separately when reviewing assistant behaviour. CI checks the files and release formats without model credentials.
+
 ## Preview the HUD locally
 
 Run `./gradlew runViewer` to open a local HUD viewer. Join players, send

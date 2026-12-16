@@ -48,9 +48,6 @@ test("the downloaded knowledge file includes instructions, technical details and
   assert.match(reference, /[Aa]ttach/);
   assert.match(reference, /paste/i);
   assert.doesNotMatch(reference, /\]\((?!https?:|#)/);
-  assert.ok(reference.includes(read(join(skill, "references/configuration.md")).trimEnd()));
-  assert.ok(reference.includes(read(join(skill, "examples/returning-title/welcome-title.yml")).trimEnd()));
-  assert.ok(reference.includes(read(join(skill, "examples/ravenhold-vault/scoreboard.yml")).trimEnd()));
 });
 
 test("offline and attached guides explain how to verify the candidate or report an unchecked draft", () => {
@@ -127,11 +124,13 @@ test("the release ZIP contains exactly one skill and its complete offline refere
   const manifest = strFromU8(files[entry]);
   assert.match(manifest, /^---\nname: titlemanager-minecraft-config\ndescription: .+\n---\n/);
   assert.equal(manifest.match(/^# .+$/m)?.[0], artifact("reference.md").split("\n")[0]);
-  const guide = `${name}/references/configuration.md`;
-  assert.equal(strFromU8(files[guide]), read(join(skill, "references/configuration.md")));
-  const linked = new Set([entry]);
+  const linked = new Set([
+    entry, `${name}/references/configuration.md`,
+    `${name}/examples/returning-title/welcome-title.yml`,
+    `${name}/examples/ravenhold-vault/scoreboard.yml`,
+  ]);
   for (const file of linked) {
-    assert.ok(files[file]?.length, file);
+    assert.ok(files[file]?.length, `Missing or empty ZIP entry: ${file}`);
     if (!file.endsWith(".md")) continue;
     for (const [, target] of strFromU8(files[file]).matchAll(/\]\((?!https?:|#)([^)]+)\)/g)) {
       const path = posix.join(posix.dirname(file), target);
@@ -144,8 +143,37 @@ test("the release ZIP contains exactly one skill and its complete offline refere
       "player-list", "scoreboard", "welcome-actionbar", "welcome-title"]) {
       const path = `examples/designs/${design}/${file}.yml`;
       linked.add(`${name}/${path}`);
-      assert.equal(strFromU8(files[`${name}/${path}`]), read(join(skill, path)), path);
     }
   }
   assert.deepEqual(Object.keys(files).sort(), [...linked].sort());
+
+  const reference = artifact("reference.md");
+  for (const file of linked) {
+    const path = posix.relative(name, file);
+    const original = read(join(skill, path));
+    const archived = strFromU8(files[file]).replaceAll("\r\n", "\n");
+    // Only the archive heading gains a release label.
+    const expected = file === entry ? original.replace(/^# .+$/m, reference.split("\n")[0]) : original;
+    assert.ok(archived === expected, `Stale ZIP entry: ${path}`);
+
+    // In the single-file guide, links to attachments become searchable paths.
+    const body = original.replace(/^---\n[\s\S]*?\n---\n/, "").trim();
+    const included = path.endsWith(".md")
+      ? body.replace(/\[([^\]]+)\]\((?!https?:|#)([^)]+)\)/g,
+          (_, label, target) => label + " (`" + posix.join(posix.dirname(path), target) + "`)")
+      : ["`" + path + "`", "```" + (path.endsWith(".yml") ? "yaml" : "text"), original.trimEnd(), "```"].join("\n");
+    assert.ok(reference.includes(included), `Missing or stale in titlemanager-hud-reference.md: ${path}`);
+  }
+});
+
+test("documentation links in the released guide resolve in the built site", {
+  skip: !process.env.HUD_RELEASE_ASSETS,
+}, () => {
+  const links = artifact("reference.md").matchAll(/\]\((https:\/\/titlemanager\.tarkan\.dev\/[^)]+)\)/g);
+  for (const [, target] of links) {
+    const { pathname, hash } = new URL(target);
+    const page = pathname.endsWith("/") ? pathname + "index.html" : pathname + ".html";
+    const html = read(join(site, "build", page));
+    if (hash) assert.ok(html.includes(`id="${hash.slice(1)}"`), `Missing anchor: ${target}`);
+  }
 });
