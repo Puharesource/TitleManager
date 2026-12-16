@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -49,6 +51,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val coroutineScopeManager: CoroutineScopeManager by inject(CoroutineScopeManager::class.java)
     private val intermediaryParser: IntermediaryParser by inject(IntermediaryParser::class.java)
     private val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
+    private val sharedFrames: SharedAnimationFrames by inject(SharedAnimationFrames::class.java)
     private val builtIns: BuiltInPlaceholders by inject(BuiltInPlaceholders::class.java)
     private val staticHudText: StaticHudText by inject(StaticHudText::class.java)
     private val scoreboardConfiguration: ScoreboardConfiguration by inject(ScoreboardConfiguration::class.java)
@@ -260,17 +263,25 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     // Persistent fields have no expiration. A completed flow leaves its last
     // value available to combine without keeping a timer or a collector alive.
-    private inner class PersistentField(source: String) {
+    private inner class PersistentField(source: String, owner: Job) {
+        private val cycle: SharedAnimationFrames.Cycle?
         private val fixed: String?
         val frames: Flow<Frame>
 
         init {
             val line = intermediaryParser.parseLine(source)
             val text = line.text
-            if ("\${" in text || "%{" in text || ExternalRefresh.token.containsMatchIn(text)) {
+            val shared = if ("\${" in text) sharedFrames.acquire(line, owner) else null
+            cycle = shared?.cycle
+            if (shared != null || "%{" in text || ExternalRefresh.token.containsMatchIn(text)) {
                 fixed = null
-                val raw = animationParser.parseAnimation(line).flow(this@PlayerContext, isInfinite = true)
-                frames = ExternalRefresh(placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds).frames(raw)
+                val animation = shared?.prepared?.playback ?: animationParser.parseAnimation(line)
+                val raw = animation.flow(this@PlayerContext, isInfinite = true)
+                frames = when {
+                    cycle == null -> ExternalRefresh(placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds).frames(raw)
+                    cycle.constant != null -> flowOf(Frame(cycle.constant))
+                    else -> raw.map { Frame(it) }
+                }
             } else {
                 fixed = staticHudText.render(source, text)
                 frames = flowOf(Frame(fixed))
@@ -283,6 +294,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         fun render(input: Frame): String {
             if (fixed != null) return fixed
             val frame = input.expand(::lookup)
+            if (cycle != null) return cycle.render(frame)
             if (frame != previous) {
                 plugin.hudObserver?.render()
                 rendered = plugin.hudFormatting.adapt(frame.color())
@@ -328,8 +340,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 } else parsed
             }
             val clockDue = clockDeadline(updateIntervalMilliseconds, header, footer)
-            val top = PersistentField(header)
-            val bottom = PersistentField(footer)
+            val top = PersistentField(header, coroutineContext.job)
+            val bottom = PersistentField(footer, coroutineContext.job)
             top.frames
                 .combine(bottom.frames) { headerFlow, footerFlow -> headerFlow to footerFlow }
                 .debounce {
@@ -384,7 +396,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     var firstValue = true
                     var delivered: String? = null
                     val clockDue = clockDeadline(updateIntervalMilliseconds, line)
-                    val row = PersistentField(line)
+                    val row = PersistentField(line, coroutineContext.job)
                     row.frames
                         .debounce {
                             if (firstValue || it.mustFlush(updateIntervalMilliseconds) || clockDue?.invoke() == true) {
@@ -412,7 +424,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             var firstValue = true
             var delivered: String? = null
             val clockDue = clockDeadline(updateIntervalMilliseconds, title)
-            val heading = PersistentField(title)
+            val heading = PersistentField(title, coroutineContext.job)
             heading.frames
                 .debounce {
                     if (firstValue || it.mustFlush(updateIntervalMilliseconds) || clockDue?.invoke() == true) {

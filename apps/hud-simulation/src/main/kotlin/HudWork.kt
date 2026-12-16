@@ -22,11 +22,12 @@ data class HudWork(
     val conversions: Int = 0,
     val scheduled: Int = 0,
     val packets: Int = 0,
-    val bytes: Long = 0
+    val bytes: Long = 0,
+    val preparedFrames: Int = 0
 )
 
 data class HudOperation(val tick: Long, val player: String, val display: Display, val kind: Kind) {
-    enum class Kind { RENDER, LOOKUP, CONVERSION, SCHEDULED }
+    enum class Kind { RENDER, LOOKUP, CONVERSION, SCHEDULED, FRAME }
 }
 
 fun Trace.work(ticks: LongRange = 0L..tick, player: String? = null, display: Display? = null): HudWork {
@@ -56,7 +57,7 @@ fun Trace.work(ticks: LongRange = 0L..tick, player: String? = null, display: Dis
         selected.count { it.kind == HudOperation.Kind.LOOKUP },
         selected.count { it.kind == HudOperation.Kind.CONVERSION },
         selected.count { it.kind == HudOperation.Kind.SCHEDULED },
-        count, bytes
+        count, bytes, selected.count { it.kind == HudOperation.Kind.FRAME }
     )
 }
 
@@ -96,5 +97,6 @@ internal class WorkRecorder(private val server: SimulatedServer) : HudObserver {
 
     override fun lookup() = record(HudOperation.Kind.LOOKUP)
     override fun render() = record(HudOperation.Kind.RENDER)
+    override fun frame() = record(HudOperation.Kind.FRAME)
     override fun conversion() = record(HudOperation.Kind.CONVERSION)
 }
