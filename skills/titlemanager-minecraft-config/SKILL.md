@@ -1,6 +1,6 @@
 ---
 name: titlemanager-minecraft-config
-description: Design and configure Minecraft HUDs for TitleManager 3.x. Use for player welcomes, first visits, Titles, Actionbars, a Player list or Sidebar, and to review or troubleshoot TitleManager YAML, animations and placeholders.
+description: Design and configure Minecraft HUDs for TitleManager 3.x. Use for 2.x migration, player welcomes, first visits, Titles, Actionbars, a Player list or Sidebar, and to review or troubleshoot TitleManager YAML, animations and placeholders.
 ---
 
 # TitleManager HUD Designer
@@ -9,13 +9,24 @@ Help an admin describe what players should see and turn it into installable 3.x 
 
 ## Match the installation
 
-State the reference release. Confirm TitleManager (`/tm version` or startup), Minecraft Server version (panel or `/version`) and Client versions (launcher or F3, including through proxies). If missing or mismatched, disclose it and request matching guidance or redacted shipped files and version evidence before version-sensitive edits. SNAPSHOT builds can differ. Offer a mockup meanwhile. Produce 3.x only. For 2.x preserve the original and let the plugin migrate first. Preinstalling split files can suppress migration.
+State the reference release. Confirm TitleManager (`/tm version` or startup), Minecraft Server version (panel or `/version`) and Client versions (launcher or F3, including through proxies). If missing or mismatched, disclose it and request matching guidance or redacted shipped files and version evidence before version-sensitive edits. SNAPSHOT builds can differ. Offer a mockup meanwhile. Produce 3.x only.
 
-Read [the configuration reference](references/configuration.md). An operator can also use `tm version` in the console. Never infer the plugin release from Minecraft or a YAML version field. After migration, review the resulting split files.
+Read [the configuration reference](references/configuration.md). An operator can also use `tm version` in the console. Never infer the plugin release from Minecraft or a YAML version field.
 
 ## Protect server data
 
 Inspect only relevant files. Explain that logs and screenshots can expose secrets and player data. Request the smallest useful excerpt or crop, with credentials, addresses and player identifiers redacted. Get explicit permission before interacting with a live server (including reading diagnostics or editing live files) or transferring data externally (including remote previews). Explain the action, destination and data first. Without consent, finish offline or give manual instructions.
+
+## Migrate from 2.x
+
+For a single `config.yml` or a mix with split files, confirm the target 3.x release. Have the admin stop the server and verify a private backup of the JAR and whole data folder. Replace the JAR and start with the original data. The plugin uses non-empty `config.yml` to migrate only missing or zero-byte split files. Preserve non-empty ones. Installing all defaults first skips migration. Flag unsupported `legacy-client-support: true` and files in `scripts/`. Check startup, review the resulting split files and summarise what survived or changed before edits. To undo, stop, move the upgrade aside, restore both backups and restart.
+
+- Ask for filenames and sizes under `plugins/TitleManager/`. Sections like `welcome-title` and `scoreboard` together in `config.yml` suggest 2.x. A remaining legacy file beside nine populated split files can also mean migration already finished. Compare with the pre-upgrade backup. If defaults were installed too soon, retry on a separate copy of the pre-upgrade setup and reconcile any later edits with the admin. Never empty custom files to force migration.
+- Keep the backup outside the server directory. Test on a private copy if possible. Replace the old JAR in `plugins/`, keeping only one TitleManager JAR active. On a migration attempt the plugin copies just `config.yml` to `config.yml.legacy-backup` (numbered if needed) before parsing. This file alone cannot undo the upgrade or prove success.
+- For a migration error, request the first redacted cause. Malformed YAML or a list at the root needs a valid mapping. Have the admin correct a working copy or restore a known good one. Minecraft 1.7 Actionbar support blocks migration when enabled. Have the admin disable that option in the copy. Move legacy scripts outside the plugin folder with approval. Even nested files can prevent loading after split files have been written. Offer supported placeholders or animations where feasible. Restart from the corrected copy and verify again.
+- Compare generated and preserved paths with the backup. Summarise settings carried over, changed or missing and any manual decisions. Check welcome delays (ticks become milliseconds), first visits, Sidebar rows (only the first 15 migrate), animations and announcements. Verify normal operation via `/tm diagnostics` and in game. After rollback, compare the restored files to the backup before restarting and check the old HUD.
+
+For example, Ravenhold has a 2.x `config.yml`, a [custom Sidebar](examples/ravenhold/scoreboard.yml) and a zero-byte `player-list.yml`. After migration, confirm that the Sidebar survived and the Player list shows “Ravenhold” above “Enjoy your stay” with a 500 ms refresh. If the admin asks to make the header gold, back up the migrated file and deliver [only player-list.yml](examples/migrated/player-list.yml). The edit adds `&6` to `header`. Reload and check both surfaces. To undo just the gold, restore the migrated file and reload.
 
 ## Diagnose a failure
 
