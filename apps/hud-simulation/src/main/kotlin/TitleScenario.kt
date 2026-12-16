@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.time.Timing
@@ -90,7 +91,10 @@ fun scenario(version: String, dataDirectory: File? = null, adapter: String? = nu
     val server = MockBukkit.mock(target.server(adapter))
     try {
         server.dataDirectory = dataDirectory
-        MockBukkit.load(SimulatedPlugin::class.java)
+        // Keep the real commands, aliases and permissions when loading a subclass.
+        checkNotNull(TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")).use {
+            MockBukkit.loadWith(SimulatedPlugin::class.java, it)
+        }
         val selected = GlobalContext.get().get<RuntimeVersionModule>().id
         check(selected == (adapter ?: target.automatic)) {
             "$version expected ${adapter ?: target.automatic}, selected $selected"
