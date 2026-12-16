@@ -16,6 +16,14 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         if (warnings.putIfAbsent(field, message) == null) warn(message)
     }
 
+    fun inlineValues() {
+        report("values", "This server displays Sidebar values inline. Ordering scores remain visible.")
+    }
+
+    fun nativeScores() {
+        report("style", "This server cannot style Sidebar numbers. Ordering scores use their native colour.")
+    }
+
     fun visibleScores() {
         report("scores", "This server cannot hide Sidebar numbers. Ordering scores remain visible.")
     }

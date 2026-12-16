@@ -3,8 +3,25 @@ package dev.tarkan.titlemanager.bukkit.configuration
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
+import dev.tarkan.titlemanager.api.TitleManagerCoreApi
+import dev.tarkan.titlemanager.bukkit.extensions.color
+import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import net.kyori.adventure.text.TextComponent
+import net.kyori.adventure.text.format.Style
+
+private val rgb = Regex("""%\{(?:color|colour|c):(#[0-9a-fA-F]{6})}""")
+
+private fun parseScoreStyle(style: String): Style {
+    val codes = rgb.replace(style) { TitleManagerCoreApi.legacyColorCode(it.groupValues[1]) }.color()
+    // Legacy serializers attach formatting to the next visible character.
+    val sample = ComponentSerializer.deserialize(codes + "0").compact()
+    require(sample is TextComponent && sample.content() == "0" && sample.children().isEmpty()) {
+        "Sidebar scoreStyle '$style' must contain only formatting. Use value for visible text."
+    }
+    return sample.style()
+}
 
 @Serializable
 data class SidebarRow(
@@ -13,7 +30,10 @@ data class SidebarRow(
     val showScore: Boolean? = null,
     val scoreStyle: String? = null,
     val fallback: String? = null
-)
+) {
+    @Transient
+    internal val parsedScoreStyle = scoreStyle?.let(::parseScoreStyle)
+}
 
 // Resolve defaults only after decoding the whole layout. An omitted setting
 // can inherit from a structured main layout or use its legacy default.
@@ -38,6 +58,9 @@ internal abstract class SidebarSettings(
     }
 
     @Transient
+    val parsedScoreStyle = scoreStyle?.let(::parseScoreStyle)
+
+    @Transient
     val parsedRows = rows?.map {
         if (it is YamlScalar) SidebarRow(it.content) else Yaml.default.decodeFromYamlNode<SidebarRow>(it)
     }
@@ -59,6 +82,7 @@ open class ScoreboardConfigurationPart internal constructor(settings: SidebarSet
     val showScores: Boolean = settings.showScores ?: parent?.showScores ?: (rows == null)
 
     val scoreStyle: String? = settings.scoreStyle ?: parent?.scoreStyle
+    internal val parsedScoreStyle: Style? = settings.parsedScoreStyle ?: parent?.parsedScoreStyle
 
     val content = settings.content ?: """
         &b&m----------------------------------

@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
@@ -14,6 +15,8 @@ import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import net.kyori.adventure.title.Title
 import net.minecraft.network.chat.Component as VanillaComponent
 import net.minecraft.network.chat.numbers.BlankFormat
+import net.minecraft.network.chat.numbers.FixedFormat
+import net.minecraft.network.chat.numbers.StyledFormat
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientboundResetScorePacket
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket
@@ -174,8 +177,6 @@ class V1_20_R3RuntimeVersionModule(
 internal class V1_20_R3RuntimePacketSink(
     private val sendPacket: (Packet<*>) -> Unit
 ) {
-    private val componentSerializer = GsonComponentSerializer.gson()
-
     fun sendTitleTimes(times: Title.Times) {
         sendPacket(ClientboundSetTitlesAnimationPacket(
             times.fadeIn().toTitleTicks(),
@@ -206,11 +207,6 @@ internal class V1_20_R3RuntimePacketSink(
         sendPacket(ClientboundTabListPacket(header.toVanillaComponent(), footer.toVanillaComponent()))
     }
 
-    private fun AdventureComponent.toVanillaComponent(): VanillaComponent {
-        return VanillaComponent.Serializer.fromJson(componentSerializer.serialize(this))
-            ?: VanillaComponent.empty()
-    }
-
     private fun Duration.toTitleTicks(): Int {
         return toMillis()
             .coerceAtLeast(0)
@@ -220,11 +216,15 @@ internal class V1_20_R3RuntimePacketSink(
     }
 }
 
+private fun AdventureComponent.toVanillaComponent(): VanillaComponent =
+    VanillaComponent.Serializer.fromJson(GsonComponentSerializer.gson().serialize(this)) ?: VanillaComponent.empty()
+
 internal class V1_20_R3RuntimeSidebar(
     private val player: Player,
     private val sendPacket: (Packet<*>) -> Unit,
     initialTitle: String = "TitleManager"
 ) : RuntimeSidebar {
+    override val supportsCustomScores = true
     private val scoreboard = Scoreboard()
     private val objectiveName = SidebarObjectiveNames.nextDirect()
     private val objective = scoreboard.addObjective(
@@ -261,29 +261,36 @@ internal class V1_20_R3RuntimeSidebar(
     override fun get(index: Int): String? = lines[index]?.value
 
     override fun set(index: Int, value: String) {
-        set(index, value, showScore = true)
+        set(index, value, SidebarScore.Native)
     }
 
-    override fun set(index: Int, value: String, showScore: Boolean): Boolean {
+    override fun set(index: Int, value: String, showScore: Boolean) =
+        set(index, value, if (showScore) SidebarScore.Native else SidebarScore.Blank)
+
+    override fun set(index: Int, text: String, score: SidebarScore): Boolean {
         val existing = lines[index]
-        if (existing != null) {
-            if (existing.value == value) return true
-
-            existing.value = value
-            existing.team.setPlayerPrefix(value.toVanillaLegacyComponent())
-            sendPacket(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(existing.team, false))
-            return true
-        }
-
         val entryName = entryName(index)
-        val team = scoreboard.addPlayerTeam(teamName(index))
-        scoreboard.addPlayerToTeam(entryName, team)
-        team.setPlayerPrefix(value.toVanillaLegacyComponent())
-        val line = SidebarLine(entryName, team, value)
-        lines[index] = line
-
-        sendPacket(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team, true))
-        val format = if (showScore) null else BlankFormat.INSTANCE
+        if (existing == null) {
+            val team = scoreboard.addPlayerTeam(teamName(index))
+            scoreboard.addPlayerToTeam(entryName, team)
+            team.setPlayerPrefix(text.toVanillaLegacyComponent())
+            lines[index] = SidebarLine(entryName, team, text, score)
+            sendPacket(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team, true))
+        } else {
+            if (existing.value != text) {
+                existing.value = text
+                existing.team.setPlayerPrefix(text.toVanillaLegacyComponent())
+                sendPacket(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(existing.team, false))
+            }
+            if (existing.score == score) return true
+            existing.score = score
+        }
+        val format = when (score) {
+            SidebarScore.Native -> null
+            SidebarScore.Blank -> BlankFormat.INSTANCE
+            is SidebarScore.Fixed -> FixedFormat(score.value.toVanillaComponent())
+            is SidebarScore.Styled -> StyledFormat(AdventureComponent.text("0").style(score.style).toVanillaComponent().style)
+        }
         sendPacket(ClientboundSetScorePacket(entryName, objective.name, RuntimeTextConstants.sidebarScore(index), null, format))
         return true
     }
@@ -312,7 +319,8 @@ internal class V1_20_R3RuntimeSidebar(
     private data class SidebarLine(
         val entryName: String,
         val team: PlayerTeam,
-        var value: String
+        var value: String,
+        var score: SidebarScore
     )
 
     private companion object {

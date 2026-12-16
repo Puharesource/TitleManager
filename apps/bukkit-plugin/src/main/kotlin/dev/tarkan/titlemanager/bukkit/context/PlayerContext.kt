@@ -13,6 +13,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.extensions.color
@@ -26,13 +27,19 @@ import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.Style
 import net.kyori.adventure.title.Title
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
@@ -60,7 +67,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private var actionbarSessionId = 0L
     private var lastPlayerListHeaderAndFooter: Pair<String, String>? = null
     private var lastScoreboardTitle: String? = null
-    private val lastScoreboardValues = mutableMapOf<Int, String>()
+    private data class RenderedRow(val text: String, val score: SidebarScore)
+    private val lastScoreboardValues = mutableMapOf<Int, RenderedRow>()
 
     private var playerListJob: Job? = null
         set(value) {
@@ -349,7 +357,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         title: String,
         content: List<SidebarRow>,
         updateIntervalMilliseconds: Long,
-        showScores: Boolean
+        showScores: Boolean,
+        scoreStyle: Style? = null
     ): Long {
         requireSidebarCapability()
         require(content.size <= MAX_SCOREBOARD_LINES) {
@@ -366,22 +375,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 ensureActive()
 
                 this.launch {
-                    val parsedLineValue = intermediaryParser.parseLine(line.text.orEmpty())
-                    val lineAnimation = animationParser.parseAnimation(parsedLineValue)
-                    var firstValue = true
-
-                    lineAnimation.flow(this@PlayerContext, isInfinite = true)
-                        .debounce {
-                            if (firstValue) {
-                                firstValue = false
-                                0L
-                            } else {
-                                updateIntervalMilliseconds
-                            }
-                        }
-                        .collect { lineText ->
-                            setScoreboardValueAsync(index + 1, lineText.hudText(), line.showScore ?: showScores)
-                        }
+                    // A continuously changing column may never leave a quiet interval.
+                    // Keep the latest frame while the previous update is on screen.
+                    sidebarRows(line, showScores, scoreStyle).conflate().collect { row ->
+                        setScoreboardValueAsync(index + 1, row)
+                        delay(updateIntervalMilliseconds)
+                    }
                 }
             }
 
@@ -404,6 +403,50 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
 
         return sessionId
+    }
+
+    private fun sidebarRows(line: SidebarRow, showScores: Boolean, scoreStyle: Style?): Flow<RenderedRow> {
+        fun column(input: String): Flow<String> {
+            val frames = createAnimation(input).flow(this, isInfinite = true).map { it.hudText() }
+            return if (advancedConfiguration.preventDuplicatePackets) frames.distinctUntilChanged() else frames
+        }
+
+        val custom = sidebar?.supportsCustomScores == true
+        if (line.value != null && !custom) {
+            plugin.hudFormatting.inlineValues()
+            line.fallback?.let { return column(it).map { text -> RenderedRow(text, SidebarScore.Native) } }
+        }
+
+        val text = column(line.text.orEmpty())
+        if (line.value != null) {
+            return text.combine(column(line.value)) { label, value ->
+                val component = ComponentSerializer.deserialize(value)
+                when {
+                    !custom -> RenderedRow(inlineRow(label, component), SidebarScore.Native)
+                    component == Component.empty() -> RenderedRow(label, SidebarScore.Blank)
+                    else -> RenderedRow(label, SidebarScore.Fixed(component))
+                }
+            }
+        }
+
+        val style = line.parsedScoreStyle ?: scoreStyle
+        val score = when {
+            !(line.showScore ?: showScores) -> SidebarScore.Blank
+            style == null -> SidebarScore.Native
+            custom -> SidebarScore.Styled(style)
+            else -> {
+                plugin.hudFormatting.nativeScores()
+                SidebarScore.Native
+            }
+        }
+        return text.map { RenderedRow(it, score) }
+    }
+
+    private fun inlineRow(label: String, value: Component): String {
+        if (value == Component.empty()) return label
+        val text = ComponentSerializer.deserialize(label)
+        if (text == Component.empty()) return ComponentSerializer.serialize(value)
+        return ComponentSerializer.serialize(Component.empty().append(text).appendSpace().append(value))
     }
 
     fun cancelPlayerListJob() {
@@ -511,7 +554,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
 
         val lines = config.rows?.asReversed() ?: config.content.lines().map { SidebarRow(it) }
-        startSidebar(config.title, lines, config.updateIntervalMilliseconds, config.showScores)
+        startSidebar(config.title, lines, config.updateIntervalMilliseconds, config.showScores, config.parsedScoreStyle)
     }
 
     fun setConfigPlayerList() {
@@ -603,7 +646,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
-    private suspend fun setScoreboardValueAsync(index: Int, value: String, showScore: Boolean) {
+    private suspend fun setScoreboardValueAsync(index: Int, value: RenderedRow) {
         requireScoreboardIndex(index)
 
         if (advancedConfiguration.preventDuplicatePackets && lastScoreboardValues[index] == value) {
@@ -612,7 +655,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         lastScoreboardValues[index] = value
 
         callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
-            if (sidebar?.set(index, value, showScore) == false) plugin.hudFormatting.visibleScores()
+            if (sidebar?.set(index, value.text, value.score) == false) plugin.hudFormatting.visibleScores()
         }
     }
 
