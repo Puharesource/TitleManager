@@ -11,7 +11,8 @@ import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
-import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
+import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
 import kotlinx.serialization.Serializable
 import java.io.IOException
 import java.nio.file.Files
@@ -121,11 +122,11 @@ private fun validateAnimations(
     enabledText: List<Pair<String, String>>
 ) {
     val lines = IntermediaryParser(50u)
-    lateinit var parser: AnimationParser<Unit>
+    lateinit var parser: AnimationParser<PlayerContext>
     val registry = checkAnimation("animations/") {
         animationPlaceholders(config.gradientsConfiguration, files, lines) { parser }
     }
-    parser = AnimationParser(VariablePlaceholderRegistry.build {}, registry)
+    parser = AnimationParser(variablePlaceholders(config), registry)
     // The runtime substitutes a fallback string for an unregistered animation.
     fun checkReferences(line: IntermediaryParsedAnimationLine) {
         for (reference in line.parse().filterIsInstance<IntermediaryAnimationPlaceholderNode>()) {

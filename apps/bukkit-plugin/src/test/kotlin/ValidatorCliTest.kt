@@ -28,6 +28,15 @@ class ValidatorCliTest {
     private val examples = Path("../../skills/titlemanager-minecraft-config/examples")
 
     @Test
+    fun `aliases cannot shadow registered placeholder names regardless of case`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {NaMe: Hero}")
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "placeholder.yml")
+        assertContains(error, "NaMe")
+    }
+
+    @Test
     fun `the matching validator can be identified before execution`() {
         val version = System.getProperty("titleManagerVersion")
         JarFile(System.getProperty("validator.jar")).use { jar ->
