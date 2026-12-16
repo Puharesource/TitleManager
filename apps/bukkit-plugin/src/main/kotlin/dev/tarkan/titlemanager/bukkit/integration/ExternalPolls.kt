@@ -2,16 +2,15 @@ package dev.tarkan.titlemanager.bukkit.integration
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineDispatcher
+import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 
 /** Coalesce only outstanding, identical periodic requests for the same player.
  * Initial applications, replacements and commands always resolve independently.
  */
 internal class ExternalPolls(
-    private val main: CoroutineDispatcher,
+    private val workers: CoroutineScopeManager,
     private val lookup: (String, String) -> String
 ) {
     private data class Request(val token: String, val deadline: Long)
@@ -30,7 +29,7 @@ internal class ExternalPolls(
                 continue
             }
             try {
-                val value = withContext(main) { lookup(token, provider) }
+                val value = workers.onMain { lookup(token, provider) }
                 result.complete(value)
                 return value
             } catch (failure: Throwable) {

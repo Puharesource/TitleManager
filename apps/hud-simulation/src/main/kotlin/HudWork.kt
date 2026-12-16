@@ -97,6 +97,11 @@ internal class WorkRecorder(private val server: SimulatedServer) : HudObserver {
         operations += HudOperation(server.workTick, session.player, session.display, kind)
     }
 
+    var pending = 0
+        private set
+
+    override fun pendingHandoffs(count: Int) { pending = count }
+
     override fun sample() {
         operations += HudOperation(server.workTick, null, null, HudOperation.Kind.SAMPLE)
     }

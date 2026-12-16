@@ -110,6 +110,14 @@ assertEquals(HudWork(), trace.work(2L..1200))
   roster updates when enabled. Bytes include the VarInt packet ID and payload
   before framing and compression.
 
+`pendingHandoffs()` counts HUD operations admitted for the next Bukkit
+callback. It excludes a batch already being processed. Unlike
+`pendingPluginTasks()`, it counts operations within a batch. Up to 2,048
+can run per batch. Additional producers suspend within their sessions
+until capacity is available. Replacing a display cancels its waiter or
+removes its queued operation. [BukkitHandoffTest](src/test/kotlin/BukkitHandoffTest.kt)
+exercises both paths and checks that other requests still arrive.
+
 Inspect `trace.operations` for the tick, player and display behind each work
 count. For packet order and timed Client state, use `trace.packets` and
 `client(name)`. These counts measure simulated operations, not live CPU time.

@@ -49,7 +49,6 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.title.Title
 import org.bukkit.Bukkit
@@ -181,7 +180,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             val pending = onCompletion { ended.set(true) }.conflate().produceIn(this)
             var delivered = false
             for (frame in pending) {
-                withContext(coroutineScopeManager.syncContext) {
+                coroutineScopeManager.onMain {
                     val current = pending.tryReceive().getOrNull() ?: frame
                     // Honor the explicit application even for a very short
                     // message. Later frames must not revive an expired display.
@@ -321,7 +320,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return sessionId
     }
 
-    private val polls by lazy { ExternalPolls(coroutineScopeManager.syncContext, ::lookup) }
+    private val polls by lazy { ExternalPolls(coroutineScopeManager, ::lookup) }
 
     private fun externalRefresh() = ExternalRefresh(
         placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds, coroutineScopeManager.deadlines, polls
@@ -704,7 +703,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private suspend inline fun deliver(needsLookup: Boolean, crossinline action: suspend () -> Unit) {
         if (needsLookup) {
-            withContext(coroutineScopeManager.syncContext) { action() }
+            coroutineScopeManager.onMain { action() }
         } else action()
     }
 
@@ -785,7 +784,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             return operation()
         }
 
-        return withContext(coroutineScopeManager.syncContext) {
+        return coroutineScopeManager.onMain {
             operation()
         }
     }
@@ -796,7 +795,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
 
         return runBlocking {
-            withContext(coroutineScopeManager.syncContext) {
+            coroutineScopeManager.onMain {
                 operation()
             }
         }
