@@ -405,6 +405,24 @@ class TitleManagerCoreApiTest {
     }
 
     @Test
+    fun `inline gradients map OKLCH stops before sampling RGB including with no hex stops`() {
+        for (end in listOf("#000000", "oklch(0 0 0)")) {
+            val result = TitleManagerCoreApi.formatLegacyGradient("[oklch(70% 100% 35),bold,$end]Go")
+
+            // Mapped orange #ff6741 halfway to black truncates to #7f3320.
+            assertEquals("§x§f§f§6§7§4§1§lG§x§7§f§3§3§2§0§lo", result)
+        }
+    }
+
+    @Test
+    fun `a single OKLCH stop formats the entire inline label including brackets`() {
+        val result = TitleManagerCoreApi.formatLegacyGradient("[underline,oklch(1 0 0)][A]!")
+
+        val white = "§x§f§f§f§f§f§f§n"
+        assertEquals("$white[${white}A$white]$white!", result)
+    }
+
+    @Test
     fun `formatLegacyGradient defaults missing gradient data to red green`() {
         val result = TitleManagerCoreApi.formatLegacyGradient("Go")
 

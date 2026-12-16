@@ -45,7 +45,7 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 | `welcome-title.yml`     | Join title and subtitle messages.                                         |
 | `welcome-actionbar.yml` | Join actionbar messages.                                                  |
 | `scoreboard.yml`        | Sidebar title and content.                                                |
-| `gradients.yml`         | Named RGB gradients used by gradient animations.                          |
+| `gradients.yml`         | Named gradients for `cycle`, `gradient` and `cgradient`.                  |
 | `announcer.yml`         | Scheduled title and actionbar announcements.                              |
 | `hooks.yml`             | Optional integration behavior.                                            |
 
@@ -215,7 +215,17 @@ gradients:
       - "#833AB4"
       - "#FD1D1D"
       - "#FCB045"
+  ember:
+    colorSpace: "HSL Long"
+    precision: 100
+    colors:
+      - "oklch(70% 100% 35)"
+      - "#000000"
 ```
+
+Use at least two color stops and a positive `precision`. You can mix hexadecimal and OKLCH stops in any order.
+The `colorSpace` setting controls how TitleManager blends the stops. Both `HSL` and `HSL Long` first convert
+OKLCH stops to displayable RGB. A rejected reload leaves the running gradients in place.
 
 Gradient names are used by `${cycle:name}`, `${gradient:[name]text}`, and `${cgradient:[name]text}`. A missing gradient name is a configuration error.
 

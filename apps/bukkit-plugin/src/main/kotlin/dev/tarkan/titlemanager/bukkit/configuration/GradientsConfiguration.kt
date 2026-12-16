@@ -18,7 +18,10 @@ data class GradientsConfiguration(
     private val caseInsensitiveGradients = TreeMap<String, GradientConfiguration>(String.CASE_INSENSITIVE_ORDER)
 
     init {
-        caseInsensitiveGradients.putAll(gradients)
+        gradients.forEach { (name, gradient) ->
+            gradient.validate(name)
+            caseInsensitiveGradients[name] = gradient
+        }
     }
 
     fun findGradient(name: String): GradientConfiguration? {
@@ -36,18 +39,24 @@ data class GradientConfiguration(
     @Transient
     private val isShort = colorSpace.equals("hsl", ignoreCase = true)
 
-    init {
-        require(colorSpace.equals("hsl", ignoreCase = true) || colorSpace.equals("hsl long", ignoreCase = true)) {
-            "Gradient color space must be either HSL or HSL Long"
+    internal fun validate(name: String) {
+        require(isShort || colorSpace.equals("hsl long", ignoreCase = true)) {
+            "Gradient color space must be either HSL or HSL Long. Found '$colorSpace' in '$name'."
         }
-        require(precision > 0) { "Gradient precision must be greater than zero" }
-        require(colors.size >= 2) { "Gradient must contain at least two colors" }
-        colors.forEach { TitleManagerCoreApi.parseLegacyHexColorRgb(it) }
+        require(precision > 0) { "Gradient '$name' precision must be greater than zero, got $precision" }
+        require(colors.size >= 2) { "Gradient '$name' must contain at least two colors, got $colors" }
+        for (color in colors) {
+            try {
+                TitleManagerCoreApi.parseColorRgb(color)
+            } catch (error: IllegalArgumentException) {
+                throw IllegalArgumentException("Invalid color '$color' in gradient '$name'. ${error.message}", error)
+            }
+        }
     }
 
     private val hslColors by lazy {
         colors.map {
-            TitleManagerCoreApi.parseLegacyHexColorRgb(it).hsl
+            TitleManagerCoreApi.parseColorRgb(it).hsl
         }.toTypedArray()
     }
 

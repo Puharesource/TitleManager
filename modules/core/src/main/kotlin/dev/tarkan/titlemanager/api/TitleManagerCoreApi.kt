@@ -573,23 +573,19 @@ private object LegacyTextRenderer {
         var strikethrough = false
         var underline = false
         var magic = false
-        val colors = colorAndFormatData
-            ?.split(",")
-            ?.asSequence()
-            ?.map { it.trim() }
-            ?.onEach {
-                when {
-                    it.equals("bold", ignoreCase = true) -> bold = true
-                    it.equals("strikethrough", ignoreCase = true) -> strikethrough = true
-                    it.equals("underline", ignoreCase = true) -> underline = true
-                    it.equals("magic", ignoreCase = true) -> magic = true
-                }
+        val stops = mutableListOf<String>()
+        for (item in colorAndFormatData?.split(",") ?: listOf("#ff0000", "#00ff00")) {
+            val value = item.trim()
+            when (value.lowercase()) {
+                "bold" -> bold = true
+                "strikethrough" -> strikethrough = true
+                "underline" -> underline = true
+                "magic" -> magic = true
+                else -> stops += value
             }
-            ?.filter { it.startsWith("#") }
-            ?.map(::parseHexColor)
-            ?.toList()
-            ?: listOf(RgbColor(255, 0, 0), RgbColor(0, 255, 0))
+        }
 
+        val colors = stops.map { RgbColor.fromRgbInt(TitleManagerCoreApi.parseColorRgb(it)) }
         require(colors.isNotEmpty()) { "Parameter 'colors' cannot be empty" }
 
         return buildString {
@@ -608,7 +604,7 @@ private object LegacyTextRenderer {
     }
 
     private val legacyFormatCodes = setOf('k', 'l', 'm', 'n', 'o', 'r')
-    private val legacyGradientRegex = """^\[(.+)\](.+)$""".toRegex()
+    private val legacyGradientRegex = """^\[(.+?)\](.+)$""".toRegex()
 
     private fun Char.isLegacyControlChar() = this == '§' || this == '&'
 

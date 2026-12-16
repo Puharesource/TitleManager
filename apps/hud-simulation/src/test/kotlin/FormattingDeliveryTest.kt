@@ -52,6 +52,33 @@ class FormattingDeliveryTest {
     }
 
     @Test
+    fun `a malformed inline gradient keeps its body and style and later updates still arrive`() {
+        scenario("1.20.4") {
+            val alice = join("Alice")
+            val broken = "[#ffffff,oklch(bad),bold]"
+            api.sendActionbar(alice, "&a%{gradient:${broken}[One]}&r!")
+            advanceTo(2)
+            assertEquals("§a[One]§r!", client("Alice").actionbar)
+            api.sendActionbar(alice, "%{gradient:${broken}Two}%{gradient:[#bad,magic]!}")
+            advanceTo(4)
+            assertEquals("Two!", client("Alice").actionbar)
+            api.showTitle(
+                alice,
+                "%{gradient:[oklch(70% 100% 35),bold,#000000]Go}&r!",
+                "%{gradient:[oklch(70% 100% 35),bold,oklch(0 0 0)]Go}&r!",
+                Timing.createStatic(2500u)
+            )
+            advanceTo(6)
+            val expected = "§x§f§f§6§7§4§1§lG§x§7§f§3§3§2§0§lo§r!"
+            assertEquals(expected, decoded("Alice").filterIsInstance<TitlePacket.Title>().single().text)
+            assertEquals(expected, client("Alice").subtitle)
+            val warning = assertNotNull(hudWarning)
+            assertEquals(1, Regex("oklch\\(bad\\)").findAll(warning).count())
+            assertContains(warning, "#bad")
+        }
+    }
+
+    @Test
     fun `many different bad colors keep recent diagnostics without displacing legacy fallback advice`() {
         scenario("1.15.2") {
             val errors = (1..80).joinToString("") { "%{color:bad-$it!}" }
@@ -89,6 +116,31 @@ class FormattingDeliveryTest {
                 assertEquals(text, client("Alice").subtitle)
                 if (version == "1.15.2") assertContains(assertNotNull(hudWarning), "#fe5555")
                 else assertNull(hudWarning)
+            }
+        }
+    }
+
+    @Test
+    fun `named gradients blend mixed and all OKLCH stops in their configured HSL space`() {
+        // sRGB red and green in OKLCH. Existing HSL midpoints are yellow and blue.
+        val gradients = """
+            gradients:
+              mixed:
+                colorSpace: HSL
+                precision: 2
+                colors: ["oklch(.62795536 .2576833 29.23388)", "#00ff00"]
+              full:
+                colorSpace: HSL Long
+                precision: 2
+                colors: ["oklch(.62795536 .2576833 29.23388)", "oklch(.86643962 .2948272 142.49535)"]
+        """.trimIndent()
+        withViewerFiles(mapOf("gradients.yml" to gradients)) { folder ->
+            scenario("1.20.4", dataDirectory = folder) {
+                join("Alice")
+                command("tm title msg Alice \${gradient:[0;500;0][mixed]Go}<nl>\${gradient:[0;500;0][full]Go}")
+                advanceTo(2)
+                assertEquals("§x§f§f§0§0§0§0G§x§f§f§f§f§0§0o", client("Alice").title)
+                assertEquals("§x§f§f§0§0§0§0G§x§0§0§0§0§f§fo", client("Alice").subtitle)
             }
         }
     }
