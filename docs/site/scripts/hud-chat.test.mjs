@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { strFromU8, unzipSync } from "fflate";
 
 const site = fileURLToPath(new URL("../", import.meta.url));
 const skill = join(site, "../../skills/titlemanager-minecraft-config");
 const read = (file) => readFileSync(file, "utf8").replaceAll("\r\n", "\n");
-const artifact = (file) => read(join(site, "static/hud-designer", `titlemanager-hud-${file}`));
+const assets = process.env.HUD_RELEASE_ASSETS || join(site, "static/hud-designer");
+const artifact = (file) => read(join(assets, `titlemanager-hud-${file}`));
 
 test("a chat with only the pasted prompt can deliver a full fresh installation", () => {
   const prompt = artifact("prompt.txt");
@@ -45,6 +47,7 @@ test("the downloaded knowledge file includes instructions, technical details and
 test("both copy actions and the knowledge download identify the installed skill release", () => {
   const page = JSON.parse(read(join(site, ".generated/hud-chat.json")));
   const guide = read(join(skill, "references/configuration.md"));
+  if (process.env.TITLEMANAGER_JVM_VERSION) assert.equal(page.version, process.env.TITLEMANAGER_JVM_VERSION);
   assert.ok(guide.startsWith(`# TitleManager ${page.version} configuration\n`));
   assert.equal(page.prompt, artifact("prompt.txt"));
   assert.equal(page.browse, artifact("browse.txt"));
@@ -65,4 +68,28 @@ test("a release copy points to the exact published knowledge file, even for snap
   const tag = process.env.TITLEMANAGER_RELEASE_TAG;
   const url = "https://github.com/Puharesource/TitleManager/releases/download/" + tag + "/titlemanager-hud-reference.md";
   assert.ok(artifact("browse.txt").includes(url), url);
+});
+
+test("the release ZIP contains exactly one skill and its complete offline references", () => {
+  const page = JSON.parse(read(join(site, ".generated/hud-chat.json")));
+  const name = "titlemanager-minecraft-config";
+  assert.equal(page.skillUrl, `/hud-designer/${name}.zip`);
+  const files = unzipSync(readFileSync(join(assets, posix.basename(page.skillUrl))));
+  const entry = `${name}/SKILL.md`;
+  const manifest = strFromU8(files[entry]);
+  assert.match(manifest, /^---\nname: titlemanager-minecraft-config\ndescription: .+\n---\n/);
+  assert.ok(manifest.includes(artifact("reference.md").split("\n")[0]));
+  const guide = `${name}/references/configuration.md`;
+  assert.equal(strFromU8(files[guide]), read(join(skill, "references/configuration.md")));
+  const linked = new Set([entry]);
+  for (const file of linked) {
+    assert.ok(files[file]?.length, file);
+    if (!file.endsWith(".md")) continue;
+    for (const [, target] of strFromU8(files[file]).matchAll(/\]\((?!https?:|#)([^)]+)\)/g)) {
+      const path = posix.join(posix.dirname(file), target);
+      assert.ok(path.startsWith(name + "/"), path);
+      linked.add(path);
+    }
+  }
+  assert.deepEqual(Object.keys(files).sort(), [...linked].sort());
 });
