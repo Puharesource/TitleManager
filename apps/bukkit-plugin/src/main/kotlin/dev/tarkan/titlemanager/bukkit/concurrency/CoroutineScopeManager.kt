@@ -29,7 +29,7 @@ class CoroutineScopeManager(
     private val asyncJob = SupervisorJob()
 
     private val batch = BukkitBatch(plugin)
-    private val syncContext = plugin.server.scheduler.getMainThreadExecutor(plugin).asCoroutineDispatcher()
+    val syncContext = plugin.server.scheduler.getMainThreadExecutor(plugin).asCoroutineDispatcher()
 
     internal suspend fun <T> onMain(action: suspend () -> T) = batch.call(action)
 
@@ -102,18 +102,22 @@ private class BukkitBatch(private val plugin: TitleManagerPlugin) : CoroutineDis
         if (scheduled) return
         scheduled = true
         try {
-            bukkit.execute {
-                val batch = synchronized(this) {
-                    scheduled = false
-                    plugin.hudObserver?.pendingHandoffs(0)
-                    pending.also { pending = linkedSetOf() }
-                }
-                batch.forEach { it.run() }
-            }
+            // Even a submission during Bukkit's current heartbeat waits for
+            // the next tick. A single tick cannot consume successive batches.
+            plugin.server.scheduler.runTaskLater(plugin, Runnable(::drain), 1L)
         } catch (rejected: RuntimeException) {
             scheduled = false
             remove(command)
             throw rejected
         }
+    }
+
+    private fun drain() {
+        val batch = synchronized(this) {
+            scheduled = false
+            plugin.hudObserver?.pendingHandoffs(0)
+            pending.also { pending = linkedSetOf() }
+        }
+        batch.forEach { it.run() }
     }
 }
