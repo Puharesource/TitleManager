@@ -228,3 +228,23 @@ tasks.named("check") {
     dependsOn(validateSupportedMinecraftVersions)
     dependsOn(checkWebViewer, buildDocsSite)
 }
+
+tasks.register<Exec>("loadTest") {
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    description = "Start isolated Paper through Aspire and verify TitleManager readiness."
+    val pluginJar = project(":apps:bukkit-plugin").tasks.named<Jar>("shadowJar").flatMap { it.archiveFile }
+    dependsOn(pluginJar)
+    workingDir("apps/load-test")
+    val accepted = providers.gradleProperty("acceptMinecraftEula")
+    val config = providers.gradleProperty("loadTestConfig").map { file(it).absolutePath }
+    val jdk = project(":apps:bukkit-plugin").extensions.getByType<JavaToolchainService>().launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(25))
+    }
+    doFirst {
+        val home = jdk.get().metadata.installationPath.asFile
+        environment("JAVA_HOME", home)
+        environment("PATH", "$home/bin" + File.pathSeparator + System.getenv("PATH"))
+        commandLine("python3", "-u", "run.py", pluginJar.get().asFile, accepted.getOrElse("false"))
+        config.orNull?.let { args(it) }
+    }
+}
