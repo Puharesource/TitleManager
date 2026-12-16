@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
+import dev.tarkan.titlemanager.api.InlineGradient
 import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
@@ -106,14 +107,17 @@ internal fun variablePlaceholders(
         context.plugin.server.tps.formatTps(data)
     }
 
-    addSimple("color", "colour", "c") { data ->
-        require(!data.isNullOrBlank()) { "No legacy color value found" }
-
-        TitleManagerCoreApi.legacyColorCode(data)
+    addWithContext("color", "colour", "c") { data, context ->
+        context.plugin.hudFormatting.formatPlaceholder("color", data) {
+            TitleManagerCoreApi.legacyColorCode(data.orEmpty())
+        }
     }
 
-    addSimple("gradient") { data ->
-        TitleManagerCoreApi.formatLegacyGradient(data)
+    addWithContext("gradient") { data, context ->
+        val gradient = InlineGradient(data)
+        context.plugin.hudFormatting.formatPlaceholder(
+            "gradient", gradient.options, gradient.body.orEmpty(), gradient::format
+        )
     }
 
     configurationManager.placeholderConfiguration.aliases.forEach { (alias, value) ->

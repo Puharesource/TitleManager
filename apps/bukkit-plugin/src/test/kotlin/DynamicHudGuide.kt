@@ -63,8 +63,8 @@ private fun StringBuilder.variables(registry: VariablePlaceholderRegistry<Player
             "group" -> "Vault permissions service with group support"
             "ping" -> "Player latency in milliseconds"
             "tps" -> "Paper TPS. Use `%{tps:1}`, `%{tps:5}` or `%{tps:15}` for minutes and `%{tps:short}` for all three."
-            "color" -> "RGB colour for following text"
-            "gradient" -> "Static RGB gradient over the supplied text"
+            "color" -> "Colour the following text with hex or OKLCH, e.g. `%{color:oklch(70% 0.2 150)}`"
+            "gradient" -> "Blend hex or OKLCH stops in RGB by default. Add `oklch` or `oklch long` to choose the hue path."
             else -> error("Describe the registered value $id")
         }
         val syntax = keys.joinToString(", ") { "`%{$it$data}`" }

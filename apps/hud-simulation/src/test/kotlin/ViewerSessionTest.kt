@@ -341,6 +341,43 @@ class ViewerSessionTest {
     }
 
     @Test
+    fun `an invalid named gradient fails on reload and the previous palette survives commands and replay`() {
+        val valid = """
+            gradients:
+              ember:
+                colorSpace: HSL Long
+                precision: 100
+                colors: ["oklch(70% 100% 35)", "#000000"]
+        """.trimIndent()
+        withViewerFiles(mapOf("gradients.yml" to valid)) { folder ->
+            val session = ViewerSession("Hello", folder)
+            for ((value, invalid) in mapOf(
+                "oklch(bad)" to valid.replace("#000000", "oklch(bad)"),
+                "#bad" to valid.replace("#000000", "#bad"),
+                "RGB" to valid.replace("HSL Long", "RGB"),
+                "-7" to valid.replace("precision: 100", "precision: -7"),
+                "#000000" to valid.replace("\"oklch(70% 100% 35)\", ", "")
+            )) {
+                folder.resolve("gradients.yml").writeText(invalid)
+                val failure = assertFailsWith<IllegalStateException> {
+                    session.submit(buildJsonObject { put("action", "reload") })
+                }
+                assertContains(failure.message.orEmpty(), "ember")
+                assertContains(failure.message.orEmpty(), value)
+            }
+            val run = session.submit(buildJsonObject {
+                put("action", "run")
+                put("command", "tm title msg Alice \${cycle:[0;500;0]ember}Hot")
+            })
+            val replay = session.submit(buildJsonObject { put("action", "replay") })
+            assertEquals(run["packets"], replay["packets"])
+            val client = Client("1.20.4")
+            replay.packets().forEach { client.receive(it) }
+            assertEquals("§x§f§f§6§7§4§1Hot", client.title)
+        }
+    }
+
+    @Test
     fun `a failed reload preserves animation files used by subsequent title commands`() {
         val folder = createTempDirectory().toFile()
         try {

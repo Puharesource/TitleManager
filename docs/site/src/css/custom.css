@@ -173,3 +173,49 @@
   border-radius: 12px;
   background: #ffffff;
 }
+
+.tm-comparison label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 700;
+}
+
+.tm-comparison select {
+  font: inherit;
+  color: #e5e7eb;
+  background: #0f172a;
+  border: 1px solid #64748b;
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+}
+
+.tm-comparison__stops {
+  margin: 0.75rem 0;
+  color: #93c5fd;
+  font: 0.9rem/1.5 var(--ifm-font-family-monospace);
+}
+
+.tm-comparison__stops span {
+  white-space: nowrap;
+}
+
+.tm-comparison__row {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.tm-comparison__row .tm-animation-preview__output {
+  padding: 0.65rem;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .tm-comparison__row {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+}

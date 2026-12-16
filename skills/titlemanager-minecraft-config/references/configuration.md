@@ -398,23 +398,20 @@ Use at most 15 rows of `content`, counting blank lines. The first line is the bo
 # +------------------------------------------------------+ #
 ############################################################
 
-# Defines all the gradients usable by TitleManager's RGB animations.
-# Each key under gradients is a new gradient and will be used as the name when using gradient animations.
+# Use these names in ${cycle:aurora}, ${gradient:[aurora]Welcome} or ${cgradient:[aurora]Welcome}.
 
 gradients:
   sunset:
-    # The color space used when creating gradients can affect the outcome of the gradients.
-    # Currently, the only color space available is HSL and HSL Long.
-    # "HSL" will take the shortest way around the color circle, creating nice seamless gradients.
-    # "HSL Long" will take the longest way around the color circle, going through a lot of different colors to get there.
+    # HSL and OKLCH take the shorter path around their hue circles.
+    # HSL Long and OKLCH Long take the longer path through more hues.
+    # Choose OKLCH for more even changes in perceived lightness.
     colorSpace: 'HSL'
 
-    # How many points in the gradient should be displayed.
-    # The higher the number the smoother the gradient, but also the higher the memory usage.
-    # Generally a precision of 100 should be fine, but for very large gradients, a higher number might look slightly nicer.
+    # Number of samples for cycle and gradient. Higher values use more memory.
+    # cgradient uses the text length plus one instead.
     precision: 100
 
-    # RGB colors defined in a standard HEX format. #000000 for black, #FFFFFF for white and so on.
+    # Supply at least two colors. You can mix hex and OKLCH in any color space.
     colors:
       - '#833AB4'
       - '#FD1D1D'
@@ -456,6 +453,13 @@ gradients:
     colors:
       - '#FF0000'
       - '#FF0001'
+
+  aurora:
+    colorSpace: 'OKLCH Long'
+    precision: 100
+    colors:
+      - '#ff6a90'
+      - 'oklch(80% .3 160)'
 ```
 
 ## `announcer.yml`
@@ -556,8 +560,8 @@ Each row lists equivalent spellings. Custom aliases in `placeholder.yml` add lit
 | `%{strippeddisplayname}`, `%{stripped-displayname}`, `%{stripped-nickname}`, `%{stripped-nick}` | Plain display name |
 | `%{ping}` | Player latency in milliseconds |
 | `%{tps}` | Paper TPS. Use `%{tps:1}`, `%{tps:5}` or `%{tps:15}` for minutes and `%{tps:short}` for all three. |
-| `%{color:#ffaa00}`, `%{colour:#ffaa00}`, `%{c:#ffaa00}` | RGB colour for following text |
-| `%{gradient:[#ffaa00,#ffff55]Ravenhold}` | Static RGB gradient over the supplied text |
+| `%{color:#ffaa00}`, `%{colour:#ffaa00}`, `%{c:#ffaa00}` | Colour the following text with hex or OKLCH, e.g. `%{color:oklch(70% 0.2 150)}` |
+| `%{gradient:[#ffaa00,#ffff55]Ravenhold}` | Blend hex or OKLCH stops in RGB by default. Add `oklch` or `oklch long` to choose the hue path. |
 
 ## Registered animations
 

@@ -163,6 +163,29 @@ val verifyJsPackageMetadata = tasks.register("verifyJsPackageMetadata") {
         require("formatLegacyGradient(data: Nullable<string>): string" in typeDefinitions) {
             "Generated JS package must expose legacy gradient formatting for browser/Minecraft parity checks."
         }
+        require(
+            "export declare class OklchColor" in typeDefinitions &&
+                "parseColor(color: string): OklchColor" in typeDefinitions &&
+                "parseColorRgb(color: string): number" in typeDefinitions &&
+                "parseLegacyHexColorRgb(color: string): number" in typeDefinitions
+        ) {
+            "Generated JS package must expose general text colors and strict hexadecimal parsing."
+        }
+        require(
+            "createGradient(colors: Array<string>, colorSpace: string): GradientSampler" in typeDefinitions &&
+                "export declare class GradientSampler" in typeDefinitions &&
+                "sampleRgb(position: number): number" in typeDefinitions
+        ) {
+            "Generated JS package must expose the shared gradient sampler."
+        }
+        require(
+            "export declare class NamedGradient" in typeDefinitions &&
+                "sampleColors(precision: number, mirrored: boolean): Array<string>" in typeDefinitions &&
+                "clampedPrecision(text: string): number" in typeDefinitions &&
+                "renderFrame(text: string, separator: string, colors: Array<string>, frame: number): string" in typeDefinitions
+        ) {
+            "Generated JS package must expose named animation sampling for documentation previews."
+        }
         require("legacyColorCode(color: string): string" in typeDefinitions) {
             "Generated JS package must expose legacy color-code helpers for browser/Minecraft parity checks."
         }

@@ -8,6 +8,21 @@ import kotlin.test.*
 
 class FormattingDeliveryTest {
     @Test
+    fun `empty inline options and malformed gradients with empty bodies preserve only the text`() {
+        scenario("1.20.4") {
+            val alice = join("Alice")
+            val conflict = "oklch,#000000,#ffffff,oklch long"
+            api.sendActionbar(alice, "&a%{gradient:[]Go}%{gradient:[oklch(bad)]}%{gradient:[$conflict]}&r!")
+            advanceTo(2)
+            assertEquals("§aGo§r!", client("Alice").actionbar)
+            val warning = assertNotNull(hudWarning)
+            assertContains(warning, "Invalid gradient placeholder ''")
+            assertContains(warning, "oklch(bad)")
+            assertContains(warning, conflict)
+        }
+    }
+
+    @Test
     fun `Spigot 1_16 does not count gradient codes against the team limit`() {
         for (version in listOf("1.16.1", "1.16.3", "1.16.5")) scenario(version) {
             val letters = "ABCDEFGHIJKLMNO"
@@ -23,13 +38,106 @@ class FormattingDeliveryTest {
         }
     }
 
-    private val styled = "&aA%{color:#fe5555}&lB&rC"
+    @Test
+    fun `a malformed color leaves the current style intact and warns once per distinct error across updates`() {
+        scenario("1.20.4") {
+            val alice = join("Alice")
+            val broken = "&a&lA%{color:oklch(bad)}B%{colour:#xyz}C%{c:oklch(bad)}D&r!"
+            api.showTitle(alice, broken, broken, Timing.createStatic(2500u))
+            api.sendActionbar(alice, broken)
+            api.setPlayerListHeaderAndFooter(alice, broken, broken)
+            api.setSidebar(alice, broken, listOf(broken))
+            advanceTo(2)
+            val expected = "§a§lABCD§r!"
+            val hud = client("Alice").apply { playerListOpen = true }
+            assertEquals(expected, hud.title)
+            assertEquals(expected, hud.subtitle)
+            assertEquals(expected, hud.actionbar)
+            assertEquals(expected, hud.playerList?.header)
+            assertEquals(expected, hud.playerList?.footer)
+            assertEquals(Sidebar(expected, listOf(SidebarRow(expected, 0))), hud.sidebar)
+            api.sendActionbar(alice, "%{color:oklch(bad)}Next")
+            advanceTo(4)
+            assertEquals("Next", client("Alice").actionbar)
+            val warnings = assertNotNull(hudWarning)
+            for (value in listOf("oklch(bad)", "#xyz")) {
+                assertEquals(1, Regex(Regex.escape(value)).findAll(warnings).count())
+            }
+        }
+    }
+
+    @Test
+    fun `a malformed inline gradient keeps its body and style and later updates still arrive`() {
+        scenario("1.20.4") {
+            val alice = join("Alice")
+            val broken = "[#ffffff,oklch(bad),bold]"
+            api.sendActionbar(alice, "&a%{gradient:${broken}[One]}&r!")
+            advanceTo(2)
+            assertEquals("§a[One]§r!", client("Alice").actionbar)
+            api.sendActionbar(alice, "%{gradient:${broken}Two}%{gradient:[#bad,magic]!}")
+            advanceTo(4)
+            assertEquals("Two!", client("Alice").actionbar)
+            api.showTitle(
+                alice,
+                "%{gradient:[oklch(70% 100% 35),bold,#000000]Go}&r!",
+                "%{gradient:[oklch(70% 100% 35),bold,oklch(0 0 0)]Go}&r!",
+                Timing.createStatic(2500u)
+            )
+            advanceTo(6)
+            val expected = "§x§f§f§6§7§4§1§lG§x§7§f§3§3§2§0§lo§r!"
+            assertEquals(expected, decoded("Alice").filterIsInstance<TitlePacket.Title>().single().text)
+            assertEquals(expected, client("Alice").subtitle)
+            val warning = assertNotNull(hudWarning)
+            assertEquals(1, Regex("oklch\\(bad\\)").findAll(warning).count())
+            assertContains(warning, "#bad")
+        }
+    }
+
+    @Test
+    fun `conflicting inline selectors preserve surrounding styles and warn once across updates`() {
+        scenario("1.20.4") {
+            val alice = join("Alice")
+            val conflict = "#ff0000,oklch,bold,#000000,OKLCH Long"
+            api.sendActionbar(alice, "&a%{gradient:[$conflict]One}&r!")
+            advanceTo(2)
+            assertEquals("§aOne§r!", client("Alice").actionbar)
+            val fullTurn = "%{gradient:[oklch(.7 .1 0),underline,oklch(.7 .1 0),oklch long]Fly}&r!"
+            api.sendActionbar(alice, "%{gradient:[$conflict]Two} $fullTurn")
+            advanceTo(4)
+            assertEquals("Two §x§d§2§8§4§9§c§nF§x§4§b§b§3§a§1§nl§x§d§2§8§4§9§c§ny§r!", client("Alice").actionbar)
+            val warning = assertNotNull(hudWarning)
+            assertEquals(1, Regex(Regex.escape(conflict)).findAll(warning).count())
+        }
+    }
+
+    @Test
+    fun `many different bad colors keep recent diagnostics without displacing legacy fallback advice`() {
+        scenario("1.15.2") {
+            val errors = (1..80).joinToString("") { "%{color:bad-$it!}" }
+            val alice = join("Alice")
+            api.sendActionbar(alice, "%{color:#fe5555}%{color:first}Before")
+            advanceTo(2)
+            api.sendActionbar(alice, "${errors}Middle")
+            advanceTo(4)
+            api.sendActionbar(alice, "%{color:#fe5555}%{color:last}Visible")
+            advanceTo(6)
+            val warning = assertNotNull(hudWarning)
+            assertContains(warning, "#fe5555")
+            assertContains(warning, "last")
+            assertFalse("first" in warning)
+            assertEquals("§cVisible", client("Alice").actionbar)
+        }
+    }
+
+    // Equivalent to #fe5555 in the existing Reference packets (Color.js).
+    private val coral = "oklch(68.0619267% 0.2053221 24.403071deg)"
     private val rgb = "§aA§x§f§e§5§5§5§5§lB§rC"
 
     @Test
     fun `named colors RGB styles and resets match the server writers on either side of the boundary`() {
         for ((version, text) in mapOf("1.15.2" to "§aA§c§lB§rC", "1.16.1" to rgb, "1.20.4" to rgb)) {
-            scenario(version) {
+            for (color in listOf("color:#fe5555", "color:$coral", "colour:$coral", "c:$coral")) scenario(version) {
+                val styled = "&aA%{$color}&lB&rC"
                 api.showTitle(join("Alice"), styled, styled, Timing.createStatic(2500u))
                 advanceTo(2)
                 val reference = checkNotNull(javaClass.getResource("/formatting/$version.hex")).readText().trim()
@@ -38,13 +146,48 @@ class FormattingDeliveryTest {
                 assertEquals(TitlePacket.Title(text), decoded("Alice").filterIsInstance<TitlePacket.Title>().single())
                 assertEquals(text, client("Alice").title)
                 assertEquals(text, client("Alice").subtitle)
+                if (version == "1.15.2") assertContains(assertNotNull(hudWarning), "#fe5555")
+                else assertNull(hudWarning)
+            }
+        }
+    }
+
+    @Test
+    fun `named gradients blend mixed and all OKLCH stops in their configured HSL space`() {
+        // sRGB red and green in OKLCH. Existing HSL midpoints are yellow and blue.
+        val gradients = """
+            gradients:
+              mixed:
+                colorSpace: HSL
+                precision: 2
+                colors: ["oklch(.62795536 .2576833 29.23388)", "#00ff00"]
+              full:
+                colorSpace: HSL Long
+                precision: 2
+                colors: ["oklch(.62795536 .2576833 29.23388)", "oklch(.86643962 .2948272 142.49535)"]
+        """.trimIndent()
+        withViewerFiles(mapOf("gradients.yml" to gradients)) { folder ->
+            scenario("1.20.4", dataDirectory = folder) {
+                join("Alice")
+                command("tm title msg Alice \${gradient:[0;500;0][mixed]Go}<nl>\${gradient:[0;500;0][full]Go}")
+                advanceTo(2)
+                assertEquals("§x§f§f§0§0§0§0G§x§f§f§f§f§0§0o", client("Alice").title)
+                assertEquals("§x§f§f§0§0§0§0G§x§0§0§0§0§f§fo", client("Alice").subtitle)
             }
         }
     }
 
     @Test
     fun `a bold gradient reaches every surface with the closest available colors`() {
-        val gradient = "%{gradient:[#fe5555,#ffaa00,bold]Go}&r!"
+        assertBoldGradientDelivery("%{gradient:[#fe5555,#ffaa00,bold]Go}&r!")
+    }
+
+    @Test
+    fun `inline OKLCH endpoints match the reference colors across every HUD surface`() {
+        assertBoldGradientDelivery("%{gradient:[oklch(68.06% .2053 24.4),oklch,bold,#fe7f2a]Go}&r!")
+    }
+
+    private fun assertBoldGradientDelivery(gradient: String) {
         val supported = "§x§f§e§5§5§5§5§lG§x§f§e§7§f§2§a§lo§r!"
         val approximated = "§c§lG§6§lo§r!"
         val modern = titleTargets.filter { it.release.protocol >= 735 }.associate { it.version to supported }
