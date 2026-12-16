@@ -12,6 +12,8 @@ to skip automatic launch. Keep the task running. Press Ctrl+C to stop it.
 The viewer runs offline after Gradle has downloaded the toolchains and
 dependencies. It needs no game installation, game assets or live server.
 
+The [compatibility matrix](MATRIX.md) lists the 15 Spigot builds through
+1.16.5, including the direct and mixed adapter routes.
 The [modern API matrix](MODERN.md) lists the 16 viewer targets from 1.17.1
 through 26.3, the builds that supply their conversions and the independent
 checks for packet layout changes.

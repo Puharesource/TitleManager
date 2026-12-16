@@ -25,6 +25,14 @@ route with the following command after the first build.
 | Spigot 1.9.4 | `legacy-direct-nms-v1_9_R2` | Same | 110, combined JSON |
 | Spigot 1.10.2 | `legacy-direct-nms-v1_10_R1` | Same | 210, combined JSON |
 | Spigot 1.11.2 | `legacy-direct-nms-v1_11_R1` | Same | 316, combined JSON with actionbar |
+| Spigot 1.12.2 | `legacy-direct-nms-v1_12_R1` | Same | 340, combined JSON with actionbar |
+| Spigot 1.13 | `legacy-direct-nms-v1_13_R1` | Same | 393, combined JSON with actionbar |
+| Spigot 1.13.2 | `legacy-direct-nms-v1_13_R2` | Same | 404, combined JSON with actionbar |
+| Spigot 1.14.4 | `legacy-direct-nms-v1_14_R1` | Same | 498, combined JSON with actionbar |
+| Spigot 1.15.2 | `legacy-direct-nms-v1_15_R1` | Same | 578, combined JSON with actionbar |
+| Spigot 1.16.1 | `legacy-direct-nms-v1_16_R1` | Same | 736, combined JSON with actionbar |
+| Spigot 1.16.3 | `legacy-spigot-api` | Same | 753, combined JSON with actionbar |
+| Spigot 1.16.5 | `legacy-spigot-api` | Same | 754, combined JSON with actionbar |
 | Spigot 1.17.1 | `bukkit-api` | Same | 756, split JSON |
 | [Shared Paper JSON cases](MODERN.md) | `bukkit-api` | Same | 758–761 and 763, split JSON |
 | Paper 1.20.2 | `bukkit-api` | Same and `nms-v1_20_R2` | 764, split JSON |
@@ -88,6 +96,26 @@ Coverage is per revision. Only the listed builds have delivery evidence.
 Other patch releases, unmatched-key fallbacks, skins, live server startup
 and exact game rendering remain outside these checks.
 
+## Spigot 1.12 through 1.16
+
+The six packaged revisions use Spigot for timed titles and actionbars,
+Bukkit for sidebars and direct NMS for player list headers and footers.
+The complete Spigot API route covers the two remaining 1.16 revisions.
+Use the [build inventory](SIDEBAR.md#reference-provenance) and
+[packet captures](REFERENCES.md#mixed-spigot-output) to reproduce them.
+
+```sh
+./gradlew --offline :apps:hud-simulation:test --tests LegacyMixedHudTest \
+  --tests MixedHudTest --tests FormattingDeliveryTest --tests '*Sidebar*'
+```
+
+With the same viewer setup as above, switch from 1.12.2 to 1.13 to compare
+sidebar limits. Switch from 1.15.2 through 1.16.1 and 1.16.5 and back at
+tick 7. Manual review at GUI scales 2 and 3 showed the centered title at
+the same fade position. At tick 30 all eight builds showed the green bold
+actionbar, player list and five sidebar rows including the blank row.
+After expiry only the player list and sidebar remained.
+
 ## Modern API coverage
 
 See the [modern API matrix and reproduction guide](MODERN.md) for all 16
@@ -100,16 +128,16 @@ display and team layout changes.
 | Versions | Packaged NMS keys | Automatic behavior with a matching key | Missing coverage |
 |---|---|---|---|
 | 1.8–1.11.2 | v1_8_R1/R2/R3, v1_9_R1/R2, v1_10_R1, v1_11_R1 | Direct title, actionbar and player list, Bukkit sidebar | No missing keys. One build per key |
-| 1.12–1.16.1 | v1_12_R1, v1_13_R1/R2, v1_14_R1, v1_15_R1, v1_16_R1 | Spigot timed title and actionbar, direct player list, Bukkit sidebar | Mixed routes |
-| 1.16.2–1.16.3 | Missing v1_16_R2 | Incomplete legacy Spigot API fallback | Player list unavailable |
-| 1.16.4–1.16.5 | Missing v1_16_R3 | Incomplete legacy Spigot API fallback | Player list unavailable |
+| 1.12–1.16.1 | v1_12_R1, v1_13_R1/R2, v1_14_R1, v1_15_R1, v1_16_R1 | Spigot timed title and actionbar, direct player list, Bukkit sidebar | One build per key. Other patches unverified |
+| 1.16.2–1.16.3 | None for v1_16_R2 | Spigot API including player list | 1.16.3 verified, 1.16.2 selector only |
+| 1.16.4–1.16.5 | None for v1_16_R3 | Spigot API including player list | 1.16.5 verified, 1.16.4 selector only |
 | 1.17–1.20.1 | None | Bukkit API | Spigot 1.17.1 and five shared Paper JSON cases. Other forks unverified |
 | 1.20.2 | v1_20_R2 | Bukkit API | All four surfaces checked on Paper through API and forced NMS |
 | 1.20.3–1.20.4 | v1_20_R3 | Bukkit API | Both routes checked on Paper 1.20.4. No separate 1.20.3 run |
 | 1.20.5–26.3 | None | Bukkit API | Eight shared Paper NBT cases. Native fork conversions unverified |
 
 The legacy fallback without a matching module is title-only for 1.8–1.11
-and lacks the player list for 1.12–1.16. The modern adapter calls
+and lacks the player list for 1.12–1.16.1. The modern adapter calls
 `Player.sendTitle`, `setPlayerListHeaderFooter` and the Bukkit scoreboard
 API. It uses Paper's `sendActionBar` when available and Spigot's
 `ChatMessageType.ACTION_BAR` overload otherwise.

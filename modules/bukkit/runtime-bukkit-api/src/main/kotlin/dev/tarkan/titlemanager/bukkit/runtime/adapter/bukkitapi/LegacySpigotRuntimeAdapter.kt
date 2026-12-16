@@ -34,13 +34,16 @@ class LegacySpigotRuntimeAdapter(
     override val id = "legacy-spigot-api"
     override val displayName = "$id (${serverVersion.displayVersion})"
     override val threadingPolicy = RuntimeThreadingPolicy.mainThreadOnly()
+    // Keep the existing mixed routes through v1_16_R1. The two remaining
+    // revisions have no packaged module and expose the complete Spigot API.
+    private val playerListApi = serverVersion.nmsVersion in setOf("v1_16_R2", "v1_16_R3")
     override val capabilities = listOf(
         DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.SPIGOT_TITLE_API),
         DiagnosticsStatus(RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.SPIGOT_CHAT_MESSAGE_TYPE_API),
         DiagnosticsStatus(
             RuntimeCapability.PLAYER_LIST,
-            RuntimeCapabilityStatus.UNAVAILABLE,
-            RuntimeCapabilityDetail.LEGACY_PLAYER_LIST_REQUIRES_NMS
+            if (playerListApi) RuntimeCapabilityStatus.AVAILABLE else RuntimeCapabilityStatus.UNAVAILABLE,
+            if (playerListApi) "Spigot Player.setPlayerListHeaderFooter" else RuntimeCapabilityDetail.LEGACY_PLAYER_LIST_REQUIRES_NMS
         ),
         DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.BUKKIT_SCOREBOARD_STRING_API),
         DiagnosticsStatus(
@@ -79,7 +82,10 @@ class LegacySpigotRuntimeAdapter(
     }
 
     override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component) {
-        throw UnsupportedOperationException("${RuntimeCapability.PLAYER_LIST} is unavailable in the legacy Spigot API runtime")
+        if (!playerListApi) {
+            throw UnsupportedOperationException("${RuntimeCapability.PLAYER_LIST} is unavailable in the legacy Spigot API runtime")
+        }
+        player.setPlayerListHeaderFooter(header.toLegacyText(), footer.toLegacyText())
     }
 
     override fun createSidebar(player: Player): RuntimeSidebar {

@@ -45,7 +45,7 @@ open class SimulatedPlugin : TitleManagerPlugin() {
 
     override fun createVersionModuleSelector(): VersionModuleSelector {
         val adapter = simulation.adapter ?: return super.createVersionModuleSelector()
-        if (adapter == "bukkit-api") return VersionModuleSelector()
+        if (adapter == "bukkit-api" || adapter == "legacy-spigot-api") return VersionModuleSelector()
         val factory = ServiceLoader.load(RuntimeVersionModuleFactory::class.java, VersionModuleSelector::class.java.classLoader)
             .single { it.id == adapter }
         require(factory.isCompatible(RuntimeServerVersion.from(server)))

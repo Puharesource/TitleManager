@@ -75,7 +75,7 @@ class RuntimeConfigurationValidatorTest {
 
             val message = exception.message!!
             assertTrue(message.contains("player-list headers and footers requires capability 'player-list'"))
-            assertTrue(message.contains("player-list header/footer requires Bukkit API 1.17+ or a direct NMS module"))
+            assertTrue(message.contains("player-list header/footer requires Spigot 1.16.2–1.16.5, Bukkit 1.17+ or a direct NMS module"))
             assertTrue(!message.contains("welcome titles requires capability 'titles'"))
             assertTrue(!message.contains("welcome actionbars requires capability 'actionbar'"))
             assertTrue(!message.contains("scoreboards requires capability 'sidebar'"))

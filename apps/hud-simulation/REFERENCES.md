@@ -304,3 +304,49 @@ a team prefix or suffix, rejecting one more in a standalone CraftScoreboard
 probe. The 1.16.1 `ChatColor.getLastColors` returned `§5§l` for text
 prefixed with bold #fe5555. TitleManager carries the entire RGB escape
 across a split and omits the carry if the suffix sets its own color.
+
+## Mixed Spigot output
+
+Use the [exact Spigot builds](SIDEBAR.md#reference-provenance) from 1.12.2
+through 1.16.5. The 1.16.3 artifact comes from ElMakers. The 1.16.5 artifact
+comes from [CodeMC build 17](https://repo.codemc.io/repository/nms/org/spigotmc/spigot/1.16.5-R0.1-SNAPSHOT/spigot-1.16.5-R0.1-20210611.090701-17.jar).
+The jar packages identify them as `v1_16_R2` and `v1_16_R3` respectively.
+An additional package and API check found the same player list method on
+1.16.2 (git-Spigot-b5a13e6-a939fbd, R2) and 1.16.4
+(git-Spigot-ff439d1-ff2b944, R3). The scenarios cover one build per revision.
+
+The independent JDK 21 probes used ASM 9.7 with each server jar in a
+separate process. Use the Spigot PLAY registry and writer above. For
+[title references](src/test/kotlin/TitleReference.kt), copy the
+five-argument `CraftPlayer.sendTitle` method and replace the connection with
+the collector as in the formatting probe. Send `("Hello", "", 0, 70, 0)`.
+The timing, title and subtitle arrive in that order. On 1.12.2 the empty
+subtitle is `{"text":""}`. Later Spigot builds in this group send JSON
+`null`. The client treats this as empty text.
+
+Each [mixed capture](src/test/resources/mixed/) contains five individual
+writer samples. The 1.13 and 1.13.2 bytes matched and share `1.13.hex`.
+
+1. Add Alice to the roster with the same profile and player info action
+   described above.
+2. Copy `CraftPlayer$1.sendMessage(ChatMessageType, BaseComponent...)`,
+   substituting the collector for the outer player's connection. Use
+   `ACTION_BAR` and the target's `TextComponent.fromLegacyText("Hello")`.
+3. Repeat with `"§a§lGo"`. Through 1.15 the method flattens the runs into
+   one text component. From 1.16 the packet carries the components and
+   appends a zero UUID after position 2.
+4. Send the pair `("Hello", "")`. Through 1.16.1 use direct
+   `PacketPlayOutPlayerListHeaderFooter` with literal text components.
+   On 1.16.3 and 1.16.5 copy the two CraftPlayer methods as in the player
+   list probe. Keep the two component fields and the server's own
+   `CraftChatMessage.fromStringOrNull(value, true)` conversion.
+5. Repeat with two empty strings to clear the overlay text.
+
+The simulation reproduces those CraftPlayer calls with each isolated
+server's conversions and packet writers. Bungee components cross the
+loader boundary as a JSON array, preserving separate runs. The
+[gradient actionbar captures](src/test/resources/formatting/) use step 2
+with `§c§lG§6§lo§r!` on 1.15.2 and
+`§x§f§e§5§5§5§5§lG§x§f§e§7§f§2§a§lo§r!` on 1.16.1, 1.16.3 and 1.16.5.
+The first two 1.16 builds matched. The last changed JSON field order.
+The [sidebar sequences](SIDEBAR.md) have a separate broadcast probe.

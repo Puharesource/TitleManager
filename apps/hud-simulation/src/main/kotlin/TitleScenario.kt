@@ -12,8 +12,6 @@ import org.bukkit.command.CommandSender
 import org.bukkit.craftbukkit.v1_17_R1.Spigot17Server
 import org.bukkit.craftbukkit.v1_17_R1.Spigot17Player
 import org.bukkit.craftbukkit.v1_20_R3.modernPlayer
-import org.bukkit.craftbukkit.v1_12_R1.SidebarServer as sidebar112
-import org.bukkit.craftbukkit.v1_13_R1.SidebarServer as sidebar113
 import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
@@ -100,7 +98,6 @@ class Scenario internal constructor(private val server: SimulatedServer, val ada
         val player = when (server) {
             is SpigotServer -> server.player(name, stream::add)
             is Spigot17Server -> Spigot17Player(server, name, stream::add)
-            is sidebar112, is sidebar113 -> SimulatedPlayer(server, name, stream::add)
             else -> modernPlayer(server, name, stream::add)
         }
         player.returning = returning ?: (name in disconnectedAt)
@@ -214,11 +211,7 @@ fun scenario(
     run: Scenario.() -> Unit
 ): Trace {
     check(GlobalContext.getOrNull() == null) { "A plugin runtime is already active" }
-    val target = when (version) {
-        "1.12.2" -> TitleTarget(version, ::sidebar112)
-        "1.13" -> TitleTarget(version, ::sidebar113)
-        else -> titleTarget(version)
-    }
+    val target = titleTarget(version)
     val server = MockBukkit.mock(target.server(adapter))
     try {
         server.addSimpleWorld("world")

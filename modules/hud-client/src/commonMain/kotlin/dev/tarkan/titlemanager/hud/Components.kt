@@ -8,7 +8,10 @@ private val colors = listOf(
 )
 private val styles = mapOf("obfuscated" to 'k', "bold" to 'l', "strikethrough" to 'm', "underlined" to 'n', "italic" to 'o')
 
-internal fun Payload.jsonComponent(styled: Boolean = true): String = Json.parseToJsonElement(string()).formatted(styled)
+internal fun Payload.jsonComponent(styled: Boolean = true): String = Json.parseToJsonElement(string()).let {
+    // CraftPlayer sends JSON null for an empty subtitle starting with 1.13.
+    if (it == JsonNull) "" else it.formatted(styled)
+}
 internal fun Payload.component(): String = nbtComponent(byte(), 0).formatted()
 
 // CraftChatMessage serializes plain runs as strings, styled runs as compounds.

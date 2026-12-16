@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.simulation
 import dev.tarkan.titlemanager.hud.Packet
 import java.io.File
 import java.net.URLClassLoader
+import java.util.function.BiConsumer
 
 abstract class SpigotServer : SimulatedServer() {
     abstract fun player(name: String, send: (Packet) -> Unit): SimulatedPlayer
@@ -25,4 +26,20 @@ internal fun spigotId(type: Class<*>): Int = packetIds.getOrPut(type) {
     protocol.getMethod("a", direction, nms("Packet"))
         .invoke(protocol.getField("PLAY").get(null), direction.getField("CLIENTBOUND").get(null),
             type.getConstructor().newInstance()) as Int
+}
+
+internal fun sendSpigot(packet: Any, output: BiConsumer<Int, ByteArray>) {
+    val loader = packet.javaClass.classLoader
+    val id = spigotId(packet.javaClass)
+    val buffer = loader.loadClass("io.netty.buffer.Unpooled").getMethod("buffer").invoke(null)
+    val serializer = loader.loadClass("${packet.javaClass.packageName}.PacketDataSerializer")
+    try {
+        val data = serializer.getConstructor(loader.loadClass("io.netty.buffer.ByteBuf")).newInstance(buffer)
+        packet.javaClass.getMethod("b", serializer).invoke(packet, data)
+        val bytes = ByteArray(buffer.javaClass.getMethod("readableBytes").invoke(buffer) as Int)
+        buffer.javaClass.getMethod("readBytes", ByteArray::class.java).invoke(buffer, bytes)
+        output.accept(id, bytes)
+    } finally {
+        buffer.javaClass.getMethod("release").invoke(buffer)
+    }
 }

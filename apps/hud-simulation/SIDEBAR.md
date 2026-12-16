@@ -59,11 +59,19 @@ were probed in isolation without loading TitleManager or the simulator.
 | 1.11.2 | git-Spigot-3fb9445-fbb47e8 | `838bf592786aac490e12e703eccc638940ade53e` |
 | 1.12.2 | git-Spigot-642f6d2-6103339 | `5501711b30899ef8cab213cffbe1de50dc4011b5` |
 | 1.13 | git-Spigot-2b0e71c-4a24108 | `59df42e6dadae2f2e40608dff4c027ef4449b687` |
+| 1.13.2 | git-Spigot-f09662d-51d62de | `b43340c635f3dd61af97874cd52107c6073648d9` |
+| 1.14.4 | git-Spigot-56f8471-6567017 | `9df2a8045e81d660cbf008870f25a3eb886d1aa3` |
+| 1.15.2 | git-Spigot-a99063f-ffc2b25 | `06af3c1c7cf2b4e80805532d9fbef0eda8a1a88a` |
+| 1.16.1 | git-Spigot-9639cf7-8fb6585 | `af48f72d8da3996a48fed56d4847289ae559331a` |
+| 1.16.3 | git-Spigot-57bbdd8-b8dd5ec | `5925449daef77c0388b501fd5b3532cb90a7d095` |
+| 1.16.5 | git-Spigot-9fb885e-296df56 | `23f06608e4687f6900e5c5933a45e681819b640c` |
 | 1.20.4 | git-Paper-499 | `893bde0c23cdbabe77023b41200c92c431bd667d` (Paperweight output) |
 
 The 1.8, 1.8.3 and 1.8.8 probes produced identical streams, stored as
 `1.8.8.hex`. The 1.9, 1.9.4, 1.10.2 and 1.11.2 probes share `1.9.hex`.
 The second group includes a collision rule in each team definition.
+The 1.13 and 1.13.2 probes share `1.13.hex`. The 1.16.1, 1.16.3 and
+1.16.5 sequences also matched and share `1.16.1.hex`.
 
 To repeat the capture, use each server's own API, libraries and packet classes.
 The probe ran under JDK 21 with ASM 9.7. For Paper, mark Bootstrap initialized
@@ -88,8 +96,8 @@ in the isolated process and enable player collisions in GlobalConfiguration.
    append `packet.b(PacketDataSerializer)`. For Paper use
    `ConnectionProtocol.PLAY.codec(PacketFlow.CLIENTBOUND).packetId(packet)`
    and append `packet.write(FriendlyByteBuf)`. Verify the order before
-   replacing any fixture. Only the 1.13 build sends an initial zero before
-   the 42. The repeated 42 emits no additional score on these builds.
+   replacing any fixture. Spigot 1.13 through 1.16.5 send an initial zero
+   before the 42. The repeated 42 emits no additional score on these builds.
 
 The [common client test](../../modules/hud-client/src/commonTest/kotlin/dev/tarkan/titlemanager/hud/SidebarTest.kt)
 also combines independent Paper 499 writer samples. Its literal objective
@@ -117,8 +125,7 @@ sharing an existing populated board or arbitrary scoreboard APIs. Production
 keeps random objective names. Each scenario scopes a seeded sequence to its
 main thread, preserving distinct names on replacement and byte-stable replay.
 
-The two boundary builds are sidebar-only scenario targets. The viewer needs
-a complete title target. Legacy NMS modules delegate sidebars to Bukkit.
+Both boundary builds run in the viewer. Legacy NMS modules delegate sidebars to Bukkit.
 On Paper 1.20.4, automatic Bukkit and forced direct NMS both reach the same
 decoder. The direct module sends a populated team and a targeted score reset.
 Integer scores and the optional blank number format are supported. Styled

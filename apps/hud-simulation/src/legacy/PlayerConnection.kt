@@ -7,7 +7,7 @@ import io.netty.buffer.Unpooled
 
 class EntityPlayer(@JvmField val playerConnection: PlayerConnection)
 
-class PlayerConnection(private val deliver: (Int, ByteArray) -> Unit) {
+class PlayerConnection(private val deliver: (Int, ByteArray) -> kotlin.Unit) {
     fun sendPacket(packet: ${packetType}) {
         val id = spigotId(spigot("${version}").loadClass(packet.javaClass.name))
         val buffer = Unpooled.buffer()

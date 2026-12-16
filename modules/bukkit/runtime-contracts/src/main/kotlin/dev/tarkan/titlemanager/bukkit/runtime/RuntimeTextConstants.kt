@@ -28,6 +28,6 @@ object RuntimeCapabilityDetail {
     const val DIRECT_PLAYER_LIST_PACKET = "direct NMS PacketPlayOutPlayerListHeaderFooter"
     const val DIRECT_TITLE_PACKET = "direct NMS PacketPlayOutTitle"
     const val DIRECT_ACTIONBAR_PACKET = "direct NMS PacketPlayOutChat position 2"
-    const val LEGACY_PLAYER_LIST_REQUIRES_NMS = "player-list header/footer requires Bukkit API 1.17+ or a direct NMS module"
+    const val LEGACY_PLAYER_LIST_REQUIRES_NMS = "player-list header/footer requires Spigot 1.16.2–1.16.5, Bukkit 1.17+ or a direct NMS module"
     const val LEGACY_ACTIONBAR_REQUIRES_NMS = "actionbar requires Spigot 1.12+ or a direct NMS module"
 }

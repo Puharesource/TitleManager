@@ -69,12 +69,14 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
         "1.8", "1.8.3", "1.8.8" -> listOf(0x3b, 0x3d, 0x3e, 0x3c, -1)
         "1.9", "1.9.4", "1.10.2", "1.11.2" -> listOf(0x3f, 0x38, 0x41, 0x42, -1)
         "1.12.2" -> listOf(0x42, 0x3b, 0x44, 0x45, -1)
-        "1.13" -> listOf(0x45, 0x3e, 0x47, 0x48, -1)
+        "1.13", "1.13.2" -> listOf(0x45, 0x3e, 0x47, 0x48, -1)
+        "1.14.4" -> listOf(0x49, 0x42, 0x4b, 0x4c, -1)
+        "1.15.2", "1.16.1", "1.16.3", "1.16.5" -> listOf(0x4a, 0x43, 0x4c, 0x4d, -1)
         "1.17.1" -> listOf(0x53, 0x4c, 0x55, 0x56, -1)
         else -> wire?.run { listOf(objective, display, team, score, reset) } ?: return null
     }
     val modern = reset != -1
-    val legacy = wire == null && version != "1.13" && version != "1.17.1"
+    val legacy = version.startsWith("1.") && version.substringAfter('.').substringBefore('.').toInt() <= 12
     fun text() = when {
         modern -> component()
         legacy -> string()

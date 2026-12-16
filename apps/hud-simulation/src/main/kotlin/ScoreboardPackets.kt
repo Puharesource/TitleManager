@@ -163,17 +163,6 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
             runtime.serialize.invoke(null, packet, scoreboardOutput)
             return
         }
-        val id = spigotId(packet.javaClass)
-        val buffer = loader.loadClass("io.netty.buffer.Unpooled").getMethod("buffer").invoke(null)
-        val serializer = nms("PacketDataSerializer")
-        try {
-            val data = serializer.getConstructor(loader.loadClass("io.netty.buffer.ByteBuf")).newInstance(buffer)
-            packet.javaClass.getMethod("b", serializer).invoke(packet, data)
-            val bytes = ByteArray(buffer.call("readableBytes") as Int)
-            buffer.call("readBytes", bytes)
-            output.accept(id, bytes)
-        } finally {
-            buffer.call("release")
-        }
+        sendSpigot(packet, output)
     }
 }
