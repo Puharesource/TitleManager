@@ -29,6 +29,15 @@ Two standalone Java 21 probes ran without TitleManager or a running server.
   for each non-null string. The title becomes an anonymous NBT compound with
   empty root text and one child. The empty subtitle becomes an NBT string.
 
+The [common client tests](../../modules/hud-client/src/commonTest/kotlin/dev/tarkan/titlemanager/hud/ClientTest.kt)
+also include two Paper 499 title payloads. To reproduce them, pass
+`CraftChatMessage.fromString(input)[0]` to `ClientboundSetTitleTextPacket`
+and use the same writer. Omit the packet ID `63` when comparing payloads.
+For `example.org` Paper adds an `open_url` click event. The HUD retains the
+visible text without activating links. For `😀` the NBT string contains
+`00 06 ed a0 bd ed b8 80` because Java modified UTF-8 encodes each
+surrogate separately. Ordinary protocol strings still use UTF-8.
+
 ## Spigot 1.8 through 1.11 captures
 
 Repeat the 1.8.8 title probe on the [seven Spigot builds](SIDEBAR.md#reference-provenance).
@@ -299,9 +308,10 @@ The simulation excludes MockBukkit's legacy serializer provider. Otherwise
 its RGB defaults can mask color loss in the plugin's bundled Adventure.
 The server writers keep their own class loaders and conversions.
 
-Both Spigot builds accepted 128 code units for a display name and 64 for
-a team prefix or suffix, rejecting one more in a standalone CraftScoreboard
-probe. The 1.16.1 `ChatColor.getLastColors` returned `§5§l` for text
+Both Spigot builds accepted 128 plain ASCII characters for a display name
+and 64 for a team prefix or suffix, rejecting one more in a standalone
+CraftScoreboard probe. The [formatted limit](SIDEBAR.md#text-limits-and-scope)
+changes in 1.16. The 1.16.1 `ChatColor.getLastColors` returned `§5§l` for text
 prefixed with bold #fe5555. TitleManager carries the entire RGB escape
 across a split and omits the carry if the suffix sets its own color.
 

@@ -7,10 +7,16 @@ after the initial dependency and toolchain downloads.
 ./gradlew --offline :apps:hud-simulation:test --tests '*ScenarioTest'
 ```
 
-Each scenario starts a fresh simulated server and loads the plugin with its real command
+Each `scenario` starts a fresh simulated server and loads the plugin with its real command
 registration. The default configuration sets `usingConfig: false` so automatic
 join features do not add unrelated messages. The plugin API and commands
 remain available.
+
+For an independent check, use `serverScenario("1.20.4") { ... }` to join a
+player and call Bukkit methods directly. This starts the same simulated
+server without loading TitleManager or selecting a runtime adapter. See
+[TitleReferenceTest](src/test/kotlin/TitleReferenceTest.kt) and
+[SidebarReferenceTest](src/test/kotlin/SidebarReferenceTest.kt).
 
 ```kotlin
 fun welcome() = scenario("1.20.4") {
@@ -34,7 +40,9 @@ welcome().assertMatches(expected)
   argument to exercise their permissions. `api` is the registered TitleManager API.
 - `advanceTo` takes an absolute tick. It drains pending coroutine work, advances
   the virtual clock (50 ms per tick by default), runs the Bukkit scheduler,
-  then drains continuations. The clock starts at the Unix epoch in UTC.
+  then drains continuations. An uncaught plugin job failure interrupts
+  `advanceTo` with the version, adapter, tick and underlying error.
+  The clock starts at the Unix epoch in UTC.
   A combined title and subtitle need one main-thread handoff. A title alone
   can take two ticks because the plugin sends timings and text separately.
 - `packets(name)` returns ordered packet IDs and payload bytes. `decoded(name)`
@@ -52,9 +60,11 @@ welcome().assertMatches(expected)
   MockBukkit folder. Player IDs derive from names, the update client returns
   no releases and the unshaded plugin disables metrics.
 
-The [reference packets](REFERENCES.md) cover the static title, which keeps
-the existing extra second of stay. Timed titles with fades preserve the three
-phases. The API clears both lines by sending empty strings. The shared client
+The [reference packets](REFERENCES.md) cover the static API title, which
+keeps one second of animation overlap. Message and broadcast commands
+preserve explicit timing even with both fades at zero. For example,
+`/tm msg -fadein=0 -stay=2 -fadeout=0 Alice Hello<nl>Hi` sends 0, 2 and 0 ticks.
+The API clears both lines by sending empty strings. The shared client
 also handles protocol clear and reset packets. Reset restores 10, 70 and 20
 ticks. See the [client tests](../../modules/hud-client/src/commonTest/kotlin/dev/tarkan/titlemanager/hud/TitleTimingTest.kt)
 for examples.

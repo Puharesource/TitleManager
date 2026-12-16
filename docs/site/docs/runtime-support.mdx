@@ -29,6 +29,8 @@ between verified releases.
 
 Use `/tm diagnostics` to confirm what the running server selected. The `direct-nms` capability reports whether any direct packet path is active; its detail lists which outputs are direct and, for partial modules, which outputs still delegate to fallback APIs.
 
+After the first actionbar send on Spigot, the `actionbar` detail identifies the Spigot ChatMessageType API if the Paper method was unavailable. The HUD diagnostics also report the first sidebar heading and row clipped to fit the server limits. A row that fits across the prefix and suffix produces no clipping warning.
+
 If startup enters safe mode after a runtime module was selected, diagnostics still reports that selected module and its capability statuses so the failing feature can be mapped back to the runtime support table. Earlier configuration-load failures, where no runtime module has been selected yet, report the runtime as inactive.
 
 ## Direct NMS module rules
