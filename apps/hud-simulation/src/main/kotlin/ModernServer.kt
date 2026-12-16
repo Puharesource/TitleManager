@@ -2,6 +2,7 @@ package org.bukkit.craftbukkit.v1_20_R3
 
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.simulation.SimulatedServer
+import dev.tarkan.titlemanager.simulation.PlayerInfo
 import org.mockbukkit.mockbukkit.ServerMock
 import dev.tarkan.titlemanager.simulation.SimulatedPlayer
 import java.io.File
@@ -17,6 +18,14 @@ open class ModernPlayer(private val simulation: ServerMock, name: String, send: 
         PaperRuntime.convert.invoke(null, title, subtitle, fadeIn, stay, fadeOut, receiver)
     }
 
+    internal override fun playerInfo(action: PlayerInfo, subject: SimulatedPlayer) {
+        PaperRuntime.info.invoke(null, action.name, subject.uniqueId, subject.name, subject.ping, receiver)
+    }
+
+    override fun setPlayerListHeaderFooter(header: String?, footer: String?) {
+        PaperRuntime.headerFooter.invoke(null, header, footer, receiver)
+    }
+
     protected val receiver = BiConsumer<Int, ByteArray> { id, payload ->
         deliver(Packet(simulation.scheduler.currentTick, name, id, payload))
     }
@@ -28,6 +37,8 @@ internal object PaperRuntime {
         ClassLoader.getPlatformClassLoader()
     )
     private val bridge = Class.forName("dev.tarkan.titlemanager.simulation.Paper", true, paper)
+    val headerFooter = bridge.methods.single { it.name == "headerFooter" }
+    val info = bridge.methods.single { it.name == "playerInfo" }
     val convert = bridge.methods.single { it.name == "sendTitle" }
     val serialize = bridge.methods.single { it.name == "send" }
 

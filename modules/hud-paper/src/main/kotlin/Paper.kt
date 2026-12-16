@@ -1,5 +1,15 @@
 package dev.tarkan.titlemanager.simulation
 
+import com.mojang.authlib.GameProfile
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action
+import net.minecraft.world.level.GameType
+import java.util.EnumSet
+import java.util.UUID
+import io.papermc.paper.adventure.PaperAdventure
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+import net.minecraft.network.protocol.game.ClientboundTabListPacket
 import io.netty.buffer.ByteBufUtil
 import io.netty.buffer.Unpooled
 import net.minecraft.SharedConstants
@@ -30,6 +40,24 @@ object Paper {
             System.setOut(out)
             System.setErr(err)
         }
+    }
+
+    @JvmStatic
+    fun playerInfo(action: String, id: UUID, name: String, ping: Int, deliver: BiConsumer<Int, ByteArray>) {
+        val actions = when (action) {
+            "REMOVE" -> return send(ClientboundPlayerInfoRemovePacket(listOf(id)), deliver)
+            "ADD" -> EnumSet.allOf(Action::class.java)
+            "LATENCY" -> EnumSet.of(Action.UPDATE_LATENCY)
+            else -> error("Unknown player info action $action")
+        }
+        val entry = ClientboundPlayerInfoUpdatePacket.Entry(id, GameProfile(id, name), true, ping, GameType.SURVIVAL, null, null)
+        send(ClientboundPlayerInfoUpdatePacket(actions, entry), deliver)
+    }
+
+    @JvmStatic
+    fun headerFooter(header: String?, footer: String?, deliver: BiConsumer<Int, ByteArray>) {
+        fun component(text: String?) = PaperAdventure.asVanilla(LegacyComponentSerializer.legacySection().deserialize(text.orEmpty()))
+        send(ClientboundTabListPacket(component(header), component(footer)), deliver)
     }
 
     // Reproduce CraftPlayer.sendTitle's dispatch, retaining Paper's own conversion and writers.
