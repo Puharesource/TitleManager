@@ -1,0 +1,155 @@
+package dev.tarkan.titlemanager.simulation
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class BuiltInRefreshTest {
+    @Test
+    fun `only the changed display name refreshes and account names stay idle`() {
+        val trace = scenario("1.20.4") {
+            for (name in listOf("Alice", "Bob")) {
+                api.setSidebar(join(name), "%{username}", listOf("%{nick}", "%{player}", "%{display-name}"))
+            }
+            advanceTo(41)
+            updatePlayer("Alice", displayName = "Ace")
+            advanceTo(63)
+            assertEquals("Alice", client("Alice").sidebar!!.title)
+            assertEquals(listOf("Ace", "Alice", "Ace"), client("Alice").sidebar!!.rows.map { it.text })
+            assertEquals(listOf("Bob", "Bob", "Bob"), client("Bob").sidebar!!.rows.map { it.text })
+        }
+        assertEquals(HudWork(), trace.work(3L..41))
+        assertEquals(HudWork(), trace.work(42L..63, "Bob"))
+        assertEquals(1, trace.work(42L..63).lookups)
+        assertEquals(2, trace.work(42L..63).renders)
+    }
+
+    @Test
+    fun `joins and departures refresh shared totals once and respect each viewer's visibility`() {
+        val trace = scenario("1.20.4") {
+            fun counts(name: String) = client(name).sidebar!!.rows.map { it.text }
+            for (name in listOf("Alice", "Bob")) {
+                api.setSidebar(join(name), "Players", listOf("%{safe-online}", "%{online}/%{max}"))
+            }
+            visibility("Alice", "Bob", false)
+            advanceTo(5)
+            assertEquals(listOf("2/20", "1"), counts("Alice"))
+            assertEquals(listOf("2/20", "2"), counts("Bob"))
+            join("Cal")
+            advanceTo(9)
+            assertEquals(listOf("3/20", "2"), counts("Alice"))
+            assertEquals(listOf("3/20", "3"), counts("Bob"))
+            disconnect("Cal")
+            advanceTo(13)
+            assertEquals(listOf("2/20", "1"), counts("Alice"))
+            assertEquals(listOf("2/20", "2"), counts("Bob"))
+            visibility("Alice", "Bob", true)
+            advanceTo(36)
+            assertEquals(listOf("2/20", "2"), counts("Alice"))
+            capacity(80)
+            advanceTo(60)
+            assertEquals(listOf("2/80", "2"), counts("Bob"))
+            advanceTo(101)
+        }
+        assertEquals(3, trace.work(6L..9).lookups)
+        assertEquals(3, trace.work(10L..12).lookups)
+        assertEquals(1, trace.work(13L..36).lookups)
+        assertEquals(HudWork(), trace.work(13L..36, "Bob"))
+        assertEquals(1, trace.work(37L..60).lookups)
+        assertEquals(HudWork(), trace.work(61L..101))
+    }
+
+    @Test
+    fun `one server clock follows each configuration's displayed fields across jumps and reloads`() {
+        fun files(pattern: String) = mapOf(
+            "placeholder.yml" to "dateFormat: \"$pattern\"\n",
+            "advanced.yml" to "usingConfig: false\n"
+        )
+        val trace = withViewerFiles(files("HH:mm 'seconds'")) { folder ->
+            scenario("1.20.4", folder) {
+                val alice = join("Alice")
+                val bob = join("Bob")
+                for (player in listOf(alice, bob)) api.setSidebar(player, "%{server-time}", listOf("%{server-time}"))
+                advanceTo(43)
+                assertEquals("00:00 seconds", client("Alice").sidebar!!.title)
+                serverTime(java.time.Instant.parse("2026-03-01T22:48:59.600Z"))
+                advanceTo(47)
+                assertEquals("22:48 seconds", client("Bob").sidebar!!.title)
+                advanceTo(54)
+                assertEquals("22:49 seconds", client("Alice").sidebar!!.rows.single().text)
+                serverTime(java.time.Instant.parse("2026-01-01T12:15:00Z"))
+                advanceTo(58)
+                assertEquals("12:15 seconds", client("Alice").sidebar!!.title)
+                reload(files("HH:mm:ss"))
+                api.setSidebar(bob, "%{server-time}", emptyList())
+                advanceTo(81)
+                assertEquals("12:15:01", client("Bob").sidebar!!.title)
+                disconnect("Bob")
+                advanceTo(125)
+            }
+        }
+        assertEquals(1, trace.work(0L..2).lookups)
+        assertEquals(HudWork(), trace.work(3L..43))
+        assertEquals(3, trace.work(44L..57).lookups)
+        assertEquals(2, trace.work(58L..80).lookups)
+        assertEquals(HudWork(), trace.work(83L..125))
+    }
+
+    @Test
+    fun `world changes move API fields to the right clocks and counts without refreshing other worlds`() {
+        val trace = scenario("1.20.4") {
+            val alice = join("Alice")
+            val bob = join("Bob")
+            val cal = join("Cal", world = "island")
+            worldTime("island", 9000)
+            for (player in listOf(alice, bob, cal)) {
+                api.setSidebar(player, "%{world} %{world-online}", listOf("%{12h-world-time}", "%{24h-world-time}"))
+            }
+            fun state(name: String) = client(name).sidebar!!.run { listOf(title) + rows.map { it.text } }
+            advanceTo(5)
+            assertEquals(listOf("world 2", "06:00", "06:00 AM"), state("Bob"))
+            assertEquals(listOf("island 1", "15:00", "03:00 PM"), state("Cal"))
+            worldTime("world", 13000)
+            advanceTo(9)
+            assertEquals(listOf("world 2", "19:00", "07:00 PM"), state("Alice"))
+            changeWorld("Bob", "island")
+            advanceTo(13)
+            assertEquals(listOf("island 2", "15:00", "03:00 PM"), state("Bob"))
+            assertEquals(state("Cal"), state("Bob"))
+            assertEquals(listOf("world 1", "19:00", "07:00 PM"), state("Alice"))
+            advanceTo(20)
+            assertEquals(listOf("island 2", "15:01", "03:01 PM"), state("Bob"))
+            disconnect("Cal")
+            advanceTo(24)
+            assertEquals(listOf("island 1", "15:01", "03:01 PM"), state("Bob"))
+        }
+        assertEquals(8, trace.work(0L..2).lookups)
+        assertEquals(HudWork(), trace.work(3L..5))
+        assertEquals(2, trace.work(6L..8).lookups)
+        assertEquals(HudWork(), trace.work(6L..8, "Cal"))
+        assertEquals(2, trace.work(9L..13).lookups)
+        assertEquals(2, trace.work(14L..20).lookups)
+    }
+
+    @Test
+    fun `raw world ticks and fractional seconds continue to update at tick frequency`() {
+        val trace = withViewerFiles(mapOf("placeholder.yml" to "dateFormat: 'ss.SSS'\n", "advanced.yml" to "usingConfig: false\n")) { folder ->
+            scenario("1.20.4", folder) {
+                val alice = join("Alice")
+                api.setSidebar(alice, "%{world-time}", listOf("%{server-time}"))
+                // Two ticks cover the configured debounce and Bukkit delivery.
+                advanceTo(5)
+                assertEquals("3", client("Alice").sidebar!!.title)
+                assertEquals("00.150", client("Alice").sidebar!!.rows.single().text)
+                advanceTo(6)
+                timing(tps = 10, lagMillis = 25)
+                advanceTo(12)
+                assertEquals("11", client("Alice").sidebar!!.title)
+                assertEquals("00.925", client("Alice").sidebar!!.rows.single().text)
+                disconnect("Alice")
+                advanceTo(40)
+            }
+        }
+        assertEquals(26, trace.work().lookups)
+        assertEquals(HudWork(), trace.work(14L..40))
+    }
+}

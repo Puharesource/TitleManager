@@ -1,0 +1,233 @@
+package dev.tarkan.titlemanager.bukkit.context
+
+import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.extensions.formatWorldMinute
+import dev.tarkan.titlemanager.bukkit.extensions.worldMinute
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
+import dev.tarkan.titlemanager.parser.IntermediaryParser
+import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
+import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
+import java.io.Closeable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import org.bukkit.World
+import org.bukkit.entity.Player
+import org.bukkit.scheduler.BukkitTask
+
+/** Bukkit inputs are captured on the main thread. Only immutable snapshots cross to display workers. */
+internal class BuiltInPlaceholders(
+    private val plugin: TitleManagerPlugin,
+    private val parser: IntermediaryParser,
+    private val registry: VariablePlaceholderRegistry<PlayerContext>,
+    private val config: AdvancedConfiguration,
+    private val serverTime: ServerTime
+) : Closeable {
+    private class Input<T : Any>(private val read: () -> T, private val format: (T) -> String) {
+        private var last = read()
+        private fun snapshot(value: T) = lazy { format(value) }
+        private var current = snapshot(last)
+        val subscribers = mutableSetOf<MutableStateFlow<Lazy<String>>>()
+
+        fun subscribe(stream: MutableStateFlow<Lazy<String>> = MutableStateFlow(current)): MutableStateFlow<Lazy<String>> {
+            subscribers.add(stream)
+            stream.value = current
+            return stream
+        }
+
+        fun refresh() {
+            val value = read()
+            if (value == last) return
+            last = value
+            current = snapshot(value)
+            for (subscriber in subscribers) subscriber.value = current
+        }
+    }
+
+    // Distinguish reconnects even when Bukkit compares players by UUID.
+    private class Key(val id: String, val scope: Any?) {
+        override fun hashCode() = 31 * id.hashCode() + System.identityHashCode(scope)
+        override fun equals(other: Any?) = other is Key && scope === other.scope && id == other.id
+    }
+
+    private val worldSubscribers = mutableSetOf<Inputs>()
+    var pollVisibility = false
+
+    @Synchronized
+    fun changedWorld(player: Player) {
+        for ((key, input) in active) if (key.id == "world-online") input.refresh()
+        for (inputs in worldSubscribers) if (inputs.player === player) inputs.move(player.world)
+    }
+
+    private var rosterTask: BukkitTask? = null
+    private val sampled = mutableSetOf<Input<*>>()
+
+    @Synchronized
+    fun visibilityChanged(player: Player) {
+        active[Key("safe-online", player)]?.refresh()
+    }
+
+    // Quit fires before removal. Coalesce bursts and read only the settled roster.
+    @Synchronized
+    fun rosterChanged() {
+        if (rosterTask != null || active.isEmpty()) return
+        rosterTask = plugin.server.scheduler.runTask(plugin, Runnable {
+            synchronized(this) {
+                rosterTask = null
+                for ((key, input) in active) {
+                    if (key.id == "online-players" || key.id == "safe-online" || key.id == "world-online") input.refresh()
+                }
+            }
+        })
+    }
+
+    private val active = mutableMapOf<Key, Input<*>>()
+    private val clocks = mutableSetOf<Input<*>>()
+    private var clockTask: BukkitTask? = null
+    private var sampler: BukkitTask? = null
+
+    private fun inputFor(key: Key): Input<*>? {
+        return active.getOrPut(key) {
+            when (key.id) {
+                "server-time" -> input(serverTime::sample, serverTime::render).also(clocks::add)
+                "online-players" -> input({ plugin.server.onlinePlayers.size }, Int::toString)
+                "max-players" -> input({ plugin.server.maxPlayers }, Int::toString).also(sampled::add)
+                else -> playerInput(key.id, key.scope as Player) ?: return null
+            }
+        }
+    }
+
+    private fun playerInput(id: String, player: Player): Input<*>? = when (id) {
+        "safe-online" -> input({ plugin.server.onlinePlayers.count { player.canSee(it) } }, Int::toString)
+            .also { if (pollVisibility) sampled.add(it) }
+        "name" -> input({ player.name }) { it }
+        "displayname" -> input({ player.displayName() }, ComponentSerializer::serialize).also(sampled::add)
+        "strippeddisplayname" -> input({ player.displayName() }) {
+            PlainTextComponentSerializer.plainText().serialize(it)
+        }.also(sampled::add)
+        else -> null
+    }
+
+    private fun worldInput(id: String, world: World) = active.getOrPut(Key(id, world)) {
+        when (id) {
+            "world" -> input({ world.name }) { it }
+            "world-online" -> input({ world.playerCount }, Int::toString)
+            "world-time" -> input({ world.time }, Long::toString).also(clocks::add)
+            else -> input({ worldMinute(world.time) }) { formatWorldMinute(it, id == "24h-world-time") }.also(clocks::add)
+        }
+    }
+
+    private fun release(key: Key, stream: MutableStateFlow<Lazy<String>>) {
+        val input = active[key] ?: return
+        input.subscribers.remove(stream)
+        if (input.subscribers.isEmpty()) {
+            active.remove(key)
+            sampled.remove(input)
+            clocks.remove(input)
+        }
+    }
+
+    inner class Inputs(val player: Player) : Closeable {
+        val updates = mutableMapOf<IntermediaryVariablePlaceholderNode, Flow<String>>()
+        private val streams = mutableMapOf<Key, MutableStateFlow<Lazy<String>>>()
+
+        fun bind(node: IntermediaryVariablePlaceholderNode) {
+            val id = registry[node.id]?.id ?: return
+            if (id == "online-players" && config.usingBungeeCord && !node.data.isNullOrBlank()) return
+            val key = when (id) {
+                "online-players", "max-players", "server-time" -> Key(id, null)
+                "world", "world-online", "world-time", "12h-world-time", "24h-world-time" -> Key(id, player.world)
+                else -> Key(id, player)
+            }
+            val stream = streams.getOrPut(key) {
+                val input = if (key.scope is World) {
+                    worldSubscribers.add(this)
+                    worldInput(id, key.scope)
+                } else inputFor(key) ?: return
+                input.subscribe()
+            }
+            updates[node] = stream.map { it.value }.distinctUntilChanged()
+        }
+
+        fun move(world: World) {
+            for ((key, stream) in streams.toMap()) {
+                if (key.scope !is World || key.scope === world) continue
+                release(key, stream)
+                streams.remove(key)
+                streams[Key(key.id, world)] = worldInput(key.id, world).subscribe(stream)
+            }
+        }
+
+        override fun close() = synchronized(this@BuiltInPlaceholders) {
+            worldSubscribers.remove(this)
+            for ((key, stream) in streams) release(key, stream)
+            if (clocks.isEmpty()) {
+                clockTask?.cancel()
+                clockTask = null
+            }
+            if (sampled.isEmpty()) stop()
+        }
+    }
+
+    private fun <T : Any> input(read: () -> T, format: (T) -> String) = Input(read) {
+        plugin.hudObserver?.lookup()
+        format(it)
+    }
+
+    @Synchronized
+    fun bind(context: PlayerContext, lines: List<String>): Inputs {
+        val inputs = Inputs(context.player)
+        try {
+            bind(inputs, lines)
+            return inputs
+        } catch (failure: Throwable) {
+            inputs.close()
+            throw failure
+        }
+    }
+
+    private fun bind(inputs: Inputs, lines: List<String>) {
+        for (line in lines) {
+            if ("%{" !in line) continue
+            for (node in parser.parseLine(line).parse()) {
+                if (node is IntermediaryVariablePlaceholderNode) inputs.bind(node)
+            }
+        }
+        if (clockTask == null && clocks.isNotEmpty()) {
+            clockTask = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
+                synchronized(this) {
+                    for (input in clocks) input.refresh()
+                }
+            }, 1L, 1L)
+        }
+        // Account names are immutable for the connection. Bukkit exposes no display name change event.
+        if (sampler == null && sampled.isNotEmpty()) {
+            sampler = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
+                synchronized(this) {
+                    for (input in sampled) input.refresh()
+                }
+            }, 20L, 20L)
+        }
+    }
+
+    private fun stop() {
+        sampler?.cancel()
+        sampler = null
+    }
+
+    @Synchronized
+    override fun close() {
+        stop()
+        rosterTask?.cancel()
+        rosterTask = null
+        clockTask?.cancel()
+        clockTask = null
+        clocks.clear()
+        worldSubscribers.clear()
+        sampled.clear()
+        active.clear()
+    }
+}

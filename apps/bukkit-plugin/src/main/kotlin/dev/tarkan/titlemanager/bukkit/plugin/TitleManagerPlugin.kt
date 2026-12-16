@@ -29,6 +29,8 @@ import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.*
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
+import dev.tarkan.titlemanager.bukkit.context.BuiltInPlaceholders
+import dev.tarkan.titlemanager.bukkit.context.ServerTime
 import dev.tarkan.titlemanager.bukkit.context.StaticHudText
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeAnimationDiagnostics
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
@@ -128,6 +130,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         }
         val clock = serverClock()
         configurationManager.placeholderConfiguration.simpleDateFormat.timeZone = TimeZone.getTimeZone(clock.zone)
+        val serverTime = ServerTime(clock, configurationManager.placeholderConfiguration.simpleDateFormat)
         val versionModuleSelector = createVersionModuleSelector()
         val runtimeVersionModule = versionModuleSelector.select(server)
         val runtimeCapabilityRegistry = RuntimeCapabilityRegistry(runtimeVersionModule)
@@ -172,6 +175,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single { CoroutineScopeManager(this@TitleManagerPlugin, createAsyncDispatcher(), coroutineExceptionHandler()) }
                     singleOf(::PlayerContextManager)
                     singleOf(::StaticHudText)
+                    single { BuiltInPlaceholders(get(), get(), get(), get(), serverTime) }
                     single<IntermediaryParser>(createdAtStart = true) { IntermediaryParser(50u) }
 
                     single<VariablePlaceholderRegistry<PlayerContext>>(createdAtStart = true) {
@@ -228,7 +232,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                             }
 
                             addWithContextNoData("server-time") {
-                                configurationManager.placeholderConfiguration.simpleDateFormat.format(Date(clock.millis()))
+                                serverTime.render()
                             }
 
                             addWithContextNoData("24h-world-time") {
@@ -504,6 +508,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
         koin.koin.get<BungeeCordService>().close()
         koin.koin.get<PlayerContextManager>().close()
+        koin.koin.get<BuiltInPlaceholders>().close()
         koin.koin.get<RuntimeVersionModule>().close()
         koin.koin.get<CoroutineScopeManager>().close()
         koin.koin.get<PlayerStorage>().close()

@@ -3,6 +3,8 @@ package dev.tarkan.titlemanager.animation
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholder
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * Represents an animation that uses a variable placeholder to generate dynamic content
@@ -16,8 +18,17 @@ import dev.tarkan.titlemanager.time.Timing
 class VariablePlaceholderAnimation<TContext>(
     private val placeholder: VariablePlaceholder<TContext, String>,
     private val timing: Timing,
-    private val unprocessedData: String?
+    private val unprocessedData: String?,
+    private val updates: Flow<String>?
 ) : TimelineAnimation<TContext, String> {
+    constructor(
+        placeholder: VariablePlaceholder<TContext, String>, timing: Timing, unprocessedData: String?
+    ) : this(placeholder, timing, unprocessedData, null)
+
+    override fun flowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<String>> =
+        if (isInfinite && updates != null) updates.map { TimedItem(Timing.never, it) }
+        else super.flowWithTimings(context, isInfinite)
+
     /**
      * Generates a flow that emits a dynamically generated string based on the placeholder
      * and context, along with the timing configuration.
