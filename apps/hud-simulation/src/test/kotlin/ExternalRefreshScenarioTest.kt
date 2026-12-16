@@ -154,4 +154,27 @@ class ExternalRefreshScenarioTest {
             assertEquals(checks, trace.work().lookups)
         }
     }
+
+    @Test
+    fun `a display name can introduce and later remove a provider in a live field`() {
+        val trace = scenario("1.20.4", integrations = IntegrationResponses(ranks = mapOf("Alice" to "Guide"))) {
+            val alice = join("Alice")
+            api.setPlayerListHeaderAndFooter(alice, "%{nick} %{safe-online}", "%{username}")
+            fun header() = client("Alice").apply { playerListOpen = true }.playerList!!.header
+            advanceTo(4)
+            assertEquals("Alice 1", header())
+            updatePlayer("Alice", displayName = "%hud_rank%")
+            advanceTo(24)
+            assertEquals("Guide 1", header())
+            integrations(IntegrationResponses(ranks = mapOf("Alice" to "Owner")))
+            advanceTo(44)
+            assertEquals("Owner 1", header())
+            updatePlayer("Alice", displayName = "Ace")
+            advanceTo(64)
+            assertEquals("Ace 1", header())
+            advanceTo(125)
+        }
+        assertEquals(1, trace.work(25L..44).lookups)
+        assertEquals(HudWork(), trace.work(65L..125))
+    }
 }

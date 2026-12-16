@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
+import dev.tarkan.titlemanager.parser.IntermediaryTextNode
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import java.io.Closeable
 import kotlinx.coroutines.flow.Flow
@@ -138,9 +139,27 @@ internal class BuiltInPlaceholders(
         override fun updates(id: String, data: String?): Flow<String>? =
             if (id == "online-players" && config.usingBungeeCord && !data.isNullOrBlank()) null else values[id]
 
-        fun bind(node: IntermediaryVariablePlaceholderNode) {
-            val id = registry[node.id]?.id ?: return
-            if (id == "online-players" && config.usingBungeeCord && !node.data.isNullOrBlank()) return
+        // Classify while binding on the server thread. Display names, world names,
+        // aliases and animations can introduce tokens after the initial frame.
+        private val plainFields = mutableListOf<String>()
+
+        fun isPlain(source: String) = source in plainFields
+
+        fun bind(source: String) {
+            var plain = true
+            for (node in parser.parseLine(source).parse()) {
+                when (node) {
+                    is IntermediaryVariablePlaceholderNode -> if (!bind(node)) plain = false
+                    is IntermediaryTextNode -> if ('%' in node.text) plain = false
+                    else -> plain = false
+                }
+            }
+            if (plain) plainFields.add(source)
+        }
+
+        private fun bind(node: IntermediaryVariablePlaceholderNode): Boolean {
+            val id = registry[node.id]?.id ?: return false
+            if (id == "online-players" && config.usingBungeeCord && !node.data.isNullOrBlank()) return false
             val key = when (id) {
                 "online-players", "max-players", "server-time" -> InputKey(id, null)
                 "world", "world-online", "world-time", "12h-world-time", "24h-world-time" -> InputKey(id, player.world)
@@ -150,10 +169,17 @@ internal class BuiltInPlaceholders(
                 val input = if (key.scope is World) {
                     worldSubscribers.add(this)
                     worldInput(id, key.scope)
-                } else inputFor(key) ?: return
+                } else inputFor(key) ?: return false
                 input.subscribe()
             }
             values[id] = stream.map { it.value }.distinctUntilChanged()
+            return when (id) {
+                "name" -> '%' !in player.name
+                "server-time" -> !serverTime.mayContainPercent
+                "online-players", "max-players", "safe-online", "world-online",
+                "world-time", "12h-world-time", "24h-world-time" -> true
+                else -> false
+            }
         }
 
         fun move(world: World) {
@@ -196,9 +222,7 @@ internal class BuiltInPlaceholders(
     private fun bind(inputs: Inputs, lines: List<String>) {
         for (line in lines) {
             if ("%{" !in line) continue
-            for (node in parser.parseLine(line).parse()) {
-                if (node is IntermediaryVariablePlaceholderNode) inputs.bind(node)
-            }
+            inputs.bind(line)
         }
         if (clockTask == null && clocks.isNotEmpty()) {
             clockTask = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
