@@ -22,6 +22,12 @@ class SidebarReferenceTest {
         "1.11.2" to "git-Spigot-3fb9445-fbb47e8",
         "1.12.2" to "git-Spigot-642f6d2-6103339",
         "1.13" to "git-Spigot-2b0e71c-4a24108",
+        "1.13.2" to "git-Spigot-f09662d-51d62de",
+        "1.14.4" to "git-Spigot-56f8471-6567017",
+        "1.15.2" to "git-Spigot-a99063f-ffc2b25",
+        "1.16.1" to "git-Spigot-9639cf7-8fb6585",
+        "1.16.3" to "git-Spigot-57bbdd8-b8dd5ec",
+        "1.16.5" to "git-Spigot-9fb885e-296df56",
         "1.20.4" to "git-Paper-499"
     )
 
@@ -29,6 +35,8 @@ class SidebarReferenceTest {
         val capture = when (version) {
             "1.8", "1.8.3" -> "1.8.8"
             "1.9.4", "1.10.2", "1.11.2" -> "1.9"
+            "1.13.2" -> "1.13"
+            "1.16.3", "1.16.5" -> "1.16.1"
             else -> version
         }
         return checkNotNull(javaClass.getResource("/sidebar/$capture.hex")).readText().trim().lines()

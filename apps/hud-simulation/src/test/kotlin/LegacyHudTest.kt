@@ -57,8 +57,8 @@ class LegacyHudTest {
     }
 
     @Test
-    fun `direct HUD messages and the Bukkit sidebar update independently in a single session`() {
-        for (target in titleTargets.filter { it.release.protocol < 335 }) {
+    fun `all four HUD surfaces update independently in a single session through Spigot 1_16`() {
+        for (target in titleTargets.filter { it.release.protocol < 755 }) {
             fun replay(adapter: String?) = scenario(target.version, adapter = adapter) {
                 val alice = join("Alice")
                 join("Bob")
@@ -70,7 +70,7 @@ class LegacyHudTest {
                 val display = client("Alice").apply { playerListOpen = true }
                 assertEquals("First", display.title)
                 assertEquals("One", display.subtitle)
-                assertEquals("Ready", display.actionbar)
+                assertEquals(if (target.release.protocol in 335..734) "§fReady" else "Ready", display.actionbar)
                 assertEquals(PlayerList("North", "South", emptyList()), display.playerList)
                 assertEquals(Sidebar("Stats", listOf(
                     SidebarRow("End", 2), SidebarRow("", 1), SidebarRow("End", 0)

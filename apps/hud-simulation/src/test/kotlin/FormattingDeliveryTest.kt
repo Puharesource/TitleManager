@@ -11,16 +11,18 @@ class FormattingDeliveryTest {
     private val rgb = "§aA§x§f§e§5§5§5§5§lB§rC"
 
     @Test
-    fun `Paper retains named and RGB colors and resets in the same title`() {
-        scenario("1.20.4") {
-            api.showTitle(join("Alice"), styled, styled, Timing.createStatic(2500u))
-            advanceTo(2)
-            val reference = checkNotNull(javaClass.getResource("/formatting/1.20.4.hex")).readText().trim()
-            val title = packets("Alice").single { it.id == 0x63 }
-            assertEquals(reference, "63" + title.payload.toHexString())
-            assertEquals(TitlePacket.Title(rgb), decoded("Alice").filterIsInstance<TitlePacket.Title>().single())
-            assertEquals(rgb, client("Alice").title)
-            assertEquals(rgb, client("Alice").subtitle)
+    fun `named colors RGB styles and resets match the server writers on either side of the boundary`() {
+        for ((version, text) in mapOf("1.15.2" to "§aA§c§lB§rC", "1.16.1" to rgb, "1.20.4" to rgb)) {
+            scenario(version) {
+                api.showTitle(join("Alice"), styled, styled, Timing.createStatic(2500u))
+                advanceTo(2)
+                val reference = checkNotNull(javaClass.getResource("/formatting/$version.hex")).readText().trim()
+                val title = packets("Alice")[1]
+                assertEquals(reference, title.id.toString(16) + title.payload.toHexString())
+                assertEquals(TitlePacket.Title(text), decoded("Alice").filterIsInstance<TitlePacket.Title>().single())
+                assertEquals(text, client("Alice").title)
+                assertEquals(text, client("Alice").subtitle)
+            }
         }
     }
 
@@ -29,7 +31,10 @@ class FormattingDeliveryTest {
         val gradient = "%{gradient:[#fe5555,#ffaa00,bold]Go}&r!"
         val supported = "§x§f§e§5§5§5§5§lG§x§f§e§7§f§2§a§lo§r!"
         val approximated = "§c§lG§6§lo§r!"
-        for ((version, text) in mapOf("1.20.4" to supported, "1.8.8" to approximated)) {
+        for ((version, text) in mapOf(
+            "1.20.4" to supported, "1.16.5" to supported, "1.16.3" to supported, "1.16.1" to supported,
+            "1.15.2" to approximated, "1.8.8" to approximated
+        )) {
             scenario(version) {
                 val alice = join("Alice")
                 api.showTitle(alice, gradient, gradient, Timing.createStatic(2500u))
@@ -40,14 +45,22 @@ class FormattingDeliveryTest {
                 val packets = decoded("Alice")
                 assertEquals(text, packets.filterIsInstance<TitlePacket.Title>().single().text)
                 assertEquals(text, packets.filterIsInstance<TitlePacket.Subtitle>().single().text)
-                assertEquals(text, packets.filterIsInstance<ActionbarPacket>().single().text)
+                // Spigot's Bungee component conversion makes the default white explicit.
+                val bar = if (version in setOf("1.15.2", "1.16.1", "1.16.3", "1.16.5")) {
+                    val capture = if (version == "1.16.3") "1.16.1" else version
+                    val reference = checkNotNull(javaClass.getResource("/formatting/$capture-bar.hex")).readText().trim()
+                    val packet = packets("Alice")[packets.indexOfFirst { it is ActionbarPacket }]
+                    assertEquals(reference, packet.id.toString(16).padStart(2, '0') + packet.payload.toHexString())
+                    text.replace("§r!", "§f!")
+                } else text
+                assertEquals(bar, packets.filterIsInstance<ActionbarPacket>().single().text)
                 assertEquals(PlayerListPacket.HeaderFooter(text, text), packets.filterIsInstance<PlayerListPacket.HeaderFooter>().single())
                 assertEquals(text, packets.filterIsInstance<SidebarPacket.Objective>().last().title)
                 assertEquals(text, packets.filterIsInstance<SidebarPacket.Team>().last().prefix)
                 val client = client("Alice").apply { playerListOpen = true }
                 assertEquals(text, client.title)
                 assertEquals(text, client.subtitle)
-                assertEquals(text, client.actionbar)
+                assertEquals(bar, client.actionbar)
                 assertEquals(text, client.playerList?.header)
                 assertEquals(text, client.playerList?.footer)
                 assertEquals(Sidebar(text, listOf(SidebarRow(text, 0))), client.sidebar)
@@ -120,6 +133,24 @@ class FormattingDeliveryTest {
             advanceTo(100)
             assertTrue(packets("Alice").isEmpty())
             assertNull(client("Alice").sidebar)
+        }
+    }
+
+    @Test
+    fun `Spigot splits before an RGB escape and restores a previous RGB color and bold on continuation`() {
+        scenario("1.16.1") {
+            val color = "%{color:#fe5555}"
+            val code = "§x§f§e§5§5§5§5"
+            val first = "&a" + "A".repeat(58) + color + "B".repeat(50)
+            val second = color + "&l" + "C".repeat(48) + "tail"
+            api.setSidebar(join("Alice"), "Split", listOf(first, second))
+            advanceTo(2)
+            val updates = decoded("Alice").filterIsInstance<SidebarPacket.Team>().filter { it.mode == 2 }
+            val split = updates.last { it.name == "§1" }
+            assertEquals("§a" + "A".repeat(58), split.prefix)
+            assertEquals(code + "B".repeat(50), split.suffix)
+            assertEquals(code + "§ltail", updates.last { it.name == "§2" }.suffix)
+            assertEquals(split.prefix + split.suffix, client("Alice").sidebar!!.rows.last().text)
         }
     }
 }

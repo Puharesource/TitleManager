@@ -61,7 +61,10 @@ open class SpigotPlayer(server: ServerMock, name: String, send: (Packet) -> Unit
             // Cross the classloader boundary as JSON. CraftPlayer flattens
             // actionbars to one legacy text run through 1.15.
             val serializer = loader.loadClass("net.md_5.bungee.chat.ComponentSerializer")
-            val runs = serializer.getMethod("parse", String::class.java).invoke(null, ComponentSerializer.toString(*message))
+            // The vararg serializer adds an empty parent for multiple runs.
+            // That parent would turn into a spurious white prefix before 1.16.
+            val json = message.joinToString(",", "[", "]") { ComponentSerializer.toString(it) }
+            val runs = serializer.getMethod("parse", String::class.java).invoke(null, json)
             val text = loader.loadClass("net.md_5.bungee.api.chat.TextComponent")
             val content = if (version.startsWith("1.16.")) runs else {
                 val legacy = components.type.componentType.getMethod("toLegacyText", components.type).invoke(null, runs)
