@@ -1,0 +1,79 @@
+diff --git a/apps/load-test/metrics.py b/apps/load-test/metrics.py
+index ec7b9b9..35b79e0 100644
+--- a/apps/load-test/metrics.py
++++ b/apps/load-test/metrics.py
+@@ -30,7 +30,7 @@ def prepare(run):
+     subprocess.run(["javac", "-d", run / "classes", *Path("probe").glob("*.java")], check=True)
+     (run / "manifest").write_text("Premain-Class: loadtest.Agent\nBoot-Class-Path: probe.jar\n")
+     subprocess.run(["jar", "cfm", "probe.jar", "manifest", "-C", "classes", "."], cwd=run, check=True)
+-    args = "-javaagent:probe.jar\n-Xlog:gc:file=gc.log:uptimemillis\n"
++    args = "-XX:ActiveProcessorCount=2\n-javaagent:probe.jar\n-Xlog:gc:file=gc.log:uptimemillis\n"
+     if os.environ["LOAD_TEST_PROFILE"] == "soak":
+         args += "-Dloadtest.soak=true\n"
+     if os.environ["LOAD_TEST_PROFILE"] == "stress":
+diff --git a/apps/load-test/probe/Agent.java b/apps/load-test/probe/Agent.java
+index cfe677e..04ca126 100644
+--- a/apps/load-test/probe/Agent.java
++++ b/apps/load-test/probe/Agent.java
+@@ -35,7 +35,7 @@ public final class Agent implements ClassFileTransformer {
+     @Override
+     public byte[] transform(ClassLoader loader, String name, Class<?> type, ProtectionDomain domain, byte[] bytes) {
+         if (name == null) return null;
+-        if (Boolean.getBoolean("loadtest.soak") && Resources.targets(name)) return Resources.watch(bytes);
++        if (name.endsWith("/concurrency/CoroutineScopeManager") || (Boolean.getBoolean("loadtest.soak") && Resources.targets(name))) return Resources.watch(bytes);
+         if (!TARGETS.containsKey(name)) return null;
+         var file = ClassFile.of();
+         var model = file.parse(bytes);
+diff --git a/apps/load-test/probe/Probe.java b/apps/load-test/probe/Probe.java
+index 0af56a3..c53455d 100644
+--- a/apps/load-test/probe/Probe.java
++++ b/apps/load-test/probe/Probe.java
+@@ -35,7 +35,7 @@ public final class Probe {
+     static void open() throws Exception {
+         ticks = new PrintWriter(Files.newBufferedWriter(Path.of("ticks.csv")), true);
+         ticks.println("phase,players,tickNs,mainNs,mainCalls,mainCpuNs,mainBytes,asyncNs,asyncCalls,"
+-            + "pending,serverCpuNs,serverBytes,fromMs,toMs");
++            + "pending,serverCpuNs,serverBytes,fromMs,toMs,workers,queued,overflow");
+         previousCpu = OS.getProcessCpuTime();
+         previousBytes = THREADS.getTotalThreadAllocatedBytes();
+         previousUptime = JVM.getUptime();
+@@ -112,7 +112,7 @@ public final class Probe {
+         ticks.println(phase + "," + players + "," + duration + "," + mainNs + "," + mainCalls + ","
+             + mainCpuNs + "," + mainBytes + "," + asyncNs.getAndSet(0) + "," + asyncCalls.getAndSet(0)
+             + "," + pending + "," + (cpu - previousCpu) + "," + (bytes - previousBytes) + ","
+-            + previousUptime + "," + uptime);
++            + previousUptime + "," + uptime + Resources.workerSample());
+         previousCpu = cpu;
+         previousBytes = bytes;
+         previousUptime = uptime;
+diff --git a/apps/load-test/probe/Resources.java b/apps/load-test/probe/Resources.java
+index 2191d86..56e7878 100644
+--- a/apps/load-test/probe/Resources.java
++++ b/apps/load-test/probe/Resources.java
+@@ -40,6 +40,25 @@ public final class Resources {
+             })));
+     }
+
+-    public static void track(Object manager) {
++    private static volatile java.util.concurrent.ThreadPoolExecutor workers;
++    private static final java.util.concurrent.atomic.AtomicLong overflow = new java.util.concurrent.atomic.AtomicLong();
++    public static String workerSample() {
++        var pool = workers;
++        return pool == null ? ",,," : "," + pool.getPoolSize() + "," + pool.getQueue().size() + "," + overflow.get();
++    }
++
++    public static void track(Object manager) throws Exception {
++        if (manager.getClass().getSimpleName().equals("CoroutineScopeManager")) {
++            Object context = field(manager, "context");
++            var klass = manager.getClass().getClassLoader().loadClass("dev.tarkan.titlemanager.shaded.kotlinx.coroutines.ExecutorCoroutineDispatcher");
++            if (klass.getMethod("getExecutor").invoke(context) instanceof java.util.concurrent.ThreadPoolExecutor pool) {
++                workers = pool;
++                var handler = pool.getRejectedExecutionHandler();
++                pool.setRejectedExecutionHandler((task, executor) -> {
++                    if (!executor.isShutdown()) overflow.incrementAndGet();
++                    handler.rejectedExecution(task, executor);
++                });
++            }
++        }
+         managers.add(new WeakReference<>(manager));
+     }

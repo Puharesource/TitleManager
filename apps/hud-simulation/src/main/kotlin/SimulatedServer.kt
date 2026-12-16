@@ -1,6 +1,10 @@
 package dev.tarkan.titlemanager.simulation
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.Delay
+import kotlinx.coroutines.InternalCoroutinesApi
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -15,6 +19,11 @@ import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class SimulatedServer : ServerMock() {
+    internal var recordTrace = true
+    internal val work = WorkRecorder(this)
+    internal var workTick = 0L
+        private set
+
     internal val integrations = SimulatedIntegrations(this)
     private val boards = object : ScoreboardManagerMock() {
         override fun getNewScoreboard() = DeliveryScoreboard(bukkitVersion.substringBefore('-'))
@@ -74,8 +83,24 @@ abstract class SimulatedServer : ServerMock() {
     }
 
     private val clock = TestCoroutineScheduler()
-    val dispatcher = StandardTestDispatcher(clock)
+    internal val elapsedMillis get() = clock.currentTime
+    private val worker = StandardTestDispatcher(clock)
+    private var resumeAt = 0L
+    internal var pauseWorkersDuringLag = false
+
+    // Delay continuations due during a process-wide stall until the server
+    // resumes. Ordinary slow ticks still allow background work to progress.
+    @OptIn(InternalCoroutinesApi::class)
+    val dispatcher: CoroutineDispatcher
+        get() = if (!pauseWorkersDuringLag) worker else object : CoroutineDispatcher(), Delay by worker {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                val remaining = resumeAt - clock.currentTime
+                if (remaining > 0) worker.invokeOnTimeout(remaining, block, context)
+                else worker.dispatch(context, block)
+            }
+        }
     private var runningAsync = false
+    internal var mainThreadMeter: MainThreadMeter? = null
 
     // Plugin work and Bukkit work run serially, but async calls must still
     // take the plugin's normal handoff to the Bukkit main thread.
@@ -97,9 +122,14 @@ abstract class SimulatedServer : ServerMock() {
         drain()
         checkJobs(action)
         while (scheduler.currentTick < tick) {
+            // A timer reached during this advance belongs to the new tick, even before Bukkit runs.
+            workTick = scheduler.currentTick + 1
+            if (pauseWorkersDuringLag && lagMillis > 0) resumeAt = clock.currentTime + tickMillis
             drain(tickMillis)
             checkJobs(action)
+            mainThreadMeter?.startTick()
             scheduler.performOneTick()
+            mainThreadMeter?.endTick()
             drain()
             checkJobs(action)
         }

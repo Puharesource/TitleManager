@@ -96,6 +96,19 @@ class NamedGradientTest {
     }
 
     @Test
+    fun `the default aurora frame advances at the first 50 ms handoff`() {
+        for (version in listOf("1.8.8", "1.20.4")) scenario(version) {
+            val alice = join("Alice")
+            api.setPlayerListHeaderAndFooter(alice, "\${cgradient:[aurora]Welcome}", "")
+            advanceTo(1)
+            val expected = if (version == "1.8.8") "§dW§9e§3lco§9m§de" else
+                "§x§d§9§7§d§f§fW§x§8§8§b§0§f§fe§x§0§0§c§d§e§9l§x§0§0§e§0§9§4c" +
+                    "§x§0§0§c§d§e§9o§x§8§8§b§0§f§fm§x§d§9§7§d§f§fe"
+            assertEquals(expected, client("Alice").apply { playerListOpen = true }.playerList?.header, version)
+        }
+    }
+
+    @Test
     fun `the bundled aurora animation uses the nearest legacy colors before Minecraft 1_16`() {
         val clamped = "§x§f§f§6§a§9§0W§x§d§9§7§d§f§fe§x§8§8§b§0§f§fl§x§0§0§c§d§e§9c" +
             "§x§0§0§e§0§9§4o§x§0§0§c§d§e§9m§x§8§8§b§0§f§fe"
@@ -103,8 +116,9 @@ class NamedGradientTest {
             "§x§f§b§6§a§b§6o§x§f§9§6§b§b§fm§x§f§7§6§c§c§9e"
         for (version in listOf("1.8.8", "1.15.2", "1.16.1", "1.20.4")) scenario(version) {
             val alice = join("Alice")
-            api.setPlayerListHeaderAndFooter(alice, "\${cgradient:[aurora]Welcome}", "\${gradient:[aurora]Welcome}")
-            api.setSidebar(alice, "\${cycle:aurora}Welcome", listOf("row"))
+            // Hold the first color through the Bukkit handoff at 50 ms.
+            api.setPlayerListHeaderAndFooter(alice, "\${cgradient:[0;200;0][aurora]Welcome}", "\${gradient:[0;200;0][aurora]Welcome}")
+            api.setSidebar(alice, "\${cycle:[0;200;0]aurora}Welcome", listOf("row"))
             advanceTo(1)
             val legacy = version == "1.8.8" || version == "1.15.2"
             val hud = client("Alice").apply { playerListOpen = true }

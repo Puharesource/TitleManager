@@ -11,7 +11,7 @@ import dev.tarkan.titlemanager.time.Timing
  * @param TItem The type of item being animated.
  * @property items A list of [TimedItem]s representing the items and their associated timings.
  */
-class StaticAnimation<TContext, TItem>(private val items: List<TimedItem<TItem>>) : TimelineAnimation<TContext, TItem> {
+class StaticAnimation<TContext, TItem>(internal val items: List<TimedItem<TItem>>) : TimelineAnimation<TContext, TItem> {
     /**
      * Constructs a [StaticAnimation] with a single item.
      *

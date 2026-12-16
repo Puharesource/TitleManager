@@ -19,6 +19,7 @@ open class SimulatedPlugin : TitleManagerPlugin() {
         inputs?.copyInputsTo(dataFolder)
         val advanced = dataFolder.resolve("advanced.yml")
         if (!advanced.exists()) advanced.writeText("usingConfig: false\n")
+        hudObserver = simulation.work.takeIf { simulation.recordTrace }
         super.onEnable()
         configurationFailure?.let { throw it }
         simulation.integrations.sendLobbyCount()
@@ -28,6 +29,8 @@ open class SimulatedPlugin : TitleManagerPlugin() {
     override fun coroutineExceptionHandler() = simulation.jobErrors
 
     override fun createAsyncDispatcher() = simulation.dispatcher
+
+    override fun elapsedMilliseconds() = simulation.elapsedMillis
 
     override fun serverClock() = simulation.timeSource
 

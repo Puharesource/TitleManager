@@ -25,6 +25,10 @@ import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.*
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
+import dev.tarkan.titlemanager.bukkit.context.BuiltInPlaceholders
+import dev.tarkan.titlemanager.bukkit.context.ServerTime
+import dev.tarkan.titlemanager.bukkit.context.StaticHudText
+import dev.tarkan.titlemanager.bukkit.context.SharedAnimationFrames
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeAnimationDiagnostics
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityRegistry
@@ -62,10 +66,28 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 import java.time.Clock
 import java.util.*
-import java.util.concurrent.Executors
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.*
 
+/** Optional observations of HUD work. Only the simulator installs an observer. */
+interface HudObserver {
+    fun session(player: String, capability: String): kotlin.coroutines.CoroutineContext
+    fun lookup()
+    fun pendingHandoffs(count: Int) {}
+    fun sample() {}
+    fun formatInput() {}
+    fun render()
+    fun frame()
+    fun conversion()
+}
+
 open class TitleManagerPlugin : JavaPlugin() {
+    var hudObserver: HudObserver? = null
+        protected set
+
     companion object {
         internal var versionModuleSelectorFactory: () -> VersionModuleSelector = { VersionModuleSelector.fromServiceLoader() }
         internal var updateClientFactory: () -> UpdateClient = { GitHubReleaseUpdateClient() }
@@ -78,6 +100,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     private lateinit var koin: KoinApplication
     private var koinStarted = false
+    private val warnedRetiredSettings = mutableSetOf<String>()
     protected var configurationFailure: ConfigurationException? = null
         private set
     private var configurationFailureRuntimeCapabilities: RuntimeCapabilities? = null
@@ -96,8 +119,13 @@ open class TitleManagerPlugin : JavaPlugin() {
     private fun enablePlugin() {
         configurationFailureRuntimeCapabilities = null
         val configurationManager = ConfigurationManager(this, dataFolder.toPath())
+        val retired = configurationManager.retiredAdvancedSettings.filter(warnedRetiredSettings::add)
+        if (retired.isNotEmpty()) {
+            logger.warning("Ignoring retired settings in advanced.yml. You can remove ${retired.joinToString()}.")
+        }
         val clock = serverClock()
         configurationManager.placeholderConfiguration.simpleDateFormat.timeZone = TimeZone.getTimeZone(clock.zone)
+        val serverTime = ServerTime(clock, configurationManager.placeholderConfiguration.simpleDateFormat)
         val versionModuleSelector = createVersionModuleSelector()
         val runtimeVersionModule = versionModuleSelector.select(server)
         val runtimeCapabilityRegistry = RuntimeCapabilityRegistry(runtimeVersionModule)
@@ -141,10 +169,17 @@ open class TitleManagerPlugin : JavaPlugin() {
 
                     single { CoroutineScopeManager(this@TitleManagerPlugin, createAsyncDispatcher(), coroutineExceptionHandler()) }
                     singleOf(::PlayerContextManager)
+                    singleOf(::StaticHudText)
+                    singleOf(::SharedAnimationFrames)
+                    single { BuiltInPlaceholders(get(), get(), get(), get(), serverTime, get()) }
                     single<IntermediaryParser>(createdAtStart = true) { IntermediaryParser(50u) }
 
                     single<VariablePlaceholderRegistry<PlayerContext>>(createdAtStart = true) {
-                        variablePlaceholders(configurationManager, clock, isVaultEconomyAvailable, isVaultPermissionGroupsAvailable) { koin }
+                        val variables = variablePlaceholders(
+                            configurationManager, serverTime, { hudFormatting },
+                            isVaultEconomyAvailable, isVaultPermissionGroupsAvailable
+                        ) { koin }
+                        hudObserver?.let { variables.observingReplacements(it::lookup) } ?: variables
                     }
 
                     single<AnimationPlaceholderRegistry<PlayerContext>>(createdAtStart = true) {
@@ -153,7 +188,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                         ) { koin.get<AnimationParser<PlayerContext>>() }
                     }
 
-                    single<AnimationParser<PlayerContext>>(createdAtStart = true) { AnimationParser(get(), get()) }
+                    single<AnimationParser<PlayerContext>>(createdAtStart = true) { AnimationParser(get(), get(), setOf("balance", "group")) }
                     single { RuntimeAnimationDiagnostics(animationFiles.size) }
                     single<VersionModuleSelector> { versionModuleSelector }
                     single<RuntimeVersionModule> { runtimeVersionModule }
@@ -296,6 +331,8 @@ open class TitleManagerPlugin : JavaPlugin() {
         createReloader().reload()
     }
 
+    open fun elapsedMilliseconds(): Long = System.nanoTime() / 1_000_000
+
     protected open fun serverClock(): Clock = Clock.systemDefaultZone()
 
     protected open fun createUpdateClient(): UpdateClient = updateClientFactory()
@@ -304,8 +341,18 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     protected open fun coroutineExceptionHandler(): CoroutineExceptionHandler? = null
 
-    protected open fun createAsyncDispatcher(): CoroutineDispatcher =
-        Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher()
+    protected open fun createAsyncDispatcher(): CoroutineDispatcher {
+        val workers = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 2)
+        return ThreadPoolExecutor(
+            workers, workers, 30, TimeUnit.SECONDS, ArrayBlockingQueue(4096),
+            Thread.ofPlatform().daemon().name("TitleManager HUD ", 1).factory()
+        ) { turn, pool ->
+            // Rejection cancels a coroutine. While live, run the turn without
+            // waiting for capacity, including when a worker submits child work.
+            if (pool.isShutdown) throw RejectedExecutionException()
+            turn.run()
+        }.apply { allowCoreThreadTimeOut(true) }.asCoroutineDispatcher()
+    }
 
     protected open fun createVersionModuleSelector(): VersionModuleSelector = versionModuleSelectorFactory()
 
@@ -363,6 +410,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
         koin.koin.get<BungeeCordService>().close()
         koin.koin.get<PlayerContextManager>().close()
+        koin.koin.get<BuiltInPlaceholders>().close()
         koin.koin.get<RuntimeVersionModule>().close()
         koin.koin.get<CoroutineScopeManager>().close()
         koin.koin.get<PlayerStorage>().close()

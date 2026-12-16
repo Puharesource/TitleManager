@@ -8,21 +8,17 @@ A star represents a map key such as a world name. Int and Long are whole numbers
 | Key | Type | Unit | Required |
 | --- | --- | --- | --- |
 | `configVersion` | Int | — | no |
-| `threadPoolSize` | Int | — | no |
 | `debug` | Boolean | — | no |
 | `usingConfig` | Boolean | — | no |
 | `usingBungeeCord` | Boolean | — | no |
 | `checkForUpdates` | Boolean | — | no |
-| `preventDuplicatePackets` | Boolean | — | no |
 | `databaseConnectionString` | String | — | no |
 
 ```yaml
-threadPoolSize: 4
 debug: false
 usingConfig: true
 usingBungeeCord: false
 checkForUpdates: false
-preventDuplicatePackets: true
 databaseConnectionString: "username"
 ```
 
@@ -30,12 +26,10 @@ When you omit keys from an existing file, the plugin uses these values.
 
 ```text
 configVersion: 0
-threadPoolSize: 4
 debug: false
 usingConfig: true
 usingBungeeCord: false
 checkForUpdates: false
-preventDuplicatePackets: true
 databaseConnectionString: ""
 ```
 
@@ -135,6 +129,7 @@ worlds:
 | `numberFormat.format` | String | — | no |
 | `dateFormat` | String | — | no |
 | `aliases` | map of String | — | no |
+| `refreshIntervalsMilliseconds` | map of Long | — | no |
 
 ```yaml
 locale: "en-US"

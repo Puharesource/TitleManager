@@ -36,6 +36,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Check HUD performance comparison rules
+        run: python3 .github/scripts/test_compare_hud.py
+
       - name: Install only the public HUD Designer skill
         run: scripts/test-hud-skill.sh
 
@@ -44,7 +47,7 @@ jobs:
           GITHUB_REF_TYPE=branch GITHUB_REF_NAME=main python3 .github/scripts/derive-release-context.py |
             sed -n 's/^release_tag=/TITLEMANAGER_RELEASE_TAG=/p' >> "$GITHUB_ENV"
 
-      - name: Verify
+      - name: Verify (including deterministic HUD work and packet counts)
         run: ./gradlew check buildDocsSite preparePluginReleaseJar prepareHudDesigner :apps:hud-simulation:bundleHudViewer
 
       - name: Replay and export from the distributed Viewer
@@ -59,3 +62,86 @@ jobs:
             :apps:hud-simulation:test --rerun \
             :modules:hud-client:jvmTest --rerun \
             :modules:hud-client:jsNodeTest --rerun
+
+  performance:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - name: Checkout candidate merge
+        uses: actions/checkout@v7
+        with:
+          path: candidate
+          fetch-depth: 0
+
+      - name: Check for runtime or benchmark changes
+        id: scope
+        working-directory: candidate
+        run: |
+          paths=$(git diff --no-renames --name-only "$BASE" HEAD -- . \
+            ':(exclude)docs/**' ':(exclude)apps/web-viewer/**' ':(exclude)apps/load-test/**' ':(exclude).agents/**' \
+            ':(exclude,glob)*.md' ':(exclude)animation-gifs/**')
+          if [[ -n "$paths" ]]; then
+            echo "measure=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout target
+        if: steps.scope.outputs.measure == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.BASE }}
+          path: target
+          fetch-depth: 0
+
+      - name: Set up JDK
+        if: steps.scope.outputs.measure == 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        if: steps.scope.outputs.measure == 'true'
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Compare HUD CPU and memory on this runner
+        if: steps.scope.outputs.measure == 'true'
+        shell: bash
+        run: |
+          mkdir reports
+          roles=(candidate)
+          options=()
+          # Check history so removing the task cannot silently switch off the baseline.
+          history=$(git -C target log -1 --format=%H -- .github/hud-limits.json \
+            apps/hud-simulation/src/main/kotlin/HudBenchmark.kt)
+          if [[ -z "$history" ]]; then
+            options+=(--bootstrap)
+          else
+            roles+=(target)
+          fi
+          for role in "${roles[@]}"; do
+            printf '%s\n' "$role"-{1..6}
+          done | shuf > reports/order.txt
+          while read -r run; do
+            role=${run%-*}
+            echo "::group::$run"
+            (cd "$role" && ./gradlew hudBenchmark -PbenchmarkPlayers=100 -PbenchmarkWarmups=3 -PbenchmarkSamples=3) </dev/null
+            mv "$role/apps/hud-simulation/build/reports/hud-benchmark.json" "reports/$run.json"
+            jq -e --arg sha "$(git -C "$role" rev-parse HEAD)" '
+              .revision == $sha and .warmups == 3 and .ticks == 60 and
+              all(.workloads[]; (.samples | length) == 3 and
+                .players == (if .name == "idle" then 0 else 100 end))
+            ' "reports/$run.json"
+            echo "::endgroup::"
+          done < reports/order.txt
+          python3 candidate/.github/scripts/compare-hud.py reports candidate/.github/hud-limits.json \
+            "${options[@]}" | tee -a "$GITHUB_STEP_SUMMARY" reports/comparison.md
+
+      - name: Preserve raw HUD samples
+        if: always() && steps.scope.outputs.measure == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: hud-benchmark
+          path: reports/
+          if-no-files-found: error

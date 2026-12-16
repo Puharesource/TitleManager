@@ -10,8 +10,9 @@ import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
 import dev.tarkan.titlemanager.bukkit.integration.VaultIntegration
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
+import dev.tarkan.titlemanager.bukkit.context.ServerTime
+import dev.tarkan.titlemanager.bukkit.text.HudFormatting
 import java.time.Clock
-import java.util.Date
 import kotlin.math.roundToInt
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.koin.core.Koin
@@ -19,7 +20,8 @@ import org.koin.core.Koin
 /** Registration is also used offline. Player and integration lookups only run during rendering. */
 internal fun variablePlaceholders(
     configurationManager: ConfigurationManager,
-    clock: Clock = Clock.systemUTC(),
+    serverTime: ServerTime = ServerTime(Clock.systemUTC(), configurationManager.placeholderConfiguration.simpleDateFormat),
+    formatting: () -> HudFormatting = { error("Live formatting unavailable offline") },
     isVaultEconomyAvailable: Boolean = false,
     isVaultPermissionGroupsAvailable: Boolean = false,
     services: () -> Koin = { error("Live services unavailable offline") }
@@ -76,7 +78,7 @@ internal fun variablePlaceholders(
     }
 
     addWithContextNoData("server-time") {
-        configurationManager.placeholderConfiguration.simpleDateFormat.format(Date(clock.millis()))
+        serverTime.render()
     }
 
     addWithContextNoData("24h-world-time") {
@@ -107,15 +109,15 @@ internal fun variablePlaceholders(
         context.plugin.server.tps.formatTps(data)
     }
 
-    addWithContext("color", "colour", "c") { data, context ->
-        context.plugin.hudFormatting.formatPlaceholder("color", data) {
+    addSimple("color", "colour", "c") { data ->
+        formatting().formatPlaceholder("color", data) {
             TitleManagerCoreApi.legacyColorCode(data.orEmpty())
         }
     }
 
-    addWithContext("gradient") { data, context ->
+    addSimple("gradient") { data ->
         val gradient = InlineGradient(data)
-        context.plugin.hudFormatting.formatPlaceholder(
+        formatting().formatPlaceholder(
             "gradient", gradient.options, gradient.body.orEmpty(), gradient::format
         )
     }

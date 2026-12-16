@@ -1,0 +1,43 @@
+diff --git a/apps/load-test/fixtures/upgrade/advanced.yml b/apps/load-test/fixtures/upgrade/advanced.yml
+new file mode 100644
+index 0000000..c4345bc
+--- /dev/null
++++ b/apps/load-test/fixtures/upgrade/advanced.yml
+@@ -0,0 +1,7 @@
++threadPoolSize: 4
++debug: false
++usingConfig: true
++usingBungeeCord: false
++checkForUpdates: false
++preventDuplicatePackets: true
++databaseConnectionString: "username"
+\ No newline at end of file
+diff --git a/apps/load-test/run.py b/apps/load-test/run.py
+index 8615011..9adbe86 100644
+--- a/apps/load-test/run.py
++++ b/apps/load-test/run.py
+@@ -38,7 +38,7 @@ def download(name, url, sha):
+     return cached
+
+
+-def prepare(run, plugin, config=None):
++def prepare(run, plugin, config=Path("fixtures/upgrade")):
+     paper = download("paper.jar", PAPER_URL, PAPER_SHA)
+     with zipfile.ZipFile(paper) as archive:
+         sha, url, name = archive.read("META-INF/download-context").decode().strip().split()
+diff --git a/apps/load-test/src/main/kotlin/Standard.kt b/apps/load-test/src/main/kotlin/Standard.kt
+index f49dd0e..b206137 100644
+--- a/apps/load-test/src/main/kotlin/Standard.kt
++++ b/apps/load-test/src/main/kotlin/Standard.kt
+@@ -99,7 +99,10 @@ fun verifyWorkload(clients: List<QuickHud>, prefix: String, awaitEvents: () -> U
+     while (true) {
+         awaitEvents()
+         val phase = Files.readString(Path.of("phase.txt")).removePrefix(prefix)
+-        if (phase == "disconnect") return
++        if (phase == "disconnect") {
++            if (Files.readString(Path.of("active-phase.txt")) == prefix + phase) return
++            continue
++        }
+         if (phase == previous || phase in setOf("join", "warmup", "diagnostics") || phase.startsWith("retain-")) continue
+         val start = clients.map { it.volume() }
+         val check = HudCheck(phase, clients)

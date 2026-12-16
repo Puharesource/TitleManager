@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.decodeFromStream
+import com.charleskorn.kaml.yamlMap
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import java.io.InputStream
 import java.nio.file.Files
@@ -39,9 +40,12 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
         const val ANNOUNCER_CONFIGURATION_FILE_NAME = ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME
         const val HOOKS_CONFIGURATION_FILE_NAME = ConfigurationFiles.HOOKS_CONFIGURATION_FILE_NAME
 
+        private val retiredAdvancedKeys = setOf("preventDuplicatePackets", "threadPoolSize")
+
         val CONFIGURATION_FILE_NAMES = ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES
     }
 
+    internal val retiredAdvancedSettings: List<String>
     val advancedConfiguration: AdvancedConfiguration
     val playerListConfiguration: PlayerListConfiguration
     val placeholderConfiguration: PlaceholderConfiguration
@@ -56,7 +60,14 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
         LegacyConfigurationMigrator(resourceProvider, dataFolder).migrateIfNeeded()
         rejectLegacyScriptsDirectory(dataFolder)
 
-        advancedConfiguration = readConfiguration(ADVANCED_CONFIGURATION_FILE_NAME)
+        val (advanced, retired) = readConfiguration(ADVANCED_CONFIGURATION_FILE_NAME) { file ->
+            val root = Yaml.default.parseToYamlNode(file.readText()).yamlMap
+            val retired = root.entries.keys.map { it.content }.filter { it in retiredAdvancedKeys }
+            val active = root.copy(entries = root.entries.filterKeys { it.content !in retiredAdvancedKeys })
+            Yaml.default.decodeFromYamlNode<AdvancedConfiguration>(active) to retired
+        }
+        advancedConfiguration = advanced
+        retiredAdvancedSettings = retired
         playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME)
         placeholderConfiguration = readConfiguration(PLACEHOLDER_CONFIGURATION_FILE_NAME)
         welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME)
@@ -73,7 +84,10 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
         }
     }
 
-    private inline fun <reified T> readConfiguration(path: String): T {
+    private inline fun <reified T> readConfiguration(path: String): T =
+        readConfiguration(path) { Yaml.default.decodeFromStream<T>(it.inputStream()) }
+
+    private inline fun <T> readConfiguration(path: String, decode: (Path) -> T): T {
         try {
             ensureDataFolderExists()
 
@@ -87,7 +101,7 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
                 resourceProvider.copyDefaultConfiguration(path, configurationFile)
             }
 
-            return Yaml.default.decodeFromStream<T>(configurationFile.inputStream())
+            return decode(configurationFile)
         } catch (exception: ConfigurationException) {
             throw exception
         } catch (exception: Exception) {

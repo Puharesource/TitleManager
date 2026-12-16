@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.nms.direct.v1_20_R2
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimePlayerList
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
@@ -135,6 +136,18 @@ class V1_20_R2RuntimeVersionModule(
         packetSink.sendActionBar(actionBar)
     }
 
+    override fun createPlayerList(parse: (String) -> AdventureComponent): RuntimePlayerList<String> {
+        return RuntimePlayerList.json(parse) { player, header, footer ->
+            val sink = player.packetSinkOrNull()
+            if (sink != null) {
+                sink.sendPlayerListJson(header, footer)
+            } else {
+                val serializer = GsonComponentSerializer.gson()
+                delegate.sendPlayerListHeaderAndFooter(player, serializer.deserialize(header), serializer.deserialize(footer))
+            }
+        }
+    }
+
     override fun sendPlayerListHeaderAndFooter(
         player: Player,
         header: AdventureComponent,
@@ -199,11 +212,17 @@ internal class V1_20_R2RuntimePacketSink(
     }
 
     fun sendPlayerListHeaderAndFooter(header: AdventureComponent, footer: AdventureComponent) {
-        sendPacket(ClientboundTabListPacket(header.toVanillaComponent(), footer.toVanillaComponent()))
+        sendPlayerListJson(componentSerializer.serialize(header), componentSerializer.serialize(footer))
     }
 
-    private fun AdventureComponent.toVanillaComponent(): VanillaComponent {
-        return VanillaComponent.Serializer.fromJson(componentSerializer.serialize(this))
+    fun sendPlayerListJson(header: String, footer: String) {
+        sendPacket(ClientboundTabListPacket(fromJson(header), fromJson(footer)))
+    }
+
+    private fun AdventureComponent.toVanillaComponent(): VanillaComponent = fromJson(componentSerializer.serialize(this))
+
+    private fun fromJson(json: String): VanillaComponent {
+        return VanillaComponent.Serializer.fromJson(json)
             ?: VanillaComponent.empty()
     }
 
@@ -238,8 +257,10 @@ internal class V1_20_R2RuntimeSidebar(
                 return
             }
 
+            val heading = value.toVanillaLegacyComponent()
             field = value
-            objective.setDisplayName(value.toVanillaLegacyComponent())
+            if (heading == objective.displayName) return
+            objective.setDisplayName(heading)
             sendPacket(ClientboundSetObjectivePacket(objective, ClientboundSetObjectivePacket.METHOD_CHANGE))
         }
 
@@ -261,8 +282,10 @@ internal class V1_20_R2RuntimeSidebar(
                 return
             }
 
+            val prefix = value.toVanillaLegacyComponent()
             existing.value = value
-            existing.team.setPlayerPrefix(value.toVanillaLegacyComponent())
+            if (prefix == existing.team.playerPrefix) return
+            existing.team.setPlayerPrefix(prefix)
             sendPacket(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(existing.team, false))
             return
         }

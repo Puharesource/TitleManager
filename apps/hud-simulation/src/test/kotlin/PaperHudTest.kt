@@ -50,7 +50,19 @@ class PaperHudTest {
                     assertEquals(emptyList(), packets("Bob"))
                 }
                 val path = if (route == null) "api" else "direct"
-                val packets = checkNotNull(javaClass.getResource("/paper/$version-$path.hex")).readText().trim().lines().map {
+                val capture = checkNotNull(javaClass.getResource("/paper/$version-$path.hex")).readText().trim().lines()
+                // Omit only the two pre-replacement clears. Their bytes must match
+                // the explicit clears at tick 8, which remain in the comparison.
+                val titleClear = if (route == null) 13..15 else 11..12
+                val listClear = if (route == null) 20 else 17
+                val finalClears = capture.filter { it.startsWith("8 ") }
+                for ((offset, line) in titleClear.withIndex()) {
+                    assertEquals(finalClears[offset].replaceFirst("8 ", "4 "), capture[line - 1])
+                }
+                assertEquals(finalClears[titleClear.count() + 1].replaceFirst("8 ", "6 "), capture[listClear - 1])
+                val packets = capture.filterIndexed { index, _ ->
+                    index + 1 !in titleClear && index + 1 != listClear
+                }.map {
                     val (tick, hex) = it.split(' ')
                     Packet(tick.toLong(), "Alice", hex.take(2).toInt(16), hex.drop(2).hexToByteArray())
                 }

@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.debounce
  * @param TContext The type of context required to execute the animations.
  * @property animations The list of animations to combine.
  */
-class CombinedAnimation<TContext>(private val animations: List<Animation<TContext, String>>) :
+class CombinedAnimation<TContext>(internal val animations: List<Animation<TContext, String>>) :
     TimelineAnimation<TContext, String> {
     @OptIn(FlowPreview::class)
     override fun singleIterationFlowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<String>> {

@@ -1,32 +1,54 @@
 package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.animation.Animation
+import dev.tarkan.titlemanager.animation.PlaybackClock
+import dev.tarkan.titlemanager.animation.VariableReader
+import dev.tarkan.titlemanager.animation.snapshotVariables
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
+import dev.tarkan.titlemanager.bukkit.diagnostics.ExternalLookupCosts
 import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
+import dev.tarkan.titlemanager.bukkit.integration.ExternalPolls
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh.Frame
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
+import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.time.Timing
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.produceIn
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.title.Title
 import org.bukkit.Bukkit
@@ -34,46 +56,45 @@ import org.bukkit.entity.Player
 import org.koin.java.KoinJavaComponent.inject
 import java.io.Closeable
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.EmptyCoroutineContext
 
 @OptIn(FlowPreview::class)
-data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : Closeable {
+data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : Closeable, PlaybackClock, VariableReader {
+    override suspend fun <T> readVariables(read: () -> T): T = callRuntime(RuntimeThreadingMode.MAIN_THREAD, read)
+
+    override fun elapsedMilliseconds() = plugin.elapsedMilliseconds()
+
     private val coroutineScopeManager: CoroutineScopeManager by inject(CoroutineScopeManager::class.java)
     private val intermediaryParser: IntermediaryParser by inject(IntermediaryParser::class.java)
     private val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
-    private val advancedConfiguration: AdvancedConfiguration by inject(AdvancedConfiguration::class.java)
+    private val sharedFrames: SharedAnimationFrames by inject(SharedAnimationFrames::class.java)
+    private val builtIns: BuiltInPlaceholders by inject(BuiltInPlaceholders::class.java)
+    private val staticHudText: StaticHudText by inject(StaticHudText::class.java)
     private val scoreboardConfiguration: ScoreboardConfiguration by inject(ScoreboardConfiguration::class.java)
     private val playerListConfiguration: PlayerListConfiguration by inject(PlayerListConfiguration::class.java)
     private val playerStorage: PlayerStorage by inject(PlayerStorage::class.java)
     private val runtimeVersionModule: RuntimeVersionModule by inject(RuntimeVersionModule::class.java)
+    private val diagnostics: RuntimeDiagnosticsService by inject(RuntimeDiagnosticsService::class.java)
+    private val placeholders: PlaceholderConfiguration by inject(PlaceholderConfiguration::class.java)
+    private val variables: VariablePlaceholderRegistry<PlayerContext> by inject(VariablePlaceholderRegistry::class.java)
     private val externalPlaceholderIntegration: ExternalPlaceholderIntegration by inject(ExternalPlaceholderIntegration::class.java)
 
+    @Volatile private var closed = false
     private var sidebar: RuntimeSidebar? = null
     private var playerListSessionId = 0L
     private var scoreboardSessionId = 0L
     private var titleSessionId = 0L
-    private var subtitleSessionId = 0L
     private var actionbarSessionId = 0L
-    private var lastPlayerListHeaderAndFooter: Pair<String, String>? = null
-    private var lastScoreboardTitle: String? = null
-    private val lastScoreboardValues = mutableMapOf<Int, String>()
 
     private var playerListJob: Job? = null
-        set(value) {
-            cancelPlayerListJob()
-
-            field = value
-        }
-
     private var scoreboardJob: Job? = null
-        set(value) {
-            field?.cancel()
-
-            field = value
-        }
-
     private var titleJob: Job? = null
     private var subtitleJob: Job? = null
     private var actionbarJob: Job? = null
+
+    private fun session(capability: String) =
+        plugin.hudObserver?.session(player.name, capability) ?: EmptyCoroutineContext
 
     fun hasScoreboard(): Boolean {
         return sidebar?.isAppliedTo(player) ?: false
@@ -100,14 +121,15 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     fun removeScoreboard() {
+        scoreboardJob?.cancel()
+        scoreboardJob = null
         val activeSidebar = sidebar ?: return
-
-        sidebar = null
-        lastScoreboardTitle = null
-        lastScoreboardValues.clear()
-        callRuntimeBlocking(runtimeVersionModule.threadingPolicy.sidebar) {
-            activeSidebar.close()
+        if (player.isOnline) {
+            callRuntimeBlocking(runtimeVersionModule.threadingPolicy.sidebar) {
+                activeSidebar.close()
+            }
         }
+        if (sidebar === activeSidebar) sidebar = null
     }
 
     fun getScoreboardTitle(): String? {
@@ -146,28 +168,75 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
+    // One handoff and at most one newer frame per animated field. Sample the
+    // pending value on Bukkit's thread, after any delay in its task queue.
+    private suspend fun <T : Any> Flow<T>.collectFrames(
+        streaming: Boolean,
+        action: suspend (T) -> Unit
+    ) {
+        if (!streaming) return collect(action)
+        coroutineScope {
+            val ended = AtomicBoolean()
+            val pending = onCompletion { ended.set(true) }.conflate().produceIn(this)
+            var delivered = false
+            for (frame in pending) {
+                coroutineScopeManager.onMain {
+                    val current = pending.tryReceive().getOrNull() ?: frame
+                    // Honor the explicit application even for a very short
+                    // message. Later frames must not revive an expired display.
+                    if (!delivered || !ended.get()) {
+                        action(current)
+                        delivered = true
+                    }
+                }
+            }
+        }
+    }
+
+    // Keep formatting and packet preparation off the server thread. A mixed
+    // animation can change as we wait for Bukkit, so keep its newest input.
+    private suspend fun <T : Any> Flow<T>.collectPersistent(
+        streaming: Boolean,
+        action: suspend (T, ReceiveChannel<T>?) -> Unit
+    ) {
+        if (!streaming) return collect { action(it, null) }
+        coroutineScope {
+            val pending = conflate().produceIn(this)
+            for (frame in pending) action(frame, pending)
+        }
+    }
+
+    private suspend fun <T> Flow<T>.timedFrames(initialDelay: Long): Flow<T> {
+        // Start the timeline after the welcome delay. Debounce may flush a short
+        // message on completion or let the next frame replace the first.
+        delay(initialDelay)
+        var first = true
+        return debounce {
+            if (first) {
+                first = false
+                0L
+            } else {
+                10L
+            }
+        }
+    }
+
     fun sendTitle(title: String, timing: Timing = Timing.default, delay: Long = 0, exactTiming: Boolean = false): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
-        val titleAnimation: Animation<PlayerContext, String> = createAnimation(title, timing)
+        val titleAnimation = createAnimation(title, timing)
+        val start = messageStart(delay, title)
         val sessionId = nextTitleSessionId()
 
         cancelTitleJob()
-        titleJob = coroutineScopeManager.scope.launch {
-            var firstValue = true
-
-            titleAnimation.flowWithTimings(this@PlayerContext)
-                .debounce {
-                    if (firstValue) {
-                        firstValue = false
-                        delay
-                    } else {
-                        10L
+        titleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES), start) {
+            titleAnimation.prepare(start).flowWithTimings(this@PlayerContext)
+                .timedFrames(delay)
+                .collectFrames("\${" in title) { (timings, title) ->
+                    deliver(title) {
+                        sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
+                        sendTitle(component(title.hudText()))
                     }
-                }
-                .collect { (timings, title) ->
-                    sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
-                    sendTitle(ComponentSerializer.deserialize(title.hudText()))
                 }
         }
 
@@ -177,25 +246,19 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     fun sendSubtitle(subtitle: String, timing: Timing = Timing.default, delay: Long = 0, exactTiming: Boolean = false): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
-        val subtitleAnimation: Animation<PlayerContext, String> = createAnimation(subtitle, timing)
-        val sessionId = nextSubtitleSessionId()
+        val subtitleAnimation = createAnimation(subtitle, timing)
+        val start = messageStart(delay, subtitle)
+        val sessionId = nextTitleSessionId()
 
         cancelSubtitleJob()
-        subtitleJob = coroutineScopeManager.scope.launch {
-            var firstValue = true
-
-            subtitleAnimation.flowWithTimings(this@PlayerContext)
-                .debounce {
-                    if (firstValue) {
-                        firstValue = false
-                        delay
-                    } else {
-                        10L
+        subtitleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES), start) {
+            subtitleAnimation.prepare(start).flowWithTimings(this@PlayerContext)
+                .timedFrames(delay)
+                .collectFrames("\${" in subtitle) { (timings, title) ->
+                    deliver(title) {
+                        sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
+                        sendSubtitle(component(title.hudText()))
                     }
-                }
-                .collect { (timings, title) ->
-                    sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
-                    sendSubtitle(ComponentSerializer.deserialize(title.hudText()))
                 }
         }
 
@@ -206,30 +269,29 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
         val sessionId = nextTitleSessionId()
-        subtitleSessionId = sessionId
-        cancelTitleJob()
-        cancelSubtitleJob()
-        titleJob = coroutineScopeManager.scope.launch {
-            val titleAnimation = createAnimation(title, timing)
-            val subtitleAnimation = createAnimation(subtitle, timing)
-
-            var firstValue = true
+        if (delay > 0) {
+            cancelTitleJob()
+            cancelSubtitleJob()
+        } else {
+            // The new packet sequence replaces both lines, including any empty subtitle.
+            titleJob?.cancel()
+            if (subtitleJob !== titleJob) subtitleJob?.cancel()
+        }
+        val start = messageStart(delay, title, subtitle)
+        titleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES), start) {
+            val titleAnimation = createAnimation(title, timing).prepare(start)
+            val subtitleAnimation = createAnimation(subtitle, timing).prepare(start)
 
             titleAnimation.flowWithTimings(this@PlayerContext)
                 .combine(subtitleAnimation.flowWithTimings(this@PlayerContext)) { titleFlow, subtitleFlow -> titleFlow to subtitleFlow }
-                .debounce {
-                    if (firstValue) {
-                        firstValue = false
-                        delay
-                    } else {
-                        10L
+                .timedFrames(delay)
+                .collectFrames("\${" in title || "\${" in subtitle) { (title, subtitle) ->
+                    deliver(title.item, subtitle.item) {
+                        showTitle(Title.title(
+                            component(title.item.hudText()),
+                            component(subtitle.item.hudText()),
+                            maxOf(title.timing, subtitle.timing).toTitleTimes(timing.takeIf { exactTiming })))
                     }
-                }
-                .collect { (title, subtitle) ->
-                    showTitle(Title.title(
-                        ComponentSerializer.deserialize(title.item.hudText()),
-                        ComponentSerializer.deserialize(subtitle.item.hudText()),
-                        maxOf(title.timing, subtitle.timing).toTitleTimes(timing.takeIf { exactTiming })))
                 }
         }
 
@@ -241,30 +303,137 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     fun sendActionbar(message: String, delay: Long = 0): Long {
         requireRuntimeCapability(RuntimeCapability.ACTIONBAR)
 
-        val animation: Animation<PlayerContext, String> = createAnimation(message)
+        val animation = createAnimation(message)
+        val start = messageStart(delay, message)
         val sessionId = nextActionbarSessionId()
 
         // An immediate replacement refreshes the client directly. Clearing first causes a blank frame.
         if (delay > 0) cancelActionbarJob() else actionbarJob?.cancel()
-        actionbarJob = coroutineScopeManager.scope.launch {
-            var firstValue = true
-
-            animation.flow(this@PlayerContext)
-                .debounce {
-                    if (firstValue) {
-                        firstValue = false
-                        delay
-                    } else {
-                        10L
-                    }
-                }
-                .collect {
-                    sendActionBar(ComponentSerializer.deserialize(it.hudText()))
+        actionbarJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.ACTIONBAR), start) {
+            animation.prepare(start).flow(this@PlayerContext)
+                .timedFrames(delay)
+                .collectFrames("\${" in message) {
+                    deliver(it) { sendActionBar(component(it.hudText())) }
                 }
         }
 
         return sessionId
     }
+
+    private val polls by lazy { ExternalPolls(coroutineScopeManager, ::lookup) }
+
+    private fun externalRefresh() = ExternalRefresh(
+        placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds, coroutineScopeManager.deadlines, polls
+    )
+
+    // Persistent fields have no expiration. A completed flow leaves its last
+    // value available to combine without keeping a timer or a collector alive.
+    private inner class PersistentField(
+        source: String, owner: Job, inputs: BuiltInPlaceholders.Inputs?, external: ExternalRefresh
+    ) {
+        private val cycle: SharedAnimationFrames.Cycle?
+        val animated get() = streaming || playback != null
+        val streaming: Boolean
+        private val playback: SharedAnimationFrames.Cycle.Playback?
+        private val fixed: String?
+        // The roster is already coalesced once per tick. A second trailing
+        // debounce can leave counts stale indefinitely on a busy server.
+        val settled: Boolean
+        val frames: Flow<Frame>
+
+        init {
+            val refresh = inputs?.refresh(source)
+            val line = intermediaryParser.parseLine(source)
+            val text = line.text
+            val shared = if ("\${" in text) sharedFrames.acquire(line, owner) else null
+            cycle = shared?.cycle
+            streaming = shared != null && cycle == null
+            playback = cycle?.takeIf { it.constant == null }?.Playback(this@PlayerContext)
+            if (shared != null || "%{" in text || ExternalRefresh.token.containsMatchIn(text)) {
+                fixed = null
+                val animation = shared?.prepared?.playback ?: animationParser.parseAnimation(line)
+                val raw = animation.flow(this@PlayerContext, isInfinite = true)
+                frames = when {
+                    cycle?.constant != null -> flowOf(Frame(cycle.constant))
+                    playback != null -> playback.changes(coroutineScopeManager.deadlines)
+                    refresh == BuiltInPlaceholders.Refresh.ONCE -> raw.take(1).map { Frame(it) }
+                    refresh == BuiltInPlaceholders.Refresh.ROSTER || refresh == BuiltInPlaceholders.Refresh.ON_CHANGE -> raw.map { Frame(it) }
+                    else -> external.frames(raw)
+                }
+            } else {
+                fixed = staticHudText.render(source, text)
+                frames = flowOf(Frame(fixed))
+            }
+            settled = fixed != null || refresh == BuiltInPlaceholders.Refresh.ONCE || refresh == BuiltInPlaceholders.Refresh.ROSTER
+        }
+
+        suspend fun duringHandoff(action: suspend () -> Unit) {
+            if (playback == null) action()
+            else playback.deliver(action)
+        }
+
+        fun current(prepared: String, pending: Frame?): String = when {
+            pending != null -> render(pending)
+            playback != null -> playback.current()
+            else -> prepared
+        }
+
+        private var previous: String? = null
+        private var rendered = ""
+
+        fun render(input: Frame): String {
+            if (fixed != null) return fixed
+            if (playback != null) return playback.current()
+            val frame = input.expand(::lookup)
+            if (cycle != null) return cycle.render(frame)
+            if (frame != previous) {
+                plugin.hudObserver?.render()
+                rendered = plugin.hudFormatting.adapt(frame.color())
+                previous = frame
+            }
+            return rendered
+        }
+    }
+
+    // A busy animation may have no quiet interval, especially when two
+    // Player list fields change independently. Keep the latest value but
+    // count the interval from the first pending change until delivery.
+    private fun <T> Flow<T>.displayFrames(
+        interval: Long,
+        animated: Boolean,
+        mustFlush: (T) -> Boolean
+    ): Flow<T> {
+        var first = true
+        var pendingSince = Long.MIN_VALUE
+        val frames = debounce { value ->
+            when {
+                first || mustFlush(value) -> {
+                    first = false
+                    0L
+                }
+                !animated -> interval
+                else -> {
+                    val now = plugin.elapsedMilliseconds()
+                    if (pendingSince == Long.MIN_VALUE) pendingSince = now
+                    (interval - (now - pendingSince)).coerceAtLeast(0L)
+                }
+            }
+        }
+        return if (animated) frames.onEach { pendingSince = Long.MIN_VALUE } else frames
+    }
+
+    // A raw or fractional clock can emit every tick. Trailing debounce alone
+    // never delivers those updates if the configured interval exceeds a tick.
+    private fun clockDeadline(interval: Long, first: String, second: String = ""): (() -> Boolean)? {
+        if (interval <= 50L || !(first.hasClock() || second.hasClock())) return null
+        var last = plugin.elapsedMilliseconds()
+        return {
+            val now = plugin.elapsedMilliseconds()
+            (now - last >= interval).also { due -> if (due) last = now }
+        }
+    }
+
+    private fun String.hasClock() = "%{" in this && contains("-time}", ignoreCase = true)
 
     fun setPlayerListHeaderAndFooter(
         header: String,
@@ -275,44 +444,82 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         val sessionId = nextPlayerListSessionId()
 
-        playerListJob = coroutineScopeManager.scope.launch {
-            val parsedHeaderValue = intermediaryParser.parseLine(header)
-            val headerAnimation = animationParser.parseAnimation(parsedHeaderValue)
-
-            val parsedFooterValue = intermediaryParser.parseLine(footer)
-            val footerAnimation = animationParser.parseAnimation(parsedFooterValue)
-
-            var firstValue = true
-
-            headerAnimation.flow(this@PlayerContext, isInfinite = true)
-                .combine(footerAnimation.flow(this@PlayerContext, isInfinite = true)) { headerFlow, footerFlow -> headerFlow to footerFlow }
-                .debounce {
-                    if (firstValue) {
-                        firstValue = false
-                        0L
-                    } else {
-                        updateIntervalMilliseconds
+        playerListJob?.cancel()
+        val inputs = if ("%{" in header || "%{" in footer) {
+            callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, listOf(header, footer)) }
+        } else null
+        playerListJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.PLAYER_LIST) + (inputs ?: EmptyCoroutineContext)) {
+            val delivery = runtimeVersionModule.createPlayerList { text ->
+                val parsed = component(text)
+                // Adjacent spans can repeat the same RGB color with distinct color objects.
+                if (parsed.children().isNotEmpty() && (text.contains("§x", ignoreCase = true) || text.contains("§#"))) {
+                    parsed.compact()
+                } else parsed
+            }
+            val clockDue = clockDeadline(updateIntervalMilliseconds, header, footer)
+            val external = externalRefresh()
+            val top = PersistentField(header, coroutineContext.job, inputs, external)
+            val bottom = PersistentField(footer, coroutineContext.job, inputs, external)
+            val immediate = top.settled && bottom.settled
+            top.frames
+                .combine(bottom.frames) { headerFlow, footerFlow -> headerFlow to footerFlow }
+                .displayFrames(updateIntervalMilliseconds, top.animated || bottom.animated) {
+                    immediate || it.first.mustFlush(updateIntervalMilliseconds) || it.second.mustFlush(updateIntervalMilliseconds) ||
+                        clockDue?.invoke() == true
+                }
+                .collectPersistent(top.streaming || bottom.streaming) { (headerText, footerText), pending ->
+                    deliver(headerText.needsLookup || footerText.needsLookup) {
+                        val headerValue = top.render(headerText)
+                        val footerValue = bottom.render(footerText)
+                        if (delivery.update(headerValue, footerValue)) {
+                            top.duringHandoff {
+                                bottom.duringHandoff {
+                                    callRuntime(runtimeVersionModule.threadingPolicy.playerList) {
+                                        val newer = pending?.tryReceive()?.getOrNull()
+                                        val currentHeader = top.current(headerValue, newer?.first)
+                                        val currentFooter = bottom.current(footerValue, newer?.second)
+                                        if (headerValue != currentHeader || footerValue != currentFooter) {
+                                            delivery.update(currentHeader, currentFooter)
+                                        }
+                                        delivery.send(player)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
-                .collect { (headerText, footerText) ->
-                    val headerLine = headerText.hudText()
-                    val footerLine = footerText.hudText()
-                    val playerListState = headerLine to footerLine
-
-                    if (advancedConfiguration.preventDuplicatePackets && playerListState == lastPlayerListHeaderAndFooter) {
-                        return@collect
-                    }
-
-                    lastPlayerListHeaderAndFooter = playerListState
-
-                    sendPlayerListHeaderAndFooter(
-                        ComponentSerializer.deserialize(headerLine),
-                        ComponentSerializer.deserialize(footerLine)
-                    )
-                }
+        }.also { job ->
+            if (inputs != null) job.invokeOnCompletion { inputs.close() }
         }
 
         return sessionId
+    }
+
+    private suspend fun PersistentField.collectSidebar(
+        interval: Long,
+        clockDue: (() -> Boolean)?,
+        send: (String) -> Unit
+    ) {
+        var delivered: String? = null
+        frames.displayFrames(interval, animated) {
+            settled || it.mustFlush(interval) || clockDue?.invoke() == true
+        }.collectPersistent(streaming) { input, pending ->
+            deliver(input.needsLookup) {
+                val prepared = render(input)
+                if (delivered != prepared) {
+                    duringHandoff {
+                        callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
+                            val latest = current(prepared, pending?.tryReceive()?.getOrNull())
+                            if (delivered != latest) {
+                                plugin.hudObserver?.conversion()
+                                send(latest)
+                                delivered = latest
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     fun setScoreboard(
@@ -329,70 +536,50 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val sessionId = nextScoreboardSessionId()
         cancelScoreboardJob()
         giveScoreboard()
+        val target = checkNotNull(sidebar)
 
-        scoreboardJob = coroutineScopeManager.scope.launch {
+        val inputs = if ("%{" in title || content.any { "%{" in it }) {
+            callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, content + title) }
+        } else null
+        scoreboardJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.SIDEBAR) + (inputs ?: EmptyCoroutineContext)) {
+            val external = externalRefresh()
             for ((index, line) in content.withIndex()) {
                 ensureActive()
 
                 this.launch {
-                    val parsedLineValue = intermediaryParser.parseLine(line)
-                    val lineAnimation = animationParser.parseAnimation(parsedLineValue)
-                    var firstValue = true
-
-                    lineAnimation.flow(this@PlayerContext, isInfinite = true)
-                        .debounce {
-                            if (firstValue) {
-                                firstValue = false
-                                0L
-                            } else {
-                                updateIntervalMilliseconds
-                            }
-                        }
-                        .collect { lineText ->
-                            setScoreboardValueAsync(index + 1, lineText.hudText())
-                        }
+                    val row = PersistentField(line, coroutineContext.job, inputs, external)
+                    row.collectSidebar(updateIntervalMilliseconds, clockDeadline(updateIntervalMilliseconds, line)) {
+                        target.set(index + 1, it)
+                    }
                 }
             }
 
-            val parsedTitleValue = intermediaryParser.parseLine(title)
-            val titleAnimation = animationParser.parseAnimation(parsedTitleValue)
-            var firstValue = true
-
-            titleAnimation.flow(this@PlayerContext, isInfinite = true)
-                .debounce {
-                    if (firstValue) {
-                        firstValue = false
-                        0L
-                    } else {
-                        updateIntervalMilliseconds
-                    }
-                }
-                .collect { titleText ->
-                    setScoreboardTitleAsync(titleText.hudText())
-                }
+            val heading = PersistentField(title, coroutineContext.job, inputs, external)
+            heading.collectSidebar(updateIntervalMilliseconds, clockDeadline(updateIntervalMilliseconds, title)) {
+                target.title = it
+            }
+        }.also { job ->
+            if (inputs != null) job.invokeOnCompletion { inputs.close() }
         }
 
         return sessionId
     }
 
     fun cancelPlayerListJob() {
-        val isActive = playerListJob?.isActive ?: false
+        val job = playerListJob ?: return
+        job.cancel()
 
-        playerListJob?.cancel()
-
-        if (isActive && player.isOnline) {
+        if (player.isOnline) {
             callRuntimeBlocking(runtimeVersionModule.threadingPolicy.playerList) {
                 runtimeVersionModule.sendPlayerListHeaderAndFooter(player, Component.empty(), Component.empty())
             }
         }
-        lastPlayerListHeaderAndFooter = null
+        if (playerListJob === job) playerListJob = null
     }
 
     fun cancelTitleJob() {
         val job = titleJob ?: return
         val shared = subtitleJob === job
-        titleJob = null
-        if (shared) subtitleJob = null
         job.cancel()
 
         if (player.isOnline) {
@@ -401,11 +588,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 else runtimeVersionModule.sendTitle(player, Component.empty())
             }
         }
+        if (titleJob === job) titleJob = null
+        if (subtitleJob === job) subtitleJob = null
     }
 
     fun cancelSubtitleJob() {
         val job = subtitleJob ?: return
-        subtitleJob = null
         job.cancel()
 
         if (player.isOnline) {
@@ -413,60 +601,46 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 runtimeVersionModule.sendSubtitle(player, Component.empty())
             }
         }
+        if (subtitleJob === job) subtitleJob = null
     }
 
-    fun cancelScoreboardJob() {
-        scoreboardJob?.cancel()
-
-        if (sidebar != null && player.isOnline) {
-            removeScoreboard()
-        }
-        lastScoreboardTitle = null
-        lastScoreboardValues.clear()
-    }
+    fun cancelScoreboardJob() = removeScoreboard()
 
     fun cancelActionbarJob() {
-        val hadJob = actionbarJob != null
+        val job = actionbarJob ?: return
+        job.cancel()
 
-        actionbarJob?.cancel()
-
-        if (hadJob && player.isOnline) {
+        if (player.isOnline) {
             callRuntimeBlocking(runtimeVersionModule.threadingPolicy.actionbar) {
                 runtimeVersionModule.sendActionBar(player, Component.empty())
             }
         }
+        if (actionbarJob === job) actionbarJob = null
     }
 
-    fun cancelTitleSession(sessionId: Long) {
-        if (titleSessionId == sessionId) {
-            cancelTitleJob()
-        }
-    }
-
-    fun cancelActionbarSession(sessionId: Long) {
-        if (actionbarSessionId == sessionId) {
-            cancelActionbarJob()
-        }
-    }
-
-    fun cancelPlayerListSession(sessionId: Long) {
-        if (playerListSessionId == sessionId) {
-            cancelPlayerListJob()
-        }
-    }
-
-    fun cancelScoreboardSession(sessionId: Long) {
-        if (scoreboardSessionId == sessionId) {
-            cancelScoreboardJob()
+    fun cancelSession(type: TitleManagerSessionType, sessionId: Long) {
+        if (closed) return
+        // Check ownership on the same thread that clears the display. A replacement
+        // may have arrived while an off-thread caller was waiting for Bukkit.
+        callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) {
+            if (closed) return@callRuntimeBlocking
+            when (type) {
+                TitleManagerSessionType.TITLE -> if (titleSessionId == sessionId) cancelTitleJob()
+                TitleManagerSessionType.ACTIONBAR -> if (actionbarSessionId == sessionId) cancelActionbarJob()
+                TitleManagerSessionType.PLAYER_LIST -> if (playerListSessionId == sessionId) cancelPlayerListJob()
+                TitleManagerSessionType.SIDEBAR -> if (scoreboardSessionId == sessionId) cancelScoreboardJob()
+            }
         }
     }
 
     override fun close() {
+        closed = true
         cancelPlayerListJob()
         cancelTitleJob()
         cancelSubtitleJob()
         cancelActionbarJob()
         cancelScoreboardJob()
+        runtimeVersionModule.release(player)
     }
 
     fun setConfigScoreboard() {
@@ -495,14 +669,58 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         setPlayerListHeaderAndFooter(config.header, config.footer, config.updateIntervalMilliseconds)
     }
 
+    // Capture direct Bukkit values before the next tick changes the world clock.
+    // Delayed messages read fresh values at playback, after the welcome delay.
+    private fun messageStart(delay: Long, first: String, second: String = "") =
+        if (delay == 0L && ("%{" in first || "%{" in second) && Bukkit.isPrimaryThread()) {
+            CoroutineStart.UNDISPATCHED
+        } else CoroutineStart.DEFAULT
+
+    private fun Animation<PlayerContext, String>.prepare(start: CoroutineStart) =
+        if (start == CoroutineStart.UNDISPATCHED) snapshotVariables(this@PlayerContext) else this
+
     private fun createAnimation(line: String, timing: Timing = Timing.default): Animation<PlayerContext, String> {
         val parsedLine = intermediaryParser.parseLine(line, timing)
 
         return animationParser.parseAnimation(parsedLine)
     }
 
-    private fun String.hudText(): String =
-        plugin.hudFormatting.adapt(externalPlaceholderIntegration.replace(player, this).color())
+    private fun lookup(token: String, provider: String = ExternalLookupCosts.providerName(token)): String {
+        val start = System.nanoTime()
+        try {
+            return when (token) {
+                "%{balance}", "%{group}" -> variables[token.substring(2, token.lastIndex)]!!.compile(null).replace(this)
+                else -> externalPlaceholderIntegration.replace(player, token)
+            }
+        } finally {
+            diagnostics.externalCosts.record(provider, System.nanoTime() - start)
+        }
+    }
+
+    // One-shot messages resolve fresh values and deliver in the same server turn.
+    private suspend inline fun deliver(
+        text: String,
+        subtitle: String = "",
+        crossinline action: suspend () -> Unit
+    ) {
+        deliver(ExternalRefresh.token.containsMatchIn(text) || ExternalRefresh.token.containsMatchIn(subtitle), action)
+    }
+
+    private suspend inline fun deliver(needsLookup: Boolean, crossinline action: suspend () -> Unit) {
+        if (needsLookup) {
+            coroutineScopeManager.onMain { action() }
+        } else action()
+    }
+
+    private fun String.hudText(): String {
+        plugin.hudObserver?.render()
+        return plugin.hudFormatting.adapt(ExternalRefresh.token.replace(this) { lookup(it.value) }.color())
+    }
+
+    private fun component(text: String): Component {
+        plugin.hudObserver?.conversion()
+        return ComponentSerializer.deserialize(text)
+    }
 
     private companion object {
         const val MAX_SCOREBOARD_LINES = 15
@@ -548,36 +766,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
-    private suspend fun sendPlayerListHeaderAndFooter(header: Component, footer: Component) {
-        callRuntime(runtimeVersionModule.threadingPolicy.playerList) {
-            runtimeVersionModule.sendPlayerListHeaderAndFooter(player, header, footer)
-        }
-    }
-
-    private suspend fun setScoreboardTitleAsync(title: String) {
-        if (advancedConfiguration.preventDuplicatePackets && title == lastScoreboardTitle) {
-            return
-        }
-        lastScoreboardTitle = title
-
-        callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
-            sidebar?.title = title
-        }
-    }
-
-    private suspend fun setScoreboardValueAsync(index: Int, value: String) {
-        requireScoreboardIndex(index)
-
-        if (advancedConfiguration.preventDuplicatePackets && lastScoreboardValues[index] == value) {
-            return
-        }
-        lastScoreboardValues[index] = value
-
-        callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
-            sidebar?.set(index, value)
-        }
-    }
-
     private fun requireScoreboardIndex(index: Int) {
         require(index in 1..MAX_SCOREBOARD_LINES) {
             "Index needs to be in the range of 1 to $MAX_SCOREBOARD_LINES (1 and $MAX_SCOREBOARD_LINES inclusive). Index provided: $index"
@@ -601,7 +789,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             return operation()
         }
 
-        return withContext(coroutineScopeManager.syncContext) {
+        return coroutineScopeManager.onMain {
             operation()
         }
     }
@@ -612,7 +800,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
 
         return runBlocking {
-            withContext(coroutineScopeManager.syncContext) {
+            coroutineScopeManager.onMain {
                 operation()
             }
         }
@@ -621,11 +809,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private fun nextTitleSessionId(): Long {
         titleSessionId += 1
         return titleSessionId
-    }
-
-    private fun nextSubtitleSessionId(): Long {
-        subtitleSessionId += 1
-        return subtitleSessionId
     }
 
     private fun nextActionbarSessionId(): Long {

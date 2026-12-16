@@ -254,3 +254,31 @@ tasks.named("check") {
     dependsOn(validateSupportedMinecraftVersions)
     dependsOn(checkWebViewer, buildDocsSite)
 }
+
+tasks.register<Exec>("loadTest") {
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    description = "Run an explicit load profile against isolated Paper through Aspire."
+    val pluginJar = project(":apps:bukkit-plugin").tasks.named<Jar>("shadowJar").flatMap { it.archiveFile }
+    dependsOn(pluginJar, ":apps:load-test:installDist")
+    workingDir("apps/load-test")
+    val accepted = providers.gradleProperty("acceptMinecraftEula")
+    val profile = providers.gradleProperty("loadTestProfile")
+    val players = providers.gradleProperty("loadTestPlayers")
+    val cycles = providers.gradleProperty("loadTestCycles")
+    val jfr = providers.gradleProperty("loadTestJfr")
+    val config = providers.gradleProperty("loadTestConfig").map { file(it).absolutePath }
+    val jdk = project(":apps:bukkit-plugin").extensions.getByType<JavaToolchainService>().launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(25))
+    }
+    doFirst {
+        val home = jdk.get().metadata.installationPath.asFile
+        environment("JAVA_HOME", home)
+        environment("PATH", "$home/bin" + File.pathSeparator + System.getenv("PATH"))
+        environment("LOAD_TEST_PROFILE", profile.getOrElse(""))
+        environment("LOAD_TEST_PLAYERS", players.getOrElse(""))
+        environment("LOAD_TEST_CYCLES", cycles.getOrElse(""))
+        environment("LOAD_TEST_JFR", jfr.getOrElse("false"))
+        commandLine("python3", "-u", "run.py", pluginJar.get().asFile, accepted.getOrElse("false"))
+        config.orNull?.let { args(it) }
+    }
+}

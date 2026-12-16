@@ -1,0 +1,223 @@
+package dev.tarkan.titlemanager.simulation
+
+import dev.tarkan.titlemanager.time.Timing
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class AnimationStallTest {
+    private val files = mapOf(
+        "animations/pulse.txt" to "[4]Blue\n[4]Gold\n[4]Pink\n",
+        "animations/greeting.txt" to "[4]Blue %{name}\n[4]Gold %{name}\n[4]Pink %{name}\n"
+    )
+
+    @Test
+    fun `a personalized file selects its frame when Bukkit can read the player`() {
+        withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder) {
+                api.setSidebar(join("Alice"), "\${greeting}", emptyList())
+                advanceTo(1)
+                timing(lagMillis = 350)
+                advanceTo(2) // Workers requested Gold at 200 ms, Bukkit resumes at 450 ms.
+                timing(lagMillis = 0)
+                advanceTo(4)
+                assertEquals("Pink Alice", client("Alice").sidebar!!.title)
+                advanceTo(7)
+                assertEquals("Blue Alice", client("Alice").sidebar!!.title)
+            }
+        }
+    }
+
+    @Test
+    fun `a slow Bukkit tick delivers only the current frame and keeps the original deadlines`() {
+        for (lag in listOf(59800L, 400L)) {
+            val trace = withViewerFiles(files) { folder ->
+                scenario("1.20.4", folder) {
+                    api.setPlayerListHeaderAndFooter(join("Alice"), "\${pulse}", "")
+                    fun header() = client("Alice").apply { playerListOpen = true }.playerList!!.header
+                    advanceTo(1)
+                    assertEquals("Blue", header())
+                    timing(lagMillis = lag)
+                    advanceTo(2) // 500 ms into a 600 ms loop
+                    assertEquals("Pink", header())
+                    timing(lagMillis = 0)
+                    advanceTo(4)
+                    assertEquals("Pink", header())
+                    advanceTo(6)
+                    assertEquals("Blue", header())
+                }
+            }
+            assertEquals(listOf(1L, 2L, 6L), trace.packets.map { it.tick })
+            assertEquals(HudWork(renders = 2, conversions = 2, scheduled = 4, packets = 1, bytes = 11), trace.work(2L..2))
+        }
+    }
+
+    @Test
+    fun `a finished animation cannot restart an expired Actionbar or Title`() {
+        val trace = withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder) {
+                val alice = join("Alice")
+                api.showTitle(alice, "\${pulse}", "Subtitle", Timing.default)
+                api.sendActionbar(alice, "\${pulse}")
+                advanceTo(1)
+                assertEquals("Blue", client("Alice").title)
+                assertEquals("Blue", client("Alice").actionbar)
+                timing(lagMillis = 4000)
+                advanceTo(2)
+                timing(lagMillis = 0)
+                advanceTo(12)
+                assertEquals(null, client("Alice").actionbar)
+                assertEquals(null, client("Alice").title)
+            }
+        }
+        assertEquals(HudWork(scheduled = 16), trace.work(2L..12))
+    }
+
+    @Test
+    fun `a slow tick preserves a command then an announcement and ignores replaced sessions`() {
+        val trace = scenario("1.20.4") {
+            val alice = join("Alice")
+            reload(files + mapOf(
+                "advanced.yml" to "usingConfig: true\n",
+                "player-list.yml" to "enabled: false\n",
+                "scoreboard.yml" to "enabled: false\n",
+                "announcer.yml" to """
+                    enabled: true
+                    announcements:
+                      news:
+                        interval: 1
+                        actionbar: [News]
+                """.trimIndent()
+            ))
+            advanceTo(18)
+            timing(lagMillis = 4000)
+            val old = api.setPlayerListHeaderAndFooter(alice, "\${pulse}", "")
+            advanceTo(18) // Queue the old handoff before replacing it.
+            val current = api.setPlayerListHeaderAndFooter(alice, "Fresh", "")
+            command("tm msg -fadein=0 -stay=100 -fadeout=0 Alice Quest<nl>Active")
+            api.sendActionbar(alice, "Ready")
+            advanceTo(19)
+            old.close()
+            assertEquals("Fresh", client("Alice").apply { playerListOpen = true }.playerList!!.header)
+            assertEquals("Ready", client("Alice").actionbar)
+            assertEquals("Quest", client("Alice").title)
+            advanceTo(20)
+            timing(lagMillis = 0)
+            advanceTo(21)
+            assertEquals("News", client("Alice").actionbar)
+            assertEquals("Active", client("Alice").subtitle)
+            current.close()
+            api.clearTitle(alice)
+            advanceTo(22)
+            assertEquals("", client("Alice").title)
+        }
+        assertEquals(2, trace.work(display = Display.PLAYER_LIST).packets)
+        assertEquals(2, trace.work(display = Display.ACTIONBAR).packets)
+    }
+
+    @Test
+    fun `loops keep separate starts and finite frames skip to the same point during a stall`() {
+        val trace = withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder) {
+                val alice = join("Alice")
+                val pulse = "\${pulse}"
+                api.setSidebar(alice, pulse, listOf(pulse))
+                api.sendActionbar(alice, pulse)
+                advanceTo(3)
+                val bob = join("Bob")
+                api.setSidebar(bob, pulse, listOf(pulse))
+                api.setPlayerListHeaderAndFooter(bob, "$pulse %{name}", pulse)
+                advanceTo(4)
+                timing(lagMillis = 250)
+                advanceTo(5) // Alice at 500 ms, Bob at 350 ms.
+                assertEquals("Pink", client("Alice").sidebar!!.title)
+                assertEquals("Pink", client("Alice").sidebar!!.rows.single().text)
+                assertEquals("Pink", client("Alice").actionbar)
+                assertEquals("Gold", client("Bob").sidebar!!.title)
+                assertEquals("Gold", client("Bob").sidebar!!.rows.single().text)
+                val list = client("Bob").apply { playerListOpen = true }.playerList!!
+                assertEquals("Gold Bob", list.header)
+                assertEquals("Gold", list.footer)
+                timing(lagMillis = 0)
+                advanceTo(68)
+                assertEquals(null, client("Alice").actionbar)
+            }
+        }
+        assertEquals(2, trace.work(display = Display.ACTIONBAR).packets)
+        assertEquals(1, trace.work(5L..5, display = Display.ACTIONBAR).renders)
+    }
+
+    @Test
+    fun `a process pause skips worker deadlines in a personalized loop and a finite message`() {
+        withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder, pauseWorkersDuringLag = true) {
+                val alice = join("Alice")
+                api.setPlayerListHeaderAndFooter(alice, "\${pulse} %{name}", "\${pulse}")
+                api.sendActionbar(alice, "\${pulse}")
+                api.setSidebar(alice, "\${greeting}", emptyList())
+                advanceTo(1)
+                timing(lagMillis = 350)
+                advanceTo(2) // Workers resume 450 ms into the animation.
+                timing(lagMillis = 0)
+                advanceTo(4)
+                val list = client("Alice").apply { playerListOpen = true }.playerList!!
+                assertEquals("Pink Alice", list.header)
+                assertEquals("Pink", list.footer)
+                assertEquals("Pink", client("Alice").actionbar)
+                assertEquals("Pink Alice", client("Alice").sidebar!!.title)
+                advanceTo(7)
+                assertEquals("Blue Alice", client("Alice").apply { playerListOpen = true }.playerList!!.header)
+            }
+        }
+    }
+
+    @Test
+    fun `a process pause skips the same colors as an uninterrupted gradient`() {
+        fun gradient(paused: Boolean) = scenario("1.20.4", pauseWorkersDuringLag = paused) {
+            api.sendActionbar(join("Alice"), "\${cgradient:[0;200;0][sunset]ABC}")
+            advanceTo(1)
+            if (paused) {
+                timing(lagMillis = 350)
+                advanceTo(2)
+                timing(lagMillis = 0)
+                advanceTo(4)
+            } else advanceTo(11)
+        }.client("Alice").actionbar
+        assertEquals(gradient(false), gradient(true))
+    }
+
+    @Test
+    fun `continuous animated displays keep changing when frames arrive before a display update`() {
+        for (interval in listOf(50, 100)) {
+            val inputs = mapOf(
+                "player-list.yml" to "updateIntervalMilliseconds: $interval",
+                "scoreboard.yml" to "updateIntervalMilliseconds: $interval"
+            )
+            val trace = withViewerFiles(inputs) { folder ->
+                scenario("1.20.4", folder) {
+                    val alice = join("Alice")
+                    val heading = "\${shine:[0;1;0][&3;&b]Animated}"
+                    val footer = "\${shine:[0;1;0][&4;&c]Playing}"
+                    api.setPlayerListHeaderAndFooter(alice, "$heading %{name}", "$footer %{world}")
+                    api.setSidebar(alice, heading, listOf("$footer %{name}"))
+                    fun fields() = client("Alice").run {
+                        playerListOpen = true
+                        listOf(playerList!!.header, playerList!!.footer, sidebar!!.title, sidebar!!.rows.single().text)
+                    }
+                    advanceTo(1)
+                    assertEquals(
+                        listOf("§3Animated Alice", "§4Playing world", "§bA§3nimated", "§4Playing Alice"), fields()
+                    )
+                    advanceTo(5)
+                    val header = if (interval == 50) "§bAni§3mated" else "§bAn§3imated"
+                    val playing = if (interval == 50) "§cPla§4ying" else "§cPl§4aying"
+                    assertEquals(
+                        listOf("$header Alice", "$playing world", "§3An§bima§3ted", "$playing Alice"), fields()
+                    )
+                }
+            }
+            assertEquals(2, trace.work().lookups)
+            assertEquals(20, trace.work().scheduled)
+            assertEquals(if (interval == 50) 8 else 3, trace.work(2L..5).packets)
+        }
+    }
+}

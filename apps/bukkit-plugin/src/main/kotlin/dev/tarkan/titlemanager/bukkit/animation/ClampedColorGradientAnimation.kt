@@ -1,28 +1,28 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
 import dev.tarkan.titlemanager.animation.Animation
+import dev.tarkan.titlemanager.animation.RepeatingFrames
 import dev.tarkan.titlemanager.bukkit.configuration.GradientConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.parser.animation.serialization.AnimationDataSerializer
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 
-class ClampedColorGradientAnimation<TContext>(private val timing: Timing?, private val gradient: GradientConfiguration, private val separator: String, private val text: String) : Animation<TContext, String> {
+class ClampedColorGradientAnimation<TContext>(private val timing: Timing?, private val gradient: GradientConfiguration, private val separator: String, private val text: String) : Animation<TContext, String>, RepeatingFrames {
     private val regularGradient: List<String> by lazy { gradient.getColors(false, gradient.animation.clampedPrecision(text)) }
     private val radialGradient: List<String> by lazy { gradient.getColors(true, gradient.animation.clampedPrecision(text)) }
 
-    override fun singleIterationFlowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<String>> = flow {
-        val colors = if (isInfinite) radialGradient else regularGradient
+    private fun frames(infinite: Boolean) =
+        GradientFrames(gradient.animation, if (infinite) radialGradient else regularGradient, text, separator, timing)
 
-        for (i in colors.indices) {
-            val coloredText = gradient.animation.renderFrame(text, separator, colors, i)
-            emit(TimedItem(Timing.createStatic(50u), coloredText))
-            delay(timing?.totalMilliseconds?.toLong() ?: 50L)
-        }
-    }
+    override fun cycle(): List<TimedItem<String>>? = frames(true).cycle()
+
+    override fun singleIterationFlowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<String>> =
+        frames(isInfinite).play(context)
+
+    override fun flowWithTimings(context: TContext, isInfinite: Boolean) =
+        frames(isInfinite).play(context, isInfinite)
 
     data class Data(val timing: Timing? = null, val gradientName: String, val gradient: GradientConfiguration, val separator: String, val text: String)
 

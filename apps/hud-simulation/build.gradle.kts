@@ -160,6 +160,38 @@ tasks.test {
     systemProperty("hud.spigot17.bridge", spigot17.output.classesDirs.asPath)
 }
 
+tasks.register<JavaExec>("hudBenchmark") {
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    description = "Measure CPU, allocations and retained heap for validated HUD workloads."
+    classpath = sourceSets.main.get().runtimeClasspath.withStandaloneAdventure()
+    mainClass.set("dev.tarkan.titlemanager.simulation.HudBenchmarkKt")
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+    maxHeapSize = "2g"
+    systemProperty("hud.visibility", providers.gradleProperty("benchmarkVisibility").getOrElse("false"))
+    jvmArgs("-XX:+UseG1GC", "-XX:-DisableExplicitGC", "-XX:-ExplicitGCInvokesConcurrent")
+    workingDir = layout.buildDirectory.dir("benchmark-server").get().asFile
+    val revision = providers.exec {
+        commandLine("git", "rev-parse", "HEAD")
+    }.standardOutput.asText
+    val status = providers.exec {
+        commandLine("git", "status", "--porcelain")
+    }.standardOutput.asText
+    val output = layout.buildDirectory.file("reports/hud-benchmark.json")
+    args(
+        providers.gradleProperty("benchmarkPlayers").getOrElse("100"),
+        providers.gradleProperty("benchmarkWarmups").getOrElse("3"),
+        providers.gradleProperty("benchmarkSamples").getOrElse("7"),
+        output.get().asFile.absolutePath
+    )
+    inputs.files(paper)
+    doFirst {
+        workingDir.mkdirs()
+        systemProperty("hud.paper", paper.asPath)
+        systemProperty("hud.build.1.20.4", paper.serverJar().singleFile.serverBuild())
+        args(revision.get().trim() + if (status.get().isBlank()) "" else "-dirty")
+    }
+}
+
 // Do not redistribute Minecraft server binaries. The wrapper resolves them on first launch.
 val bundleHudViewer = tasks.register<Zip>("bundleHudViewer") {
     val release = providers.gradleProperty("titleManagerJvmVersion").get()

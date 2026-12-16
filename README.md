@@ -187,6 +187,10 @@ Useful outputs:
 
 Run the [HUD Designer conversation evaluations](evals/hud-designer/README.md) separately when reviewing assistant behaviour. CI checks the files and release formats without model credentials.
 
+## Contributing
+
+Read the [performance requirements](docs/agents/performance.md) before designing a runtime change. The [PR workflow](docs/agents/performance.md#before-opening-a-pr) covers deterministic checks, CPU and memory comparisons, the 100-player Paper run and evidence for documentation-only changes.
+
 ## Preview the HUD locally
 
 Run `./gradlew runViewer` to open a local HUD viewer. Join players, send

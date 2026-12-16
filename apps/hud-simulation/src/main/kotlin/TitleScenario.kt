@@ -25,7 +25,8 @@ data class Trace(
     val packets: List<Packet>,
     val tick: Long = packets.lastOrNull()?.tick ?: 0,
     val environment: Environment? = null,
-    val tickDurations: Map<Long, Long> = mapOf(0L to 50L)
+    val tickDurations: Map<Long, Long> = mapOf(0L to 50L),
+    val operations: List<HudOperation> = emptyList()
 ) {
     fun client(recipient: String): Client {
         val clock = ReplayClock(tickDurations)
@@ -79,6 +80,10 @@ open class ServerScenario internal constructor(
 ) {
     private val stream = mutableListOf<Packet>()
 
+    private fun record(packet: Packet) {
+        if (server.recordTrace) stream.add(packet)
+    }
+
     private val disconnectedAt = mutableMapOf<String, Int>()
 
     fun join(name: String, returning: Boolean? = null, world: String = "world"): PlayerMock {
@@ -87,9 +92,9 @@ open class ServerScenario internal constructor(
             "Server full. Increase capacity above ${server.maxPlayers} before adding $name."
         }
         val player = when (server) {
-            is SpigotServer -> server.player(name, stream::add)
-            is Spigot17Server -> Spigot17Player(server, name, stream::add)
-            else -> modernPlayer(server, name, stream::add)
+            is SpigotServer -> server.player(name, ::record)
+            is Spigot17Server -> Spigot17Player(server, name, ::record)
+            else -> modernPlayer(server, name, ::record)
         }
         player.returning = returning ?: (name in disconnectedAt)
         player.setLocation(world(world).spawnLocation)
@@ -169,7 +174,8 @@ open class ServerScenario internal constructor(
     )
 
     internal fun trace() = Trace(
-        version, adapter, stream.toList(), server.scheduler.currentTick, environment(), server.tickDurations.toMap()
+        version, adapter, stream.toList(), server.scheduler.currentTick, environment(), server.tickDurations.toMap(),
+        server.work.operations.toList()
     )
 
     internal fun execute(actions: () -> Unit): Trace {
@@ -185,12 +191,32 @@ open class ServerScenario internal constructor(
 class Scenario internal constructor(
     server: SimulatedServer, adapter: String, roster: Boolean, private val plugin: SimulatedPlugin
 ) : ServerScenario(server, adapter, roster, plugin) {
+    internal val simulation get() = server
     val hudWarning get() = GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning
     val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
 
     fun at(tick: Long, change: EnvironmentInput) {
         advanceTo(tick)
         change.applyTo(this)
+    }
+
+    fun pendingHandoffs() = server.work.pending
+
+    fun pendingPluginTasks() = server.scheduler.pendingTasks.count { it.owner === plugin }
+
+    fun visibility(viewer: String, subject: String, visible: Boolean) {
+        val recipient = player(viewer)
+        val target = player(subject)
+        if (recipient.canSee(target) == visible) return
+        // MockBukkit updates canSee without firing Bukkit's visibility events.
+        val event = if (visible) {
+            recipient.showPlayer(plugin, target)
+            org.bukkit.event.player.PlayerShowEntityEvent(recipient, target)
+        } else {
+            recipient.hidePlayer(plugin, target)
+            org.bukkit.event.player.PlayerHideEntityEvent(recipient, target)
+        }
+        server.pluginManager.callEvent(event)
     }
 
     fun integrations(values: IntegrationResponses) {
@@ -240,12 +266,14 @@ fun scenario(
     adapter: String? = null,
     roster: Boolean = false,
     integrations: IntegrationResponses = IntegrationResponses(),
+    pauseWorkersDuringLag: Boolean = false,
     run: Scenario.() -> Unit
 ): Trace {
     check(GlobalContext.getOrNull() == null) { "A plugin runtime is already active" }
     val target = titleTarget(version)
     try {
         return withServer(target, adapter) { server ->
+            server.pauseWorkersDuringLag = pauseWorkersDuringLag
             server.dataDirectory = dataDirectory
             server.integrations.install(integrations)
             // Keep the real commands, aliases and permissions when loading a subclass.

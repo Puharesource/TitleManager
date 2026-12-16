@@ -66,6 +66,6 @@ class LegacyDirectNmsRuntimeVersionModuleTest {
         override fun sendTitle(player: Player, title: String, ticks: LegacyTitleTicks) = Unit
         override fun sendSubtitle(player: Player, subtitle: String, ticks: LegacyTitleTicks) = Unit
         override fun sendActionbar(player: Player, text: String) = Unit
-        override fun sendPlayerListHeaderAndFooter(player: Player, header: String, footer: String) = Unit
+        override fun sendPlayerListJson(player: Player, header: String, footer: String) = Unit
     }
 }
