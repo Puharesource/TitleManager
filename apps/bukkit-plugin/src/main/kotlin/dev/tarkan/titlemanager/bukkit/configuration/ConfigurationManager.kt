@@ -54,7 +54,7 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
 
     init {
         LegacyConfigurationMigrator(resourceProvider, dataFolder).migrateIfNeeded()
-        rejectLegacyScriptsDirectory()
+        rejectLegacyScriptsDirectory(dataFolder)
 
         advancedConfiguration = readConfiguration(ADVANCED_CONFIGURATION_FILE_NAME)
         playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME)
@@ -70,22 +70,6 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
     private fun ensureDataFolderExists() {
         if (!dataFolder.exists()) {
             dataFolder.createDirectories()
-        }
-    }
-
-    private fun rejectLegacyScriptsDirectory() {
-        val scriptsDirectory = dataFolder.resolve(ConfigurationFiles.SCRIPTS_DIRECTORY_NAME)
-
-        if (!scriptsDirectory.exists() || !scriptsDirectory.isDirectory()) {
-            return
-        }
-
-        val hasScriptFiles = Files.walk(scriptsDirectory).use { paths ->
-            paths.anyMatch { path -> Files.isRegularFile(path) }
-        }
-
-        if (hasScriptFiles) {
-            throw UnsupportedLegacyFeatureException("Legacy script files in the scripts folder are not supported in TitleManager Next because arbitrary script execution is disabled.")
         }
     }
 
@@ -109,5 +93,21 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
         } catch (exception: Exception) {
             throw ConfigurationLoadException(path, exception)
         }
+    }
+}
+
+internal fun rejectLegacyScriptsDirectory(dataFolder: Path) {
+    val scriptsDirectory = dataFolder.resolve(ConfigurationFiles.SCRIPTS_DIRECTORY_NAME)
+
+    if (!scriptsDirectory.exists() || !scriptsDirectory.isDirectory()) {
+        return
+    }
+
+    val hasScriptFiles = Files.walk(scriptsDirectory).use { paths ->
+        paths.anyMatch { path -> Files.isRegularFile(path) }
+    }
+
+    if (hasScriptFiles) {
+        throw UnsupportedLegacyFeatureException("Legacy script files in the scripts folder are not supported in TitleManager Next because arbitrary script execution is disabled.")
     }
 }
