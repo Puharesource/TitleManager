@@ -16,6 +16,7 @@ class SidebarReferenceTest {
         "1.8.8" to "git-Spigot-e4d4710-e1ebe52",
         "1.12.2" to "git-Spigot-642f6d2-6103339",
         "1.13" to "git-Spigot-2b0e71c-4a24108",
+        "1.20.2" to "git-Paper-318",
         "1.20.4" to "git-Paper-499"
     )
 

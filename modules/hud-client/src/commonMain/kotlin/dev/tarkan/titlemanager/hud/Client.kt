@@ -119,6 +119,14 @@ class Client(private val version: String) {
                     else -> throw IllegalArgumentException("Unsupported title action $action")
                 }
             }
+            "1.20.2" -> when (packet.id) {
+                0x48 -> ActionbarPacket(input.jsonString(), null)
+                0x0f -> TitlePacket.Clear(input.reset())
+                0x61 -> TitlePacket.Title(input.jsonString())
+                0x5f -> TitlePacket.Subtitle(input.jsonString())
+                0x62 -> input.timings()
+                else -> throw IllegalArgumentException("Expected a 1.20.2 title packet")
+            }
             "1.20.4" -> when (packet.id) {
                 0x4a -> ActionbarPacket(input.component(), null).also { input.requireEnd() }
                 0x0f -> TitlePacket.Clear(input.reset())

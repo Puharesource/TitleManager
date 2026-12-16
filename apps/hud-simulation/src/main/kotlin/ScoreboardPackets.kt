@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import org.bukkit.craftbukkit.v1_20_R3.JsonPaperRuntime
 import org.bukkit.craftbukkit.v1_20_R3.PaperRuntime
 import java.io.File
 import java.lang.reflect.InvocationTargetException
@@ -10,9 +11,14 @@ import java.util.function.BiConsumer
 // Keep the original CraftScoreboard conversions, NMS packet constructors,
 // PLAY registry and packet writers together on the other side of the loader.
 internal class ScoreboardPackets(version: String, private val output: BiConsumer<Int, ByteArray>) {
-    private val paper = version == "1.20.4"
+    private val runtime = when (version) {
+        "1.20.2" -> JsonPaperRuntime
+        "1.20.4" -> PaperRuntime
+        else -> null
+    }
+    private val paper = runtime != null
     private val revision = requireNotNull(releases.single { it.version == version }.revision)
-    private val loader = if (paper) PaperRuntime.serialize.declaringClass.classLoader else spigot(version)
+    private val loader = runtime?.serialize?.declaringClass?.classLoader ?: spigot(version)
     private fun nms(name: String) = loader.loadClass("net.minecraft.server.$revision.$name")
     private fun game(name: String) = loader.loadClass("net.minecraft.network.protocol.game.Clientbound${name}Packet")
     private val board = (if (paper) loader.loadClass("net.minecraft.world.scores.Scoreboard") else nms("Scoreboard"))
@@ -21,7 +27,7 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
         .getDeclaredConstructor(board.javaClass).apply { isAccessible = true }.newInstance(board)
     private val objectives = mutableMapOf<String, Any>()
     private val teams = mutableMapOf<String, Any>()
-    private val json = !paper && version.substringAfter('.').substringBefore('.').toInt() >= 13
+    private val json = version == "1.20.2" || (!paper && version.substringAfter('.').substringBefore('.').toInt() >= 13)
 
     private fun Any.call(name: String, vararg args: Any) = try {
         javaClass.getMethod(name, *args.map { it.javaClass }.toTypedArray())
@@ -95,7 +101,7 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
 
     fun score(name: String, entry: String, value: Int, first: Boolean) {
         when {
-            paper -> send(game("SetScore").constructors.single { it.parameterCount == 5 }.newInstance(entry, name, value, null, null))
+            paper && !json -> send(game("SetScore").constructors.single { it.parameterCount == 5 }.newInstance(entry, name, value, null, null))
             json -> {
                 if (first && value != 0) scorePacket(name, entry, 0)
                 scorePacket(name, entry, value)
@@ -109,20 +115,22 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
     }
 
     fun reset(entry: String) = when {
-        paper -> send(game("ResetScore").getConstructor(String::class.java, String::class.java).newInstance(entry, null))
+        paper && !json -> send(game("ResetScore").getConstructor(String::class.java, String::class.java).newInstance(entry, null))
         json -> scorePacket(null, entry, 0)
         else -> send(nms("PacketPlayOutScoreboardScore").getConstructor(String::class.java).newInstance(entry))
     }
 
     private fun scorePacket(name: String?, entry: String, value: Int) {
-        val action = nms("ScoreboardServer\$Action").getField(if (name == null) "REMOVE" else "CHANGE").get(null)
-        send(nms("PacketPlayOutScoreboardScore").constructors.single { it.parameterCount == 4 }
+        val actions = if (paper) loader.loadClass("net.minecraft.server.ServerScoreboard\$Method") else nms("ScoreboardServer\$Action")
+        val type = if (paper) game("SetScore") else nms("PacketPlayOutScoreboardScore")
+        val action = actions.getField(if (name == null) "REMOVE" else "CHANGE").get(null)
+        send(type.constructors.single { it.parameterCount == 4 }
             .newInstance(action, name, entry, value))
     }
 
     private fun send(packet: Any) {
-        if (paper) {
-            PaperRuntime.serialize.invoke(null, packet, output)
+        if (runtime != null) {
+            runtime.serialize.invoke(null, packet, output)
             return
         }
         val direction = nms("EnumProtocolDirection")

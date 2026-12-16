@@ -30,6 +30,7 @@ val legacyPackets = tasks.register<Jar>("legacyPackets") {
     }
 }
 
+val paperJson = configurations.create("paperJson")
 val paper = configurations.create("paper")
 val sidebarServers = mapOf("1.8.8" to spigot) + listOf("1.12.2", "1.13").associateWith { version ->
     configurations.create("sidebar$version") { isTransitive = false }.also {
@@ -39,7 +40,7 @@ val sidebarServers = mapOf("1.8.8" to spigot) + listOf("1.12.2", "1.13").associa
 
 // Compile the connection fixture against the actual packet signature. The server
 // jar only enters the isolated class loader at runtime.
-val paperServer = paper.filter { file ->
+fun Configuration.serverJar() = filter { file ->
     file.isFile && JarFile(file).use { it.getEntry("net/minecraft/network/protocol/Packet.class") != null }
 }
 
@@ -48,7 +49,8 @@ fun File.serverBuild(): String = JarFile(this).use {
 }
 
 dependencies {
-    compileOnly(paperServer)
+    compileOnly(paper.serverJar())
+    paperJson(project(path = ":modules:hud-paper-json", configuration = "server"))
     paper(project(path = ":modules:hud-paper", configuration = "server"))
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     spigot("org.spigotmc:spigot:1.8.8-R0.1-SNAPSHOT")
@@ -77,15 +79,17 @@ tasks.test {
     failOnNoDiscoveredTests = true
     testLogging.exceptionFormat = TestExceptionFormat.FULL
     workingDir = layout.buildDirectory.dir("test-server").get().asFile
-    inputs.files(sidebarServers.values, paper)
+    inputs.files(sidebarServers.values, paper, paperJson)
     doFirst {
         workingDir.mkdirs()
         systemProperty("hud.paper", paper.asPath)
+        systemProperty("hud.paperJson", paperJson.asPath)
         sidebarServers.forEach { (version, server) -> systemProperty("hud.spigot.$version", server.asPath) }
         sidebarServers.forEach { (version, server) ->
             systemProperty("hud.build.$version", server.singleFile.serverBuild())
         }
-        systemProperty("hud.build.1.20.4", paperServer.singleFile.serverBuild())
+        systemProperty("hud.build.1.20.4", paper.serverJar().singleFile.serverBuild())
+        systemProperty("hud.build.1.20.2", paperJson.serverJar().singleFile.serverBuild())
     }
 }
 
@@ -109,10 +113,11 @@ tasks.register<JavaExec>("runViewer") {
         providers.gradleProperty("openViewer").getOrElse("true"),
         providers.gradleProperty("viewerConfig").map { rootProject.file(it).absolutePath }
             .getOrElse(layout.buildDirectory.dir("viewer-config").get().asFile.absolutePath))
-    inputs.files(paper, sidebarServers.values)
+    inputs.files(paper, paperJson, sidebarServers.values)
     doFirst {
         workingDir.mkdirs()
         systemProperty("hud.paper", paper.asPath)
+        systemProperty("hud.paperJson", paperJson.asPath)
         sidebarServers.forEach { (version, server) -> systemProperty("hud.spigot.$version", server.asPath) }
     }
 }

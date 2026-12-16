@@ -34,14 +34,14 @@ internal class Roster {
 }
 
 internal fun Payload.playerListPacket(version: String, id: Int): PlayerListPacket? {
-    val modern = version == "1.20.4"
+    val modern = version == "1.20.4" || version == "1.20.2"
     if (!modern && version != "1.8.8") return null
     fun uuid() = ByteArray(16) { byte().toByte() }.toHexString()
     fun count() = varInt().also { require(it in 0..16384) { "Invalid roster size" } }
-    fun text() = if (modern) component() else jsonComponent()
+    fun text() = if (version == "1.20.4") component() else jsonComponent()
 
     val packet = when (id) {
-        if (modern) 0x6a else 0x47 -> PlayerListPacket.HeaderFooter(text(), text())
+        if (version == "1.20.2") 0x68 else if (modern) 0x6a else 0x47 -> PlayerListPacket.HeaderFooter(text(), text())
         if (modern) 0x3c else 0x38 -> {
             // The simulation sends offline survival profiles without skins, chat keys or custom list names.
             val action = if (modern) byte() else varInt()

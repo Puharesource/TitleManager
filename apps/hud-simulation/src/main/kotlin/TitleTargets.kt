@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import org.bukkit.craftbukkit.v1_8_R3.LegacyServer
+import org.bukkit.craftbukkit.v1_20_R2.JsonServer
 import org.bukkit.craftbukkit.v1_20_R3.ModernServer
 
 class TitleTarget(
@@ -9,7 +10,7 @@ class TitleTarget(
 ) {
     val release = releases.single { it.version == version }
     val automatic = release.automatic
-    val adapters = listOfNotNull(automatic, release.direct).distinct()
+    val adapters = listOfNotNull(automatic, release.direct.takeUnless { version == "1.20.2" }).distinct()
 
     internal fun server(adapter: String?): SimulatedServer {
         require(adapter == null || adapter in adapters) {
@@ -21,6 +22,7 @@ class TitleTarget(
 
 val titleTargets = listOf(
     TitleTarget("1.8.8", ::LegacyServer),
+    TitleTarget("1.20.2", ::JsonServer),
     TitleTarget("1.20.4", ::ModernServer)
 )
 

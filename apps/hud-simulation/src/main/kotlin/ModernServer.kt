@@ -14,20 +14,22 @@ class ModernServer : SimulatedServer() {
 }
 
 open class ModernPlayer(private val simulation: ServerMock, name: String, send: (Packet) -> Unit) : SimulatedPlayer(simulation, name, send) {
+    private val runtime = if (simulation.bukkitVersion.startsWith("1.20.2-")) JsonPaperRuntime else PaperRuntime
+
     override fun sendTitle(title: String?, subtitle: String?, fadeIn: Int, stay: Int, fadeOut: Int) {
-        PaperRuntime.convert.invoke(null, title, subtitle, fadeIn, stay, fadeOut, receiver)
+        runtime.convert.invoke(null, title, subtitle, fadeIn, stay, fadeOut, receiver)
     }
 
     internal override fun playerInfo(action: PlayerInfo, subject: SimulatedPlayer) {
-        PaperRuntime.info.invoke(null, action.name, subject.uniqueId, subject.name, subject.ping, receiver)
+        runtime.info.invoke(null, action.name, subject.uniqueId, subject.name, subject.ping, receiver)
     }
 
     override fun setPlayerListHeaderFooter(header: String?, footer: String?) {
-        PaperRuntime.headerFooter.invoke(null, header, footer, receiver)
+        runtime.headerFooter.invoke(null, header, footer, receiver)
     }
 
     override fun sendActionBar(message: String) {
-        PaperRuntime.actionbar.invoke(null, message, receiver)
+        runtime.actionbar.invoke(null, message, receiver)
     }
 
     protected val receiver = BiConsumer<Int, ByteArray> { id, payload ->
@@ -35,9 +37,12 @@ open class ModernPlayer(private val simulation: ServerMock, name: String, send: 
     }
 }
 
-internal object PaperRuntime {
+internal object PaperRuntime : PaperBridge("hud.paper")
+internal object JsonPaperRuntime : PaperBridge("hud.paperJson")
+
+internal open class PaperBridge(property: String) {
     private val paper = URLClassLoader(
-        System.getProperty("hud.paper").split(File.pathSeparator).map { File(it).toURI().toURL() }.toTypedArray(),
+        System.getProperty(property).split(File.pathSeparator).map { File(it).toURI().toURL() }.toTypedArray(),
         ClassLoader.getPlatformClassLoader()
     )
     private val bridge = Class.forName("dev.tarkan.titlemanager.simulation.Paper", true, paper)
