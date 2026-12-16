@@ -1,0 +1,8 @@
+enabled: true
+updateIntervalMilliseconds: 50
+title: "&8${text_write:Ravenhold}"
+content: |-
+  &7Online: &f%{online}
+
+  &f%{name}
+worlds: {}

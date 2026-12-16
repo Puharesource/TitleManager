@@ -14,6 +14,26 @@ import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
     @Test
+    fun `restoring only the missing Ravenhold animation repairs the Player list header`(@TempDir folder: File) {
+        val example = File(System.getProperty("hudExamples"), "ravenhold")
+        example.resolve("player-list.yml").copyTo(folder.resolve("player-list.yml"))
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        fun onJoin() = Client("1.20.4").apply {
+            playerListOpen = true
+            val replay = ViewerSession(null, folder).submit(buildJsonObject { put("action", "start") })
+            replay.packets().filter { it.tick <= 10 }.forEach { receive(it) }
+        }.playerList!!
+
+        val broken = onJoin()
+        assertEquals("Unknown-Animation-Placeholder", broken.header)
+        val asset = "animations/ravenhold.txt"
+        example.resolve(asset).copyTo(folder.resolve(asset))
+        val repaired = onJoin()
+        assertEquals("§6Ravenhold", repaired.header)
+        assertEquals(broken.footer, repaired.footer)
+    }
+
+    @Test
     fun `Ravnborg greets Danish players with a short hint followed by a Title`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "designs/ravnborg").copyRecursively(folder)
         val viewer = ViewerSession(null, folder, listOf(
