@@ -35,7 +35,9 @@ class ExternalRefreshScenarioTest {
         }
         assertEquals(HudWork(renders = 3, lookups = 3, conversions = 3, scheduled = 7, packets = 8, bytes = 335),
             trace.work(player = "Alice"))
-        assertEquals(HudWork(renders = 4, lookups = 3, conversions = 13, scheduled = 43, packets = 11, bytes = 176, preparedFrames = 2),
+        // At one and two seconds the footer joins the pending rank refresh
+        // without postponing delivery to a separate scheduler turn.
+        assertEquals(HudWork(renders = 4, lookups = 3, conversions = 13, scheduled = 41, packets = 11, bytes = 176, preparedFrames = 2),
             trace.work(player = "Bob"))
         assertEquals(HudWork(), trace.work(45L..100))
     }
