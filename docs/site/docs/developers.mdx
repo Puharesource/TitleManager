@@ -81,3 +81,47 @@ The web viewer uses these APIs directly for its frame list, live preview, previe
 ### Safety limits
 
 Always use the safety-limited timeline API for untrusted input. Large or accidentally infinite animations should return structured errors through `TitleManagerTimelineResult.errors` instead of hanging a server thread or browser tab.
+
+## Shared durations
+
+Use `dev.tarkan.titlemanager.time.TitleManagerDuration` from `titlemanager-core` without starting a server. Its `clock` tells you whether `quantity` counts server ticks or elapsed milliseconds. Pass the value directly to a consumer whether you built it from numbers, composed it or parsed it.
+
+<Tabs>
+<TabItem value="java" label="Java">
+
+Import `TitleManagerDuration` and `JavaDurations` from `dev.tarkan.titlemanager.time`.
+
+```java
+var delay = TitleManagerDuration.ticks(20);
+var interval = TitleManagerDuration.seconds(30);
+var event = TitleManagerDuration.hours(1).plus(TitleManagerDuration.minutes(30));
+var parsed = TitleManagerDuration.parse("1h30m");
+
+var elapsed = JavaDurations.toJavaDuration(delay.toElapsed(100)); // 2 seconds
+var restored = JavaDurations.toTitleManagerDuration(elapsed);
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+Import `units` to opt into unit properties on `Int` and `Long`. The same factories as in Java are available without this import.
+
+```kotlin
+import dev.tarkan.titlemanager.time.*
+import dev.tarkan.titlemanager.time.units.*
+
+val delay = 20.ticks
+val event = 1.hours + 30.minutes
+val halfway = event / 2
+val parsed = TitleManagerDuration.parse("1h30m")
+
+val elapsed = delay.toElapsed(millisecondsPerTick = 100).toKotlinDuration() // 2 seconds
+val restored = elapsed.toTitleManagerDuration()
+```
+
+</TabItem>
+</Tabs>
+
+Addition, subtraction and comparison require the same clock. Multiplication and division by a scalar must give an exact whole number of ticks or milliseconds. Invalid operations, negative durations and overflow throw `IllegalArgumentException`.
+
+Java and Kotlin platform durations measure elapsed time. To convert ticks, choose a fixed number of milliseconds per tick with `toElapsed`. At 20 ticks per second use 50, and at 10 ticks per second use 100. Converting back gives an elapsed duration. The conversions reject fractional milliseconds, infinity and values outside the destination type’s range.
