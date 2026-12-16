@@ -10,6 +10,8 @@ class BrowserClient(version: String) {
     val sidebar: dynamic get() = client.sidebar?.let { sidebar ->
         json("title" to sidebar.title, "rows" to sidebar.rows.map { json("text" to it.text, "score" to it.score) }.toTypedArray())
     }
+    val actionbar get() = client.actionbar
+    val actionbarOpacity get() = client.actionbarOpacity
     val title get() = client.title
     val subtitle get() = client.subtitle
     val opacity get() = client.opacity
@@ -33,6 +35,9 @@ class BrowserClient(version: String) {
                 "objective" to decoded.objective, "score" to decoded.value, "display" to decoded.display,
                 "blank" to decoded.blank
             )
+            is ActionbarPacket -> json("type" to "Actionbar", "text" to decoded.text).apply {
+                decoded.position?.let { this["position"] = it }
+            }
             is TitlePacket.Title -> json("type" to "Title", "text" to decoded.text)
             is TitlePacket.Subtitle -> json("type" to "Subtitle", "text" to decoded.text)
             is TitlePacket.Clear -> json("type" to "Clear titles", "reset" to decoded.reset)

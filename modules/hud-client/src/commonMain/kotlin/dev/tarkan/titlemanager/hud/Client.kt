@@ -4,6 +4,8 @@ class Packet(val tick: Long, val recipient: String, val id: Int, val payload: By
 
 sealed interface HudPacket
 
+data class ActionbarPacket(val text: String, val position: Int?) : HudPacket
+
 sealed interface TitlePacket : HudPacket {
     data class Title(val text: String) : TitlePacket
     data class Subtitle(val text: String) : TitlePacket
@@ -16,6 +18,13 @@ private val defaultTimes = TitlePacket.Times(10, 70, 20)
 class Client(private val version: String) {
     private val scoreboard = Scoreboard()
     val sidebar get() = scoreboard.sidebar
+
+    var actionbar: String? = null
+        private set
+
+    private var actionbarExpires = 0.0
+    val actionbarOpacity: Double
+        get() = if (actionbar == null) 0.0 else minOf(1.0, (actionbarExpires - tick) / 20)
 
     var title: String? = null
         private set
@@ -45,6 +54,7 @@ class Client(private val version: String) {
     fun advanceTo(tick: Double) {
         require(tick >= this.tick) { "Cannot rewind a client from ${this.tick} to $tick" }
         this.tick = tick
+        if (tick >= actionbarExpires) actionbar = null
         if (title != null && tick - started >= duration) {
             title = null
             subtitle = null
@@ -55,6 +65,10 @@ class Client(private val version: String) {
         val decoded = decode(packet)
         advanceTo(clientTick)
         when (decoded) {
+            is ActionbarPacket -> {
+                actionbar = decoded.text.ifEmpty { null }
+                actionbarExpires = tick + 60
+            }
             is SidebarPacket -> scoreboard.apply(decoded)
             is TitlePacket.Title -> {
                 title = decoded.text
@@ -79,6 +93,13 @@ class Client(private val version: String) {
         input.sidebarPacket(version, packet.id)?.let { return it }
         return when (version) {
             "1.8.8" -> {
+                if (packet.id == 0x02) {
+                    val text = input.jsonComponent(styled = false)
+                    val position = input.byte()
+                    require(position == 2) { "Expected actionbar chat position 2, got $position" }
+                    input.requireEnd()
+                    return ActionbarPacket(text, position)
+                }
                 require(packet.id == 0x45) { "Expected a 1.8.8 title packet" }
                 when (val action = input.varInt()) {
                     0 -> TitlePacket.Title(input.jsonString())
@@ -89,6 +110,7 @@ class Client(private val version: String) {
                 }
             }
             "1.20.4" -> when (packet.id) {
+                0x4a -> ActionbarPacket(input.component(), null).also { input.requireEnd() }
                 0x0f -> TitlePacket.Clear(input.reset())
                 0x63 -> TitlePacket.Title(input.component()).also { input.requireEnd() }
                 0x61 -> TitlePacket.Subtitle(input.component()).also { input.requireEnd() }

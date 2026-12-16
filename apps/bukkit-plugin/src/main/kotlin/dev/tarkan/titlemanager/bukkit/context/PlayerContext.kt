@@ -85,11 +85,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
 
     private var actionbarJob: Job? = null
-        set(value) {
-            cancelActionbarJob()
-
-            field = value
-        }
 
     fun hasScoreboard(): Boolean {
         return sidebar?.isAppliedTo(player) ?: false
@@ -254,6 +249,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val animation: Animation<PlayerContext, String> = createAnimation(message)
         val sessionId = nextActionbarSessionId()
 
+        // An immediate replacement refreshes the client directly. Clearing first causes a blank frame.
+        if (delay > 0) cancelActionbarJob() else actionbarJob?.cancel()
         actionbarJob = coroutineScopeManager.scope.launch {
             var firstValue = true
 

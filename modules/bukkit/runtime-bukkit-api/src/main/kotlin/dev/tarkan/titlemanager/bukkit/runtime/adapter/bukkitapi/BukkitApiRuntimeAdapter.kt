@@ -62,7 +62,8 @@ class BukkitApiRuntimeAdapter(
     }
 
     override fun sendActionBar(player: Player, actionBar: Component) {
-        player.sendActionBar(actionBar.toLegacyText())
+        // Paper drops empty strings. A reset alone sends an empty component and clears the previous message.
+        player.sendActionBar(actionBar.toLegacyText().ifEmpty { "§r" })
     }
 
     override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component) {
