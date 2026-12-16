@@ -2,6 +2,8 @@
 
 [Issue #557](https://github.com/Puharesource/TitleManager/issues/557) measures the plugin before the [#548](https://github.com/Puharesource/TitleManager/issues/548) optimizations. Use the [archived reports](original) for historical context. For regression decisions, rerun the original and the candidate on the same machine.
 
+See the [combined validation](combined.md) for the final comparison, the blocked placeholder regression and the remaining live performance gaps.
+
 ## Reproduce the measurements
 
 Use a clean checkout of `3d1506f3b08c20a11064ecfacdd8ff677a75909e`. The first Standard, Stress and Soak reports came from `7903a3c6e99a7e8bcf6318e4a64be04553e5087b`. Both commits have Git tree `864bc2d838a284205a29e412ebf989cb66017572`. All Paper reports have the same plugin SHA-256. The JSON retains each run's revision, JVM, hardware, workload and configuration fingerprints. Only the local tick CSV path was removed from Paper reports.
