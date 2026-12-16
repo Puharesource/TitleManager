@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.animation.PersistentAnimation
 import dev.tarkan.titlemanager.bukkit.extensions.color
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
@@ -29,7 +30,7 @@ internal class SharedAnimationFrames(
 
         val cycle by lazy {
             prepared.cycle
-                ?.takeUnless { frames -> frames.any { EXTERNAL_PLACEHOLDER.containsMatchIn(it.item) } }
+                ?.takeUnless { frames -> frames.any { ExternalRefresh.token.containsMatchIn(it.item) } }
                 ?.let { Cycle(it, plugin) }
         }
     }
@@ -52,9 +53,5 @@ internal class SharedAnimationFrames(
             plugin.hudObserver?.render()
             plugin.hudFormatting.adapt(it.color())
         }
-    }
-
-    private companion object {
-        val EXTERNAL_PLACEHOLDER = Regex("%[^%]*_[^%]*%")
     }
 }

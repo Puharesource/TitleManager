@@ -84,9 +84,11 @@ val initial = trace.work(0L..1, "Alice", Display.PLAYER_LIST)
 assertEquals(HudWork(), trace.work(2L..1200))
 ```
 
-- A render prepares one text field, including formatting and external expansion,
-  before duplicate suppression. A lookup evaluates a built-in variable or calls
-  a simulated PlaceholderAPI expansion. Unchanged results count too.
+- A render formats one text field. A lookup evaluates a built-in variable
+  (including Vault) or calls a simulated PlaceholderAPI expansion. Unchanged
+  results count as lookups even when the field needs no new formatting.
+  [ExternalRefreshScenarioTest](src/test/kotlin/ExternalRefreshScenarioTest.kt)
+  covers timed changes, override intervals, reloads and provider costs.
 - `preparedFrames` counts raw frames built for reusable loops in persistent
   fields. It counts every frame in the cycle on first use, including frames
   used later and repeated text. A loop inside personalized text can reuse

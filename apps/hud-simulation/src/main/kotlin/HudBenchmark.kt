@@ -139,7 +139,10 @@ fun main(args: Array<String>) {
     val (players, warmups, samples, path, revision) = args
     val output = File(path)
     output.delete()
-    val result = runBenchmark(revision, benchmarkWorkloads(players.toInt()), warmups.toInt(), samples.toInt())
+    val workloads = if (java.lang.Boolean.getBoolean("hud.visibility")) {
+        listOf(visibilityWorkload(players.toInt()))
+    } else benchmarkWorkloads(players.toInt())
+    val result = runBenchmark(revision, workloads, warmups.toInt(), samples.toInt())
     output.parentFile.mkdirs()
     output.writeText(result)
     val report = json.decodeFromString<Report>(result)

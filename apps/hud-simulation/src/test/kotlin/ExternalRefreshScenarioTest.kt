@@ -1,0 +1,157 @@
+package dev.tarkan.titlemanager.simulation
+
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class ExternalRefreshScenarioTest {
+    @Test
+    fun `a static Sidebar row and a header with an animated footer refresh only when due`() {
+        val files = mapOf("animations/footer.txt" to "[0;4;0]Blue\n[0;4;0]Gold")
+        val initial = IntegrationResponses(ranks = mapOf("Alice" to "Guest", "Bob" to "Staff"))
+        val trace = withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder, integrations = initial) {
+                api.setSidebar(join("Alice"), "Stats", listOf("Rank %hud_rank%"))
+                api.setPlayerListHeaderAndFooter(join("Bob"), "%hud_rank%", "\${footer}")
+                fun overlay() = client("Bob").apply { playerListOpen = true }.playerList!!
+                advanceTo(6)
+                assertEquals("Rank Guest", client("Alice").sidebar!!.rows.single().text)
+                assertEquals("Gold", overlay().footer)
+                assertEquals("Staff", overlay().header)
+                integrations(IntegrationResponses(ranks = mapOf("Alice" to "Guide", "Bob" to "Admin")))
+                advanceTo(19)
+                assertEquals("Rank Guest", client("Alice").sidebar!!.rows.single().text)
+                assertEquals("Staff", overlay().header)
+                advanceTo(23)
+                assertEquals("Rank Guide", client("Alice").sidebar!!.rows.single().text)
+                assertEquals("Admin", overlay().header)
+                advanceTo(43)
+                disconnect("Alice")
+                disconnect("Bob")
+                advanceTo(100)
+            }
+        }
+        assertEquals(HudWork(renders = 3, lookups = 3, conversions = 3, scheduled = 7, packets = 8, bytes = 335),
+            trace.work(player = "Alice"))
+        assertEquals(HudWork(renders = 4, lookups = 3, conversions = 13, scheduled = 43, packets = 11, bytes = 176, preparedFrames = 2),
+            trace.work(player = "Bob"))
+        assertEquals(HudWork(), trace.work(45L..100))
+    }
+
+    @Test
+    fun `reload changes individual intervals while invalid intervals preserve live lookups`() {
+        fun responses(rank: String, coins: Double) = IntegrationResponses(
+            balances = mapOf("Alice" to coins), ranks = mapOf("Alice" to rank)
+        )
+        fun config(rankMillis: Long) = mapOf(
+            "advanced.yml" to "usingConfig: true",
+            "player-list.yml" to "enabled: false",
+            "scoreboard.yml" to "title: Stats\ncontent: '%hud_rank% %{money} %{balance} %hud_missing%'",
+            "placeholder.yml" to """
+                refreshIntervalsMilliseconds:
+                  '%hud_rank%': $rankMillis
+                  '%{balance}': 2000
+                  '%hud_missing%': 10000
+            """.trimIndent()
+        )
+        val trace = scenario("1.20.4", integrations = responses("Guide", 1234.5)) {
+            join("Alice")
+            advanceTo(5)
+            reload(config(500))
+            fun row() = client("Alice").sidebar!!.rows.single().text
+            advanceTo(9)
+            assertEquals("Guide 1,234.5 1,234.5 %hud_missing%", row())
+            integrations(responses("Admin", 42.0))
+            assertFailsWith<ConfigurationLoadException> { reload(config(0)) }
+            assertFailsWith<ConfigurationLoadException> {
+                reload(config(500) + ("placeholder.yml" to "refreshIntervalsMilliseconds:\n  '%{name}': 500"))
+            }
+            advanceTo(14)
+            assertEquals("Guide 1,234.5 1,234.5 %hud_missing%", row())
+            advanceTo(18)
+            assertEquals("Admin 1,234.5 1,234.5 %hud_missing%", row())
+            advanceTo(48)
+            assertEquals("Admin 42 42 %hud_missing%", row())
+            reload(config(1500))
+            advanceTo(51)
+            integrations(responses("Owner", 42.0))
+            advanceTo(77)
+            assertEquals("Admin 42 42 %hud_missing%", row())
+            advanceTo(81)
+            assertEquals("Owner 42 42 %hud_missing%", row())
+        }
+        // One lookup for both Vault aliases. A successful reload replaces every old timer.
+        assertEquals(8, trace.work(5L..47).lookups)
+        assertEquals(4, trace.work(48L..81).lookups)
+    }
+
+    @Test
+    fun `diagnostics show the slowest provider calls without values and reset on reload`() {
+        val responses = IntegrationResponses(mapOf("Alice" to 56.0), mapOf("Alice" to "Guide"))
+        scenario("1.20.4", integrations = responses) {
+            fun costs() = simulation.executeConsole("titlemanager", "diagnostics").sender.let { sender ->
+                generateSequence { sender.nextMessage() }.filter { it.startsWith("External lookup ") }.toList()
+            }
+            api.setSidebar(join("Alice"), "Stats", listOf("%hud_rank% %{balance}"))
+            advanceTo(23)
+            val lines = costs()
+            assertEquals(2, lines.size)
+            for (provider in listOf("PlaceholderAPI hud", "Vault balance")) {
+                val line = lines.single { provider in it }
+                assertTrue("2 calls" in line && "max" in line && "µs" in line)
+                assertTrue("Guide" !in line && "Alice" !in line)
+            }
+            reload(mapOf("advanced.yml" to "usingConfig: false"))
+            assertEquals(emptyList(), costs())
+        }
+    }
+
+    @Test
+    fun `a faster override cannot be starved by the display debounce`() {
+        val files = mapOf(
+            "placeholder.yml" to "refreshIntervalsMilliseconds:\n  '%hud_rank%': 100",
+            "scoreboard.yml" to "updateIntervalMilliseconds: 200"
+        )
+        val initial = IntegrationResponses(ranks = mapOf("Alice" to "Guide"))
+        val trace = withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder, integrations = initial) {
+                api.setSidebar(join("Alice"), "%hud_rank%", emptyList())
+                advanceTo(1)
+                assertEquals("Guide", client("Alice").sidebar!!.title)
+                integrations(IntegrationResponses(ranks = mapOf("Alice" to "Owner")))
+                advanceTo(4)
+                assertEquals("Owner", client("Alice").sidebar!!.title)
+                advanceTo(10)
+            }
+        }
+        assertEquals(6, trace.work().lookups)
+    }
+
+    @Test
+    fun `the same animated row checks each provider at the configured cost`() {
+        val initial = IntegrationResponses(mapOf("Alice" to 15.0), mapOf("Alice" to "Guide"))
+        for ((interval, checks) in listOf(null to 6, 500 to 10, 2000 to 4)) {
+            val files = mutableMapOf("animations/status.txt" to
+                "[0;4;0]A %hud_rank% %{balance}\n[0;4;0]B %hud_rank% %{money}")
+            if (interval != null) {
+                files["placeholder.yml"] =
+                    "refreshIntervalsMilliseconds:\n  '%hud_rank%': $interval\n  '%{balance}': $interval"
+            }
+            val trace = withViewerFiles(files) { folder ->
+                scenario("1.20.4", folder, integrations = initial) {
+                    api.setSidebar(join("Alice"), "Stats", listOf("\${status}"))
+                    fun row() = client("Alice").sidebar!!.rows.single().text
+                    advanceTo(2)
+                    assertEquals("A Guide 15", row())
+                    advanceTo(6)
+                    assertEquals("B Guide 15", row())
+                    advanceTo(43)
+                    assertEquals("A Guide 15", row())
+                }
+            }
+            assertEquals(checks, trace.work().lookups)
+        }
+    }
+}

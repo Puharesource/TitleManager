@@ -32,12 +32,12 @@ class PlayerListDeliveryTest {
                 checkAt(82, "§aHello\n\nAlice", "§lBack")
                 updatePlayer("Alice", displayName = "")
                 checkAt(102, "§aHello\n\nAlice", "")
-                assertEquals(listOf(1L, 22L, 42L, 62L, 82L, 102L), packets("Alice").filter { it.tick > 0 }.map { it.tick })
+                assertEquals(listOf(1L, 21L, 42L, 61L, 81L, 102L), packets("Alice").filter { it.tick > 0 }.map { it.tick })
             }
             // Exclude the initial pair and the join roster. Each subsequent update
             // converts one field but writes both, even when one becomes empty.
             val bytes = if (version == "1.8.8") 292L else 256L
-            assertEquals(HudWork(renders = 10, lookups = 10, conversions = 5, scheduled = 20, packets = 5, bytes = bytes),
+            assertEquals(HudWork(renders = 5, lookups = 7, conversions = 5, scheduled = 14, packets = 5, bytes = bytes),
                 trace.work(2L..102, "Alice", Display.PLAYER_LIST))
             assertEquals(HudWork(), trace.work(1L..102, "Bob"))
         }
