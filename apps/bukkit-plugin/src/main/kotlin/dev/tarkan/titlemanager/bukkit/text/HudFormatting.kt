@@ -19,9 +19,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         report(field, "Minecraft ${version.minecraftVersion} truncated a sidebar $field to fit the $limit UTF-16 unit limit.")
     }
 
-    private val legacy = version.minecraftVersion?.let {
-        it.startsWith("1.") && it.substringAfter('.').substringBefore('.').toIntOrNull() in 8..15
-    } == true
+    private val legacy = usesLegacyColors(version.minecraftVersion)
 
     fun adapt(text: String): String {
         if (!legacy || !text.contains("§x", ignoreCase = true)) return text
@@ -46,3 +44,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         )
     }
 }
+
+internal fun usesLegacyColors(minecraftVersion: String?): Boolean = minecraftVersion?.let {
+    it.startsWith("1.") && it.substringAfter('.').substringBefore('.').toIntOrNull() in 8..15
+} == true
