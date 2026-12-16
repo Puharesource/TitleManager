@@ -21,7 +21,7 @@ Bound caches and define invalidation or eviction. Share immutable data where pos
 3. Stop and report failed or unavailable required checks before opening the PR. A coverage exemption does not waive the standard profile for a runtime change.
 4. Include before-and-after measurements, check outcomes and any exemptions in the PR's Evidence section. Explain any accepted regression. Never automatically relax a budget.
 
-The benchmark suite and real-server launcher are pending implementation. Report missing tooling as a verification gap. Simulated time and Gradle suite duration cannot establish live tick cost. See [the testing decision](../adr/0006-measure-plugin-performance-separately-from-simulated-time.md).
+Run [the HUD benchmark](../../apps/hud-simulation/BENCHMARKS.md) with `./gradlew hudBenchmark`. Report any unavailable real-server launcher as a verification gap. Simulated time and Gradle suite duration cannot establish live tick cost. See [the testing decision](../adr/0006-measure-plugin-performance-separately-from-simulated-time.md).
 
 ## Implementation order
 
