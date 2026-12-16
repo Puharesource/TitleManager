@@ -3,8 +3,13 @@
 package dev.tarkan.titlemanager.api
 
 import dev.tarkan.titlemanager.animation.TimelineAnimation
+import dev.tarkan.titlemanager.color.GradientSampler
+import dev.tarkan.titlemanager.color.HslColorGradient
+import dev.tarkan.titlemanager.color.LongHslColorGradient
 import dev.tarkan.titlemanager.color.OklchColor
+import dev.tarkan.titlemanager.color.hsl
 import dev.tarkan.titlemanager.color.parseOklch
+import dev.tarkan.titlemanager.color.rgb
 import dev.tarkan.titlemanager.color.toOklch
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
@@ -233,6 +238,22 @@ object TitleManagerCoreApi {
     @JsName("parseColorRgb")
     fun parseColorRgb(color: String): Int =
         if (color.startsWith("#")) parseLegacyHexColorRgb(color) else parseColor(color).rgb
+
+    /** Parse two or more hexadecimal or OKLCH stops for RGB, HSL, HSL Long, OKLCH or OKLCH Long interpolation. */
+    @JsName("createGradient")
+    fun createGradient(colors: Array<String>, colorSpace: String): GradientSampler {
+        require(colors.size >= 2) { "A gradient requires at least two color stops" }
+        return when (val mode = colorSpace.lowercase()) {
+            "rgb" -> LegacyTextRenderer.rgbGradient(colors)
+            "hsl", "hsl long" -> {
+                val stops = colors.map { parseColorRgb(it).hsl }
+                val gradient = if (mode == "hsl") HslColorGradient(stops) else LongHslColorGradient(stops)
+                GradientSampler { gradient.interpolate(it.toFloat()).rgb }
+            }
+            "oklch", "oklch long" -> GradientSampler.oklch(colors.map(::parseColor), mode == "oklch long")
+            else -> throw IllegalArgumentException("Unknown gradient color space '$colorSpace'")
+        }
+    }
 
     @JsName("legacyColorCode")
     fun legacyColorCode(color: String): String {
@@ -607,7 +628,14 @@ private object LegacyTextRenderer {
         return RgbColor.fromRgbInt(color.substring(1).toInt(16))
     }
 
+    fun rgbGradient(colors: Array<String>): GradientSampler {
+        val stops = colors.map { RgbColor.fromRgbInt(TitleManagerCoreApi.parseColorRgb(it)) }
+        return GradientSampler { stops.interpolateLegacyGradientColor(it.toFloat()).toRgbInt() }
+    }
+
     private fun List<RgbColor>.interpolateLegacyGradientColor(percentage: Float): RgbColor {
+        if (percentage >= 1f) return last()
+
         if (size == 1) {
             return first()
         }

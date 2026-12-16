@@ -171,6 +171,13 @@ val verifyJsPackageMetadata = tasks.register("verifyJsPackageMetadata") {
         ) {
             "Generated JS package must expose general text colors and strict hexadecimal parsing."
         }
+        require(
+            "createGradient(colors: Array<string>, colorSpace: string): GradientSampler" in typeDefinitions &&
+                "export declare class GradientSampler" in typeDefinitions &&
+                "sampleRgb(position: number): number" in typeDefinitions
+        ) {
+            "Generated JS package must expose the shared gradient sampler."
+        }
         require("legacyColorCode(color: string): string" in typeDefinitions) {
             "Generated JS package must expose legacy color-code helpers for browser/Minecraft parity checks."
         }
