@@ -6,6 +6,7 @@ import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
+import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
@@ -91,7 +92,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         if (!hasScoreboard()) {
             sidebar = callRuntimeBlocking(runtimeVersionModule.threadingPolicy.sidebar) {
-                runtimeVersionModule.createSidebar(player)
+                runtimeVersionModule.createSidebar(player).also {
+                    if (it is LimitedSidebar) it.onTruncation = plugin.hudFormatting::truncated
+                }
             }
         }
     }

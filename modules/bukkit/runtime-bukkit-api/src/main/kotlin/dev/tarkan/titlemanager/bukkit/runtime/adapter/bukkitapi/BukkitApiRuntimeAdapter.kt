@@ -151,7 +151,7 @@ private class BukkitApiScoreboardHandler(
     private val limitedTeamFields: Boolean,
     title: String = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE,
     private val lines: MutableMap<Int, String> = ConcurrentHashMap()
-) : ScoreboardRuntimeSidebarHandler {
+) : ScoreboardRuntimeSidebarHandler() {
     private var objective: Objective
     private val isUpdatePending = AtomicBoolean(false)
 
@@ -161,7 +161,7 @@ private class BukkitApiScoreboardHandler(
                 return
             }
             field = value
-            objective.setDisplayName(value.sidebarPart(128))
+            objective.setDisplayName(value.heading(128))
             isUpdatePending.set(true)
         }
 
@@ -177,7 +177,7 @@ private class BukkitApiScoreboardHandler(
         val isNew = lines[index] != text
         lines[index] = text
         val team = getOrCreateTeam(index)
-        if (limitedTeamFields) team.setRow(text, 64, stripColors = true)
+        if (limitedTeamFields) team.setRow(text, 64, stripColors = true, onTruncation)
         else team.setPrefix(text)
         objective.getScore(getTeamName(index)).score = RuntimeTextConstants.sidebarScore(index)
 

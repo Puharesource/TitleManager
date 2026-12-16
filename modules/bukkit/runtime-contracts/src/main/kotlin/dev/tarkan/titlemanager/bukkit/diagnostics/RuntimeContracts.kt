@@ -159,6 +159,10 @@ object RuntimeThreadingMode {
     const val THREAD_SAFE = "thread-safe"
 }
 
+interface LimitedSidebar : RuntimeSidebar {
+    var onTruncation: (field: String, limit: Int) -> Unit
+}
+
 interface RuntimeSidebar {
     var title: String
 
