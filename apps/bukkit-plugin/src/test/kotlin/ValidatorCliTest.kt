@@ -105,6 +105,23 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `a truncated welcome edit fails in the plugin and offline before delivery`() {
+        val candidate = workspace.resolve("candidate")
+        examples.resolve("designs/classic").toFile().copyRecursively(candidate.toFile())
+        val edited = examples.resolve("returning-title/welcome-title.yml").readText()
+        val welcome = candidate.resolve("welcome-title.yml")
+        welcome.writeText(edited.substringBefore("Welcome home"))
+        val failure = assertFailsWith<ConfigurationLoadException> {
+            ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, candidate)
+        }
+        assertEquals("welcome-title.yml", failure.fileName)
+        assertContains(report(candidate, 1).getValue("errors").toString(), "welcome-title.yml")
+
+        welcome.writeText(edited)
+        assertTrue(report(candidate, 0).getValue("errors").jsonArray.isEmpty())
+    }
+
+    @Test
     fun `invalid timing is reported with the plugin diagnostic and the input file`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("welcome-title.yml").writeText("delayMilliseconds: -1")
