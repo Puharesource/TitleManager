@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.RuntimeConfigurationValidator
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -26,6 +27,47 @@ class ValidatorCliTest {
     lateinit var workspace: Path
 
     private val examples = Path("../../skills/titlemanager-minecraft-config/examples")
+
+    @Test
+    fun `offline duration checks preserve numeric YAML clocks and flag native Welcome Actionbar delivery`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("welcome-actionbar.yml").writeText("""
+            delayMilliseconds: 20
+            duration: 20
+            firstJoin:
+              duration: "20"
+            worlds:
+              lobby:
+                duration: 20t
+              nether:
+                duration: 1h 30m
+        """.trimIndent())
+
+        val warnings = report(candidate, 0).getValue("warnings").toString()
+        assertContains(warnings, "welcome-actionbar.yml")
+        assertContains(warnings, "native")
+
+        val config = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, candidate).welcomeActionbarConfiguration
+        assertEquals(20L, config.delayMilliseconds)
+        assertEquals(TitleManagerDuration.ticks(20), config.duration)
+        assertEquals(config.duration, config.firstJoin.duration)
+        assertEquals(config.duration, config.worlds.getValue("lobby").duration)
+        assertEquals(TitleManagerDuration.minutes(90), config.worlds.getValue("nether").duration)
+    }
+
+    @Test
+    fun `a bad Welcome Actionbar duration identifies the specific setting and suggests a correction`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val welcome = candidate.resolve("welcome-actionbar.yml")
+        for ((input, correction) in mapOf("1s10t" to "ticks or elapsed", "1month" to "w, d, h, m, s or ms")) {
+            welcome.writeText("worlds:\n  lobby:\n    duration: $input")
+            val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+            assertContains(error, "welcome-actionbar.yml")
+            assertContains(error, "worlds.lobby.duration")
+            assertContains(error, input)
+            assertContains(error, correction)
+        }
+    }
 
     @Test
     fun `unreadable scripts subtree reports an invocation error in JSON`() {

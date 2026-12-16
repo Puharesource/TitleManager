@@ -245,14 +245,17 @@ worlds:
 | `enabled` | Boolean | — | no |
 | `delayMilliseconds` | Long | milliseconds | no |
 | `title` | String | — | no |
+| `duration` | TitleManagerDuration? | ticks or elapsed | no |
 | `firstJoin` | object | — | no |
 | `firstJoin.enabled` | Boolean | — | no |
 | `firstJoin.delayMilliseconds` | Long | milliseconds | no |
 | `firstJoin.title` | String | — | no |
+| `firstJoin.duration` | TitleManagerDuration? | ticks or elapsed | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
 | `worlds.*.delayMilliseconds` | Long | milliseconds | no |
 | `worlds.*.title` | String | — | no |
+| `worlds.*.duration` | TitleManagerDuration? | ticks or elapsed | no |
 
 ```yaml
 enabled: true
@@ -275,16 +278,22 @@ When you omit keys from an existing file, the plugin uses these values.
 enabled: true
 delayMilliseconds: 1000
 title: "Welcome to My Server"
+duration: null
 firstJoin:
   enabled: true
   delayMilliseconds: 1000
   title: "Welcome to My Server"
+  duration: null
 worlds:
   "nether-world":
     enabled: true
     delayMilliseconds: 1000
     title: "Welcome to My Server"
+    duration: null
 ```
+
+The validator accepts `duration: 20t` for server ticks or `duration: 1m30s` for elapsed time. Bare whole numbers count ticks.
+This build still uses native expiry for Welcome Actionbars. Omit `duration` in live designs.
 
 ## `scoreboard.yml`
 
