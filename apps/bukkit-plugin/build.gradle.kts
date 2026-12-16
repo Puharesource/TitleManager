@@ -104,7 +104,7 @@ tasks {
         relocate("org.koin", "dev.tarkan.titlemanager.shaded.org.koin")
         relocate("de.comahe.i18n4k", "dev.tarkan.titlemanager.shaded.de.comahe.i18n4k")
         relocate("org.apache.commons", "dev.tarkan.titlemanager.shaded.org.apache.commons")
-        relocate("org.sqlite", "dev.tarkan.titlemanager.shaded.org.sqlite")
+        // SQLite stays bundled under org.sqlite. Its JNI symbols require the original package.
         relocate("org.slf4j", "dev.tarkan.titlemanager.shaded.org.slf4j")
         relocate("net.kyori", "dev.tarkan.titlemanager.shaded.net.kyori")
         doLast {
@@ -159,10 +159,11 @@ tasks {
             check(simulationClasses.isEmpty()) {
                 "Shadow jar contains HUD simulation or test classes: ${simulationClasses.take(20)}"
             }
+            val versionPrefix = Regex("^META-INF/versions/[0-9]+/")
             val unexpectedClassEntries = classEntries
                 .filterNot { entry ->
-                    entry.startsWith("dev/tarkan/titlemanager/") ||
-                        (entry.startsWith("META-INF/versions/") && "/dev/tarkan/titlemanager/" in entry)
+                    val path = entry.replaceFirst(versionPrefix, "")
+                    path.startsWith("dev/tarkan/titlemanager/") || path.startsWith("org/sqlite/")
                 }
                 .sorted()
             val unrelocatedShadedLibraries = classEntries
@@ -183,7 +184,6 @@ tasks {
                         "org/koin/",
                         "org/slf4j/",
                         "org/snakeyaml/",
-                        "org/sqlite/",
                         "net/kyori/"
                     ).any(entry::startsWith)
                 }
@@ -264,7 +264,7 @@ tasks {
                 "Shadow jar does not contain legacy Spigot runtime fallback classes"
             }
             check(unexpectedClassEntries.isEmpty()) {
-                "Shadow jar contains classes outside dev.tarkan.titlemanager packages: ${unexpectedClassEntries.take(20)}"
+                "Shadow jar contains classes outside TitleManager and SQLite packages: ${unexpectedClassEntries.take(20)}"
             }
             check(containsLegacySpigotTitleRuntimeClass) {
                 "Shadow jar does not contain title-only legacy Spigot runtime fallback classes"
@@ -325,6 +325,17 @@ tasks {
                 "Shadow jar must not bundle PaperAdventure server classes; direct NMS modules should link to server-provided classes"
             }
         }
+    }
+
+    val checkPackagedSqlite = register<JavaExec>("checkPackagedSqlite") {
+        group = "verification"
+        description = "Open SQLite through the packaged plugin to verify JNI linkage."
+        classpath(files(named<Jar>("shadowJar").flatMap { it.archiveFile }))
+        mainClass.set(file("src/check/CheckPackagedSqlite.java").absolutePath)
+    }
+
+    named("check") {
+        dependsOn(checkPackagedSqlite)
     }
 
     named("assemble") {
