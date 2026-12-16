@@ -15,7 +15,11 @@ repositories {
         metadataSources { artifact() }
     }
     maven("https://maven.elmakers.com/repository/") {
-        content { includeModule("org.spigotmc", "spigot") }
+        content {
+            includeModule("org.spigotmc", "spigot")
+            // A standalone Viewer has no cached parent from the legacy adapter builds.
+            includeModule("org.spigotmc", "spigot-parent")
+        }
     }
     maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
     maven("https://jitpack.io") {
