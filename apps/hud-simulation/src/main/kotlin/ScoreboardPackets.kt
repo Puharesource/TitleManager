@@ -121,9 +121,15 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
         }
     }
 
-    fun score(name: String, entry: String, value: Int, first: Boolean) {
+    val scoreFormats get() = paper && !json
+
+    fun score(name: String, entry: String, value: Int, first: Boolean, blank: Boolean) {
         when {
-            paper && !json -> send(game("SetScore").constructors.single { it.parameterCount == 5 }.newInstance(entry, name, value, null, null))
+            scoreFormats -> {
+                val format = if (blank) loader.loadClass("net.minecraft.network.chat.numbers.BlankFormat")
+                    .getField("INSTANCE").get(null) else null
+                send(game("SetScore").constructors.single { it.parameterCount == 5 }.newInstance(entry, name, value, null, format))
+            }
             json -> {
                 if (first && value != 0) scorePacket(name, entry, 0)
                 scorePacket(name, entry, value)

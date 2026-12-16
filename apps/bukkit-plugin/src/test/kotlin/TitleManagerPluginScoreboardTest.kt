@@ -241,7 +241,15 @@ class TitleManagerPluginScoreboardTest : TitleManagerPluginMockBukkitTestSupport
         val server = MockBukkit.mock()
 
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            server.pluginManager.disablePlugin(plugin)
+            plugin.dataFolder.resolve("scoreboard.yml").writeText("""
+                rows: [Home]
+                worlds:
+                  world_the_end:
+                    enabled: false
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
             val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)
             val scoreboardConfiguration = GlobalContext.get().get<ScoreboardConfiguration>()

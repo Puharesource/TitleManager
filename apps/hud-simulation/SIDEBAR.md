@@ -13,7 +13,8 @@ Run the focused checks after resolving the server dependencies.
 compares the output of the simulated Bukkit API with those same bytes.
 [SidebarDeliveryTest](src/test/kotlin/SidebarDeliveryTest.kt) exercises
 TitleManager through the public API and player commands. The client sorts by
-descending score, so the first configured line (score zero) appears at the
+descending score. Structured `rows` start at the top and hide scores where supported.
+The first legacy `content` line and the first string API line (score zero) appear at the
 bottom. A blank line still occupies its own score.
 
 ## Inspect a configured sidebar
