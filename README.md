@@ -28,7 +28,7 @@ The 3.x line is a modern rebuild of the classic TitleManager plugin: a safer con
 - **Clean sidebars**: up to 15 animated scoreboard lines backed by Bukkit scoreboard output.
 - **Broadcasts and announcements**: send titles or actionbars on demand, or schedule rotating announcements from config.
 - **Placeholder-friendly**: use TitleManager placeholders, PlaceholderAPI, Vault values, and BungeeCord-aware data when those integrations are installed.
-- **Safe reloads**: `/tm reload` is transactional; if the new config is broken, the previous running config stays active.
+- **Reload checks** keep the current HUD running if `/tm reload` cannot parse the new configuration. Later runtime checks can put TitleManager in safe mode.
 - **Diagnostics when it matters**: `/tm diagnostics` reports runtime selection, integrations, animation health, and safe-mode failures.
 
 ## Supported servers
@@ -126,7 +126,7 @@ The docs site includes local animation previews and a playground, so you can tun
 | Command | Purpose |
 | --- | --- |
 | `/tm version` | Show the running TitleManager version and update status. |
-| `/tm reload` | Reload configuration transactionally. |
+| `/tm reload` | Reload configuration and animations. |
 | `/tm diagnostics` | Inspect runtime modules, integrations, and safe-mode details. |
 | `/tm animations` | List registered animation placeholders. |
 | `/tm scripts` | Check legacy script support. |
