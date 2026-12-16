@@ -34,6 +34,12 @@ private val sampleFiles = mapOf(
     """.trimIndent()
 )
 
+internal val viewerProviders = IntegrationResponses(
+    balances = mapOf("Alice" to 81.0, "Bob" to 7.0),
+    ranks = mapOf("Alice" to "Guide", "Bob" to "Guest"),
+    lobbyCount = 31
+)
+
 /** Re-run the same joins on each simulated server. Only the resulting Viewer responses leave the build. */
 fun sampleReplays(): JsonObject = withViewerFiles(sampleFiles) { directory ->
     val session = ViewerSession(
@@ -43,11 +49,7 @@ fun sampleReplays(): JsonObject = withViewerFiles(sampleFiles) { directory ->
             EnvironmentInput.Join("Alice", returning = false, world = "Keep"),
             EnvironmentInput.Join("Bob", returning = true, world = "Harbor")
         ),
-        integrations = IntegrationResponses(
-            balances = mapOf("Alice" to 81.0, "Bob" to 7.0),
-            ranks = mapOf("Alice" to "Guide", "Bob" to "Guest"),
-            lobbyCount = 31
-        )
+        integrations = viewerProviders
     )
     buildJsonObject {
         for (target in titleTargets) {

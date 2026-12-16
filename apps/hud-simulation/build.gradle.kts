@@ -110,6 +110,7 @@ dependencies {
     paper(project(path = ":modules:hud-paper", configuration = "server"))
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation(files(legacyPackets))
+    implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("io.netty:netty-codec:4.1.97.Final")
     implementation(project(":modules:hud-client"))
     implementation(project(":apps:bukkit-plugin"))
