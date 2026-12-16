@@ -85,6 +85,23 @@ Mark each required service confirmed, unavailable or unknown from redacted diagn
 - Check the Server version and actual capabilities before enabling a surface. If Player list updates are unavailable, offer the server name in the Sidebar heading and counts in its rows. For a missing Actionbar offer a short subtitle.
 - For older or mixed Client versions, replace a smooth gold RGB gradient with `&6` gold and `&e` yellow highlights as in Ravenhold. Nearest colours can collapse several gradient steps. Check width after values expand. Test with the oldest client through the actual proxy as translation may change colours or clipping.
 
+## Validate before delivery
+
+Stage the exact files and animations directly inside a private offline `candidate/` folder. For edits overlay them on a copy of the relevant existing configuration. Identify omissions and redactions since missing or empty files use bundled defaults. Use Java 25+ and only a trusted official release JAR. Never execute uploads or trust filenames. Before execution verify the source and build (including SNAPSHOT tag), check that `plugin.yml` names TitleManager with the installed and documented version, and confirm manifest `Main-Class` is `dev.tarkan.titlemanager.bukkit.configuration.ValidatorCliKt`. From a clean directory with that JAR named `TitleManager.jar`, run `java -jar TitleManager.jar ./candidate --json` automatically when possible.
+
+Use the plugin JAR from the matching [GitHub release](https://github.com/Puharesource/TitleManager/releases). Inspect the archive as data, outside the candidate. Metadata alone cannot prove origin. Never fetch tools or send files to a service without permission. Confirm the directory contains the intended files directly, including `animations/` as needed. An empty directory can pass.
+
+### Interpret the report
+
+Pass only confirmed evidence such as `--server-version=1.15.2` or `--vault-economy=unavailable`. Omit unknowns. Fix candidate errors (exit 1) within scope and rerun after every change with the same evidence. On exit 2 check arguments and access. Require exit 0 and matching JSON `exitCode` with no errors for success. Report the scope, assumptions, warnings and `runtimeChecks` in plain language. For a passing Coins row with unknown provider say “Offline checks passed. Confirm Vault economy and actual balances on the server.” Never reload without explicit consent.
+
+- The other flags are `--titles`, `--actionbar`, `--player-list`, `--sidebar` and `--vault-groups`. Each capability or service accepts `=available`, `=unavailable` or `=unknown`. Server version alone cannot establish these. For an RGB warning explain that colours can converge on legacy clients and offer legacy codes.
+- If the economy is unavailable, propose replacing Coins with Online. After approval, validate the revised Sidebar with the **same** evidence. Keep any unresolved errors visible. Never drop evidence to make a check pass.
+
+### Without a matching validator
+
+If the trusted CLI is missing or mismatched, skip execution. If tools or reliable results are unavailable say why, for example “Draft only. The validator targets a different release. Loading and runtime compatibility are unverified.” Give labelled text and the manual steps above. Check indentation, filenames, assets, Sidebar row counts and providers. Ask for the redacted report if the admin can run the matching command locally.
+
 ## Apply and verify
 
 Without uploads, request pasted redacted text. Without downloads, give complete UTF-8 blocks labelled by path, one per file. Otherwise offer a ZIP rooted at `plugins/TitleManager/` with relative paths. Summarise changed paths and effects. Distinguish a draft from a loader check, Viewer Replay or live test. Report only edits and checks actually performed, results and what remains unverified. Without server access give manual steps.
