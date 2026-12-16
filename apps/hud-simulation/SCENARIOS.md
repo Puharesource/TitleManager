@@ -55,3 +55,64 @@ phases. The API clears both lines by sending empty strings. The shared client
 also handles protocol clear and reset packets. Reset restores 10, 70 and 20
 ticks. See the [client tests](../../modules/hud-client/src/commonTest/kotlin/dev/tarkan/titlemanager/hud/TitleTimingTest.kt)
 for examples.
+
+## Reproduce a welcome message
+
+Use the [environment scenarios](src/test/kotlin/EnvironmentTest.kt) to try
+the production welcome listener with a temporary configuration directory.
+To show just the welcome title, set `usingConfig: true` in `advanced.yml`
+and `enabled: false` in `player-list.yml`, `scoreboard.yml` and
+`welcome-actionbar.yml`. Save this as `welcome-title.yml`.
+
+```yaml
+title: 'Back %{name}'
+subtitle: '%{online} online'
+delayMilliseconds: 0
+firstJoin:
+  title: 'First %{name}'
+  subtitle: '%{world}'
+  delayMilliseconds: 0
+worlds:
+  island:
+    title: '%{nick} in %{world}'
+    subtitle: '%{ping} ms'
+    delayMilliseconds: 0
+```
+
+With those files in `folder`, the same inputs can drive a fresh server
+on either title target.
+
+```kotlin
+fun welcome() = scenario("1.20.4", folder) {
+    join("Alice")
+    join("Bob", returning = true)
+    advanceTo(2)
+    assertEquals("First Alice", client("Alice").title)
+    assertEquals("Back Bob", client("Bob").title)
+    at(3, EnvironmentInput.Player("Alice", displayName = "Ace", ping = 33, world = "island"))
+    advanceTo(5)
+    assertEquals("Ace in island", client("Alice").title)
+    assertEquals("33 ms", client("Alice").subtitle)
+    disconnect("Alice")
+    join("Alice")
+    advanceTo(7)
+    assertEquals("Back Alice", client("Alice").title)
+}
+
+welcome().assertMatches(welcome())
+```
+
+- A new name defaults to a first join. Rejoining after a disconnect starts a
+  fresh client and triggers a returning join. Override either with `returning`.
+  Use `updatePlayer` to set the display name, health, ping and permission grants.
+  Health is a Bukkit player attribute. The plugin has no built-in health placeholder.
+- `capacity(80)` changes `%{max}` from its default of 20. Joins and disconnects
+  change `%{online}`. Moving with `changeWorld` also affects `%{world-online}`.
+- `worldTime("island", 6000)` sets the world's current tick. Time advances once
+  per server tick and wraps at 24000. `serverTime(Instant.parse("2024-06-01T12:00:00Z"))`
+  sets the UTC clock without changing elapsed time or pending delays.
+- `timing(tps = 10, lagMillis = 25)` reports 10 TPS to the plugin and advances
+  UTC, asynchronous work and the client by 125 ms per server tick. The base
+  interval is 1000 ms divided by TPS, rounded to the nearest millisecond.
+  Lag adds a fixed delay to every tick until changed. Clients run at 20 ticks
+  per second throughout. Inspect `environment()` for the current snapshot.
