@@ -8,7 +8,10 @@ class ViewerSession(
     title: String?,
     directory: File,
     initialEnvironment: List<EnvironmentInput> = listOf(EnvironmentInput.Join("Alice")),
-    private val integrations: IntegrationResponses = IntegrationResponses()
+    private val integrations: IntegrationResponses = IntegrationResponses(),
+    private val initialVersion: String = "1.20.4",
+    private val strict: Boolean = false,
+    private val playbackTicks: Long = 200
 ) {
     private sealed interface Input
     private data class Change(val edits: List<EnvironmentInput>) : Input
@@ -29,6 +32,7 @@ class ViewerSession(
     private var timeline = try {
         load(initialFiles)
     } catch (error: Exception) {
+        if (strict) throw error
         warning = "Using defaults. ${error.message}"
         load(emptyMap())
     }
@@ -38,7 +42,7 @@ class ViewerSession(
         require(tick in 0..timeline.trace.tick) { "Outside playback range" }
         val version = timeline.trace.version
         when (val action = input.string("action")) {
-            "start" -> Unit
+            "start" -> position = tick
             "files" -> return buildJsonObject {
                 put("directory", files.directory.absolutePath)
                 put("files", buildJsonObject { files.read().forEach { (name, value) -> put(name, value) } })
@@ -132,7 +136,7 @@ class ViewerSession(
     }
 
     private fun load(configuration: Map<String, String>): Timeline = withViewerFiles(configuration) { folder ->
-        val initial = run("1.20.4", inputs, folder)
+        val initial = run(initialVersion, inputs, folder)
         val defaults = ViewerFiles(folder).read()
         files.initialize(defaults)
         initialFiles = defaults
@@ -144,7 +148,7 @@ class ViewerSession(
 
     private fun run(
         version: String, inputs: List<TimedInput>, directory: File, adapter: String? = null,
-        endTick: Long = inputs.last().tick + 200
+        endTick: Long = inputs.last().tick + playbackTicks
     ): Timeline {
         val snapshots = linkedMapOf<Long, Environment>()
         var warning: String? = null
