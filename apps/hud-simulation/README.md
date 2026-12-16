@@ -40,9 +40,31 @@ separate timings and text. Playback extends 200 server ticks past the last
 input. Seeking preserves later inputs. **Adding an input after rewinding
 replaces later inputs** in the session.
 
-The HUD displays the shared client’s plain title, subtitle and opacity.
+The HUD displays the shared client’s formatted title, subtitle and opacity.
 The backdrop is a local illustration. The bundled fonts may differ from
 particular game releases.
+
+## Compare formatting
+
+Run the following command and pause while the title is visible.
+
+```text
+/tm msg Alice %{color:#fc7f21}&lRGB&r XP<nl>&aGo &n&mnow&r!
+```
+
+On 1.20.4, expect orange bold `RGB` and plain white ` XP`. On 1.8.8,
+expect gold in place of orange. The warning below the command shows the
+first color substitution. The server logs this once per plugin instance
+even if an animation changes color on every frame. Server owners can
+review the same example with `/tm diagnostics`. In both versions the
+green subtitle underlines and strikes through `now`, then resets at `!`.
+The viewer preserves the obfuscated style in packet details but displays
+the original glyphs.
+
+To compare a gradient, try
+`/tm actionbar msg Alice %{gradient:[#fe5555,#ffaa00,bold]Go}&r!`.
+The [formatting checks](REFERENCES.md#formatting) cover the corresponding
+public API calls, including a rejected 16-row sidebar.
 
 ## Try an actionbar during a title
 

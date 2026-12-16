@@ -46,6 +46,8 @@ import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.storage.SqlitePlayerStorage
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
+import dev.tarkan.titlemanager.bukkit.text.HudFormatting
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.update.GitHubReleaseUpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
@@ -83,6 +85,8 @@ open class TitleManagerPlugin : JavaPlugin() {
         private const val LEGACY_RED = "§c"
     }
 
+
+    internal val hudFormatting by lazy { HudFormatting(RuntimeServerVersion.from(server), logger::warning) }
 
     private lateinit var koin: KoinApplication
     private var koinStarted = false

@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import dev.tarkan.titlemanager.hud.Client
@@ -73,6 +74,7 @@ data class Trace(
 }
 
 class Scenario internal constructor(private val server: SimulatedServer, val adapter: String, private val roster: Boolean) {
+    val hudWarning get() = GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning
     val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
     private val stream = mutableListOf<Packet>()
 
