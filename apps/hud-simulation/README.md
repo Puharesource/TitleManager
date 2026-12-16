@@ -199,11 +199,10 @@ changes rank, balance and lobby count at tick 9 and repeats the run.
 [ViewerSessionTest](src/test/kotlin/ViewerSessionTest.kt) also changes
 responses during playback and switches away and back.
 
-On macOS ARM64 with Temurin 25.0.5.1 and warm dependency caches, two
-offline runs took 37.14 s and 34.69 s including Gradle startup. Both
-used `--no-daemon` and blocked outbound IP connections except loopback.
-Each passed 76 simulation tests and 19 client tests on each of JVM and
-Kotlin/JS under Node. No game or live server was running.
+On macOS ARM64 with Temurin 25.0.5.1, warm dependency caches and a
+running Gradle daemon, the offline command took 28.64 s. It passed 86
+simulation tests and 21 client tests on each of JVM and Kotlin/JS under
+Node. No game or live server was running.
 
 The unrelated site build and npm audit need network access. To check the
 shipped plugin separately, run `./gradlew preparePluginReleaseJar`. This

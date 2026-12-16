@@ -4,9 +4,26 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-// Reference packets for title "Hello", empty subtitle and timings 0/70/0,
+// Reference titles from CraftChatMessage and the title packet writers,
 // captured independently with git-Spigot-e4d4710-e1ebe52 and git-Paper-499.
 class ClientTest {
+    @Test
+    fun paperTitleWithSupplementaryCharacterUsesModifiedUtf8() {
+        val client = Client("1.20.4")
+        val title = "0a090005657874726108000000010006eda0bdedb88008000474657874000000"
+        client.receive(Packet(0, "Alex", 0x63, title.hexToByteArray()))
+        assertEquals("😀", client.title)
+    }
+
+    @Test
+    fun paperLinkMetadataLeavesTitleTextVisible() {
+        val client = Client("1.20.4")
+        val title = "0a09000565787472610a000000010a000a636c69636b4576656e74080006616374696f6e00086f70656e5f75726c" +
+            "08000576616c75650012687474703a2f2f6578616d706c652e6f72670008000474657874000b6578616d706c652e6f72670008000474657874000000"
+        client.receive(Packet(0, "Alex", 0x63, title.hexToByteArray()))
+        assertEquals("example.org", client.title)
+    }
+
     @Test
     fun legacyTitleFromJsonString() {
         val client = Client("1.8.8")

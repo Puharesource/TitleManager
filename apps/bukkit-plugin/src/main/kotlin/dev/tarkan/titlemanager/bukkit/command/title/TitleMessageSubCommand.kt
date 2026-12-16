@@ -38,18 +38,18 @@ class TitleMessageSubCommand(
         val timing = parameters.toLegacyTitleTiming()
 
         if (subtitle == null) {
-            playerContext.sendTitle(title, timing)
+            playerContext.sendTitle(title, timing, exactTiming = true)
             sender.sendIfNotSilent(parameters, TitleMessageCommandMessages.titleSent.toComponent(title, player.name, context.locale))
             return
         }
 
         if (title.isEmpty()) {
-            playerContext.sendSubtitle(subtitle, timing)
+            playerContext.sendSubtitle(subtitle, timing, exactTiming = true)
             sender.sendIfNotSilent(parameters, TitleMessageCommandMessages.subtitleSent.toComponent(subtitle, player.name, context.locale))
             return
         }
 
-        playerContext.sendTitleAndSubtitle(title, subtitle, timing)
+        playerContext.sendTitleAndSubtitle(title, subtitle, timing, exactTiming = true)
         sender.sendIfNotSilent(parameters, TitleMessageCommandMessages.bothSent.toComponent(title, subtitle, player.name, context.locale))
     }
 

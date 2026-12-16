@@ -25,6 +25,8 @@ open class SimulatedPlugin : TitleManagerPlugin() {
         if (inputs != null) dataFolder.copyInputsTo(inputs)
     }
 
+    override fun coroutineExceptionHandler() = simulation.jobErrors
+
     override fun createAsyncDispatcher() = simulation.dispatcher
 
     override fun serverClock() = simulation.timeSource

@@ -131,6 +131,21 @@ until the first IllegalArgumentException. These are UTF-16 code unit limits.
 | Team.setPrefix | 16 / 17 | 64 / 65 |
 | Team.setSuffix | 16 / 17 | 64 / 65 |
 
+Inspect `CraftTeam.setPrefix`, `CraftTeam.setSuffix` and
+`CraftObjective.setDisplayName` with `javap -c` on the listed server jars.
+Through Spigot 1.15.2, formatting counts toward both team limits. On
+1.16.1, 1.16.3, 1.16.5 and 1.17.1, the team setters measure
+`ChatColor.stripColor(text).length()`. Each field therefore holds 64
+UTF-16 units of visible text even when each letter has its own RGB color.
+The objective still counts formatting toward its 128-unit limit.
+
+Try `%{gradient:[#fe5555,#ffaa00,bold]ABCDEFGHIJKLMNO}` as a row on
+Spigot 1.16.1, then switch to 1.17.1. Expect all 15 bold letters. A plain
+65-character row uses the suffix on both builds. A row longer than 128
+plain characters is clipped. The viewer and `/tm diagnostics` report the
+field and limit once per plugin instance when a heading or row loses
+visible text.
+
 The simulated bridge uses those CraftBukkit setters, the target registry and
 packet writers. It reproduces broadcast order and board replacement for a
 fresh per-player board with a dummy sidebar objective. It does not simulate

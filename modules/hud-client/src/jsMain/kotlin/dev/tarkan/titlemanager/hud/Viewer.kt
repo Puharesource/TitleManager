@@ -1,12 +1,22 @@
 package dev.tarkan.titlemanager.hud
 
 import kotlin.js.json
+import kotlinx.serialization.json.Json
+
+@OptIn(ExperimentalJsExport::class)
+@JsExport
+class BrowserClock(changes: String) {
+    internal val clock = ReplayClock(Json.decodeFromString<Map<Long, Long>>(changes))
+
+    fun tickTimes(end: Int) = DoubleArray(end + 1) { clock.millisAt(it.toLong()).toDouble() }
+}
 
 /** Keep the packet parser and state machine in commonMain, including in the viewer. */
 @OptIn(ExperimentalJsExport::class)
 @JsExport
-class BrowserClient(version: String) {
-    private val client = Client(version)
+class BrowserClient(version: String, clock: BrowserClock, recipient: String, firstPacket: Int) {
+    private val replay = Replay(version, clock.clock, recipient, firstPacket)
+    private val client = replay.client
     fun playerList(open: Boolean): dynamic {
         client.playerListOpen = open
         return client.playerList?.let { list ->
@@ -27,11 +37,12 @@ class BrowserClient(version: String) {
 
     fun guiScale(width: Int, height: Int, requested: Int) = client.guiScale(width, height, requested)
 
-    fun advanceTo(tick: Double) = client.advanceTo(tick)
+    fun advanceToMillis(elapsed: Double) = replay.advanceToMillis(elapsed)
 
-    fun receive(tick: Double, recipient: String, id: Int, payload: String): dynamic {
+    fun receive(index: Int, tick: Double, recipient: String, id: Int, payload: String): dynamic {
         val packet = Packet(tick.toLong(), recipient, id, payload.hexToByteArray())
-        return when (val decoded = client.receive(packet, tick)) {
+        // Past connections and other recipients remain inspectable.
+        return when (val decoded = replay.receive(index, packet) ?: client.decode(packet)) {
             is PlayerListPacket.HeaderFooter -> json(
                 "type" to "Header/footer", "header" to decoded.header, "footer" to decoded.footer
             )

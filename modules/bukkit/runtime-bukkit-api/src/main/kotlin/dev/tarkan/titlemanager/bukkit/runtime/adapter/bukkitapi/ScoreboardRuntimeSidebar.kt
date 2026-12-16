@@ -1,20 +1,26 @@
 package dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi
 
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
+import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
 import org.bukkit.Server
 import org.bukkit.entity.Player
 import org.bukkit.scoreboard.Objective
 import org.bukkit.scoreboard.Scoreboard
+import org.bukkit.scoreboard.Team
 
-internal interface ScoreboardRuntimeSidebarHandler {
-    val scoreboard: Scoreboard
-    var title: String
+internal abstract class ScoreboardRuntimeSidebarHandler {
+    abstract val scoreboard: Scoreboard
+    abstract var title: String
+    var onTruncation: (String, Int) -> Unit = { _, _ -> }
 
-    fun get(index: Int): String?
+    protected fun String.heading(limit: Int) = sidebarPart(limit).also {
+        if (visibleTextRemains(it.length)) onTruncation("heading", limit)
+    }
 
-    fun set(index: Int, value: String)
+    abstract fun get(index: Int): String?
 
-    fun remove(index: Int)
+    abstract fun set(index: Int, value: String)
+
+    abstract fun remove(index: Int)
 
     fun close() {
         scoreboard.objectives.forEach(Objective::unregister)
@@ -26,7 +32,9 @@ internal class ScoreboardRuntimeSidebar(
     private val owner: Player,
     private val handler: ScoreboardRuntimeSidebarHandler,
     private val requireSamePlayer: Boolean = false
-) : RuntimeSidebar {
+) : LimitedSidebar {
+    override var onTruncation: (String, Int) -> Unit by handler::onTruncation
+
     override var title: String
         get() = handler.title
         set(value) {
@@ -77,4 +85,43 @@ internal fun String.activeFormatting(): String = buildString {
         if (match.value[1].lowercaseChar() !in 'k'..'o') clear()
         append(match.value)
     }
+}
+
+// Spigot CraftTeam counts UTF-16 units after stripping colors starting in 1.16.
+// CraftObjective still counts the entire string including formatting.
+private fun String.teamPart(limit: Int, stripColors: Boolean): String {
+    if (!stripColors) return sidebarPart(limit)
+    var end = 0
+    var remaining = limit
+    while (end < length && remaining > 0) {
+        if (this[end] == '§') {
+            val escape = sidebarFormat.matchAt(this, end)
+            if (escape != null) {
+                end += escape.value.length
+                continue
+            }
+        }
+        val width = Character.charCount(codePointAt(end))
+        if (remaining < width) break
+        remaining -= width
+        end += width
+    }
+    return take(end)
+}
+
+private fun String.visibleTextRemains(end: Int) =
+    end < length && sidebarFormat.replace(drop(end), "").isNotEmpty()
+
+internal fun Team.setRow(text: String, limit: Int, stripColors: Boolean, onTruncation: (String, Int) -> Unit) {
+    val prefix = text.teamPart(limit, stripColors)
+    val rest = text.drop(prefix.length)
+    // The entry between the two runs changes color. Restore active styles
+    // unless the suffix starts with its own color or reset.
+    val startsColor = rest.startsWith("§") && rest.length > 1 && rest[1].lowercaseChar() in "0123456789abcdefrx"
+    val carry = if (rest.isEmpty() || startsColor) "" else prefix.activeFormatting()
+    setPrefix(prefix)
+    val continuation = carry + rest
+    val suffix = continuation.teamPart(limit, stripColors)
+    setSuffix(suffix)
+    if (continuation.visibleTextRemains(suffix.length)) onTruncation("row", limit * 2)
 }

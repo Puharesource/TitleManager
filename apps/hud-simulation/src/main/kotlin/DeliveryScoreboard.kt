@@ -78,6 +78,7 @@ internal class DeliveryScoreboard(private val version: String) : ScoreboardMock(
                 packets.objective(name, 1)
                 displayed = null
             }
+            packets.unregisterObjective(name)
             objectivesByName.remove(name)
         }
     }
@@ -99,6 +100,7 @@ internal class DeliveryScoreboard(private val version: String) : ScoreboardMock(
         override fun addEntry(entry: String) = packets.member(name, entry)
         override fun unregister() {
             packets.team(name, 1)
+            packets.unregisterTeam(name)
             teamsByName.remove(name)
         }
     }

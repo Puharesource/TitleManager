@@ -97,7 +97,7 @@ class Client(private val version: String) {
         return decoded
     }
 
-    private fun decode(packet: Packet): HudPacket {
+    internal fun decode(packet: Packet): HudPacket {
         val input = Payload(packet.payload)
         input.playerListPacket(version, packet.id)?.let { return it }
         input.sidebarPacket(version, packet.id)?.let { return it }
@@ -154,7 +154,35 @@ internal class Payload(private val bytes: ByteArray) {
         require(offset == bytes.size) { "Trailing title data" }
     }
 
-    fun nbtString(): String = text((byte() shl 8) or byte())
+    // DataOutput.writeUTF encodes each UTF-16 code unit separately, including surrogate pairs.
+    fun nbtString(): String {
+        val length = (byte() shl 8) or byte()
+        require(length <= bytes.size - offset) { "Invalid NBT string length" }
+        val end = offset + length
+        fun continuation(): Int {
+            require(offset < end) { "Truncated modified UTF-8" }
+            val part = byte()
+            require(part in 0x80..0xbf) { "Invalid modified UTF-8" }
+            return part and 0x3f
+        }
+        return buildString {
+            while (offset < end) {
+                val lead = byte()
+                val code = when (lead) {
+                    in 1..127 -> lead
+                    0xc0 -> continuation().also { require(it == 0) }
+                    in 0xc2..0xdf -> ((lead and 31) shl 6) or continuation()
+                    in 0xe0..0xef -> {
+                        val value = ((lead and 15) shl 12) or (continuation() shl 6) or continuation()
+                        require(value >= 0x800)
+                        value
+                    }
+                    else -> throw IllegalArgumentException("Invalid modified UTF-8")
+                }
+                append(code.toChar())
+            }
+        }
+    }
 
     fun int() = (byte() shl 24) or (byte() shl 16) or (byte() shl 8) or byte()
 

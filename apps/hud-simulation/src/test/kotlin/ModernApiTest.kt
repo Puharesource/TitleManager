@@ -50,8 +50,7 @@ class ModernApiTest {
             "26.3" to "47ff0110920508d5d83eed93d292f193afe7d705416c6963650000000100000001"
         )
         for ((version, add) in additions) {
-            runTitle(version, "Hello").assertHello()
-            scenario(version, roster = true) {
+            serverScenario(version, roster = true) {
                 join("Alice")
                 val packet = packets("Alice").single()
                 assertEquals(add, packet.id.toString(16) + packet.payload.toHexString())
@@ -71,7 +70,7 @@ class ModernApiTest {
         val json = listOf("1.18.2", "1.19", "1.19.2", "1.19.3", "1.20.1")
         for (version in json + listOf("1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.11", "26.1.2", "26.2", "26.3")) {
             val expected = checkNotNull(javaClass.getResource("/modern/$version.hex")).readText().trim().lines()
-            scenario(version, roster = version in json) {
+            serverScenario(version, roster = version in json) {
                 val player = join("Alice")
                 if (version in json) player.sendTitle("Hello", "", 0, 70, 0)
                 player.sendActionBar("Hello")

@@ -206,8 +206,9 @@ private class LegacySpigotScoreboardHandler(
     version: RuntimeServerVersion,
     title: String = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE,
     private val lines: MutableMap<Int, String> = ConcurrentHashMap()
-) : ScoreboardRuntimeSidebarHandler {
-    private val extended = version.minecraftVersion?.split('.')?.getOrNull(1)?.toIntOrNull() in 13..16
+) : ScoreboardRuntimeSidebarHandler() {
+    private val minor = version.minecraftVersion?.split('.')?.getOrNull(1)?.toIntOrNull()
+    private val extended = minor in 13..16
     private val titleLimit = if (extended) 128 else RuntimeTextConstants.LEGACY_SCOREBOARD_TITLE_LIMIT
     private val teamLimit = if (extended) 64 else RuntimeTextConstants.LEGACY_SCOREBOARD_TEAM_TEXT_LIMIT
     private var objective: Objective
@@ -219,7 +220,7 @@ private class LegacySpigotScoreboardHandler(
             }
 
             field = value
-            objective.setDisplayName(value.sidebarPart(titleLimit))
+            objective.setDisplayName(value.heading(titleLimit))
         }
 
     init {
@@ -234,18 +235,7 @@ private class LegacySpigotScoreboardHandler(
         lines[index] = text
 
         val team = getOrCreateTeam(index)
-        val prefix = text.sidebarPart(teamLimit)
-        val remaining = text.drop(prefix.length)
-        val suffix = if (remaining.isEmpty()) "" else {
-            // The entry between the two runs changes color. Restore any
-            // active styles unless the suffix starts with a color or reset.
-            val startsColor = remaining.startsWith("§") && remaining.length > 1 && remaining[1].lowercaseChar() in "0123456789abcdefrx"
-            val carry = if (startsColor) "" else prefix.activeFormatting()
-            (carry + remaining).sidebarPart(teamLimit)
-        }
-
-        team.setPrefix(prefix)
-        team.setSuffix(suffix)
+        team.setRow(text, teamLimit, stripColors = minor == 16, onTruncation)
         objective.getScore(getTeamName(index)).score = RuntimeTextConstants.sidebarScore(index)
     }
 

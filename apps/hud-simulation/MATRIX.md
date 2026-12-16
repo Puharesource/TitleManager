@@ -217,7 +217,8 @@ IDs alone cannot identify the payload. Keep these changes separate.
 |---|---|---|
 | All releases | Title timing, actionbar, player list and 15 sidebar rows | Fade, expiry, reopen, sorting and removal |
 | 1.12.2 to 1.13 | Legacy 32-character heading and 16-character team fields versus component text | Clipping, wrapping and formatting across split rows |
-| 1.15.2 to 1.16 | Named colors versus RGB | Color approximation and preservation |
+| 1.15.2 to 1.16 | Named colors versus RGB, Spigot team limits exclude formatting from 1.16 | Color approximation, gradient preservation and 64 visible units per team field |
+| 1.17.1 | Spigot string teams retain 64 visible units per field | 65–128 units use a suffix, longer rows report clipping |
 | 1.20.2 to 1.20.3 | Optional score display and number format | Visible and hidden score text |
 | 1.21.2 through 1.21.4 | Roster ordering and hat flags | Column order and avatar layout |
 

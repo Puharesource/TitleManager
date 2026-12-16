@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -63,6 +64,15 @@ abstract class SimulatedServer : ServerMock() {
         addWorld(it)
     }
 
+    private var failure: Throwable? = null
+    internal val jobErrors = CoroutineExceptionHandler { _, error ->
+        if (failure == null) failure = error else if (failure !== error) failure?.addSuppressed(error)
+    }
+
+    private fun checkJobs(action: String) {
+        failure?.let { throw AssertionError("$action: ${it.message}", it) }
+    }
+
     private val clock = TestCoroutineScheduler()
     val dispatcher = StandardTestDispatcher(clock)
     private var runningAsync = false
@@ -83,11 +93,15 @@ abstract class SimulatedServer : ServerMock() {
 
     fun advanceTo(tick: Long) {
         require(tick >= scheduler.currentTick)
+        val action = "advanceTo($tick)"
         drain()
+        checkJobs(action)
         while (scheduler.currentTick < tick) {
             drain(tickMillis)
+            checkJobs(action)
             scheduler.performOneTick()
             drain()
+            checkJobs(action)
         }
     }
 }

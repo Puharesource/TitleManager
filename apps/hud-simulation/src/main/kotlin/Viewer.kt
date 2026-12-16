@@ -68,6 +68,8 @@ private fun HttpExchange.handleSession(viewer: URI, session: ViewerSession) {
         val body = requestBody.readNBytes(1_048_577)
         require(body.size <= 1_048_576) { "Request too large" }
         session.submit(Json.parseToJsonElement(body.decodeToString()).jsonObject)
+    } catch (error: AssertionError) {
+        buildJsonObject { put("error", error.message ?: "Scenario failed") }
     } catch (error: Exception) {
         buildJsonObject { put("error", error.message ?: "Simulation failed") }
     }

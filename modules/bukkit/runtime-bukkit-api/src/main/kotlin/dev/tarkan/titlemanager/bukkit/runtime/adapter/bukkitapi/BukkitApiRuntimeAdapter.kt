@@ -32,9 +32,12 @@ class BukkitApiRuntimeAdapter(
     override val id = "bukkit-api"
     override val displayName = "$id (${serverVersion.displayVersion})"
     override val threadingPolicy = RuntimeThreadingPolicy.mainThreadOnly()
-    override val capabilities = listOf(
+    override val capabilities get() = listOf(
         DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.ADVENTURE_API),
-        DiagnosticsStatus(RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.ADVENTURE_API),
+        DiagnosticsStatus(
+            RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.AVAILABLE,
+            if (paperActionbar) RuntimeCapabilityDetail.ADVENTURE_API else RuntimeCapabilityDetail.SPIGOT_CHAT_MESSAGE_TYPE_API
+        ),
         DiagnosticsStatus(RuntimeCapability.PLAYER_LIST, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.ADVENTURE_API),
         DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.BUKKIT_SCOREBOARD_API),
         DiagnosticsStatus(RuntimeCapability.DIRECT_NMS, RuntimeCapabilityStatus.UNAVAILABLE, "no direct module selected for ${serverVersion.displayVersion}")
@@ -99,7 +102,7 @@ class BukkitApiRuntimeAdapter(
 
         player.scoreboard = scoreboard
 
-        return ScoreboardRuntimeSidebar(server, player, BukkitApiScoreboardHandler(scoreboard))
+        return ScoreboardRuntimeSidebar(server, player, BukkitApiScoreboardHandler(scoreboard, serverVersion.matchesNmsVersion("v1_17_R1")))
     }
 
     companion object {
@@ -148,9 +151,10 @@ private data class BukkitApiTitleTicks(
 
 private class BukkitApiScoreboardHandler(
     override val scoreboard: Scoreboard,
+    private val limitedTeamFields: Boolean,
     title: String = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE,
     private val lines: MutableMap<Int, String> = ConcurrentHashMap()
-) : ScoreboardRuntimeSidebarHandler {
+) : ScoreboardRuntimeSidebarHandler() {
     private var objective: Objective
     private val isUpdatePending = AtomicBoolean(false)
 
@@ -160,7 +164,7 @@ private class BukkitApiScoreboardHandler(
                 return
             }
             field = value
-            objective.setDisplayName(value.sidebarPart(128))
+            objective.setDisplayName(value.heading(128))
             isUpdatePending.set(true)
         }
 
@@ -175,7 +179,9 @@ private class BukkitApiScoreboardHandler(
     override fun set(index: Int, text: String) {
         val isNew = lines[index] != text
         lines[index] = text
-        getOrCreateTeam(index).setPrefix(text)
+        val team = getOrCreateTeam(index)
+        if (limitedTeamFields) team.setRow(text, 64, stripColors = true, onTruncation)
+        else team.setPrefix(text)
         objective.getScore(getTeamName(index)).score = RuntimeTextConstants.sidebarScore(index)
 
         if (isNew) {

@@ -6,6 +6,7 @@ import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
+import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
@@ -91,7 +92,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         if (!hasScoreboard()) {
             sidebar = callRuntimeBlocking(runtimeVersionModule.threadingPolicy.sidebar) {
-                runtimeVersionModule.createSidebar(player)
+                runtimeVersionModule.createSidebar(player).also {
+                    if (it is LimitedSidebar) it.onTruncation = plugin.hudFormatting::truncated
+                }
             }
         }
     }
@@ -143,7 +146,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
-    fun sendTitle(title: String, timing: Timing = Timing.default, delay: Long = 0): Long {
+    fun sendTitle(title: String, timing: Timing = Timing.default, delay: Long = 0, exactTiming: Boolean = false): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
         val titleAnimation: Animation<PlayerContext, String> = createAnimation(title, timing)
@@ -163,7 +166,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { (timings, title) ->
-                    sendTitleTimes(timings.toTitleTimes())
+                    sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
                     sendTitle(ComponentSerializer.deserialize(title.hudText()))
                 }
         }
@@ -171,7 +174,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return sessionId
     }
 
-    fun sendSubtitle(subtitle: String, timing: Timing = Timing.default, delay: Long = 0): Long {
+    fun sendSubtitle(subtitle: String, timing: Timing = Timing.default, delay: Long = 0, exactTiming: Boolean = false): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
         val subtitleAnimation: Animation<PlayerContext, String> = createAnimation(subtitle, timing)
@@ -191,7 +194,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { (timings, title) ->
-                    sendTitleTimes(timings.toTitleTimes())
+                    sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
                     sendSubtitle(ComponentSerializer.deserialize(title.hudText()))
                 }
         }
@@ -199,7 +202,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return sessionId
     }
 
-    fun sendTitleAndSubtitle(title: String, subtitle: String, timing: Timing, delay: Long = 0): Long {
+    fun sendTitleAndSubtitle(title: String, subtitle: String, timing: Timing, delay: Long = 0, exactTiming: Boolean = false): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
         val sessionId = nextTitleSessionId()
@@ -226,7 +229,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     showTitle(Title.title(
                         ComponentSerializer.deserialize(title.item.hudText()),
                         ComponentSerializer.deserialize(subtitle.item.hudText()),
-                        maxOf(title.timing, subtitle.timing).toTitleTimes()))
+                        maxOf(title.timing, subtitle.timing).toTitleTimes(timing.takeIf { exactTiming })))
                 }
         }
 
@@ -505,9 +508,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         const val MAX_SCOREBOARD_LINES = 15
     }
 
-    private fun Timing.toTitleTimes(): Title.Times {
+    private fun Timing.toTitleTimes(commandTiming: Timing?): Title.Times {
         // Keep the existing one-second overlap for static animation frames.
-        val overlap = if (fadeInMilliseconds == 0u && fadeOutMilliseconds == 0u) 1000L else 0L
+        val overlap = if (this != commandTiming && fadeInMilliseconds == 0u && fadeOutMilliseconds == 0u) 1000L else 0L
         return Title.Times.times(
             Duration.ofMillis(fadeInMilliseconds.toLong()),
             Duration.ofMillis(stayMilliseconds.toLong() + overlap),

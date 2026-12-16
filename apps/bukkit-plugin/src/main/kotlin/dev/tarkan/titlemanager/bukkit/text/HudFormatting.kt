@@ -3,13 +3,22 @@ package dev.tarkan.titlemanager.bukkit.text
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
-import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.ConcurrentHashMap
 
 /** Convert before component parsing and sidebar splitting so all HUD surfaces
  * see the same colors and duplicate suppression compares what can be sent. */
 internal class HudFormatting(private val version: RuntimeServerVersion, private val warn: (String) -> Unit) {
-    private val firstWarning = AtomicReference<String>()
-    val warning: String? get() = firstWarning.get()
+    private val warnings = ConcurrentHashMap<String, String>()
+    val warning: String? get() = warnings.takeIf { it.isNotEmpty() }?.toSortedMap()?.values?.joinToString(" ")
+
+    private fun report(field: String, message: String) {
+        if (warnings.putIfAbsent(field, message) == null) warn(message)
+    }
+
+    fun truncated(field: String, limit: Int) {
+        report(field, "Minecraft ${version.minecraftVersion} truncated a sidebar $field to fit the $limit UTF-16 unit limit.")
+    }
+
     private val legacy = version.minecraftVersion?.let {
         it.startsWith("1.") && it.substringAfter('.').substringBefore('.').toIntOrNull() in 8..15
     } == true
@@ -19,9 +28,9 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         return rgb.replace(text) { match ->
             val hex = match.value.drop(2).replace("§", "")
             val closest = NamedTextColor.nearestTo(TextColor.color(hex.toInt(16)))
-            if (warning == null) {
+            if (!warnings.containsKey("RGB")) {
                 val message = "Minecraft ${version.minecraftVersion} lacks RGB colors. Using the nearest legacy colors, e.g. #$hex → $closest."
-                if (firstWarning.compareAndSet(null, message)) warn(message)
+                report("RGB", message)
             }
             "§" + palette.indexOf(closest).toString(16)
         }

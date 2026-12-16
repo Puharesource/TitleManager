@@ -7,6 +7,35 @@ import dev.tarkan.titlemanager.hud.SidebarRow
 import kotlin.test.*
 
 class SidebarDeliveryTest {
+    @Test
+    fun `sidebar clipping reports each field and its limit once`() {
+        for ((version, limit) in mapOf("1.8.8" to 32, "1.13" to 128, "1.17.1" to 128)) {
+            scenario(version) {
+                val long = "Q".repeat(limit + 1)
+                api.setSidebar(join("Alice"), long, listOf(long, long))
+                advanceTo(3)
+                val warning = assertNotNull(hudWarning)
+                assertContains(warning, "sidebar heading")
+                assertContains(warning, "sidebar row")
+                assertEquals(2, Regex("$limit").findAll(warning).count())
+                assertEquals("Q".repeat(limit), client("Alice").sidebar!!.rows.first().text)
+            }
+        }
+    }
+
+    @Test
+    fun `Spigot 1_17 uses both 64 character fields`() {
+        scenario("1.17.1") {
+            val prefix = "A".repeat(64)
+            val suffix = "B".repeat(64)
+            val alice = join("Alice")
+            api.setSidebar(alice, "Stats", listOf(prefix, prefix + "B", prefix + suffix))
+            advanceTo(3)
+            assertEquals(listOf(prefix + suffix, prefix + "B", prefix), client("Alice").sidebar!!.rows.map { it.text })
+            assertNull(hudWarning)
+        }
+    }
+
     private val versions = listOf("1.8.8", "1.12.2", "1.13") +
         titleTargets.filter { it.release.protocol >= 755 }.map { it.version }
 
