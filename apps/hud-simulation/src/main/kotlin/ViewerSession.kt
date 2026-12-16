@@ -106,13 +106,18 @@ class ViewerSession(title: String, directory: File) {
     private fun playersAt(tick: Long) = timeline.snapshots.entries.last { it.key <= tick }.value.online.map { it.name }
 
     private fun append(tick: Long, input: Input, commit: () -> Unit = {}) {
-        val edited = inputs.takeWhile { it.tick <= tick } + TimedInput(tick, input)
+        val retained = inputs.takeWhile { it.tick <= tick }
+        val edited = retained + TimedInput(tick, input)
         val candidate = simulate(timeline.trace.version, edited)
         // A single-line title can schedule timings and text on consecutive ticks.
         val next = if (input is Command) tick + 2 else tick
-        if (input is Command) require(candidate.trace.packets.count { it.tick <= next } >
-            timeline.trace.packets.count { it.tick <= next }) {
-            "No new HUD packets. Check command syntax, recipient and sender permissions."
+        if (input is Command) {
+            // Exclude commands discarded by a rewind from the comparison too.
+            val baseline = if (retained.size == inputs.size && next <= timeline.trace.tick) timeline
+            else withViewerFiles(initialFiles) { run(timeline.trace.version, retained, it, forced, next) }
+            require(candidate.trace.packets.count { it.tick <= next } > baseline.trace.packets.count { it.tick <= next }) {
+                "No new HUD packets. Check command syntax, recipient and sender permissions."
+            }
         }
         commit()
         timeline = candidate
@@ -131,7 +136,10 @@ class ViewerSession(title: String, directory: File) {
     private fun simulate(version: String, inputs: List<TimedInput>, adapter: String? = forced) =
         withViewerFiles(initialFiles) { folder -> run(version, inputs, folder, adapter) }
 
-    private fun run(version: String, inputs: List<TimedInput>, directory: File, adapter: String? = null): Timeline {
+    private fun run(
+        version: String, inputs: List<TimedInput>, directory: File, adapter: String? = null,
+        endTick: Long = inputs.last().tick + 200
+    ): Timeline {
         val snapshots = linkedMapOf<Long, Environment>()
         var warning: String? = null
         val trace = scenario(version, dataDirectory = directory, adapter = adapter, roster = true) {
@@ -146,8 +154,7 @@ class ViewerSession(title: String, directory: File) {
                     is Reload -> reload(input.files)
                 }
             }
-            // Precompute ten seconds after the last input for local seeking and frame playback.
-            advanceTo(inputs.last().tick + 200)
+            advanceTo(endTick)
             warning = hudWarning
         }
         return Timeline(trace, snapshots, warning)

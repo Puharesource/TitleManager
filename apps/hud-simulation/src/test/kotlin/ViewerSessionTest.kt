@@ -12,6 +12,26 @@ import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
     @Test
+    fun `rewinding before a command allows a replacement with the same packet count`() {
+        val folder = createTempDirectory().toFile()
+        try {
+            val session = ViewerSession("Hello", folder)
+            fun run(tick: Int, text: String) = session.submit(buildJsonObject {
+                put("action", "run")
+                put("tick", tick)
+                put("command", "tm actionbar msg Alice $text")
+            })
+            run(10, "Before")
+            val replacement = run(9, "After")
+            val client = Client("1.20.4")
+            replacement.packets().forEach { client.receive(it) }
+            assertEquals("After", client.actionbar)
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
     fun reproduceTitleMismatch() {
         fun run(line: String) = scenario("1.8.8", roster = true) {
             join("Alice")
