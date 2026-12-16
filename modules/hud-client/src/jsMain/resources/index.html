@@ -3,37 +3,97 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TitleManager · Title delivery</title>
-  <style>
-    @font-face { font-family: Minecraft; src: url("fonts/Minecraft.otf"); }
-    @font-face { font-family: Minecraft; font-weight: bold; src: url("fonts/Minecraft-Bold.otf"); }
-    body { margin: 6vh auto; width: min(92%, 74rem); font: 1rem system-ui; color: #eef4fa; background: #10161c; }
-    header { color: #76ddba; font: bold 1.125rem Minecraft, monospace; }
-    h1 { margin: .5rem 0 2rem; font-size: 2rem; }
-    main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); gap: 2rem; }
-    section { min-width: 0; }
-    h2 { font-size: 1.125rem; margin: 0; }
-    p { margin: .25rem 0 1rem; color: #a9bacb; overflow-wrap: anywhere; }
-    output {
-      display: grid; place-items: center; aspect-ratio: 16 / 9;
-      font: clamp(2rem, 5vw, 4rem) Minecraft, monospace;
-      color: white; text-shadow: .09em .09em #333; background: linear-gradient(#597dab, #a4c6de);
-      overflow-wrap: anywhere; text-align: center; white-space: pre-wrap;
-    }
-    output.error { font: 1rem system-ui; background: #713536; }
-    ol { list-style: none; padding: 0; }
-    li { font-size: .875rem; padding: .6rem 0; border-top: 1px solid #2e3e4c; overflow-wrap: anywhere; }
-    code { display: block; margin-top: .25rem; color: #92dec8; }
-  </style>
+  <title>TitleManager · HUD viewer</title>
+  <link rel="stylesheet" href="viewer.css">
+  <link rel="icon" href="icon.svg">
 </head>
 <body>
-  <header>TitleManager</header>
-  <h1>Title delivery</h1>
-  <main></main>
-  <script src="traces.js"></script>
+  <header>
+    <div class="bar">
+      <svg class="logo" aria-hidden="true" viewBox="0 0 32 32" fill="currentColor">
+        <path d="M1 3h30v10h-5V8h-7v16h5v5H8v-5h5V8H6v5H1z"/>
+      </svg>
+      <h1>TitleManager</h1>
+      <span class="divider"></span> HUD viewer
+      <span class="push" id="connection">Starting…</span>
+    </div>
+  </header>
+  <main>
+    <div class="bar toolbar">
+      <select aria-label="Minecraft version" id="version"></select>
+      <code id="adapter"></code>
+      <button class="push" id="configuration">Configuration</button>
+      <button id="reload" title="Reload from disk">
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M14 1v5H9M14 6a6 6 0 1 0 0 4"/>
+        </svg>Reload
+      </button>
+    </div>
+    <div class="workspace">
+      <div class="left">
+        <section>
+          <div class="bar">
+            <h2>Player HUD</h2>
+            <select id="recipient" aria-label="Player HUD"></select>
+            <button id="join">+ Join</button>
+            <label class="push">GUI scale
+              <select id="scale">
+                <option value=".5">1×</option><option value="1" selected>2×</option>
+                <option value="1.5">3×</option><option value="2">4×</option>
+              </select>
+            </label>
+          </div>
+          <div id="viewport">
+            <output id="hud"><span id="title"></span><span id="subtitle"></span></output>
+          </div>
+        </section>
+        <section class="console">
+          <h2>Console command</h2>
+          <form id="console">
+            <input id="command" aria-label="Command" required maxlength="1024" spellcheck="false" autocomplete="off">
+            <button class="primary">
+              <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="m3 1 11 7-11 7z"/></svg> Run
+            </button>
+          </form>
+          <div id="status" role="status"></div>
+        </section>
+      </div>
+      <section class="inspector">
+        <div class="bar"><h2>Packet stream</h2><span id="count"></span></div>
+        <div class="columns"><span>Tick</span><span>Recipient</span><span>Packet type</span><span>ID</span></div>
+        <div id="packets"></div>
+        <div id="detail">
+          <h2>Decoded fields</h2>
+          <dl id="fields"></dl>
+          <div class="bar"><h2>Raw bytes</h2><span class="push" id="size"></span></div>
+          <code id="bytes"></code>
+        </div>
+      </section>
+    </div>
+  </main>
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <h2 id="editorTitle">Configuration</h2>
+    <p id="directory"></p>
+    <select id="filename" aria-label="File"></select>
+    <textarea id="text" aria-label="File contents" spellcheck="false"></textarea>
+    <div role="alert"></div>
+    <div class="bar">
+      <button class="push cancel">Cancel</button>
+      <button class="primary" id="save">Save and reload</button>
+    </div>
+  </dialog>
+  <dialog id="joinDialog" aria-label="Join a player">
+    <form id="joinPlayer">
+      <input id="name" aria-label="Player name" placeholder="Player name" required pattern="[a-zA-Z0-9_]{1,16}" maxlength="16">
+      <button class="primary">Join player</button>
+      <button type="button" class="cancel">Cancel</button>
+    </form>
+    <div role="alert"></div>
+  </dialog>
   <script src="kotlin-kotlin-stdlib.js"></script>
   <script src="kotlinx-serialization-kotlinx-serialization-core.js"></script>
   <script src="kotlinx-serialization-kotlinx-serialization-json.js"></script>
   <script src="TitleManager-modules-hud-client.js"></script>
+  <script src="viewer.js"></script>
 </body>
 </html>

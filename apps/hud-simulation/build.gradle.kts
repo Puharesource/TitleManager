@@ -90,14 +90,16 @@ val prepareViewer = tasks.register<Sync>("prepareViewer") {
 
 tasks.register<JavaExec>("runViewer") {
     group = "application"
-    description = "Run a TitleManager title on 1.8.8 and 1.20.4 and open both packet streams locally."
+    description = "Start the local TitleManager HUD viewer and packet inspector."
     dependsOn(prepareViewer)
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set("dev.tarkan.titlemanager.simulation.ViewerKt")
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
     workingDir = layout.buildDirectory.dir("viewer-server").get().asFile
     args(viewer.get().asFile.absolutePath, providers.gradleProperty("title").getOrElse("Hello"),
-        providers.gradleProperty("openViewer").getOrElse("true"))
+        providers.gradleProperty("openViewer").getOrElse("true"),
+        providers.gradleProperty("viewerConfig").map { rootProject.file(it).absolutePath }
+            .getOrElse(layout.buildDirectory.dir("viewer-config").get().asFile.absolutePath))
     inputs.files(paper)
     doFirst {
         workingDir.mkdirs()
