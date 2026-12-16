@@ -10,6 +10,32 @@ import kotlin.test.*
 
 class FormattingDeliveryTest {
     @Test
+    fun `MiniMessage welcome preserves nested formatting fonts and escapes on a direct Title`() {
+        val folder = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+            folder.resolve("welcome-title.yml").writeText("""
+                title: '<gold><bold><font:hud:heading>A<green><!bold>B</!bold></green>!</font></bold></gold>'
+                subtitle: '<italic>Hi<reset> &b \<red>'
+                delayMilliseconds: 0
+            """.trimIndent())
+            scenario("1.20.4", folder, adapter = "nms-v1_20_R3") {
+                join("Alice", returning = true)
+                advanceTo(2)
+                val gold = RichStyle("gold", font = "hud:heading", bold = true)
+                assertEquals(listOf(
+                    RichText("A", gold),
+                    RichText("B", gold.copy(color = "green", bold = false)),
+                    RichText("!", gold)
+                ), assertNotNull(client("Alice").richTitle).runs())
+                assertEquals("§oHi§r &b <red>", client("Alice").subtitle)
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `a nested greeting retains local styles and fonts through direct Title delivery and replay`() {
         val heading = RichStyle(color = "gold", font = "myserver:heading", bold = true, italic = true)
         val badge = RichText("☆", RichStyle(

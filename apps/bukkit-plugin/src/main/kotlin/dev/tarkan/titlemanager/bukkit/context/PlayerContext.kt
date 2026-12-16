@@ -4,6 +4,8 @@ import dev.tarkan.titlemanager.animation.Animation
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
+import dev.tarkan.titlemanager.bukkit.text.parse
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarRow
@@ -222,7 +224,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return sessionId
     }
 
-    fun sendTitleAndSubtitle(title: String, subtitle: String, timing: Timing, delay: Long = 0, exactTiming: Boolean = false): Long {
+    fun sendTitleAndSubtitle(title: String, subtitle: String, timing: Timing, delay: Long = 0, exactTiming: Boolean = false, format: TextFormat? = TextFormat.LEGACY): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
         val sessionId = nextTitleSessionId()
@@ -247,8 +249,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 }
                 .collect { (title, subtitle) ->
                     showTitle(Title.title(
-                        ComponentSerializer.deserialize(title.item.hudText()),
-                        ComponentSerializer.deserialize(subtitle.item.hudText()),
+                        title.item.component(format),
+                        subtitle.item.component(format),
                         maxOf(title.timing, subtitle.timing).toTitleTimes(timing.takeIf { exactTiming })))
                 }
         }
@@ -529,6 +531,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val parsedLine = intermediaryParser.parseLine(line, timing)
 
         return animationParser.parseAnimation(parsedLine)
+    }
+
+    private fun String.component(override: TextFormat?): Component {
+        val format = override ?: advancedConfiguration.textFormat
+        if (format == TextFormat.LEGACY) return ComponentSerializer.deserialize(hudText())
+        return format.parse(this).toComponent(plugin.hudFormatting)
     }
 
     private fun String.hudText(): String =

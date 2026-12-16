@@ -50,6 +50,6 @@ class WelcomeTitleFeatureListener(plugin: TitleManagerPlugin, coroutineScopeMana
 
         val timing = Timing((config.fadeIn * 50).toUInt(), (config.stay * 50).toUInt(), (config.fadeOut * 50).toUInt())
 
-        context.sendTitleAndSubtitle(config.title, config.subtitle, timing, delay = config.delayMilliseconds)
+        context.sendTitleAndSubtitle(config.title, config.subtitle, timing, delay = config.delayMilliseconds, format = null)
     }
 }

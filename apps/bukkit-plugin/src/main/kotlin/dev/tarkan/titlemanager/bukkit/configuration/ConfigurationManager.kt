@@ -56,7 +56,11 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
         LegacyConfigurationMigrator(resourceProvider, dataFolder).migrateIfNeeded()
         rejectLegacyScriptsDirectory(dataFolder)
 
-        advancedConfiguration = readConfiguration(ADVANCED_CONFIGURATION_FILE_NAME)
+        val existing = CONFIGURATION_FILE_NAMES.any {
+            val file = dataFolder.resolve(it)
+            file.isRegularFile() && file.fileSize() > 0
+        } || dataFolder.resolve("animations").let { it.isDirectory() && it.listDirectoryEntries("*.txt").isNotEmpty() }
+        advancedConfiguration = readConfiguration(ADVANCED_CONFIGURATION_FILE_NAME, existing)
         playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME)
         placeholderConfiguration = readConfiguration(PLACEHOLDER_CONFIGURATION_FILE_NAME)
         welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME)
@@ -73,7 +77,7 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
         }
     }
 
-    private inline fun <reified T> readConfiguration(path: String): T {
+    private inline fun <reified T> readConfiguration(path: String, existing: Boolean = false): T {
         try {
             ensureDataFolderExists()
 
@@ -84,7 +88,12 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
             }
 
             if (configurationFile.fileSize() == 0L) {
-                resourceProvider.copyDefaultConfiguration(path, configurationFile)
+                if (existing) {
+                    configurationFile.writeText(resourceProvider.readDefaultConfiguration(path)
+                        .replace("textFormat: minimessage", "textFormat: legacy"))
+                } else {
+                    resourceProvider.copyDefaultConfiguration(path, configurationFile)
+                }
             }
 
             return Yaml.default.decodeFromStream<T>(configurationFile.inputStream())

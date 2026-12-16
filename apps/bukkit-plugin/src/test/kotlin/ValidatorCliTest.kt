@@ -29,6 +29,18 @@ class ValidatorCliTest {
     private val examples = Path("../../skills/titlemanager-minecraft-config/examples")
 
     @Test
+    fun `only fresh installations enable MiniMessage automatically`() {
+        fun install(name: String, existing: String? = null): String {
+            val folder = workspace.resolve(name).createDirectory()
+            if (existing != null) folder.resolve("welcome-title.yml").writeText(existing)
+            ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder)
+            return folder.resolve("advanced.yml").readText()
+        }
+        assertContains(install("fresh"), "textFormat: minimessage")
+        assertContains(install("partial", "title: '&eWelcome'"), "textFormat: legacy")
+    }
+
+    @Test
     fun `offline duration checks preserve numeric YAML clocks and flag native Welcome Actionbar delivery`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("welcome-actionbar.yml").writeText("""
