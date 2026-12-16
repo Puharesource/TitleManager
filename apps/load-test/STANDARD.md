@@ -24,7 +24,7 @@ The profile uses one isolated Paper server throughout. The client JVM decodes pa
 | `world-broadcast` | Only the 50 Nether clients get the targeted Actionbar. Check visibility between 500 ms and one second and expiry after 3.5 seconds. |
 | `disconnect` | Close the entire group and confirm Paper returns to zero connected players. |
 
-The steady checks sample decoded Client state about every 100 ms. They verify animation progress in successive two-second windows. This catches a stopped display but cannot verify every individual frame. The [simulation](../hud-simulation) remains the place for exact timing and packet counts. Sidebar rows display in descending score order, with the first fixture line at score zero.
+The steady checks sample decoded Client state about every 100 ms. Each animated field must change independently in successive two-second windows. The animated fixture checks formatted header, footer, heading and all 15 rows, including during broadcasts. Shipped defaults check both animated footer bars separately from the clocks and both colored Sidebar dividers. The default header and heading use three-second windows because adjacent 25-tick holds have the same color for 2.5 seconds. Sampling can detect a frozen field but cannot verify every individual frame. The [simulation](../hud-simulation) remains the place for exact timing and packet counts. Sidebar rows display in descending score order, with the first fixture line at score zero.
 
 Read the [measurement notes](MEASUREMENTS.md) for what each metric covers, including full collections outside timed phases. Keep join, disconnect, reload, broadcast and world-change costs separate from steady results.
 
