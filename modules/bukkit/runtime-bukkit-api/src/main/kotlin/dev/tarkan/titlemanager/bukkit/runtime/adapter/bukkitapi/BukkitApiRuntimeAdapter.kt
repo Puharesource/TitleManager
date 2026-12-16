@@ -89,6 +89,10 @@ class BukkitApiRuntimeAdapter(
         player.setPlayerListHeaderFooter(header.toLegacyText(), footer.toLegacyText())
     }
 
+    override fun release(player: Player) {
+        titleTimes.remove(player.uniqueId)
+    }
+
     override fun close() {
         titleTimes.clear()
     }

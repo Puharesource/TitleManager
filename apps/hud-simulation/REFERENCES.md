@@ -158,13 +158,13 @@ following packets in order using a fresh scoreboard per route.
   add member `§1`, then change the prefix. The direct objective is
   `tm5k42tjgkep`. Create team `tm5k42tjgkep_1` with member `§0` and
   prefix already populated. Both use score zero and an empty suffix.
-* **Ticks 4–7.** Clear the two lines at tick 4. The API's timed string
-  overload emits 10/70/20 and two empty components. Direct sends clear
-  each line once and retain the prior timings. At tick 5 replace both
-  with 0/70/0 and Next and Two. At tick 6 send Go, then an empty player
-  list header and footer. Send East and West at tick 7.
-* **Tick 8.** Repeat the title clear once, even if the caller clears
-  twice. Clear the actionbar with a Bukkit formatting reset (`§r`) or
+* **Ticks 5–7.** Replace both Title lines with 0/70/0 and Next and Two.
+  At tick 6 send Go. Send East and West at tick 7. Both replacements
+  overwrite the previous fields directly, with no intermediate clears.
+* **Tick 8.** Clear the Title once, even if the caller clears twice.
+  The API's timed string overload emits 10/70/20 and two empty components.
+  Direct sends clear each line once and retain the prior timings.
+  Clear the actionbar with a Bukkit formatting reset (`§r`) or
   an empty direct component. Empty the header and footer. Bukkit detaches
   the board with objective then team removal. Direct sends reset the
   specific row, remove the team and remove the objective. For 1.20.2
