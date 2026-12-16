@@ -10,6 +10,7 @@ import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
+import dev.tarkan.titlemanager.bukkit.diagnostics.ExternalLookupCosts
 import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
@@ -20,6 +21,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
+import dev.tarkan.titlemanager.bukkit.integration.ExternalPolls
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh.Frame
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
@@ -319,9 +321,17 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return sessionId
     }
 
+    private val polls by lazy { ExternalPolls(coroutineScopeManager.syncContext, ::lookup) }
+
+    private fun externalRefresh() = ExternalRefresh(
+        placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds, coroutineScopeManager.deadlines, polls
+    )
+
     // Persistent fields have no expiration. A completed flow leaves its last
     // value available to combine without keeping a timer or a collector alive.
-    private inner class PersistentField(source: String, owner: Job, inputs: BuiltInPlaceholders.Inputs?) {
+    private inner class PersistentField(
+        source: String, owner: Job, inputs: BuiltInPlaceholders.Inputs?, external: ExternalRefresh
+    ) {
         private val cycle: SharedAnimationFrames.Cycle?
         val animated get() = streaming || playback != null
         val streaming: Boolean
@@ -346,9 +356,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     playback != null -> playback.changes(coroutineScopeManager.deadlines)
                     refresh == BuiltInPlaceholders.Refresh.ONCE -> raw.take(1).map { Frame(it) }
                     refresh == BuiltInPlaceholders.Refresh.ON_CHANGE -> raw.map { Frame(it) }
-                    else -> ExternalRefresh(
-                        placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds, coroutineScopeManager.deadlines
-                    ).frames(raw)
+                    else -> external.frames(raw)
                 }
             } else {
                 fixed = staticHudText.render(source, text)
@@ -446,8 +454,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 } else parsed
             }
             val clockDue = clockDeadline(updateIntervalMilliseconds, header, footer)
-            val top = PersistentField(header, coroutineContext.job, inputs)
-            val bottom = PersistentField(footer, coroutineContext.job, inputs)
+            val external = externalRefresh()
+            val top = PersistentField(header, coroutineContext.job, inputs, external)
+            val bottom = PersistentField(footer, coroutineContext.job, inputs, external)
             top.frames
                 .combine(bottom.frames) { headerFlow, footerFlow -> headerFlow to footerFlow }
                 .displayFrames(updateIntervalMilliseconds, top.animated || bottom.animated) {
@@ -529,18 +538,19 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, content + title) }
         } else null
         scoreboardJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.SIDEBAR) + (inputs ?: EmptyCoroutineContext)) {
+            val external = externalRefresh()
             for ((index, line) in content.withIndex()) {
                 ensureActive()
 
                 this.launch {
-                    val row = PersistentField(line, coroutineContext.job, inputs)
+                    val row = PersistentField(line, coroutineContext.job, inputs, external)
                     row.collectSidebar(updateIntervalMilliseconds, clockDeadline(updateIntervalMilliseconds, line)) {
                         target.set(index + 1, it)
                     }
                 }
             }
 
-            val heading = PersistentField(title, coroutineContext.job, inputs)
+            val heading = PersistentField(title, coroutineContext.job, inputs, external)
             heading.collectSidebar(updateIntervalMilliseconds, clockDeadline(updateIntervalMilliseconds, title)) {
                 target.title = it
             }
@@ -671,7 +681,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return animationParser.parseAnimation(parsedLine)
     }
 
-    private fun lookup(token: String): String {
+    private fun lookup(token: String, provider: String = ExternalLookupCosts.providerName(token)): String {
         val start = System.nanoTime()
         try {
             return when (token) {
@@ -679,7 +689,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 else -> externalPlaceholderIntegration.replace(player, token)
             }
         } finally {
-            diagnostics.externalCosts.record(token, System.nanoTime() - start)
+            diagnostics.externalCosts.record(provider, System.nanoTime() - start)
         }
     }
 

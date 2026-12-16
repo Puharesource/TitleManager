@@ -5,14 +5,17 @@ internal class ExternalLookupCosts {
     private class Cost(var calls: Long = 0, var nanos: Long = 0, var max: Long = 0)
     private val providers = mutableMapOf<String, Cost>()
 
-    @Synchronized
-    fun record(token: String, nanos: Long) {
-        val name = when (token) {
+    companion object {
+        fun providerName(token: String) = when (token) {
             "%{balance}" -> "Vault balance"
             "%{group}" -> "Vault group"
             else -> "PlaceholderAPI " + token.substring(1, token.indexOf('_').coerceAtMost(41))
                 .filter { it.isLetterOrDigit() || it == '-' || it == '.' }
         }
+    }
+
+    @Synchronized
+    fun record(name: String, nanos: Long) {
         val cost = providers[name] ?: providers.getOrPut(if (providers.size < 64) name else "Other") { Cost() }
         cost.calls++
         cost.nanos += nanos
