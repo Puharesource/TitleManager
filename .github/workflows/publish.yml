@@ -73,6 +73,8 @@ jobs:
           -PtitleManagerJvmVersion=${{ steps.context.outputs.gradle_version }}
 
       - name: Build and verify release assets
+        env:
+          TITLEMANAGER_RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
         run: >-
           ./gradlew check buildDocsSite :apps:bukkit-plugin:shadowJar prepareReleaseAssets syncPublicMavenRepository
           -PtitleManagerJvmVersion=${{ steps.context.outputs.gradle_version }}

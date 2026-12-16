@@ -4,9 +4,10 @@
   "private": true,
   "scripts": {
     "generate:defaults": "node scripts/generate-default-docs.mjs",
+    "generate:hud-chat": "node scripts/generate-hud-chat.mjs && node --test scripts/hud-chat.test.mjs",
     "prepare:core": "node scripts/copy-core.mjs",
-    "start": "npm run generate:defaults && npm run prepare:core && docusaurus start --host 127.0.0.1",
-    "build": "npm run generate:defaults && npm run prepare:core && docusaurus build",
+    "start": "npm run generate:defaults && npm run generate:hud-chat && npm run prepare:core && docusaurus start --host 127.0.0.1",
+    "build": "npm run generate:defaults && npm run generate:hud-chat && npm run prepare:core && docusaurus build",
     "serve": "docusaurus serve --host 127.0.0.1",
     "clear": "docusaurus clear",
     "build:vite": "npm run prepare:core && vite build",
