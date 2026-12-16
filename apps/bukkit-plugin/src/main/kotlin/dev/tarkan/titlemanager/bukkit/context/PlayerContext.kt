@@ -26,11 +26,14 @@ import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRe
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.job
@@ -151,6 +154,27 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
+    // One handoff and at most one newer frame per animated field. Sample the
+    // pending value on Bukkit's thread, after any delay in its task queue.
+    private suspend fun <T : Any> Flow<T>.collectFrames(animated: Boolean, first: PersistentField, second: PersistentField? = null, action: suspend (T) -> Unit) {
+        if (!animated) return collect(action)
+        if (first.playback != null || second?.playback != null) {
+            return collect { value ->
+                first.deliver {
+                    if (second != null) second.deliver { action(value) } else action(value)
+                }
+            }
+        }
+        coroutineScope {
+            val pending = conflate().produceIn(this)
+            for (frame in pending) {
+                withContext(coroutineScopeManager.syncContext) {
+                    action(pending.tryReceive().getOrNull() ?: frame)
+                }
+            }
+        }
+    }
+
     private suspend fun <T> Flow<T>.timedFrames(initialDelay: Long): Flow<T> {
         // Start the timeline after the welcome delay. Debounce may flush a short
         // message on completion or let the next frame replace the first.
@@ -265,6 +289,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     // value available to combine without keeping a timer or a collector alive.
     private inner class PersistentField(source: String, owner: Job) {
         private val cycle: SharedAnimationFrames.Cycle?
+        val playback: FrameSchedule.Playback?
         private val fixed: String?
         val frames: Flow<Frame>
 
@@ -273,6 +298,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             val text = line.text
             val shared = if ("\${" in text) sharedFrames.acquire(line, owner) else null
             cycle = shared?.cycle
+            playback = cycle?.takeIf { it.constant == null }?.schedule?.Playback(plugin::elapsedMilliseconds)
             if (shared != null || "%{" in text || ExternalRefresh.token.containsMatchIn(text)) {
                 fixed = null
                 val animation = shared?.prepared?.playback ?: animationParser.parseAnimation(line)
@@ -280,7 +306,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 frames = when {
                     cycle == null -> ExternalRefresh(placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds).frames(raw)
                     cycle.constant != null -> flowOf(Frame(cycle.constant))
-                    else -> raw.map { Frame(it) }
+                    else -> checkNotNull(playback).changes()
                 }
             } else {
                 fixed = staticHudText.render(source, text)
@@ -288,12 +314,17 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             }
         }
 
+        suspend fun deliver(action: suspend () -> Unit) {
+            if (playback == null) action()
+            else playback.deliver { withContext(coroutineScopeManager.syncContext) { action() } }
+        }
+
         private var previous: String? = null
         private var rendered = ""
 
         fun render(input: Frame): String {
             if (fixed != null) return fixed
-            val frame = input.expand(::lookup)
+            val frame = playback?.current() ?: input.expand(::lookup)
             if (cycle != null) return cycle.render(frame)
             if (frame != previous) {
                 plugin.hudObserver?.render()
@@ -353,7 +384,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                         updateIntervalMilliseconds
                     }
                 }
-                .collect { (headerText, footerText) ->
+                .collectFrames("\${" in header || "\${" in footer, top, bottom) { (headerText, footerText) ->
                     deliver(headerText.needsLookup || footerText.needsLookup) {
                         if (delivery.update(top.render(headerText), bottom.render(footerText))) {
                             callRuntime(runtimeVersionModule.threadingPolicy.playerList) {
@@ -406,7 +437,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                                 updateIntervalMilliseconds
                             }
                         }
-                        .collect { lineText ->
+                        .collectFrames("\${" in line, row) { lineText ->
                             deliver(lineText.needsLookup) {
                                 val text = row.render(lineText)
                                 if (delivered != text) {
@@ -434,7 +465,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                         updateIntervalMilliseconds
                     }
                 }
-                .collect { titleText ->
+                .collectFrames("\${" in title, heading) { titleText ->
                     deliver(titleText.needsLookup) {
                         val text = heading.render(titleText)
                         if (delivered != text) {

@@ -47,6 +47,7 @@ internal class SharedAnimationFrames(
 
     class Cycle(frames: List<TimedItem<String>>, private val plugin: TitleManagerPlugin) {
         private val rendered = ConcurrentHashMap<String, String>()
+        val schedule = FrameSchedule(frames)
         val constant = frames.first().item.takeIf { text -> frames.all { it.item == text } }
 
         fun render(frame: String): String = rendered.computeIfAbsent(frame) {
