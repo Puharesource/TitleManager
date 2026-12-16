@@ -14,6 +14,7 @@ import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import java.io.IOException
+import java.io.UncheckedIOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -57,11 +58,16 @@ fun validateOffline(candidate: Path, evidence: Map<String, String> = emptyMap())
     } catch (failure: ConfigurationException) {
         report.errors += failure.message.orEmpty()
     } catch (failure: IOException) {
-        return invocationError("Cannot read the candidate or create its temporary copy: ${failure.message}")
+        return fileError(failure)
+    } catch (failure: UncheckedIOException) {
+        return fileError(failure.cause ?: failure)
     }
     if (report.errors.isNotEmpty()) report.exitCode = 1
     return report
 }
+
+private fun fileError(failure: Exception) =
+    invocationError("Cannot read the candidate or create its temporary copy: ${failure.message}")
 
 private fun validateCopy(candidate: Path, report: ValidationReport) {
     val temp = Path(System.getProperty("java.io.tmpdir")).toRealPath()

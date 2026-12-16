@@ -28,6 +28,23 @@ class ValidatorCliTest {
     private val examples = Path("../../skills/titlemanager-minecraft-config/examples")
 
     @Test
+    fun `unreadable scripts subtree reports an invocation error in JSON`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val child = candidate.resolve("scripts/blocked").createDirectories()
+        org.junit.jupiter.api.Assumptions.assumeTrue(child.fileSystem.supportedFileAttributeViews().contains("posix"))
+        val permissions = child.getPosixFilePermissions()
+        try {
+            child.setPosixFilePermissions(emptySet())
+            org.junit.jupiter.api.Assumptions.assumeFalse(Files.isReadable(child))
+            val output = Json.parseToJsonElement(invokeCli(candidate, 2, "--json")).jsonObject
+            assertEquals("2", output.getValue("exitCode").jsonPrimitive.content)
+            assertContains(output.getValue("errors").toString(), "blocked")
+        } finally {
+            child.setPosixFilePermissions(permissions)
+        }
+    }
+
+    @Test
     fun `only reachable animation frames require providers`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val animations = candidate.resolve("animations").createDirectory()
@@ -336,6 +353,12 @@ class ValidatorCliTest {
 
     private fun validate(candidate: Path, expectedExit: Int, vararg options: String): String {
         val before = contents(candidate)
+        val output = invokeCli(candidate, expectedExit, *options)
+        assertEquals(before, contents(candidate))
+        return output
+    }
+
+    private fun invokeCli(candidate: Path, expectedExit: Int, vararg options: String): String {
         val jar = Path(System.getProperty("validator.jar")).copyTo(workspace.resolve("TitleManager.jar"), overwrite = true)
         val process = ProcessBuilder(
             Path(System.getProperty("java.home"), "bin", "java").toString(),
@@ -344,7 +367,6 @@ class ValidatorCliTest {
         try {
             assertTrue(process.waitFor(30, TimeUnit.SECONDS), "CLI timed out")
             val output = process.inputStream.bufferedReader().readText()
-            assertEquals(before, contents(candidate))
             assertEquals(expectedExit, process.exitValue(), output)
             return output
         } finally {
