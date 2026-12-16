@@ -152,6 +152,7 @@ tasks.withType<JavaExec>().configureEach {
 tasks.test {
     dependsOn(spigot17.classesTaskName)
     val examples = rootProject.layout.projectDirectory.dir("skills/titlemanager-minecraft-config/examples")
+    inputs.dir(examples.dir("designs"))
     inputs.dir(examples.dir("ravenhold"))
     inputs.dir(examples.dir("ravenhold-vault"))
     systemProperty("hudExamples", examples.asFile.absolutePath)

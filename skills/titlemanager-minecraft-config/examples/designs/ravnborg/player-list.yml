@@ -1,0 +1,5 @@
+enabled: true
+updateIntervalMilliseconds: 500
+header: "${gates}"
+footer: "&7Verden: &f%{world}"
+worlds: {}
