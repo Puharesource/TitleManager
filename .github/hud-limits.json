@@ -1,1 +1,11 @@
-{}
+{
+  "idle.allocatedBytes": 13789,
+  "static.allocatedBytes": 330589,
+  "static.retainedBytes": 3381967,
+  "default.allocatedBytes": 411911346,
+  "default.retainedBytes": 32432272,
+  "heavy.allocatedBytes": 1069959554,
+  "heavy.retainedBytes": 50261860,
+  "placeholders.allocatedBytes": 13611602,
+  "placeholders.retainedBytes": 5753902
+}
