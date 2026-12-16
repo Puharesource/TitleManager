@@ -209,6 +209,7 @@ tasks.register<JavaExec>("hudBenchmark") {
     mainClass.set("dev.tarkan.titlemanager.simulation.HudBenchmarkKt")
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
     maxHeapSize = "2g"
+    systemProperty("hud.visibility", providers.gradleProperty("benchmarkVisibility").getOrElse("false"))
     jvmArgs("-XX:+UseG1GC", "-XX:-DisableExplicitGC", "-XX:-ExplicitGCInvokesConcurrent")
     workingDir = layout.buildDirectory.dir("benchmark-server").get().asFile
     val revision = providers.exec {

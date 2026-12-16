@@ -112,3 +112,11 @@ At `a767772` on the same M5 Pro, JDK and server build as the repeatability check
 | Original | 12,536 | 3,520 | Baseline |
 | Added allocation | 15,742,136 | 265,400 | 1 |
 | Restored | 12,536 | 3,432 | 0 |
+
+### Visibility-sensitive counts
+
+Run `./gradlew hudBenchmark -PbenchmarkVisibility=true -PbenchmarkPlayers=100 -PbenchmarkWarmups=3 -PbenchmarkSamples=3`
+to measure the separate visibility workload. Half the viewers cannot see Player1.
+Validation checks each viewer's count on both displays before measuring unchanged
+rosters. Repeat with 1 and 10 players to compare scaling. Keep these reports
+separate from the default comparison because they contain only this workload.

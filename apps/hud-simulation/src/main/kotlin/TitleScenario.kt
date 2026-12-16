@@ -200,6 +200,21 @@ class Scenario internal constructor(
         change.applyTo(this)
     }
 
+    fun visibility(viewer: String, subject: String, visible: Boolean) {
+        val recipient = player(viewer)
+        val target = player(subject)
+        if (recipient.canSee(target) == visible) return
+        // MockBukkit updates canSee without firing Bukkit's visibility events.
+        val event = if (visible) {
+            recipient.showPlayer(plugin, target)
+            org.bukkit.event.player.PlayerShowEntityEvent(recipient, target)
+        } else {
+            recipient.hidePlayer(plugin, target)
+            org.bukkit.event.player.PlayerHideEntityEvent(recipient, target)
+        }
+        server.pluginManager.callEvent(event)
+    }
+
     fun integrations(values: IntegrationResponses) {
         val vaultChanged = server.integrations.install(values)
         // TitleManager detects Vault during startup. Changing amounts alone needs no reload.
