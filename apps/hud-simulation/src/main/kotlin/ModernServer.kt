@@ -1,6 +1,8 @@
 package org.bukkit.craftbukkit.v1_20_R3
 
 import dev.tarkan.titlemanager.hud.Packet
+import dev.tarkan.titlemanager.hud.paperProtocols
+import org.bukkit.craftbukkit.v1_17_R1.Spigot17Runtime
 import dev.tarkan.titlemanager.simulation.playerWriter
 import dev.tarkan.titlemanager.simulation.PlayerInfo
 import dev.tarkan.titlemanager.simulation.SimulatedPlayer
@@ -15,14 +17,23 @@ class ModernServer : SimulatedServer() {
 }
 
 open class ModernPlayer(private val simulation: ServerMock, name: String, send: (Packet) -> Unit) : SimulatedPlayer(simulation, name, send) {
-    private val runtime = if (simulation.bukkitVersion.startsWith("1.20.2-")) JsonPaperRuntime else PaperRuntime
+    private val version = simulation.bukkitVersion.substringBefore('-')
+    private val wire = paperProtocols.getValue(version)
+    private val runtime = if (wire.nbt) PaperRuntime else JsonPaperRuntime
 
     override fun sendTitle(title: String?, subtitle: String?, fadeIn: Int, stay: Int, fadeOut: Int) {
         runtime.convert.invoke(null, title, subtitle, fadeIn, stay, fadeOut, receiver)
     }
 
     internal override fun playerInfo(action: PlayerInfo, subject: SimulatedPlayer) {
-        runtime.info.invoke(null, action.name, subject.uniqueId, subject.name, subject.ping, receiver)
+        if (wire.rosterFlags == 0) {
+            // Before 1.19.3 the action also encoded removal. 1.19 adds an optional profile key.
+            val bridge = Spigot17Runtime.bridge { _, payload ->
+                val bytes = if (version != "1.18.2" && action == PlayerInfo.ADD) payload + 0.toByte() else payload
+                deliver(Packet(simulation.scheduler.currentTick, name, wire.info, bytes))
+            }
+            Spigot17Runtime.playerInfo(bridge, action, subject)
+        } else runtime.info.invoke(null, action.name, subject.uniqueId, subject.name, subject.ping, receiver)
     }
 
     override fun setPlayerListHeaderFooter(header: String?, footer: String?) {
@@ -33,7 +44,7 @@ open class ModernPlayer(private val simulation: ServerMock, name: String, send: 
         runtime.actionbar.invoke(null, message, receiver)
     }
 
-    protected val receiver = playerWriter(simulation.bukkitVersion.substringBefore('-')) { id, payload ->
+    protected val receiver = playerWriter(version) { id, payload ->
         deliver(Packet(simulation.scheduler.currentTick, name, id, payload))
     }
 }

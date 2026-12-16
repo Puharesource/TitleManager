@@ -117,21 +117,14 @@ class Client(private val version: String) {
                 0x5a -> input.timings()
                 else -> throw IllegalArgumentException("Expected a 1.17.1 title packet")
             }
-            "1.20.2" -> when (packet.id) {
-                0x48 -> ActionbarPacket(input.jsonString(), null)
-                0x0f -> TitlePacket.Clear(input.reset())
-                0x61 -> TitlePacket.Title(input.jsonString())
-                0x5f -> TitlePacket.Subtitle(input.jsonString())
-                0x62 -> input.timings()
-                else -> throw IllegalArgumentException("Expected a 1.20.2 title packet")
-            }
             else -> {
-                val wire = requireNotNull(nbtProtocols[version]) { "Unsupported client version $version" }
+                val wire = requireNotNull(paperProtocols[version]) { "Unsupported client version $version" }
+                fun text() = if (wire.nbt) input.component() else input.jsonComponent()
                 when (packet.id) {
-                    wire.actionbar -> ActionbarPacket(input.component(), null).also { input.requireEnd() }
+                    wire.actionbar -> ActionbarPacket(text(), null).also { input.requireEnd() }
                     wire.clear -> TitlePacket.Clear(input.reset())
-                    wire.title -> TitlePacket.Title(input.component()).also { input.requireEnd() }
-                    wire.subtitle -> TitlePacket.Subtitle(input.component()).also { input.requireEnd() }
+                    wire.title -> TitlePacket.Title(text()).also { input.requireEnd() }
+                    wire.subtitle -> TitlePacket.Subtitle(text()).also { input.requireEnd() }
                     wire.times -> input.timings()
                     else -> throw IllegalArgumentException("Expected a $version title packet")
                 }

@@ -27,7 +27,15 @@ internal object Spigot17Runtime {
     private val type = loader.loadClass("dev.tarkan.titlemanager.simulation.Spigot17")
     fun bridge(output: BiConsumer<Int, ByteArray>) = type.constructors.single().newInstance(output)
     val actionbar = type.methods.single { it.name == "actionbar" }
-    val info = type.methods.single { it.name == "playerInfo" }
+    private val info = type.methods.single { it.name == "playerInfo" }
+    fun playerInfo(bridge: Any, action: PlayerInfo, subject: SimulatedPlayer) {
+        val mode = when (action) {
+            PlayerInfo.ADD -> 0
+            PlayerInfo.LATENCY -> 2
+            PlayerInfo.REMOVE -> 4
+        }
+        info.invoke(bridge, mode, subject.uniqueId, subject.name, subject.ping)
+    }
     val header = type.methods.single { it.name == "headerFooter" }
     val team = type.methods.single { it.name == "team" }
     val send = type.methods.single { it.name == "send" }
@@ -49,12 +57,7 @@ internal class Spigot17Player(server: SimulatedServer, name: String, send: (Pack
     }
 
     internal override fun playerInfo(action: PlayerInfo, subject: SimulatedPlayer) {
-        val mode = when (action) {
-            PlayerInfo.ADD -> 0
-            PlayerInfo.LATENCY -> 2
-            PlayerInfo.REMOVE -> 4
-        }
-        Spigot17Runtime.info.invoke(bridge, mode, subject.uniqueId, subject.name, subject.ping)
+        Spigot17Runtime.playerInfo(bridge, action, subject)
     }
 
     override fun setPlayerListHeaderFooter(header: String?, footer: String?) {
