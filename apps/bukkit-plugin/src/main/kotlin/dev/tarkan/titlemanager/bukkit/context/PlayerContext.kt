@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -287,7 +288,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     // Persistent fields have no expiration. A completed flow leaves its last
     // value available to combine without keeping a timer or a collector alive.
-    private inner class PersistentField(source: String, owner: Job) {
+    private inner class PersistentField(source: String, owner: Job, inputs: BuiltInPlaceholders.Inputs?) {
         private val cycle: SharedAnimationFrames.Cycle?
         val playback: FrameSchedule.Playback?
         private val fixed: String?
@@ -303,10 +304,13 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 fixed = null
                 val animation = shared?.prepared?.playback ?: animationParser.parseAnimation(line)
                 val raw = animation.flow(this@PlayerContext, isInfinite = true)
+                val refresh = inputs?.refresh(source)
                 frames = when {
-                    cycle == null -> ExternalRefresh(placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds).frames(raw)
-                    cycle.constant != null -> flowOf(Frame(cycle.constant))
-                    else -> checkNotNull(playback).changes()
+                    cycle?.constant != null -> flowOf(Frame(cycle.constant))
+                    playback != null -> playback.changes()
+                    refresh == BuiltInPlaceholders.Refresh.ONCE -> raw.take(1).map { Frame(it) }
+                    refresh == BuiltInPlaceholders.Refresh.ON_CHANGE -> raw.map { Frame(it) }
+                    else -> ExternalRefresh(placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds).frames(raw)
                 }
             } else {
                 fixed = staticHudText.render(source, text)
@@ -371,8 +375,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 } else parsed
             }
             val clockDue = clockDeadline(updateIntervalMilliseconds, header, footer)
-            val top = PersistentField(header, coroutineContext.job)
-            val bottom = PersistentField(footer, coroutineContext.job)
+            val top = PersistentField(header, coroutineContext.job, inputs)
+            val bottom = PersistentField(footer, coroutineContext.job, inputs)
             top.frames
                 .combine(bottom.frames) { headerFlow, footerFlow -> headerFlow to footerFlow }
                 .debounce {
@@ -427,7 +431,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     var firstValue = true
                     var delivered: String? = null
                     val clockDue = clockDeadline(updateIntervalMilliseconds, line)
-                    val row = PersistentField(line, coroutineContext.job)
+                    val row = PersistentField(line, coroutineContext.job, inputs)
                     row.frames
                         .debounce {
                             if (firstValue || it.mustFlush(updateIntervalMilliseconds) || clockDue?.invoke() == true) {
@@ -455,7 +459,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             var firstValue = true
             var delivered: String? = null
             val clockDue = clockDeadline(updateIntervalMilliseconds, title)
-            val heading = PersistentField(title, coroutineContext.job)
+            val heading = PersistentField(title, coroutineContext.job, inputs)
             heading.frames
                 .debounce {
                     if (firstValue || it.mustFlush(updateIntervalMilliseconds) || clockDue?.invoke() == true) {
