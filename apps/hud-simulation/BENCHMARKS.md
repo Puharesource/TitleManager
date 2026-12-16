@@ -51,3 +51,44 @@ At `04abf80` on an Apple M5 Pro, macOS 27.2.1, Temurin 25.0.5.1 and git-Paper-49
 | Restored | 12,536 | 4,360 | 25.897 | 37,533,528 |
 
 These are medians per 60 ticks. The idle allocation increased by exactly 60 × 262,160 bytes including array headers, while retained heap grew by one array. The default CPU result stayed inside the range of the unchanged runs. Treat that CPU difference as inconclusive. The measurements illustrate the method and set no budgets.
+
+## Pull request checks
+
+Every pull request runs the [Scenario work and packet assertions](src/test/kotlin/WorkScenarioTest.kt) through Gradle verification. Exact counts include idle ticks and the quiet interval after a static display arrives. These checks block even a single extra operation.
+
+For changes that could affect the runtime or measurement, [CI](../../.github/workflows/ci.yml) checks out the target commit and GitHub's candidate merge commit on one runner. It shuffles six runs per revision and launches them sequentially. Each run uses a fresh JVM with 100 players (zero for idle), three warmups and three samples of 60 ticks. The job summary shows results. Download the `hud-benchmark` artifact for raw JSON, run order and the comparison. Run the following commands to test the rules and repeat the comparison on the extracted reports.
+
+```sh
+python3 .github/scripts/test_compare_hud.py
+python3 .github/scripts/compare-hud.py reports .github/hud-limits.json
+```
+
+Only a target whose history predates the benchmark and limit file bootstraps with `--bootstrap`. CI still runs the candidate and checks absolute limits. After introduction, missing reports or tasks fail the job. The comparator rejects mismatched hardware, JVM, server, workloads, player counts, configuration digests and sampling settings. Keep the fixture inputs identical across revisions. Live Paper runs and Aspire remain separate.
+
+### Reliability and budgets
+
+For each workload and metric independently, take the median within each JVM, then report the median across the six JVMs. The percentage uses these two summary medians. To test a threshold, increase every target JVM median by that percentage. **All six candidate JVM medians must strictly exceed all six adjusted target medians** to call the regression reliable. A tie counts against separation.
+
+At the threshold, assuming exchangeable observations after scaling, only one of the 924 equally likely ways to assign six candidate labels to twelve ranks puts every candidate above every target. This conservative one-sided rank test has probability at most 1/924 per test under that null. Even across five workloads, four metrics and two thresholds, the union bound is 40/924 (under 5%). Systematic drift can violate exchangeability. Shuffling run order reduces that risk. Samples from a single JVM share process state and never count as independent runs.
+
+| Result | Rule |
+| --- | --- |
+| BLOCK | Reliable increase above 10%, or a breached absolute limit |
+| WARN | Reliable increase above 5% without evidence sufficient to block |
+| INCONCLUSIVE | Summary increase above 5% without reliable separation, or no positive denominator |
+| PASS | No threshold triggered |
+| NO BASELINE | Target predates the benchmark |
+
+If every target allocation sample is zero, any candidate allocation blocks. Elapsed CPU and retained heap can hit zero through measurement noise. A nonpositive baseline for those metrics yields no percentage. Use Scenario assertions for zero-work guarantees.
+
+[Calibrated limits](../../.github/hud-limits.json) map `workload.metric` keys such as `static.allocatedBytes` to nonnegative integer maxima in the raw units per 60 ticks. A candidate summary median above its limit blocks regardless of relative noise. The file starts empty pending calibration. Changes require an explicit edit. Do not copy provisional live tick targets into simulator limits.
+
+### Intentional regression check
+
+At `a767772` on the same M5 Pro, JDK and server build as the repeatability check, six fresh JVMs per stage used 10 players, three warmups and three samples. The stages ran sequentially to test the comparator. The temporary per-tick allocation described above caused a blocking result. Removing it restored the passing exit status. Both restored idle CPU comparisons remained inconclusive.
+
+| Stage | Idle allocated bytes | Idle retained bytes | Comparison exit |
+| --- | ---: | ---: | ---: |
+| Original | 12,536 | 3,520 | Baseline |
+| Added allocation | 15,742,136 | 265,400 | 1 |
+| Restored | 12,536 | 3,432 | 0 |
