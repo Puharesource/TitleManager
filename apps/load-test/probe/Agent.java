@@ -34,7 +34,9 @@ public final class Agent implements ClassFileTransformer {
 
     @Override
     public byte[] transform(ClassLoader loader, String name, Class<?> type, ProtectionDomain domain, byte[] bytes) {
-        if (name == null || !TARGETS.containsKey(name)) return null;
+        if (name == null) return null;
+        if (Boolean.getBoolean("loadtest.soak") && Resources.targets(name)) return Resources.watch(bytes);
+        if (!TARGETS.containsKey(name)) return null;
         var file = ClassFile.of();
         var model = file.parse(bytes);
         String target = TARGETS.get(name);

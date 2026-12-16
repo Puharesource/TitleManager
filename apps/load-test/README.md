@@ -2,6 +2,8 @@
 
 Run ten automated players against a fresh Paper server to verify HUD delivery. Before opening a runtime PR, run the [100-player Standard profile](STANDARD.md) on both revisions.
 
+For on-demand scaling and retention checks, see [Stress and Soak](SCALE.md).
+
 Use macOS or Linux with Python 3.11+, a POSIX shell and [Aspire CLI 17.0.2](https://aspire.dev/get-started/install-cli/). Gradle selects a Java 25 toolchain for the AppHost, Paper and client JVMs. Match the JDK vendor and patch version across comparisons using the bootstrap line in each Paper console log. The first run needs network access to restore Aspire and download the server. No Docker or global experimental setting is required.
 
 Read the [Minecraft EULA](https://aka.ms/MinecraftEULA). Only if you accept, run from the root of the checkout you want to test.

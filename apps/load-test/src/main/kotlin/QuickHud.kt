@@ -8,7 +8,7 @@ private val hudIds = paperProtocols.getValue(VERSION).run {
     setOf(title, subtitle, times, clear, actionbar, header, objective, display, team, score, reset)
 }
 private val formatting = Regex("§.")
-private val identity = Regex("TM[0-9]{4}")
+private val identity = Regex("TM[0-9]{4,}")
 fun String.plain() = replace(formatting, "").trim()
 
 class QuickHud(val name: String, private val verified: () -> Unit) {
@@ -81,6 +81,9 @@ class QuickHud(val name: String, private val verified: () -> Unit) {
             verified()
         }
     }
+
+    @Synchronized
+    fun volume() = packets to bytes
 
     fun report() {
         if (!complete) {
