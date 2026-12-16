@@ -1,0 +1,12 @@
+{
+  "status": "incomplete",
+  "error": "Client verification failed waiting for Checked 1-reload-steady players=100 ",
+  "profile": "soak",
+  "players": 100,
+  "cycles": 3,
+  "clients": {
+    "maxLagMs": 5,
+    "saturated": false,
+    "verifiedSessions": 100
+  }
+}

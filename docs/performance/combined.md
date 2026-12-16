@@ -1,4 +1,6 @@
-# Combined HUD validation
+# Combined HUD validation before review
+
+For the latest measurements see [validation after review](reviewed.md). This report preserves the earlier workload and results. Its live animation checks differ from the current ones.
 
 [Issue #570](https://github.com/Puharesource/TitleManager/issues/570) checks the combined scheduler and worker pool against the [original](README.md) for [#548](https://github.com/Puharesource/TitleManager/issues/548). The final build passed deterministic checks, all 20 benchmark comparisons and all nine calibrated memory limits after fixing a blocking placeholder regression. No limit changed.
 
