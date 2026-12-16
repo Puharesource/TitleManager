@@ -152,6 +152,13 @@ tasks {
                     .filter { it.endsWith(".class") }
                     .toList()
             }
+            val simulationClasses = classEntries.filter { entry ->
+                "dev/tarkan/titlemanager/simulation/" in entry || "dev/tarkan/titlemanager/hud/" in entry ||
+                    "kotlinx/coroutines/test/" in entry || "org/mockbukkit/" in entry
+            }
+            check(simulationClasses.isEmpty()) {
+                "Shadow jar contains HUD simulation or test classes: ${simulationClasses.take(20)}"
+            }
             val unexpectedClassEntries = classEntries
                 .filterNot { entry ->
                     entry.startsWith("dev/tarkan/titlemanager/") ||

@@ -98,6 +98,23 @@ class ScenarioTest {
     }
 
     @Test
+    fun `equal server ticks can reach different points in a title fade`() {
+        fun run(lag: Long) = scenario("1.8.8") {
+            join("Alice")
+            command("tm msg -fadein=4 -stay=2 -fadeout=6 Alice Hello<nl>Hi")
+            advanceTo(1)
+            timing(lagMillis = lag)
+            advanceTo(3)
+        }
+        val normal = run(0)
+        val delayed = run(25)
+        assertEquals(0.5, normal.client("Alice").opacity)
+        assertEquals(0.75, delayed.client("Alice").opacity)
+        val failure = assertFailsWith<AssertionError> { delayed.assertMatches(normal) }
+        assertContains(failure.message.orEmpty(), "tick 1: expected 50 ms, got 75 ms")
+    }
+
+    @Test
     fun `a failed HUD assertion reports version adapter and tick`() {
         val failure = assertFailsWith<AssertionError> {
             scenario("1.8.8") {
