@@ -1,0 +1,144 @@
+# HUD compatibility matrix
+
+[Releases.kt](src/main/kotlin/Releases.kt) lists the 75 advertised Java releases,
+their protocol numbers and the package keys used to check the selector. The
+[selector test](src/test/kotlin/MatrixTargetTest.kt) runs production selection
+with those inputs and checks the service-loaded factory inventory. It makes no
+claim that the plugin can start on each server.
+
+[TitleTargets.kt](src/main/kotlin/TitleTargets.kt) lists the matching server
+and client pairs with verified title delivery. The viewer and Kotlin scenarios
+use this same list. All other combinations remain **unverified**. Run the
+[title case](src/test/kotlin/TargetTest.kt) across every automatic and forced
+route with the following command after the first build.
+
+```sh
+./gradlew --offline :apps:hud-simulation:test --tests '*TargetTest'
+```
+
+| Server and client | Automatic title | Also verified by forcing | Protocol and title format |
+|---|---|---|---|
+| Spigot 1.8.8 | `legacy-direct-nms-v1_8_R3` | Same | 47, combined JSON |
+| Paper 1.20.4 | `bukkit-api` | Same and `nms-v1_20_R3` | 765, separate packets with network NBT |
+
+```kotlin
+val automatic = runTitle("1.20.4", "Hello")
+val forced = runTitle("1.20.4", "Hello", adapter = "nms-v1_20_R3")
+```
+
+Both traces show the selected adapter and deliver the same text. In the
+[reference packets](REFERENCES.md), the Bukkit conversion yields an NBT
+compound and the direct send yields an NBT string. The simulation loads the
+unmodified direct module with the target's packet types and a simulated
+CraftPlayer connection. Both routes use the same Paper writer. Only the
+simulation supplies a selector override.
+
+## Server paths and gaps
+
+| Versions | Packaged NMS keys | Automatic behavior with a matching key | Missing coverage |
+|---|---|---|---|
+| 1.8–1.11.2 | v1_8_R1/R2/R3, v1_9_R1/R2, v1_10_R1, v1_11_R1 | Direct title, actionbar and player list, Bukkit sidebar | All except the 1.8.8 title |
+| 1.12–1.16.1 | v1_12_R1, v1_13_R1/R2, v1_14_R1, v1_15_R1, v1_16_R1 | Spigot timed title and actionbar, direct player list, Bukkit sidebar | Mixed routes |
+| 1.16.2–1.16.3 | Missing v1_16_R2 | Incomplete legacy Spigot API fallback | Player list unavailable |
+| 1.16.4–1.16.5 | Missing v1_16_R3 | Incomplete legacy Spigot API fallback | Player list unavailable |
+| 1.17–1.20.1 | None | Bukkit API | All surfaces |
+| 1.20.2 | v1_20_R2 | Bukkit API | API and forced direct |
+| 1.20.3–1.20.4 | v1_20_R3 | Bukkit API | All except the 1.20.4 title |
+| 1.20.5–26.3 | None | Bukkit API | All surfaces |
+
+The legacy fallback without a matching module is title-only for 1.8–1.11
+and lacks the player list for 1.12–1.16. The modern adapter calls
+`Player.sendTitle`, `sendActionBar`, `setPlayerListHeaderFooter` and the
+Bukkit scoreboard API. Paper and Spigot conversions and method availability
+need separate verification even where selection is identical.
+
+Revision inputs follow the [legacy Spigot list](https://www.spigotmc.org/wiki/spigot-nms-and-minecraft-versions-legacy/),
+[Spigot 1.16 and later](https://www.spigotmc.org/wiki/spigot-nms-and-minecraft-versions-1-16/)
+and [Bukkit artifact inventory](https://github.com/Rapha149/NMSVersions/blob/main/nms-versions.json).
+For 1.8.1–2, 1.8.4–7, 1.8.9, 1.9.1, 1.9.3, 1.10–1.10.1, 1.11.1,
+1.14.1 and 1.16 the key is unconfirmed. The selector test passes no key
+for these and for modern API-only releases from 1.20.5. Never infer a
+revision from a neighboring release.
+
+## Wire boundaries
+
+The table groups clientbound Play IDs in hex using the
+[PrismarineJS schemas](https://github.com/PrismarineJS/minecraft-data/tree/b06b0d85e8acd4fa73390493ea0931a3428c4292/data/pc)
+and standalone server writer probes. 1.9.1 and 1.14.2 use provisional IDs.
+For 26.x the probes used official server jars from the
+[Mojang release manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)
+and the clientbound Play stream codec. Only the checked-in references above
+are used as delivery evidence.
+
+- Titles gives the combined ID or title, subtitle, times and clear.
+- Bars gives chat, actionbar and system chat.
+- List gives header/footer, roster and removal.
+- Sidebar gives objective, display, team, score and reset.
+
+| Java release | Protocol | Titles | Bars | List | Sidebar |
+|---|---|---|---|---|---|
+| 1.8–1.8.9 | 47 | 45 | 02/-/- | 47/38/- | 3b/3d/3e/3c/- |
+| 1.9–1.9.2 | 107, 108, 109 | 45 | 0f/-/- | 48/2d/- | 3f/38/41/42/- |
+| 1.9.3–1.11.2 | 110, 210, 315, 316 | 45 | 0f/-/- | 47/2d/- | 3f/38/41/42/- |
+| 1.12 | 335 | 47 | 0f/-/- | 49/2d/- | 41/3a/43/44/- |
+| 1.12.1–1.12.2 | 338, 340 | 48 | 0f/-/- | 4a/2e/- | 42/3b/44/45/- |
+| 1.13–1.13.2 | 393, 401, 404 | 4b | 0e/-/- | 4e/30/- | 45/3e/47/48/- |
+| 1.14–1.14.4 | 477, 480, 485, 490, 498 | 4f | 0e/-/- | 53/33/- | 49/42/4b/4c/- |
+| 1.15–1.15.2 | 573, 575, 578 | 50 | 0f/-/- | 54/34/- | 4a/43/4c/4d/- |
+| 1.16–1.16.1 | 735, 736 | 4f | 0e/-/- | 53/33/- | 4a/43/4c/4d/- |
+| 1.16.2–1.16.5 | 751, 753, 754 | 4f | 0e/-/- | 53/32/- | 4a/43/4c/4d/- |
+| 1.17–1.17.1 | 755, 756 | 59/57/5a/10 | 0f/41/- | 5e/36/- | 53/4c/55/56/- |
+| 1.18–1.18.2 | 757, 758 | 5a/58/5b/10 | 0f/41/- | 5f/36/- | 53/4c/55/56/- |
+| 1.19 | 759 | 5a/58/5b/0d | -/40/5f | 60/34/- | 53/4c/55/56/- |
+| 1.19.1–1.19.2 | 760 | 5d/5b/5e/0d | -/43/62 | 63/37/- | 56/4f/58/59/- |
+| 1.19.3 | 761 | 5b/59/5c/0c | -/42/60 | 61/36/35 | 54/4d/56/57/- |
+| 1.19.4–1.20.1 | 762, 763 | 5f/5d/60/0e | -/46/64 | 65/3a/39 | 58/51/5a/5b/- |
+| 1.20.2 | 764 | 61/5f/62/0f | -/48/67 | 68/3c/3b | 5a/53/5c/5d/- |
+| 1.20.3–1.20.4 | 765 | 63/61/64/0f | -/4a/69 | 6a/3c/3b | 5c/55/5e/5f/42 |
+| 1.20.5–1.21.1 | 766, 767 | 65/63/66/0f | -/4c/6c | 6d/3e/3d | 5e/57/60/61/44 |
+| 1.21.2–1.21.4 | 768, 769 | 6c/6a/6d/0f | -/51/73 | 74/40/3f | 64/5c/67/68/49 |
+| 1.21.5–1.21.8 | 770, 771, 772 | 6b/69/6c/0e | -/50/72 | 73/3f/3e | 63/5b/66/67/48 |
+| 1.21.9–1.21.11 | 773, 774 | 70/6e/71/0e | -/55/77 | 78/44/43 | 68/60/6b/6c/4d |
+| 26.1–26.2 | 775, 776 | 72/70/73/0e | -/57/79 | 7a/46/45 | 6a/62/6d/6e/4f |
+| 26.3 | 777 | 74/72/75/0e | -/59/7c | 7d/47/46 | 6c/64/6f/70/50 |
+
+IDs alone cannot identify the payload. Keep these changes separate.
+
+- Title actions add actionbar at index 2 in 1.11, moving timings to 3.
+  Separate packets start in 1.17. JSON components become anonymous network
+  NBT in 1.20.3.
+- Chat position 2 gains a sender UUID in 1.16. Dedicated actionbar packets
+  start in 1.17. System chat uses a type in 1.19 and an overlay flag in 1.19.1.
+- Player info splits updates from removals in 1.19.3. Check list order and
+  hat flags separately for 1.21.2–1.21.4.
+- Team collision rules start in 1.9. Team and objective text use components
+  from 1.13. Display slot changes to VarInt in 1.20.2. Score removal becomes
+  a dedicated packet and number formats appear in 1.20.3. Visibility and
+  collision switch to VarInts in 1.21.5. In 26.2, fields move and team
+  color becomes optional despite unchanged packet IDs.
+
+## Feature and HUD checks still needed
+
+| Boundary | Capability | Client behavior to check |
+|---|---|---|
+| All releases | Title timing, actionbar, player list and 15 sidebar rows | Fade, expiry, reopen, sorting and removal |
+| 1.12.2 to 1.13 | Legacy 32-character heading and 16-character team fields versus component text | Clipping, wrapping and formatting across split rows |
+| 1.15.2 to 1.16 | Named colors versus RGB | Color approximation and preservation |
+| 1.20.2 to 1.20.3 | Optional score display and number format | Visible and hidden score text |
+| 1.21.2 through 1.21.4 | Roster ordering and hat flags | Column order and avatar layout |
+
+These are planned checks. Wire support alone cannot establish plugin feature
+support or what a client renders.
+
+## Add a verified target
+
+1. Add the exact release, protocol and confirmed runtime key to the release
+   inventory. Update the release count and identify any changed behavior above.
+2. Connect a matching simulated server and client. Reuse an existing codec
+   only where the IDs and payloads agree. Register the server in `titleTargets`.
+3. Capture the Hello action independently as described in [REFERENCES.md](REFERENCES.md).
+   Add a [reference](src/test/kotlin/TitleReference.kt) for each route and
+   supply the actual server manifest build to the test in Gradle.
+4. Run the same matrix command. The case checks the build, protocol, format,
+   selected adapter, ordered bytes and matching client state. A missing or
+   duplicate reference fails the case. Never copy expected bytes from a trace.

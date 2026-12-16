@@ -1,3 +1,5 @@
+import java.util.jar.JarFile
+
 plugins {
     kotlin("jvm")
 }
@@ -28,7 +30,18 @@ val legacyPackets = tasks.register<Jar>("legacyPackets") {
 
 val paper = configurations.create("paper")
 
+// Compile the connection fixture against the actual packet signature. The server
+// jar only enters the isolated class loader at runtime.
+val paperServer = paper.filter { file ->
+    file.isFile && JarFile(file).use { it.getEntry("net/minecraft/network/protocol/Packet.class") != null }
+}
+
+fun File.serverBuild(): String = JarFile(this).use {
+    it.manifest.mainAttributes.getValue("Implementation-Version")
+}
+
 dependencies {
+    compileOnly(paperServer)
     paper(project(path = ":modules:hud-paper", configuration = "server"))
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     spigot("org.spigotmc:spigot:1.8.8-R0.1-SNAPSHOT")
@@ -54,10 +67,12 @@ kotlin {
 tasks.test {
     useJUnitPlatform()
     workingDir = layout.buildDirectory.dir("test-server").get().asFile
-    inputs.files(paper)
+    inputs.files(spigot, paper)
     doFirst {
         workingDir.mkdirs()
         systemProperty("hud.paper", paper.asPath)
+        systemProperty("hud.build.1.8.8", spigot.singleFile.serverBuild())
+        systemProperty("hud.build.1.20.4", paperServer.singleFile.serverBuild())
     }
 }
 

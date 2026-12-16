@@ -31,19 +31,20 @@ object Paper {
     // Reproduce CraftPlayer.sendTitle's dispatch, retaining Paper's own conversion and writers.
     @JvmStatic
     fun sendTitle(title: String?, subtitle: String?, fadeIn: Int, stay: Int, fadeOut: Int, deliver: BiConsumer<Int, ByteArray>) {
-        fun send(packet: Packet<*>) {
-            val id = ConnectionProtocol.PLAY.codec(PacketFlow.CLIENTBOUND).packetId(packet)
-            val buffer = FriendlyByteBuf(Unpooled.buffer())
-            try {
-                packet.write(buffer)
-                deliver.accept(id, ByteBufUtil.getBytes(buffer))
-            } finally {
-                buffer.release()
-            }
-        }
+        send(ClientboundSetTitlesAnimationPacket(fadeIn, stay, fadeOut), deliver)
+        if (title != null) send(ClientboundSetTitleTextPacket(CraftChatMessage.fromString(title)[0]), deliver)
+        if (subtitle != null) send(ClientboundSetSubtitleTextPacket(CraftChatMessage.fromString(subtitle)[0]), deliver)
+    }
 
-        send(ClientboundSetTitlesAnimationPacket(fadeIn, stay, fadeOut))
-        if (title != null) send(ClientboundSetTitleTextPacket(CraftChatMessage.fromString(title)[0]))
-        if (subtitle != null) send(ClientboundSetSubtitleTextPacket(CraftChatMessage.fromString(subtitle)[0]))
+    @JvmStatic
+    fun send(packet: Packet<*>, deliver: BiConsumer<Int, ByteArray>) {
+        val id = ConnectionProtocol.PLAY.codec(PacketFlow.CLIENTBOUND).packetId(packet)
+        val buffer = FriendlyByteBuf(Unpooled.buffer())
+        try {
+            packet.write(buffer)
+            deliver.accept(id, ByteBufUtil.getBytes(buffer))
+        } finally {
+            buffer.release()
+        }
     }
 }

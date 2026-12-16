@@ -69,3 +69,25 @@ JS
 1.20.4 set_title_text 630a09000565787472610800000001000548656c6c6f08000474657874000000
 1.20.4 set_title_subtitle 61080000
 ```
+
+## Forced direct send on Paper 1.20.4
+
+The independent writer probe used the same `git-Paper-499` build and protocol
+765. It constructed the three packets below with the server's literal components
+and called the same protocol registry and packet writers as the API probe.
+
+```java
+send(new ClientboundSetTitlesAnimationPacket(0, 70, 0));
+send(new ClientboundSetTitleTextPacket(Component.literal("Hello")));
+send(new ClientboundSetSubtitleTextPacket(Component.literal("")));
+```
+
+```text
+1.20.4 set_title_time 64000000000000004600000000
+1.20.4 set_title_text 6308000548656c6c6f
+1.20.4 set_title_subtitle 61080000
+```
+
+The [matrix](MATRIX.md) checks both routes against separate fixtures. The API
+conversion adds an empty parent component around the title. A direct send
+that falls back to the API will therefore fail the byte comparison.

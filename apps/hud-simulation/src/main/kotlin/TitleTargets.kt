@@ -1,0 +1,29 @@
+package dev.tarkan.titlemanager.simulation
+
+import org.bukkit.craftbukkit.v1_8_R3.LegacyServer
+import org.bukkit.craftbukkit.v1_20_R3.ModernServer
+
+class TitleTarget(
+    val version: String,
+    private val createServer: () -> SimulatedServer
+) {
+    val release = releases.single { it.version == version }
+    val automatic = release.automatic
+    val adapters = listOfNotNull(automatic, release.direct).distinct()
+
+    internal fun server(adapter: String?): SimulatedServer {
+        require(adapter == null || adapter in adapters) {
+            "$version cannot run $adapter. Compatible adapters: ${adapters.joinToString()}"
+        }
+        return createServer().also { it.adapter = adapter }
+    }
+}
+
+val titleTargets = listOf(
+    TitleTarget("1.8.8", ::LegacyServer),
+    TitleTarget("1.20.4", ::ModernServer)
+)
+
+fun titleTarget(version: String) = requireNotNull(titleTargets.singleOrNull { it.version == version }) {
+    "Unverified title target $version"
+}

@@ -12,18 +12,47 @@ class ModernServer : SimulatedServer() {
     override fun getBukkitVersion() = "1.20.4-R0.1-SNAPSHOT"
 }
 
-class ModernPlayer(private val simulation: ServerMock, name: String, private val deliver: (Packet) -> Unit) : PlayerMock(simulation, name) {
+open class ModernPlayer(private val simulation: ServerMock, name: String, private val deliver: (Packet) -> Unit) : PlayerMock(simulation, name) {
     override fun sendTitle(title: String?, subtitle: String?, fadeIn: Int, stay: Int, fadeOut: Int) {
-        convert.invoke(null, title, subtitle, fadeIn, stay, fadeOut, BiConsumer<Int, ByteArray> { id, payload ->
-            deliver(Packet(simulation.scheduler.currentTick, name, id, payload))
-        })
+        PaperRuntime.convert.invoke(null, title, subtitle, fadeIn, stay, fadeOut, receiver)
     }
 
-    companion object {
-        private val convert by lazy {
-            val urls = System.getProperty("hud.paper").split(File.pathSeparator).map { File(it).toURI().toURL() }
-            val loader = URLClassLoader(urls.toTypedArray(), ClassLoader.getPlatformClassLoader())
-            loader.loadClass("dev.tarkan.titlemanager.simulation.Paper").methods.single { it.name == "sendTitle" }
+    protected val receiver = BiConsumer<Int, ByteArray> { id, payload ->
+        deliver(Packet(simulation.scheduler.currentTick, name, id, payload))
+    }
+}
+
+internal object PaperRuntime {
+    private val paper = URLClassLoader(
+        System.getProperty("hud.paper").split(File.pathSeparator).map { File(it).toURI().toURL() }.toTypedArray(),
+        ClassLoader.getPlatformClassLoader()
+    )
+    private val bridge = Class.forName("dev.tarkan.titlemanager.simulation.Paper", true, paper)
+    val convert = bridge.methods.single { it.name == "sendTitle" }
+    val serialize = bridge.methods.single { it.name == "send" }
+
+    // Only the direct module and connection fixtures link against the target's packet classes.
+    // The rest of the plugin keeps MockBukkit's Bukkit and Adventure types.
+    val direct = object : ClassLoader(ModernPlayer::class.java.classLoader) {
+        override fun loadClass(name: String): Class<*> {
+            findLoadedClass(name)?.let { return it }
+            return when {
+                name.startsWith("dev.tarkan.titlemanager.nms.direct.v1_20_R3.") ||
+                    name == "org.bukkit.craftbukkit.v1_20_R3.entity.CraftPlayer" ||
+                    name == "net.minecraft.server.level.ServerPlayer" ||
+                    name == "net.minecraft.server.network.ServerGamePacketListenerImpl" -> {
+                    val bytes = parent.getResourceAsStream(name.replace('.', '/') + ".class")!!.use { it.readBytes() }
+                    defineClass(name, bytes, 0, bytes.size)
+                }
+                name.startsWith("net.minecraft.") -> paper.loadClass(name)
+                else -> super.loadClass(name)
+            }
         }
     }
+}
+
+fun modernPlayer(server: SimulatedServer, name: String, deliver: (Packet) -> Unit): ModernPlayer {
+    if (server.adapter != "nms-v1_20_R3") return ModernPlayer(server, name, deliver)
+    return PaperRuntime.direct.loadClass("org.bukkit.craftbukkit.v1_20_R3.entity.CraftPlayer")
+        .constructors.single().newInstance(server, name, deliver) as ModernPlayer
 }
