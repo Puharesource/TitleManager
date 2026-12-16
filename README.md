@@ -51,6 +51,20 @@ See the [runtime support matrix](https://titlemanager.tarkan.dev/runtime-support
 
 Fresh installs include default configs and animation files, so the default player-list footer works immediately.
 
+## TitleManager HUD Designer
+
+Install just the Minecraft configuration skill in your agent project with the skills CLI.
+
+```sh
+npx skills add Puharesource/TitleManager --skill titlemanager-minecraft-config
+```
+
+Check the plugin release in the [bundled reference](skills/titlemanager-minecraft-config/references/configuration.md) against `/tm version`. Give the assistant that release and your Minecraft versions, then describe what players should see.
+
+> Wait 1.5 seconds after joining. Show “Welcome to Ravenhold” on the first visit and “Welcome back” on later visits. Hold for three seconds with a half-second fade on each end.
+
+See the [example welcome file](skills/titlemanager-minecraft-config/examples/welcome-title.yml). The installed skill includes its own references and works without browsing or a checkout.
+
 ## Validate a configuration offline
 
 Use **Java 25 or later** and the plugin JAR from the [GitHub release](https://github.com/Puharesource/TitleManager/releases) you intend to deploy. Releases with this command run the validator directly, without a Minecraft installation, extra libraries or a source checkout. Rename the downloaded JAR to `TitleManager.jar` for this example.

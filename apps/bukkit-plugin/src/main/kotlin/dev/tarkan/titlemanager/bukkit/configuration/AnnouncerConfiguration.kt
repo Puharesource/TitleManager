@@ -10,7 +10,7 @@ data class AnnouncerConfiguration(
 
 @Serializable
 data class AnnouncerEntryConfiguration(
-    val interval: Long = 60,
+    @TimeUnit("seconds") val interval: Long = 60,
     val timings: AnnouncerTimingConfiguration = AnnouncerTimingConfiguration(),
     val titles: List<String> = emptyList(),
     val actionbar: List<String> = emptyList()
@@ -22,9 +22,9 @@ data class AnnouncerEntryConfiguration(
 
 @Serializable
 data class AnnouncerTimingConfiguration(
-    val fadeIn: Int = 20,
-    val stay: Int = 40,
-    val fadeOut: Int = 20
+    @TimeUnit("ticks") val fadeIn: Int = 20,
+    @TimeUnit("ticks") val stay: Int = 40,
+    @TimeUnit("ticks") val fadeOut: Int = 20
 ) {
     init {
         require(fadeIn >= 0) { "Announcer fade-in must not be negative" }
