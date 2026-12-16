@@ -10,6 +10,25 @@ import kotlin.test.assertEquals
 
 class MatrixTargetTest {
     @Test
+    fun `every required delivery route has a matching target and independent reference`() {
+        val required = listOf(
+            "1.8", "1.8.3", "1.8.8", "1.9", "1.9.4", "1.10.2", "1.11.2", "1.12.2",
+            "1.13", "1.13.2", "1.14.4", "1.15.2", "1.16.1", "1.16.3", "1.16.5", "1.17.1",
+            "1.18.2", "1.19", "1.19.2", "1.19.3", "1.20.1", "1.20.2", "1.20.4", "1.21.1",
+            "1.21.3", "1.21.4", "1.21.5", "1.21.11", "26.1.2", "26.2", "26.3"
+        )
+        val available = titleTargets.map { it.version }
+        assertEquals(required.sorted(), available.sorted(), "Missing HUD targets: ${required - available.toSet()}")
+        for (target in titleTargets) {
+            val references = helloReferences.filter { it.version == target.version }
+            assertEquals(references.map { it.adapter }.sorted(), target.adapters.sorted(), target.version)
+        }
+        val packaged = ServiceLoader.load(RuntimeVersionModuleFactory::class.java).map { it.id }
+        val exercised = titleTargets.flatMap { it.adapters }
+        assertEquals(emptyList(), packaged - exercised.toSet(), "Packaged adapters without delivery cases")
+    }
+
+    @Test
     fun `every advertised release selects its expected route with the packaged factories`() {
         val server = MockBukkit.mock()
         try {

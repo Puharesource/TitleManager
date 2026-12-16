@@ -1,4 +1,4 @@
-# Timed title scenarios
+# Timed HUD scenarios
 
 Run the [scenario tests](src/test/kotlin/ScenarioTest.kt) from the repository root
 after the initial dependency and toolchain downloads.
@@ -7,7 +7,7 @@ after the initial dependency and toolchain downloads.
 ./gradlew --offline :apps:hud-simulation:test --tests '*ScenarioTest'
 ```
 
-Each scenario starts a new server and loads the plugin with its real command
+Each scenario starts a fresh simulated server and loads the plugin with its real command
 registration. The default configuration sets `usingConfig: false` so automatic
 join features do not add unrelated messages. The plugin API and commands
 remain available.
@@ -33,16 +33,19 @@ welcome().assertMatches(expected)
 - `command` uses the console by default. Pass a joined player as the second
   argument to exercise their permissions. `api` is the registered TitleManager API.
 - `advanceTo` takes an absolute tick. It drains pending coroutine work, advances
-  the virtual clock by 50 ms per tick, runs the Bukkit scheduler, then drains
-  continuations. The clock starts at the Unix epoch in UTC. A combined title
-  and subtitle need one main-thread handoff. A title alone can take two ticks
-  because the plugin sends its timings and text separately.
+  the virtual clock (50 ms per tick by default), runs the Bukkit scheduler,
+  then drains continuations. The clock starts at the Unix epoch in UTC.
+  A combined title and subtitle need one main-thread handoff. A title alone
+  can take two ticks because the plugin sends timings and text separately.
 - `packets(name)` returns ordered packet IDs and payload bytes. `decoded(name)`
-  exposes title fields. Each `client(name)` call reconstructs client state at
-  the current tick. The returned trace records all recipients before shutdown.
-  `assertMatches` reports the first differing packet and includes its tick,
-  recipient, ID and hex payload. Assertions inside a scenario include the
-  version, selected adapter and tick.
+  exposes typed packets for all four surfaces. Each `client(name)` call
+  reconstructs client state at the current tick. The returned trace records
+  all recipients before shutdown.
+- `assertMatches` compares packet order, tick durations and the final tick.
+  It shows the tick, recipient, ID and hex payload of the first differing
+  packet. Pass `action = commandLine` to include the triggering command
+  in the [failure report](README.md#reproduce-a-packet-mismatch). Assertions
+  inside a scenario include the version, selected adapter and tick.
 - Set `adapter` to a compatible override from the [matrix](MATRIX.md). Pass
   `dataDirectory` to load YAML and `animations/*.txt` from a local directory.
   Missing defaults are copied back. SQLite data stays in the disposable
@@ -62,7 +65,9 @@ Use the [environment scenarios](src/test/kotlin/EnvironmentTest.kt) to try
 the production welcome listener with a temporary configuration directory.
 To show just the welcome title, set `usingConfig: true` in `advanced.yml`
 and `enabled: false` in `player-list.yml`, `scoreboard.yml` and
-`welcome-actionbar.yml`. Save this as `welcome-title.yml`.
+`welcome-actionbar.yml`. Also disable `firstJoin.enabled` in
+`welcome-actionbar.yml` as [shown here](SIDEBAR.md#inspect-a-configured-sidebar).
+Save this as `welcome-title.yml`.
 
 ```yaml
 title: 'Back %{name}'
@@ -80,7 +85,7 @@ worlds:
 ```
 
 With those files in `folder`, the same inputs can drive a fresh server
-on either title target.
+on any [delivery target](MATRIX.md).
 
 ```kotlin
 fun welcome() = scenario("1.20.4", folder) {

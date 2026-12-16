@@ -138,11 +138,7 @@ fun Trace.assertHello(references: List<TitleReference> = helloReferences) {
     val expected = reference.packets.map { hex ->
         Packet(1, "Alice", hex.take(2).toInt(16), hex.drop(2).hexToByteArray())
     }
-    try {
-        assertMatches(Trace(version, adapter, expected, 1))
-    } catch (failure: AssertionError) {
-        throw AssertionError("showTitle(Hello) ${failure.message}", failure)
-    }
+    assertMatches(Trace(version, adapter, expected, 1), action = "showTitle(Hello)")
     val client = client("Alice")
     assertEquals("Hello", client.title, context)
     assertEquals("", client.subtitle, context)

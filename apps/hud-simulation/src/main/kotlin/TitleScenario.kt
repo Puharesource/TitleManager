@@ -47,9 +47,10 @@ data class Trace(
         return (elapsed + (serverTick - start) * duration) / 50.0
     }
 
-    fun assertMatches(expected: Trace) {
+    fun assertMatches(expected: Trace, action: String? = null) {
+        val context = listOfNotNull(action, "$version ($adapter)").joinToString(" ")
         if (version != expected.version || adapter != expected.adapter) {
-            throw AssertionError("$version ($adapter) tick $tick: expected ${expected.version} (${expected.adapter})")
+            throw AssertionError("$context tick $tick: expected ${expected.version} (${expected.adapter})")
         }
         for (index in 0 until maxOf(packets.size, expected.packets.size)) {
             val want = expected.packets.getOrNull(index)
@@ -57,12 +58,23 @@ data class Trace(
             if (actual == null || want == null || actual.tick != want.tick ||
                 actual.recipient != want.recipient || actual.id != want.id || !actual.payload.contentEquals(want.payload)) {
                 throw AssertionError(
-                    "$version ($adapter) packet #${index + 1}: expected ${want.describe()}, got ${actual.describe()}"
+                    "$context packet #${index + 1}: expected ${want.describe()}, got ${actual.describe()}"
                 )
             }
         }
+        // The same server tick can represent a different point in a client fade.
+        var actualMillis = 50L
+        var expectedMillis = 50L
+        for (start in (tickDurations.keys + expected.tickDurations.keys).sorted()) {
+            if (start >= tick) break
+            actualMillis = tickDurations[start] ?: actualMillis
+            expectedMillis = expected.tickDurations[start] ?: expectedMillis
+            if (actualMillis != expectedMillis) {
+                throw AssertionError("$context tick $start: expected $expectedMillis ms, got $actualMillis ms")
+            }
+        }
         if (tick != expected.tick) {
-            throw AssertionError("$version ($adapter) tick $tick: expected client state at tick ${expected.tick}")
+            throw AssertionError("$context tick $tick: expected client state at tick ${expected.tick}")
         }
     }
 

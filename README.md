@@ -129,18 +129,19 @@ Useful outputs:
 - Browser preview bundle: `docs/site/vite-dist/`
 - Local public Maven repository bundle: `build/maven-repository/`
 
-## Preview a title locally
+## Preview the HUD locally
 
 Run `./gradlew runViewer` to open a local HUD viewer. Join players, send
-title commands and inspect packets on [representative server versions](apps/hud-simulation/MATRIX.md)
-through 26.3. The [HUD simulation guide](apps/hud-simulation/README.md) covers
-configuration, offline tests and reference packets.
+commands and inspect titles, actionbars, the player list and sidebars on
+[31 matching server and client targets](apps/hud-simulation/MATRIX.md)
+from 1.8 through 26.3. The [HUD simulation guide](apps/hud-simulation/README.md)
+covers the Kotlin DSL, offline checks and reproducing a packet mismatch.
 
 ## Project layout
 
 ```text
 apps/bukkit-plugin          Bukkit/Paper plugin
-apps/hud-simulation         Local title scenarios and viewer launcher
+apps/hud-simulation         Local HUD scenarios and viewer launcher
 apps/web-viewer             Local animation web viewer
 modules/core                Shared animation parser and timeline engine
 modules/bukkit/api          Public Bukkit API

@@ -12,6 +12,48 @@ import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
     @Test
+    fun reproduceTitleMismatch() {
+        fun run(line: String) = scenario("1.8.8", roster = true) {
+            join("Alice")
+            command(line)
+            advanceTo(1)
+        }
+        val action = "/tm title msg Alice World<nl>One"
+        val trace = run(action)
+        val expected = run("/tm title msg Alice Hello<nl>One")
+        val failure = assertFailsWith<AssertionError> { trace.assertMatches(expected, action) }
+        assertContains(failure.message.orEmpty(), action)
+        assertContains(failure.message.orEmpty(), "1.8.8 (legacy-direct-nms-v1_8_R3) packet #3")
+        assertContains(failure.message.orEmpty(), "expected tick 1 Alice 0x45 00072248656c6c6f22")
+        assertContains(failure.message.orEmpty(), "got tick 1 Alice 0x45 000722576f726c6422")
+
+        val folder = createTempDirectory().toFile()
+        try {
+            val viewer = ViewerSession("World<nl>One", folder)
+            val snapshot = viewer.submit(buildJsonObject {
+                put("action", "version")
+                put("version", "1.8.8")
+                put("tick", 1)
+            })
+            val replay = Trace(
+                snapshot.getValue("version").jsonPrimitive.content,
+                snapshot.getValue("adapter").jsonPrimitive.content,
+                snapshot.packets(),
+                snapshot.getValue("tick").jsonPrimitive.long
+            )
+            replay.assertMatches(trace)
+            val client = replay.client("Alice")
+            assertEquals("World", client.title)
+            assertEquals("One", client.subtitle)
+            assertEquals(0.0, client.opacity)
+            client.advanceTo(11)
+            assertEquals(0.5, client.opacity)
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `the viewer replays integration responses and restores unavailable services`() {
         val folder = createTempDirectory().toFile()
         try {

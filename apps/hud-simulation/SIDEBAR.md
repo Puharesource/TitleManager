@@ -19,9 +19,19 @@ bottom. A blank line still occupies its own score.
 ## Inspect a configured sidebar
 
 For a focused preview, use an empty viewer configuration directory. Set
-`usingConfig: true` in `advanced.yml` and `enabled: false` in each of
-`welcome-title.yml`, `welcome-actionbar.yml`, `player-list.yml` and
-`announcer.yml`. Save this as `scoreboard.yml` before starting the viewer.
+`usingConfig: true` in `advanced.yml` and `enabled: false` in
+`player-list.yml` and `announcer.yml`. Use the following in **both**
+`welcome-title.yml` and `welcome-actionbar.yml`. The top-level flag alone
+leaves first-join messages enabled, so Alice can receive a second title.
+
+```yaml
+enabled: false
+firstJoin:
+  enabled: false
+worlds: {}
+```
+
+Save this as `scoreboard.yml` before starting the viewer.
 
 ```yaml
 enabled: true
@@ -66,6 +76,9 @@ were probed in isolation without loading TitleManager or the simulator.
 | 1.16.3 | git-Spigot-57bbdd8-b8dd5ec | `5925449daef77c0388b501fd5b3532cb90a7d095` |
 | 1.16.5 | git-Spigot-9fb885e-296df56 | `23f06608e4687f6900e5c5933a45e681819b640c` |
 | 1.20.4 | git-Paper-499 | `893bde0c23cdbabe77023b41200c92c431bd667d` (Paperweight output) |
+
+See the [modern probes](MODERN.md#reproduce-the-reference-packets) for Spigot
+1.17.1 and Paper 1.20.2, including the 1.17.1 broadcast order assumption.
 
 The 1.8, 1.8.3 and 1.8.8 probes produced identical streams, stored as
 `1.8.8.hex`. The 1.9, 1.9.4, 1.10.2 and 1.11.2 probes share `1.9.hex`.
