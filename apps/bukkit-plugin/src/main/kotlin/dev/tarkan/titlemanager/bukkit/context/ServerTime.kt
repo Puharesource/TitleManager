@@ -8,6 +8,7 @@ import java.util.Date
 /** Compare only the fields displayed by the configured pattern, even after a clock jump. */
 internal class ServerTime(private val clock: Clock, private val format: SimpleDateFormat) {
     private val calendar = format.calendar.clone() as Calendar
+    val mayContainPercent = '%' in format.toPattern()
     private val pattern = format.toPattern().replace(Regex("'[^']*'"), "")
     private val fields = buildSet {
         for (c in pattern) when (c) {

@@ -166,4 +166,31 @@ class BuiltInRefreshTest {
             }
         }
     }
+
+    @Test
+    fun `account names stay fixed while adjacent totals change across reconnects`() {
+        val trace = scenario("1.20.4") {
+            fun start() = api.setPlayerListHeaderAndFooter(join("Alice"), "Hi %{player}", "%{username} %{online}")
+            fun list() = client("Alice").apply { playerListOpen = true }.playerList!!
+            start()
+            advanceTo(3)
+            assertEquals("Hi Alice", list().header)
+            assertEquals("Alice 1", list().footer)
+            updatePlayer("Alice", displayName = "Ace")
+            join("Bob")
+            advanceTo(27)
+            assertEquals("Hi Alice", list().header)
+            assertEquals("Alice 2", list().footer)
+            disconnect("Alice")
+            advanceTo(30)
+            start()
+            advanceTo(33)
+            assertEquals("Hi Alice", list().header)
+            assertEquals("Alice 2", list().footer)
+            advanceTo(76)
+        }
+        assertEquals(1, trace.work(4L..27).lookups)
+        assertEquals(1, trace.work(4L..27).renders)
+        assertEquals(HudWork(), trace.work(34L..76))
+    }
 }

@@ -7,6 +7,7 @@ import dev.tarkan.titlemanager.bukkit.extensions.worldMinute
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.parser.IntermediaryParser
+import dev.tarkan.titlemanager.parser.IntermediaryTextNode
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import java.io.Closeable
@@ -131,6 +132,9 @@ internal class BuiltInPlaceholders(
         }
     }
 
+    // Ordered by the strongest update requirement of any part of the field.
+    enum class Refresh { ONCE, ON_CHANGE, EXTERNAL }
+
     inner class Inputs(val player: Player) : VariableUpdates(), Closeable {
         private val values = mutableMapOf<String, Flow<String>>()
         private val streams = mutableMapOf<InputKey, MutableStateFlow<Lazy<String>>>()
@@ -138,9 +142,28 @@ internal class BuiltInPlaceholders(
         override fun updates(id: String, data: String?): Flow<String>? =
             if (id == "online-players" && config.usingBungeeCord && !data.isNullOrBlank()) null else values[id]
 
-        fun bind(node: IntermediaryVariablePlaceholderNode) {
-            val id = registry[node.id]?.id ?: return
-            if (id == "online-players" && config.usingBungeeCord && !node.data.isNullOrBlank()) return
+        // Classify while binding on the server thread. Display names, world names,
+        // aliases and animations can introduce tokens after the initial frame.
+        private val fields = mutableMapOf<String, Refresh>()
+
+        fun refresh(source: String) = fields[source] ?: Refresh.EXTERNAL
+
+        fun bind(source: String) {
+            var refresh = Refresh.ONCE
+            for (node in parser.parseLine(source).parse()) {
+                val part = when (node) {
+                    is IntermediaryVariablePlaceholderNode -> bind(node)
+                    is IntermediaryTextNode -> if ('%' in node.text) Refresh.EXTERNAL else Refresh.ONCE
+                    else -> Refresh.EXTERNAL
+                }
+                refresh = maxOf(refresh, part)
+            }
+            if (refresh != Refresh.EXTERNAL) fields[source] = refresh
+        }
+
+        private fun bind(node: IntermediaryVariablePlaceholderNode): Refresh {
+            val id = registry[node.id]?.id ?: return Refresh.EXTERNAL
+            if (id == "online-players" && config.usingBungeeCord && !node.data.isNullOrBlank()) return Refresh.EXTERNAL
             val key = when (id) {
                 "online-players", "max-players", "server-time" -> InputKey(id, null)
                 "world", "world-online", "world-time", "12h-world-time", "24h-world-time" -> InputKey(id, player.world)
@@ -150,10 +173,17 @@ internal class BuiltInPlaceholders(
                 val input = if (key.scope is World) {
                     worldSubscribers.add(this)
                     worldInput(id, key.scope)
-                } else inputFor(key) ?: return
+                } else inputFor(key) ?: return Refresh.EXTERNAL
                 input.subscribe()
             }
             values[id] = stream.map { it.value }.distinctUntilChanged()
+            return when (id) {
+                "name" -> if ('%' in player.name) Refresh.EXTERNAL else Refresh.ONCE
+                "server-time" -> if (serverTime.mayContainPercent) Refresh.EXTERNAL else Refresh.ON_CHANGE
+                "online-players", "max-players", "safe-online", "world-online",
+                "world-time", "12h-world-time", "24h-world-time" -> Refresh.ON_CHANGE
+                else -> Refresh.EXTERNAL
+            }
         }
 
         fun move(world: World) {
@@ -196,9 +226,7 @@ internal class BuiltInPlaceholders(
     private fun bind(inputs: Inputs, lines: List<String>) {
         for (line in lines) {
             if ("%{" !in line) continue
-            for (node in parser.parseLine(line).parse()) {
-                if (node is IntermediaryVariablePlaceholderNode) inputs.bind(node)
-            }
+            inputs.bind(line)
         }
         if (clockTask == null && clocks.isNotEmpty()) {
             clockTask = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
