@@ -131,10 +131,10 @@ Useful outputs:
 
 ## Preview a title locally
 
-Run `./gradlew runViewer` to send a plain title through TitleManager on simulated
-1.8.8 and 1.20.4 servers. The viewer shows both decoded titles and the packet
-streams that produced them. See the [HUD simulation guide](apps/hud-simulation/README.md)
-for changing the title, testing offline and checking the reference packets.
+Run `./gradlew runViewer` to open a local HUD viewer. Join players, send
+title commands and inspect the packets on simulated 1.8.8 and 1.20.4
+servers. The [HUD simulation guide](apps/hud-simulation/README.md) covers
+configuration, offline tests and reference packets.
 
 ## Project layout
 

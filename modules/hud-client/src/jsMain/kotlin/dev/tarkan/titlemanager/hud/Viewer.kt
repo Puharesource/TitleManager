@@ -1,47 +1,26 @@
 package dev.tarkan.titlemanager.hud
 
-import kotlinx.browser.document
+import kotlin.js.json
 
-private external val traces: Array<Trace>
+/** Keep the packet parser and state machine in commonMain, including in the viewer. */
+@OptIn(ExperimentalJsExport::class)
+@JsExport
+class BrowserClient(version: String) {
+    private val client = Client(version)
+    val title get() = client.title
+    val subtitle get() = client.subtitle
 
-private external interface Trace {
-    val version: String
-    val adapter: String
-    val packets: Array<WirePacket>
-}
+    fun advanceTo(tick: Double) = client.advanceTo(tick.toLong())
 
-private external interface WirePacket {
-    val tick: Double
-    val recipient: String
-    val id: Int
-    val payload: String
-}
-
-fun main() {
-    val main = requireNotNull(document.querySelector("main"))
-    for (trace in traces) {
-        val section = document.createElement("section")
-        val client = Client(trace.version)
-        val output = document.createElement("output")
-        val packets = document.createElement("ol")
-        section.appendChild(document.createElement("h2").apply { textContent = "Minecraft ${trace.version}" })
-        section.appendChild(document.createElement("p").apply { textContent = trace.adapter })
-        section.appendChild(output)
-        section.appendChild(packets)
-        main.appendChild(section)
-        try {
-            for (wire in trace.packets) {
-                val packet = Packet(wire.tick.toLong(), wire.recipient, wire.id, wire.payload.hexToByteArray())
-                val row = document.createElement("li")
-                row.textContent = "Tick ${packet.tick} · ${packet.recipient} · 0x${packet.id.toString(16)}"
-                row.appendChild(document.createElement("code").apply { textContent = wire.payload })
-                packets.appendChild(row)
-                client.receive(packet)
-            }
-            output.textContent = requireNotNull(client.title) { "Missing title" }
-        } catch (failure: Exception) {
-            output.className = "error"
-            output.textContent = failure.message
+    fun receive(tick: Double, recipient: String, id: Int, payload: String): dynamic {
+        val packet = Packet(tick.toLong(), recipient, id, payload.hexToByteArray())
+        return when (val decoded = client.receive(packet)) {
+            is TitlePacket.Title -> json("type" to "Title", "text" to decoded.text)
+            is TitlePacket.Subtitle -> json("type" to "Subtitle", "text" to decoded.text)
+            is TitlePacket.Clear -> json("type" to "Clear titles", "reset" to decoded.reset)
+            is TitlePacket.Times -> json(
+                "type" to "Title times", "fadeIn" to decoded.fadeIn, "stay" to decoded.stay, "fadeOut" to decoded.fadeOut
+            )
         }
     }
 }

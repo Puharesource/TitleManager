@@ -30,7 +30,7 @@ kotlin {
     }
 }
 
-// UMD modules can run directly from a local file alongside traces.js.
+// Serve the UMD modules directly from the loopback viewer.
 tasks.register<Sync>("viewerDistribution") {
     from(tasks.named("compileProductionExecutableKotlinJs")) {
         include("*.js")
