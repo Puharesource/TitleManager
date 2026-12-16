@@ -67,6 +67,11 @@ jobs:
           test -n "$HANGAR_PROJECT_ID" || { echo "Missing HANGAR_PROJECT_ID repository variable"; exit 1; }
           test -n "$HANGAR_API_TOKEN" || { echo "Missing HANGAR_API_TOKEN secret"; exit 1; }
 
+      - name: Generate the release-specific HUD Designer reference
+        run: >-
+          ./gradlew :apps:bukkit-plugin:generateHudConfigurationGuide
+          -PtitleManagerJvmVersion=${{ steps.context.outputs.gradle_version }}
+
       - name: Build and verify release assets
         run: >-
           ./gradlew check buildDocsSite :apps:bukkit-plugin:shadowJar prepareReleaseAssets syncPublicMavenRepository

@@ -1,0 +1,94 @@
+import com.charleskorn.kaml.Yaml
+import com.charleskorn.kaml.YamlConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.*
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.StructureKind
+import kotlinx.serialization.serializer
+import java.nio.file.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.writeText
+
+fun main(args: Array<String>) {
+    val target = Path.of(args[1])
+    target.parent.createDirectories()
+    target.writeText(hudConfigurationGuide(args[0]))
+}
+
+fun hudConfigurationGuide(version: String): String = buildString {
+    appendLine("# TitleManager $version configuration")
+    appendLine()
+    appendLine("Use these split files under `plugins/TitleManager/`. Each YAML block is the shipped file.")
+    appendLine("A star represents a map key such as a world name. Int and Long are whole numbers.")
+    val files = ConfigurationFiles
+    val resources = ConfigurationResourceProvider { ConfigurationFiles::class.java.classLoader.getResourceAsStream(it) }
+    section<AdvancedConfiguration>(files.ADVANCED_CONFIGURATION_FILE_NAME, resources)
+    section<PlayerListConfiguration>(files.PLAYER_LIST_CONFIGURATION_FILE_NAME, resources)
+    section<PlaceholderConfiguration>(files.PLACEHOLDER_CONFIGURATION_FILE_NAME, resources)
+    section<WelcomeTitleConfiguration>(files.WELCOME_TITLE_CONFIGURATION_FILE_NAME, resources)
+    section<WelcomeActionbarConfiguration>(files.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, resources)
+    section<ScoreboardConfiguration>(files.SCOREBOARD_CONFIGURATION_FILE_NAME, resources)
+    section<GradientsConfiguration>(files.GRADIENTS_CONFIGURATION_FILE_NAME, resources)
+    section<AnnouncerConfiguration>(files.ANNOUNCER_CONFIGURATION_FILE_NAME, resources)
+    fallback<AnnouncerEntryConfiguration>("For each named announcement, omitted keys use these values.")
+    section<HooksConfiguration>(files.HOOKS_CONFIGURATION_FILE_NAME, resources)
+}
+
+private inline fun <reified T> StringBuilder.section(file: String, resources: ConfigurationResourceProvider) {
+    val model = serializer<T>()
+    val yaml = resources.readDefaultConfiguration(file).trimEnd().lines().joinToString("\n") { it.trimEnd() }
+    val shipped = Yaml.default.decodeFromString(model, yaml)
+    appendLine()
+    appendLine("## `$file`")
+    appendLine()
+    appendLine("| Key | Type | Unit | Required |")
+    appendLine("| --- | --- | --- | --- |")
+    fields(model.descriptor, "")
+    appendLine()
+    appendLine("```yaml")
+    appendLine(yaml)
+    appendLine("```")
+    if ((0 until model.descriptor.elementsCount).all(model.descriptor::isElementOptional)) {
+        fallback<T>("When you omit keys from an existing file, the plugin uses these values.", shipped)
+    }
+}
+
+private val defaults = Yaml(configuration = YamlConfiguration(encodeDefaults = true))
+
+private inline fun <reified T> StringBuilder.fallback(label: String, shipped: T? = null) {
+    val model = serializer<T>()
+    val empty = defaults.decodeFromString(model, "{}")
+    val values = defaults.encodeToString(model, empty)
+    if (shipped != null && values == defaults.encodeToString(model, shipped)) return
+
+    appendLine()
+    appendLine(label)
+    appendLine()
+    appendLine("```text")
+    appendLine(values)
+    appendLine("```")
+}
+
+private fun StringBuilder.fields(model: SerialDescriptor, prefix: String) {
+    for (index in 0 until model.elementsCount) {
+        val key = prefix + model.getElementName(index)
+        val field = model.getElementDescriptor(index)
+        val unit = model.getElementAnnotations(index).filterIsInstance<TimeUnit>().singleOrNull()?.name ?: "—"
+        val required = if (model.isElementOptional(index)) "no" else "yes"
+        appendLine("| `$key` | ${field.typeName()} | $unit | $required |")
+        when (field.kind) {
+            StructureKind.CLASS -> fields(field, "$key.")
+            StructureKind.MAP -> {
+                val value = field.getElementDescriptor(1)
+                if (value.kind == StructureKind.CLASS) fields(value, "$key.*.")
+            }
+            else -> Unit
+        }
+    }
+}
+
+private fun SerialDescriptor.typeName(): String = when (kind) {
+    StructureKind.CLASS -> "object"
+    StructureKind.MAP -> "map of ${getElementDescriptor(1).typeName()}"
+    StructureKind.LIST -> "list of ${getElementDescriptor(0).typeName()}"
+    else -> serialName.substringAfterLast('.')
+}

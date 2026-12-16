@@ -36,6 +36,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Install only the public HUD Designer skill
+        run: scripts/test-hud-skill.sh
+
       - name: Verify
         run: ./gradlew check buildDocsSite preparePluginReleaseJar :apps:hud-simulation:prepareViewer
 
