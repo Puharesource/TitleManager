@@ -16,6 +16,8 @@ Each run uses its own temporary directory under `apps/load-test/build/`, an isol
 
 TitleManager generates shipped defaults on each startup. Optionally add `-PloadTestConfig=path/to/fixture` to copy a prepared TitleManager data directory into the temporary server before startup. Quick still expects the shipped HUD, so use this option to reproduce failures or test settings that preserve that output. Keep live player data out of fixtures.
 
+For per-tick TitleManager and Paper costs, separate client measurements and optional Java Flight Recorder capture, see [live measurements](MEASUREMENTS.md).
+
 ## What Quick verifies
 
 The check waits for Paper to finish loading and confirms that `tm diagnostics` reports normal mode. Paper startup failure, safe mode, timeout or missing diagnostics fail the task.
