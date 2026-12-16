@@ -11,6 +11,7 @@ import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class SimulatedServer : ServerMock() {
+    var adapter: String? = null
     var dataDirectory: File? = null
     val timeSource: Clock = ServerClock(ZoneId.of("UTC"))
 

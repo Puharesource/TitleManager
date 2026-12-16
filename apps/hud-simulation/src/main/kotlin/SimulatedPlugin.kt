@@ -1,8 +1,13 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
+import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import java.io.File
+import org.bukkit.craftbukkit.v1_20_R3.PaperRuntime
+import java.util.ServiceLoader
 
 open class SimulatedPlugin : TitleManagerPlugin() {
     private val simulation get() = server as SimulatedServer
@@ -31,5 +36,19 @@ open class SimulatedPlugin : TitleManagerPlugin() {
         }
         listFiles { file -> file.extension == "yml" }?.forEach(::copyMissing)
         resolve("animations").listFiles { file -> file.extension == "txt" }?.forEach(::copyMissing)
+    }
+
+    override fun createVersionModuleSelector(): VersionModuleSelector {
+        val adapter = simulation.adapter ?: return super.createVersionModuleSelector()
+        if (adapter == "bukkit-api") return VersionModuleSelector()
+        val factory = ServiceLoader.load(RuntimeVersionModuleFactory::class.java, VersionModuleSelector::class.java.classLoader)
+            .single { it.id == adapter }
+        require(factory.isCompatible(RuntimeServerVersion.from(server)))
+        if (adapter != "nms-v1_20_R3") return VersionModuleSelector(listOf(factory))
+        val direct = PaperRuntime.direct.loadClass(factory.javaClass.name)
+            .getDeclaredConstructor().newInstance() as RuntimeVersionModuleFactory
+        // The selector gives non-exact factories precedence over its complete Bukkit fallback.
+        // Wrap only after checking the exact production factory against this server.
+        return VersionModuleSelector(listOf(object : RuntimeVersionModuleFactory by direct {}))
     }
 }

@@ -2,15 +2,13 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.time.Timing
 import org.bukkit.command.CommandSender
 import org.bukkit.craftbukkit.v1_8_R3.LegacyServer
 import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer
-import org.bukkit.craftbukkit.v1_20_R3.ModernPlayer
-import org.bukkit.craftbukkit.v1_20_R3.ModernServer
+import org.bukkit.craftbukkit.v1_20_R3.modernPlayer
 import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
@@ -46,14 +44,14 @@ data class Trace(val version: String, val adapter: String, val packets: List<Pac
     }
 }
 
-class Scenario internal constructor(private val server: SimulatedServer) {
+class Scenario internal constructor(private val server: SimulatedServer, val adapter: String) {
     val api = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
     private val stream = mutableListOf<Packet>()
 
     fun join(name: String): PlayerMock {
         val player = when (server) {
             is LegacyServer -> CraftPlayer(server, name, stream::add)
-            else -> ModernPlayer(server, name, stream::add)
+            else -> modernPlayer(server, name, stream::add)
         }
         server.addPlayer(player)
         return player
@@ -72,7 +70,6 @@ class Scenario internal constructor(private val server: SimulatedServer) {
     fun client(name: String) = trace().client(name)
 
     private val version = server.bukkitVersion.substringBefore('-')
-    private val adapter = GlobalContext.get().get<RuntimeVersionModule>().id
 
     internal fun trace() = Trace(version, adapter, stream.toList(), server.scheduler.currentTick)
 
@@ -87,19 +84,18 @@ class Scenario internal constructor(private val server: SimulatedServer) {
 }
 
 @Synchronized
-fun scenario(version: String, dataDirectory: File? = null, run: Scenario.() -> Unit): Trace {
+fun scenario(version: String, dataDirectory: File? = null, adapter: String? = null, run: Scenario.() -> Unit): Trace {
     check(GlobalContext.getOrNull() == null) { "A plugin runtime is already active" }
-    val server = MockBukkit.mock(when (version) {
-        "1.8.8" -> LegacyServer()
-        "1.20.4" -> ModernServer()
-        else -> error("Unsupported server version $version")
-    })
+    val target = titleTarget(version)
+    val server = MockBukkit.mock(target.server(adapter))
     try {
         server.dataDirectory = dataDirectory
-        TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")!!.use {
-            MockBukkit.loadWith(SimulatedPlugin::class.java, it)
+        MockBukkit.load(SimulatedPlugin::class.java)
+        val selected = GlobalContext.get().get<RuntimeVersionModule>().id
+        check(selected == (adapter ?: target.automatic)) {
+            "$version expected ${adapter ?: target.automatic}, selected $selected"
         }
-        return Scenario(server).execute(run)
+        return Scenario(server, selected).execute(run)
     } finally {
         try {
             MockBukkit.unmock()
@@ -110,7 +106,7 @@ fun scenario(version: String, dataDirectory: File? = null, run: Scenario.() -> U
     }
 }
 
-fun runTitle(version: String, title: String): Trace = scenario(version) {
+fun runTitle(version: String, title: String, adapter: String? = null): Trace = scenario(version, adapter = adapter) {
     api.showTitle(join("Alice"), title, "", Timing.createStatic(2500u))
     advanceTo(1)
 }
