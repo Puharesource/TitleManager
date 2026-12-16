@@ -8,6 +8,71 @@ import kotlin.test.assertEquals
 
 class WorkScenarioTest {
     @Test
+    fun `one configuration shares fixed text but applies each player's own displays`() {
+        fun inputs(title: String) = mapOf(
+            "advanced.yml" to "usingConfig: true\n",
+            "player-list.yml" to "header: '$title'\nfooter: Lobby\nworlds:\n  island:\n    header: Island\n    footer: Lobby\n",
+            "scoreboard.yml" to "title: '$title'\ncontent: Rules\n"
+        )
+        val trace = scenario("1.20.4") {
+            val alice = join("Alice")
+            join("Bob")
+            advanceTo(5)
+            reload(inputs("&aWelcome"))
+            fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
+            advanceTo(8)
+            for (name in listOf("Alice", "Bob")) {
+                assertEquals("§aWelcome", header(name))
+                assertEquals("§aWelcome", client(name).sidebar!!.title)
+                assertEquals("Rules", client(name).sidebar!!.rows.single().text)
+            }
+            changeWorld("Alice", "island")
+            advanceTo(11)
+            assertEquals("Island", header("Alice"))
+            assertEquals("§aWelcome", header("Bob"))
+            api.setPlayerListHeaderAndFooter(alice, "Island", "Lobby")
+            advanceTo(14)
+            assertEquals("Island", header("Alice"))
+            reload(inputs("News"))
+            advanceTo(17)
+            assertEquals("News", header("Bob"))
+            assertEquals("Island", header("Alice"))
+            assertEquals("News", client("Alice").sidebar!!.title)
+        }
+        assertEquals(3, trace.work(5L..7).renders)
+        assertEquals(1, trace.work(8L..10).renders)
+        assertEquals(HudWork(), trace.work(8L..13, "Bob"))
+        assertEquals(1, trace.work(11L..13, "Alice").packets)
+        assertEquals(4, trace.work(14L..17).renders)
+    }
+
+    @Test
+    fun `fixed HUD fields stay idle for fifty days and after everyone disconnects`() {
+        val trace = scenario("1.20.4") {
+            for (name in listOf("Alice", "Bob")) {
+                val player = join(name)
+                api.setPlayerListHeaderAndFooter(player, "[2]&aHello", "Lobby")
+                api.setSidebar(player, "Stats", listOf("Coins", "", "Coins"))
+            }
+            advanceTo(2)
+            // One minute per tick crosses even a UInt millisecond deadline.
+            timing(tps = 1, lagMillis = 59_000)
+            advanceTo(72_002)
+            for (name in listOf("Alice", "Bob")) {
+                val client = client(name).apply { playerListOpen = true }
+                assertEquals("§aHello", client.playerList!!.header)
+                assertEquals("Lobby", client.playerList!!.footer)
+                assertEquals("Stats", client.sidebar!!.title)
+                assertEquals(listOf("Coins", "", "Coins"), client.sidebar!!.rows.map { it.text })
+                disconnect(name)
+            }
+            advanceTo(144_004)
+        }
+        assertEquals(HudWork(), trace.work(3L..72_001))
+        assertEquals(HudWork(), trace.work(72_004L..144_004))
+    }
+
+    @Test
     fun `a retired opt-out cannot repeat unchanged Player list and Sidebar frames`() {
         val inputs = mapOf(
             "advanced.yml" to "usingConfig: false\npreventDuplicatePackets: false\n",
@@ -28,7 +93,7 @@ class WorkScenarioTest {
         }
         assertEquals(HudWork(renders = 4, conversions = 4, scheduled = 6, packets = 8, bytes = 272),
             trace.work(0L..2))
-        assertEquals(HudWork(renders = 20, scheduled = 30), trace.work(3L..12))
+        assertEquals(HudWork(renders = 15, scheduled = 30), trace.work(3L..12))
     }
 
     @Test
