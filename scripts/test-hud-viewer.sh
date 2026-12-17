@@ -25,6 +25,7 @@ cleanup() {
 trap cleanup EXIT
 
 unzip -q "$1" -d "$staging"
+(cd skills/titlemanager-minecraft-config/examples/rich-text && zip -qr "$staging/rich-text.zip" .)
 for design in classic ravnborg; do
   (cd "skills/titlemanager-minecraft-config/examples/designs/$design" && zip -qr "$staging/$design.zip" .)
 done

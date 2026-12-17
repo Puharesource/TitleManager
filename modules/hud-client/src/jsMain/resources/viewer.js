@@ -9,6 +9,7 @@ const version = byId('version');
 const filename = byId('filename');
 const text = byId('text');
 let files;
+let repaintSource;
 let session;
 
 function element(tag, text) {
@@ -217,7 +218,7 @@ async function viewerResponse(action, args) {
 }
 
 async function submit(action, args = {}) {
-    pause();
+    if (action !== 'files') pause();
     const status = byId('status');
     document.querySelector('main').inert = true;
     byId('save').disabled = true;
@@ -292,8 +293,11 @@ byId('reload').onclick = () => submit('reload');
 filename.onchange = () => {
     filename.disabled = false;
     text.value = files[filename.value];
+    repaintSource = showSource(files, filename.value);
     byId('editor').querySelector('[role=alert]').textContent = '';
 };
+
+text.addEventListener('input', () => repaintSource());
 text.oninput = () => { filename.disabled = text.value !== files[filename.value]; };
 byId('save').onclick = () => submit('reload', {
     name: filename.value, original: files[filename.value], text: text.value
