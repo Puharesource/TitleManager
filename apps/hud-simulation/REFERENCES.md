@@ -391,3 +391,45 @@ with `§c§lG§6§lo§r!` on 1.15.2 and
 `§x§f§e§5§5§5§5§lG§x§f§e§7§f§2§a§lo§r!` on 1.16.1, 1.16.3 and 1.16.5.
 The first two 1.16 builds matched. The last changed JSON field order.
 The [sidebar sequences](SIDEBAR.md) have a separate broadcast probe.
+
+## Native Boss bars
+
+`BossBarDeliveryTest` uses independent Java probes run without TitleManager
+or MockBukkit. The fixtures omit the 16 random UUID bytes after the packet ID.
+The tests also check that the UUID remains constant during changes and that
+concurrent bars have different UUIDs.
+
+For each Spigot jar from 1.9 through 1.16.5 in `servers.gradle.kts`, construct
+`CraftBossBar("Quest", BarColor.WHITE, BarStyle.SOLID)`. Read its `handle`,
+construct `PacketPlayOutBoss(action, handle)`, and use the same Play lookup
+and packet writer as the Spigot Title probe. Capture ADD, UPDATE_PROPERTIES
+with each flag set and cleared separately, then REMOVE. Confirm the requested
+state with `hasFlag` before each capture. In 1.9 through 1.11.2, `removeFlag`
+adds the flag and `addFlag` removes it. Older CraftBossBar versions using a
+Set also bypass the server's notifying setters. The delivery tests use the
+real CraftBossBar with the simulated connection to catch missing updates.
+
+| Spigot release | ID | Dark sky | Music | Fog | Clear effects | Remove |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.9 through 1.13 | 0c | 0501 | 0502 | 0502 | 0500 | 01 |
+| 1.13.1 through 1.14.4 | 0c | 0501 | 0502 | 0504 | 0500 | 01 |
+| 1.15.2 | 0d | 0501 | 0502 | 0504 | 0500 | 01 |
+| 1.16.1 through 1.16.5 | 0c | 0501 | 0502 | 0504 | 0500 | 01 |
+
+The 1.13.1 boundary was checked separately against the
+[Spigot snapshot](https://maven.elmakers.com/repository/org/spigotmc/spigot/1.13.1-R0.1-SNAPSHOT/).
+The old packet reader and writer both use mask 2 for music and fog.
+
+On Paper 1.20.4 build 499, use the same bar constructor, then pass
+`bar.getHandle()` to `ClientboundBossEventPacket.createAddPacket` and
+`createUpdatePropertiesPacket`. Pass its UUID to `createRemovePacket`.
+The Paper writer above gives ID 0a, ADD payload
+`000a0900056578747261080000000100055175657374080004746578740000003f800000060000`
+and the same update and removal payloads as 1.16.5.
+
+From 1.17.1 the simulation keeps CraftBossBar and the packet writer in
+the isolated server loader and dispatches to simulated viewers. Shared
+Paper profiles use the JSON or NBT writer and the release's Play ID.
+See the [protocol sources](MATRIX.md#wire-boundaries). In 26.1.2, 26.2
+and 26.3 the official server's `GameProtocols` registers the Boss event
+at index 9, including the bundle delimiter.

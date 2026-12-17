@@ -24,5 +24,6 @@ enum class TitleManagerSessionType {
     TITLE,
     ACTIONBAR,
     PLAYER_LIST,
-    SIDEBAR
+    SIDEBAR,
+    BOSS_BAR
 }

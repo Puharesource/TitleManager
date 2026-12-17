@@ -53,10 +53,12 @@ val sidebarServers = (spigotRevisions.keys + "1.17.1").associateWith { version -
 
 // The full server jars also bundle incompatible Bukkit, Guava, Gson and Netty classes.
 val legacyPackets = tasks.register<Jar>("legacyPackets") {
+    inputs.file("servers.gradle.kts")
     archiveClassifier.set("legacy-packets")
     spigotRevisions.forEach { (version, revision) ->
         from(provider { zipTree(sidebarServers.getValue(version).singleFile) }) {
             include("net/minecraft/server/$revision/**")
+            include("org/bukkit/craftbukkit/$revision/boss/**", "org/bukkit/craftbukkit/$revision/util/CraftChatMessage*.class")
             if (version == "1.8") include("org/bukkit/craftbukkit/libs/com/google/gson/**")
             if (version == "1.8.8") include("com/mojang/authlib/**")
             if (version == "1.16.1") include(

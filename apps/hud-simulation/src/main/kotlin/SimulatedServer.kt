@@ -5,6 +5,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.mockbukkit.mockbukkit.ServerMock
+import org.bukkit.boss.BarColor
+import org.bukkit.boss.BarFlag
+import org.bukkit.boss.BarStyle
+import org.bukkit.boss.BossBar
 import java.io.File
 import org.mockbukkit.mockbukkit.scoreboard.ScoreboardManagerMock
 import org.mockbukkit.mockbukkit.world.WorldMock
@@ -32,6 +36,9 @@ abstract class SimulatedServer : ServerMock() {
     private val boards = object : ScoreboardManagerMock() {
         override fun getNewScoreboard() = DeliveryScoreboard(bukkitVersion.substringBefore('-'))
     }
+
+    override fun createBossBar(title: String?, color: BarColor, style: BarStyle, vararg flags: BarFlag): BossBar =
+        DeliveryBossBar(bukkitVersion.substringBefore("-"), title.orEmpty(), color, style, flags)
 
     override fun getScoreboardManager(): ScoreboardManagerMock = boards
 

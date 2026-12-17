@@ -15,6 +15,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 class DefaultTitleManagerApi(
     private val playerContextManager: PlayerContextManager
 ) : TitleManagerApi {
+    override fun showBossBar(player: Player, display: BossBarDisplay): BossBarSession =
+        playerContextManager.getContext(player).showBossBar(display)
+
     override fun showTitle(player: Player, title: String, subtitle: String, timing: Timing): TitleManagerSession {
         val context = playerContextManager.getContext(player)
         val sessionId = context.sendTitleAndSubtitle(title, subtitle, timing)

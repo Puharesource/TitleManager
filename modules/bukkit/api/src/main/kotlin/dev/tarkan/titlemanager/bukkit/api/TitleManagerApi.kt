@@ -9,6 +9,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 interface TitleManagerApi {
+    /** Shows a personal native Boss bar. Throws UnsupportedOperationException on Minecraft 1.8. */
+    fun showBossBar(player: Player, display: BossBarDisplay): BossBarSession
+
     fun showTitle(player: Player, title: String, subtitle: String, timing: Timing = Timing.default): TitleManagerSession
 
     /** Shows a literal, static Title. No placeholder, animation or markup expansion is applied. */

@@ -210,6 +210,7 @@ data class DiagnosticsStatus(
 object RuntimeCapability {
     const val TITLES = "titles"
     const val ACTIONBAR = "actionbar"
+    const val BOSS_BAR = "boss-bar"
     const val PLAYER_LIST = "player-list"
     const val SIDEBAR = "sidebar"
     const val DIRECT_NMS = "direct-nms"
