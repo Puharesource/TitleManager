@@ -1,5 +1,10 @@
 package dev.tarkan.titlemanager.bukkit.api
 
+import com.charleskorn.kaml.YamlPath
+import com.charleskorn.kaml.YamlScalar
+import dev.tarkan.titlemanager.bukkit.configuration.BossBarDefinition
+import dev.tarkan.titlemanager.bukkit.configuration.BossBarEffects
+import dev.tarkan.titlemanager.bukkit.configuration.BossBarType
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
 import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
@@ -22,6 +27,33 @@ class DefaultTitleManagerApi internal constructor(
 
     override fun showBossBar(player: Player, display: BossBarDisplay): BossBarSession =
         playerContextManager.getContext(player).showBossBar(display)
+
+    override fun showBossBar(owner: Plugin, player: Player, id: String): BossBarHandle =
+        playerContextManager.bossBars.show(id, player, owner)
+
+    override fun broadcastBossBar(owner: Plugin, id: String): BossBarHandle =
+        playerContextManager.bossBars.broadcast(id, owner)
+
+    override fun showBossBar(owner: Plugin, player: Player, id: String, options: BossBarOptions): BossBarHandle =
+        playerContextManager.bossBars.show(id, player, owner, options.definition())
+
+    override fun broadcastBossBar(owner: Plugin, id: String, options: BossBarOptions): BossBarHandle =
+        playerContextManager.bossBars.broadcast(id, owner, options.definition())
+
+    override fun broadcastBossBar(owner: Plugin, players: Collection<Player>, id: String): BossBarHandle =
+        playerContextManager.bossBars.broadcast(id, players, owner)
+
+    override fun broadcastBossBar(
+        owner: Plugin, players: Collection<Player>, id: String, options: BossBarOptions
+    ): BossBarHandle = playerContextManager.bossBars.broadcast(id, players, owner, options.definition())
+
+    private fun BossBarOptions.definition() = BossBarDefinition(
+        text = text, color = color.name, style = style.name,
+        type = if (duration == null) BossBarType.CONTROLLED else BossBarType.TIMED,
+        duration = duration, order = order, mandatory = mandatory,
+        effects = BossBarEffects(darkenSky, playMusic, fog),
+        progress = YamlScalar(progress.toString(), YamlPath.root)
+    )
 
     override fun showTitle(player: Player, title: String, subtitle: String, timing: Timing): TitleManagerSession {
         val context = playerContextManager.getContext(player)

@@ -7,6 +7,7 @@ import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
+import org.bukkit.event.server.PluginDisableEvent
 
 internal class BossBarFeatureListener(
     plugin: TitleManagerPlugin,
@@ -22,6 +23,9 @@ internal class BossBarFeatureListener(
         }
         registerEventExecutor<PlayerChangedWorldEvent> { event ->
             plugin.bossBars.join(contexts.getContext(event.player))
+        }
+        registerEventExecutor<PluginDisableEvent> { event ->
+            if (event.plugin !== plugin) plugin.bossBars.release(event.plugin)
         }
         registerEventExecutor<PlayerQuitEvent> { event ->
             plugin.bossBars.leave(event.player.uniqueId)

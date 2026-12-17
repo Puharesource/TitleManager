@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.context
 
+import dev.tarkan.titlemanager.bukkit.api.BossBarColor
 import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
+import dev.tarkan.titlemanager.bukkit.api.BossBarHandle
 import dev.tarkan.titlemanager.bukkit.api.BossBarSession
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarDefinition
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarDisplays
@@ -95,7 +97,12 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
 
     internal fun activate(key: Key, definition: BossBarDefinition?, reference: Reference? = null): Activation {
         requireSupport()
+        require(key.owner.isEnabled) { "A Boss bar requires an enabled plugin" }
+        require(key.audience !is Audience.Targeted || key.audience.players.isNotEmpty()) {
+            "A targeted Boss bar requires at least one player"
+        }
         val id = key.id
+        require(id.isNotBlank() && id.none(Char::isWhitespace)) { "Use a Boss bar identifier without spaces" }
         val settings = requireNotNull(config) { "Boss bars are disabled" }
         val bar = requireNotNull((definition ?: settings.bars[id])?.takeIf { it.enabledAnywhere }) { "Unknown or disabled Boss bar '$id'" }
         require(bar.type != BossBarType.PERSISTENT) { "Boss bar '$id' starts automatically" }
@@ -213,6 +220,14 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         active.values.forEach { it.lastDisplays.remove(player) }
     }
 
+    internal fun release(owner: Plugin) {
+        val owned = active.values.filter { it.key.owner === owner }
+        if (owned.isEmpty()) return
+        // Remove all layers before reconciling so covered broadcasts never flash on screen.
+        owned.forEach { it.stop() }
+        refresh(Audience.Server)
+    }
+
     internal fun shutdown() {
         active.values.toList().forEach { it.stop() }
         visible.keys.toList().forEach(::leave)
@@ -227,7 +242,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         private val duration: TitleManagerDuration?,
         internal var custom: BossBarDisplays? = null,
         internal val reference: Reference? = null
-    ) : AutoCloseable {
+    ) : BossBarHandle {
         internal val startedOrder = sequence++
         private var ticks = 0L
         private var lastRefresh = 0L
@@ -253,7 +268,40 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             }
         }
 
-        val isActive get() = active[key] === this
+        override val isActive get() = active[key] === this
+        override fun isVisible(player: Player) = isActive && player.uniqueId in views
+
+        private var edits = BossBarEdits()
+
+        override fun setText(text: String) {
+            if (!isActive) return
+            require(text.isNotBlank()) { "Boss bar text must not be blank" }
+            update(edits.copy(text = text))
+        }
+
+        override fun setColor(color: BossBarColor) {
+            if (isActive) update(edits.copy(color = color))
+        }
+
+        override fun setProgress(percent: Double) {
+            if (!isActive) return
+            require(percent in 0.0..100.0) { "Boss bar progress must be between 0 and 100" }
+            update(edits.copy(progress = percent))
+        }
+
+        private fun update(next: BossBarEdits) {
+            if (edits == next) return
+            edits = next
+            val sample = sample()
+            for (view in views.values) {
+                val playback = view.playback
+                playback.applyEdits(edits)
+                view.session.update(playback.render(sample))
+                if (playback.dynamic) dynamicViews.add(view) else dynamicViews.remove(view)
+            }
+            schedule()
+        }
+
         val remaining get() = when (duration?.clock) {
             null -> null
             TitleManagerDuration.Clock.TICKS -> TitleManagerDuration.ticks((duration.quantity - ticks).coerceAtLeast(0))
@@ -278,6 +326,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             context: PlayerContext, definition: BossBarPresentation, sample: BossBarSample, existing: BossBarSession?
         ) {
             val playback = BossBarPlayback(context, definition, config?.textFormat, lastDisplays.remove(context.player.uniqueId))
+            playback.applyEdits(edits)
             val display = playback.render(sample)
             val session = existing?.also { it.update(display) } ?: context.showBossBar(display)
             val view = View(session, playback)
