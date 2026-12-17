@@ -22,6 +22,16 @@ class PlayerContextManager : Closeable {
         contexts.values.forEach { it.releaseActionbarSuspensions(owner) }
     }
 
+    internal fun detachRuntime() {
+        contexts.values.forEach(PlayerContext::detachRuntime)
+    }
+
+    internal fun adopt(player: Player, previous: PlayerContextManager) {
+        val context = previous.contexts.remove(player) ?: return
+        context.attachRuntime()
+        contexts[player] = context
+    }
+
     fun removeContext(player: Player) {
         contexts.remove(player)?.close()
     }

@@ -148,3 +148,18 @@ Until the last request ends, TitleManager sends no Actionbar packets, including 
 Messages still replace one another and timers keep running. A five-second reward that expires
 during a ten-second suspension stays gone. On release the player sees the current eligible
 foreground or background, if any. Use `/tm actionbar active <player>` to inspect suspended output.
+
+## World changes, reloads and reconnects
+
+Changing worlds selects the destination background immediately, even while a foreground message
+hides it. A Welcome in the new world replaces that message when its delay ends. If there is no
+Welcome, the foreground continues as usual.
+
+A successful [reload](./reload-command) applies the new background to online players. Pending
+Welcomes keep their original delay. Active Welcomes and timed messages keep their deadlines,
+including a fade already in progress. Persistent messages, API sessions and suspension requests
+remain active. A rejected edit leaves the current display running.
+
+Disconnecting discards messages, pending Welcomes and suspensions. On rejoin, TitleManager
+uses the current world and Welcome settings and the player's saved Welcome and background
+preferences. Closing an old handle has no effect on the new connection.

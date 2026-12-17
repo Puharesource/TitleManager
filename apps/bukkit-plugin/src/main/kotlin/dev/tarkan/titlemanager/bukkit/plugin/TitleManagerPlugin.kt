@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.api.DefaultTitleManagerApi
+import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.command.SafeModeReloadResult
 import dev.tarkan.titlemanager.bukkit.command.SafeModeTitleManagerCommand
@@ -54,6 +55,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
+import org.bukkit.event.HandlerList
 import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.plugin.ServicePriority
 import org.koin.core.KoinApplication
@@ -79,11 +81,33 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     private lateinit var koin: KoinApplication
     private var koinStarted = false
+    private var reloading: PlayerContextManager? = null
+    private var actionbarScope: CoroutineScopeManager? = null
+    internal val actionbarJobs: CoroutineScopeManager
+        get() = actionbarScope ?: CoroutineScopeManager(this, createAsyncDispatcher(), coroutineExceptionHandler())
+            .also { actionbarScope = it }
+
     protected var configurationFailure: ConfigurationException? = null
         private set
     private var configurationFailureRuntimeCapabilities: RuntimeCapabilities? = null
 
+    internal var transformations: CustomTransformations? = null
+        private set
+
+    private fun transformationRegistry() = transformations ?: CustomTransformations().also {
+        server.servicesManager.register(PlaceholderTransformationRegistry::class.java, it, this, ServicePriority.Normal)
+        transformations = it
+    }
+
+    override fun onLoad() {
+        // Dependent plugins can register during onLoad, before configuration validation.
+        transformationRegistry()
+    }
+
     override fun onEnable() {
+        val registry = transformationRegistry()
+        registry.activate()
+        server.pluginManager.registerEvents(registry, this)
         try {
             enablePlugin()
         } catch (exception: ConfigurationException) {
@@ -127,7 +151,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                 module {
                     single<TitleManagerPlugin> { this@TitleManagerPlugin }
                     single<TitleManagerReloader> { createReloader() }
-                    single<TitleManagerApi> { DefaultTitleManagerApi(get()) }
+                    single<TitleManagerApi> { DefaultTitleManagerApi { this@TitleManagerPlugin.koin.koin.get() } }
 
                     single<ConfigurationManager>(createdAtStart = true) { configurationManager }
                     single<AdvancedConfiguration>(createdAtStart = true) { configurationManager.advancedConfiguration }
@@ -151,7 +175,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                         variablePlaceholders(
                             configurationManager, clock, isVaultEconomyAvailable, isVaultPermissionGroupsAvailable,
                             onWarning = this@TitleManagerPlugin.logger::warning
-                        ) { koin }
+                        ) { this@TitleManagerPlugin.koin.koin }
                     }
 
                     single<AnimationPlaceholderRegistry<PlayerContext>>(createdAtStart = true) {
@@ -238,7 +262,9 @@ open class TitleManagerPlugin : JavaPlugin() {
         runBlocking {
             for (player in server.onlinePlayers) {
                 val playerInfo = playerStorage.load(player.uniqueId)
+                reloading?.let { playerContextManager.adopt(player, it) }
                 val context = playerContextManager.getContext(player)
+                context.refreshBackgroundActionbar()
 
                 if (advancedConfiguration.usingConfig && playerInfo.isPlayerListEnabled) {
                     context.setConfigPlayerList()
@@ -287,12 +313,25 @@ open class TitleManagerPlugin : JavaPlugin() {
     }
 
     override fun onDisable() {
+        try {
+            stopRuntime()
+        } finally {
+            transformations?.let {
+                it.close()
+                server.servicesManager.unregister(PlaceholderTransformationRegistry::class.java, it)
+                transformations = null
+            }
+        }
+    }
+
+    private fun stopRuntime() {
+        transformations?.let { HandlerList.unregisterAll(it) }
         if (!koinStarted) {
             return
         }
 
         try {
-            server.servicesManager.unregisterAll(this)
+            server.servicesManager.unregister(TitleManagerApi::class.java, koin.koin.get<TitleManagerApi>())
             closeRuntimeResources()
         } finally {
             stopKoin()
@@ -360,14 +399,27 @@ open class TitleManagerPlugin : JavaPlugin() {
         isRuntimeStarted = { koinStarted },
         validateConfiguration = {
             val candidate = ConfigurationManager(this, dataFolder.toPath())
-            // Check registrations even when displays are disabled, then check enabled references
-            // without looking up live providers. Keep the current displays running on failure.
+            // Check registrations even when displays are disabled. Reject unavailable
+            // capabilities and providers before tearing down the running displays.
             variablePlaceholders(candidate)
-            RuntimeConfigurationValidator(vaultEconomyAvailable = null, vaultPermissionGroupsAvailable = null)
-                .validate(candidate, runtimeCapabilities = null)
+            RuntimeConfigurationValidator(
+                vaultEconomyAvailable = isServicePresent(VAULT_ECONOMY_CLASS),
+                vaultPermissionGroupsAvailable = hasVaultPermissionGroupSupport()
+            ).validate(candidate, koin.koin.get<RuntimeCapabilityRegistry>().normalRuntime(server))
         },
-        disableRuntime = { onDisable() },
-        enableRuntime = { onEnable() }
+        disableRuntime = {
+            if (koinStarted) reloading = koin.koin.get<PlayerContextManager>()
+            stopRuntime()
+        },
+        enableRuntime = {
+            try {
+                onEnable()
+            } finally {
+                // Any players no longer online must not retain jobs or suspensions.
+                reloading?.close()
+                reloading = null
+            }
+        }
     )
 
     private fun closeRuntimeResources() {
@@ -385,7 +437,13 @@ open class TitleManagerPlugin : JavaPlugin() {
         }
 
         koin.koin.get<BungeeCordService>().close()
-        koin.koin.get<PlayerContextManager>().close()
+        if (reloading != null) {
+            koin.koin.get<PlayerContextManager>().detachRuntime()
+        } else {
+            koin.koin.get<PlayerContextManager>().close()
+            actionbarScope?.close()
+            actionbarScope = null
+        }
         koin.koin.get<RuntimeVersionModule>().close()
         koin.koin.get<CoroutineScopeManager>().close()
         koin.koin.get<PlayerStorage>().close()
