@@ -2,6 +2,7 @@
 
 package dev.tarkan.titlemanager.api
 
+import dev.tarkan.titlemanager.animation.LegacyCharacters
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
@@ -562,9 +563,10 @@ private object LegacyTextRenderer {
 
         require(colors.isNotEmpty()) { "Parameter 'colors' cannot be empty" }
 
+        val characters = LegacyCharacters(text)
         return buildString {
-            for (i in text.indices) {
-                val percentage = i.toFloat() / text.length.toFloat()
+            for (i in 0 until characters.size) {
+                val percentage = i.toFloat() / characters.size.toFloat()
                 append(encodeLegacyHexColor(colors.interpolateLegacyGradientColor(percentage)))
 
                 if (bold) append("§l")
@@ -572,7 +574,7 @@ private object LegacyTextRenderer {
                 if (underline) append("§n")
                 if (magic) append("§k")
 
-                append(text[i])
+                append(characters.window(i, 1))
             }
         }
     }

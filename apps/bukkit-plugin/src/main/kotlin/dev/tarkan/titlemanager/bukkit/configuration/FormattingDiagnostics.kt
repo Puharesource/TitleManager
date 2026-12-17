@@ -52,7 +52,15 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
         checkSpans(source, location, ::add, namedStyles.validation)
         val line = parser.parseLine(source)
         val nodes = if (alias) line.parseVariables() else line.parse()
-        for (node in nodes.filterIsInstance<IntermediaryVariablePlaceholderNode>()) {
+        // An effect may contain its own variables. Check them in the same format as the display.
+        for (node in line.parseVariables().filterIsInstance<IntermediaryVariablePlaceholderNode>()) {
+            if (node !in nodes) {
+                try {
+                    variables.compilePipeline(node, placeholderConfiguration)
+                } catch (failure: IllegalArgumentException) {
+                    throw ConfigurationException("$location: ${failure.message}", failure)
+                }
+            }
             val id = node.id.lowercase()
             val entry = aliases[id] ?: aliases[id.substringBefore('|')] ?: continue
             if (checkedAliases.add(entry.key)) inspect("placeholder.yml: aliases.${entry.key}", entry.value, alias = true)

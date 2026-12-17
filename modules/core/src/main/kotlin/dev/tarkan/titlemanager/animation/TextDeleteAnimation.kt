@@ -21,6 +21,8 @@ class TextDeleteAnimation<TContext>(private val text: String, private val delay:
         private const val DEFAULT_DELAY = 1000L
     }
 
+    private val characters = LegacyCharacters(text)
+
     /**
      * Produces a flow that emits the gradually deleted substrings of the original text.
      *
@@ -36,8 +38,8 @@ class TextDeleteAnimation<TContext>(private val text: String, private val delay:
             return emptyList()
         }
 
-        return (text.length downTo 0).map { i ->
-            TimedItem(Timing.createStatic(delay.toUInt()), text.substring(0, i))
+        return (characters.size downTo 0).map { i ->
+            TimedItem(Timing.createStatic(delay.toUInt()), characters.prefix(i))
         }
     }
 }

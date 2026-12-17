@@ -21,6 +21,8 @@ class TextWriteAnimation<TContext>(private val text: String, private val delay: 
         private const val DEFAULT_DELAY = 1000L
     }
 
+    private val characters = LegacyCharacters(text)
+
     /**
      * Produces a flow that emits progressively written substrings of the original text.
      *
@@ -36,8 +38,8 @@ class TextWriteAnimation<TContext>(private val text: String, private val delay: 
             return emptyList()
         }
 
-        return (0..text.length).map { i ->
-            TimedItem(Timing.createStatic(delay.toUInt()), text.substring(0, i))
+        return (0..characters.size).map { i ->
+            TimedItem(Timing.createStatic(delay.toUInt()), characters.prefix(i))
         }
     }
 }

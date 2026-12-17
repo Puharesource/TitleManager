@@ -51,6 +51,26 @@ See [Built-in Animation Examples](./built-in-animation-examples) for live local 
   scale={50}
 />
 
+## Animating styled text
+
+In `minimessage` or `mixed` mode, include spans and placeholders inside the animation.
+For example, this `player-list.yml` header types a greeting for each player. The footer
+scrolls three visible characters at a time in the uniform font.
+
+```yaml
+textFormat: minimessage
+header: '${text_write:<gold>Hi <bold>%{name}</bold>!</gold>}'
+footer: '${marquee:[0;4;0][3]<font:minecraft:uniform>🪐 Café</font>}'
+```
+
+The animation measures the resolved text at the start of each pass. Emoji and letters
+with combining marks stay together. Formatting codes and tags take no space in the window.
+Use width `[0]` to scroll the full text.
+
+A moving gradient or shine supplies a color wherever the text has none of its own.
+In `${gradient:[sunset]<bold>Rank <green>VIP</green></bold>}`, the rank label changes
+color while `VIP` stays green. Both parts remain bold.
+
 ## Default player-list animations
 
 <Tabs>
