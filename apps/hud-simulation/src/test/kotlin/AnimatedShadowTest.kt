@@ -1,12 +1,13 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.hud.SidebarPacket
-import kotlin.time.measureTime
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.*
+import kotlin.time.measureTime
 
 class AnimatedShadowTest {
+    private val gradient = listOf("red", "#ff6149", "#ff6d3d", "#ff7931", "#ff8624", "#ff9218", "#ff9e0c", "gold")
     private val example = File(System.getProperty("hudExamples"), "shadows")
 
     @Test
@@ -26,8 +27,7 @@ class AnimatedShadowTest {
                         val name = assertNotNull(row.richValue).runs().single()
                         val parent = 0xCC000000.toInt()
                         assertEquals("Warning! •", label.joinToString("") { it.text })
-                        assertEquals(listOf("red", "#ff6149", "#ff6d3d", "#ff7931", "#ff8624", "#ff9218", "#ff9e0c", "gold"),
-                            label.dropLast(1).map { it.style.color })
+                        assertEquals(gradient, label.dropLast(1).map { it.style.color })
                         assertTrue(label.all { it.style.bold == true })
                         assertEquals(List(8) { shadow ?: parent } + parent, label.map { it.style.shadow?.argb }, "tick $tick")
                         assertEquals(player, name.text)
@@ -80,10 +80,13 @@ class AnimatedShadowTest {
                         assertEquals(2 * count, changes.size)
                         val row = assertNotNull(client(name).sidebar).rows.single()
                         assertEquals("§b$rank", row.value)
-                        assertEquals("Warning! •", row.richText?.runs()?.joinToString("") { it.text })
+                        val label = assertNotNull(row.richText).runs()
+                        assertEquals("Warning! •", label.joinToString("") { it.text })
+                        assertEquals(gradient, label.dropLast(1).map { it.style.color })
+                        assertTrue(label.all { it.style.bold == true })
                         if (count == 0) {
-                            assertTrue(row.richText!!.runs().all { it.style.shadow == null })
-                            assertNull(row.richValue!!.runs().single().style.shadow)
+                            assertTrue(label.all { it.style.shadow == null })
+                            assertNull(assertNotNull(row.richValue).runs().single().style.shadow)
                         }
                     }
                     println("Sidebar $version, animated=$animated, pulse=$pulse, 16 players, 120 ticks, $reads provider reads in $elapsed")
