@@ -316,10 +316,13 @@ Use `/tm actionbar list`, `active Alice`, `clear Alice` or `clearall` to inspect
 | `textFormat` | TextFormat | — | no |
 | `enabled` | Boolean | — | no |
 | `updateIntervalMilliseconds` | Long | milliseconds | no |
+| `maxVisibleBars` | Int | — | no |
 | `bars` | map of object | — | no |
 | `bars.*.enabled` | Boolean | — | no |
 | `bars.*.type` | BossBarType | — | no |
 | `bars.*.duration` | TitleManagerDuration | ticks or elapsed | no |
+| `bars.*.order` | Int | — | no |
+| `bars.*.mandatory` | Boolean | — | no |
 | `bars.*.text` | String | — | yes |
 | `bars.*.color` | String | — | no |
 | `bars.*.style` | String | — | no |
@@ -333,6 +336,23 @@ Use `/tm actionbar list`, `active Alice`, `clear Alice` or `clearall` to inspect
 | `bars.*.effects.darkenSky` | Boolean | — | no |
 | `bars.*.effects.playMusic` | Boolean | — | no |
 | `bars.*.effects.fog` | Boolean | — | no |
+| `bars.*.worlds` | map of object | — | no |
+| `bars.*.worlds.*.enabled` | Boolean | — | no |
+| `bars.*.worlds.*.order` | Int | — | no |
+| `bars.*.worlds.*.mandatory` | Boolean | — | no |
+| `bars.*.worlds.*.text` | String | — | no |
+| `bars.*.worlds.*.color` | String | — | no |
+| `bars.*.worlds.*.style` | String | — | no |
+| `bars.*.worlds.*.progress` | percentage, source or object | — | no |
+| `bars.*.worlds.*.progress.value` | String | — | no |
+| `bars.*.worlds.*.progress.current` | String | — | no |
+| `bars.*.worlds.*.progress.max` | String | — | no |
+| `bars.*.worlds.*.progress.inverted` | Boolean | — | no |
+| `bars.*.worlds.*.progress.transition` | TitleManagerDuration | ticks or elapsed | no |
+| `bars.*.worlds.*.effects` | object | — | no |
+| `bars.*.worlds.*.effects.darkenSky` | Boolean | — | no |
+| `bars.*.worlds.*.effects.playMusic` | Boolean | — | no |
+| `bars.*.worlds.*.effects.fog` | Boolean | — | no |
 
 ```yaml
 enabled: false
@@ -351,6 +371,7 @@ When you omit keys from an existing file, the plugin uses these values.
 textFormat: null
 enabled: false
 updateIntervalMilliseconds: 50
+maxVisibleBars: null
 bars: {}
 ```
 
@@ -365,6 +386,9 @@ Use `elapsed` to fill over a timed bar's lifetime. Reverse any source with `inve
 Use placeholders or animation files independently for text, color, style and progress. For `color: '${event-colors}'`, write `[20]green` and `[20]blue` on separate lines in `animations/event-colors.txt`.
 Transitions default to off. Live values clamp to 0–100. Invalid frames retain the last good property. Check `/tm diagnostics` for the setting.
 Choose pink, blue, red, green, yellow, purple or white. Styles are solid, segmented-6, segmented-10, segmented-12 and segmented-20.
+Lower `order` values come first. The default is 0 and ties keep configuration order.
+Omit `maxVisibleBars` for no limit. Bars with `mandatory: true` reserve slots and stay visible beyond the limit or when players hide optional bars.
+Use `worlds: {world_nether: {color: red}, world_the_end: {enabled: false}}` on a bar to inherit other settings. Hidden bars keep time and contribute no effects.
 Effects default to off. Minecraft 1.8 skips Boss bars. Fog and music are linked on 1.9 through 1.13.0.
 
 ## `welcome-actionbar.yml`
