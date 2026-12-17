@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.api.DefaultTitleManagerApi
+import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.command.SafeModeReloadResult
 import dev.tarkan.titlemanager.bukkit.command.SafeModeTitleManagerCommand
@@ -54,6 +55,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
+import org.bukkit.event.HandlerList
 import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.plugin.ServicePriority
 import org.koin.core.KoinApplication
@@ -83,7 +85,23 @@ open class TitleManagerPlugin : JavaPlugin() {
         private set
     private var configurationFailureRuntimeCapabilities: RuntimeCapabilities? = null
 
+    internal var transformations: CustomTransformations? = null
+        private set
+
+    private fun transformationRegistry() = transformations ?: CustomTransformations().also {
+        server.servicesManager.register(PlaceholderTransformationRegistry::class.java, it, this, ServicePriority.Normal)
+        transformations = it
+    }
+
+    override fun onLoad() {
+        // Dependent plugins can register during onLoad, before configuration validation.
+        transformationRegistry()
+    }
+
     override fun onEnable() {
+        val registry = transformationRegistry()
+        registry.activate()
+        server.pluginManager.registerEvents(registry, this)
         try {
             enablePlugin()
         } catch (exception: ConfigurationException) {
@@ -287,12 +305,25 @@ open class TitleManagerPlugin : JavaPlugin() {
     }
 
     override fun onDisable() {
+        try {
+            stopRuntime()
+        } finally {
+            transformations?.let {
+                it.close()
+                server.servicesManager.unregister(PlaceholderTransformationRegistry::class.java, it)
+                transformations = null
+            }
+        }
+    }
+
+    private fun stopRuntime() {
+        transformations?.let { HandlerList.unregisterAll(it) }
         if (!koinStarted) {
             return
         }
 
         try {
-            server.servicesManager.unregisterAll(this)
+            server.servicesManager.unregister(TitleManagerApi::class.java, koin.koin.get<TitleManagerApi>())
             closeRuntimeResources()
         } finally {
             stopKoin()
@@ -366,7 +397,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             RuntimeConfigurationValidator(vaultEconomyAvailable = null, vaultPermissionGroupsAvailable = null)
                 .validate(candidate, runtimeCapabilities = null)
         },
-        disableRuntime = { onDisable() },
+        disableRuntime = ::stopRuntime,
         enableRuntime = { onEnable() }
     )
 

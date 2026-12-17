@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -21,6 +22,9 @@ data class PlaceholderConfiguration(
     val aliases: Map<String, String> = mapOf(),
     val formats: Map<String, NamedNumberFormatConfiguration> = emptyMap()
 ) {
+    @Transient
+    internal var transformations: CustomTransformations? = null
+
     @Transient
     val simpleDateFormat = SimpleDateFormat(dateFormat, Locale.forLanguageTag(locale))
 
