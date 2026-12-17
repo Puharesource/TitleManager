@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.MessageBossBar
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
+import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Audience
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
@@ -43,7 +44,7 @@ internal interface AnnouncementDisplays {
 
 internal class BukkitAnnouncementDisplays(
     private val contexts: PlayerContextManager,
-    private val format: TextFormat?,
+    private val format: TextFormat,
     private val capabilities: RuntimeCapabilities
 ) : AnnouncementDisplays {
     // A paused or infrequent schedule must not retain a disconnected player's context.
@@ -79,7 +80,16 @@ internal class BukkitAnnouncementDisplays(
         return context.own(session, PlayerContext::cancelActionbarSession)
     }
 
-    // Live Boss bar and interactive chat adapters are tracked by #642 and #688.
-    override fun bossBar(audience: AnnouncementAudience, bar: MessageBossBar): AutoCloseable? = null
+    override fun bossBar(audience: AnnouncementAudience, bar: MessageBossBar): AutoCloseable? {
+        if (!capabilities.isAvailable(RuntimeCapability.BOSS_BAR)) return null
+        val recipients = when (audience) {
+            AnnouncementAudience.Server -> Audience.Server
+            is AnnouncementAudience.Personal -> Audience.Personal(audience.player)
+            is AnnouncementAudience.Targeted -> Audience.Targeted(audience.players)
+        }
+        return contexts.bossBars.announce(recipients, bar, format)
+    }
+
+    // Interactive chat delivery is tracked by #688.
     override fun chat(player: Player, lines: List<String>) = Unit
 }

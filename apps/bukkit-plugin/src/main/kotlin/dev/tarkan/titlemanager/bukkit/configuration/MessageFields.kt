@@ -5,6 +5,7 @@ import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
 import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
 import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
+import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Reference
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.serialization.Serializable
@@ -92,17 +93,28 @@ private class BarFields(
     fun resolve(path: String, bars: BossBarsConfiguration, base: MessageBossBar?): MessageBossBar {
         val source = if (reference == null) base?.definition
             else requireNotNull(bars.bars[reference]) { "$path.reference: unknown Boss bar '$reference'" }
-        val lifetime = duration?.durationAt("$path.duration", positive = true) ?: source?.duration
-        val definition = BossBarDefinition(
-            type = if (lifetime != null) BossBarType.TIMED else source?.type ?: BossBarType.PERSISTENT,
-            duration = lifetime,
-            text = requireNotNull(text ?: source?.text) { "$path.text is required" },
-            color = color ?: source?.color ?: "white",
-            style = style ?: source?.style ?: "solid",
-            progress = progress ?: source?.progress,
-            effects = effects ?: source?.effects ?: BossBarEffects()
+        val localDuration = duration?.durationAt("$path.duration", positive = true)
+        fun applyTo(bar: BossBarDefinition): BossBarDefinition {
+            val lifetime = localDuration ?: bar.duration
+            return bar.copy(
+                type = if (lifetime != null) BossBarType.TIMED else BossBarType.CONTROLLED,
+                duration = lifetime,
+                text = text ?: bar.text,
+                color = color ?: bar.color,
+                style = style ?: bar.style,
+                progress = progress ?: bar.progress,
+                effects = effects ?: bar.effects
+            )
+        }
+        val definition = applyTo(source ?: BossBarDefinition(text = requireNotNull(text) { "$path.text is required" }))
+        // Reapply each layer of overrides to the library definition on reload.
+        val named = if (reference != null) Reference(reference, checkNotNull(source).type, ::applyTo)
+            else base?.reference?.let { prior -> Reference(prior.id, prior.type) { applyTo(prior.apply(it)) } }
+        return MessageBossBar(
+            named?.id ?: base?.id ?: "announcement:$path", definition, BossBarDisplays(definition, path),
+            delay?.durationAt("$path.delay") ?: base?.delay, named,
+            text != null || (reference == null && base?.localText == true)
         )
-        return MessageBossBar(definition, definition.display(path), delay?.durationAt("$path.delay") ?: base?.delay)
     }
 }
 
@@ -154,7 +166,14 @@ internal class MessageActionbar(
     val text get() = definition.text
 }
 
-internal class MessageBossBar(val definition: BossBarDefinition, val display: BossBarPresentation, val delay: TitleManagerDuration?)
+internal class MessageBossBar(
+    val id: String,
+    val definition: BossBarDefinition,
+    val displays: BossBarDisplays,
+    val delay: TitleManagerDuration?,
+    val reference: Reference?,
+    val localText: Boolean
+)
 
 internal class TitleTimings(
     val fadeIn: TitleManagerDuration = TitleManagerDuration.ticks(20),

@@ -63,7 +63,7 @@ class ConfigurationManager private constructor(
     val hooksConfiguration: HooksConfiguration
     val countdownsConfiguration: CountdownConfiguration
     internal val countdownMessages: Map<String, CountdownMessages>
-    internal val formattingWarnings: List<String>
+    internal val warnings: List<String>
 
     init {
         LegacyConfigurationMigrator(resourceProvider, dataFolder).migrateIfNeeded()
@@ -96,19 +96,43 @@ class ConfigurationManager private constructor(
         }
         hooksConfiguration = readConfiguration(HOOKS_CONFIGURATION_FILE_NAME)
         countdownsConfiguration = readConfiguration(ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME)
-        for (display in bossBarsConfiguration.allDisplays) {
-            val id = display.progress.countdown ?: continue
-            if (id !in countdownsConfiguration.definitions) {
-                throw ConfigurationException("boss-bars.yml: ${display.path}.progress.countdown: unknown Countdown '$id'")
-            }
-        }
         countdownMessages = try {
             countdownsConfiguration.resolveMessages(announcements)
         } catch (error: Exception) {
             throw ConfigurationLoadException(ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME, error)
         }
-        formattingWarnings = formattingWarnings(dataFolder)
+        for (display in allBossBarDisplays) {
+            val id = display.progress.countdown ?: continue
+            if (id !in countdownsConfiguration.definitions) {
+                throw ConfigurationException("${display.file}: ${display.path}.progress.countdown: unknown Countdown '$id'")
+            }
+        }
+        warnings = buildList {
+            addAll(formattingWarnings(dataFolder))
+            if (advancedConfiguration.usingConfig && !bossBarsConfiguration.enabled && announcerConfiguration.enabled &&
+                announcements.schedules.values.any { schedule -> schedule.enabled && schedule.messages.any { it.message.bossBar != null } }
+            ) {
+                add("announcer.yml: Scheduled Boss bars are skipped. Set enabled: true in boss-bars.yml to show them.")
+            }
+        }
     }
+
+    internal val allBossBarDisplays get() = buildList {
+        addAll(bossBarsConfiguration.allDisplays)
+        fun collect(entry: AnnouncementEntry) {
+            entry.message.bossBar?.let { add(it.displays.base) }
+        }
+        announcements.messages.values.forEach(::collect)
+        for (schedule in announcements.schedules.values) {
+            schedule.defaultBossBar?.let { add(it.displays.base) }
+            schedule.messages.forEach(::collect)
+        }
+        for (messages in countdownMessages.values) {
+            messages.milestones.values.forEach(::collect)
+            messages.onComplete?.let(::collect)
+            messages.onCancel?.let(::collect)
+        }
+    }.distinctBy { it.path }
 
     private fun ensureDataFolderExists() {
         if (!dataFolder.exists()) {

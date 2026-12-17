@@ -9,6 +9,8 @@ import dev.tarkan.titlemanager.bukkit.configuration.BossBarDisplays
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarPresentation
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarType
+import dev.tarkan.titlemanager.bukkit.configuration.MessageBossBar
+import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.diagnostics.BossBarSupport
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
@@ -147,6 +149,13 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     fun show(id: String, player: Player, owner: Plugin = plugin, definition: BossBarDefinition? = null) =
         activate(Key(id, owner, Audience.Personal(player.uniqueId)), definition)
 
+    internal fun announce(audience: Audience, bar: MessageBossBar, format: TextFormat): Activation? {
+        if (config == null || !bar.definition.enabledAnywhere) return null
+        val timer = bar.displays.followedCountdown?.let { activeTimer(it, audience) ?: return null }
+        return start(Key(bar.id, plugin, audience), bar.definition, bar.displays, bar.reference, timer,
+            format.takeIf { bar.localText })
+    }
+
     internal fun requireSupport() {
         if (!support.available) throw UnsupportedOperationException(support.diagnostics.render())
     }
@@ -164,11 +173,19 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         require(bar.type != BossBarType.PERSISTENT) { "Boss bar '$id' starts automatically" }
         val custom = definition?.let { BossBarDisplays(it, "bars.$id") }
         val timer = (custom ?: settings.displays.getValue(id)).followedCountdown?.let { name ->
-            val source = countdowns?.existing(name, (key.audience as? Audience.Personal)?.player)
-            require(source?.snapshot()?.active == true) { "Boss bar '$id' requires an active Countdown '$name' for this audience" }
-            source
+            requireNotNull(activeTimer(name, key.audience)) { "Boss bar '$id' requires an active Countdown '$name' for this audience" }
         }
-        val activation = Activation(key, bar.type, bar.duration, custom, reference, timer)
+        return start(key, bar, custom, reference, timer)
+    }
+
+    private fun activeTimer(name: String, audience: Audience) =
+        countdowns?.existing(name, (audience as? Audience.Personal)?.player)?.takeIf { it.snapshot().active }
+
+    private fun start(
+        key: Key, bar: BossBarDefinition, custom: BossBarDisplays?, reference: Reference?, timer: Countdown?,
+        localFormat: TextFormat? = null
+    ): Activation {
+        val activation = Activation(key, bar.type, bar.duration, custom, reference, timer, localFormat)
         active.put(key, activation)?.stop()
         refresh(key.audience)
         activation.schedule()
@@ -307,7 +324,8 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         private val duration: TitleManagerDuration?,
         internal var custom: BossBarDisplays? = null,
         internal val reference: Reference? = null,
-        internal val timer: Countdown? = null
+        internal val timer: Countdown? = null,
+        private val localFormat: TextFormat? = null
     ) : BossBarHandle {
         private val run = timer?.runNumber
         internal val startedOrder = sequence++
@@ -392,7 +410,9 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         internal fun attach(
             context: PlayerContext, definition: BossBarPresentation, sample: BossBarSample, existing: BossBarSession?
         ) {
-            val playback = BossBarPlayback(context, definition, config?.textFormat, lastDisplays.remove(context.player.uniqueId))
+            val format = localFormat?.takeIf { definition.bar.worlds[context.player.world.name]?.text == null }
+                ?: config?.textFormat
+            val playback = BossBarPlayback(context, definition, format, lastDisplays.remove(context.player.uniqueId))
             playback.applyEdits(edits)
             val display = playback.render(sample)
             val session = existing?.also { it.update(display) } ?: context.showBossBar(display)
