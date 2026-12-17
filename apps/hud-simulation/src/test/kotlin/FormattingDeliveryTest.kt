@@ -14,6 +14,22 @@ import kotlin.test.*
 
 class FormattingDeliveryTest {
     @Test
+    fun `account rank keeps nested styles through alias casing and matches the reference Title`(@TempDir folder: File) {
+        AccountExample.install(folder)
+        folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: legacy")
+        val rank = "§aa§x§f§e§5§5§5§5§lb§rc"
+        scenario("1.20.4", folder, integrations = IntegrationResponses(ranks = mapOf("Alice" to rank))) {
+            api.showTitle(join("Alice"), "%{rank|upper}", "%{funds}", Timing.createStatic(2500u))
+            advanceTo(2)
+            val reference = checkNotNull(javaClass.getResource("/formatting/1.20.4.hex")).readText().trim()
+            val title = packets("Alice")[1]
+            assertEquals(reference, title.id.toString(16) + title.payload.toHexString())
+            assertEquals(rgb, client("Alice").title)
+            assertEquals("N/A", client("Alice").subtitle)
+        }
+    }
+
+    @Test
     fun `visible ampersands count as letters only in MiniMessage across repeated refreshes`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         folder.resolve("placeholder.yml").writeText("aliases: {rank: '&aA&lBC'}")

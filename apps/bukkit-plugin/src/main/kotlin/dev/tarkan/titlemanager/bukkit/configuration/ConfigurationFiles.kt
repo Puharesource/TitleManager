@@ -22,6 +22,7 @@ internal object ConfigurationFiles {
     const val SCOREBOARD_CONFIGURATION_FILE_NAME = "scoreboard.yml"
     const val GRADIENTS_CONFIGURATION_FILE_NAME = "gradients.yml"
     const val ANNOUNCER_CONFIGURATION_FILE_NAME = "announcer.yml"
+    const val COUNTDOWNS_CONFIGURATION_FILE_NAME = "countdowns.yml"
     const val HOOKS_CONFIGURATION_FILE_NAME = "hooks.yml"
 
     val SPLIT_CONFIGURATION_FILE_NAMES = listOf(
@@ -35,6 +36,7 @@ internal object ConfigurationFiles {
         SCOREBOARD_CONFIGURATION_FILE_NAME,
         GRADIENTS_CONFIGURATION_FILE_NAME,
         ANNOUNCER_CONFIGURATION_FILE_NAME,
+        COUNTDOWNS_CONFIGURATION_FILE_NAME,
         HOOKS_CONFIGURATION_FILE_NAME
     )
 

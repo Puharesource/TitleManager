@@ -108,15 +108,18 @@ test("installed and offline guides take a proposal through the downloadable View
   }
 });
 
-test("the documented player status example ships with the same aliases and formatting", () => {
+test("the documented Player lists ship with the same aliases and formatting", () => {
   const page = read(join(site, "docs/placeholders.mdx"));
   const reference = artifact("reference.md");
-  for (const file of ["placeholder.yml", "player-list.yml"]) {
-    const example = read(join(skill, "examples/player-status", file)).trimEnd();
-    assert.ok(page.includes(example), file);
-    assert.ok(reference.includes(example), file);
+  for (const directory of ["player-status", "account"]) {
+    for (const file of ["placeholder.yml", "player-list.yml"]) {
+      const example = read(join(skill, "examples", directory, file)).trimEnd();
+      assert.ok(page.includes(example), directory + "/" + file);
+      assert.ok(reference.includes(example), directory + "/" + file);
+    }
   }
   assert.ok(artifact("prompt.txt").includes("%{builtin:health:1}"));
+  assert.ok(artifact("prompt.txt").includes("%{health-percentage|round:1|percent}"));
 });
 
 test("the documented Sidebar matches the offline two-column example", () => {
@@ -168,10 +171,12 @@ test("the release ZIP contains exactly one skill and its complete offline refere
       linked.add(path);
     }
   }
+  // Check the generated guide's file list against the defaults shipped in the plugin.
+  const defaults = readdirSync(join(site, "../../modules/bukkit/defaults/src/main/resources/DefaultConfigs"))
+    .filter(file => file.endsWith(".yml"));
   for (const design of ["cirrus", "clash", "classic", "grove", "orbit", "ravnborg"]) {
-    for (const file of ["actionbar", "advanced", "announcer", "gradients", "hooks", "placeholder",
-      "player-list", "scoreboard", "welcome-actionbar", "welcome-title"]) {
-      const path = `examples/designs/${design}/${file}.yml`;
+    for (const file of defaults) {
+      const path = `examples/designs/${design}/${file}`;
       linked.add(`${name}/${path}`);
     }
   }

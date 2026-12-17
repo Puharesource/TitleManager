@@ -65,15 +65,24 @@ fun previewPackage(input: JsonObject): JsonObject {
     }
     fun world(key: String) = (input[key]?.jsonPrimitive?.content ?: "world").also(::checkWorld)
     val editsByTick = input["playerEdits"]?.let { Json.decodeFromJsonElement<List<TimedPlayerEdit>>(it) }.orEmpty()
-    require(editsByTick.size <= 64) { "Use at most 64 player edits per Scenario." }
+    require(editsByTick.size <= 64) { "Use at most 64 player and integration edits per Scenario." }
     var previous = 0L
-    for ((tick, player) in editsByTick) {
-        require(tick in previous..(seconds * 20)) { "Player edits must follow the playback timeline." }
+    for (edit in editsByTick) {
+        val tick = edit.tick
+        require(tick in previous..(seconds * 20)) { "Edits must follow the playback timeline." }
+        previous = tick
+        val player = edit.player
+        if (player == null) {
+            val responses = requireNotNull(edit.integrations)
+            val names = responses.ranks.keys + responses.balances.orEmpty().keys
+            require(names.all { it == "Alice" || it == "Bob" }) { "Select Alice or Bob." }
+            require(responses.ranks.values.all { it.length <= 64 }) { "Rank exceeds 64 characters." }
+            continue
+        }
         require(player.name == "Alice" || player.name == "Bob") { "Select Alice or Bob." }
         player.world?.let(::checkWorld)
         require((player.displayName?.length ?: 0) <= 64) { "Display name exceeds 64 characters." }
         require(player.permissions.orEmpty().sumOf { it.length + 1 } <= 4096) { "Shorten the permissions list." }
-        previous = tick
     }
     return withViewerFiles(files) { folder ->
         val report = validateOffline(folder.toPath())

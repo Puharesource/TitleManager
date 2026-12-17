@@ -23,6 +23,55 @@ import kotlin.test.assertFailsWith
 
 class IntegrationScenarioTest {
     @Test
+    fun `account refresh reads each provider once per viewer even with repeated and distinct pipelines`(@TempDir folder: File) {
+        AccountExample.install(folder)
+        val names = (1..16).map { "Player$it" }
+        val responses = IntegrationResponses(
+            balances = names.associateWith { 1234.565 },
+            ranks = names.associateWith { "senior_builder" }
+        )
+        fun measure(header: String, footer: String): Pair<Int, Int> {
+            folder.resolve("player-list.yml").writeText("textFormat: legacy\nheader: '$header'\nfooter: '$footer'")
+            var cost = 0 to 0
+            scenario("1.20.4", folder, integrations = responses) {
+                for (name in names) join(name)
+                advanceTo(5)
+                val balances = balanceRequests
+                val ranks = placeholderRequests
+                fun updates() = names.sumOf { decoded(it).filterIsInstance<PlayerListPacket.HeaderFooter>().size }
+                val delivered = updates()
+                at(9, responses.copy(balances = responses.balances!! + ("Player1" to 7.0)))
+                advanceTo(105)
+                assertEquals(1, updates() - delivered)
+                cost = (balanceRequests - balances) to (placeholderRequests - ranks)
+            }
+            return cost
+        }
+        val baseline = measure("%{balance}", "%{papi:hud_rank}")
+        assertEquals(80 to 80, baseline)
+        val repeated = measure("%{account} %{account}", "%{account}")
+        val distinct = measure("%{account} %{money|compact} %{rank|upper}", "%{balance|round:1} %{papi:hud_rank|lower}")
+        assertEquals(listOf(baseline, baseline), listOf(repeated, distinct))
+    }
+
+    @Test
+    fun `account example delivers styled rank and funds alongside plain and rounded progress`(@TempDir folder: File) {
+        AccountExample.install(folder)
+        scenario("1.20.4", folder, integrations = AccountExample.initial) {
+            join("Alice")
+            join("Bob")
+            at(0, AccountExample.alice)
+            advanceTo(25)
+            fun list(name: String) = client(name).apply { playerListOpen = true }.playerList!!
+            AccountExample.check(list("Alice"), list("Bob"))
+            integrations(IntegrationResponses())
+            advanceTo(60)
+            assertEquals("§aGuest · N/A", list("Alice").header)
+            assertEquals("Health 78.75 / 78.8%", list("Alice").footer)
+        }
+    }
+
+    @Test
     fun `a later join cannot reuse a simulated identity while its player is online`() {
         scenario("1.20.4") {
             join("Bob")

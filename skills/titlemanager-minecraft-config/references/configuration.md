@@ -641,6 +641,38 @@ actionbar: []
 combatLogX: true
 ```
 
+## `countdowns.yml`
+
+| Key | Type | Unit | Required |
+| --- | --- | --- | --- |
+| `countdowns` | map of object | — | no |
+| `countdowns.*.duration` | String | ticks or elapsed | no |
+| `countdowns.*.deadline` | String | — | no |
+| `countdowns.*.startsAt` | String | — | no |
+| `countdowns.*.timezone` | String | — | no |
+| `countdowns.*.start` | String | — | no |
+| `countdowns.*.scope` | String | — | no |
+| `countdowns.*.onDisconnect` | String | — | no |
+| `countdowns.*.format` | String | — | no |
+| `countdowns.*.inactiveText` | String | — | no |
+| `countdowns.*.completedText` | String | — | no |
+
+```yaml
+# Replace the empty map below with named timers. For example:
+# countdowns:
+#   double-xp: { duration: 2h, start: automatic, format: compact }
+#   christmas:
+#     deadline: "2027-12-24T18:00:00"
+#     timezone: Europe/Copenhagen
+countdowns: {}
+```
+
+Use one positive `duration` or one `deadline` per Countdown. Bare durations count server ticks.
+Server-wide timers use `scope: global`. Durations default to `start: manual` and deadlines to `start: automatic`.
+Give each timestamp an offset or set `timezone`. Use `startsAt` before the deadline to measure progress from a fixed origin.
+Only `scope: player` accepts `onDisconnect`. Choose `continue` (default), `cancel` or, for durations, `pause`.
+Use `format: mm:ss` (default), `compact`, `verbose` or a duration pattern. Inactive text defaults to empty and completed text to formatted zero.
+
 ## Registered values
 
 Each row lists equivalent spellings. Define literal or computed aliases in `placeholder.yml`.
