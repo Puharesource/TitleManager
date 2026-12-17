@@ -23,7 +23,7 @@ object HudText {
      * @throws IllegalArgumentException if any span is a non-text component.
      */
     @JvmStatic
-    fun fromAdventureJson(json: String): RichText = GsonComponentSerializer.gson().deserialize(json).toRichText()
+    fun fromAdventureJson(json: String): RichText = GsonComponentSerializer.gson().deserialize(json).toRichText(authored = false)
 
     /** Exports Adventure JSON without linking the caller to TitleManager's private Adventure classes. */
     @JvmStatic

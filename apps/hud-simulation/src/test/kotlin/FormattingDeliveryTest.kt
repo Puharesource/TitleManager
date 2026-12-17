@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.simulation
 import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.hud.*
+import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.RichStyle
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.text.richText
@@ -22,6 +23,55 @@ import org.koin.core.context.GlobalContext
 import kotlin.test.*
 
 class FormattingDeliveryTest {
+    @Test
+    fun `older Title routes retain neighbouring text and a readable name while legacy strings keep inline syntax`() {
+        for (version in listOf("1.15.2", "1.20.4", "1.21.5")) scenario(version) {
+            val alice = join("Alice")
+            api.showTitle(alice, HudText.parse("H<head:ell>o"))
+            advanceTo(3)
+            assertEquals("Hello", client("Alice").title)
+            val reference = helloReferences.single { it.version == version && it.adapter == adapter }
+            val packet = packets("Alice")[1]
+            assertEquals(reference.packets[1], packet.id.toString(16) + packet.payload.toHexString())
+            assertContains(assertNotNull(hudWarning), "Title")
+
+            val literal = "A<sprite:block/stone><head:Alice>B"
+            api.showTitle(alice, literal, "")
+            advanceTo(6)
+            assertEquals(literal, client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `inline identifiers stay in their own arguments on repeated player refreshes`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: mixed")
+        val ranks = IntegrationResponses(ranks = mapOf(
+            "Alice" to "diamond", "Bob" to "ruby", "Eve" to "Eve:false><click:run_command:/bad><head:Mallory"
+        ))
+        scenario("1.20.4", folder, integrations = ranks) {
+            val people = ranks.ranks.keys.associateWith { GlobalContext.get().get<PlayerContextManager>().getContext(join(it)) }
+            val source = "<gold>A<head:%{player}><sprite:items:\"hud:item/%{papi:hud_rank}\"><head:%hud_rank%:false>B</gold>"
+            val escaped = people.getValue("Alice").renderChatFrame("""\<head:%{player}>""")
+            assertEquals("<head:Alice>", escaped.runs().joinToString("") { it.text })
+            repeat(8) {
+                for ((name, context) in people) {
+                    val runs = context.renderChatFrame(source).runs()
+                    assertEquals("AB", runs.joinToString("") { it.text })
+                    assertTrue(runs.all { it.style.color == "gold" })
+                    val expected = buildList {
+                        add(InlineObject.PlayerHead(name))
+                        if (name != "Eve") {
+                            val rank = ranks.ranks.getValue(name)
+                            add(InlineObject.Sprite("hud:item/$rank", "items"))
+                            add(InlineObject.PlayerHead(rank, false))
+                        }
+                    }
+                    assertEquals(expected, runs.mapNotNull { it.inlineObject })
+                }
+            }
+        }
+    }
+
     private val greeting = "<gold><font:hud:heading><bold>Hi <green><!bold>A</!bold></green>!</bold></font></gold>"
     private val heading = RichStyle("gold", font = "hud:heading", bold = true)
     private val expected = listOf(
