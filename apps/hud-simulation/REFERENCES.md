@@ -458,3 +458,25 @@ Paper profiles use the JSON or NBT writer and the release's Play ID.
 See the [protocol sources](MATRIX.md#wire-boundaries). In 26.1.2, 26.2
 and 26.3 the official server's `GameProtocols` registers the Boss event
 at index 9, including the bundle delimiter.
+
+## Shadow colour on a 1.21.4 Title
+
+The [protocol 769 reference](src/test/resources/formatting/1.21.4-shadow.hex)
+uses the PrismarineJS packages pinned above. The root A omits the override.
+B has RGB `12 67 AB` and alpha `95`, giving the signed NBT integer with
+bytes `95 12 67 AB`. C explicitly disables shading with zero. The following
+independent writer uses Paper's compound key order for a byte comparison.
+
+```js
+const {createSerializer} = require("minecraft-protocol")
+const nbt = require("prismarine-nbt")
+const codec = createSerializer({state: "play", isServer: true, version: "1.21.4"})
+const text = nbt.comp({
+  extra: nbt.list(nbt.comp([
+    {shadow_color: nbt.int(0x951267ab | 0), text: nbt.string("B")},
+    {shadow_color: nbt.int(0), text: nbt.string("C")}
+  ])),
+  text: nbt.string("A")
+})
+console.log(codec.createPacketBuffer({name: "set_title_text", params: {text}}).toString("hex"))
+```

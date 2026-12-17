@@ -69,6 +69,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
     private val release = version.minecraftVersion?.split('.')?.mapNotNull(String::toIntOrNull).orEmpty()
     private fun since121(patch: Int) = (release.firstOrNull() ?: 0) >= 26 ||
         release.getOrNull(1) == 21 && (release.getOrNull(2) ?: 0) >= patch
+    private val nativeShadows = since121(4)
     private val nativeObjects = since121(9)
     private val blocks = Key.key("blocks")
     private val items = Key.key("items")
@@ -96,7 +97,8 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
     }
 
     private fun Component.needsAdaptation(): Boolean =
-        this is ObjectComponent || this is TranslatableComponent || font() != null || children().any { it.needsAdaptation() }
+        this is ObjectComponent || this is TranslatableComponent || font() != null ||
+            shadowColor() != null || children().any { it.needsAdaptation() }
 
     private fun ObjectComponent.native(portrait: RecipientPortrait): ObjectComponent {
         val head = contents() as? PlayerHeadObjectContents ?: return this
@@ -127,7 +129,8 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         fonts: Boolean,
         fallbacks: Map<String, FontFallback>,
         loadedPacks: Map<String, Boolean>,
-        portrait: RecipientPortrait
+        portrait: RecipientPortrait,
+        shadowLimitation: Lazy<String?>
     ): Component {
         if (!text.needsAdaptation()) return text
         val objects = nativeObjects && fonts && (surface == "Title" || surface == "subtitle")
@@ -141,6 +144,18 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
                 image == null -> part
                 objects -> image.native(portrait)
                 else -> image.asText(surface, icon?.fallback(), portrait)
+            }
+            if (part.shadowColor() != null) {
+                val limitation = when {
+                    !nativeShadows -> "Minecraft ${version.minecraftVersion}"
+                    !fonts -> "This text adapter"
+                    else -> shadowLimitation.value
+                }
+                if (limitation != null) {
+                    report("shadow:$surface", "$limitation cannot apply the shadow override to $surface. " +
+                        "Using normal rendering. Custom shading requires a component adapter and Minecraft 1.21.4 or newer.")
+                    result = result.shadowColor(null)
+                }
             }
             if (font != null && font != "minecraft:default") {
                 val rule = fallbacks[font]

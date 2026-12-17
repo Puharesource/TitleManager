@@ -25,6 +25,108 @@ import kotlin.test.*
 
 class FormattingDeliveryTest {
     @Test
+    fun `a styled Sidebar score drops just the shadow on older servers`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("scoreboard.yml").writeText("""
+            rows: [{text: Wins, showScore: true, scoreStyle: '<gold><!shadow>'}]
+        """.trimIndent())
+        for (version in listOf("1.21.3", "1.21.4")) scenario(version, folder) {
+            join("Alice")
+            advanceTo(5)
+            val row = assertNotNull(client("Alice").sidebar).rows.single()
+            assertEquals("§60", row.value)
+            val style = assertNotNull(row.richValue).runs().single().style
+            if (version == "1.21.3") {
+                assertNull(style.shadow)
+                assertContains(assertNotNull(hudWarning), "Sidebar score")
+            } else {
+                assertEquals(0, style.shadow?.argb)
+                assertNull(hudWarning)
+            }
+        }
+    }
+
+    @Test
+    fun `one shadowed span reaches each HUD surface once with other styling intact across the boundary`(@TempDir folder: File) {
+        val span = "<gold><bold><shadow:#1267AB95>Go</shadow></bold></gold>"
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("welcome-title.yml").writeText("title: '$span'\nsubtitle: '$span'\ndelayMilliseconds: 0")
+        folder.resolve("welcome-actionbar.yml").writeText("title: '$span'\ndelayMilliseconds: 0")
+        folder.resolve("player-list.yml").writeText("header: '$span'\nfooter: '$span'")
+        folder.resolve("scoreboard.yml").writeText("title: '$span'\nrows: [{text: '$span', value: '$span'}]")
+        folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {roles: {text: '$span'}}")
+        folder.resolve("announcer.yml").writeText("""
+            enabled: true
+            schedules:
+              greet: {initialDelay: 2t, interval: 1m, messages: [{chat: ['$span']}]}
+        """.trimIndent())
+        for (version in listOf("1.21.3", "1.21.4", "1.21.5", "26.3")) scenario(version, folder) {
+            val alice = join("Alice", returning = true)
+            advanceTo(5)
+            val client = client("Alice").apply { playerListOpen = true }
+            val list = assertNotNull(client.playerList)
+            val board = assertNotNull(client.sidebar)
+            val row = board.rows.single()
+            val shadow = if (version == "1.21.3") null else 0x951267AB.toInt()
+            for ((field, value) in mapOf(
+                "Title" to client.richTitle, "subtitle" to client.richSubtitle,
+                "Actionbar" to client.richActionbar, "Boss bar" to client.bossBars.single().richText,
+                "Player list header" to list.richHeader, "Player list footer" to list.richFooter,
+                "Sidebar heading" to board.richTitle, "Sidebar row" to row.richText, "Sidebar value" to row.richValue
+            )) {
+                val run = assertNotNull(value, field).runs().single()
+                assertEquals("Go", run.text, field)
+                assertEquals("gold", run.style.color, field)
+                assertEquals(true, run.style.bold, field)
+                assertEquals(shadow, run.style.shadow?.argb, "$version $field")
+                if (shadow == null) assertContains(assertNotNull(hudWarning), field)
+            }
+            assertEquals(shadow, assertNotNull(alice.nextComponentMessage()).shadowColor()?.value())
+            val messages = decoded("Alice")
+            assertEquals(1, messages.filterIsInstance<TitlePacket.Title>().size)
+            assertEquals(1, messages.filterIsInstance<TitlePacket.Subtitle>().size)
+            assertEquals(1, messages.filterIsInstance<ActionbarPacket>().size)
+            assertEquals(1, messages.filterIsInstance<PlayerListPacket.HeaderFooter>().size)
+            if (shadow == null) assertTrue(packets("Alice").none { "shadow_color" in it.payload.decodeToString() })
+            else assertNull(hudWarning)
+        }
+    }
+
+    @Test
+    fun `a shadow alone selects component transport and preserves omitted custom and disabled ARGB`() {
+        scenario("1.21.4") {
+            val text = HudText.parse("A<shadow:#1267AB95>B</shadow><!shadow>C</!shadow>")
+            api.showTitle(join("Alice"), text)
+            advanceTo(2)
+            val title = packets("Alice").single { it.id == 0x6c }
+            // Protocol 769, independent PrismarineJS reference in REFERENCES.md.
+            val reference = checkNotNull(javaClass.getResource("/formatting/1.21.4-shadow.hex")).readText().trim()
+            assertEquals(reference, title.id.toString(16) + title.payload.toHexString())
+            assertEquals("ABC", client("Alice").title)
+            assertNull(hudWarning)
+        }
+    }
+
+    @Test
+    fun `older Title routes omit only the shadow and diagnose it once`() {
+        for ((version, adapter) in listOf("1.21.3" to "bukkit-api", "1.20.4" to "nms-v1_20_R3")) {
+            scenario(version, adapter = adapter) {
+                val title = HudText.parse("<gold><font:minecraft:uniform>A<shadow:#1267AB95>B<!shadow>C</!shadow></shadow></font></gold>")
+                for (name in listOf("Alice", "Bob")) api.showTitle(join(name), title)
+                advanceTo(2)
+                val titles = decoded("Alice").filterIsInstance<TitlePacket.Title>()
+                assertEquals("§6ABC", titles.single().text)
+                assertTrue(client("Alice").richTitle!!.runs().all { it.style.font == "minecraft:uniform" })
+                assertTrue(packets("Alice").none { "shadow_color" in it.payload.decodeToString() })
+                val warning = assertNotNull(hudWarning)
+                assertContains(warning, version)
+                assertContains(warning, "Title")
+                assertEquals(1, Regex("shadow").findAll(warning).count())
+            }
+        }
+    }
+
+    @Test
     fun `named icon placeholders refresh even when the display has no other variables`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         folder.resolve("icons.yml").writeText("icons: {status: {sprite: item/clock, fallback: '%{ping} ms'}}")

@@ -1,13 +1,16 @@
 import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.text.TextShadow
 import dev.tarkan.titlemanager.text.richText
 import dev.tarkan.titlemanager.time.Timing
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import net.kyori.adventure.title.Title
@@ -16,6 +19,36 @@ import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 
 class ShadowTitleTest : TitleManagerPluginMockBukkitTestSupport() {
+    @Test
+    fun `a modern server omits shadows only for a known older client`() {
+        val server = MockBukkit.mock()
+        try {
+            MockBukkit.load(TitleManagerPlugin::class.java)
+            val contexts = GlobalContext.get().get<PlayerContextManager>()
+            for (protocol in listOf(768, 769)) {
+                val received = ConcurrentLinkedQueue<Component>()
+                val player = object : PlayerMock(server, "Player$protocol") {
+                    override fun getProtocolVersion() = protocol
+                    override fun showTitle(title: Title) { received.add(title.title()) }
+                }
+                server.addPlayer(player)
+                contexts.getContext(player).sendTitleAndSubtitle(
+                    "<font:minecraft:uniform><shadow:#1267AB95>Go</shadow></font>", "",
+                    Timing.default, format = TextFormat.MINIMESSAGE
+                )
+                assertEventually {
+                    val title = assertNotNull(received.firstOrNull()).compact()
+                    assertEquals("minecraft:uniform", title.font()?.asString())
+                    assertEquals(if (protocol == 769) 0x951267AB.toInt() else null, title.shadowColor()?.value())
+                }
+            }
+            val warning = assertNotNull(GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning)
+            assertContains(warning, "768")
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
     @Test
     fun `a mixed Title restores the heading shadow after a styled placeholder and a disabled icon`() {
         val server = MockBukkit.mock()

@@ -2,7 +2,6 @@ package dev.tarkan.titlemanager.simulation
 
 import com.mojang.authlib.GameProfile
 import io.netty.buffer.ByteBufUtil
-import io.netty.buffer.Unpooled
 import io.papermc.paper.adventure.PaperAdventure
 import java.util.EnumSet
 import java.util.UUID
@@ -10,7 +9,6 @@ import java.util.function.BiConsumer
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.minecraft.SharedConstants
 import net.minecraft.network.ConnectionProtocol
-import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.PacketFlow
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket
@@ -103,7 +101,7 @@ object Paper {
     @JvmStatic
     fun send(packet: Packet<*>, deliver: BiConsumer<Int, ByteArray>) {
         val id = ConnectionProtocol.PLAY.codec(PacketFlow.CLIENTBOUND).packetId(packet)
-        val buffer = FriendlyByteBuf(Unpooled.buffer())
+        val buffer = networkBuffer()
         try {
             packet.write(buffer)
             deliver.accept(id, ByteBufUtil.getBytes(buffer))
