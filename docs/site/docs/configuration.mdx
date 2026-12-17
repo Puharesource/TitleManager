@@ -11,6 +11,21 @@ TitleManager stores configuration in `plugins/TitleManager/` as split YAML files
 
 Back up affected files before editing. After saving, run [`/tm reload`](./reload-command) and check `/tm diagnostics` for safe mode.
 
+## Check YAML in your editor
+
+From a checkout of your installed release, run `./gradlew :apps:bukkit-plugin:generateConfigurationSchemas`.
+This writes a JSON Schema for each YAML file under `apps/bukkit-plugin/build/schemas/`.
+Use your editor's schema associations to match each file by name. For example, associate
+`advanced.schema.json` with `plugins/TitleManager/advanced.yml`. You can leave the YAML unchanged.
+
+Try completing `textFormat` or hovering over `firstJoin.stay` in `welcome-title.yml` to see its unit.
+The schemas check keys, types and choices. They accept custom names, including icons with
+either a sprite or a player head. Only sprites can set `atlas`. Use `fallback: ""` to hide a missing icon.
+
+Run the [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline)
+on the whole folder to check references between files, durations and placeholder expressions.
+Confirm live providers and resource pack availability on the server.
+
 ## Choose a text format
 
 Set `textFormat` in `advanced.yml`. To switch one feature at a time, put the same key at the top of
