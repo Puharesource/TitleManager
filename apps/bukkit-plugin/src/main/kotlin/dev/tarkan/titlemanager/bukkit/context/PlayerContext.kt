@@ -872,6 +872,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     internal fun detachRuntime() {
+        discardUnseenWelcomeActionbar()
         cancelPlayerListJob()
         cancelTitleJob()
         cancelSubtitleJob()
@@ -943,7 +944,17 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         welcomeSessionId = null
     }
 
+    private fun discardUnseenWelcomeActionbar() {
+        // A suspension can hold back the first frame even after the Welcome delay expires.
+        val display = foreground ?: return
+        if (display.sessionId == welcomeSessionId && display.delivered != null) {
+            stopActionbar()
+            welcomeSessionId = null
+        }
+    }
+
     internal fun setConfigActionbar() {
+        discardUnseenWelcomeActionbar()
         pendingWelcome?.cancel()
         pendingWelcome = null
         refreshBackgroundActionbar()
