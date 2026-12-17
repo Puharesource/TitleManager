@@ -116,7 +116,15 @@ internal fun variablePlaceholders(
         TitleManagerCoreApi.formatLegacyGradient(data)
     }
 
-    configurationManager.placeholderConfiguration.aliases.forEach { (alias, value) ->
+    val aliases = configurationManager.placeholderConfiguration.aliases
+    for (variable in playerPlaceholders) {
+        if (aliases.keys.none { it.equals(variable.id, ignoreCase = true) }) {
+            add(variable.id, placeholder = variable)
+        }
+        add("builtin:${variable.id}", placeholder = variable)
+    }
+
+    aliases.forEach { (alias, value) ->
         try {
             addSimple(alias) { value }
         } catch (failure: IllegalStateException) {

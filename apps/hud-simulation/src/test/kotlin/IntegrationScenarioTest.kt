@@ -1,10 +1,53 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.TitlePacket
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class IntegrationScenarioTest {
+    @Test
+    fun `health without a collision refreshes a Sidebar only when the text changes`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
+        folder.resolve("scoreboard.yml").writeText("title: Stats\nrows: ['%{HEALTH} / %{builtin:health}']")
+        for (version in listOf("1.8.8", "1.20.4")) scenario(version, folder) {
+            join("Alice")
+            advanceTo(5)
+            assertEquals("20 / 20", client("Alice").sidebar!!.rows.single().text)
+            val initial = decoded("Alice").filterIsInstance<SidebarPacket>()
+            advanceTo(45)
+            assertEquals(initial, decoded("Alice").filterIsInstance<SidebarPacket>())
+            updatePlayer("Alice", health = 15.375)
+            advanceTo(70)
+            assertEquals("15.38 / 15.38", client("Alice").sidebar!!.rows.single().text)
+        }
+    }
+
+    @Test
+    fun `a mixed case alias wins while explicit health follows each recipient`() {
+        val folder = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            folder.resolve("advanced.yml").writeText("usingConfig: false\nusingBungeeCord: true")
+            folder.resolve("placeholder.yml").writeText("aliases:\n  HeAlTh: Vitality\n  unit: points")
+            scenario("1.20.4", folder, integrations = IntegrationResponses(lobbyCount = 37)) {
+                join("Alice")
+                join("Bob")
+                updatePlayer("Alice", health = 8.5)
+                for (player in listOf("Alice", "Bob")) {
+                    command("tm msg $player %{HEALTH} %{BuIlTiN:hEaLtH} %{Unit}<nl>%{online:lobby}")
+                }
+                advanceTo(2)
+                assertEquals("Vitality 8.5 points", client("Alice").title)
+                assertEquals("Vitality 20 points", client("Bob").title)
+                assertEquals("37", client("Alice").subtitle)
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
     @Test
     fun `a response change affects subsequent messages and repeats byte for byte`() {
         val folder = kotlin.io.path.createTempDirectory().toFile()
