@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
+import dev.tarkan.titlemanager.hud.PlayerListPacket
 import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.TitlePacket
 import java.io.File
@@ -87,6 +88,95 @@ class IntegrationScenarioTest {
             advanceTo(2)
             assertEquals("GUEST Visitor none", client("Alice").title)
             assertEquals("false 0", client("Alice").subtitle)
+        }
+    }
+
+    @Test
+    fun `XP shares one reading across displays and skips unchanged packets and unused inputs`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("title: XP\nrows: ['%{xp}/%{xp-required}', '%{xp-remaining} left']")
+        folder.resolve("player-list.yml").writeText("header: '%{builtin:xp} %{xp-percentage}%'\nfooter: XP")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice") as SimulatedPlayer
+            val bob = join("Bob") as SimulatedPlayer
+            fun reads() = listOf(alice, bob).map { listOf(it.progressReads, it.levelCostReads, it.totalExperienceReads) }
+            advanceTo(5)
+            val initial = reads()
+            fun updates() = decoded("Bob").filter { it is SidebarPacket || it is PlayerListPacket.HeaderFooter }
+            val delivered = updates()
+            alice.level = 30
+            alice.exp = 0.25f
+            advanceTo(45)
+            assertEquals(initial.map { (progress, cost, total) -> listOf(progress + 2, cost + 2, total) }, reads())
+            assertEquals(delivered, updates())
+            assertEquals(listOf("28/112", "84 left"), client("Alice").sidebar!!.rows.map { it.text })
+            assertEquals("28 25%", client("Alice").apply { playerListOpen = true }.playerList!!.header)
+            reload(mapOf(
+                "advanced.yml" to "usingConfig: true",
+                "scoreboard.yml" to "title: Stats\nrows: ['%{name}']"
+            ))
+            advanceTo(50)
+            val unused = reads()
+            advanceTo(110)
+            assertEquals(unused, reads())
+        }
+    }
+
+    @Test
+    fun `a direct level change keeps the accumulated XP counter independent`() {
+        for (version in listOf("1.8", "1.20.4")) scenario(version) {
+            val alice = join("Alice")
+            alice.totalExperience = 12345
+            alice.level = 16
+            alice.exp = 0.5f
+            val show = "tm msg Alice %{level} %{xp}/%{xp-required} %{total-xp} %{builtin:total-xp|number}"
+            command(show)
+            advanceTo(2)
+            assertEquals("16 21/42 12345 12,345", client("Alice").title)
+            alice.level = 30
+            command(show)
+            advanceTo(4)
+            assertEquals("30 56/112 12345 12,345", client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `XP follows each player through point gains level boundaries and a reset`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("player-list.yml").writeText("""
+            header: '%{level} %{xp}/%{xp-required} %{xp-remaining} left %{xp-percentage}%'
+            updateIntervalMilliseconds: 50
+        """.trimIndent())
+        for (version in listOf("1.8", "1.20.4")) scenario(version, folder) {
+            val alice = join("Alice")
+            val bob = join("Bob")
+            bob.level = 15
+            bob.exp = 36f / 37
+            fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
+            fun checkProgress(tick: Long, level: Int, progress: Float, expected: String) {
+                alice.level = level
+                alice.exp = progress
+                advanceTo(tick)
+                assertEquals(expected, header("Alice"))
+                assertEquals("15 36/37 1 left 97.3%", header("Bob"))
+            }
+            checkProgress(5, 30, 31f / 112, "30 31/112 81 left 27.68%")
+            checkProgress(25, 30, 111f / 112, "30 111/112 1 left 99.11%")
+            checkProgress(45, 31, 0f, "31 0/121 121 left 0%")
+            checkProgress(65, 31, 1f / 121, "31 1/121 120 left 0.83%")
+            checkProgress(85, 0, 0f, "0 0/7 7 left 0%")
+        }
+    }
+
+    @Test
+    fun `XP distinguishes points earned and remaining from the full level cost`() {
+        for (version in listOf("1.8", "1.20.4")) scenario(version) {
+            val alice = join("Alice")
+            alice.level = 30
+            alice.exp = 0.25f
+            command("tm msg Alice Lv%{level} %{xp}/%{xp-required} %{xp-remaining} left %{xp-percentage}%")
+            advanceTo(2)
+            assertEquals("Lv30 28/112 84 left 25%", client("Alice").title)
         }
     }
 
