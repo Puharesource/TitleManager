@@ -15,8 +15,10 @@ import dev.tarkan.titlemanager.time.Timing
 class MarqueeAnimation<TContext>(
     private val text: String,
     private val timing: Timing,
-    private val width: Int = text.length
+    private val width: Int = LegacyCharacters(text).size
 ) : TimelineAnimation<TContext, String> {
+    private val characters = LegacyCharacters(text)
+
     /**
      * Produces a flow of marquee frames with timing information.
      *
@@ -24,14 +26,10 @@ class MarqueeAnimation<TContext>(
      * @param isInfinite If `true`, the animation will loop indefinitely; otherwise, it runs once.
      * @return A flow of [TimedItem] representing the marquee frames.
      */
-    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<String>> =
-        text.indices.map { outerIndex ->
-            TimedItem(timing, frameText(outerIndex))
-        }
-
-    private fun frameText(outerIndex: Int): String = buildString {
-        for (innerIndex in 0 until width) {
-            append(text[(outerIndex + innerIndex) % text.length])
+    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<String>> {
+        if (text.isNotEmpty() && characters.size == 0) return listOf(TimedItem(timing, ""))
+        return (0 until characters.size).map { index ->
+            TimedItem(timing, characters.window(index, width))
         }
     }
 
@@ -45,7 +43,7 @@ class MarqueeAnimation<TContext>(
     data class Data(
         val timing: Timing = Timing.default,
         val text: String = "Invalid-Data",
-        val width: Int = text.length
+        val width: Int = LegacyCharacters(text).size
     )
 
     /**
@@ -76,7 +74,10 @@ class MarqueeAnimation<TContext>(
          * @param serializedString The serialized string to deserialize.
          * @return A [Data] object representing the animation data.
          */
-        override fun deserialize(serializedString: String?): Data {
+        override fun deserialize(serializedString: String?) = deserialize(serializedString) { LegacyCharacters(it).size }
+
+        /** Callers with styled or dynamic data may defer the full width until rendering. */
+        fun deserialize(serializedString: String?, fullWidth: (String) -> Int): Data {
             if (serializedString == null) {
                 return Data()
             }
@@ -86,11 +87,7 @@ class MarqueeAnimation<TContext>(
             val match = FULL_LINE_REGEX.matchEntire(timingSplit.second) ?: return Data()
 
             val text = match.groups[2]?.value ?: "Invalid-Data"
-            var width = match.groups[1]?.value?.toIntOrNull() ?: text.length
-
-            if (width <= 0) {
-                width = text.length
-            }
+            val width = match.groups[1]?.value?.toIntOrNull()?.takeIf { it > 0 } ?: fullWidth(text)
 
             val timing = timingSplit.first?.times(50u) ?: Timing.default
 

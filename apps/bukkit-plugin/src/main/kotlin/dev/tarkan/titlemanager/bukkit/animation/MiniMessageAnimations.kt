@@ -9,10 +9,13 @@ import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.text.parseComponent
+import dev.tarkan.titlemanager.bukkit.text.compose
+import net.kyori.adventure.text.Component
 import dev.tarkan.titlemanager.parser.*
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.time.TimedItem
+import dev.tarkan.titlemanager.time.Timing
 import java.nio.file.Path
 import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readText
@@ -20,7 +23,7 @@ import kotlin.io.path.readText
 internal class MiniMessageAnimations(
     private val variables: VariablePlaceholderRegistry<PlayerContext>,
     private val placeholders: PlaceholderConfiguration,
-    gradients: GradientsConfiguration,
+    private val gradients: GradientsConfiguration,
     files: List<Path>,
     private val lines: IntermediaryParser,
     val namedStyles: NamedStyles
@@ -33,10 +36,11 @@ internal class MiniMessageAnimations(
     fun parse(
         line: IntermediaryParsedAnimationLine,
         format: TextFormat,
-        requireAvailable: Boolean = false
+        requireAvailable: Boolean = false,
+        nodes: List<IntermediaryLineNode> = line.parse()
     ): TimelineAnimation<PlayerContext, HudFrame> {
         fun literal(text: String) = StaticAnimation<PlayerContext, HudFrame>(TimedItem(line.timing, HudFrame(text)))
-        val parts: List<TimelineAnimation<PlayerContext, HudFrame>> = line.parse().map { node ->
+        val parts: List<TimelineAnimation<PlayerContext, HudFrame>> = nodes.map { node ->
             when (node) {
                 is IntermediaryTextNode -> literal(node.text)
                 is IntermediaryVariablePlaceholderNode -> {
@@ -56,7 +60,7 @@ internal class MiniMessageAnimations(
                     if (source != null) {
                         FrameSequence(lines.parseText(source.readText()).map { parse(it, format, requireAvailable) })
                             .mapFrames(HudFrame::nested)
-                    } else animations[node.id]?.compile(node.data)?.mapFrames {
+                    } else characterAnimation(node, format, requireAvailable) ?: animations[node.id]?.compile(node.data)?.mapFrames {
                         if (node.id.equals("cycle", true)) HudFrame(it) else HudFrame(format.parseComponent(it, namedStyles))
                     } ?: literal("Unknown-Animation-Placeholder")
                 }
@@ -64,5 +68,95 @@ internal class MiniMessageAnimations(
             }
         }
         return ParallelAnimation(parts, HudFrame::plus)
+    }
+
+    private fun characterAnimation(
+        node: IntermediaryAnimationPlaceholderNode,
+        format: TextFormat,
+        requireAvailable: Boolean
+    ): CharacterAnimation? {
+        // Resolve insertions as components before measuring the text. A variable can
+        // change its length between iterations, so each pass takes its own snapshot.
+        fun animate(
+            source: String,
+            frames: (List<Component>, Boolean) -> List<TimedItem<() -> HudFrame>>
+        ): CharacterAnimation {
+            if ('%' !in source) {
+                val text = format.parseComponent(source, namedStyles).characters()
+                return CharacterAnimation { _, loop -> frames(text, loop) }
+            }
+            val line = IntermediaryParsedAnimationLine(Timing.default, source)
+            val template = parse(line, format, requireAvailable, line.parseVariables())
+            return CharacterAnimation { context, loop ->
+                val value = checkNotNull(template.firstFrame(context)).render(format, context)
+                frames(value.characters(), loop)
+            }
+        }
+
+        return when (node.id.lowercase()) {
+            "text_write", "text_delete" -> animate(node.data.orEmpty()) { text, _ ->
+                val counts = if (node.id.equals("text_write", true)) 0..text.size else text.size downTo 0
+                counts.map { count -> TimedItem(Timing.createStatic(1000u)) { HudFrame(text.window(0, count)) } }
+            }
+            "marquee" -> {
+                val data = MarqueeAnimation.DataSerializer.deserialize(node.data) { 0 }
+                animate(data.text) { text, _ ->
+                    val width = if (text.isEmpty() || data.width == 0) text.size else data.width
+                    (0 until text.size.coerceAtLeast(1)).map { index ->
+                        TimedItem(data.timing) { HudFrame(text.window(index, width)) }
+                    }
+                }
+            }
+            "shine" -> {
+                val data = ShineAnimation.DataSerializer.deserialize(node.data)
+                // Legacy codes attach to the next visible character.
+                fun style(prefix: String) = format.parseComponent(prefix.color() + "x", namedStyles).compact().style()
+                val primary = style(data.primaryColor)
+                val secondary = style(data.secondaryColor)
+                animate(data.text) { text, _ ->
+                    val last = text.size + 3
+                    (0..last).map { index ->
+                        val timing = when (index) {
+                            0 -> data.startTiming
+                            last -> data.endTiming
+                            else -> null
+                        } ?: data.intermediaryTiming
+                        TimedItem(timing) {
+                            val result = Component.text()
+                            text.forEachIndexed { offset, character ->
+                                val base = if (offset in index - 3 until index) secondary else primary
+                                result.append(character.style(base.merge(character.style())))
+                            }
+                            HudFrame(result.build().compact())
+                        }
+                    }
+                }
+            }
+            "gradient", "cgradient" -> {
+                val data = ColorGradientAnimation.DataSerializer(gradients).deserialize(node.data)
+                val clamped = node.id.equals("cgradient", true)
+                val timing = data.timing ?: Timing.createStatic(50u)
+                animate(data.text) { text, loop ->
+                    val colors = when {
+                        clamped -> data.gradient.textColors(loop, text.size + 1)
+                        loop -> data.gradient.radialTextColors
+                        else -> data.gradient.textColors
+                    }
+                    val values = if (data.separator.isEmpty()) text else text.map {
+                        format.compose(data.separator + "<tm_0>", listOf(it), namedStyles)
+                    }
+                    colors.indices.map { index ->
+                        TimedItem(timing) {
+                            val result = Component.text()
+                            values.forEachIndexed { offset, character ->
+                                result.append(character.colorIfAbsent(colors[(index + offset) % colors.size]))
+                            }
+                            HudFrame(result.build().compact())
+                        }
+                    }
+                }
+            }
+            else -> null
+        }
     }
 }
