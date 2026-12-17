@@ -1,0 +1,10 @@
+locale: de-DE
+formats:
+  currency:
+    pattern: '#,##0.00'
+    prefix: '$'
+aliases:
+  rank: '%{papi:hud_rank|replace:_: |title|default:Guest}'
+  funds: '%{balance|format:currency|default:N/A}'
+  account: '%{rank} · %{funds}'
+  health-label: '%{health-percentage|round:1|percent}'
