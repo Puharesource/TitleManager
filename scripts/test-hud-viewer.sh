@@ -28,6 +28,19 @@ unzip -q "$1" -d "$staging"
 for design in classic ravnborg; do
   (cd "skills/titlemanager-minecraft-config/examples/designs/$design" && zip -qr "$staging/$design.zip" .)
 done
+mkdir -p "$staging/sidebar/animations"
+echo 'usingConfig: true' > "$staging/sidebar/advanced.yml"
+cat > "$staging/sidebar/scoreboard.yml" <<'YAML'
+title: Stats
+updateIntervalMilliseconds: 100
+rows:
+  - { text: "&bPlayer", value: "%{name}" }
+  - ""
+  - { text: Ping, value: "${latency}", fallback: "Latency=%{ping}" }
+  - { value: "&6&lplay.example.com" }
+YAML
+printf '[0;20;0]&a9\n[0;20;0]&a1234\n' > "$staging/sidebar/animations/latency.txt"
+(cd "$staging/sidebar" && zip -qr "$staging/sidebar.zip" .)
 if ! node -e 'require("playwright")' 2>/dev/null; then
   npm install --prefix "$staging" --no-save playwright@1.66.0
   "$staging/node_modules/.bin/playwright" install chromium --only-shell

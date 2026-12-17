@@ -174,6 +174,39 @@ An empty value occupies no space on the right. The score packet retains the
 ordering number even when the value is hidden. Inspect the packet's `display`
 and `format` separately to distinguish changes to the two columns.
 
+### Check column alignment
+
+Run the packaged Viewer check from the repository root with Playwright and
+Chromium installed (the script can install both in its temporary directory).
+
+```sh
+./gradlew :apps:hud-simulation:bundleHudViewer
+bash scripts/test-hud-viewer.sh build/distributions/titlemanager-viewer-*.zip
+```
+
+The [browser check](../../scripts/check-hud-viewer.cjs) steps through the
+Paper 499 samples above. It also imports a design through the plugin, watches
+a value animate beside a blank separator and a value-only row, then switches
+to 1.20.2. Check the inline player name, authored latency fallback, visible
+ordering numbers and warning. Switch GUI scales to check the spacing.
+
+The layout baseline comes from the official 1.20.2 and 1.20.4 clients.
+To repeat it, verify the client JAR against its release manifest and inspect
+`Gui.displayScoreboardSidebar` with `javap -p -c` using the client mappings.
+For 1.20.4 include the drawing lambda. The SHA-1 hashes are
+`82d1974e75fc984c5ed4b038e764e50958ac61a0` and
+`fd19469fed4a4b4c15b2d5133985f0e3e7816a8a`, respectively.
+
+The widest complete row or heading sets the width. The client measures
+the label and value separately, reserving the advance of `: ` (six default
+GUI pixels) only for a visible value. It draws the value flush with the
+background, one pixel from the right edge and two pixels beyond the
+heading's content edge. This makes the smallest visible column gap eight
+GUI pixels. Blank rows still occupy nine pixels vertically. When a value
+changes width the board can grow or shrink to the left, while the labels
+stay aligned. The Viewer uses the same bundled fonts as the rest of the HUD.
+Check custom glyph widths in game with the intended resource pack.
+
 ## Text limits and scope
 
 A separate probe wrapped an ordinary NMS Scoreboard in CraftScoreboard on
