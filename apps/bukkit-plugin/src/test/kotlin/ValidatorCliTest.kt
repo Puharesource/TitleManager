@@ -25,6 +25,28 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `invalid shadows identify the Title or named style without affecting legacy text`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val title = candidate.resolve("welcome-title.yml")
+        for (tag in listOf(
+            "<shadow>", "<shadow:>", "<shadow:#abc>", "<shadow:#ffffffgg>", "<shadow:unknown>",
+            "<shadow:black:-0.1>", "<shadow:red:1.1>", "<shadow:red:NaN>", "<shadow:gold:0:1>", "<!shadow:red>"
+        )) {
+            title.writeText("textFormat: mixed\ntitle: '$tag!'")
+            val errors = validateOffline(candidate).errors
+            assertEquals(1, errors.size, tag)
+            for (part in listOf("welcome-title.yml", "title", tag)) assertContains(errors.single(), part)
+        }
+        title.writeText("textFormat: legacy\ntitle: '<shadow:bad>'")
+        assertEquals(emptyList(), validateOffline(candidate).errors)
+        for (definition in listOf("true", "{}", "{color: bad}", "{color: red, opacity: 1.1}", "{color: red, opacity: bad}")) {
+            candidate.resolve("styles.yml").writeText("styles: {heading: {shadow: $definition}}")
+            val error = validateOffline(candidate).errors.single()
+            for (part in listOf("styles.yml", "styles.heading", "shadow")) assertContains(error, part)
+        }
+    }
+
+    @Test
     fun `Quest replay validates offline and identifies a broken personal Announcement reference`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         examples.resolve("announcements").toFile().copyRecursively(candidate.toFile())

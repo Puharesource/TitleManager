@@ -71,6 +71,13 @@ Set `packId` beside `text` to the required resource pack UUID. Distribute the pa
 A limited adapter or known pack failure uses the default font and substitutes the literal text for each private-use character.
 With unknown pack status, capable adapters keep the font. Check glyphs in game even after a successful download.
 
+### Text shadows
+
+In MiniMessage or mixed mode try `<shadow:black:0.8>Welcome <shadow:gold:0.5>%{name}</shadow>!</shadow>`.
+The exclamation mark returns to black. Use `<!shadow>☆</!shadow>` to disable the shadow on one symbol.
+Named colours and #RRGGBB default to 0.25 opacity. Use 0 to 1 or specify #RRGGBBAA, whose alpha takes precedence.
+In styles.yml use `shadow: {color: '#663300', opacity: 0.8}`, `shadow: false` or omit the property to inherit.
+
 ### Named styles
 
 Optionally add `styles.yml` beside `advanced.yml`. In MiniMessage or mixed mode use the same style in several displays.

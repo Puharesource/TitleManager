@@ -110,6 +110,7 @@ internal fun createLint(styles: TagResolver) =
 private val unfinishedObject = Regex(
     """(?<!\\)<(?:sprite|head):(?!(?:[^<>'"]++|'[^']*'|"[^"]*")*>)""", RegexOption.IGNORE_CASE
 )
+private val emptyShadow = Regex("""(?<!\\)<shadow:?>""", RegexOption.IGNORE_CASE)
 private val emptyStyle = Regex("""(?<!\\)<style:?>""", RegexOption.IGNORE_CASE)
 private val reset = Regex("""(?<!\\)<reset>""", RegexOption.IGNORE_CASE)
 
@@ -117,6 +118,9 @@ internal fun checkSpans(source: String, location: String, warn: (String) -> Unit
     if ('<' !in source) return
     if (unfinishedObject.containsMatchIn(source)) {
         throw ConfigurationException("$location: Unclosed sprite or head tag in $source. Check quotes and the closing >.")
+    }
+    if (emptyShadow.containsMatchIn(source)) {
+        throw ConfigurationException("$location: Missing shadow color in $source. Use <shadow:black> or <!shadow>.")
     }
     if (emptyStyle.containsMatchIn(source)) {
         throw ConfigurationException("$location: Missing style name in $source. Use <style:name> from styles.yml.")

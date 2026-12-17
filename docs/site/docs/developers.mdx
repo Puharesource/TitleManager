@@ -56,6 +56,40 @@ var greeting = HudText.parse(
 api.showTitle(player, greeting);
 ```
 
+### Give a Title a shadow
+
+Omit the shadow to inherit it. In these examples the star has no shadow,
+then the exclamation mark returns to the heading's brown shadow.
+
+```java
+import dev.tarkan.titlemanager.bukkit.api.HudText;
+import dev.tarkan.titlemanager.text.RichText;
+import dev.tarkan.titlemanager.text.TextShadow;
+
+var heading = RichText.builder("Welcome ").shadow(HudText.shadow("#663300", 0.8))
+    .append(RichText.builder("☆").shadow(TextShadow.disabled()).build())
+    .append("!")
+    .build();
+api.showTitle(player, heading);
+```
+
+```kotlin
+import dev.tarkan.titlemanager.bukkit.api.HudText
+import dev.tarkan.titlemanager.text.TextShadow
+import dev.tarkan.titlemanager.text.richText
+
+val heading = richText(
+    "Welcome ", shadow = HudText.shadow("#663300", 0.8),
+    children = listOf(richText("☆", shadow = TextShadow.disabled()), richText("!"))
+)
+api.showTitle(player, heading)
+```
+
+`HudText.shadow` accepts a named colour or `#RRGGBB` and an optional opacity
+from 0 to 1. The default is 0.25. With `#RRGGBBAA`, the last byte specifies
+the opacity. The equivalent MiniMessage is
+`<shadow:#663300:0.8>Welcome <!shadow>☆</!shadow>!</shadow>`.
+
 ### Send and schedule Announcements
 
 The examples use the [community definition](./configuration#interactive-announcement-chat) in `announcer.yml`.

@@ -1,11 +1,15 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.Yaml
+import com.charleskorn.kaml.YamlNode
+import com.charleskorn.kaml.YamlScalar
 import com.charleskorn.kaml.decodeFromStream
+import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.bukkit.api.internal.miniMessage
 import dev.tarkan.titlemanager.bukkit.api.internal.toComponent
 import dev.tarkan.titlemanager.bukkit.api.internal.visualTags
 import dev.tarkan.titlemanager.bukkit.text.createLint
+import dev.tarkan.titlemanager.text.TextShadow
 import dev.tarkan.titlemanager.text.richText
 import kotlinx.serialization.Serializable
 import net.kyori.adventure.text.format.NamedTextColor
@@ -22,6 +26,18 @@ private val styleName = Regex("[a-zA-Z0-9._-]+")
 private class StylesConfiguration(val styles: Map<String, NamedStyle>)
 
 @Serializable
+private class ShadowSettings(val color: String, val opacity: Double = 0.25)
+
+private fun YamlNode.toShadow(): TextShadow {
+    if (this is YamlScalar) {
+        require(content.equals("false", ignoreCase = true)) { "Use shadow: false or specify shadow.color and optional shadow.opacity." }
+        return TextShadow.disabled()
+    }
+    val settings = decodeAt<ShadowSettings>("shadow")
+    return HudText.shadow(settings.color, settings.opacity)
+}
+
+@Serializable
 private class NamedStyle(
     val color: String? = null,
     val font: String? = null,
@@ -30,10 +46,11 @@ private class NamedStyle(
     val underlined: Boolean? = null,
     val strikethrough: Boolean? = null,
     val obfuscated: Boolean? = null,
+    val shadow: YamlNode? = null,
     val fallback: FontFallback? = null
 ) {
     fun tag(): Tag {
-        val style = richText("", color, font, bold, italic, underlined, strikethrough, obfuscated).toComponent { value ->
+        val style = richText("", color, font, bold, italic, underlined, strikethrough, obfuscated, shadow = shadow?.toShadow()).toComponent { value ->
             NamedTextColor.NAMES.value(value) ?: TextColor.fromHexString(value)?.takeIf { value.length == 7 }
                 ?: throw IllegalArgumentException("Invalid color '$value'. Use a named color or #RRGGBB.")
         }.style()
