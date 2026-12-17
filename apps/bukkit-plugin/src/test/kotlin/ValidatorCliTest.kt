@@ -83,6 +83,52 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `text preview can stage all structural edits and validates the whole proposal before apply`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("welcome-title.yml").writeText("title: '&eWelcome'\nworlds: {}")
+        candidate.resolve("scoreboard.yml").writeText("content: '&aRow'\nworlds: {}")
+        candidate.resolve("announcer.yml").writeText("announcements: {one: {titles: ['&bTitle']}}")
+        val options = listOf("text-format", "sidebar-rows", "welcome", "announcements")
+        fun flags(mode: String) = options.map { "--$it=$mode" }.toTypedArray()
+        report(candidate, 2, "--welcome=apply", "--text-format=preview")
+        report(candidate, 1, *flags("apply"), "--titles=unavailable")
+        val result = report(candidate, 0, *flags("preview"))
+        val text = result.getValue("textConversion").jsonObject.getValue("proposed").jsonObject
+        val changes = mapOf("welcome.yml" to "<yellow>Welcome</yellow>", "scoreboard.yml" to "<green>Row</green>",
+            "announcer.yml" to "<aqua>Title</aqua>")
+        assertEquals(changes.keys, text.keys)
+        for ((file, fragment) in changes) assertContains(text.getValue(file).jsonPrimitive.content, fragment)
+        for (type in listOf("welcome", "sidebar", "announcement")) assertTrue("${type}Conversion" in result)
+        val applied = invokeCli(candidate, 0, *flags("apply"))
+        for (file in changes.keys) assertEquals(1, applied.lineSequence().count { it == "Applied $file" })
+        assertContains(applied, "Converted legacy text")
+        for ((file, value) in text) assertEquals(value.jsonPrimitive.content, candidate.resolve(file).readText())
+        val repeated = report(candidate, 0, *flags("apply"))
+        assertTrue(repeated.keys.none { it.endsWith("Conversion") })
+    }
+
+    @Test
+    fun `text preview is read only and explicit apply writes the greeting once`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val file = candidate.resolve("welcome-title.yml")
+        val source = "title: '&b&lWelcome &f%{player}'"
+        file.writeText(source)
+        report(candidate, 0)
+        val preview = report(candidate, 0, "--text-format=preview")
+        val proposed = preview.getValue("textConversion").jsonObject.getValue("proposed").jsonObject
+            .getValue("welcome-title.yml").jsonPrimitive.content
+        assertContains(proposed, "<aqua><bold>Welcome </bold></aqua><white>%{player}</white>")
+        assertContains(proposed, "textFormat: minimessage")
+        assertEquals(source, file.readText())
+        report(candidate, 2, "--text-format=auto")
+        assertContains(invokeCli(candidate, 0, "--text-format=apply"), "Applied welcome-title.yml")
+        assertEquals(proposed, file.readText())
+        assertTrue("textConversion" !in report(candidate, 0, "--text-format=apply"))
+        assertEquals(proposed, file.readText())
+        assertEquals(listOf(file), candidate.listDirectoryEntries())
+    }
+
+    @Test
     fun `malformed inline graphics identify the source Title and leave legacy and escaped text alone`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val file = candidate.resolve("welcome-title.yml")

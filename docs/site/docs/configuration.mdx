@@ -42,6 +42,45 @@ for example `title: '\<gold>'` in single-quoted YAML. Use `|-` for multiline Pla
 The [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline)
 and server log identify malformed arguments and warn when a span appears to be missing its closing tag.
 
+## Convert legacy text
+
+After any 2.x migration, back up your installation and make a working copy of the 3.x folder.
+Run this command on the copy.
+
+```sh
+java -jar TitleManager.jar ./candidate --text-format=preview
+```
+
+Review the proposed YAML or add `--json` to read `textConversion.proposed` by filename.
+The preview leaves the folder untouched. Stop here to cancel. To convert a single feature,
+copy its proposed edits into the working copy. To accept all unambiguous edits, run the
+command again with `--text-format=apply`. Validate and [replay the copy](./web-viewer)
+before installing it. Reapplying skips converted text.
+
+For example, `&b&lWelcome &f%{player}` becomes
+`<aqua><bold>Welcome </bold></aqua><white>%{player}</white>`.
+The switch to white ends bold. Keep player names and integration values in placeholders.
+Put the formatting in the template so that punctuation returns to its enclosing style.
+Use a readable fallback such as `Team` for a logo and check the font in game.
+
+The converter sets feature overrides and leaves the global mode, aliases and shared animation
+files intact. It uses `mixed` where legacy defaults or shared content can still supply codes.
+Check referenced frames and aliases before switching those features to `minimessage`.
+If the preview identifies mixed syntax, incomplete RGB codes or possible tags, review the
+reported path. The whole feature keeps its original formatting so one setting cannot
+reinterpret a neighbouring field. YAML editors can highlight strings. Use the validator
+to check embedded markup and the Viewer to compare frames and fonts. Pack-specific glyphs
+and widths still need a client check.
+
+To include structural migrations in one preview, use the same mode for every option.
+
+```sh
+java -jar TitleManager.jar ./candidate --text-format=preview --sidebar-rows=preview --welcome=preview --announcements=preview
+```
+
+Review the Sidebar row order, world overrides, Welcome delays and Announcement clocks.
+Each file is written once on apply. Text conversion alone leaves those settings in place.
+
 ## Placeholder syntax
 
 - `%{name}` inserts a TitleManager placeholder.

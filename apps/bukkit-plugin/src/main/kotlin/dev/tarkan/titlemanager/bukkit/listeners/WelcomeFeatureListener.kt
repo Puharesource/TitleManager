@@ -59,7 +59,9 @@ internal class WelcomeFeatureListener(
         if (!context.enabled) return
         val start = plugin.elapsedTimeSource.markNow()
         val uuid = player.uniqueId
-        val selector = TitleManagerSelector<DisplayMessage>(context.selection, context.avoidRepeats)
+        val seed = plugin.welcomeSeed(uuid, context.path)
+        val selector = if (seed == null) TitleManagerSelector<DisplayMessage>(context.selection, context.avoidRepeats)
+            else TitleManagerSelector<DisplayMessage>(context.selection, context.avoidRepeats, seed)
         storage.welcomeHistory(uuid, context.path)?.let { selector.restore(it, context.entries) }
         val preferences = storage.get(uuid)
         val canReceiveActionbar = preferences.isWelcomeActionbarEnabled && !contexts.getContext(player).actionbarSuspended
@@ -69,11 +71,16 @@ internal class WelcomeFeatureListener(
         fun DisplayMessage.eligibleBossBar() = bossBar?.takeIf {
             plugin.bossBars.canWelcome(player, it, preferences.isBossBarEnabled)
         }
+        val forced = plugin.welcomeVariant
         val choice = selector.select(context.entries) { entry ->
+            if (forced != null && entry.id != forced) return@select false
             if (!context.isEnabled(entry)) return@select false
             val message = entry.value
             message.eligibleTitle() || message.eligibleActionbar() != null || message.eligibleBossBar() != null
-        } ?: return
+        } ?: run {
+            if (forced != null) plugin.unavailableWelcomeVariant(forced, context.path)
+            return
+        }
         // Preferences can narrow a larger pool to a pair. Warn once per configuration.
         choice.warning?.let(context::warning)?.let { if (warned.add(it)) plugin.logger.warning(it) }
         val message = choice.value

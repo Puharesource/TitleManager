@@ -396,6 +396,12 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     open val elapsedTimeSource: kotlin.time.TimeSource get() = kotlin.time.TimeSource.Monotonic
 
+    open fun welcomeSeed(player: java.util.UUID, context: String): Long? = null
+
+    open val welcomeVariant: String? get() = null
+
+    open fun unavailableWelcomeVariant(variant: String, context: String) = Unit
+
     open fun announcementSeed(scheduleId: String): Long? = null
 
     protected open fun serverApiClassLoader(): ClassLoader = org.bukkit.Server::class.java.classLoader

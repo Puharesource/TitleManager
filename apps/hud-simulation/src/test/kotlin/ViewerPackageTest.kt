@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
+import dev.tarkan.titlemanager.bukkit.configuration.convertTextOffline
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import kotlinx.serialization.json.*
@@ -17,6 +18,56 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class ViewerPackageTest {
+    @Test
+    fun `rich text example replays the same visits before and after the offline proposal`() {
+        val folder = File(System.getProperty("hudExamples"), "rich-text")
+        val sources = folder.walk().filter { it.isFile }.associate { it.relativeTo(folder).invariantSeparatorsPath to it.readText() }
+        val converted = requireNotNull(convertTextOffline(folder.toPath()).textConversion).proposed
+        for (files in listOf(sources, sources + converted)) {
+            val result = previewPackage(request(archive(*files.toList().toTypedArray())))
+            for (name in listOf("Alice", "Bob")) {
+                val client = result.client(name).apply { playerListOpen = true }
+                assertEquals("§b§lWelcome §f$name", client.title)
+                assertEquals("§6Lobby §r<1>", client.subtitle)
+                assertEquals("§6Hi §a$name§6!", client.actionbar)
+                assertEquals("§eTeam §aReady", client.playerList?.header)
+                assertContains(client.bossBars.single().text, "Race")
+                assertContains(client.sidebar!!.rows.single().text, "Rank")
+            }
+        }
+    }
+
+    @Test
+    fun `Welcome preview replays configuration edits and excludes seed and override from the download`() {
+        val yaml = """
+            selection: sequential
+            delay: 2t
+            variants:
+              first: {actionbar: Other}
+              build: {actionbar: Ready}
+        """.trimIndent()
+        val source = request(archive("welcome.yml" to yaml))
+        val preview = JsonObject(source + mapOf(
+            "welcomeSeed" to JsonPrimitive("-72057594037927937"), "welcomeVariant" to JsonPrimitive("build")
+        ))
+        val result = previewPackage(preview)
+        assertEquals("Ready", result.client("Alice").actionbar)
+        assertEquals("Ready", result.client("Bob").actionbar)
+        val paper = checkNotNull(javaClass.getResource("/paper/1.20.4-api.hex")).readText()
+            .lineSequence().single { it.startsWith("2 ") }.substringAfter(' ')
+        val actionbar = result.getValue("packets").jsonArray.map { it.jsonObject }.single {
+            it["recipient"] == JsonPrimitive("Alice") && it["id"] == JsonPrimitive(0x4a)
+        }
+        assertEquals(2L, actionbar.getValue("tick").jsonPrimitive.long)
+        assertEquals(paper, "4a" + actionbar.getValue("payload").jsonPrimitive.content)
+        assertEquals(previewPackage(source)["download"], result["download"])
+        val edits = buildJsonObject { put("welcome.yml", yaml.replace("Ready", "Set")) }
+        val edited = previewPackage(JsonObject(preview + ("edits" to edits)))
+        assertEquals("Set", edited.client("Bob").actionbar)
+        assertEquals(preview["welcomeSeed"], edited["welcomeSeed"])
+        assertEquals(preview["welcomeVariant"], edited["welcomeVariant"])
+    }
+
     @Test
     fun `a fresh unified Welcome can be previewed and downloaded without split defaults`() {
         val welcome = checkNotNull(javaClass.getResource("/DefaultConfigs/welcome.yml")).readText()

@@ -259,6 +259,24 @@ async function verify(page) {
 
     await ready();
     assert.ok(await page.isVisible('#sampleInfo'));
+    assert.equal(await page.isVisible('#welcome'), false);
+    await importDesign('welcome', 10);
+    assert.ok(await page.isVisible('#welcome'));
+    await page.click('#welcome');
+    await page.fill('#welcomeSeed', '9223372036854775807');
+    await page.fill('#welcomeVariant', 'community');
+    await page.click('#welcomeForm .primary');
+    await ready();
+    assert.equal(await page.textContent('#actionbar'), 'Invite');
+    await page.selectOption('#version', '1.8.8');
+    await ready();
+    assert.equal(await page.textContent('#actionbar'), 'Invite');
+    await page.click('#welcome');
+    assert.equal(await page.inputValue('#welcomeSeed'), '9223372036854775807');
+    await page.fill('#welcomeVariant', '');
+    await page.click('#welcomeForm .primary');
+    await ready();
+    assert.equal(await page.textContent('#actionbar'), 'Start');
     await importDesign('boss-bars', 10);
     await page.selectOption('#version', '1.20.4');
     await ready();

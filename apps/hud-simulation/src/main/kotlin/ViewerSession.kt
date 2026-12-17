@@ -17,6 +17,13 @@ data class TimedPlayerEdit(
     val change: EnvironmentInput get() = player ?: requireNotNull(integrations)
 }
 
+internal fun JsonObject.welcomePreview(defaultSeed: Long = 0) = WelcomePreview(
+    this["welcomeSeed"]?.let {
+        requireNotNull(it.jsonPrimitive.content.toLongOrNull()) { "Welcome seed must be a signed 64-bit integer." }
+    } ?: defaultSeed,
+    this["welcomeVariant"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+)
+
 /** A single local session. HttpServer serializes requests on its default executor. */
 class ViewerSession(
     title: String?,
@@ -26,7 +33,8 @@ class ViewerSession(
     private val initialVersion: String = "1.20.4",
     private val strict: Boolean = false,
     private val playbackTicks: Long? = null,
-    playerEdits: List<TimedPlayerEdit> = emptyList()
+    playerEdits: List<TimedPlayerEdit> = emptyList(),
+    initialWelcome: WelcomePreview = WelcomePreview()
 ) {
     private sealed interface Input
     private data class Change(val edits: List<EnvironmentInput>) : Input
@@ -43,6 +51,7 @@ class ViewerSession(
         if (title != null) add(TimedInput(0, Command("/tm title msg Alice $title")))
         for (edit in playerEdits) add(TimedInput(edit.tick, Change(listOf(edit.change))))
     }
+    private var welcome = initialWelcome
     private var forced: String? = null
     private var position = 2L
     private val files = ViewerFiles(directory)
@@ -78,11 +87,13 @@ class ViewerSession(
                 }
                 warning = null
             }
-            "version", "adapter", "replay" -> {
+            "version", "adapter", "replay", "welcome" -> {
+                val preview = if (action == "welcome") input.welcomePreview(welcome.seed) else welcome
                 val target = titleTarget(if (action == "version") input.string("version") else version)
                 val adapter = if (action == "adapter") input["adapter"]?.jsonPrimitive?.contentOrNull
                     else forced?.takeIf { it in target.adapters }
-                timeline = simulate(target.version, inputs, adapter)
+                timeline = simulate(target.version, inputs, adapter, preview)
+                welcome = preview
                 forced = adapter
                 position = tick
             }
@@ -104,6 +115,9 @@ class ViewerSession(
         return buildJsonObject {
             val warnings = listOfNotNull(warning, timeline.hudWarning)
             if (warnings.isNotEmpty()) put("warning", warnings.joinToString("\n"))
+            // Keep signed 64-bit seeds intact across JavaScript and JSON.
+            put("welcomeSeed", welcome.seed.toString())
+            put("welcomeVariant", welcome.variant)
             put("version", trace.version)
             put("versions", buildJsonArray { titleTargets.forEach { add(it.version) } })
             val target = titleTarget(trace.version)
@@ -171,19 +185,23 @@ class ViewerSession(
         initial
     }
 
-    private fun simulate(version: String, inputs: List<TimedInput>, adapter: String? = forced) =
-        withViewerFiles(initialFiles) { folder -> run(version, inputs, folder, adapter) }
+    private fun simulate(
+        version: String, inputs: List<TimedInput>, adapter: String? = forced, preview: WelcomePreview = welcome
+    ) = withViewerFiles(initialFiles) { folder -> run(version, inputs, folder, adapter, preview = preview) }
 
     private fun run(
         version: String, inputs: List<TimedInput>, directory: File, adapter: String? = null,
-        endTick: Long = playbackTicks ?: (inputs.last().tick + 200)
+        endTick: Long = playbackTicks ?: (inputs.last().tick + 200), preview: WelcomePreview = welcome
     ): Timeline {
         val snapshots = linkedMapOf<Long, Environment>()
         var warning: String? = null
         var commandFeedback: String? = null
         var acceptedWithoutPackets = false
         val feedback = mutableMapOf<TimedInput, String>()
-        val trace = scenario(version, dataDirectory = directory, adapter = adapter, roster = true, integrations = integrations) {
+        val trace = scenario(
+            version, dataDirectory = directory, adapter = adapter, roster = true, integrations = integrations,
+            welcome = preview
+        ) {
             for (step in inputs) {
                 val (tick, input) = step
                 advanceTo(tick)
