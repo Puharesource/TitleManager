@@ -193,14 +193,14 @@ dialog::backdrop { background: #070811bf; }
     #version { font-size: 14px; }
 }
 
-#environmentDialog, #integrationDialog { width: min(94%, 490px); }
+#environmentDialog, #integrationDialog, #welcomeDialog { width: min(94%, 490px); }
 #playerSettings details { border-top: 1px solid var(--line); padding-top: 9px; }
 #playerSettings summary { cursor: pointer; font-weight: 550; }
 #playerSettings details > :not(summary) { margin-top: 8px; }
 #playerSettings .flags { display: flex; gap: 8px 14px; flex-wrap: wrap; }
 #playerSettings .flags label { display: flex; align-items: center; flex: none; }
 #playerSettings .flags input { width: auto; accent-color: var(--accent); }
-#playerSettings small, #responses small { display: block; color: var(--muted); font-size: 13px; }
+#playerSettings small, #responses small, #welcomeForm small { display: block; color: var(--muted); font-size: 13px; }
 .settings, .settings fieldset, .settings label { display: grid; align-items: stretch; }
 .settings fieldset { gap: 10px; margin: 0; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
 .settings legend { font-weight: 600; color: var(--accent); padding-inline: 5px; }

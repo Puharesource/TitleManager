@@ -58,6 +58,13 @@ This can take several minutes. You need no checkout, Node.js or Minecraft instal
 In either dialog, **Apply** records the changes at that tick and replaces later player and integration edits.
 **Replay** and version switches keep these changes. They stay out of the installation ZIP.
 
+For a design with `welcome.yml`, open **Welcome**. Enter a variant ID to preview that greeting
+on every visit where it is eligible. Clear the ID to use the configured selection strategy.
+Enter a whole number such as `42` as the seed and choose **Apply and replay**. The Viewer runs
+the joins again and returns to the current tick. Reopen **Welcome** to copy the seed.
+Version switches and file edits retain these inputs. The same ordered choices and visit history
+reproduce each player's draws independently. The seed and override stay out of the installation ZIP.
+
 To preview a level change, display `%{xp}/%{xp-required}` and `%{total-xp}`.
 Under **Experience**, choose level 30 and progress 0.25 for `28/112`.
 At a later tick, choose level 31 and progress 0 for `0/121`. Total XP stays at the value you entered.

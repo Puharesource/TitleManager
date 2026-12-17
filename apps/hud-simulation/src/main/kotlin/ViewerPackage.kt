@@ -96,7 +96,8 @@ fun previewPackage(input: JsonObject): JsonObject {
                 EnvironmentInput.Join("Bob", true, world("returningWorld"))
             ),
             integrations = viewerProviders, initialVersion = input.getValue("version").jsonPrimitive.content,
-            strict = true, playbackTicks = seconds * 20, playerEdits = editsByTick
+            strict = true, playbackTicks = seconds * 20, playerEdits = editsByTick,
+            initialWelcome = input.welcomePreview()
         )
         val result = session.submit(buildJsonObject {
             put("action", "start")

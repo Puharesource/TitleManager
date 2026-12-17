@@ -29,6 +29,14 @@ for design in classic ravnborg; do
   (cd "skills/titlemanager-minecraft-config/examples/designs/$design" && zip -qr "$staging/$design.zip" .)
 done
 (cd skills/titlemanager-minecraft-config/examples/boss-bars && zip -qr "$staging/boss-bars.zip" .)
+mkdir -p "$staging/welcome"
+cat > "$staging/welcome/welcome.yml" <<'YAML'
+selection: sequential
+variants:
+  first: {actionbar: Start}
+  community: {actionbar: Invite}
+YAML
+(cd "$staging/welcome" && zip -q "$staging/welcome.zip" welcome.yml)
 mkdir -p "$staging/sidebar/animations"
 echo 'usingConfig: true' > "$staging/sidebar/advanced.yml"
 cat > "$staging/sidebar/scoreboard.yml" <<'YAML'

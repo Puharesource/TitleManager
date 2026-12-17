@@ -38,6 +38,37 @@ class ViewerPackageTest {
     }
 
     @Test
+    fun `Welcome preview replays configuration edits and excludes seed and override from the download`() {
+        val yaml = """
+            selection: sequential
+            delay: 2t
+            variants:
+              first: {actionbar: Other}
+              build: {actionbar: Ready}
+        """.trimIndent()
+        val source = request(archive("welcome.yml" to yaml))
+        val preview = JsonObject(source + mapOf(
+            "welcomeSeed" to JsonPrimitive("-72057594037927937"), "welcomeVariant" to JsonPrimitive("build")
+        ))
+        val result = previewPackage(preview)
+        assertEquals("Ready", result.client("Alice").actionbar)
+        assertEquals("Ready", result.client("Bob").actionbar)
+        val paper = checkNotNull(javaClass.getResource("/paper/1.20.4-api.hex")).readText()
+            .lineSequence().single { it.startsWith("2 ") }.substringAfter(' ')
+        val actionbar = result.getValue("packets").jsonArray.map { it.jsonObject }.single {
+            it["recipient"] == JsonPrimitive("Alice") && it["id"] == JsonPrimitive(0x4a)
+        }
+        assertEquals(2L, actionbar.getValue("tick").jsonPrimitive.long)
+        assertEquals(paper, "4a" + actionbar.getValue("payload").jsonPrimitive.content)
+        assertEquals(previewPackage(source)["download"], result["download"])
+        val edits = buildJsonObject { put("welcome.yml", yaml.replace("Ready", "Set")) }
+        val edited = previewPackage(JsonObject(preview + ("edits" to edits)))
+        assertEquals("Set", edited.client("Bob").actionbar)
+        assertEquals(preview["welcomeSeed"], edited["welcomeSeed"])
+        assertEquals(preview["welcomeVariant"], edited["welcomeVariant"])
+    }
+
+    @Test
     fun `a fresh unified Welcome can be previewed and downloaded without split defaults`() {
         val welcome = checkNotNull(javaClass.getResource("/DefaultConfigs/welcome.yml")).readText()
         val input = request(archive("welcome.yml" to welcome))

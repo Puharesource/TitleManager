@@ -16,8 +16,119 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 
 class ViewerSessionTest {
+    @Test
+    fun `Welcome preview reports unavailable overrides without silently selecting another greeting`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("welcome.yml").writeText("""
+            variants:
+              active: {title: Hello}
+              disabled: {enabled: false, title: Disabled}
+        """.trimIndent())
+        val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 25)
+        for (variant in listOf("disabled", "missing")) {
+            val result = viewer.send("""{"action":"welcome","welcomeVariant":"$variant","tick":22}""")
+            assertContains(result.getValue("warning").jsonPrimitive.content, "Welcome variant '$variant'")
+            val client = Client("1.20.4")
+            result.packets().forEach(client::receive)
+            client.advanceTo(22)
+            assertEquals(null, client.title)
+        }
+        val error = assertFailsWith<IllegalArgumentException> {
+            viewer.send("""{"action":"welcome","welcomeSeed":"9223372036854775808"}""")
+        }
+        assertContains(error.message.orEmpty(), "Welcome seed")
+        assertEquals("missing", viewer.send("""{"action":"replay"}""").getValue("welcomeVariant").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `Welcome preview replays one player's seeded visits across versions despite unrelated draws`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("welcome.yml").writeText("""
+            delay: 3t
+            variants:
+              a: {actionbar: Adventure}
+              b: {actionbar: Build}
+              c: {actionbar: Craft}
+            worlds:
+              arena:
+                variants:
+                  duel: {actionbar: Duel}
+                  fight: {actionbar: Fight}
+        """.trimIndent())
+        val history = folder.resolve("playerinfo.sqlite").apply { writeText("production") }
+        val seed = "9223372036854775807"
+        fun visits(extra: Boolean): ViewerSession {
+            val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 30)
+            viewer.send("""{"action":"welcome","welcomeSeed":"$seed","tick":0}""")
+            fun at(tick: Int, edits: String) {
+                viewer.send("""{"action":"environment","changes":[$edits],"tick":$tick}""")
+            }
+            if (extra) {
+                at(1, """{"type":"join","name":"Bob"},{"type":"player","name":"Alice","world":"arena"}""")
+                at(6, """{"type":"player","name":"Bob","world":"arena"}""")
+            }
+            for (tick in listOf(8, 14, 20)) {
+                at(tick, """{"type":"disconnect","name":"Alice"},{"type":"join","name":"Alice"}""")
+            }
+            return viewer
+        }
+        fun bars(result: JsonObject): List<Pair<Long, String>> {
+            val client = Client(result.getValue("version").jsonPrimitive.content)
+            return result.packets().filter { it.recipient == "Alice" }.mapNotNull { packet ->
+                (client.receive(packet) as? ActionbarPacket)?.let { packet.tick to it.text.removePrefix("§f") }
+            }
+        }
+        val alone = visits(false)
+        val baseline = alone.send("""{"action":"start","tick":25}""")
+        assertEquals(seed, baseline.getValue("welcomeSeed").jsonPrimitive.content)
+        val expected = bars(baseline)
+        assertEquals(listOf(3L, 11L, 17L, 23L), expected.map { it.first })
+        for ((a, b) in expected.zipWithNext()) assertNotEquals(a.second, b.second)
+        assertNotEquals(expected, bars(alone.send("""{"action":"welcome","welcomeSeed":"42"}""")))
+        val together = visits(true)
+        for (target in titleTargets) {
+            val result = together.send("""{"action":"version","version":"${target.version}","tick":25}""")
+            assertEquals(25L, result.getValue("tick").jsonPrimitive.long)
+            assertEquals(seed, result.getValue("welcomeSeed").jsonPrimitive.content)
+            val actual = bars(result)
+            assertEquals(4L, actual.first().first)
+            assertContains(listOf("Duel", "Fight"), actual.first().second)
+            // The first join was interrupted. Its choice must still be next after reconnecting.
+            assertEquals(expected.take(3).map { it.second }, actual.drop(1).map { it.second }, target.version)
+        }
+        assertEquals("production", history.readText())
+    }
+
+    @Test
+    fun `Welcome preview forces the requested variant before joining and delivers its parts on time`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("welcome.yml").writeText("""
+            selection: sequential
+            delay: 2t
+            variants:
+              first: {title: Other}
+              community:
+                title: Community
+                actionbar: {text: Invite, delay: 6t}
+        """.trimIndent())
+        val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 20)
+        val result = viewer.send("""{"action":"welcome","welcomeVariant":"community","tick":8}""")
+        assertEquals("community", result.getValue("welcomeVariant").jsonPrimitive.content)
+        val client = Client("1.20.4")
+        val packets = result.packets().filter { it.recipient == "Alice" }
+        packets.filter { it.tick <= 5 }.forEach(client::receive)
+        client.advanceTo(5)
+        assertEquals("Community", client.title)
+        assertEquals(null, client.actionbar)
+        packets.filter { it.tick > 5 }.forEach(client::receive)
+        client.advanceTo(8)
+        assertEquals("Invite", client.actionbar)
+        assertEquals(result, viewer.send("""{"action":"replay"}"""))
+    }
+
     @Test
     fun `Viewer retains silent Announcement controls and private previews with no immediate HUD packet`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
