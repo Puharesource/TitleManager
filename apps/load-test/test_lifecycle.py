@@ -6,6 +6,9 @@ import subprocess
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
+
+from eula import accepted
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,18 +16,40 @@ TASK = ["./gradlew", "--console=plain", "loadTest"]
 
 
 class LauncherTest(unittest.TestCase):
-    def test_requires_explicit_acceptance(self):
-        result = subprocess.run(TASK, cwd=ROOT, capture_output=True, text=True)
+    def test_clone_opt_in_is_shared_with_linked_worktrees(self):
+        with tempfile.TemporaryDirectory() as repo, patch.dict(os.environ):
+            os.environ.pop("ACCEPT_MINECRAFT_EULA", None)
+
+            def git(*args):
+                subprocess.run(["git", *args], cwd=repo, capture_output=True, check=True)
+
+            git("init")
+            self.assertFalse(accepted(repo))
+            git("-c", "user.name=Test", "-c", "user.email=test@example.org", "-c", "commit.gpgSign=false",
+                "commit", "--allow-empty", "-m", "Test")
+            git("worktree", "add", "--detach", "linked")
+            git("config", "--local", "titlemanager.acceptMinecraftEula", "true")
+            self.assertTrue(accepted(Path(repo, "linked")))
+            os.environ["ACCEPT_MINECRAFT_EULA"] = "false"
+            self.assertFalse(accepted(repo))
+            git("config", "--local", "--unset", "titlemanager.acceptMinecraftEula")
+            os.environ["ACCEPT_MINECRAFT_EULA"] = "true"
+            self.assertTrue(accepted(repo))
+
+    def test_explicit_refusal_overrides_environment_before_startup(self):
+        result = subprocess.run([*TASK, "-PacceptMinecraftEula=false"], cwd=ROOT,
+                                env={**os.environ, "ACCEPT_MINECRAFT_EULA": "true"},
+                                capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("acceptMinecraftEula=true", result.stderr)
         self.assertNotIn("Isolated run:", result.stdout)
 
 
-@unittest.skipUnless(os.getenv("ACCEPT_MINECRAFT_EULA") == "true", "Minecraft EULA opt-in required")
+@unittest.skipUnless(accepted(), "Minecraft EULA opt-in required")
 class LiveTest(unittest.TestCase):
     def launch(self, *, cancel=False, options=()):
         with tempfile.TemporaryFile(mode="w+") as output:
-            with subprocess.Popen([*TASK, "-PacceptMinecraftEula=true", *options], cwd=ROOT,
+            with subprocess.Popen([*TASK, *options], cwd=ROOT,
                                   stdout=output, stderr=subprocess.STDOUT) as gradle:
                 pid = None
                 started = time.monotonic()

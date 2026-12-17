@@ -5,7 +5,7 @@ Run these profiles explicitly on a trusted, idle machine. Neither is required fo
 ## Stress
 
 ```sh
-./gradlew loadTest -PacceptMinecraftEula=true -PloadTestProfile=stress
+./gradlew loadTest -PloadTestProfile=stress
 ```
 
 This runs 500 and then 1,000 clients, starting fresh Paper and client JVMs for each tier. Omit `loadTestPlayers` and `loadTestConfig`. Check the open-file limit (`ulimit -n`) before starting. Allow at least 4,096 descriptors per process for 1,000 sockets, libraries and world data. Leave headroom for native memory, Gradle and Aspire in addition to the 5 GiB Paper and 1 GiB client heap limits.
@@ -17,7 +17,7 @@ Read each `Performance report` JSON with its matching CSV and Paper log under `a
 ## Soak
 
 ```sh
-./gradlew loadTest -PacceptMinecraftEula=true -PloadTestProfile=soak
+./gradlew loadTest -PloadTestProfile=soak
 ```
 
 By default one Paper JVM and one client JVM run 120 cycles. Use `-PloadTestCycles=2` for a short acceptance check or choose up to 1,000 cycles for a longer investigation. Allow disk space for world and player files, logs, CSV and reports. The test removes the temporary worlds, configuration and EULA on exit. The [Quick cancellation steps](README.md#cleanup-and-acceptance-tests) also apply to long runs.
@@ -41,5 +41,5 @@ An incomplete workload fails Gradle and prints the path to a separate `.incomple
 Run the opt-in acceptance suite after accepting the EULA. It runs both tiers, a short Soak and a deliberate pause and termination of the isolated Stress client JVM.
 
 ```sh
-ACCEPT_MINECRAFT_EULA=true python3 -m unittest discover -s apps/load-test -p scale_acceptance.py -v
+python3 -m unittest discover -s apps/load-test -p scale_acceptance.py -v
 ```

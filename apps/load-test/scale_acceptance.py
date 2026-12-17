@@ -8,12 +8,14 @@ import tempfile
 import time
 import unittest
 
+from eula import accepted
 
-@unittest.skipUnless(os.getenv("ACCEPT_MINECRAFT_EULA") == "true", "Minecraft EULA opt-in required")
+
+@unittest.skipUnless(accepted(), "Minecraft EULA opt-in required")
 class ScaleTest(unittest.TestCase):
     def reports(self, profile, *options):
         result = subprocess.run([
-            "./gradlew", "--console=plain", "loadTest", "-PacceptMinecraftEula=true",
+            "./gradlew", "--console=plain", "loadTest",
             f"-PloadTestProfile={profile}", *options,
         ], cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, timeout=900)
         self.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-10000:])
@@ -63,7 +65,7 @@ class ScaleTest(unittest.TestCase):
     def test_interrupted_generator(self):
         # Induce measurable scheduling lag, then stop only this run's client JVM.
         with tempfile.TemporaryFile(mode="w+") as output, subprocess.Popen([
-            "./gradlew", "--console=plain", "loadTest", "-PacceptMinecraftEula=true",
+            "./gradlew", "--console=plain", "loadTest",
             "-PloadTestProfile=stress",
         ], cwd=Path(__file__).resolve().parents[2], stdout=output, stderr=subprocess.STDOUT) as task:
             deadline = time.monotonic() + 180

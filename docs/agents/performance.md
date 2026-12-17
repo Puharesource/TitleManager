@@ -38,10 +38,10 @@ python3 .github/scripts/compare-hud.py /path/to/reports .github/hud-limits.json 
 
 ### Compare live ticks
 
-Follow the [Paper prerequisites](../../apps/load-test/README.md). Run [Standard](../../apps/load-test/STANDARD.md) explicitly in both checkouts only if you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA). Quick with a custom player count skips required workloads.
+Follow the [Paper prerequisites and one-time EULA setup](../../apps/load-test/README.md). Run [Standard](../../apps/load-test/STANDARD.md) explicitly in both checkouts only if you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA). Quick with a custom player count skips required workloads.
 
 ```sh
-./gradlew loadTest -PacceptMinecraftEula=true -PloadTestProfile=standard
+./gradlew loadTest -PloadTestProfile=standard
 ```
 
 Alternate revisions across repeated pairs. From the candidate checkout, compare the printed `run-*.json` paths for each pair, target first. Preserve the reports and accompanying logs. A single pair is inconclusive.

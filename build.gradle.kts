@@ -278,7 +278,8 @@ tasks.register<Exec>("loadTest") {
         environment("LOAD_TEST_PLAYERS", players.getOrElse(""))
         environment("LOAD_TEST_CYCLES", cycles.getOrElse(""))
         environment("LOAD_TEST_JFR", jfr.getOrElse("false"))
-        commandLine("python3", "-u", "run.py", pluginJar.get().asFile, accepted.getOrElse("false"))
+        accepted.orNull?.let { environment("ACCEPT_MINECRAFT_EULA", it) }
+        commandLine("python3", "-u", "run.py", pluginJar.get().asFile)
         config.orNull?.let { args(it) }
     }
 }

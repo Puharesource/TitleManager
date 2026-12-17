@@ -1,16 +1,17 @@
 """Acceptance checks on real server measurements through Gradle."""
 import json
-import os
 from pathlib import Path
 import subprocess
 import unittest
 
+from eula import accepted
 
-@unittest.skipUnless(os.getenv("ACCEPT_MINECRAFT_EULA") == "true", "Minecraft EULA opt-in required")
+
+@unittest.skipUnless(accepted(), "Minecraft EULA opt-in required")
 class MetricsTest(unittest.TestCase):
     def measure(self, players, *options):
         result = subprocess.run([
-            "./gradlew", "--console=plain", "loadTest", "-PacceptMinecraftEula=true",
+            "./gradlew", "--console=plain", "loadTest",
             f"-PloadTestPlayers={players}", *options
         ], cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, timeout=360)
         self.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-3000:])

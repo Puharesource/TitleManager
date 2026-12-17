@@ -6,10 +6,22 @@ For on-demand scaling and retention checks, see [Stress and Soak](SCALE.md).
 
 Use macOS or Linux with Python 3.11+, a POSIX shell and [Aspire CLI 17.0.2](https://aspire.dev/get-started/install-cli/). Gradle selects a Java 25 toolchain for the AppHost, Paper and client JVMs. Match the JDK vendor and patch version across comparisons using the bootstrap line in each Paper console log. The first run needs network access to restore Aspire and download the server. No Docker or global experimental setting is required.
 
-Read the [Minecraft EULA](https://aka.ms/MinecraftEULA). Only if you accept, run from the root of the checkout you want to test.
+## One-time setup
+
+Read the [Minecraft EULA](https://aka.ms/MinecraftEULA). If you accept, save that choice once in this clone.
 
 ```sh
-./gradlew loadTest -PacceptMinecraftEula=true
+git config --local titlemanager.acceptMinecraftEula true
+```
+
+Gradle and the Python live tests share this setting across linked worktrees. It stays out of commits. Remove it with `git config --local --unset titlemanager.acceptMinecraftEula`.
+
+For a single invocation or CI, `ACCEPT_MINECRAFT_EULA=true` overrides the saved setting. The Gradle flag `-PacceptMinecraftEula=true` takes precedence over both. Set either override to `false` to decline for that run. Without acceptance, the Python live tests skip and the launcher stops before downloading or starting Paper.
+
+## Run Quick
+
+```sh
+./gradlew loadTest
 ```
 
 This builds the checkout's shadow JAR, including local edits. To compare revisions, run separately in each worktree. Include the SQLite packaging fix from [#552](https://github.com/Puharesource/TitleManager/issues/552) in both baselines and candidates. Earlier builds relocate native JDBC classes and fail during enablement. Run `./gradlew :apps:bukkit-plugin:checkPackagedSqlite` to verify the packaged driver independently.
@@ -50,7 +62,7 @@ Inspect the printed `run-*.log` for the full server console. The driver requests
 To test repeated runs, safe mode, a leaked Sidebar name, a missing Actionbar and cancellation while clients are connected after accepting the EULA, run the opt-in lifecycle suite.
 
 ```sh
-ACCEPT_MINECRAFT_EULA=true python3 -m unittest discover -s apps/load-test -v
+python3 -m unittest discover -s apps/load-test -v
 ```
 
 No ordinary build, benchmark or simulation task invokes Aspire.
