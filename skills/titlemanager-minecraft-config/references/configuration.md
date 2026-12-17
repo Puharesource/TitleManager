@@ -630,6 +630,15 @@ Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `
 | `%{is-sprinting}`, `%{builtin:is-sprinting}` | Whether the player is sprinting, as `true` or `false`. |
 | `%{is-swimming}`, `%{builtin:is-swimming}` | Swimming state, as `true` or `false`. Standing in water gives `false`. Servers without a swimming API report `unavailable`. |
 | `%{is-op}`, `%{builtin:is-op}` | Whether the player is a server operator, as `true` or `false`. |
+| `%{x}`, `%{builtin:x}` | Block position rounded down. At -0.2 this shows -1. Use `%{x:1}` for -0.2. Calculations use the precise position. |
+| `%{y}`, `%{builtin:y}` | Block position rounded down. At -0.2 this shows -1. Use `%{y:1}` for -0.2. Calculations use the precise position. |
+| `%{z}`, `%{builtin:z}` | Block position rounded down. At -0.2 this shows -1. Use `%{z:1}` for -0.2. Calculations use the precise position. |
+| `%{coordinates}`, `%{builtin:coordinates}` | X, Y and Z block positions rounded down, such as -1, 64, -3. |
+| `%{yaw}`, `%{builtin:yaw}` | Horizontal rotation in degrees. South is 0 and West is 90. |
+| `%{pitch}`, `%{builtin:pitch}` | Vertical rotation in degrees. Positive values point down. |
+| `%{direction}`, `%{builtin:direction}` | Nearest of eight compass directions, such as Southwest. |
+| `%{biome}`, `%{builtin:biome}` | Biome at the player's feet, such as Dark Forest. Servers with one biome per column ignore height and report this in diagnostics. |
+| `%{dimension}`, `%{builtin:dimension}` | Overworld, Nether, The End or Custom. Use `%{world}` for the world's name. |
 
 ## Registered animations
 

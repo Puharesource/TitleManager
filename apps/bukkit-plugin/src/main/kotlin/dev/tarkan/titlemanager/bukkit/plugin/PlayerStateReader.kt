@@ -1,9 +1,34 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
+import org.bukkit.Location
+import org.bukkit.block.Biome
 import org.bukkit.entity.Player
 
 internal class PlayerStateReader(private val api: ClassLoader, private val diagnostics: HudFormatting) {
+    private val heightAwareBiome by lazy {
+        val supported = api.loadClass("org.bukkit.World").methods.any {
+            it.name == "getBiome" && it.parameterCount == 3
+        }
+        if (!supported) diagnostics.playerPlaceholder("biome",
+            "This server reports a single biome per column. Height is ignored.")
+        supported
+    }
+
+    // Biome changed from an enum to an interface. An interface call to name() cannot link on older servers.
+    private val enumName by lazy {
+        if (api.loadClass("org.bukkit.block.Biome").isEnum) Biome::class.java.getMethod("name") else null
+    }
+
+    @Suppress("DEPRECATION") // The two-coordinate getter is the only one on older servers.
+    fun biome(location: Location): String? {
+        val world = location.world ?: return null
+        val biome = if (heightAwareBiome) world.getBiome(location.blockX, location.blockY, location.blockZ)
+            else world.getBiome(location.blockX, location.blockZ)
+        val name = enumName?.invoke(biome) as? String ?: biome.key.key
+        return name.lowercase().split('_').joinToString(" ") { it.replaceFirstChar(Char::titlecase) }
+    }
+
     private val hasSwimming by lazy {
         val supported = api.loadClass("org.bukkit.entity.LivingEntity").methods.any {
             it.name == "isSwimming" && it.parameterCount == 0 && it.returnType == Boolean::class.java

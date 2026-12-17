@@ -61,6 +61,11 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
     override fun locale() = super.locale().also { localeReads++ }
     override fun isSprinting() = super.isSprinting().also { sprintReads++ }
 
+    var locationReads = 0
+        private set
+
+    override fun getLocation() = super.getLocation().also { locationReads++ }
+
     private var latency = 0
     private var grants: PermissionAttachment? = null
 

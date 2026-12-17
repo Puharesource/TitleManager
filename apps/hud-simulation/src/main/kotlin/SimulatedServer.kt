@@ -54,8 +54,13 @@ abstract class SimulatedServer : ServerMock() {
         tickDurations[scheduler.currentTick] = tickMillis
     }
 
+    var biomeReads = 0
+        private set
+
     // Derive world time lazily so ticking never generates synthetic time-skip events.
     override fun addSimpleWorld(name: String): WorldMock = object : WorldMock() {
+        override fun getBiome(x: Int, y: Int, z: Int) = super.getBiome(x, y, z).also { biomeReads++ }
+
         private var offset = -scheduler.currentTick
         override fun getFullTime() = scheduler.currentTick + offset
         override fun setFullTime(value: Long) { offset = value - scheduler.currentTick }

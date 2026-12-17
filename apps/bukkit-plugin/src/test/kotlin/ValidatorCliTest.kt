@@ -358,6 +358,19 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `location placeholders validate offline and a biome alias keeps explicit access`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {Biome: forest}")
+        candidate.resolve("player-list.yml").writeText("""
+            header: '%{builtin:x:1} %{builtin:y|fixed:2} %{builtin:z} %{builtin:coordinates}'
+            footer: '%{builtin:yaw:2} %{builtin:pitch} %{builtin:direction:lower} %{biome} %{builtin:biome:title} %{builtin:dimension:upper}'
+        """.trimIndent())
+        val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "Biome")
+        assertContains(warning, "%{builtin:biome}")
+    }
+
+    @Test
     fun `identity names validate offline and a game mode alias retains explicit access`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("aliases: {GameMode: Adventure}")
