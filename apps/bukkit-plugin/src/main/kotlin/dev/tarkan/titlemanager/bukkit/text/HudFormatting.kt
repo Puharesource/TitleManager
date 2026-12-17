@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.text
 
+import dev.tarkan.titlemanager.bukkit.configuration.FontFallback
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
+import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.event.ClickEvent
@@ -61,24 +63,52 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         report(field, "Minecraft ${version.minecraftVersion} truncated a sidebar $field to fit the $limit UTF-16 unit limit.")
     }
 
-    fun delivery(text: Component, surface: String, fonts: Boolean): Component {
-        if (fonts || !text.hasFont()) return text
-        fun fallback(part: Component, inherited: String?): Component {
-            val font = part.font()?.asString() ?: inherited
+    fun delivery(
+        text: Component,
+        surface: String,
+        fonts: Boolean,
+        fallbacks: Map<String, FontFallback>,
+        loadedPacks: Map<String, Boolean>
+    ): Component {
+        if (!text.hasFont()) return text
+        fun visit(part: Component, inherited: String?): Component {
+            val key = part.font()?.asString()
+            val font = key ?: inherited
             var result = part
-            if (font != null && font != "minecraft:default" && part is TextComponent) {
-                val readable = privateGlyph.replace(part.content(), "")
-                if (readable != part.content()) {
-                    report("glyph:$surface", "$surface rejected private-use glyphs in $font. Supply readable fallback text.")
-                    result = part.content(readable)
-                }
-                if (readable.isNotEmpty()) {
-                    report("font:$surface", "This $surface adapter cannot send $font. Using the default font.")
+            if (font != null && font != "minecraft:default") {
+                val rule = fallbacks[font]
+                val loaded = rule?.packId?.let(loadedPacks::get)
+                if (!fonts || loaded == false) {
+                    val reason = if (!fonts) "This $surface adapter cannot send $font."
+                        else "$surface cannot use $font because the required pack is unavailable."
+                    report("font:$surface", "$reason Using the default font.")
+                    if (fonts && key != null) result = part.font(Key.key("minecraft:default"))
+                    if (part is TextComponent && privateGlyph.containsMatchIn(part.content())) {
+                        val replacement = rule?.text
+                        if (replacement == null) {
+                            report("glyph:$surface", "$surface rejected private-use glyphs in $font. Supply readable fallback text.")
+                        } else {
+                            report("fallback:$surface", "$surface used fallback text for private-use glyphs in $font.")
+                        }
+                        result = (result as TextComponent).content(privateGlyph.replace(part.content()) { replacement.orEmpty() })
+                    }
+                } else if (loaded == null && key != null && font != "minecraft:uniform") {
+                    report("pack:$surface", "$surface sent $font but resource pack status is unknown. Verify glyphs in game.")
                 }
             }
-            return result.font(null).children(part.children().map { fallback(it, font) })
+            if (!fonts && key != null) result = result.font(null)
+            var changed: MutableList<Component>? = null
+            for ((index, child) in part.children().withIndex()) {
+                val delivered = visit(child, font)
+                if (delivered !== child) {
+                    if (changed == null) changed = part.children().toMutableList()
+                    changed[index] = delivered
+                }
+            }
+            return if (changed == null) result else result.children(changed)
         }
-        return fallback(text, null).compact()
+        val delivered = visit(text, null)
+        return if (fonts) delivered else delivered.compact()
     }
 
     val modernColors get() = !legacy

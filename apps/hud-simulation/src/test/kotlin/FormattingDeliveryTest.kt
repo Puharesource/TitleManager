@@ -10,6 +10,9 @@ import dev.tarkan.titlemanager.time.Timing
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
+import java.util.UUID
+import org.bukkit.event.player.PlayerResourcePackStatusEvent
+import org.bukkit.event.player.PlayerResourcePackStatusEvent.Status
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickEvent
@@ -35,6 +38,124 @@ class FormattingDeliveryTest {
     }
 
     @Test
+    fun `a late pack failure updates static logos on persistent displays without duplicating bars`(@TempDir folder: File) {
+        val pack = UUID.randomUUID()
+        val logo = "<font:myserver:logo>\uE000</font>"
+        folder.resolve("advanced.yml").writeText("""
+            textFormat: minimessage
+            fontFallbacks:
+              myserver:logo: {packId: $pack, text: My Server}
+        """.trimIndent())
+        folder.resolve("player-list.yml").writeText("header: '$logo'\nfooter: '$logo'\nupdateIntervalMilliseconds: 50")
+        folder.resolve("scoreboard.yml").writeText("title: '$logo'\nrows: [{text: '$logo', value: '$logo'}]")
+        folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {roles: {text: '$logo'}}")
+        folder.resolve("welcome-actionbar.yml").writeText("enabled: false")
+        folder.resolve("actionbar.yml").writeText("enabled: true\ntext: '$logo'")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice", returning = true)
+            advanceTo(5)
+            val id = client("Alice").bossBars.single().id
+            fun checkDisplays(expected: String) {
+                val client = client("Alice").apply { playerListOpen = true }
+                val board = assertNotNull(client.sidebar)
+                val row = board.rows.single()
+                assertEquals(expected, client.playerList?.header, "header")
+                assertEquals(expected, client.playerList?.footer, "footer")
+                assertEquals(expected, board.title, "heading")
+                assertEquals(expected, row.text, "row")
+                assertEquals(expected, row.value, "value")
+                assertEquals(expected, client.bossBars.single().text, "Boss bar")
+                assertEquals(id, client.bossBars.single().id)
+                assertEquals(expected, client.actionbar, "Actionbar")
+            }
+            checkDisplays("\uE000")
+            alice.server.pluginManager.callEvent(PlayerResourcePackStatusEvent(alice, pack, Status.FAILED_DOWNLOAD))
+            advanceTo(30)
+            checkDisplays("My Server")
+            alice.server.pluginManager.callEvent(PlayerResourcePackStatusEvent(alice, pack, Status.SUCCESSFULLY_LOADED))
+            advanceTo(60)
+            checkDisplays("\uE000")
+        }
+    }
+
+    @Test
+    fun `the required pack controls the logo and heading per viewer without assuming glyph coverage`(@TempDir folder: File) {
+        val pack = UUID.randomUUID()
+        folder.resolve("advanced.yml").writeText("""
+            usingConfig: false
+            textFormat: minimessage
+            fontFallbacks:
+              myserver:heading: {packId: $pack}
+              myserver:logo: {packId: $pack, text: My Server}
+        """.trimIndent())
+        val source = "<font:minecraft:uniform><gold><font:myserver:heading>Hi </font>" +
+            "<font:myserver:logo><green>\uE000</green></font>!</gold></font>"
+        val title = HudText.parse(source)
+        for (route in titleTarget("1.20.4").adapters) scenario("1.20.4", folder, adapter = route) {
+            val alice = join("Alice")
+            val bob = join("Bob")
+            val events = alice.server.pluginManager
+            events.callEvent(PlayerResourcePackStatusEvent(alice, pack, Status.SUCCESSFULLY_LOADED))
+            events.callEvent(PlayerResourcePackStatusEvent(bob, pack, Status.DECLINED))
+            api.showTitle(alice, title)
+            api.showTitle(bob, title)
+            advanceTo(3)
+            assertEquals(title.runs(), client("Alice").richTitle?.runs())
+            val replacement = listOf(
+                richText("Hi ", color = "gold", font = "minecraft:default"),
+                richText("My Server", color = "green", font = "minecraft:default"),
+                richText("!", color = "gold", font = "minecraft:uniform")
+            )
+            assertEquals(replacement, client("Bob").richTitle?.runs())
+            val warning = assertNotNull(hudWarning)
+            assertContains(warning, "pack is unavailable")
+            assertContains(warning, "fallback text")
+            assertFalse("unknown" in warning)
+
+            events.callEvent(PlayerResourcePackStatusEvent(alice, UUID.randomUUID(), Status.DECLINED))
+            events.callEvent(PlayerResourcePackStatusEvent(bob, pack, Status.ACCEPTED))
+            api.showTitle(alice, title)
+            api.showTitle(bob, title)
+            advanceTo(6)
+            assertEquals(title.runs(), client("Alice").richTitle?.runs())
+            assertEquals(title.runs(), client("Bob").richTitle?.runs())
+            assertContains(assertNotNull(hudWarning), "pack status is unknown")
+        }
+    }
+
+    @Test
+    fun `a logo on string transports uses the configured literal once and restores the greeting`(@TempDir folder: File) {
+        val logo = "<gold>Hi <font:myserver:logo><green><bold>\uE000</bold></green></font>!</gold>"
+        folder.resolve("advanced.yml").writeText("""
+            textFormat: minimessage
+            fontFallbacks:
+              myserver:logo: {font: minecraft:default, text: My Server}
+        """.trimIndent())
+        folder.resolve("welcome-title.yml").writeText("title: '$logo'\nsubtitle: '$logo'\ndelayMilliseconds: 0")
+        folder.resolve("welcome-actionbar.yml").writeText("title: '$logo'\ndelayMilliseconds: 0")
+        folder.resolve("player-list.yml").writeText("header: '$logo'\nfooter: '$logo'")
+        folder.resolve("scoreboard.yml").writeText("title: '$logo'\nrows: [{text: '$logo', showScore: true}]")
+        folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {roles: {text: '$logo'}}")
+        folder.resolve("announcer.yml").writeText("""
+            enabled: true
+            schedules:
+              greet: {initialDelay: 2t, interval: 1m, messages: [{chat: ['$logo']}]}
+        """.trimIndent())
+        scenario("1.15.2", folder) {
+            val alice = join("Alice", returning = true)
+            advanceTo(5)
+            val client = client("Alice").apply { playerListOpen = true }
+            val legacy = "§6Hi §a§lMy Server§6!"
+            for (field in listOf(client.title, client.subtitle, client.actionbar, client.playerList?.header,
+                client.playerList?.footer, client.sidebar?.title, client.sidebar?.rows?.single()?.text,
+                client.bossBars.single().text, alice.nextMessage())) assertEquals(legacy, field)
+            val warning = assertNotNull(hudWarning)
+            assertContains(warning, "myserver:logo")
+            assertContains(warning, "fallback text")
+        }
+    }
+
+    @Test
     fun `Paper and direct Title packets preserve the nested greeting on both lines`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
@@ -47,7 +168,7 @@ class FormattingDeliveryTest {
                 assertReference(version, 1)
                 assertEquals(expected, client("Alice").richTitle?.runs(), path)
                 assertEquals(expected, client("Alice").richSubtitle?.runs(), path)
-                assertNull(hudWarning)
+                assertContains(assertNotNull(hudWarning), "pack status is unknown")
             }
         }
     }
@@ -710,7 +831,10 @@ class FormattingDeliveryTest {
                         italic = false, underlined = true, strikethrough = true, obfuscated = true)),
                     RichText("!", heading)
                 ), received.runs())
-                assertNull(hudWarning)
+                val warning = assertNotNull(hudWarning)
+                assertContains(warning, "myserver:heading")
+                assertContains(warning, "pack status is unknown")
+                assertFalse("minecraft:uniform" in warning)
             }
         }
     }

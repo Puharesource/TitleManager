@@ -85,8 +85,44 @@ colours and decorations, use the default font and reject private-use glyphs
 that have no readable fallback. Before 1.16, RGB colours use the nearest
 legacy colour. Legacy Sidebar limits still apply after conversion.
 
-A custom font such as `hud:heading` requires a matching resource pack on
-the client. A font key alone cannot confirm which glyphs the player can see.
+## Give a logo a readable fallback
+
+You can use a namespaced font immediately. Use lowercase letters, digits,
+dots, underscores and hyphens. The path after the colon can also contain
+slashes. For example, try this in a MiniMessage Title field. The double
+quotes let YAML turn `\uE000` into one private-use character.
+
+```yaml
+title: "<gold><font:myserver:heading>Welcome to </font><bold><font:myserver:logo>\uE000</font></bold>!</gold>"
+```
+
+Supply the fonts and distribute the resource pack yourself. To associate
+both fonts with that pack, replace the example UUID in `advanced.yml`
+with the one your server sends.
+
+```yaml
+fontFallbacks:
+  myserver:heading:
+    packId: 12345678-1234-1234-1234-123456789abc
+  myserver:logo:
+    packId: 12345678-1234-1234-1234-123456789abc
+    font: minecraft:default
+    text: My Server
+```
+
+If this player declines the pack, loading fails or the adapter cannot
+carry fonts, the player sees “Welcome to **My Server**!” in the default
+font. The exclamation mark returns to plain gold. Each private-use
+character gets the same literal replacement for that font. Give different
+logos separate font keys. Without `text`, the affected glyph is omitted
+and HUD diagnostics explain why. Ordinary text stays readable.
+
+All entries are optional. Omit `packId` to use the replacement on limited
+adapters only. Until Bukkit reports the matching pack's status for that
+connection, capable adapters keep the requested font and diagnostics
+report the uncertainty. This also applies when the server cannot identify
+the pack. Even a successful load cannot confirm individual glyphs. Check
+the design in game.
 
 ## Clearing titles
 
