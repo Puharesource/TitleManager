@@ -109,6 +109,71 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `animated shadow errors identify the frame even on a server that omits shadows`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        examples.resolve("shadows").toFile().copyRecursively(candidate.toFile())
+        val file = candidate.resolve("animations/warning.txt")
+        val frames = file.readText()
+        for (invalid in listOf("purpleish", "red:1.2", "red:-0.1")) {
+            file.writeText(frames.replace("red:1.0", invalid))
+            val report = validateOffline(candidate, mapOf("server-version" to "1.21.3"))
+            assertEquals(1, report.exitCode)
+            for (part in listOf("animations/warning.txt", "frame 3", invalid)) assertContains(report.errors.single(), part)
+        }
+    }
+
+    @Test
+    fun `valid shadow overrides warn at their source only where delivery is known to fall back`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        examples.resolve("shadows").toFile().copyRecursively(candidate.toFile())
+        val older = report(candidate, 0, "--server-version=1.21.3")
+        val warnings = older.getValue("warnings").jsonArray.map { it.jsonPrimitive.content }.filter { "shadow" in it }
+        for (source in listOf("scoreboard.yml: scoreboard row 1 text", "animations/warning.txt: frame 3",
+            "animations/recipient.txt: frame 5")) {
+            val warning = warnings.single { source in it }
+            for (part in listOf("1.21.3", "1.21.4", "default")) assertContains(warning, part)
+        }
+        assertTrue(warnings.none { "frame 6" in it })
+        for (version in listOf("unknown", "1.21.4", "26.3")) {
+            val report = validateOffline(candidate, mapOf("server-version" to version))
+            assertEquals(0, report.exitCode)
+            assertTrue(report.warnings.none { "shadow" in it })
+            assertTrue(report.runtimeChecks.any { "shadow" in it && "client" in it && "adapter" in it })
+        }
+    }
+
+    @Test
+    fun `offline shadow checks follow mixed aliases and ignore escaped unused and legacy markup`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("styles.yml").writeText("styles: {unused: {shadow: false}}")
+        candidate.resolve("placeholder.yml").writeText("aliases: {badge: '<!shadow>Star</!shadow>'}")
+        candidate.resolve("player-list.yml").writeText("""
+            textFormat: mixed
+            header: '\<shadow:blue>'
+            footer: '%{badge}'
+        """.trimIndent())
+        candidate.resolve("welcome-title.yml").writeText("textFormat: legacy\ntitle: '<shadow:red>Hi'")
+        val report = validateOffline(candidate, mapOf("server-version" to "1.21.3"))
+        assertEquals(0, report.exitCode, report.errors.toString())
+        assertContains(report.warnings.single { "shadow" in it }, "placeholder.yml: aliases.badge")
+    }
+
+    @Test
+    fun `only visible Sidebar scores warn about a shadow override`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("scoreboard.yml").writeText("""
+            textFormat: minimessage
+            rows:
+              - {text: Visible, showScore: true, scoreStyle: '<!shadow>'}
+              - {text: Hidden, scoreStyle: '<shadow:red>'}
+              - {text: Fixed, showScore: true, value: '10', scoreStyle: '<shadow:gold>'}
+        """.trimIndent())
+        val report = validateOffline(candidate, mapOf("server-version" to "1.21.3"))
+        assertEquals(0, report.exitCode, report.errors.toString())
+        assertContains(report.warnings.single { "shadow" in it }, "scoreboard.yml: rows[0].scoreStyle")
+    }
+
+    @Test
     fun `named icon placeholders identify invalid transformations before reload`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         for (field in listOf("head", "fallback")) {

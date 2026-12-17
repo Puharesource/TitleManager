@@ -174,6 +174,16 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
         rejectLegacyScriptsDirectory(candidate)
         val version = report.assumptions.getValue("server-version")
         report.checkGraphics(config, version)
+        if (config.shadowSources.isNotEmpty()) {
+            if (version != UNKNOWN && !ComponentSupport(version).nativeShadows) {
+                for (path in config.shadowSources) {
+                    report.warnings += "$path: Minecraft $version uses the default shadow. " +
+                        "Shadow overrides require 1.21.4 or newer. Text and supported colours remain visible."
+                }
+            } else {
+                report.runtimeChecks += "Check the adapter for shadow support on each display and verify server and client versions are 1.21.4 or newer."
+            }
+        }
         if (config.advancedConfiguration.usingConfig) {
             if (config.bossBarsConfiguration.enabled) {
                 if (version == "1.8" || version.startsWith("1.8.")) {
