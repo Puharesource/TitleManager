@@ -84,8 +84,6 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
             if (usage == ConfiguredText.Usage.CLICK_VALUE) continue
         }
         val mode = displayFormat(overrides, file, setting)
-        if (mode == TextFormat.LEGACY) legacy.parseAnimation(line) else rich.parse(line, mode)
-        }
         if (mode == TextFormat.LEGACY) continue
         if (file == ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME && " title " in setting) {
             text.splitTypedLineBreak(2).forEach { inspect("$file: $setting", it) }
