@@ -61,6 +61,7 @@ class ConfigurationManager private constructor(
     val announcerConfiguration: AnnouncerConfiguration
     internal val announcements: AnnouncementCatalog
     val hooksConfiguration: HooksConfiguration
+    val countdownsConfiguration: CountdownConfiguration
     internal val formattingWarnings: List<String>
 
     init {
@@ -93,6 +94,7 @@ class ConfigurationManager private constructor(
             throw ConfigurationLoadException(ANNOUNCER_CONFIGURATION_FILE_NAME, error)
         }
         hooksConfiguration = readConfiguration(HOOKS_CONFIGURATION_FILE_NAME)
+        countdownsConfiguration = readConfiguration(ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME)
         formattingWarnings = formattingWarnings(dataFolder)
     }
 

@@ -1,0 +1,102 @@
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
+import dev.tarkan.titlemanager.time.CountdownSnapshot
+import dev.tarkan.titlemanager.time.CountdownState
+import dev.tarkan.titlemanager.time.TitleManagerDuration
+import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+
+class CountdownConfigurationTest {
+    @TempDir lateinit var folder: Path
+
+    private fun reject(settings: String, key: String) {
+        folder.resolve("countdowns.yml").writeText("countdowns:\n  event: { $settings }")
+        val report = validateOffline(folder)
+        assertEquals(1, report.exitCode, settings)
+        val message = report.errors.single()
+        assertContains(message, "countdowns.yml")
+        assertContains(message, "countdowns.event.$key", message = settings)
+    }
+
+    @Test
+    fun `deadlines must identify one instant and origins must precede them`() {
+        reject("deadline: '2027-12-24T18:00:00'", "deadline")
+        reject("deadline: '2027-10-31T02:30:00', timezone: Europe/Copenhagen", "deadline")
+        reject("deadline: '2027-03-28T02:30:00', timezone: Europe/Copenhagen", "deadline")
+        reject("deadline: '2027-12-24T18:00:00+05:00', timezone: Europe/Copenhagen", "deadline")
+        reject("deadline: '2027-12-24T18:00:00', timezone: Unknown/City", "timezone")
+        reject("deadline: tomorrow", "deadline")
+        reject("deadline: '2027-12-24T18:00:00Z', startsAt: '2027-12-22T18:00:00'", "startsAt")
+        reject("deadline: '2027-12-24T18:00:00Z', startsAt: '2027-12-25T18:00:00Z'", "startsAt")
+    }
+
+    @Test
+    fun `relative durations require one positive duration and no absolute settings`() {
+        reject("", "duration")
+        reject("duration: 0", "duration")
+        reject("duration: 5t2s", "duration")
+        reject("duration: 1h, deadline: '2027-12-24T18:00:00Z'", "duration")
+        reject("duration: 1s, timezone: Europe/Copenhagen", "timezone")
+        reject("duration: 1s, startsAt: '2027-12-24T18:00:00Z'", "startsAt")
+        reject("duration: 5s, start: recurring", "start")
+    }
+
+    @Test
+    fun `only personal definitions allow disconnect policies and deadlines cannot pause`() {
+        reject("duration: 5s, scope: world", "scope")
+        reject("duration: 5s, onDisconnect: cancel", "onDisconnect")
+        reject("duration: 5s, scope: player, onDisconnect: reset", "onDisconnect")
+        reject("deadline: '2027-12-24T18:00:00Z', scope: player, onDisconnect: pause", "onDisconnect")
+        folder.resolve("countdowns.yml").writeText("""
+            countdowns:
+              teleport: { duration: 5s, scope: player, onDisconnect: pause }
+              run: { duration: 5s, scope: player, onDisconnect: continue }
+              bonus: { deadline: '2027-12-24T18:00:00Z', scope: player, onDisconnect: cancel }
+        """.trimIndent())
+        assertEquals(emptyList(), validateOffline(folder).errors)
+    }
+
+    @Test
+    fun `Countdown formats use the shared duration patterns and optional fallback text`() {
+        reject("duration: 5s, format: 'hh:mm:ss'", "format")
+        folder.resolve("countdowns.yml").writeText("""
+            countdowns:
+              restart: { duration: 10m, inactiveText: 'No restart', completedText: 'Restarting' }
+              event: { duration: 10m, format: compact }
+        """.trimIndent())
+        val resources = ConfigurationResourceProvider { javaClass.classLoader.getResourceAsStream(it) }
+        val definitions = ConfigurationManager(resources, folder).countdownsConfiguration.definitions
+        val restart = definitions.getValue("restart")
+        val event = definitions.getValue("event")
+        fun reading(state: CountdownState, seconds: Long) =
+            CountdownSnapshot(state, TitleManagerDuration.minutes(10), TitleManagerDuration.seconds(seconds))
+        assertEquals("No restart", restart.remainingText(reading(CountdownState.IDLE, 600)))
+        assertEquals("04:32", restart.remainingText(reading(CountdownState.RUNNING, 272)))
+        assertEquals("Restarting", restart.remainingText(reading(CountdownState.COMPLETED, 0)))
+        assertEquals("", event.remainingText(reading(CountdownState.CANCELLED, 5)))
+        assertEquals("4m 32s", event.remainingText(reading(CountdownState.PAUSED, 272)))
+        assertEquals("0s", event.remainingText(reading(CountdownState.COMPLETED, 0)))
+    }
+
+    @Test
+    fun `Countdown identifiers are unique and addressable in commands and placeholders`() {
+        val file = folder.resolve("countdowns.yml")
+        file.writeText("""
+            countdowns:
+              restart: { duration: 10m }
+              restart: { duration: 1h }
+        """.trimIndent())
+        val duplicate = validateOffline(folder).errors.single()
+        assertContains(duplicate, "countdowns.yml")
+        assertContains(duplicate, "restart")
+        for (invalid in listOf("", "my timer", "timer:seconds")) {
+            file.writeText("countdowns:\n  '$invalid': { duration: 1h }")
+            assertEquals(1, validateOffline(folder).exitCode, invalid)
+        }
+    }
+}
