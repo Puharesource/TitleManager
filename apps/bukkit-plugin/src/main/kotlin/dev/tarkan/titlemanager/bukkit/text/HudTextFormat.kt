@@ -72,9 +72,18 @@ private val validatedTags = object : TagResolver by visualTags {
         // MiniMessage also probes the resolver for closing tags such as </font>.
         if (!arguments.hasNext()) return visualTags.resolve(name, arguments, context)
         return try {
+            // Adventure accepts empty parts and silently discards a third argument.
+            if (name == "font") {
+                val first = arguments.pop().value()
+                val path = if (arguments.hasNext()) arguments.pop().value() else first
+                if (first.isEmpty() || first.startsWith(':') || path.isEmpty() || path.endsWith(':') || arguments.hasNext()) {
+                    throw IllegalArgumentException("Invalid font. Expected namespace:path such as minecraft:uniform.")
+                }
+                arguments.reset()
+            }
             visualTags.resolve(name, arguments, context)
         } catch (error: ParsingException) {
-            throw IllegalArgumentException(error.message, error)
+            throw IllegalArgumentException(error.detailMessage(), error)
         }
     }
 }
@@ -88,7 +97,7 @@ internal fun checkSpans(source: String, location: String, warn: (String) -> Unit
         try {
             lint.deserializeToTree(part)
         } catch (error: IllegalArgumentException) {
-            throw ConfigurationException("$location: Invalid MiniMessage. ${error.message}", error)
+            throw ConfigurationException("$location: Invalid MiniMessage in $part. ${error.message}", error)
         } catch (error: ParsingException) {
             // A colour or decoration intentionally used until the end of the string is common.
             if ("</" in part || '\n' in part.trimEnd()) {

@@ -293,6 +293,10 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         reconcile(context, mutableMapOf())
     }
 
+    internal fun refreshFonts(player: UUID) {
+        visible[player]?.values?.forEach { it.refreshFonts(player) }
+    }
+
     internal fun leave(player: UUID) {
         visible.remove(player)?.values?.forEach { it.detach(player)?.close() }
         active.values.forEach { it.lastDisplays.remove(player) }
@@ -400,6 +404,11 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             if (isActive && (duration != null || timer != null || dynamicViews.isNotEmpty())) updating.add(this)
             else updating.remove(this)
             updateTask()
+        }
+
+        internal fun refreshFonts(player: UUID) {
+            val view = views[player] ?: return
+            view.session.update(view.playback.refreshFonts())
         }
 
         internal fun showing(player: UUID, display: BossBarPresentation) =

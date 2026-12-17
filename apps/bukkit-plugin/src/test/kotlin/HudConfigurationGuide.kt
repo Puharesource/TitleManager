@@ -25,6 +25,12 @@ fun hudConfigurationGuide(version: String): String = buildString {
     val files = ConfigurationFiles
     val resources = ConfigurationResourceProvider { ConfigurationFiles::class.java.classLoader.getResourceAsStream(it) }
     section<AdvancedConfiguration>(files.ADVANCED_CONFIGURATION_FILE_NAME, resources)
+    appendLine()
+    appendLine("Use `<font:minecraft:uniform>Online</font>` or a pack font such as `<font:myserver:heading>Online</font>` without registration.")
+    appendLine("For a logo in a private-use character, add `fontFallbacks: {myserver:logo: {text: My Server}}` to advanced.yml.")
+    appendLine("Set `packId` beside `text` to the required resource pack UUID. Distribute the pack yourself.")
+    appendLine("A limited adapter or known pack failure uses the default font and substitutes the literal text for each private-use character.")
+    appendLine("With unknown pack status, capable adapters keep the font. Check glyphs in game even after a successful download.")
     section<PlayerListConfiguration>(files.PLAYER_LIST_CONFIGURATION_FILE_NAME, resources)
     section<PlaceholderConfiguration>(files.PLACEHOLDER_CONFIGURATION_FILE_NAME, resources)
     section<WelcomeTitleConfiguration>(files.WELCOME_TITLE_CONFIGURATION_FILE_NAME, resources)

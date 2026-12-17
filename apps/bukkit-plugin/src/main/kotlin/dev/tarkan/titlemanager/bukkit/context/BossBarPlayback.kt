@@ -114,6 +114,12 @@ internal class BossBarPlayback(
         if (progress.inverted) 100 - percent else percent
     }
 
+    fun refreshFonts(): BossFrame {
+        val frame = lastText ?: return display
+        display = display.copy(text = resolve("text", display.text) { context.bossBarText(frame, format) })
+        return display
+    }
+
     fun render(sample: BossBarSample): BossFrame {
         val elapsed = sample.elapsed
         val percent = edits.progress ?: progressAt(sample)

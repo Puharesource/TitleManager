@@ -19,6 +19,10 @@ For example, write `title: '<gold><bold>Welcome</bold> %{player}!</gold>'`. Keep
 | `preventDuplicatePackets` | Boolean | — | no |
 | `databaseConnectionString` | String | — | no |
 | `textFormat` | TextFormat | — | no |
+| `fontFallbacks` | map of object | — | no |
+| `fontFallbacks.*.font` | String | — | no |
+| `fontFallbacks.*.text` | String | — | no |
+| `fontFallbacks.*.packId` | String | — | no |
 
 ```yaml
 textFormat: minimessage
@@ -43,7 +47,14 @@ checkForUpdates: false
 preventDuplicatePackets: true
 databaseConnectionString: ""
 textFormat: "legacy"
+fontFallbacks: {}
 ```
+
+Use `<font:minecraft:uniform>Online</font>` or a pack font such as `<font:myserver:heading>Online</font>` without registration.
+For a logo in a private-use character, add `fontFallbacks: {myserver:logo: {text: My Server}}` to advanced.yml.
+Set `packId` beside `text` to the required resource pack UUID. Distribute the pack yourself.
+A limited adapter or known pack failure uses the default font and substitutes the literal text for each private-use character.
+With unknown pack status, capable adapters keep the font. Check glyphs in game even after a successful download.
 
 ## `player-list.yml`
 
