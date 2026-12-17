@@ -1302,8 +1302,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     internal fun detachRuntime() {
         discardUnseenWelcomeActionbar()
         cancelPlayerListJob()
-        cancelTitleJob()
-        cancelSubtitleJob()
+        // Stop old producers. The client already owns the last Title and its expiry.
+        titleJob?.cancel()
+        subtitleJob?.cancel()
         cancelScoreboardJob()
     }
 
@@ -1317,6 +1318,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         closed = true
         bossBars.toList().forEach(BossBarSession::close)
         pendingWelcome?.cancel()
+        cancelTitleJob()
+        cancelSubtitleJob()
         detachRuntime()
         val wasVisible = visibleActionbar != null
         stopActionbar()
