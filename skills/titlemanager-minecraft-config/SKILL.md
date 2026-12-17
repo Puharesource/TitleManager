@@ -89,9 +89,11 @@ Use [welcome-title.yml](examples/welcome-title.yml) as the complete example for 
 
 Use `actionbar.yml` for a live display. The background starts disabled. Set `enabled: true` at the root or in a specific world. Worlds inherit omitted `enabled`, `text` and `updateIntervalMilliseconds`. Keep the interval positive. Use `text: "<aqua>%{name}</aqua> <white>%{ping}ms</white>"` in MiniMessage mode. Disabling the background leaves Welcomes and direct messages available.
 
-## Persistent Boss bars
+## Boss bars
 
 Set `enabled: true` in `boss-bars.yml` when requested. Name each greeting under `bars`. Use `type: persistent`, formatted `text`, a native bar `color` and `style`, and `progress` from 0 to 100. Effects default to off. Minecraft 1.8 skips Boss bars. Check `/tm diagnostics` for native support.
+
+Timed and controlled bars wait for activation. Use `type: timed` with a positive duration such as `10m` and `progress: remaining` to drain a bar over time. For a notice that lasts until stopped, use `type: controlled` and omit the duration. Reconnects and reloads preserve the original deadline. A server restart discards temporary bars.
 
 ## Player status
 

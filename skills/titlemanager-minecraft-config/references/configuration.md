@@ -322,7 +322,7 @@ Use `/tm actionbar list`, `active Alice`, `clear Alice` or `clearall` to inspect
 | `bars.*.text` | String | — | yes |
 | `bars.*.color` | String | — | no |
 | `bars.*.style` | String | — | no |
-| `bars.*.progress` | Double | — | no |
+| `bars.*.progress` | String | — | no |
 | `bars.*.effects` | object | — | no |
 | `bars.*.effects.darkenSky` | Boolean | — | no |
 | `bars.*.effects.playMusic` | Boolean | — | no |
@@ -349,6 +349,9 @@ bars: {}
 
 Boss bars start disabled. Set `enabled: true` to show enabled persistent definitions on join and reload.
 Use `type: persistent` (default), plain or formatted text and a percentage from 0 to 100. Only timed bars take a positive duration.
+Timed and controlled bars wait for activation. Use `type: timed` with `duration: 10m` and `progress: remaining` for a draining bar.
+Use `20t` for server ticks or `1s` for elapsed time. Omit duration for `type: controlled` to keep the bar until stopped.
+Reconnection and reload preserve deadlines. A restart discards temporary bars.
 Choose pink, blue, red, green, yellow, purple or white. Styles are solid, segmented-6, segmented-10, segmented-12 and segmented-20.
 Effects default to off. Minecraft 1.8 skips Boss bars. Fog and music are linked on 1.9 through 1.13.0.
 

@@ -25,6 +25,7 @@ import dev.tarkan.titlemanager.bukkit.command.title.TitleSubCommand
 import dev.tarkan.titlemanager.bukkit.command.title.WelcomeTitleToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.*
+import dev.tarkan.titlemanager.bukkit.context.BossBarActivations
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeAnimationDiagnostics
@@ -77,6 +78,8 @@ open class TitleManagerPlugin : JavaPlugin() {
         private const val VAULT_PERMISSION_CLASS = "net.milkbowl.vault.permission.Permission"
     }
 
+
+    val bossBars = BossBarActivations(this)
 
     internal val hudFormatting by lazy { HudFormatting(RuntimeServerVersion.from(server), logger::warning) }
 
@@ -270,6 +273,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         val playerStorage = koin.koin.get<PlayerStorage>()
         val playerContextManager = koin.koin.get<PlayerContextManager>()
 
+        bossBars.configure(configuredBars.takeIf { showBars }, playerContextManager)
         runBlocking {
             for (player in server.onlinePlayers) {
                 val playerInfo = playerStorage.load(player.uniqueId)
@@ -278,6 +282,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                 context.refreshBackgroundActionbar()
 
                 context.setConfigBossBars(configuredBars.takeIf { showBars })
+                bossBars.join(context)
 
                 if (advancedConfiguration.usingConfig && playerInfo.isPlayerListEnabled) {
                     context.setConfigPlayerList()
@@ -327,6 +332,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     override fun onDisable() {
         try {
+            bossBars.shutdown()
             stopRuntime()
         } finally {
             transformations?.let {
