@@ -24,6 +24,40 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `unknown named format references identify the display and missing definition even with a fallback`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("header: '%{balance|format:currency|default:N/A}'")
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "player-list.yml")
+        assertContains(error, "header")
+        assertContains(error, "placeholder.yml")
+        assertContains(error, "formats.currency")
+        candidate.resolve("placeholder.yml").writeText("formats: {Currency: {pattern: '#,##0.00', prefix: '$'}}")
+        report(candidate, 0)
+    }
+
+    @Test
+    fun `named format definitions report the invalid key or pattern even when unused`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for ((entry, path) in listOf(
+            "'bad name': {pattern: '0'}" to "formats.bad name",
+            "a: {pattern: '0'}, A: {pattern: '0'}" to "formats.A",
+            "price: {pattern: '0.0.0'}" to "formats.price.pattern",
+            "price: {pattern: '0.#0'}" to "formats.price.pattern",
+            "price: {pattern: 'money'}" to "formats.price.pattern",
+            "price: {pattern: ''}" to "formats.price.pattern",
+            "price: {pattern: '0.0000000000000'}" to "formats.price.pattern"
+        )) {
+            candidate.resolve("placeholder.yml").writeText("formats: {$entry}")
+            val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
+            assertEquals(1, result.exitCode, entry)
+            val error = result.errors.single()
+            assertContains(error, "placeholder.yml")
+            assertContains(error, path)
+        }
+    }
+
+    @Test
     fun `background diagnostics inspect inherited text in enabled worlds only`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("welcome-actionbar.yml").writeText("enabled: false\nfirstJoin: {enabled: false}\nworlds: {}")
@@ -91,6 +125,8 @@ class ValidatorCliTest {
             "ping|fixed:-1" to "0 to 12",
             "ping|pad:-1" to "width",
             "ping|pad:2147483647" to "width",
+            "ping|format:" to "format name",
+            "ping|format:coin purse" to "format name",
             "name|number:1" to "0 arguments",
             "name|round" to "1 argument",
             "name|truncate:-1" to "nonnegative character count",

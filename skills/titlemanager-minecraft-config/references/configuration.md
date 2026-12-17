@@ -143,6 +143,10 @@ worlds:
 | `numberFormat.format` | String | — | no |
 | `dateFormat` | String | — | no |
 | `aliases` | map of String | — | no |
+| `formats` | map of object | — | no |
+| `formats.*.pattern` | String | — | yes |
+| `formats.*.prefix` | String | — | no |
+| `formats.*.suffix` | String | — | no |
 
 ```yaml
 locale: "en-US"
@@ -151,6 +155,7 @@ numberFormat:
   format: "#,###.##"
 dateFormat: "EEE, dd MMM yyyy HH:mm:ss z"
 aliases: {}
+formats: {}
 ```
 
 ## `welcome-title.yml`
