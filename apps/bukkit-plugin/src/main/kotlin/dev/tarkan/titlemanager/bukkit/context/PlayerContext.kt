@@ -4,7 +4,7 @@ import dev.tarkan.titlemanager.animation.Animation
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.api.Sidebar
 import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
-import dev.tarkan.titlemanager.bukkit.plugin.HealthSnapshot
+import dev.tarkan.titlemanager.bukkit.plugin.PlayerSnapshot
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
@@ -68,12 +68,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val runtimeVersionModule: RuntimeVersionModule by inject(RuntimeVersionModule::class.java)
     private val externalPlaceholderIntegration: ExternalPlaceholderIntegration by inject(ExternalPlaceholderIntegration::class.java)
 
-    private var health: HealthSnapshot? = null
+    private var snapshot: PlayerSnapshot? = null
 
     @Synchronized
-    internal fun healthSnapshot(): HealthSnapshot {
+    internal fun playerSnapshot(): PlayerSnapshot {
         val tick = player.ticksLived
-        return health?.takeIf { it.tick == tick } ?: HealthSnapshot(tick, this).also { health = it }
+        return snapshot?.takeIf { it.tick == tick } ?: PlayerSnapshot(tick, this).also { snapshot = it }
     }
 
     private var sidebar: RuntimeSidebar? = null
@@ -644,7 +644,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         val parser = when (format ?: advancedConfiguration.textFormat) {
             TextFormat.LEGACY -> animationParser
-            else -> miniMessageAnimations.parser
+            TextFormat.MIXED -> miniMessageAnimations.mixedParser
+            TextFormat.MINIMESSAGE -> miniMessageAnimations.parser
         }
         return parser.parseAnimation(parsedLine)
     }

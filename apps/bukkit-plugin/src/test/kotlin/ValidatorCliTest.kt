@@ -93,6 +93,10 @@ class ValidatorCliTest {
             "ping|pad:2147483647" to "width",
             "name|number:1" to "0 arguments",
             "name|round" to "1 argument",
+            "name|truncate:-1" to "nonnegative character count",
+            "name|truncate:1.5" to "nonnegative character count",
+            "name|trim:1" to "0 arguments",
+            "name|replace::x" to "nonempty search text",
             "name||number" to "empty",
             "unregistered|number" to "unregistered"
         )) {
@@ -315,6 +319,19 @@ class ValidatorCliTest {
         assertContains(report(candidate, 0).getValue("runtimeChecks").toString(), "animations/cash.txt")
         header.writeText("enabled: false\nheader: '\${banner}'")
         report(candidate, 0, *missing)
+    }
+
+    @Test
+    fun `XP names validate offline and a level alias keeps its meaning`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {Level: Veteran}")
+        candidate.resolve("player-list.yml").writeText("""
+            header: '%{level} %{builtin:level} %{xp}/%{xp-required}'
+            footer: '%{builtin:xp-remaining} left %{xp-percentage:1}% %{total-xp|number}'
+        """.trimIndent())
+        val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "Level")
+        assertContains(warning, "%{builtin:level}")
     }
 
     @Test

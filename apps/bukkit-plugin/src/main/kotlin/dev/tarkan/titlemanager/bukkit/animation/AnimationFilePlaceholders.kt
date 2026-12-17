@@ -58,8 +58,11 @@ internal class MiniMessageAnimations(
     files: List<Path>,
     lines: IntermediaryParser
 ) {
-    val parser: AnimationParser<PlayerContext> by lazy {
-        val registry = animationPlaceholders(gradients, files, lines, String::color) { parser }
-        playerAnimationParser(variables, registry) { it.replace("\\", "\\\\").replace("<", "\\<") }
+    private val createParser = { legacyColors: Boolean, nested: () -> AnimationParser<PlayerContext> ->
+        val registry = animationPlaceholders(gradients, files, lines, String::color, nested)
+        playerAnimationParser(variables, registry, legacyColors) { it.replace("\\", "\\\\").replace("<", "\\<") }
     }
+
+    val parser: AnimationParser<PlayerContext> by lazy { createParser(false) { parser } }
+    val mixedParser: AnimationParser<PlayerContext> by lazy { createParser(true) { mixedParser } }
 }
