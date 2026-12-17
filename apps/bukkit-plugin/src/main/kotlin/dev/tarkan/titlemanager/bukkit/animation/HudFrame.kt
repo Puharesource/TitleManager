@@ -11,18 +11,19 @@ import net.kyori.adventure.text.Component
 @ConsistentCopyVisibility
 internal data class HudFrame private constructor(private val parts: List<Part>) {
     private sealed interface Part
-    private data class Source(val text: String) : Part
+    private data class Source(val text: String, val liveIcon: Boolean) : Part
     private data class Value(val component: Component, val available: Boolean) : Part
     private data class Nested(val frame: HudFrame) : Part
     fun nested() = HudFrame(listOf(Nested(this)))
-    constructor(source: String) : this(listOf(Source(source)))
+    constructor(source: String) : this(source, false)
+    constructor(source: String, liveIcon: Boolean) : this(listOf(Source(source, liveIcon)))
     constructor(value: Component, available: Boolean = true) : this(listOf(Value(value, available)))
 
     val source get() = (parts.single() as Source).text
     val hasRequests: Boolean get() = parts.any { part ->
         when (part) {
             is Value -> false
-            is Source -> '%' in part.text
+            is Source -> part.liveIcon || '%' in part.text
             is Nested -> part.frame.hasRequests
         }
     }
@@ -49,6 +50,7 @@ internal data class HudFrame private constructor(private val parts: List<Part>) 
                 is Nested -> insert(part.frame.render(format, context))
             })
         }
-        return format.compose(markup, values, context.namedStyles, unavailable.orEmpty(), context.plugin.hudFormatting)
+        return format.compose(markup, values, context.namedStyles, unavailable.orEmpty(), context.plugin.hudFormatting,
+            if (markup.contains("<icon:", ignoreCase = true)) context.icons() else null)
     }
 }

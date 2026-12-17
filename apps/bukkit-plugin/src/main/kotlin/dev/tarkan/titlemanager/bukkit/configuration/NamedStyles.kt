@@ -12,6 +12,7 @@ import dev.tarkan.titlemanager.bukkit.text.createLint
 import dev.tarkan.titlemanager.text.TextShadow
 import dev.tarkan.titlemanager.text.richText
 import kotlinx.serialization.Serializable
+import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.minimessage.MiniMessage
@@ -80,6 +81,7 @@ private class NamedStyle(
 
 /** Compile once per reload. All players and features share the same immutable tags. */
 internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration) {
+    val icons = loadIcons(folder)
     val parser: MiniMessage
     val validation: MiniMessage
     val fallbacks: Map<String, FontFallback>
@@ -108,7 +110,8 @@ internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration) {
                 tags[name] ?: throw context.newException("Unknown style '$name'. Define styles.$name in styles.yml.")
             }
             parser = if (tags.isEmpty()) miniMessage else MiniMessage.builder().tags(TagResolver.resolver(visualTags, styleTag)).build()
-            validation = createLint(styleTag)
+            val icon = iconTag { name -> if (name in icons) Component.empty() else null }
+            validation = createLint(TagResolver.resolver(styleTag, icon))
         } catch (error: Exception) {
             throw ConfigurationLoadException(file.name, error)
         }

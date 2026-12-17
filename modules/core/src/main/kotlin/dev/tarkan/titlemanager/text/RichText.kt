@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.text
 
+import kotlin.jvm.JvmOverloads
 import kotlin.jvm.JvmStatic
 
 private val fontKey = Regex("[a-z0-9._-]+:[a-z0-9._/-]+")
@@ -87,10 +88,17 @@ fun richText(
 
 /** One object in a rich text span. Sources may still contain placeholder expressions. */
 sealed interface InlineObject {
-    data class PlayerHead(val source: String, val hat: Boolean = true) : InlineObject
+    /** Null selects an automatic alternative. An empty string hides a decorative image. */
+    val fallback: String?
+
+    data class PlayerHead @JvmOverloads constructor(
+        val source: String, val hat: Boolean = true, override val fallback: String? = null
+    ) : InlineObject
 
     /** A null atlas means the author left atlas selection to the target. */
-    data class Sprite(val source: String, val atlas: String? = null) : InlineObject
+    data class Sprite @JvmOverloads constructor(
+        val source: String, val atlas: String? = null, override val fallback: String? = null
+    ) : InlineObject
 }
 
 /** A literal or inline object followed by children, each inheriting the enclosing style independently. */
