@@ -309,6 +309,49 @@ Only timed and persistent messages support `animationMode: loop` or `hold`.
 Send one with `/tm actionbar show Alice reward` or override its duration once with `/tm actionbar bc -message=reward -duration=10s`.
 Use `/tm actionbar list`, `active Alice`, `clear Alice` or `clearall` to inspect and clear foreground messages.
 
+## `boss-bars.yml`
+
+| Key | Type | Unit | Required |
+| --- | --- | --- | --- |
+| `textFormat` | TextFormat | — | no |
+| `enabled` | Boolean | — | no |
+| `bars` | map of object | — | no |
+| `bars.*.enabled` | Boolean | — | no |
+| `bars.*.type` | BossBarType | — | no |
+| `bars.*.duration` | TitleManagerDuration | ticks or elapsed | no |
+| `bars.*.text` | String | — | yes |
+| `bars.*.color` | String | — | no |
+| `bars.*.style` | String | — | no |
+| `bars.*.progress` | Double | — | no |
+| `bars.*.effects` | object | — | no |
+| `bars.*.effects.darkenSky` | Boolean | — | no |
+| `bars.*.effects.playMusic` | Boolean | — | no |
+| `bars.*.effects.fog` | Boolean | — | no |
+
+```yaml
+enabled: false
+bars:
+  server-info:
+    type: persistent
+    text: "<aqua>Welcome to My Server,</aqua> <white>%{name}</white>"
+    color: blue
+    style: solid
+    progress: 100
+```
+
+When you omit keys from an existing file, the plugin uses these values.
+
+```text
+textFormat: null
+enabled: false
+bars: {}
+```
+
+Boss bars start disabled. Set `enabled: true` to show enabled persistent definitions on join and reload.
+Use `type: persistent` (default), plain or formatted text and a percentage from 0 to 100. Only timed bars take a positive duration.
+Choose pink, blue, red, green, yellow, purple or white. Styles are solid, segmented-6, segmented-10, segmented-12 and segmented-20.
+Effects default to off. Minecraft 1.8 skips Boss bars. Fog and music are linked on 1.9 through 1.13.0.
+
 ## `welcome-actionbar.yml`
 
 | Key | Type | Unit | Required |

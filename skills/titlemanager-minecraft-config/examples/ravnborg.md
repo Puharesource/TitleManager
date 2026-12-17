@@ -42,6 +42,7 @@ Use the contents of `designs/ravnborg/` at the root of the ZIP. In a text-only c
 - [advanced.yml](designs/ravnborg/advanced.yml), [hooks.yml](designs/ravnborg/hooks.yml), [placeholder.yml](designs/ravnborg/placeholder.yml)
 - [countdowns.yml](designs/ravnborg/countdowns.yml) leaves named Countdowns empty.
 - [actionbar.yml](designs/ravnborg/actionbar.yml) keeps the Background Actionbar off.
+- [boss-bars.yml](designs/ravnborg/boss-bars.yml) keeps persistent Boss bars off.
 - [welcome-title.yml](designs/ravnborg/welcome-title.yml), [welcome-actionbar.yml](designs/ravnborg/welcome-actionbar.yml)
 - [scoreboard.yml](designs/ravnborg/scoreboard.yml), [player-list.yml](designs/ravnborg/player-list.yml), [animations/gates.txt](designs/ravnborg/animations/gates.txt)
 - [gradients.yml](designs/ravnborg/gradients.yml), [announcer.yml](designs/ravnborg/announcer.yml)

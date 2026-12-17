@@ -54,6 +54,7 @@ class ConfigurationManager private constructor(
     val placeholderConfiguration: PlaceholderConfiguration
     val welcomeTitleConfiguration: WelcomeTitleConfiguration
     val actionbarConfiguration: ActionbarConfiguration
+    val bossBarsConfiguration: BossBarsConfiguration
     val welcomeActionbarConfiguration: WelcomeActionbarConfiguration
     val scoreboardConfiguration: ScoreboardConfiguration
     val gradientsConfiguration: GradientsConfiguration
@@ -77,6 +78,7 @@ class ConfigurationManager private constructor(
         placeholderConfiguration.transformations = transformations
         welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME, legacy)
         actionbarConfiguration = readConfiguration(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, legacy)
+        bossBarsConfiguration = readConfiguration(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, legacy)
         welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)
         scoreboardConfiguration = try {
             ScoreboardConfiguration(readConfiguration(SCOREBOARD_CONFIGURATION_FILE_NAME, legacy), advancedConfiguration.textFormat)

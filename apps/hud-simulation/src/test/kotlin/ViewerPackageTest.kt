@@ -17,6 +17,22 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class ViewerPackageTest {
+    @Test
+    fun `account example replays supplied providers alongside player edits without exporting them`() {
+        val folder = File(System.getProperty("hudExamples"), "account")
+        val zip = archive("placeholder.yml" to folder.resolve("placeholder.yml").readText(),
+            "player-list.yml" to folder.resolve("player-list.yml").readText())
+        val original = request(zip)
+        val edits = Json.parseToJsonElement("""
+            [{"tick":5,"player":{"name":"Alice","health":15.75,"maxHealth":20}},
+             {"tick":8,"integrations":{"balances":{"Alice":1234.565,"Bob":-15.75},"ranks":{"Alice":"senior_builder"}}}]
+        """)
+        val result = previewPackage(JsonObject(original + ("playerEdits" to edits)))
+        fun list(name: String) = result.client(name).apply { playerListOpen = true }.playerList!!
+        AccountExample.check(list("Alice"), list("Bob"))
+        assertEquals(previewPackage(original).getValue("download"), result.getValue("download"))
+    }
+
     private val welcome = """
         delayMilliseconds: 0
         title: 'Back %{name}'
@@ -194,7 +210,7 @@ class ViewerPackageTest {
         val download = result.getValue("download").jsonPrimitive.content
         val entries = unzip(download)
         assertEquals(setOf(
-            "actionbar.yml", "advanced.yml", "announcer.yml", "countdowns.yml", "gradients.yml", "hooks.yml", "placeholder.yml", "player-list.yml",
+            "actionbar.yml", "advanced.yml", "announcer.yml", "boss-bars.yml", "countdowns.yml", "gradients.yml", "hooks.yml", "placeholder.yml", "player-list.yml",
             "scoreboard.yml", "welcome-title.yml", "welcome-actionbar.yml",
             "animations/left-to-right.txt", "animations/right-to-left.txt"
         ), entries.keys)

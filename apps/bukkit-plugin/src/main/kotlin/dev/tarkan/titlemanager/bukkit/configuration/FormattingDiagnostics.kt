@@ -35,6 +35,7 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
     val overrides = mapOf(
         ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME to welcomeTitleConfiguration.textFormat,
         ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME to actionbarConfiguration.textFormat,
+        ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME to bossBarsConfiguration.textFormat,
         ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME to welcomeActionbarConfiguration.textFormat,
         ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME to playerListConfiguration.textFormat,
         ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME to scoreboardConfiguration.textFormat,

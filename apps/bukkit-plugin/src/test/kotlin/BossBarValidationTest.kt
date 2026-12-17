@@ -1,0 +1,56 @@
+import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
+import java.nio.file.Path
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import org.junit.jupiter.api.io.TempDir
+
+class BossBarValidationTest {
+    @Test
+    fun `invalid named definitions report their file and setting even before activation`(@TempDir folder: Path) {
+        for ((entry, setting) in mapOf(
+            "color: orange" to "color",
+            "style: segmented-8" to "style",
+            "progress: -1" to "progress",
+            "progress: 100.01" to "progress",
+            "progress: NaN" to "progress",
+            "effects: {fog: nope}" to "effects.fog",
+            "type: automatic" to "type",
+            "type: timed" to "duration",
+            "type: timed, duration: 0t" to "duration",
+            "duration: 5s" to "duration"
+        )) {
+            folder.resolve("boss-bars.yml").writeText("bars:\n  info: {text: Hi, $entry}")
+            val result = validateOffline(folder)
+            assertEquals(1, result.exitCode, entry)
+            val error = result.errors.single()
+            assertContains(error, "boss-bars.yml")
+            for (part in "bars.info.$setting".split('.')) assertContains(error, part)
+        }
+    }
+
+    @Test
+    fun `Boss bar text uses shared formatting and placeholder diagnostics`(@TempDir folder: Path) {
+        val file = folder.resolve("boss-bars.yml")
+        fun settings(text: String) {
+            file.writeText("enabled: true\ntextFormat: minimessage\nbars: {info: {text: '$text'}}")
+        }
+        settings("%{balance|format:missing}")
+        val error = validateOffline(folder).errors.single()
+        assertContains(error, "boss-bars.yml: bars.info.text")
+        assertContains(error, "formats.missing")
+        settings("<aqua><bold>Welcome</bold>")
+        assertContains(validateOffline(folder).warnings.joinToString(), "boss-bars.yml: bars.info.text")
+    }
+
+    @Test
+    fun `offline check warns when a target server will skip enabled bars`(@TempDir folder: Path) {
+        folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {info: {text: Hi}}")
+        val legacy = validateOffline(folder, mapOf("server-version" to "1.8.8"))
+        assertEquals(0, legacy.exitCode)
+        assertContains(legacy.warnings.joinToString(), "boss-bars.yml")
+        assertContains(legacy.warnings.joinToString(), "1.9")
+        assertContains(validateOffline(folder).runtimeChecks.joinToString(), "boss-bars.yml")
+    }
+}

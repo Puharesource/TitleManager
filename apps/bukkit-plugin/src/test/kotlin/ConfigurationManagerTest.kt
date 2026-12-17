@@ -33,6 +33,8 @@ class ConfigurationManagerTest {
         try {
             val configurationManager = ConfigurationManager(classpathResourceProvider(), tempDirectory)
 
+            assertFalse(configurationManager.bossBarsConfiguration.enabled)
+            assertTrue("<aqua>" in configurationManager.bossBarsConfiguration.bars.getValue("server-info").text)
             val background = configurationManager.actionbarConfiguration
             assertFalse(background.enabled)
             assertEquals(50L, background.updateIntervalMilliseconds)
@@ -329,19 +331,22 @@ class ConfigurationManagerTest {
     }
 
     @Test
-    fun `installing the Background Actionbar alone leaves legacy migration and existing settings untouched`(
+    fun `installing new display files leaves legacy migration and existing settings untouched`(
         @TempDir folder: Path
     ) {
         folder.resolve("config.yml").writeText(LEGACY_CONFIG)
         ConfigurationManager(classpathResourceProvider(), folder)
         Files.delete(folder.resolve("actionbar.yml"))
         Files.delete(folder.resolve("countdowns.yml"))
+        Files.delete(folder.resolve("boss-bars.yml"))
         val welcome = folder.resolve("welcome-actionbar.yml")
         val original = Files.readString(welcome)
         val upgraded = ConfigurationManager(classpathResourceProvider(), folder)
         assertFalse(folder.resolve("config.yml.legacy-backup-1").exists())
         assertEquals(LEGACY_CONFIG, Files.readString(folder.resolve("config.yml")))
         assertEquals(original, Files.readString(welcome))
+        assertFalse(upgraded.bossBarsConfiguration.enabled)
+        assertTrue("&b" in upgraded.bossBarsConfiguration.bars.getValue("server-info").text)
         assertFalse(upgraded.actionbarConfiguration.enabled)
         assertTrue(upgraded.countdownsConfiguration.definitions.isEmpty())
         assertTrue("&b%{name}" in upgraded.actionbarConfiguration.text)
@@ -598,6 +603,7 @@ class ConfigurationManagerTest {
         val DEFAULT_CONFIG_FILES = listOf(
             "advanced.yml",
             "actionbar.yml",
+            "boss-bars.yml",
             "player-list.yml",
             "placeholder.yml",
             "welcome-title.yml",

@@ -206,6 +206,31 @@ values. Player names match exactly.
   online player on join, reload or response change. A missing server counts
   as zero. The simulation requires no live proxy or expansion downloads.
 
+### Compare placeholder refresh cost
+
+Run the following check from the repository root.
+
+```sh
+./gradlew :apps:hud-simulation:test --tests '*IntegrationScenarioTest.account refresh*'
+```
+
+The test measures provider calls and outgoing Player list updates on 1.20.4.
+It starts 16 viewers with rank `senior_builder` and balance `1234.565`,
+takes a baseline after tick 5 and changes one balance at tick 9. Five
+refreshes run through tick 105. The [account aliases](../../skills/titlemanager-minecraft-config/examples/account/placeholder.yml)
+combine a rank and localized balance.
+
+| Player list workload | Vault calls before sharing | Vault calls now | PlaceholderAPI calls | Header/footer updates |
+| --- | ---: | ---: | ---: | ---: |
+| One balance and one rank | 80 | 80 | 80 | 1 |
+| Three copies of the account alias | 240 | 80 | 80 | 1 |
+| Named, compact and rounded balances with three rank formats | 240 | 80 | 80 | 1 |
+
+The test requires one lookup per player per provider each refresh. Only
+the changed viewer receives an update. These counts exclude initial
+delivery and avoid machine-dependent timing thresholds. They measure
+provider and packet load, leaving CPU time for formatting unmeasured.
+
 ## Include the player list
 
 Set `roster = true` on a [verified viewer target](MATRIX.md) to include player info packets for

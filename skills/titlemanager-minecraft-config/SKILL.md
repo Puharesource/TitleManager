@@ -89,9 +89,15 @@ Use [welcome-title.yml](examples/welcome-title.yml) as the complete example for 
 
 Use `actionbar.yml` for a live display. The background starts disabled. Set `enabled: true` at the root or in a specific world. Worlds inherit omitted `enabled`, `text` and `updateIntervalMilliseconds`. Keep the interval positive. Use `text: "<aqua>%{name}</aqua> <white>%{ping}ms</white>"` in MiniMessage mode. Disabling the background leaves Welcomes and direct messages available.
 
+## Persistent Boss bars
+
+Set `enabled: true` in `boss-bars.yml` when requested. Name each greeting under `bars`. Use `type: persistent`, formatted `text`, a native bar `color` and `style`, and `progress` from 0 to 100. Effects default to off. Minecraft 1.8 skips Boss bars. Check `/tm diagnostics` for native support.
+
 ## Player status
 
-Read the receiving player's values. Keep existing aliases. If `Health` names a label, use `%{health} %{builtin:health:1}` for the label and points. Add a literal sign to plain percentages as in `%{health-percentage}%`. Use `%{xp}/%{xp-required}` for progress within a level and `%{total-xp}` for the server's accumulated counter.
+Read the receiving player's values. Keep existing aliases. If `Health` names a label, use `%{health} %{builtin:health:1}` for the label and points. Add a literal sign to plain percentages as in `%{health-percentage}%`. Use `%{xp}/%{xp-required}` for progress within a level and `%{total-xp}` for the server's accumulated counter. Keep a number for calculations and format a separate label. At 15.75 health out of 20, `%{health-percentage}` gives `78.75` and `%{health-percentage|round:1|percent}` gives `78.8%`. The shorthands `%{health:1}` and `%{gamemode:upper}` mean `round:1` and `upper`. Preserve existing arguments such as `%{tps:1}`.
+
+Try the [account aliases](examples/account/placeholder.yml) and [Player list](examples/account/player-list.yml) in the downloaded Viewer. In **Integrations**, set the rank to `senior_builder` and balance to 1234.565. After the next refresh expect `Senior Builder · $1.234,57` with `de-DE`. Missing rank and economy give `Guest · N/A`. Replace `hud_rank` with the server's verified expansion. Check the validator's runtime checks separately from syntax errors.
 
 Try the [Player list](examples/player-status/player-list.yml) with its [sample alias](examples/player-status/placeholder.yml) in the Viewer. Change Alice's inputs, compare Bob and replay on the oldest target. Keep only the requested lines. Check `/tm diagnostics` for missing features and legacy fallbacks.
 
