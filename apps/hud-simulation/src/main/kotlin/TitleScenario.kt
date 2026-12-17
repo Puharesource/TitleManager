@@ -19,6 +19,7 @@ import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.command.MessageTarget
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.File
+import java.util.UUID
 
 data class Trace(
     val version: String,
@@ -116,7 +117,7 @@ open class ServerScenario internal constructor(
         for (recipient in server.onlinePlayers) (recipient as SimulatedPlayer).playerInfo(action, player)
     }
 
-    private fun world(name: String): org.bukkit.World {
+    internal fun world(name: String): org.bukkit.World {
         require(name.isNotBlank()) { "World name cannot be empty." }
         return server.getWorld(name) ?: server.addSimpleWorld(name)
     }
@@ -133,6 +134,19 @@ open class ServerScenario internal constructor(
     }
 
     internal fun updatePlayer(change: EnvironmentInput.Player) {
+        // A UUID identifies a connection throughout the plugin and the simulated roster.
+        // Reconnect instead of changing identity underneath either one.
+        change.uuid?.let {
+            val current = player(change.name)
+            val id = UUID.fromString(it)
+            require(id.toString().equals(it, ignoreCase = true)) { "Enter a full UUID with hyphens." }
+            if (id != current.uniqueId) {
+                val world = current.world.name
+                server.setPlayerId(current.name, id)
+                disconnect(current.name)
+                join(current.name, world = world)
+            }
+        }
         val player = player(change.name)
         val oldPing = player.ping
         player.update(change, permissionOwner)

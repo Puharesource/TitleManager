@@ -240,7 +240,7 @@ class RootSubCommandTest {
             coroutineScopeManager,
             ActionbarBroadcastSubCommand(plugin, playerContextManager),
             ActionbarMessageSubCommand(plugin, playerContextManager),
-            WelcomeActionbarToggleSubCommand(playerStorage)
+            WelcomeActionbarToggleSubCommand(playerStorage, playerContextManager)
         )
         val sidebar = SidebarSubCommand(
             coroutineScopeManager,

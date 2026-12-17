@@ -322,7 +322,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (sampleReplays) {
         document.body.classList.add('sample');
         byId('sampleInfo').hidden = false;
-        for (const input of document.querySelectorAll('.settings:not(#importForm) input')) input.disabled = true;
+        for (const input of document.querySelectorAll('.settings:not(#importForm) :is(input, select)')) input.disabled = true;
         for (const close of document.querySelectorAll('.settings:not(#importForm) .cancel')) close.textContent = 'Close';
     }
     submit('start');

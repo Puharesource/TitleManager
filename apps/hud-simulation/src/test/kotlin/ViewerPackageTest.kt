@@ -27,10 +27,11 @@ class ViewerPackageTest {
 
     @Test
     fun timedPlayerEditsReplayAcrossVersionsWithoutChangingTheInstallation() {
-        val scoreboard = "title: Realm\nupdateIntervalMilliseconds: 500\ncontent: '%{world} %{ping}'"
+        val scoreboard = "title: Realm\nupdateIntervalMilliseconds: 500\ncontent: '%{world} %{ping} %{health-percentage}%'"
         val zip = archive("scoreboard.yml" to scoreboard)
         val edits = Json.parseToJsonElement("""
-            [{"tick":10,"player":{"name":"Alice","world":"Keep","worldTime":18000,"ping":42,"permissions":["hud.vip"]}}]
+            [{"tick":10,"player":{"name":"Alice","world":"Keep","worldTime":18000,"ping":42,"permissions":["hud.vip"],
+                "maxHealth":35,"health":24.5,"locale":"da_dk","uuid":"11111111-2222-4333-8444-555555555555"}}]
         """)
         for (version in listOf("1.20.4", "1.8.8")) {
             val request = request(zip, version)
@@ -38,8 +39,8 @@ class ViewerPackageTest {
             val result = previewPackage(JsonObject(request + mapOf(
                 "playerEdits" to edits, "tick" to JsonPrimitive(80)
             )))
-            assertEquals(listOf("Keep 42"), result.client("Alice").visibleRows())
-            assertEquals(listOf("world 0"), result.client("Bob").visibleRows())
+            assertEquals(listOf("Keep 42 70%"), result.client("Alice").visibleRows())
+            assertEquals(listOf("world 0 100%"), result.client("Bob").visibleRows())
             assertEquals(original.getValue("endTick"), result.getValue("endTick"))
             assertEquals(original.getValue("download"), result.getValue("download"))
         }

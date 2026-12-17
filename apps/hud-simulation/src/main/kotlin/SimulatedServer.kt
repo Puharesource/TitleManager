@@ -12,9 +12,22 @@ import kotlin.math.roundToLong
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
+import java.util.UUID
 
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class SimulatedServer : ServerMock() {
+    private val playerIds = mutableMapOf<String, UUID>()
+
+    internal fun playerId(name: String): UUID = playerIds[name]
+        ?: UUID.nameUUIDFromBytes("OfflinePlayer:$name".toByteArray()).also { setPlayerId(name, it) }
+
+    internal fun setPlayerId(name: String, id: UUID) {
+        require(playerIds.none { (other, value) -> other != name && value == id }) {
+            "Another simulated player already uses that UUID."
+        }
+        playerIds[name] = id
+    }
+
     internal val integrations = SimulatedIntegrations(this)
     private val boards = object : ScoreboardManagerMock() {
         override fun getNewScoreboard() = DeliveryScoreboard(bukkitVersion.substringBefore('-'))

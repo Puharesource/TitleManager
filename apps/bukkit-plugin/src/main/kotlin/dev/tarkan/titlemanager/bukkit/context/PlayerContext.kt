@@ -10,6 +10,7 @@ import dev.tarkan.titlemanager.bukkit.plugin.PlayerSnapshot
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfigurationPart
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.text.parse
@@ -114,6 +115,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private var titleJob: Job? = null
     private var subtitleJob: Job? = null
     private var pendingWelcome: Job? = null
+    private var welcomeSessionId: Long? = null
     private var backgroundPlayback: ActionbarPlayback? = null
     private var foreground: ActionbarDisplay? = null
     private var visibleActionbar: ActionbarDisplay? = null
@@ -618,9 +620,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         startSidebar(config.layout, config.updateIntervalMilliseconds)
     }
 
-    internal fun sendWelcomeActionbar(text: String, delayMilliseconds: Long, format: TextFormat?) {
-        if (visibleActionbar == null || delayMilliseconds == 0L) {
-            sendActionbar(text, delay = delayMilliseconds, format = format)
+    internal fun sendWelcomeActionbar(config: WelcomeActionbarConfigurationPart, format: TextFormat?) {
+        val lifetime = config.duration?.let { ActionbarLifetime.Timed(it) } ?: ActionbarLifetime.Native
+        val delayMilliseconds = config.delayMilliseconds
+        // Preserve the original native animation delay when there is nothing to hide.
+        if (delayMilliseconds == 0L || (lifetime == ActionbarLifetime.Native && visibleActionbar == null)) {
+            welcomeSessionId = sendActionbar(config.title, delay = delayMilliseconds, format = format, lifetime = lifetime)
             return
         }
 
@@ -628,15 +633,28 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         pendingWelcome = coroutineScopeManager.scope.launch {
             delay(delayMilliseconds)
             withContext(coroutineScopeManager.syncContext) {
-                sendActionbar(text, format = format)
+                welcomeSessionId = sendActionbar(config.title, format = format, lifetime = lifetime)
             }
         }
+    }
+
+    internal fun cancelWelcomeActionbar() {
+        pendingWelcome?.cancel()
+        pendingWelcome = null
+        welcomeSessionId?.let(::cancelActionbarSession)
+        welcomeSessionId = null
     }
 
     internal fun setConfigActionbar() {
         pendingWelcome?.cancel()
         pendingWelcome = null
-        val background = actionbarConfiguration.worldBackgrounds.getOrDefault(player.world.name, actionbarConfiguration.background)
+        refreshBackgroundActionbar()
+    }
+
+    internal fun refreshBackgroundActionbar() {
+        val background = if (playerStorage.get(player).isBackgroundActionbarEnabled) {
+            actionbarConfiguration.worldBackgrounds.getOrDefault(player.world.name, actionbarConfiguration.background)
+        } else null
         backgroundPlayback = background?.let {
             val format = actionbarConfiguration.textFormat
             ActionbarPlayback(createAnimation(it.text, format), format, it.animationMode, it.updateIntervalMilliseconds)

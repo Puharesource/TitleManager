@@ -21,4 +21,6 @@ interface PlayerStorage : Closeable {
     suspend fun setWelcomeTitleEnabled(uuid: UUID, enabled: Boolean)
 
     suspend fun setWelcomeActionbarEnabled(uuid: UUID, enabled: Boolean)
+
+    suspend fun setBackgroundActionbarEnabled(uuid: UUID, enabled: Boolean)
 }
