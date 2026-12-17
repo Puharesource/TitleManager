@@ -58,6 +58,47 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `background diagnostics inspect inherited text in enabled worlds only`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("welcome-actionbar.yml").writeText("enabled: false\nfirstJoin: {enabled: false}\nworlds: {}")
+        candidate.resolve("actionbar.yml").writeText("""
+            enabled: false
+            textFormat: minimessage
+            text: "<red><bold>%{balance}</bold>"
+            worlds:
+              arena:
+                enabled: true
+              quiet:
+                text: '%{group}'
+        """.trimIndent())
+        val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate, mapOf(
+            "actionbar" to "unavailable", "vault-economy" to "unavailable", "vault-groups" to "unavailable"
+        ))
+        assertEquals(2, result.errors.size)
+        assertContains(result.errors.first(), "actionbar.yml")
+        assertContains(result.errors.first(), "capability 'actionbar'")
+        assertContains(result.errors.last(), "arena")
+        assertContains(result.errors.last(), "%{balance}")
+        assertContains(result.warnings.joinToString(), "actionbar.yml")
+    }
+
+    @Test
+    fun `invalid background settings identify the file and world before activation`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for ((yaml, path) in mapOf(
+            "updateIntervalMilliseconds: 0" to "updateIntervalMilliseconds",
+            "worlds:\n  arena:\n    updateIntervalMilliseconds: -1" to "worlds.arena.updateIntervalMilliseconds",
+            "enabled: true\ntext: ' '" to "text",
+            "worlds:\n  arena:\n    enabled: true\n    text: ''" to "worlds.arena.text"
+        )) {
+            candidate.resolve("actionbar.yml").writeText(yaml)
+            val error = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate).errors.single()
+            assertContains(error, "actionbar.yml")
+            assertContains(error, path)
+        }
+    }
+
+    @Test
     fun `transformation validation identifies the exact animation frame even before it is used`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("animations").createDirectory().resolve("news.txt").writeText("[2]Hello\n[2]%{name|round:13}")

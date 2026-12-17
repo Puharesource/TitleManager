@@ -65,6 +65,12 @@ class RuntimeConfigurationValidator(
             isWelcomeActionbarConfigured(configurationManager.welcomeActionbarConfiguration),
             "welcome-actionbar.yml: Configuration for welcome actionbars"
         )
+        val actionbar = configurationManager.actionbarConfiguration
+        requireCapability(
+            RuntimeCapability.ACTIONBAR,
+            actionbar.background != null || actionbar.worldBackgrounds.values.any { it != null },
+            "actionbar.yml: Background Actionbar"
+        )
         requireCapability(
             RuntimeCapability.PLAYER_LIST,
             isPlayerListConfigured(configurationManager.playerListConfiguration),
@@ -175,6 +181,16 @@ class RuntimeConfigurationValidator(
         addWelcomeActionbar("welcome-actionbar firstJoin", welcomeActionbar.firstJoin)
         welcomeActionbar.worlds.forEach { (world, worldConfiguration) ->
             addWelcomeActionbar("welcome-actionbar world '$world'", worldConfiguration)
+        }
+
+        val actionbar = configurationManager.actionbarConfiguration
+        actionbar.background?.let {
+            values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "text", it.text)
+        }
+        actionbar.worldBackgrounds.forEach { (world, background) ->
+            if (background != null && (actionbar.background == null || actionbar.worlds[world]?.text != null)) {
+                values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "worlds.$world.text", background.text)
+            }
         }
 
         val playerList = configurationManager.playerListConfiguration

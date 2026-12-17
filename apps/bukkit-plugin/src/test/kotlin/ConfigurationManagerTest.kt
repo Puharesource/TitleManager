@@ -12,7 +12,9 @@ import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.animation.addCoreAnimationPlaceholders
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
+import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
@@ -31,6 +33,11 @@ class ConfigurationManagerTest {
         try {
             val configurationManager = ConfigurationManager(classpathResourceProvider(), tempDirectory)
 
+            val background = configurationManager.actionbarConfiguration
+            assertFalse(background.enabled)
+            assertEquals(50L, background.updateIntervalMilliseconds)
+            assertTrue("<aqua>%{name}</aqua>" in background.text)
+            assertTrue("%{ping}ms" in background.text)
             assertEquals(4, configurationManager.advancedConfiguration.threadPoolSize)
             assertEquals(false, configurationManager.advancedConfiguration.debug)
             assertEquals(true, configurationManager.advancedConfiguration.usingConfig)
@@ -322,6 +329,23 @@ class ConfigurationManagerTest {
     }
 
     @Test
+    fun `installing the Background Actionbar alone leaves legacy migration and existing settings untouched`(
+        @TempDir folder: Path
+    ) {
+        folder.resolve("config.yml").writeText(LEGACY_CONFIG)
+        ConfigurationManager(classpathResourceProvider(), folder)
+        Files.delete(folder.resolve("actionbar.yml"))
+        val welcome = folder.resolve("welcome-actionbar.yml")
+        val original = Files.readString(welcome)
+        val upgraded = ConfigurationManager(classpathResourceProvider(), folder)
+        assertFalse(folder.resolve("config.yml.legacy-backup-1").exists())
+        assertEquals(LEGACY_CONFIG, Files.readString(folder.resolve("config.yml")))
+        assertEquals(original, Files.readString(welcome))
+        assertFalse(upgraded.actionbarConfiguration.enabled)
+        assertTrue("&b%{name}" in upgraded.actionbarConfiguration.text)
+    }
+
+    @Test
     fun `migrates older legacy config keys that old TitleManager auto-migrated`() {
         val tempDirectory = Files.createTempDirectory("titlemanager-config")
 
@@ -571,6 +595,7 @@ class ConfigurationManagerTest {
     private companion object {
         val DEFAULT_CONFIG_FILES = listOf(
             "advanced.yml",
+            "actionbar.yml",
             "player-list.yml",
             "placeholder.yml",
             "welcome-title.yml",

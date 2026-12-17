@@ -11,6 +11,7 @@ const files = [
   "DefaultConfigs/advanced.yml",
   "DefaultConfigs/player-list.yml",
   "DefaultConfigs/welcome-title.yml",
+  "DefaultConfigs/actionbar.yml",
   "DefaultConfigs/welcome-actionbar.yml",
   "DefaultConfigs/scoreboard.yml",
   "DefaultConfigs/gradients.yml",

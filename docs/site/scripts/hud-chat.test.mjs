@@ -158,7 +158,7 @@ test("the release ZIP contains exactly one skill and its complete offline refere
     }
   }
   for (const design of ["cirrus", "clash", "classic", "grove", "orbit", "ravnborg"]) {
-    for (const file of ["advanced", "announcer", "gradients", "hooks", "placeholder",
+    for (const file of ["actionbar", "advanced", "announcer", "gradients", "hooks", "placeholder",
       "player-list", "scoreboard", "welcome-actionbar", "welcome-title"]) {
       const path = `examples/designs/${design}/${file}.yml`;
       linked.add(`${name}/${path}`);

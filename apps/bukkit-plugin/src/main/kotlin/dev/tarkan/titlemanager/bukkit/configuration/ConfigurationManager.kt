@@ -46,6 +46,7 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
     val playerListConfiguration: PlayerListConfiguration
     val placeholderConfiguration: PlaceholderConfiguration
     val welcomeTitleConfiguration: WelcomeTitleConfiguration
+    val actionbarConfiguration: ActionbarConfiguration
     val welcomeActionbarConfiguration: WelcomeActionbarConfiguration
     val scoreboardConfiguration: ScoreboardConfiguration
     val gradientsConfiguration: GradientsConfiguration
@@ -66,6 +67,7 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
         playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME, legacy)
         placeholderConfiguration = readConfiguration(PLACEHOLDER_CONFIGURATION_FILE_NAME)
         welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME, legacy)
+        actionbarConfiguration = readConfiguration(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, legacy)
         welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)
         scoreboardConfiguration = try {
             ScoreboardConfiguration(readConfiguration(SCOREBOARD_CONFIGURATION_FILE_NAME, legacy), advancedConfiguration.textFormat)

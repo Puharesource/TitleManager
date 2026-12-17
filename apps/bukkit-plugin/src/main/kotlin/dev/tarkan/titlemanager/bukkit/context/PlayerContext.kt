@@ -7,6 +7,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.plugin.PlayerSnapshot
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
+import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.text.parse
@@ -59,6 +60,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val intermediaryParser: IntermediaryParser by inject(IntermediaryParser::class.java)
     private val miniMessageAnimations: MiniMessageAnimations by inject(MiniMessageAnimations::class.java)
     private val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
+    private val actionbarConfiguration: ActionbarConfiguration by inject(ActionbarConfiguration::class.java)
     private val advancedConfiguration: AdvancedConfiguration by inject(AdvancedConfiguration::class.java)
     private val scoreboardConfiguration: ScoreboardConfiguration by inject(ScoreboardConfiguration::class.java)
     private val playerListConfiguration: PlayerListConfiguration by inject(PlayerListConfiguration::class.java)
@@ -102,6 +104,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private var titleJob: Job? = null
     private var subtitleJob: Job? = null
     @Volatile private var actionbarTimer: ActionbarTimer? = null
+    private var pendingWelcome: Job? = null
+    private var showingBackground = false
     private var actionbarJob: Job? = null
 
     fun hasScoreboard(): Boolean {
@@ -519,6 +523,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     private fun stopActionbar() {
+        showingBackground = false
         actionbarTimer?.task?.cancel()
         actionbarTimer = null
         actionbarJob?.cancel()
@@ -562,6 +567,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     override fun close() {
+        pendingWelcome?.cancel()
         cancelPlayerListJob()
         cancelTitleJob()
         cancelSubtitleJob()
@@ -580,6 +586,44 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
 
         startSidebar(config.layout, config.updateIntervalMilliseconds)
+    }
+
+    internal fun sendWelcomeActionbar(text: String, delayMilliseconds: Long, format: TextFormat?) {
+        if (!showingBackground || delayMilliseconds == 0L) {
+            sendActionbar(text, delay = delayMilliseconds, format = format)
+            return
+        }
+
+        // Keep refreshing the background until the Welcome is due.
+        pendingWelcome = coroutineScopeManager.scope.launch {
+            delay(delayMilliseconds)
+            withContext(coroutineScopeManager.syncContext) {
+                sendActionbar(text, format = format)
+            }
+        }
+    }
+
+    internal fun setConfigActionbar() {
+        pendingWelcome?.cancel()
+        pendingWelcome = null
+        if (actionbarJob != null && !showingBackground) return
+        val background = actionbarConfiguration.worldBackgrounds.getOrDefault(player.world.name, actionbarConfiguration.background)
+        if (background == null) {
+            if (showingBackground) cancelActionbarJob()
+            return
+        }
+
+        val format = actionbarConfiguration.textFormat
+        val animation = createAnimation(background.text, format)
+        val sessionId = nextActionbarSessionId()
+        stopActionbar()
+        showingBackground = true
+        actionbarJob = coroutineScopeManager.scope.launch {
+            animation.flow(this@PlayerContext, isInfinite = true).conflate().collect { frame ->
+                sendActionBar(frame.component(format), ActionbarLifetime.Persistent, sessionId)
+                delay(background.updateIntervalMilliseconds)
+            }
+        }
     }
 
     fun setConfigPlayerList() {
