@@ -192,6 +192,7 @@ To show it only in one world, keep the top level disabled and set `enabled: true
 enabled: true
 textFormat: minimessage
 updateIntervalMilliseconds: 50
+animationMode: loop
 text: "<aqua>%{name}</aqua> <gray>|</gray> <white>%{ping}ms</white>"
 worlds:
   world_nether:
@@ -203,7 +204,12 @@ worlds:
 World names must match exactly. Each world inherits omitted settings. The Nether replaces the text and keeps
 the 50 ms interval. The End disables the background. You can also use an animation such as `text: "${banner}"`
 with `animations/banner.txt`. Set a positive `updateIntervalMilliseconds` to limit how often changed frames
-appear. TitleManager refreshes unchanged text about once per second to keep it visible.
+appear. The root interval also controls updates for timed and persistent foreground messages.
+TitleManager refreshes unchanged text about once per second to keep it visible.
+
+The background repeats by default (`animationMode: loop`). Set `animationMode: hold` to keep the last
+frame and update its placeholders. Worlds inherit this setting. While a notice hides the background,
+the animation clock keeps running. The background returns on the current frame with fresh values.
 
 The switch affects only the background. Welcomes, commands, Announcements and API messages work independently.
 

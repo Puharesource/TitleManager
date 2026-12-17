@@ -83,6 +83,16 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `invalid background mode identifies the world and suggests both supported modes`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("actionbar.yml").writeText("worlds:\n  arena:\n    animationMode: pause")
+        val error = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate).errors.single()
+        for (detail in listOf("actionbar.yml", "arena", "animationMode", "pause", "loop", "hold")) {
+            assertContains(error, detail)
+        }
+    }
+
+    @Test
     fun `invalid background settings identify the file and world before activation`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         for ((yaml, path) in mapOf(

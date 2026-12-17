@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.command
 
 import dev.tarkan.titlemanager.bukkit.configuration.parseActionbarDuration
+import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
 import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
@@ -22,7 +23,7 @@ class CommandParameters(
             CommandParameterDefinition("radius", tooltip = "Limit a broadcast by radius. Use -radius=<blocks>.")
         )
         private val PARAMETER_NAMES = PARAMETER_DEFINITIONS.flatMapTo(mutableSetOf()) { it.names }
-        private val ACTIONBAR_FLAGS = setOf("duration", "persistent", "expiration")
+        private val ACTIONBAR_FLAGS = setOf("duration", "persistent", "expiration", "animationmode")
         private const val TICK_MILLISECONDS = 50u
         private val MAX_LEGACY_TITLE_TICKS = UInt.MAX_VALUE / TICK_MILLISECONDS
 
@@ -127,6 +128,19 @@ class CommandParameters(
                 else -> throw CommandError("Use -expiration=clear or -expiration=fade.")
             }
             return ActionbarLifetime.Timed(duration, expiration)
+        }
+
+    val actionbarAnimationMode: ActionbarAnimationMode
+        get() {
+            if ("animationMode" !in this) return ActionbarAnimationMode.LOOP
+            if ("duration" !in this && "persistent" !in this) {
+                throw CommandError("Use -animationMode with -duration or -persistent.")
+            }
+            return when (getValue("animationMode")?.lowercase()) {
+                "loop" -> ActionbarAnimationMode.LOOP
+                "hold" -> ActionbarAnimationMode.HOLD
+                else -> throw CommandError("Use -animationMode=loop or -animationMode=hold.")
+            }
         }
 
     val isSilent: Boolean
