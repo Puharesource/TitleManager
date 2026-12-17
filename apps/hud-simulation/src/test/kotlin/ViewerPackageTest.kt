@@ -98,6 +98,7 @@ class ViewerPackageTest {
         assertContains(failure.message.orEmpty(), "consent")
         for ((archive, diagnostic) in listOf(
             archive("../welcome-title.yml" to welcome) to "Unsafe",
+            archive("countdowns.yml" to "countdowns: {}", "countdown-state.json" to "private") to "Unsafe",
             archive("animations/../welcome-title.yml" to welcome) to "Unsafe",
             archive("animations/banner.txt" to "One", "animations/BANNER.txt" to "Two") to "Duplicate",
             archive("welcome-title.yml" to "#".repeat(65537)) to "64 KiB",

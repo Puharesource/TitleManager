@@ -91,6 +91,8 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Server-wide timers use `scope: global`. Durations default to `start: manual` and deadlines to `start: automatic`.")
     appendLine("Give each timestamp an offset or set `timezone`. Use `startsAt` before the deadline to measure progress from a fixed origin.")
     appendLine("Automatic personal timers start on join unless the player already has a running or paused instance. Reload keeps existing runs.")
+    appendLine("Use `persistent: true` to restore a relative timer after shutdown. Offline time advances running elapsed timers and deadlines only.")
+    appendLine("Set `adHocRetention` at the root to keep ended ad hoc runs for a duration (default `5m`). Never include `countdown-state.json` in a design.")
     appendLine("Only `scope: player` accepts `onDisconnect`. Choose `continue` (default), `cancel` or, for durations, `pause`.")
     appendLine("A disconnect pause resumes on return. A manual pause stays in effect. Continuing timers can expire offline.")
     appendLine("Use `format: mm:ss` (default), `compact`, `verbose` or a duration pattern. Inactive text defaults to empty and completed text to formatted zero.")

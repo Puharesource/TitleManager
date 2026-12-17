@@ -469,7 +469,9 @@ open class TitleManagerPlugin : JavaPlugin() {
             koin.koin.get<WelcomeActionbarFeatureListener>().close()
             koin.koin.get<ScoreboardFeatureListener>().close()
             koin.koin.getOrNull<BossBarFeatureListener>()?.close()
-            koin.koin.get<CountdownService>().close()
+            val countdowns = koin.koin.get<CountdownService>()
+            if (reloadingCountdowns == null) countdowns.save()
+            countdowns.close()
         }
 
         koin.koin.get<BungeeCordService>().close()
