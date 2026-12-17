@@ -16,6 +16,8 @@ class ActionbarMessageSubCommand(
     private val playerContextManager: PlayerContextManager
 ) : TitleManagerSubCommand("msg", "message", description = ActionbarMessageCommandMessages.description, permission = "titlemanager.command.actionbar.message") {
 
+    override val acceptsDuration = true
+
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
         if (args.size <= 1) {
             sendInvalidUsage(sender, ActionbarMessageCommandMessages.usage, context)
@@ -30,10 +32,11 @@ class ActionbarMessageSubCommand(
             return
         }
 
+        val duration = parameters.duration
         val message = args.joinedMessage(startIndex = 1)
         val playerContext = playerContextManager.getContext(player)
 
-        playerContext.sendActionbar(message)
+        playerContext.sendActionbar(message, duration = duration)
         sender.sendIfNotSilent(parameters, ActionbarMessageCommandMessages.sent.toComponent(message, player.name, context.locale))
     }
 

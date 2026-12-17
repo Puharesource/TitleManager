@@ -19,6 +19,8 @@ abstract class TitleManagerSubCommand(
     val permission: String? = null,
     val playerOnly: Boolean = false
 ) {
+    open val acceptsDuration = false
+
     abstract suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext)
 
     open fun tabComplete(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<String> {

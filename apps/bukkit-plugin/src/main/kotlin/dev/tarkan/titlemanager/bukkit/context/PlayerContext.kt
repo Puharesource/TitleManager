@@ -27,6 +27,7 @@ import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.Timing
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -88,6 +89,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private var titleJob: Job? = null
     private var subtitleJob: Job? = null
+    private var actionbarTimer: TimedActionbar? = null
     private var actionbarJob: Job? = null
 
     fun hasScoreboard(): Boolean {
@@ -272,14 +274,19 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return sessionId
     }
 
-    fun sendActionbar(message: String, delay: Long = 0, format: TextFormat? = TextFormat.LEGACY): Long {
+    fun sendActionbar(
+        message: String,
+        delay: Long = 0,
+        format: TextFormat? = TextFormat.LEGACY,
+        duration: TitleManagerDuration? = null
+    ): Long {
         requireRuntimeCapability(RuntimeCapability.ACTIONBAR)
 
         val animation: Animation<PlayerContext, String> = createAnimation(message, format)
         val sessionId = nextActionbarSessionId()
 
         // An immediate replacement refreshes the client directly. Clearing first causes a blank frame.
-        if (delay > 0) cancelActionbarJob() else actionbarJob?.cancel()
+        if (delay > 0) cancelActionbarJob() else stopActionbar()
         actionbarJob = coroutineScopeManager.scope.launch {
             var firstValue = true
 
@@ -293,7 +300,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect {
-                    sendActionBar(it.component(format))
+                    sendActionBar(it.component(format), duration, sessionId)
                 }
         }
 
@@ -496,10 +503,17 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         lastScoreboardValues.clear()
     }
 
+    private fun stopActionbar() {
+        actionbarTimer?.task?.cancel()
+        actionbarTimer = null
+        actionbarJob?.cancel()
+        actionbarJob = null
+    }
+
     fun cancelActionbarJob() {
         val hadJob = actionbarJob != null
 
-        actionbarJob?.cancel()
+        stopActionbar()
 
         if (hadJob && player.isOnline) {
             callRuntimeBlocking(runtimeVersionModule.threadingPolicy.actionbar) {
@@ -634,9 +648,48 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
-    private suspend fun sendActionBar(actionBar: Component) {
+    private suspend fun sendActionBar(actionBar: Component, duration: TitleManagerDuration?, sessionId: Long) {
         callRuntime(runtimeVersionModule.threadingPolicy.actionbar) {
+            if (sessionId != actionbarSessionId) return@callRuntime
             runtimeVersionModule.sendActionBar(player, actionBar)
+            if (duration != null) {
+                val timer = actionbarTimer
+                if (timer == null) actionbarTimer = TimedActionbar(duration, sessionId, actionBar)
+                else timer.updated(actionBar)
+            }
+        }
+    }
+
+    // Start on the first delivered frame. Check both clocks on the Bukkit thread so
+    // a stalled server catches up once, without replaying missed refreshes.
+    private inner class TimedActionbar(
+        private val duration: TitleManagerDuration,
+        private val sessionId: Long,
+        private var frame: Component
+    ) : Runnable {
+        private val start = plugin.elapsedTimeSource.markNow()
+        private var lastUpdate = 0L
+        private var ticks = 0L
+        val task = plugin.server.scheduler.runTaskTimer(plugin, this, 1L, 1L)
+
+        fun updated(value: Component) {
+            frame = value
+            lastUpdate = start.elapsedNow().inWholeMilliseconds
+        }
+
+        override fun run() {
+            if (sessionId != actionbarSessionId) return
+            val elapsed = start.elapsedNow().inWholeMilliseconds
+            val passed = when (duration.clock) {
+                TitleManagerDuration.Clock.TICKS -> ++ticks
+                TitleManagerDuration.Clock.ELAPSED -> elapsed
+            }
+            if (passed >= duration.quantity) {
+                cancelActionbarSession(sessionId)
+            } else if (elapsed - lastUpdate >= 1000) {
+                runtimeVersionModule.sendActionBar(player, frame)
+                lastUpdate = elapsed
+            }
         }
     }
 

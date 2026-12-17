@@ -1,10 +1,46 @@
+import dev.tarkan.titlemanager.bukkit.command.CommandError
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class CommandParametersTest {
+    @Test
+    fun `invalid lifetimes name the flag and explain the correction`() {
+        for ((flag, reason) in mapOf(
+            "-duration" to "20t", "-duration=" to "20t",
+            "-duration=0" to "positive", "-duration=0ms" to "positive",
+            "-duration=1s10t" to "ticks or elapsed", "-duration=1month" to "w, d, h, m, s or ms",
+            "-duration=9223372036854775808" to "64-bit"
+        )) {
+            val error = assertFailsWith<CommandError>(flag) {
+                CommandParameters.fromArguments(listOf(flag), acceptsDuration = true).duration
+            }
+            assertContains(error.message.orEmpty(), flag)
+            assertContains(error.message.orEmpty(), reason)
+        }
+    }
+
+    @Test
+    fun `Actionbar duration flags retain their clock and stop before message text`() {
+        for ((input, duration) in mapOf(
+            "20" to TitleManagerDuration.ticks(20),
+            "20t" to TitleManagerDuration.ticks(20),
+            "1s" to TitleManagerDuration.seconds(1),
+            "1h30m" to TitleManagerDuration.minutes(90)
+        )) {
+            val args = listOf("-silent", "-duration=$input", "Alice", "-duration=invalid")
+            val parameters = CommandParameters.fromArguments(args, acceptsDuration = true)
+            assertEquals(2, parameters.consumedArgumentCount)
+            assertEquals(duration, parameters.duration)
+            assertEquals(1, CommandParameters.fromArguments(args).consumedArgumentCount)
+        }
+    }
+
     @Test
     fun `parses silent and hyphenated legacy timing parameters`() {
         val parameters = CommandParameters.fromArguments(listOf("-silent", "-fade-in=2", "-stay=3", "-fade-out=4", "message"))

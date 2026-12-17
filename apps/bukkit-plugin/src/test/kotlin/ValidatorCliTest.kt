@@ -23,6 +23,22 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class ValidatorCliTest {
+    @Test
+    fun `a delay can be immediate but lifetimes and repeat intervals have a positive minimum`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val welcome = candidate.resolve("welcome-actionbar.yml")
+        welcome.writeText("delayMilliseconds: 0\nfirstJoin:\n  duration: 0ms")
+        val error = report(candidate, 1).getValue("errors").toString()
+        assertContains(error, "firstJoin.duration")
+        assertContains(error, "positive")
+        welcome.writeText("delayMilliseconds: 0\nfirstJoin:\n  duration: 1s")
+        val announcer = candidate.resolve("announcer.yml")
+        announcer.writeText("announcements:\n  hint:\n    interval: 0")
+        assertContains(report(candidate, 1).getValue("errors").toString(), "greater than zero")
+        announcer.writeText("announcements:\n  hint:\n    interval: 1")
+        report(candidate, 0)
+    }
+
     @TempDir
     lateinit var workspace: Path
 
@@ -88,22 +104,15 @@ class ValidatorCliTest {
     @Test
     fun `offline duration checks preserve numeric YAML clocks and flag native Welcome Actionbar delivery`() {
         val candidate = workspace.resolve("candidate").createDirectory()
-        candidate.resolve("welcome-actionbar.yml").writeText("""
-            delayMilliseconds: 20
-            duration: 20
-            firstJoin:
-              duration: "20"
-            worlds:
-              lobby:
-                duration: 20t
-              nether:
-                duration: 1h 30m
-        """.trimIndent())
-
+        val file = candidate.resolve("welcome-actionbar.yml")
+        examples.resolve("durations/welcome-actionbar.yml").copyTo(file)
         val warnings = report(candidate, 0).getValue("warnings").toString()
         assertContains(warnings, "welcome-actionbar.yml")
         assertContains(warnings, "native")
 
+        file.writeText(file.readText().replaceFirst("duration: 20t", "duration: 20")
+            .replaceFirst("duration: 1s", "duration: \"20\""))
+        report(candidate, 0)
         val config = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, candidate).welcomeActionbarConfiguration
         assertEquals(20L, config.delayMilliseconds)
         assertEquals(TitleManagerDuration.ticks(20), config.duration)

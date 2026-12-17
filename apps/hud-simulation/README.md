@@ -54,6 +54,19 @@ The HUD displays the shared client’s formatted title, subtitle and opacity.
 The backdrop is a local illustration. The bundled fonts may differ from
 particular game releases.
 
+## Compare Actionbar clocks
+
+Join Bob and set **TPS** to 10 in **Environment**, with no added lag. As console, run
+`/tm actionbar msg -duration=20t Alice Ticks` and pause. Seek back to the tick where
+you entered the command, then run `/tm actionbar msg -duration=1s Bob Elapsed`.
+Inputs at the same tick are retained. Select **Replay** and check the packets.
+
+Both messages appear on the next tick. Ten ticks later (one second), Bob’s
+message clears and Alice’s refreshes. After another ten ticks, Alice’s clears.
+Try 20 TPS in a fresh run and both clear together. The
+[automated scenarios](src/test/kotlin/DurationScenarioTest.kt) also simulate
+a single stalled update and repeat the comparison without sleeping.
+
 ## Compare formatting
 
 Run the following command and pause while the title is visible.

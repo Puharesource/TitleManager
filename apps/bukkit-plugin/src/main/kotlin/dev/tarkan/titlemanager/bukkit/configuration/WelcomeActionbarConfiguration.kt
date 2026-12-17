@@ -12,7 +12,7 @@ abstract class WelcomeActionbarConfigurationPart(
     val title: String = "Welcome to My Server"
 ) {
     @TimeUnit("ticks or elapsed")
-    @Serializable(with = DurationSerializer::class)
+    @Serializable(with = ActionbarDurationSerializer::class)
     val duration: TitleManagerDuration? = null
 
     init {
