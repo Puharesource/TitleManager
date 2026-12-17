@@ -236,7 +236,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
 
 
     @Test
-    fun `plugin reload clears active runtime sessions before rebuilding player contexts`() {
+    fun `plugin reload preserves Actionbars while rebuilding other displays`() {
         val server = MockBukkit.mock()
         val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
         val module = ThreadRecordingRuntimeModule()
@@ -272,7 +272,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertEventually {
                 assertTrue(module.operations.contains("title"), "operations=${module.operations}")
                 assertTrue(module.operations.contains("subtitle"), "operations=${module.operations}")
-                assertTrue(module.operations.contains("actionbar"), "operations=${module.operations}")
+                assertFalse(module.operations.contains("actionbar"), "operations=${module.operations}")
                 assertTrue(module.operations.contains("player-list"), "operations=${module.operations}")
                 assertTrue(module.operations.contains("sidebar-close"), "operations=${module.operations}")
                 assertTrue(module.operations.contains("module-close"), "operations=${module.operations}")
@@ -280,7 +280,6 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 val moduleCloseIndex = module.operations.indexOf("module-close")
                 assertTrue(module.operations.indexOf("title") < moduleCloseIndex, "operations=${module.operations}")
                 assertTrue(module.operations.indexOf("subtitle") < moduleCloseIndex, "operations=${module.operations}")
-                assertTrue(module.operations.indexOf("actionbar") < moduleCloseIndex, "operations=${module.operations}")
                 assertTrue(module.operations.indexOf("player-list") < moduleCloseIndex, "operations=${module.operations}")
                 assertTrue(module.operations.indexOf("sidebar-close") < moduleCloseIndex, "operations=${module.operations}")
                 assertTrue(moduleCloseIndex < module.operations.lastIndexOf("sidebar-create"), "operations=${module.operations}")

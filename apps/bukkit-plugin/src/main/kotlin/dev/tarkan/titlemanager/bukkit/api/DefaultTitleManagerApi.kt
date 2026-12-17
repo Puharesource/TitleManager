@@ -12,9 +12,14 @@ import org.bukkit.plugin.Plugin
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
-class DefaultTitleManagerApi(
-    private val playerContextManager: PlayerContextManager
+class DefaultTitleManagerApi internal constructor(
+    private val currentContexts: () -> PlayerContextManager
 ) : TitleManagerApi {
+    constructor(playerContextManager: PlayerContextManager) : this({ playerContextManager })
+
+    // Cooperating plugins may keep their service reference across /tm reload.
+    private val playerContextManager get() = currentContexts()
+
     override fun showTitle(player: Player, title: String, subtitle: String, timing: Timing): TitleManagerSession {
         val context = playerContextManager.getContext(player)
         val sessionId = context.sendTitleAndSubtitle(title, subtitle, timing)
