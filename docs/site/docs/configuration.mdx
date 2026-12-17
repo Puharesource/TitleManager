@@ -331,6 +331,11 @@ the split Title starts on tick 3 and the Actionbar on tick 1. Both start on
 tick 20 after conversion, matching their one-second settings. The destination
 still gets only a Title on entry.
 
+Check the end of a static Title when both fades are zero. The split renderer
+adds 20 ticks of overlap. Conversion keeps the configured stay. For example,
+`stay: 70` appears for 90 ticks before conversion and `stay: 70t` appears for
+70 ticks afterwards. Set `stay: 90t` to keep that extra second.
+
 To accept the preview, repeat with `--welcome=apply`. The validator checks the
 proposal before writing `welcome.yml` and leaves both split files untouched.
 It skips conversion when a non-empty unified file already exists or there is

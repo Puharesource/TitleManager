@@ -12,6 +12,73 @@ import org.mockbukkit.mockbukkit.MockBukkit
 
 class WelcomeScenarioTest {
     @Test
+    fun `cancelled visits do no placeholder work and partial visits advance only their own player`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("welcome.yml").writeText("""
+            selection: sequential
+            delay: 4t
+            variants:
+              help: {title: Help, actionbar: {text: 'Help %{papi:hud_rank}', delay: 8t}}
+              news: {title: News, actionbar: {text: 'News %{papi:hud_rank}', delay: 8t}}
+        """.trimIndent())
+        val names = (1..32).map { "Visitor$it" }
+        val ranks = names.associateWith { "Rank$it" }
+        scenario("1.20.4", folder, integrations = IntegrationResponses(ranks = ranks)) {
+            capacity(names.size)
+            repeat(3) { round ->
+                names.forEach { join(it, returning = true) }
+                advanceTo(round + 1L)
+                names.forEach { disconnect(it) }
+            }
+            names.forEach { join(it) }
+            advanceTo(6)
+            names.drop(16).forEach { changeWorld(it, "quiet") }
+            advanceTo(7)
+            command("tm reload")
+            advanceTo(12)
+            assertEquals(0, placeholderRequests)
+            names.forEach { disconnect(it) }
+            names.reversed().forEach { join(it) }
+            advanceTo(20)
+            names.forEachIndexed { index, name ->
+                val expected = if (index < 16) "News" else "Help"
+                assertEquals(expected, client(name).title)
+                assertEquals("$expected Rank$name", client(name).actionbar)
+            }
+            advanceTo(520)
+            assertEquals(32, placeholderRequests)
+            names.forEachIndexed { index, name ->
+                val sent = packets(name).zip(decoded(name)).filter { (_, part) ->
+                    part is ActionbarPacket || part is TitlePacket.Title && part.text.isNotEmpty()
+                }
+                val expected = if (index < 16) listOf(7L, 16L, 20L) else listOf(16L, 20L)
+                assertEquals(expected, sent.map { it.first.tick }, name)
+            }
+        }
+    }
+
+    @Test
+    fun `a first visit matches the independent Title capture on every supported adapter`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("welcome.yml").writeText("""
+            timings: {fadeIn: 0t, stay: 70t, fadeOut: 0t}
+            firstJoin:
+              variants:
+                hello: {title: Hello}
+        """.trimIndent())
+        for (target in titleTargets) for (adapter in target.adapters) {
+            scenario(target.version, folder, adapter = adapter) {
+                join("Alice")
+                advanceTo(1)
+            }.assertHello()
+        }
+    }
+
+    @Test
     fun `conversion keeps disabled displays separate from first visits and exact world fallbacks`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")

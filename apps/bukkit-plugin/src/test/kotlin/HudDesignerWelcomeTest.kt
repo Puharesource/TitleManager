@@ -1,3 +1,4 @@
+import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.bukkit.configuration.convertWelcomeOffline
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import org.bukkit.Location
@@ -11,6 +12,19 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class HudDesignerWelcomeTest : TitleManagerPluginMockBukkitTestSupport() {
+    @Test
+    fun `the three Welcome designs load offline and identify unavailable displays`() {
+        val examples = Path.of("../../skills/titlemanager-minecraft-config/examples/welcome")
+        for (design in listOf("single", "variants", "world")) {
+            val folder = examples.resolve(design)
+            val report = validateOffline(folder, mapOf("server-version" to "1.20.4"))
+            assertEquals(0, report.exitCode, report.errors.joinToString())
+            assertEquals(emptyList(), report.warnings.filter { "welcome.yml" in it })
+            val missing = validateOffline(folder, mapOf("titles" to "unavailable", "actionbar" to "unavailable"))
+            assertEquals(2, missing.errors.count { "welcome.yml" in it }, missing.errors.joinToString())
+        }
+    }
+
     @Test
     fun `a converted design keeps separate Title and Actionbar formatting on each visit`() {
         val server = MockBukkit.mock()

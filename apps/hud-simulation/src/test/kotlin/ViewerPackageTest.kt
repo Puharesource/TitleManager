@@ -2,9 +2,11 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.convertTextOffline
+import dev.tarkan.titlemanager.bukkit.configuration.convertWelcomeOffline
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import kotlinx.serialization.json.*
+import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Base64
@@ -18,6 +20,81 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class ViewerPackageTest {
+    @Test
+    fun `the seeded Welcome design keeps its first visit return and world entry on a legacy server`() {
+        val folder = File(System.getProperty("hudExamples"), "welcome/variants")
+        val zip = archive(
+            "welcome.yml" to folder.resolve("welcome.yml").readText(),
+            "boss-bars.yml" to folder.resolve("boss-bars.yml").readText()
+        )
+        val edits = Json.parseToJsonElement("""[{"tick":110,"player":{"name":"Bob","world":"world_nether"}}]""")
+        fun preview(version: String) = previewPackage(JsonObject(request(zip, version) + mapOf(
+            "welcomeSeed" to JsonPrimitive("42"), "playerEdits" to edits, "tick" to JsonPrimitive(130)
+        )))
+        val modern = preview("1.20.4")
+        val legacy = preview("1.8.8")
+        for (result in listOf(modern, legacy)) {
+            val alice = result.client("Alice", 20)
+            assertEquals("§aWelcome to the server!", alice.title)
+            assertEquals("§7Start with /help", alice.subtitle)
+            assertEquals("§dJoin our community!", result.client("Bob", 20).title)
+            assertEquals("§7Use /discord to learn more", result.client("Bob", 20).actionbar)
+            assertEquals("§cThe Nether", result.client("Bob", 130).title)
+            assertEquals("§7Watch your step", result.client("Bob", 130).subtitle)
+        }
+        assertEquals("§aExplore our server with /help", modern.client("Alice").bossBars.single().text)
+        assertEquals(emptyList(), legacy.client("Alice").bossBars)
+        assertContains(legacy["warning"].toString(), "welcome.yml")
+        assertContains(legacy["warning"].toString(), "Minecraft 1.8.8 skips Boss bars")
+    }
+
+    @Test
+    fun `a focused conversion previews only one Welcome and reports both ignored sources`(@TempDir folder: File) {
+        val split = mapOf(
+            "welcome-title.yml" to """
+                firstJoin: {title: Hello, subtitle: One, delayMilliseconds: 0, fadeIn: 0, stay: 70, fadeOut: 0}
+                title: Next
+                subtitle: Two
+                delayMilliseconds: 0
+                fadeIn: 0
+                stay: 70
+                fadeOut: 0
+            """.trimIndent(),
+            "welcome-actionbar.yml" to "firstJoin: {title: Ready, delayMilliseconds: 0}\ntitle: Go\ndelayMilliseconds: 0"
+        )
+        split.forEach { (name, yaml) -> folder.resolve(name).writeText(yaml) }
+        val report = convertWelcomeOffline(folder.toPath())
+        val proposed = requireNotNull(report.welcomeConversion).proposed
+        val baseline = archive(*split.toList().toTypedArray())
+        val changes = mapOf("welcome.yml" to proposed)
+        val converted = previewPackage(JsonObject(request(archive(*changes.toList().toTypedArray())) + mapOf(
+            "mode" to JsonPrimitive("focused"), "baseline" to JsonPrimitive(baseline)
+        )))
+        val reference = checkNotNull(javaClass.getResource("/paper/1.20.4-api.hex")).readText().lines()
+        val original = previewPackage(request(baseline))
+        for (result in listOf(original, converted)) {
+            for ((player, ticks) in mapOf("Alice" to 1..2, "Bob" to 5..6)) {
+                val expected = reference.filter { it.substringBefore(' ').toIntOrNull() in ticks }.take(4).map {
+                    val bytes = it.substringAfter(' ')
+                    // The split renderer adds 20 ticks of overlap to a static Title with zero fades.
+                    if (result === original && bytes.startsWith("64")) "64000000000000005a00000000" else bytes
+                }
+                val sent = result.getValue("packets").jsonArray.map { it.jsonObject }.filter {
+                    it["recipient"] == JsonPrimitive(player) && it.getValue("id").jsonPrimitive.int in listOf(0x64, 0x63, 0x61, 0x4a)
+                }
+                assertEquals(listOf(1L, 1L, 1L, 1L), sent.map { it.getValue("tick").jsonPrimitive.long })
+                assertEquals(expected.sorted(), sent.map {
+                    it.getValue("id").jsonPrimitive.int.toString(16) + it.getValue("payload").jsonPrimitive.content
+                }.sorted())
+            }
+            assertEquals("Hello", result.client("Alice").title)
+            assertEquals("Go", result.client("Bob").actionbar)
+        }
+        assertEquals(changes, unzip(converted.getValue("download").jsonPrimitive.content))
+        split.keys.forEach { assertContains(converted["warning"].toString(), it) }
+        assertContains(report.warnings.joinToString(), "20 ticks")
+    }
+
     @Test
     fun `rich text example replays the same visits before and after the offline proposal`() {
         val folder = File(System.getProperty("hudExamples"), "rich-text")
