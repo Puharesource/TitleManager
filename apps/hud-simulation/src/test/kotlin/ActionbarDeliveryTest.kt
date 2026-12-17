@@ -305,6 +305,154 @@ class ActionbarDeliveryTest {
         }
     }
 
+    @Test
+    fun `clearing maintenance restores the current balance without replaying the reward or clearing first`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: true
+            text: "Balance %{balance|fixed:0}"
+        """)
+        fun balance(value: Double) = IntegrationResponses(balances = mapOf("Alice" to value))
+        scenario("1.20.4", folder, integrations = balance(10.0)) {
+            val alice = join("Alice")
+            advanceTo(1)
+            assertEquals("Balance 10", client("Alice").actionbar)
+            command("tm amsg -duration=10t Alice Reward")
+            advanceTo(2)
+            integrations(balance(20.0))
+            command("tm amsg -persistent Alice Maintenance")
+            advanceTo(13)
+            assertEquals("Maintenance", client("Alice").actionbar)
+            integrations(balance(30.0))
+            api.clearActionbar(alice)
+            assertEquals("Balance 30", client("Alice").actionbar)
+            api.clearActionbar(alice)
+            advanceTo(15)
+            assertEquals("Balance 30", client("Alice").actionbar)
+            assertEquals(listOf("Balance 10", "Reward", "Maintenance", "Balance 30"),
+                decoded("Alice").filterIsInstance<ActionbarPacket>().map { it.text })
+        }
+    }
+
+    @Test
+    fun `a clear deadline switches directly to the destination background or clears once`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: false
+            text: "&a&lHello"
+            worlds:
+              arena:
+                enabled: true
+        """)
+        for ((version, adapter, _, hello, styled, clear) in references) {
+            val trace = scenario(version, folder, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
+                val alice = join("Alice")
+                command("tm amsg -duration=5t Alice Hello")
+                advanceTo(4)
+                changeWorld("Alice", "arena")
+                advanceTo(5)
+                assertEquals("Hello", client("Alice").actionbar)
+                advanceTo(6)
+                assertEquals("§a§lHello", client("Alice").actionbar)
+                command("tm amsg -duration=5t Alice Hello")
+                advanceTo(8)
+                changeWorld("Alice", "world")
+                advanceTo(12)
+                assertEquals(null, client("Alice").actionbar)
+                api.clearActionbar(alice)
+            }
+            trace.assertMatches(Trace(version, adapter, listOf(packet(1, hello), packet(6, styled), packet(7, hello), packet(12, clear))))
+        }
+    }
+
+    @Test
+    fun `fade restores the background three elapsed seconds after the last refresh unless replaced`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: true
+            text: "&a&lHello"
+        """)
+        for ((version, adapter, _, hello, styled) in references) {
+            val trace = scenario(version, folder, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
+                timing(tps = 10)
+                join("Alice")
+                command("tm amsg -duration=2s -expiration=fade Alice Hello")
+                advanceTo(36)
+                assertEquals(0.5, client("Alice").actionbarOpacity)
+                advanceTo(40)
+                assertEquals("Hello", client("Alice").actionbar)
+                advanceTo(41)
+                assertEquals("§a§lHello", client("Alice").actionbar)
+                command("tm amsg -duration=1s -expiration=fade Alice Hello")
+                advanceTo(67)
+                assertEquals(0.5, client("Alice").actionbarOpacity)
+                command("tm amsg -persistent Alice Hello")
+                advanceTo(74)
+                assertEquals("Hello", client("Alice").actionbar)
+                assertEquals(1.0, client("Alice").actionbarOpacity)
+            }
+            trace.assertMatches(Trace(version, adapter, listOf(
+                packet(1, hello), packet(11, hello), packet(41, styled), packet(42, hello), packet(68, hello)
+            ), 74, tickDurations = mapOf(0L to 100L)))
+        }
+    }
+
+    @Test
+    fun `native expiry follows the final packet and stale closes cannot clear the replacement or background`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: true
+            text: "&a&lHello"
+        """)
+        folder.resolve("animations").mkdirs()
+        folder.resolve("animations/notice.txt").writeText("[0;5;0]Hello\n[0;5;0]Hello")
+        for ((version, adapter, _, hello, styled) in references) {
+            val trace = scenario(version, folder, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
+                val alice = join("Alice")
+                val first = api.sendActionbar(alice, "Hello")
+                advanceTo(51)
+                val latest = api.sendActionbar(alice, "\${notice}")
+                advanceTo(53)
+                first.close()
+                advanceTo(107)
+                assertEquals(0.5, client("Alice").actionbarOpacity)
+                advanceTo(116)
+                assertEquals("Hello", client("Alice").actionbar)
+                advanceTo(117)
+                assertEquals("§a§lHello", client("Alice").actionbar)
+                latest.close()
+                advanceTo(118)
+                assertEquals("§a§lHello", client("Alice").actionbar)
+                val current = api.sendActionbar(alice, "Hello")
+                advanceTo(119)
+                current.close()
+                current.close()
+                assertEquals("§a§lHello", client("Alice").actionbar)
+            }
+            trace.assertMatches(Trace(version, adapter, listOf(
+                packet(1, hello), packet(52, hello), packet(57, hello), packet(117, styled),
+                packet(119, hello), packet(119, styled)
+            )))
+        }
+    }
+
+    @Test
+    fun `long native frames leave room for the background between packets and after the final packet`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: true
+            text: Current
+        """)
+        folder.resolve("animations").mkdirs()
+        folder.resolve("animations/slow.txt").writeText("[0;80;0]First\n[0;100;0]Last")
+        scenario("1.20.4", folder) {
+            api.sendActionbar(join("Alice"), "\${slow}")
+            advanceTo(60)
+            assertEquals("First", client("Alice").actionbar)
+            advanceTo(61)
+            assertEquals("Current", client("Alice").actionbar)
+            advanceTo(82)
+            assertEquals("Last", client("Alice").actionbar)
+            advanceTo(141)
+            assertEquals("Current", client("Alice").actionbar)
+        }
+    }
+
     private data class Reference(
         val version: String, val adapter: String, val build: String,
         val hello: String, val styled: String, val clear: String

@@ -358,6 +358,24 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `identity names validate offline and a game mode alias retains explicit access`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {GameMode: Adventure}")
+        val header = candidate.resolve("player-list.yml")
+        header.writeText("""
+            header: '%{gamemode} %{builtin:gamemode:upper} %{builtin:uuid} %{builtin:locale:lower}'
+            footer: '%{builtin:is-flying} %{builtin:is-sneaking} %{builtin:is-sprinting} %{builtin:is-swimming|default:Unknown} %{builtin:is-op}'
+        """.trimIndent())
+        val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "GameMode")
+        assertContains(warning, "%{builtin:gamemode}")
+        header.writeText("header: '%{builtin:gamemode:2}'")
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "player-list.yml")
+        assertContains(error, "expects upper, lower or title")
+    }
+
+    @Test
     fun `survival names validate offline and an air alias reports explicit access`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("aliases: {Air: Breeze}")
