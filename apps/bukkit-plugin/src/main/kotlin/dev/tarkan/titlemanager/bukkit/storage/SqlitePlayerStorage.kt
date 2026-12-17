@@ -33,6 +33,9 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
     private val playerIo = Dispatchers.IO.limitedParallelism(1)
     private val pending = SupervisorJob()
     private val writes = CoroutineScope(playerIo + pending)
+    private data class Visit(val uuid: UUID, val context: String)
+    private val changes = linkedMapOf<Visit, SelectionHistory>()
+    private var draining = false
     private val histories = ConcurrentHashMap<UUID, MutableMap<String, SelectionHistory>>()
 
     init {
@@ -62,7 +65,27 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
     override fun recordWelcome(uuid: UUID, context: String, history: SelectionHistory) {
         val player = histories[uuid] ?: return
         if (player.put(context, history) == history) return
-        writes.launch {
+        // The serialized dispatcher also runs pre-login reads. Queue a single drain
+        // before any reconnect can read, retaining only the newest choice per key.
+        synchronized(changes) {
+            changes[Visit(uuid, context)] = history
+            if (draining) return
+            draining = true
+            writes.launch { drainChanges() }
+        }
+    }
+
+    private fun drainChanges() {
+        while (true) {
+            val (visit, history) = synchronized(changes) {
+                val key = changes.keys.firstOrNull()
+                if (key == null) {
+                    draining = false
+                    return
+                }
+                key to changes.remove(key)!!
+            }
+            val (uuid, context) = visit
             try {
                 connectionLock.withLock {
                     connection.prepareStatement("INSERT OR REPLACE INTO welcome_history " +

@@ -32,6 +32,8 @@ import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
+import dev.tarkan.titlemanager.selection.SelectionHistory
+import dev.tarkan.titlemanager.selection.SelectionStrategy
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import io.mockk.every
@@ -752,6 +754,39 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         }
     }
 
+
+    @Test
+    fun `blocked Welcome writes coalesce by context and reconnect loads the latest choice`() {
+        MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            val storage = GlobalContext.get().get<PlayerStorage>()
+            val player = UUID.randomUUID()
+            fun choice(id: String) = SelectionHistory(SelectionStrategy.SEQUENTIAL, id, id, emptySet())
+            runBlocking { storage.load(player) }
+            DriverManager.getConnection("jdbc:sqlite:${plugin.dataFolder.resolve("playerinfo.sqlite")}").use { db ->
+                db.createStatement().use { sql ->
+                    // Count durable writes at the SQLite boundary while another writer holds the lock.
+                    sql.execute("CREATE TABLE write_count (id INTEGER PRIMARY KEY)")
+                    sql.execute("CREATE TRIGGER count_choices AFTER INSERT ON welcome_history BEGIN INSERT INTO write_count VALUES (NULL); END")
+                    sql.execute("BEGIN IMMEDIATE")
+                    repeat(200) { storage.recordWelcome(player, "home", choice("$it")) }
+                    storage.recordWelcome(player, "arena", choice("guide"))
+                    storage.unload(player)
+                    sql.execute("COMMIT")
+                    runBlocking { storage.load(player) }
+                    assertEquals(choice("199"), storage.welcomeHistory(player, "home"))
+                    assertEquals(choice("guide"), storage.welcomeHistory(player, "arena"))
+                    sql.executeQuery("SELECT count(*) FROM write_count").use {
+                        assertTrue(it.next())
+                        assertTrue(it.getInt(1) in 2..3, "At most one active write plus one per context")
+                    }
+                }
+            }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
 
     @Test
     fun `plugin migrates old sqlite playerinfo schema during startup`() {
