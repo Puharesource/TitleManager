@@ -48,7 +48,7 @@ label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
     text-align: center;
     color: white;
     white-space: pre;
-    text-shadow: .125em .125em #0009;
+    text-shadow: var(--shadow-offset) #0009;
 }
 #bossBars > div { position: relative; height: 2.375em; }
 #bossBars [role=progressbar] {
@@ -88,7 +88,7 @@ label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
     font: var(--gui-font) / 1.125 Minecraft, monospace;
     white-space: pre;
     color: #fff;
-    text-shadow: .125em .125em #0009;
+    text-shadow: var(--shadow-offset) #0009;
 }
 #sidebar > div {
     height: 1.125em;
@@ -109,7 +109,7 @@ label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
     filter: drop-shadow(.125em .125em #0009);
 }
 #fontWarning { color: #ffd68a; padding: 12px 20px 0; overflow-wrap: anywhere; }
-#viewport { position: relative; container-type: inline-size; aspect-ratio: 16/9; overflow: hidden; background: #3b416e url(landscape.svg) center/cover; }
+#viewport { --shadow-offset: .125em .125em; position: relative; container-type: inline-size; aspect-ratio: 16/9; overflow: hidden; background: #3b416e url(landscape.svg) center/cover; }
 #actionbar, #hotbar {
     position: absolute;
     left: 50%;
@@ -120,7 +120,7 @@ label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
 #actionbar {
     bottom: 8em;
     color: white;
-    text-shadow: .125em .125em #0009;
+    text-shadow: var(--shadow-offset) #0009;
     white-space: pre;
 }
 #hotbar {
@@ -137,7 +137,7 @@ label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
     width: 2.25em;
     border: .25em solid white;
 }
-#hud { display: block; height: 0; position: relative; top: 50%; text-align: center; font: calc(4 * var(--gui-font)) / 1 Minecraft, monospace; color: white; text-shadow: .1em .1em #14131bd1; white-space: pre; }
+#hud { --shadow-offset: .1em .1em; display: block; height: 0; position: relative; top: 50%; text-align: center; font: calc(4 * var(--gui-font)) / 1 Minecraft, monospace; color: white; text-shadow: var(--shadow-offset) #14131bd1; white-space: pre; }
 #title, #subtitle { display: block; }
 #title { position: absolute; width: 100%; bottom: 0; }
 #subtitle { font-size: .5em; padding-top: .35em; }
@@ -259,7 +259,7 @@ dialog::backdrop { background: #070811bf; }
     font: var(--gui-font) / 1.125 Minecraft, monospace;
     text-align: center;
     color: #fff;
-    text-shadow: .125em .125em #0009;
+    text-shadow: var(--shadow-offset) #0009;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }

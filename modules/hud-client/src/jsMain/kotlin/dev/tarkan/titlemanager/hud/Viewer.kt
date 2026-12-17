@@ -20,7 +20,7 @@ private fun ScoreFormat.inspect() = when (this) {
 
 private fun RichText?.browserRuns(): dynamic = this?.runs()?.map { (text, style) ->
     json(
-        "text" to text, "color" to style.color, "font" to style.font,
+        "text" to text, "color" to style.color, "font" to style.font, "shadow" to style.shadow?.argb,
         "bold" to style.bold, "italic" to style.italic, "underlined" to style.underlined,
         "strikethrough" to style.strikethrough, "obfuscated" to style.obfuscated
     )
