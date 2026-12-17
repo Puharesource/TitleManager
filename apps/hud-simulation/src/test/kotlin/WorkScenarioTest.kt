@@ -8,6 +8,30 @@ import kotlin.test.assertEquals
 
 class WorkScenarioTest {
     @Test
+    fun `two viewers share equal rich animation frames and static footer conversions`() {
+        val inputs = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
+            "animations/step.txt" to "[2]<green>A</green>\n[2]<red>B</red>",
+            "player-list.yml" to "header: '\${step}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
+            "scoreboard.yml" to "enabled: false"
+        )
+        val trace = withViewerFiles(inputs) { folder ->
+            scenario("1.20.4", folder) {
+                join("Alice")
+                join("Bob")
+                advanceTo(5)
+                for (name in listOf("Alice", "Bob")) {
+                    assertEquals("§aA", client(name).apply { playerListOpen = true }.playerList!!.header)
+                }
+            }
+        }
+        val work = trace.work(display = Display.PLAYER_LIST)
+        assertEquals(6, work.packets)
+        assertEquals(3, work.renders)
+        assertEquals(3, work.conversions)
+    }
+
+    @Test
     fun `fixed rich aliases deliver once then stay idle until roster changes`() {
         val inputs = mapOf(
             "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",

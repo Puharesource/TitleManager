@@ -913,8 +913,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             if (headerAnimation.refreshWhileVisible || footerAnimation.refreshWhileVisible ||
                 "\${" in header || "\${" in footer) {
                 val requests by lazy { externalWindow() }
-                val top by lazy { DisplayPlayback(headerAnimation, format, loop = true, requests = requests) }
-                val bottom by lazy { DisplayPlayback(footerAnimation, format, loop = true, requests = requests) }
+                val top by lazy { DisplayPlayback(headerAnimation, format, loop = true, requests = requests, source = header) }
+                val bottom by lazy { DisplayPlayback(footerAnimation, format, loop = true, requests = requests, source = footer) }
                 onDisplayTicks(updateIntervalMilliseconds) {
                     output.update(top.current() to bottom.current())
                     true
@@ -936,7 +936,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 }
                 .collect { (headerText, footerText) ->
                     deliver(headerText.hasRequests || footerText.hasRequests) {
-                        val state = headerText.component(format) to footerText.component(format)
+                        val state = headerText.persistentComponent(header, format) to footerText.persistentComponent(footer, format)
                         callRuntime(runtimeVersionModule.threadingPolicy.playerList) {
                             if (output === playerListSession) output.update(state)
                         }
@@ -1228,6 +1228,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     internal fun liveIcon(source: String, format: TextFormat?) =
         (format ?: advancedConfiguration.textFormat) != TextFormat.LEGACY && miniMessageAnimations.hasLiveIcon(source)
 
+    internal fun fixedBarField(source: String) = runtime.bossBarAnimations.fixed(source)
+
     internal fun bossBarAnimation(source: String, format: TextFormat?, numeric: Boolean) =
         runtime.bossBarAnimations.timeline(this, source, format ?: advancedConfiguration.textFormat, numeric)
 
@@ -1494,7 +1496,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val parsedLine = intermediaryParser.parseLine(line, timing)
 
         val mode = format ?: advancedConfiguration.textFormat
-        if (mode != TextFormat.LEGACY) return miniMessageAnimations.parse(parsedLine, mode, persistent = persistent)
+        if (mode != TextFormat.LEGACY) {
+            if (!persistent) return miniMessageAnimations.parse(parsedLine, mode)
+            return staticHudText.animation(line, mode) { miniMessageAnimations.parse(parsedLine, mode, persistent = true) }
+        }
         val animation = animationParser.parseAnimation(parsedLine)
         val prepared = if (animation.refreshWhileVisible) animation else animation.prepare(start)
         return prepared.mapFrames(::HudFrame)
@@ -1531,17 +1536,25 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         is Sidebar.Formatted -> {
             val format = config.textFormat
             val animation = createAnimation(input.source, format, persistent = true)
-            val playback by lazy { DisplayPlayback(animation, format, loop = true, requests = externalWindow()) }
+            val playback by lazy { DisplayPlayback(animation, format, loop = true, requests = externalWindow(), source = input.source) }
             fun render(text: HudFrame): SidebarText = if (format == TextFormat.LEGACY) SidebarText.Legacy(text.source.hudText())
-                else SidebarText.Styled(text.component(format))
+                else SidebarText.Styled(text.persistentComponent(input.source, format))
             val frames = animation.flow(this, isInfinite = true).map {
                 if (it.hasRequests) coroutineScopeManager.onMain { render(it) } else render(it)
             }
             val filtered = frames.distinctUntilChanged()
-            SidebarFrames(filtered, animation.refreshWhileVisible || "\${" in input.source) {
+            val external = format == TextFormat.LEGACY && (ExternalRefresh.token.containsMatchIn(input.source) ||
+                "%{money}" in input.source || "%{group-name}" in input.source)
+            SidebarFrames(filtered, external || animation.refreshWhileVisible || "\${" in input.source) {
                 if (format == TextFormat.LEGACY) render(playback.currentText()) else SidebarText.Styled(playback.current())
             }
         }
+    }
+
+    private fun HudFrame.persistentComponent(field: String, override: TextFormat?): Component {
+        val format = override ?: advancedConfiguration.textFormat
+        return if (format == TextFormat.LEGACY) component(format)
+        else staticHudText.component(field, format, this) { component(format) }
     }
 
     private fun HudFrame.component(override: TextFormat?): Component {
@@ -1612,7 +1625,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         private val format: TextFormat?,
         private val loop: Boolean,
         val interval: Long = 0,
-        private val requests: ExternalRefresh.Window? = null
+        private val requests: ExternalRefresh.Window? = null,
+        private val source: String? = null
     ) {
         private var start: TimeMark = plugin.elapsedTimeSource.markNow()
         private val timeline by lazy {
@@ -1624,6 +1638,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val lastFrameStart get() = timeline.frames.lastOrNull()?.startMilliseconds ?: 0L
         private var lastText: HudFrame? = null
         private var component: Component = Component.empty()
+        private val frameDriven = source?.contains("\${") == true && !animation.refreshWhileVisible
+        private var sampledAt = Long.MIN_VALUE
+        private var sampled: HudFrame? = null
 
         fun restart() {
             start = plugin.elapsedTimeSource.markNow()
@@ -1633,15 +1650,22 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             val elapsed = start.elapsedNow().inWholeMilliseconds
             val period = timeline.totalMilliseconds
             val position = if (loop && period != null && period > 0) elapsed % period else elapsed
-            return timeline.latestFrameAtOrBefore(position)?.item?.invoke() ?: HudFrame("")
+            val selected = timeline.latestFrameAtOrBefore(position) ?: return HudFrame("")
+            val frameStart = elapsed - position + selected.startMilliseconds
+            val frame = if (frameDriven && sampledAt == frameStart) checkNotNull(sampled)
+            else selected.item().also {
+                sampledAt = frameStart
+                sampled = it
+            }
+            return if (requests != null && !richText(format)) frame.resolveRequests(requests, legacy = true) else frame
         }
 
         fun current(): Component {
             val frame = currentText()
-            val text = if (requests != null && format != TextFormat.LEGACY) frame.resolveRequests(requests) else frame
+            val text = if (requests != null && richText(format)) frame.resolveRequests(requests) else frame
             // PlaceholderAPI substitutions are resolved during component conversion.
             if (text != lastText || text.hasRequests) {
-                component = text.component(format)
+                component = if (source != null) text.persistentComponent(source, format) else text.component(format)
                 lastText = text
             }
             return component

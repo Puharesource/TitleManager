@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.animation
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
+import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.integration.externalTokens
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.bukkit.text.compose
@@ -31,8 +32,11 @@ internal data class HudFrame private constructor(private val parts: List<Part>) 
     operator fun plus(other: HudFrame) = HudFrame(parts + other.parts)
 
     // Provider results stay separate from authored markup, including inside animation files.
-    fun resolveRequests(window: ExternalRefresh.Window): HudFrame {
+    fun resolveRequests(window: ExternalRefresh.Window, legacy: Boolean = false): HudFrame {
         if (!hasRequests) return this
+        if (legacy) return HudFrame(ExternalRefresh.token.replace(source) { token ->
+            window.resolve(token.value).replace('%', LITERAL_PERCENT)
+        })
         return HudFrame(buildList {
             for (part in parts) when (part) {
                 is Nested -> add(Nested(part.frame.resolveRequests(window)))
