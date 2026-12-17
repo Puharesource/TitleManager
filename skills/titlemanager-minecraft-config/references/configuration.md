@@ -588,6 +588,11 @@ combatLogX: true
 Each row lists equivalent spellings. Custom aliases in `placeholder.yml` add literal values.
 Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `%{builtin:health}` to read the player's health.
 
+The [Player list example](../examples/player-status/player-list.yml) shows all 37 values for the recipient.
+Its [alias](../examples/player-status/placeholder.yml) supplies a label. `%{builtin:health:1}` rounds the actual points to one decimal place.
+With 25% progress at level 30, `%{xp}/%{xp-required}` gives `28/112`. The server can still report 900 accumulated points in `%{total-xp}`.
+Check `/tm diagnostics` for fallback readings and missing APIs. Use `%{is-swimming|default:Unknown}` to distinguish missing support from `false`.
+
 | Syntax | Value and requirements |
 | --- | --- |
 | `%{max-players}`, `%{max}` | Local capacity |
@@ -629,7 +634,7 @@ Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `
 | `%{air}`, `%{builtin:air}` | Remaining air in ticks, with a minimum of zero. |
 | `%{max-air}`, `%{builtin:max-air}` | Player's maximum air in ticks, including changes made by plugins. |
 | `%{air-percentage}`, `%{builtin:air-percentage}` | Remaining air as a percentage of maximum air, from 0 to 100. A zero or negative maximum gives 0. |
-| `%{air-seconds}`, `%{builtin:air-seconds}` | Remaining air divided by 20. At 240 ticks this is 12. |
+| `%{air-seconds}`, `%{builtin:air-seconds}` | Remaining air in nominal seconds (20 ticks per second). At 240 ticks this is 12. |
 | `%{gamemode}`, `%{builtin:gamemode}` | Current game mode, such as Survival. Use `%{gamemode:upper}` for SURVIVAL. The `lower` and `title` shorthands also work. |
 | `%{uuid}`, `%{builtin:uuid}` | Player UUID with hyphens. |
 | `%{locale}`, `%{builtin:locale}` | Current client locale, such as en_us. Older servers use the legacy Spigot API and report this in diagnostics. |

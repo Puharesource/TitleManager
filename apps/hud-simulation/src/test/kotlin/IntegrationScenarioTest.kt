@@ -435,6 +435,49 @@ class IntegrationScenarioTest {
     }
 
     @Test
+    fun `rapid air changes share one reading per refresh and send only visible changes`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("title: Air\nrows: ['%{air-percentage:0}%']")
+        folder.resolve("player-list.yml").writeText("header: '%{builtin:air-percentage:0}'\nfooter: ''")
+        // Header and empty footer, encoded as JSON strings on 1.8.8 and anonymous NBT strings on 1.20.4.
+        for ((version, reference) in listOf(
+            "1.8.8" to listOf("47052231303022022222", "470422383022022222", "470422323022022222"),
+            "1.20.4" to listOf("6a080003313030080000", "6a0800023830080000", "6a0800023230080000")
+        )) scenario(version, folder) {
+            val alice = join("Alice") as SimulatedPlayer
+            val bob = join("Bob") as SimulatedPlayer
+            val players = listOf(alice, bob)
+            fun unused() = players.map {
+                listOf(it.foodReads, it.healthReads, it.maximumHealthReads, it.absorptionReads,
+                    it.levelCostReads, it.progressReads, it.totalExperienceReads, it.localeReads, it.sprintReads)
+            }
+            fun headers(name: String) = packets(name).filter { it.id == if (version == "1.8.8") 0x47 else 0x6a }
+                .map { it.id.toString(16) + it.payload.toHexString() }
+            fun sidebar(name: String) = decoded(name).filterIsInstance<SidebarPacket>()
+            advanceTo(5)
+            val baseline = unused()
+            val air = players.map { it.airReads to it.maximumAirReads }
+            val idle = sidebar("Bob")
+            val initial = sidebar("Alice").size
+            // 239 and 240 ticks both display as 80%. The third refresh drops to 20%.
+            for (tick in 6L..65L) {
+                alice.remainingAir = (if (tick <= 45) 240 else 60) - (tick % 2).toInt()
+                advanceTo(tick)
+            }
+            assertEquals(baseline, unused())
+            for ((player, start) in players.zip(air)) {
+                assertEquals(start.first + 3, player.airReads)
+                assertEquals(start.second + 3, player.maximumAirReads)
+            }
+            assertEquals(reference, headers("Alice"))
+            assertEquals(reference.take(1), headers("Bob"))
+            assertEquals(idle, sidebar("Bob"))
+            assertEquals(2, sidebar("Alice").size - initial)
+            assertEquals("20%", client("Alice").sidebar!!.rows.single().text)
+        }
+    }
+
+    @Test
     fun `survival reads only displayed inputs once per player per refresh`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("title: Survival\nrows: ['%{food} food', '%{air} ticks']")

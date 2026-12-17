@@ -108,6 +108,17 @@ test("installed and offline guides take a proposal through the downloadable View
   }
 });
 
+test("the documented player status example ships with the same aliases and formatting", () => {
+  const page = read(join(site, "docs/placeholders.mdx"));
+  const reference = artifact("reference.md");
+  for (const file of ["placeholder.yml", "player-list.yml"]) {
+    const example = read(join(skill, "examples/player-status", file)).trimEnd();
+    assert.ok(page.includes(example), file);
+    assert.ok(reference.includes(example), file);
+  }
+  assert.ok(artifact("prompt.txt").includes("%{builtin:health:1}"));
+});
+
 test("the documented Sidebar matches the offline two-column example", () => {
   const example = read(join(skill, "examples/columns/scoreboard.yml")).trimEnd();
   assert.ok(read(join(site, "docs/scoreboard.mdx")).includes(example));

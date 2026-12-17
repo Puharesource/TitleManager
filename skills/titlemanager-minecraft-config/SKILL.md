@@ -88,6 +88,12 @@ Use [welcome-title.yml](examples/welcome-title.yml) as the complete example for 
 
 Use `actionbar.yml` for a live display. The background starts disabled. Set `enabled: true` at the root or in a specific world. Worlds inherit omitted `enabled`, `text` and `updateIntervalMilliseconds`. Keep the interval positive. Use `text: "<aqua>%{name}</aqua> <white>%{ping}ms</white>"` in MiniMessage mode. Disabling the background leaves Welcomes and direct messages available.
 
+## Player status
+
+Read the receiving player's values. Keep existing aliases. If `Health` names a label, use `%{health} %{builtin:health:1}` for the label and points. Add a literal sign to plain percentages as in `%{health-percentage}%`. Use `%{xp}/%{xp-required}` for progress within a level and `%{total-xp}` for the server's accumulated counter.
+
+Try the [Player list](examples/player-status/player-list.yml) with its [sample alias](examples/player-status/placeholder.yml) in the Viewer. Change Alice's inputs, compare Bob and replay on the oldest target. Keep only the requested lines. Check `/tm diagnostics` for missing features and legacy fallbacks.
+
 ## Sidebar and Player list
 
 Check `usingConfig` in `advanced.yml`, `enabled` and world overrides. Keep `updateIntervalMilliseconds` positive. Keep the Sidebar within 15 rows including blanks and duplicates. Write new `rows` top first, using strings or objects with `text` and optional `showScore`. Scores default to hidden where supported. Worlds inherit omitted settings and replace whole row lists. Preserve legacy `content` bottom first in a `|-` block, with scores visible by default and whole-layout world overrides. Never combine both keys in one layout. Keep Player list lines in reading order. File animations use `${name}` for `animations/name.txt`, one frame per line in ticks. Avoid cycles.

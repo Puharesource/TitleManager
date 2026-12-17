@@ -144,6 +144,45 @@ Quote the pattern. Write `0` for a required digit, `#` for an optional digit, `,
 and `.` before up to 12 fractional digits in every locale. Prefixes and suffixes are literal text.
 Run `/tm reload` to update all displays that use the format.
 
+## Try all 37 player values
+
+Use this Player list in a test configuration. Each player sees their own status. For a live HUD, keep the lines
+your players need. Remove the UUID before sharing screenshots.
+
+This example assumes an existing label in `placeholder.yml`. Keep your own aliases if you already use them.
+
+```yaml
+aliases:
+  Health: HP
+```
+
+Put the following in `player-list.yml`. Validation warns that `%{health}` keeps the alias. The label reads
+`HP` while `%{builtin:health:1}` shows the player's points rounded to one decimal place.
+
+```yaml
+header: |-
+  %{health} %{builtin:health:1}/%{max-health} (%{health-percentage}%) +%{absorption} absorption
+  Hearts %{hearts}/%{max-hearts}
+  Lv. %{level} · %{xp}/%{xp-required} XP (%{xp-percentage}%) · %{xp-remaining} left · Total %{total-xp}
+  Food %{food} (%{food-percentage}%) · Saturation %{saturation} · Exhaustion %{exhaustion}
+  Air %{air}/%{max-air} ticks (%{air-percentage}%) · %{air-seconds}s
+footer: |-
+  %{gamemode:upper} · %{locale} · OP %{is-op}
+  Flying %{is-flying} · Sneaking %{is-sneaking} · Sprinting %{is-sprinting} · Swimming %{is-swimming|default:Unknown}
+  %{dimension:title} · %{biome:lower} · %{direction} · Yaw %{yaw}° · Pitch %{pitch}°
+  Block %{coordinates} · Position %{x:1}, %{y:1}, %{z:1}
+  %{uuid}
+```
+
+In the Viewer, give Alice 24.75 health out of 32 and 4 absorption points. Set her level to 30, progress to
+`0.25` and accumulated XP to 900. Keep Bob at full health. Alice sees `HP 24.8/32 (77.34%) +4 absorption`
+and `Lv. 30 · 28/112 XP (25%) · 84 left · Total 900`. Bob sees his own health and level.
+
+At tick 30, change Alice's level to 31 and progress to zero. Replay past the next refresh.
+The new level costs 121 points and the total stays at 900. Switch between 1.8.8 and 1.20.4 to see
+`Swimming Unknown` on the older target and a boolean on the newer one. On a server, check
+`/tm diagnostics` for missing support and fallback readings for absorption, locale and biome.
+
 ## Player health
 
 `%{health}` shows the receiving player's current health in points, excluding absorption. For example, a player with
