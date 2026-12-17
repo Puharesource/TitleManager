@@ -903,6 +903,7 @@ async function verify(page) {
     await verifyShadowPackage(page, ready);
 
     await importDesign('objects', 10);
+    await page.selectOption('#recipient', 'Alice');
     for (const version of ['1.21.9', '1.21.11']) {
         await page.selectOption('#version', version);
         await ready();
