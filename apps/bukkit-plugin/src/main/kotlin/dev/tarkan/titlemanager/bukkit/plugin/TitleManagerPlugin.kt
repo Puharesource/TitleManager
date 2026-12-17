@@ -271,7 +271,6 @@ open class TitleManagerPlugin : JavaPlugin() {
             server.pluginManager.registerEvents(koin.koin.get<WelcomeActionbarFeatureListener>(), this)
             server.pluginManager.registerEvents(koin.koin.get<ScoreboardFeatureListener>(), this)
             if (showBars) server.pluginManager.registerEvents(koin.koin.get<BossBarFeatureListener>(), this)
-            koin.koin.get<AnnouncerService>().start()
         }
 
         if (advancedConfiguration.usingBungeeCord) {
@@ -303,6 +302,8 @@ open class TitleManagerPlugin : JavaPlugin() {
                 }
             }
         }
+
+        if (advancedConfiguration.usingConfig) koin.koin.get<AnnouncerService>().start()
 
         val command = koin.koin.get<TitleManagerCommand>()
         getCommand("titlemanager")?.setExecutor(command)
@@ -468,7 +469,9 @@ open class TitleManagerPlugin : JavaPlugin() {
             koin.koin.get<WelcomeActionbarFeatureListener>().close()
             koin.koin.get<ScoreboardFeatureListener>().close()
             koin.koin.getOrNull<BossBarFeatureListener>()?.close()
-            koin.koin.get<CountdownService>().close()
+            val countdowns = koin.koin.get<CountdownService>()
+            if (reloadingCountdowns == null) countdowns.save()
+            countdowns.close()
         }
 
         koin.koin.get<BungeeCordService>().close()

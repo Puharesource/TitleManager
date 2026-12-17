@@ -543,8 +543,25 @@ to use `bars.bonus` from `boss-bars.yml`.
 
 This preview shows only the Title and subtitle. The validator also checks
 Actionbars, Boss bars, chat lines, and references in Countdown `milestones`,
-`onComplete` and `onCancel`. New schedules and Countdown messages are available
-for configuration checks only. Automatic delivery still uses the legacy lists below.
+`onComplete` and `onCancel`.
+
+### Automatic schedules
+
+Set the top-level `enabled: true` to schedule Titles and Actionbars. Each schedule
+runs unless you set its own `enabled: false`. In the example, `promotions` starts
+after five minutes and `reminders` stays off. Set `initialDelay: 30s` beside
+`interval` to start after 30 seconds, or use `initialDelay: 0s` to start immediately.
+
+The interval runs from one start to the next, even while a previous display is
+visible. In `event` the Title starts one second after activation. The Actionbar
+starts five seconds after the same activation and lasts ten seconds from when
+it appears. If schedules target the same display together, the later schedule
+in the file takes precedence.
+
+Entries rotate in order. Each activation chooses one entry for everyone online.
+An empty server skips the choice and keeps the timer running. At 10 TPS, `20t`
+takes two seconds and `1s` takes one. After a stall an overdue schedule starts
+once on the next server update and counts the next interval from that start.
 
 ### Legacy lists
 
@@ -583,9 +600,11 @@ Optional hooks depend on the matching plugin being installed and enabled.
 The shipped file contains an empty `countdowns` map. Replace it with one entry per timer. Use unique names without spaces or placeholder delimiters.
 
 ```yaml
+adHocRetention: 5m
 countdowns:
   restart:
     duration: 10m
+    persistent: true
     format: "mm:ss"
     inactiveText: "No scheduled restart"
     completedText: "Restarting..."
@@ -610,6 +629,18 @@ With `usingConfig: true`, each `scope: global` Countdown has one server-wide tim
 - Choose a `deadline` for an absolute Countdown. Deadlines start automatically unless set to `manual`. The Copenhagen deadline above equals `2027-12-24T18:00:00+01:00` on any host. Give each timestamp an offset or set a named `timezone`. If a local time occurs twice when clocks go back, specify its offset. Skipped local times are invalid.
 - Use `startsAt` before the deadline to measure progress from a fixed instant. Omit it to measure from activation. A future origin keeps progress full until that time.
 - The default format is `mm:ss`. Use a duration pattern such as `HH:mm:ss`, `compact` or `verbose`. By default, inactive text is empty and completed text is formatted zero.
+
+### Reload and restart
+
+A successful reload changes the display format and text immediately. A running or paused timer keeps its clock, total and remaining time until you reset or start it again. Removing a definition removes its runs silently. A rejected reload leaves existing timers unchanged.
+
+Relative timers start fresh after a server restart by default. Set `persistent: true` on a definition to save its server-wide or personal runs at plugin shutdown. Absolute timers always keep their progress origin and deadline, including an adjusted deadline.
+
+- A running elapsed timer with 10 seconds left has 6 seconds left after 4 seconds offline. If it expires offline, it returns as completed without a completion notification.
+- A running tick timer with 40 ticks left still has 40 ticks left after a restart. Paused timers keep their exact balance on either clock.
+- Named completed and cancelled timers remain inspectable until reset or the next activation. The top-level `adHocRetention` setting applies only to ended ad hoc runs. It defaults to `5m` and accepts elapsed or tick durations.
+
+Keep `countdown-state.json` private. It can contain player UUIDs. Include only `countdowns.yml` when sharing timer settings or preparing a Viewer package.
 
 ### Personal Countdowns
 

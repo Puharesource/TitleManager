@@ -661,7 +661,9 @@ messages: {}
 schedules: {}
 ```
 
-Use `messages` and `schedules` for private Title previews. Automatic delivery still uses legacy `announcements`.
+Enable `schedules` with top-level `enabled: true` for automatic Titles and Actionbars. Disable individual schedules with `enabled: false`.
+Each schedule waits one `interval` before starting unless you set `initialDelay`. Use `0s` to start immediately. Intervals run between starts.
+On an empty server the timer continues without selecting an entry. Simultaneous schedules run in file order.
 Run `/tm announce preview event` or `/tm ann preview -schedule=promotions event`, even with scheduling off.
 A schedule entry can be a name, an inline message or an object with `reference` and overrides. Give inline entries an `id` or preview by position, such as `#2`.
 Inherit `defaults`, then the message, then local overrides. Use `20t` or `1s` for durations. Bare numbers count ticks in the new fields.
@@ -702,12 +704,14 @@ combatLogX: true
 | `countdowns.*.start` | String | — | no |
 | `countdowns.*.scope` | String | — | no |
 | `countdowns.*.onDisconnect` | String | — | no |
+| `countdowns.*.persistent` | Boolean | — | no |
 | `countdowns.*.format` | String | — | no |
 | `countdowns.*.inactiveText` | String | — | no |
 | `countdowns.*.completedText` | String | — | no |
 | `countdowns.*.milestones` | map of string or object | — | no |
 | `countdowns.*.onComplete` | string or object | — | no |
 | `countdowns.*.onCancel` | string or object | — | no |
+| `adHocRetention` | String | ticks or elapsed | no |
 
 ```yaml
 # Replace the empty map below with named timers. For example:
@@ -723,6 +727,8 @@ Use one positive `duration` or one `deadline` per Countdown. Bare durations coun
 Server-wide timers use `scope: global`. Durations default to `start: manual` and deadlines to `start: automatic`.
 Give each timestamp an offset or set `timezone`. Use `startsAt` before the deadline to measure progress from a fixed origin.
 Automatic personal timers start on join unless the player already has a running or paused instance. Reload keeps existing runs.
+Use `persistent: true` to restore a relative timer after shutdown. Offline time advances running elapsed timers and deadlines only.
+Set `adHocRetention` at the root to keep ended ad hoc runs for a duration (default `5m`). Never include `countdown-state.json` in a design.
 Only `scope: player` accepts `onDisconnect`. Choose `continue` (default), `cancel` or, for durations, `pause`.
 A disconnect pause resumes on return. A manual pause stays in effect. Continuing timers can expire offline.
 Use `format: mm:ss` (default), `compact`, `verbose` or a duration pattern. Inactive text defaults to empty and completed text to formatted zero.

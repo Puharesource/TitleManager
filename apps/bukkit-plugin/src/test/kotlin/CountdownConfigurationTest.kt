@@ -24,6 +24,23 @@ class CountdownConfigurationTest {
     }
 
     @Test
+    fun `offline checks validate persistence and retention without loading player state`() {
+        val file = folder.resolve("countdowns.yml")
+        file.writeText("adHocRetention: 1t30s")
+        assertContains(validateOffline(folder).errors.single(), "adHocRetention")
+        file.writeText("countdowns:\n  quest: { duration: 1h, persistent: sometimes }")
+        val error = validateOffline(folder).errors.single()
+        for (key in listOf("countdowns.yml", "quest", "persistent")) assertContains(error, key)
+        folder.resolve("countdown-state.json").writeText("private runtime data")
+        file.writeText("""
+            adHocRetention: 30s
+            countdowns:
+              quest: { duration: 1h, persistent: true, scope: player }
+        """.trimIndent())
+        assertEquals(emptyList(), validateOffline(folder).errors)
+    }
+
+    @Test
     fun `deadlines must identify one instant and origins must precede them`() {
         reject("deadline: '2027-12-24T18:00:00'", "deadline")
         reject("deadline: '2027-10-31T02:30:00', timezone: Europe/Copenhagen", "deadline")

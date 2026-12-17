@@ -7,6 +7,18 @@ interface CountdownClock {
     val epochMillis: Long
 }
 
+sealed interface CountdownTiming {
+    fun create(clock: CountdownClock): Countdown
+
+    class Relative(val duration: TitleManagerDuration) : CountdownTiming {
+        override fun create(clock: CountdownClock) = Countdown.relative(duration, clock)
+    }
+
+    class Absolute(val deadlineMillis: Long, val startsAtMillis: Long?) : CountdownTiming {
+        override fun create(clock: CountdownClock) = Countdown.absolute(deadlineMillis, clock, startsAtMillis)
+    }
+}
+
 enum class DisconnectPolicy { CONTINUE, PAUSE, CANCEL }
 
 enum class CountdownState { IDLE, RUNNING, PAUSED, COMPLETED, CANCELLED }
@@ -29,6 +41,15 @@ data class CountdownSnapshot(
     }
 }
 
+/** Store the wall-clock sample and balance together so elapsed deadlines cannot overflow. */
+data class CountdownCheckpoint(
+    val reading: CountdownSnapshot,
+    val savedAtMillis: Long,
+    val pausedByDisconnect: Boolean,
+    val deadlineMillis: Long?,
+    val originMillis: Long?
+)
+
 /**
  * One timeline driven by the caller on a single thread. Call [snapshot] to advance time.
  * The first observation or operation that reaches zero calls onComplete synchronously,
@@ -40,21 +61,14 @@ data class CountdownSnapshot(
  * throw [IllegalArgumentException].
  */
 class Countdown private constructor(
-    private val duration: TitleManagerDuration,
-    private val onComplete: () -> Unit,
-    private val initialDeadline: Long? = null,
-    private val startsAt: Long? = null,
-    private val now: () -> Long
+    private var timing: CountdownTiming,
+    private val clock: CountdownClock,
+    private val onComplete: () -> Unit
 ) {
     companion object {
         /** Follow the duration's clock. Pauses exclude time until [resume]. */
         fun relative(duration: TitleManagerDuration, clock: CountdownClock, onComplete: () -> Unit = {}) =
-            Countdown(duration, onComplete) {
-                when (duration.clock) {
-                    TitleManagerDuration.Clock.ELAPSED -> clock.elapsedMillis
-                    TitleManagerDuration.Clock.TICKS -> clock.serverTicks
-                }
-            }
+            Countdown(CountdownTiming.Relative(duration), clock, onComplete)
 
         /** Use Unix milliseconds for both instants. Progress defaults to the time of [start]. */
         fun absolute(
@@ -62,32 +76,81 @@ class Countdown private constructor(
             clock: CountdownClock,
             startsAtMillis: Long? = null,
             onComplete: () -> Unit = {}
-        ) = Countdown(TitleManagerDuration.milliseconds(0), onComplete, deadlineMillis, startsAtMillis) {
-            clock.epochMillis
-        }
+        ) = Countdown(CountdownTiming.Absolute(deadlineMillis, startsAtMillis), clock, onComplete)
     }
 
-    val isAbsolute get() = initialDeadline != null
-    val durationClock get() = duration.clock
+    val isAbsolute get() = deadline != null
+    val durationClock get() = reading.total.clock
 
-    private val initial = CountdownSnapshot(CountdownState.IDLE, duration, duration)
-    private var reading = initial
+    private fun now() = when {
+        isAbsolute -> clock.epochMillis
+        durationClock == TitleManagerDuration.Clock.TICKS -> clock.serverTicks
+        else -> clock.elapsedMillis
+    }
+
+    private fun initial(): CountdownSnapshot {
+        val duration = (timing as? CountdownTiming.Relative)?.duration ?: TitleManagerDuration.milliseconds(0)
+        return CountdownSnapshot(CountdownState.IDLE, duration, duration)
+    }
+
+    private var reading = initial()
     private var pausedByDisconnect = false
     private var sampledAt = 0L
+    private var endedAtTick = 0L
+    private var endedAtMillis = 0L
     private var origin = 0L
-    private var deadline = initialDeadline
+    private var deadline = (timing as? CountdownTiming.Absolute)?.deadlineMillis
+
+    fun checkpoint() = CountdownCheckpoint(
+        snapshot(), clock.epochMillis, pausedByDisconnect, deadline, origin.takeIf { isAbsolute }
+    )
+
+    /** Restore silently. Only running elapsed durations spend time while offline. */
+    fun restore(saved: CountdownCheckpoint) {
+        check(reading.state == CountdownState.IDLE)
+        val prior = saved.reading
+        if (prior.state == CountdownState.IDLE) return
+        val restoredDeadline = saved.deadlineMillis
+        if (restoredDeadline == null) {
+            require(prior.remaining <= prior.total)
+        } else {
+            require(prior.total.clock == TitleManagerDuration.Clock.ELAPSED && prior.state != CountdownState.PAUSED)
+            origin = requireNotNull(saved.originMillis)
+        }
+        deadline = restoredDeadline
+        reading = prior
+        pausedByDisconnect = saved.pausedByDisconnect
+        sampledAt = now()
+        if (!prior.active) return end(prior)
+        if (prior.state == CountdownState.PAUSED) return
+        val current = when {
+            restoredDeadline != null -> absoluteReading(restoredDeadline, sampledAt)
+            durationClock == TitleManagerDuration.Clock.TICKS -> prior
+            else -> {
+                val offline = (clock.epochMillis - saved.savedAtMillis).coerceIn(0, prior.remaining.quantity)
+                prior.copy(remaining = prior.remaining - TitleManagerDuration.milliseconds(offline))
+            }
+        }
+        if (current.remaining.quantity == 0L) end(current.copy(state = CountdownState.COMPLETED))
+        else reading = current
+    }
+
+    /** Keep the current run or final reading until the next reset or activation. */
+    fun reconfigure(timing: CountdownTiming) {
+        this.timing = timing
+        if (reading.state == CountdownState.IDLE) initialize()
+    }
 
     fun start() {
         check(!snapshot().active) { "Countdown is already active. Use restart to start over." }
+        activate()
+    }
+
+    private fun activate() {
+        initialize()
         sampledAt = now()
-        origin = startsAt ?: sampledAt
-        deadline = initialDeadline
-        val next = if (initialDeadline == null) {
-            initial.copy(state = CountdownState.RUNNING)
-        } else {
-            absoluteReading(initialDeadline, sampledAt)
-        }
-        update(next)
+        origin = (timing as? CountdownTiming.Absolute)?.startsAtMillis ?: sampledAt
+        update(deadline?.let { absoluteReading(it, sampledAt) } ?: reading.copy(state = CountdownState.RUNNING))
     }
 
     fun cancel() {
@@ -96,23 +159,29 @@ class Countdown private constructor(
 
     private fun cancelIfActive(): Boolean {
         if (!snapshot().active) return false
-        reading = reading.copy(state = CountdownState.CANCELLED)
+        end(reading.copy(state = CountdownState.CANCELLED))
         return true
     }
 
     fun reset() {
         snapshot()
-        reading = initial
+        initialize()
+    }
+
+    private fun initialize() {
+        reading = initial()
+        deadline = (timing as? CountdownTiming.Absolute)?.deadlineMillis
+        pausedByDisconnect = false
     }
 
     fun restart() {
-        reset()
-        start()
+        snapshot()
+        activate()
     }
 
     /** Move the current absolute deadline while keeping the original progress origin. */
     fun setDeadline(deadlineMillis: Long) {
-        check(initialDeadline != null) { "Changing the deadline requires an absolute Countdown" }
+        check(isAbsolute) { "Changing the deadline requires an absolute Countdown" }
         val current = now()
         check(snapshotAt(current).active) { "Countdown is not active" }
         val next = absoluteReading(deadlineMillis, current)
@@ -121,7 +190,7 @@ class Countdown private constructor(
     }
 
     private fun checkRelative() {
-        check(initialDeadline == null) { "This operation requires a relative Countdown" }
+        check(!isAbsolute) { "This operation requires a relative Countdown" }
     }
 
     /** Extend an active relative Countdown without changing elapsed time. */
@@ -173,9 +242,26 @@ class Countdown private constructor(
         reading = reading.copy(state = CountdownState.RUNNING)
     }
 
+    private fun end(result: CountdownSnapshot) {
+        reading = result
+        endedAtTick = clock.serverTicks
+        endedAtMillis = clock.elapsedMillis
+    }
+
+    /** Retention starts when the end is observed, including cancellation between server ticks. */
+    fun hasEndedFor(retention: TitleManagerDuration): Boolean {
+        val state = snapshot().state
+        if (state != CountdownState.COMPLETED && state != CountdownState.CANCELLED) return false
+        val age = when (retention.clock) {
+            TitleManagerDuration.Clock.TICKS -> clock.serverTicks - endedAtTick
+            TitleManagerDuration.Clock.ELAPSED -> clock.elapsedMillis - endedAtMillis
+        }
+        return age >= retention.quantity
+    }
+
     private fun update(next: CountdownSnapshot) {
         if (next.remaining.quantity == 0L) {
-            reading = next.copy(state = CountdownState.COMPLETED)
+            end(next.copy(state = CountdownState.COMPLETED))
             onComplete()
         } else {
             reading = next
@@ -203,7 +289,7 @@ class Countdown private constructor(
             absoluteReading(end, current)
         } else {
             val delta = current - sampledAt
-            val advanced = when (duration.clock) {
+            val advanced = when (durationClock) {
                 TitleManagerDuration.Clock.ELAPSED -> TitleManagerDuration.milliseconds(delta)
                 TitleManagerDuration.Clock.TICKS -> TitleManagerDuration.ticks(delta)
             }

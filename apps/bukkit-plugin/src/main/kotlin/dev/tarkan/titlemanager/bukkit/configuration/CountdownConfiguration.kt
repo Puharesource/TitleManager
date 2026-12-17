@@ -1,8 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.YamlNode
-import dev.tarkan.titlemanager.time.Countdown
-import dev.tarkan.titlemanager.time.CountdownClock
+import dev.tarkan.titlemanager.time.CountdownTiming
 import dev.tarkan.titlemanager.time.CountdownSnapshot
 import dev.tarkan.titlemanager.time.CountdownState
 import dev.tarkan.titlemanager.time.DisconnectPolicy
@@ -15,11 +14,23 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalQueries
 
+internal fun validCountdownId(id: String) = id.isNotBlank() && id.none { it.isWhitespace() || it in ":|{}" }
+
 @Serializable
-class CountdownConfiguration(private val countdowns: Map<String, CountdownSettings> = emptyMap()) {
+class CountdownConfiguration(
+    private val countdowns: Map<String, CountdownSettings> = emptyMap(),
+    @TimeUnit("ticks or elapsed") val adHocRetention: String = "5m"
+) {
+    @Transient
+    val retention = try {
+        TitleManagerDuration.parse(adHocRetention)
+    } catch (error: IllegalArgumentException) {
+        throw IllegalArgumentException("adHocRetention: ${error.message}", error)
+    }
+
     @Transient
     val definitions = countdowns.mapValues { (id, settings) ->
-        require(id.isNotBlank() && id.none { it.isWhitespace() || it in ":|{}" }) {
+        require(validCountdownId(id)) {
             "countdowns.$id needs a name without whitespace or placeholder delimiters"
         }
         settings.resolve("countdowns.$id")
@@ -52,6 +63,7 @@ class CountdownSettings(
     val start: String? = null,
     val scope: String = "global",
     val onDisconnect: String? = null,
+    val persistent: Boolean = false,
     val format: String = "mm:ss",
     val inactiveText: String = "",
     val completedText: String? = null,
@@ -106,7 +118,9 @@ class CountdownSettings(
             "verbose" -> DurationFormatter.VERBOSE
             else -> setting("$path.format") { DurationFormatter.pattern(format) }
         }
-        return CountdownDefinition(timing, automatic, audience, disconnect, formatter, inactiveText, completedText)
+        return CountdownDefinition(
+            timing, automatic, audience, disconnect, persistent || deadline != null, formatter, inactiveText, completedText
+        )
     }
 
     private fun instant(timestamp: String, zone: ZoneId?): Long {
@@ -133,18 +147,6 @@ class CountdownSettings(
     }
 }
 
-sealed interface CountdownTiming {
-    fun create(clock: CountdownClock): Countdown
-
-    class Relative(val duration: TitleManagerDuration) : CountdownTiming {
-        override fun create(clock: CountdownClock) = Countdown.relative(duration, clock)
-    }
-
-    class Absolute(val deadlineMillis: Long, val startsAtMillis: Long?) : CountdownTiming {
-        override fun create(clock: CountdownClock) = Countdown.absolute(deadlineMillis, clock, startsAtMillis)
-    }
-}
-
 enum class CountdownScope { GLOBAL, PLAYER }
 
 class CountdownDefinition(
@@ -152,6 +154,7 @@ class CountdownDefinition(
     val automatic: Boolean,
     val scope: CountdownScope,
     val onDisconnect: DisconnectPolicy,
+    val persistent: Boolean,
     val formatter: DurationFormatter,
     val inactiveText: String,
     val completedText: String?
