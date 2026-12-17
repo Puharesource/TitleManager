@@ -75,7 +75,7 @@ internal class PlaceholderPipeline(
                 else -> PlaceholderValue(variable.processReplace(data, context))
             }
             if (original.configuredText && format != TextFormat.LEGACY) {
-                original = PlaceholderValue.styled(HudFrame(original.display).render(format, context))
+                original = PlaceholderValue.authored(HudFrame(original.display).render(format, context))
             }
             if (operations.isEmpty() && externalRequest == null) return original
             // A transformation may produce arbitrary data. Never retain markup privileges.

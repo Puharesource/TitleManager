@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.api.HudText
+import dev.tarkan.titlemanager.bukkit.api.sidebar
 import dev.tarkan.titlemanager.bukkit.configuration.convertTextOffline
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.hud.*
@@ -26,6 +27,117 @@ import org.koin.core.context.GlobalContext
 import kotlin.test.*
 
 class FormattingDeliveryTest {
+    @Test
+    fun `API icons resolve like configured icons for each recipient without expanding adjacent literals`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
+        folder.resolve("icons.yml").writeText("""
+            icons:
+              badge: {head: "%{player}", fallback: "%{player}"}
+              ruby: {sprite: "hud:item/ruby", atlas: items, fallback: Ruby}
+              hidden: {head: "%{player}", fallback: ""}
+        """.trimIndent())
+        val built = richText("%{player}", shadow = TextShadow.disabled(), children = listOf(
+            HudText.icon("badge"), HudText.head("%{player}", hat = false), HudText.sprite("hud:item/ruby", "items", "Ruby"),
+            HudText.head("%{player}", hat = false, fallback = ""), richText("!")
+        ))
+        scenario("1.21.5", folder) {
+            for (name in listOf("Alice", "Bob")) {
+                val player = join(name)
+                api.showTitle(player, built)
+                api.setSidebar(player, sidebar {
+                    row(built)
+                    row("<!shadow><icon:badge><head:%{player}:false><icon:ruby><icon:hidden>!</!shadow>")
+                })
+            }
+            advanceTo(4)
+            for (name in listOf("Alice", "Bob")) {
+                val rows = assertNotNull(client(name).sidebar).rows
+                val expected = "$name${name}Ruby!"
+                assertEquals(expected, rows.last().text)
+                for (text in listOf(client(name).richTitle, rows.first().richText)) {
+                    val runs = assertNotNull(text).runs()
+                    assertEquals("%{player}$expected", runs.joinToString("") { it.text })
+                    assertTrue(runs.all { it.style.shadow == TextShadow.disabled() })
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `truncating an animated icon alias keeps whole objects and graphemes`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
+        folder.resolve("placeholder.yml").writeText("""
+            aliases:
+              badge: '<gold><sprite:item/diamond>é<!shadow><head:%{player}:false></!shadow>👩🏽‍🚀!</gold>'
+              stone: '<sprite:block/stone>'
+        """.trimIndent())
+        scenario("1.21.11", folder) {
+            val context = GlobalContext.get().get<PlayerContextManager>().getContext(join("Alice"))
+            val units = listOf("<sprite:item/diamond>", "é", "<!shadow><head:Alice:false></!shadow>", "👩🏽‍🚀", "!")
+            for (count in 0..units.size) {
+                val expected = HudText.parse("<gold>" + units.take(count).joinToString("") + "</gold>")
+                val frame = context.renderChatFrame("\${text_delete:%{badge|truncate:$count}}")
+                assertEquals(expected.runs(), frame.runs(), "count $count")
+            }
+            assertEquals(InlineObject.Sprite("block/stone"),
+                context.renderChatFrame("%{stone|truncate:1|default:Missing}").runs().single().inlineObject)
+            assertEquals(HudText.sprite("item/diamond").runs(),
+                context.renderChatFrame("%{badge|strip|truncate:1}").runs())
+        }
+    }
+
+    @Test
+    fun `animated Sidebar icons keep recipient alternatives while scrolling`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("icons.yml").writeText("""
+            icons:
+              badge: {head: "%{player}", fallback: "%{papi:hud_rank}"}
+        """.trimIndent())
+        folder.resolve("scoreboard.yml").writeText("""
+            rows:
+              - '${'$'}{marquee:[0;10;0][1]<icon:badge><sprite:block/stone>}'
+        """.trimIndent())
+        val ranks = (1..8).associate { "Player$it" to "Rank $it" }
+        scenario("1.21.5", folder, integrations = IntegrationResponses(ranks = ranks)) {
+            val requests = placeholderRequests
+            ranks.keys.forEach { join(it) }
+            for (tick in listOf(4L, 14L, 24L, 34L)) {
+                advanceTo(tick)
+                for ((name, rank) in ranks) {
+                    assertEquals(if (tick % 20 == 4L) rank else "Stone", client(name).sidebar?.rows?.single()?.text)
+                }
+            }
+            assertTrue(placeholderRequests - requests <= 2 * ranks.size)
+        }
+    }
+
+    @Test
+    fun `animated Player list treats styled icons as one character before choosing alternatives`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        val content = "<!shadow><sprite:item/diamond><green><head:%{player}:false></green>👩🏽‍🚀</!shadow>"
+        folder.resolve("player-list.yml").writeText("""
+            header: '<gold>${'$'}{text_write:$content}!</gold>'
+            footer: '<gold>${'$'}{marquee:[0;20;0][1]$content}</gold>'
+            updateIntervalMilliseconds: 50
+        """.trimIndent())
+        scenario("1.21.5", folder) {
+            join("Alice")
+            val diamond = richText("Diamond", color = "gold", shadow = TextShadow.disabled())
+            val head = richText("Alice", color = "green", shadow = TextShadow.disabled())
+            val astronaut = richText("👩🏽‍🚀", color = "gold", shadow = TextShadow.disabled())
+            fun check(tick: Long, header: List<RichText>, footer: RichText) {
+                advanceTo(tick)
+                val list = assertNotNull(client("Alice").apply { playerListOpen = true }.playerList)
+                assertEquals(header + richText("!", color = "gold"), list.richHeader?.runs(), "header at tick $tick")
+                assertEquals(listOf(footer), list.richFooter?.runs(), "footer at tick $tick")
+            }
+            check(4, emptyList(), diamond)
+            check(24, listOf(diamond), head)
+            check(44, listOf(diamond, head), astronaut)
+            check(64, listOf(diamond, head, astronaut), diamond)
+        }
+    }
+
     @Test
     fun `older Sidebar uses inline graphics alternatives even after a font pack fails`(@TempDir folder: File) {
         val pack = UUID.randomUUID()
@@ -97,18 +209,29 @@ class FormattingDeliveryTest {
     }
 
     @Test
-    fun `native inline graphics match independent Title packets across the item atlas change`() {
-        val title = HudText.parse(
+    fun `native inline graphics match independent Title packets across the item atlas change`(@TempDir folder: File) {
+        folder.resolve("icons.yml").writeText("""
+            icons:
+              ruby: {sprite: "hud:item/ruby", atlas: "hud:art", fallback: Ruby}
+        """.trimIndent())
+        val parsed = HudText.parse(
             """A<sprite:item/diamond><sprite:"hud:art":"hud:item/ruby"><head:Alice:false>""" +
                 "<head:12345678-1234-1234-1234-123456789abc><head:entity/player/wide/steve>"
         )
-        for (version in listOf("1.21.11", "1.21.9")) scenario(version) {
-            api.showTitle(join("Alice"), title)
-            advanceTo(2)
-            val packet = packets("Alice").single { it.id == 0x70 }
+        val built = richText("A", children = listOf(
+            HudText.sprite("item/diamond"), HudText.icon("ruby"), HudText.head("%{player}", hat = false),
+            HudText.head(UUID.fromString("12345678-1234-1234-1234-123456789abc")),
+            HudText.head("entity/player/wide/steve")
+        ))
+        for (version in listOf("1.21.11", "1.21.9")) {
             val reference = checkNotNull(javaClass.getResource("/formatting/$version-objects.hex")).readText().trim()
-            assertEquals(reference, packet.id.toString(16) + packet.payload.toHexString())
-            assertContains(assertNotNull(hudWarning), "Cannot verify hud:item/ruby")
+            for (title in listOf(parsed, built)) scenario(version, folder) {
+                api.showTitle(join("Alice"), title)
+                advanceTo(2)
+                val packet = packets("Alice").single { it.id == 0x70 }
+                assertEquals(reference, packet.id.toString(16) + packet.payload.toHexString())
+                assertContains(assertNotNull(hudWarning), "Cannot verify hud:item/ruby")
+            }
         }
     }
 

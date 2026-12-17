@@ -78,7 +78,7 @@ function scanYaml(source, path, fallback = 'legacy') {
         quote = null;
         blockIndent = -1;
         if (indent <= barIndent && line[indent] !== '#') barIndent = -1;
-        mode = barIndent >= 0 ? 'bar' : undefined;
+        if (path !== 'gradients.yml' || mode !== 'stop') mode = barIndent >= 0 ? 'bar' : undefined;
         const structure = /(?:^|(?<=[{,])|(?<=- ))[ \t]*(?:[\w.-]+|"[^"]*"|'[^']*')[ \t]*:(?=\s|$)|(?<!\S)#.*|(?<![^\s[,])["']|(?<!\S)[|>](?:[+-]?\d?|\d[+-])(?=\s|$)/g;
         while (offset < line.length) {
             structure.lastIndex = offset;
@@ -97,6 +97,8 @@ function scanYaml(source, path, fallback = 'legacy') {
                 }
                 if (key === 'actionbar' && match.index === 0) barIndent = indent;
                 if (path === 'icons.yml') mode = /^(atlas|sprite|head)$/.test(key) ? 'identifier' : 'plain';
+                else if (path === 'gradients.yml') mode = key === 'colors' ? 'stop' : 'plain';
+                else if (path === 'styles.yml') mode = key === 'color' ? 'color' : 'plain';
                 else if (key === 'actionbar') mode = 'bar';
                 else if (key !== 'text') mode = undefined;
                 append(token, 'key');
@@ -125,8 +127,75 @@ function scanYaml(source, path, fallback = 'legacy') {
     return {format, lines};
 }
 
+function sourceColor(value) {
+    if (/^#[\da-f]{6}$/i.test(value)) return value;
+    const name = value.toLowerCase().replace(/^(dark_)?grey$/, '$1gray');
+    return Object.hasOwn(palette, name) ? palette[name] : null;
+}
+
+// MiniMessage uses colon-separated colours. Legacy placeholders use RGB and optional decoration flags.
+function inlineGradient(tail, legacy) {
+    const match = legacy ? /^:\[([^\]{}]+)](?=[^}])/.exec(tail) : /^:([^<>]+)(?=>)/.exec(tail);
+    if (!match) return;
+    const stops = [];
+    const parts = match[1].split(legacy ? /([,\s]+)/ : /(:)/);
+    for (let i = 0; i < parts.length; i += 2) {
+        const value = parts[i];
+        if (legacy && /^(bold|strikethrough|underline|magic)$/i.test(value)) continue;
+        const color = sourceColor(value);
+        if (!color || (legacy && !value.startsWith('#'))) return;
+        stops.push(color);
+    }
+    if (stops.length >= 2) return {parts, stops, length: match[0].length};
+}
+
+// Reuse the YAML editor's quoted values and comment boundaries. Resolve again on file
+// switches so references see unsaved changes in other files in the package.
+function namedGradients(source) {
+    const gradients = new Map();
+    const fields = [];
+    for (const line of scanYaml(source, 'gradients.yml').lines) {
+        for (const {kind, value} of line) {
+            if (kind === 'key') fields.push({key: value.slice(0, -1).trim().replace(/^["']|["']$/g, ''), raw: ''});
+            else if (!kind && fields.length) fields.at(-1).raw += value;
+        }
+        if (fields.length) fields.at(-1).raw += '\n';
+    }
+    if (fields[0]?.key !== 'gradients') return gradients;
+    const {gradientPreview} = window['TitleManager.modules:hud-client'].dev.tarkan.titlemanager.hud;
+    for (let i = 1; i < fields.length; i++) {
+        const name = fields[i].key.toLowerCase();
+        const definition = {};
+        while (['colorSpace', 'precision', 'colors'].includes(fields[i + 1]?.key)) {
+            const {key, raw} = fields[++i];
+            definition[key] = raw.trim().replace(/[\s,}]+$/, '').replace(/^(['"])(.*)\1$/, '$2');
+        }
+        const {colorSpace, colors, precision} = definition;
+        if (!/^hsl( long)?$/i.test(colorSpace) || !/^\d+$/.test(precision) || precision < 1 || precision > 2147483647) continue;
+        const values = colors?.startsWith('[') && colors.endsWith(']')
+            ? colors.slice(1, -1).split(',') : colors?.split('-').slice(1);
+        if (!values || values.length < 2) continue;
+        const stops = values.map(value => value.trim().match(/^(['"])(#[\da-f]{6})\1$/i)?.[2]);
+        if (stops.some(stop => !stop)) continue;
+        const samples = gradientPreview(stops, colorSpace.toLowerCase() === 'hsl long', Number(precision));
+        gradients.set(name, {stops, samples});
+    }
+    return gradients;
+}
+
 // Scan one frame at a time so an unfinished expression never consumes the next line.
-function highlightFrame(line, append, mode, quote) {
+function highlightFrame(line, append, mode, quote, gradients) {
+    if (mode === 'color' || mode === 'stop') {
+        const match = /^\s*(#[\da-f]{6}|\w+)(?=["']?[\s,}]*$)/i.exec(line);
+        const color = match && sourceColor(match[1]);
+        if (!color || (quote && !line.endsWith(quote)) || (mode === 'stop' && !match[1].startsWith('#'))) {
+            return append(line);
+        }
+        const start = match[0].length - match[1].length;
+        append(line.slice(0, start));
+        append(match[1], 'argument', color);
+        return append(line.slice(match[0].length));
+    }
     // Match escaped delimiters as the plugin sees them, but paint the original YAML spelling.
     if (quote && line.includes(quote === '"' ? '\\' : "''")) {
         const raw = line;
@@ -140,22 +209,24 @@ function highlightFrame(line, append, mode, quote) {
         offsets.push(raw.length);
         const paint = append;
         let cursor = 0;
-        append = (value, kind) => {
+        append = (value, kind, preview) => {
             const start = offsets[cursor];
             cursor += value.length;
-            paint(raw.slice(start, offsets[cursor]), kind);
+            paint(raw.slice(start, offsets[cursor]), kind, preview);
         };
     }
-    const pattern = /\\.|%\{(?:builtin:)?[\w-]*|\$\{[\w-]*|\||[}:'">]|\[\d+(?:;\d+;\d+)?\]|[&§]x(?:[&§][\da-f]){6}|[&§][0-9a-fklmnor]|<\/?[!]?[\w#-]+(?=[:>\/]|$)/gi;
+    const pattern = /\\.|%\{(?:builtin:)?[\w-]*|\$\{[\w-]*|\||[}:'">]|\[\d+(?:;\d+;\d+)?\]|[&§]x(?:[&§][\da-f]){0,6}|[&§][0-9a-fklmnor]|<\/?[!]?[\w#-]+(?=[:>\/]|$)/gi;
     const data = mode === 'identifier' || mode === 'plain';
     const literal = mode === 'identifier' ? 'argument' : undefined;
     const stack = [];
+    const lastBrace = line.lastIndexOf('}');
     let offset = 0;
-    for (const match of line.matchAll(pattern)) {
+    let match;
+    while ((match = pattern.exec(line))) {
         const token = match[0];
         const parent = stack.at(-1);
         const content = parent ? parent.content : literal;
-        let kind;
+        let kind, preview;
         if (token.startsWith('%{') || (!data && token.startsWith('${'))) {
             kind = token[0] === '%' ? 'placeholder' : 'animation';
             stack.push({ kind, gradient: /^%\{(?:builtin:)?gradient$/i.test(token) });
@@ -182,15 +253,60 @@ function highlightFrame(line, append, mode, quote) {
             const name = token.replace(/^<\/?[!]?/, '').toLowerCase();
             if (!visualTags.has(name) && !/^#[\da-f]{6}$/.test(name)) continue;
             kind = 'tag';
-            stack.push({ kind });
+            const opening = !token.startsWith('</') && !token.startsWith('<!');
+            stack.push({ kind, name: opening ? name : null });
+            if (opening && line[match.index + token.length] === '>') preview = sourceColor(name);
         } else if ((token[0] === '&' || token[0] === '§') && mode !== 'minimessage') {
             kind = 'legacy';
+            if (!stack.some(entry => entry.kind === 'tag')) {
+                preview = token.length === 14 ? '#' + token.slice(2).replace(/[&§]/g, '')
+                    : legacyColors[parseInt(token[1], 16)];
+            }
         } else continue;
-        append(line.slice(offset, match.index), content);
-        append(token, kind);
+        const value = line.slice(offset, match.index);
+        const colorArg = token === '>' && ['color', 'colour', 'c'].includes(parent?.name);
+        append(value, content, colorArg && sourceColor(value));
+        if (lastBrace > match.index && kind === 'animation' && /^\$\{(?:c?gradient|cycle)$/i.test(token)) {
+            const cycle = token.slice(2).toLowerCase() === 'cycle';
+            const reference = (cycle ? /^:(\[\d+(?:;\d+;\d+)?])?([^{}]+)(?=})/
+                : /^:(\[\d+(?:;\d+;\d+)?])?\[([^\];{}]+)(?=(?:;[^\]]+)?][^}])/).exec(line.slice(pattern.lastIndex));
+            if (reference) {
+                const [, timing, name] = reference;
+                append(token + ':', kind);
+                if (timing) append(timing, 'timing');
+                if (!cycle) append('[');
+                append(name, 'argument', gradients.get(name.toLowerCase()) ?? {unresolved: name});
+                offset = pattern.lastIndex += reference[0].length;
+                continue;
+            }
+        }
+        const current = stack.at(-1);
+        const legacyGradient = lastBrace > match.index && current?.gradient && token.startsWith('%{');
+        const gradient = !data && (legacyGradient || (token[0] === '<' && current?.name === 'gradient'))
+            && inlineGradient(line.slice(pattern.lastIndex), legacyGradient);
+        if (gradient) {
+            const prefix = token.length - 'gradient'.length;
+            append(token.slice(0, prefix), kind);
+            append(token.slice(prefix), kind, gradient);
+            append(':', kind);
+            if (legacyGradient) append('[', 'argument');
+            for (const part of gradient.parts) append(part, part === ':' ? kind : 'argument', sourceColor(part));
+            if (legacyGradient) append(']', 'argument');
+            current.content = 'argument';
+            offset = pattern.lastIndex += gradient.length;
+            continue;
+        }
+        if (preview && kind === 'tag') {
+            append('<', kind);
+            append(token.slice(1), kind, preview);
+        } else append(token, kind, preview);
         offset = match.index + token.length;
     }
     append(line.slice(offset), stack.length ? stack.at(-1).content : literal);
+}
+
+function hexLabel(value) {
+    return (value.length === 4 ? value.replace(/[\da-f]/gi, '$&$&') : value).toUpperCase();
 }
 
 // The textarea owns the selection, clipboard, undo history and source. Only paint its mirror.
@@ -198,18 +314,43 @@ function showSource(files, path) {
     const mirror = byId('highlight');
     const fallback = path === 'advanced.yml' ? 'legacy' : scanYaml(files['advanced.yml'] ?? '', 'advanced.yml').format;
     const mode = path.endsWith('.txt') ? animationFormat(files, path, fallback) : null;
+    const gradients = namedGradients(files['gradients.yml'] ?? '');
     let previous = [];
+    const readout = byId('colourPreview');
+    const ranges = [];
+    function showColour() {
+        const position = text.selectionStart;
+        const lines = text.value.slice(0, position).split('\n');
+        const column = lines.at(-1).length;
+        const range = ranges[lines.length - 1]?.find(({start, end}) => column >= start && column <= end);
+        readout.value = range?.label ?? '';
+    }
+    text.onkeyup = text.onclick = text.onselect = showColour;
     function syncScroll() {
         mirror.scrollTop = text.scrollTop;
         mirror.scrollLeft = text.scrollLeft;
     }
     function repaint() {
         const output = document.createDocumentFragment();
-        function append(value, kind) {
+        let column = 0, rowRanges;
+        function append(value, kind, preview) {
             if (!value) return;
+            column += value.length;
             if (!kind) return output.append(value);
             const span = element('span', value);
             span.className = kind;
+            if (preview?.unresolved) {
+                span.style.textDecoration = 'wavy underline #ffabb2';
+                rowRanges.push({start: column - value.length, end: column, label: 'Unresolved gradient · ' + preview.unresolved});
+            } else if (preview) {
+                const stops = preview.stops ?? [preview];
+                span.style.borderBottom = '4px solid ' + stops[0];
+                if (stops.length > 1) {
+                    const colors = (preview.samples ?? stops).join(', ');
+                    span.style.borderImage = 'linear-gradient(to right, ' + colors + ') 1';
+                }
+                rowRanges.push({start: column - value.length, end: column, label: stops.map(hexLabel).join(' → ')});
+            }
             output.append(span);
         }
         // A YAML line can change meaning when a format, quote or block above it changes.
@@ -222,15 +363,19 @@ function showSource(files, path) {
                 value === old[i].value && kind === old[i].kind && format === old[i].format && quote === old[i].quote
             )) return;
             if (index) append('\n');
+            column = 0;
+            ranges[index] = rowRanges = [];
             for (const {value, kind, format, quote} of segments) {
                 if (kind) append(value, kind);
-                else highlightFrame(value, append, format, quote);
+                else highlightFrame(value, append, format, quote, gradients);
             }
             const row = mirror.children[index] ?? mirror.appendChild(document.createElement('span'));
             row.replaceChildren(output);
         });
         while (mirror.childElementCount > lines.length) mirror.lastChild.remove();
         previous = lines;
+        ranges.length = lines.length;
+        showColour();
         syncScroll();
     }
     mirror.replaceChildren();

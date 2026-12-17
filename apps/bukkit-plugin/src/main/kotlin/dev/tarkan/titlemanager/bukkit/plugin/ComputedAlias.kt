@@ -46,7 +46,7 @@ internal class ComputedAlias(val name: String, private val source: String) :
         val frame = parts.map {
             if (it.pipeline == null) HudFrame(it.literal) else it.pipeline.frame(it.pipeline.resolve(context, format))
         }.reduce(HudFrame::plus)
-        return PlaceholderValue.styled(frame.render(format, context))
+        return PlaceholderValue.authored(frame.render(format, context))
     }
 
     override fun processReplace(data: String?, context: PlayerContext) = value(context, TextFormat.LEGACY).display

@@ -186,6 +186,32 @@ definition. The editor keeps your quotes, indentation and comments when you copy
 the file. It uses the browser's text controls, including Undo and keyboard selection. With
 forced colours enabled, you see plain text in your system colours.
 
+### Check colours and gradients
+
+Look beneath a colour for a swatch. Move the caret onto it with the arrow keys to read
+the RGB value below the editor. For example, `&6` in legacy text and `<gold>` in
+MiniMessage both show `#FFAA00`. Try `color: "#FFD700"` in a named style to compare
+a different shade of gold. A sprite key, player name or icon called `gold` stays an identifier.
+
+In a mixed-format animation, compare these transitions.
+
+```text
+[20]<gradient:gold:#123456:aqua>XYZ</gradient>
+[20]%{gradient:[#112233,bold,#ABCDEF]Text}
+[20]${gradient:[sunset]Text}
+```
+
+Move the caret to `gradient` in either inline example, or to `sunset` in the last frame,
+to read the stops from left to right. The named preview samples the HSL or HSL Long
+path in `gradients.yml`. It includes the last stop so you can check the order. The strip
+shows the transition independently of frame timing, looping and the length of the text.
+Use **Apply and replay** to see how the selected version displays the result.
+
+A wavy underline marks an unresolved gradient. Move the caret there to read its name.
+Check the spelling and the definition in `gradients.yml`. Incomplete expressions,
+dynamic stops and MiniMessage gradients with a phase may have no preview.
+These read-only indicators stay out of copied text and exported files.
+
 ### Read an animation while it plays
 
 Choose **Play**, then **Edit files** and open an animation. The current preview keeps running

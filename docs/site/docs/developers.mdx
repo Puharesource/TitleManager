@@ -56,6 +56,57 @@ var greeting = HudText.parse(
 api.showTitle(player, greeting);
 ```
 
+### Add sprites and player heads
+
+Use `HudText.sprite`, `HudText.head` and `HudText.icon` in a rich Title or Sidebar.
+The following examples use a named icon from `icons.yml`.
+
+```yaml
+icons:
+  currency: {sprite: item/emerald, fallback: "$"}
+```
+
+```java
+import dev.tarkan.titlemanager.bukkit.api.HudText;
+import dev.tarkan.titlemanager.text.RichText;
+
+var balance = RichText.builder("").color("gold")
+    .append(HudText.head(player.getUniqueId(), false, ""))
+    .append(player.getName() + " ")
+    .append(HudText.icon("currency")).append("12 ")
+    .append(HudText.sprite("hud:item/ruby", "items", "Ruby"))
+    .build();
+api.showTitle(player, balance);
+```
+
+```kotlin
+import dev.tarkan.titlemanager.bukkit.api.HudText
+import dev.tarkan.titlemanager.text.richText
+
+val balance = richText("", color = "gold", children = listOf(
+    HudText.head(player.uniqueId, hat = false, fallback = ""),
+    richText(player.name + " "),
+    HudText.icon("currency"), richText("12 "),
+    HudText.sprite("hud:item/ruby", atlas = "items", fallback = "Ruby")
+))
+api.showTitle(player, balance)
+```
+
+Omit the atlas for automatic selection, as in `HudText.sprite("item/diamond")`.
+A head accepts a name, UUID or skin texture such as `entity/player/wide/steve`.
+Its outer layer is visible by default. An empty fallback hides a decorative image
+on older displays. Omit the fallback for an automatic label when available.
+
+Literal spans stay literal. Icon sources and alternatives can contain placeholders
+such as `%{player}`, resolved once per recipient when the Title or Sidebar is shown.
+Named icons require a definition on that server and cannot be exported through
+`HudText.toAdventureJson` before resolution.
+
+In configured MiniMessage, `truncate`, `text_write`, `text_delete` and `marquee`
+count each icon as one character, even when its alternative has several letters.
+For example, `${marquee:[0;10;0][1]<icon:currency><sprite:block/stone>}`
+alternates between two complete images.
+
 ### Give a Title a shadow
 
 Omit the shadow to inherit it. In these examples the star has no shadow,

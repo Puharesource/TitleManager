@@ -42,10 +42,12 @@ internal class NamedIcon(
     }
 
     fun compile(
-        name: String,
+        name: String?,
         variables: VariablePlaceholderRegistry<PlayerContext>,
-        placeholders: PlaceholderConfiguration
+        placeholders: PlaceholderConfiguration,
+        hat: Boolean = true
     ): (PlayerContext) -> Component {
+        val path = if (name == null) "Inline object" else "icons.yml: icons.$name"
         fun template(field: String, source: String): (PlayerContext) -> String? {
             if ('%' !in source) return { source }
             val nodes = IntermediaryParsedAnimationLine(Timing.default, source).parseVariables()
@@ -61,7 +63,7 @@ internal class NamedIcon(
                         val pipeline = try {
                             variables.compilePipeline(node, placeholders)
                         } catch (failure: IllegalArgumentException) {
-                            throw ConfigurationException("icons.yml: icons.$name.$field: ${failure.message}", failure)
+                            throw ConfigurationException("$path.$field: ${failure.message}", failure)
                         }
                         // Icon arguments are data. Never parse a resolved value as markup.
                         fun value(context: PlayerContext) = pipeline?.resolve(context, TextFormat.LEGACY)
@@ -84,19 +86,19 @@ internal class NamedIcon(
         return { context ->
             val label = alternative?.invoke(context)
             if (alternative != null && label == null) {
-                context.plugin.hudFormatting.inlineIssue("icons.yml: icons.$name.fallback: Placeholder unavailable or empty. Check its provider.")
+                context.plugin.hudFormatting.inlineIssue("$path.fallback: Placeholder unavailable or empty. Check its provider.")
             }
             val id = source(context)
             val image = when {
                 id == null -> null
                 sprite != null && validSpriteKey(id) -> InlineObject.Sprite(id, atlas, label)
-                head != null && validHeadSource(id) -> InlineObject.PlayerHead(id, fallback = label)
+                head != null && validHeadSource(id) -> InlineObject.PlayerHead(id, hat, label)
                 else -> null
             }
             if (image != null) image.inlineMarker() else {
                 val reason = if (id == null) "Placeholder unavailable or empty" else "Invalid identifier after substitution"
                 val action = if (label == null) "No readable alternative available." else "Using fallback text."
-                context.plugin.hudFormatting.inlineIssue("icons.yml: icons.$name: $reason. $action")
+                context.plugin.hudFormatting.inlineIssue("$path: $reason. $action")
                 Component.text(label.orEmpty())
             }
         }

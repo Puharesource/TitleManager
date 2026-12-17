@@ -5,10 +5,9 @@ import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
 import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.bukkit.api.Sidebar
-import dev.tarkan.titlemanager.bukkit.text.HudFormatting
+import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.bukkit.text.checkSpans
 import dev.tarkan.titlemanager.bukkit.text.parseComponent
-import dev.tarkan.titlemanager.bukkit.text.toComponent
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import net.kyori.adventure.text.Component
@@ -50,13 +49,13 @@ internal class SidebarLayout(
 }
 
 /** Validate even inactive fallbacks before replacing a live session. */
-internal fun Sidebar.prepare(config: ScoreboardConfiguration, formatting: HudFormatting, warn: (String) -> Unit): SidebarLayout {
+internal fun Sidebar.prepare(config: ScoreboardConfiguration, literal: (RichText) -> Component, warn: (String) -> Unit): SidebarLayout {
     val textFormat = config.textFormat
     val literals = mutableMapOf<Sidebar.Literal, Component>()
     fun prepareField(field: String, input: Sidebar.Content) {
         when (input) {
             is Sidebar.Literal -> try {
-                literals[input] = input.text.toComponent(formatting).compact()
+                literals[input] = literal(input.text).compact()
             } catch (error: IllegalArgumentException) {
                 throw IllegalArgumentException("Sidebar $field: ${error.message}", error)
             }

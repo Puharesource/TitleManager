@@ -91,6 +91,11 @@ sealed interface InlineObject {
     /** Null selects an automatic alternative. An empty string hides a decorative image. */
     val fallback: String?
 
+    /** The server supplies the image and its alternative from icons.yml for the recipient. */
+    data class NamedIcon(val name: String) : InlineObject {
+        override val fallback: String? get() = null
+    }
+
     data class PlayerHead @JvmOverloads constructor(
         val source: String, val hat: Boolean = true, override val fallback: String? = null
     ) : InlineObject

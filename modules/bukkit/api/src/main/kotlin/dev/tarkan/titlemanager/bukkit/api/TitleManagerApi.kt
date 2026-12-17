@@ -43,7 +43,7 @@ interface TitleManagerApi {
 
     fun showTitle(player: Player, title: String, subtitle: String, timing: Timing = Timing.default): TitleManagerSession
 
-    /** Shows a literal, static Title. No placeholder, animation or markup expansion is applied. */
+    /** Shows a static Title. Text is literal. Inline icon sources and alternatives resolve once for the player. */
     fun showTitle(player: Player, title: RichText, timing: Timing = Timing.default): TitleManagerSession
 
     /** Shows a literal Title with the default timing, including from Java. */

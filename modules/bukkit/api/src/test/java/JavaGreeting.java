@@ -4,6 +4,25 @@ import dev.tarkan.titlemanager.text.RichText;
 import dev.tarkan.titlemanager.text.TextShadow;
 
 class JavaGreeting {
+    static RichText badges() {
+        return RichText.builder("")
+            .append(HudText.icon("rank"))
+            .append(HudText.head("%{player}", false, ""))
+            .append(HudText.sprite("hud:item/ruby", "items", "Ruby"))
+            .build();
+    }
+
+    static RichText icons(java.util.UUID player) {
+        return RichText.builder("A").shadow(TextShadow.disabled())
+            .append(HudText.sprite("item/diamond"))
+            .append(HudText.sprite("item/diamond", "blocks"))
+            .append(HudText.head("Alice"))
+            .append(HudText.head(player, false))
+            .append(HudText.head("hud:skin/alex", false))
+            .append("!")
+            .build();
+    }
+
     static RichStyle bold(RichStyle style) {
         return style.copy(style.getColor(), style.getFont(), true, style.getItalic(),
             style.getUnderlined(), style.getStrikethrough(), style.getObfuscated());

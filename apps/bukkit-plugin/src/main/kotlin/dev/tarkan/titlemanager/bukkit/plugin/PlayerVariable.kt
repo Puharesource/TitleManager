@@ -14,7 +14,7 @@ internal data class PlaceholderValue(
     val number: BigDecimal? = null,
     val available: Boolean = true,
     val formattedNumber: Boolean = false,
-    val component: TextComponent? = null,
+    val component: Component? = null,
     val configuredText: Boolean = false
 ) {
     companion object {
@@ -25,11 +25,23 @@ internal data class PlaceholderValue(
             return PlaceholderValue(text, component = (component as? TextComponent)?.takeIf { it.isTextTree() })
         }
 
-        private fun Component.isTextTree(): Boolean = this is TextComponent && children().all { it.isTextTree() }
+        // Only authored messages can contain TitleManager's inline markers. Keep
+        // their arguments out of string transformations and legacy serializers.
+        fun authored(component: Component): PlaceholderValue {
+            fun forDisplay(span: Component): Component {
+                val text = span as? TextComponent ?: Component.text(OBJECT_CHARACTER, span.style())
+                return text.children(span.children().map(::forDisplay))
+            }
+            val display = if (component.isTextTree()) component else forDisplay(component)
+            return PlaceholderValue(ComponentSerializer.serialize(display), component = component)
+        }
     }
 
     fun asComponent() = component ?: ComponentSerializer.deserialize(display)
 }
+
+internal const val OBJECT_CHARACTER = "\uFFFC"
+internal fun Component.isTextTree(): Boolean = this is TextComponent && children().all { it.isTextTree() }
 
 internal class PlayerVariable(
     id: String,

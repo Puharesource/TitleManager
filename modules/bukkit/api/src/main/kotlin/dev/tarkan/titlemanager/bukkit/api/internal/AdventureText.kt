@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.api.internal
 
 import dev.tarkan.titlemanager.bukkit.api.HudText
+import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.RichStyle
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.text.TextShadow
@@ -81,14 +82,21 @@ fun RichText.toComponent(color: (String) -> TextColor): Component = toComponent(
 
 /** @suppress */
 @JvmSynthetic
-fun RichText.toComponent(color: (String) -> TextColor, spriteAtlas: (Key, Key?) -> Key?, keepFallback: Boolean = false): Component {
-    val image = inlineObject?.contents(spriteAtlas)
+fun RichText.toComponent(
+    color: (String) -> TextColor,
+    spriteAtlas: (Key, Key?) -> Key?,
+    keepFallback: Boolean = false,
+    resolve: ((InlineObject) -> RichText?)? = null
+): Component {
+    val content = inlineObject?.let { resolve?.invoke(it) } ?: this
+    val image = content.inlineObject?.contents(spriteAtlas)
+    val fallback = content.inlineObject?.fallback
     val builder = when {
-        image == null -> Component.text().content(text)
+        image == null -> Component.text().content(content.text)
         // ObjectComponent has no alternative. Carry both values until HudFormatting
         // selects one for the surface. The server-independent JSON export skips this wrapper.
-        keepFallback && inlineObject?.fallback != null -> Component.translatable().key("titlemanager.icon")
-            .fallback(inlineObject?.fallback).arguments(Component.`object`(image))
+        keepFallback && fallback != null -> Component.translatable().key("titlemanager.icon")
+            .fallback(fallback).arguments(Component.`object`(image))
         else -> Component.`object`().contents(image)
     }
     style.color?.let { builder.color(color(it)) }
@@ -99,6 +107,6 @@ fun RichText.toComponent(color: (String) -> TextColor, spriteAtlas: (Key, Key?) 
     style.strikethrough?.let { builder.decoration(TextDecoration.STRIKETHROUGH, it) }
     style.obfuscated?.let { builder.decoration(TextDecoration.OBFUSCATED, it) }
     style.shadow?.let { builder.shadowColor(ShadowColor.shadowColor(it.argb)) }
-    for (child in children) builder.append(child.toComponent(color, spriteAtlas, keepFallback))
+    for (child in children) builder.append(child.toComponent(color, spriteAtlas, keepFallback, resolve))
     return builder.build()
 }
