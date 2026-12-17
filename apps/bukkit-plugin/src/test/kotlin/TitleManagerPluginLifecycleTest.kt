@@ -55,6 +55,7 @@ import me.clip.placeholderapi.PlaceholderAPI
 import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.permission.Permission
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
+import dev.tarkan.titlemanager.time.CountdownNotification
 import dev.tarkan.titlemanager.time.CountdownState
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
@@ -94,6 +95,46 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         override val elapsedTimeSource = TestTimeSource()
         var wallTime = Instant.parse("2027-12-24T16:30:00Z")
         override fun serverClock(): Clock = Clock.fixed(wallTime, ZoneId.systemDefault())
+    }
+
+    @Test
+    fun `Countdown restore skips offline warnings and completions and delivers the next live crossing once`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            val folder = plugin.dataFolder.toPath()
+            folder.resolve("welcome-title.yml").writeText("enabled: false\nfirstJoin: {enabled: false}")
+            folder.resolve("countdowns.yml").writeText("""
+                countdowns:
+                  short: {duration: 2s, start: automatic, persistent: true, onComplete: {title: Expired}}
+                  home:
+                    scope: player
+                    duration: 12s
+                    start: automatic
+                    persistent: true
+                    milestones: {11s: {title: Live}, 10s: {title: Old}, 5s: {title: Next}}
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val player = CapturingPlayerMock(server, "Alice")
+            server.addPlayer(player)
+            plugin.elapsedTimeSource += 1.seconds
+            server.scheduler.performTicks(3)
+            awaitNextTitle(player, expectedTitle = "Live")
+            server.pluginManager.disablePlugin(plugin)
+            plugin.wallTime = plugin.wallTime.plusSeconds(5)
+            server.pluginManager.enablePlugin(plugin)
+            val timer = assertNotNull(GlobalContext.get().get<CountdownService>().personal("home", player.uniqueId))
+            val events = mutableListOf<CountdownNotification>()
+            timer.observe { events += it }
+            server.scheduler.performTicks(3)
+            assertTrue(player.titles.none { it.title in setOf("Expired", "Old", "Next") }, player.titles.toString())
+            plugin.elapsedTimeSource += 1.seconds
+            server.scheduler.performTicks(3)
+            awaitNextTitle(player, expectedTitle = "Next")
+            assertEquals(listOf<CountdownNotification>(CountdownNotification.Milestone(TitleManagerDuration.seconds(5), false)), events)
+        } finally {
+            MockBukkit.unmock()
+        }
     }
 
     @Test

@@ -17,6 +17,137 @@ class AnnouncementScenarioTest {
     }
 
     @Test
+    fun `a delayed named Actionbar keeps its own format and tick lifetime with the background off`(@TempDir folder: File) {
+        folder.resolve("actionbar.yml").writeText("""
+            enabled: false
+            textFormat: minimessage
+            messages:
+              reward: {text: "<green>Thanks %{name}</green>", duration: 10t}
+        """.trimIndent())
+        folder.schedule("""
+            textFormat: legacy
+            messages:
+              prize: {title: Winner, subtitle: Tonight, actionbar: {reference: reward, delay: 3t}}
+            schedules:
+              prizes: {initialDelay: 2t, interval: 1m, messages: [prize]}
+        """)
+        for (version in listOf("1.8.8", "1.20.4")) scenario(version, folder) {
+            timing(tps = 10)
+            join("Alice", returning = true)
+            advanceTo(5)
+            assertEquals("Winner", client("Alice").title)
+            assertEquals(null, client("Alice").actionbar)
+            advanceTo(6)
+            assertEquals("§aThanks Alice", client("Alice").actionbar)
+            advanceTo(15)
+            assertEquals("§aThanks Alice", client("Alice").actionbar)
+            advanceTo(16)
+            assertEquals(null, client("Alice").actionbar)
+            assertEquals("Winner", client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `a named persistent animation holds its last frame until replaced or cancelled`(@TempDir folder: File) {
+        folder.resolve("animations").mkdir()
+        folder.resolve("animations/notice.txt").writeText("[0;20;0]Ready\n[0;20;0]Go")
+        folder.resolve("actionbar.yml").writeText("""
+            enabled: true
+            text: Lobby
+            messages:
+              event: {text: '${'$'}{notice}', persistent: true, animationMode: hold}
+        """.trimIndent())
+        folder.schedule("""
+            schedules:
+              notices:
+                initialDelay: 2t
+                interval: 1m
+                messages: [{actionbar: {reference: event}}]
+        """)
+        scenario("1.20.4", folder) {
+            val alice = join("Alice", returning = true)
+            join("Bob", returning = true)
+            advanceTo(3)
+            assertEquals("Ready", client("Alice").actionbar)
+            val ready = checkNotNull(javaClass.getResource("/paper/1.20.4-api.hex")).readText()
+                .lineSequence().first { it.startsWith("2 ") }.substringAfter(' ')
+            val packet = packets("Alice").last()
+            assertEquals(ready, packet.id.toString(16) + packet.payload.toHexString())
+            advanceTo(90)
+            assertEquals("Go", client("Alice").actionbar)
+            assertEquals(listOf(1L, 3L, 23L, 43L, 63L, 83L), packets("Alice").map { it.tick })
+            api.showPersistentActionbar(alice, "Maintenance")
+            advanceTo(91)
+            GlobalContext.get().get<AnnouncerService>().cancel("notices")
+            advanceTo(92)
+            assertEquals("Maintenance", client("Alice").actionbar)
+            assertEquals("Lobby", client("Bob").actionbar)
+        }
+    }
+
+    @Test
+    fun `a local duration keeps named fade and a later send survives the restoration deadline`(@TempDir folder: File) {
+        folder.resolve("actionbar.yml").writeText("""
+            enabled: true
+            text: Lobby
+            messages:
+              reward: {text: Bonus, duration: 10s, expiration: fade}
+        """.trimIndent())
+        folder.schedule("""
+            messages:
+              prize: {title: Winner, subtitle: Tonight, actionbar: {reference: reward}}
+            schedules:
+              prizes:
+                initialDelay: 2t
+                interval: 1m
+                messages: [{reference: prize, actionbar: {duration: 1s}}]
+        """)
+        scenario("1.20.4", folder) {
+            timing(tps = 10)
+            val alice = join("Alice", returning = true)
+            join("Bob", returning = true)
+            advanceTo(28)
+            assertEquals("Bonus", client("Alice").actionbar)
+            assertEquals(0.5, client("Alice").actionbarOpacity)
+            api.showPersistentActionbar(alice, "Maintenance")
+            advanceTo(33)
+            assertEquals("Maintenance", client("Alice").actionbar)
+            assertEquals("Winner", client("Alice").title)
+            assertEquals("Lobby", client("Bob").actionbar)
+        }
+    }
+
+    @Test
+    fun `inline lifetime options override named settings for only that entry`(@TempDir folder: File) {
+        folder.resolve("actionbar.yml").writeText("""
+            messages:
+              reward: {text: Bonus, duration: 5t, expiration: fade}
+        """.trimIndent())
+        folder.schedule("""
+            schedules:
+              prizes:
+                initialDelay: 2t
+                interval: 100t
+                messages:
+                  - actionbar: {reference: reward, persistent: true, animationMode: hold}
+                  - actionbar: {reference: reward, expiration: clear}
+                  - actionbar: {reference: reward}
+                  - actionbar: reward
+        """)
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            advanceTo(100)
+            assertEquals("Bonus", client("Alice").actionbar)
+            advanceTo(108)
+            assertEquals(null, client("Alice").actionbar)
+            advanceTo(253)
+            assertEquals(0.5, client("Alice").actionbarOpacity)
+            advanceTo(303)
+            assertEquals("reward", client("Alice").actionbar)
+        }
+    }
+
+    @Test
     fun `elapsed interval starts with one interval and repeats while the Title is visible`(@TempDir folder: File) {
         folder.schedule("""
             schedules:

@@ -241,7 +241,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     }
                     if (configurationManager.advancedConfiguration.usingConfig) {
                         single(createdAtStart = true) {
-                            CountdownService(get(), configurationManager.countdownsConfiguration, clock, reloadingCountdowns)
+                            CountdownService(get(), configurationManager, get(), clock, reloadingCountdowns)
                         }
                     }
                     if (isVaultEconomyAvailable || isVaultPermissionGroupsAvailable) {

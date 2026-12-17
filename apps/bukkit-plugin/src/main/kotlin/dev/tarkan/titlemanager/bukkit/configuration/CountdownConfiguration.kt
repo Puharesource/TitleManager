@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.YamlNode
+import dev.tarkan.titlemanager.time.CountdownMilestones
 import dev.tarkan.titlemanager.time.CountdownTiming
 import dev.tarkan.titlemanager.time.CountdownSnapshot
 import dev.tarkan.titlemanager.time.CountdownState
@@ -38,9 +39,17 @@ class CountdownConfiguration(
 
     internal fun resolveMessages(catalog: AnnouncementCatalog) = countdowns.mapValues { (id, settings) ->
         val path = "countdowns.$id"
+        val timing = definitions.getValue(id).timing
+        val clock = (timing as? CountdownTiming.Relative)?.duration?.clock ?: TitleManagerDuration.Clock.ELAPSED
         CountdownMessages(
-            settings.milestones.mapValues { (threshold, node) ->
-                catalog.resolve(node, "$path.milestones.$threshold")
+            buildMap {
+                for ((key, node) in settings.milestones) {
+                    val location = "$path.milestones.$key"
+                    val threshold = key.durationAt(location, positive = true)
+                    require(threshold.clock == clock) { "$location must use the Countdown's $clock clock" }
+                    require(threshold !in this) { "$location duplicates another Milestone" }
+                    put(threshold, catalog.resolve(node, location))
+                }
             },
             settings.onComplete?.let { catalog.resolve(it, "$path.onComplete") },
             settings.onCancel?.let { catalog.resolve(it, "$path.onCancel") }
@@ -49,10 +58,12 @@ class CountdownConfiguration(
 }
 
 internal class CountdownMessages(
-    val milestones: Map<String, AnnouncementEntry>,
+    val milestones: Map<TitleManagerDuration, AnnouncementEntry>,
     val onComplete: AnnouncementEntry?,
     val onCancel: AnnouncementEntry?
-)
+) {
+    val thresholds = CountdownMilestones(milestones.keys)
+}
 
 @Serializable
 class CountdownSettings(

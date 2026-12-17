@@ -4,7 +4,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.DisplayMessage
 import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.MessageBossBar
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
-import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
+import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
@@ -69,8 +69,13 @@ internal class BukkitAnnouncementDisplays(
     override fun actionbar(player: Player, bar: MessageActionbar): AutoCloseable? {
         if (!capabilities.isAvailable(RuntimeCapability.ACTIONBAR)) return null
         val context = contexts.getContext(player)
-        val lifetime = bar.duration?.let { ActionbarLifetime.Timed(it) } ?: ActionbarLifetime.Native
-        val session = context.sendActionbar(bar.text, format = format, lifetime = lifetime)
+        val session = context.sendActionbar(
+            bar.text,
+            format = if (bar.reference == null) format else bar.namedFormat,
+            lifetime = bar.definition.lifetime,
+            animationMode = bar.definition.animationMode ?: ActionbarAnimationMode.LOOP,
+            messageId = bar.reference
+        )
         return context.own(session, PlayerContext::cancelActionbarSession)
     }
 
