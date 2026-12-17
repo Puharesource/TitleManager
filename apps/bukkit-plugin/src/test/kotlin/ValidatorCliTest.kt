@@ -24,6 +24,68 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `conversion identifies an oversized disabled world without changing any files`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("scoreboard.yml").writeText(
+            "rows: [Keep]\nworlds:\n  dungeon:\n    enabled: false\n    content: |-\n" +
+                "      repeat\n".repeat(16)
+        )
+        val errors = report(candidate, 1, "--sidebar-rows=apply").getValue("errors").toString()
+        assertContains(errors, "scoreboard.yml")
+        assertContains(errors, "dungeon")
+        assertContains(errors, "16")
+        assertContains(errors, "15")
+    }
+
+    @Test
+    fun `applying the preview changes only the Sidebar once and reports each effective world`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val file = candidate.resolve("scoreboard.yml")
+        val original = "# Keep heading\ntitle: Old\ncontent: |-\n  Bottom\n  Top\n"
+        file.writeText(original)
+        candidate.resolve("advanced.yml").writeText("textFormat: legacy")
+        val preview = report(candidate, 0, "--sidebar-rows=preview").getValue("sidebarConversion").jsonObject
+        val expected = preview.getValue("proposed").jsonPrimitive.content
+        val before = contents(candidate)!!
+        val result = invokeCli(candidate, 0, "--sidebar-rows=apply")
+        assertContains(result, "Applied")
+        assertContains(result, "world_nether")
+        assertContains(result, "10 rows")
+        assertContains(result, "2 rows")
+        assertContains(expected, "# Keep heading")
+        assertEquals(before + (Path("scoreboard.yml") to expected), contents(candidate))
+        val modified = file.getLastModifiedTime()
+        assertContains(validate(candidate, 0, "--sidebar-rows=apply"), "No multiline")
+        assertEquals(modified, file.getLastModifiedTime())
+    }
+
+    @Test
+    fun `Sidebar preview displays the proposed file without editing the installation`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("scoreboard.yml").writeText("""
+            title: "&6Server"
+            content: |-
+              &a%{name}
+
+              Same
+              Same
+              ${'$'}{cycle:sunset}Top
+            worlds: {}
+        """.trimIndent())
+        val result = report(candidate, 0, "--sidebar-rows=preview")
+        val preview = result.getValue("sidebarConversion").jsonObject
+        val yaml = preview.getValue("proposed").jsonPrimitive.content
+        val proposed = workspace.resolve("preview").createDirectory()
+        proposed.resolve("scoreboard.yml").writeText(yaml)
+        val sidebar = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, proposed).scoreboardConfiguration
+        assertEquals("&6Server", sidebar.title)
+        assertEquals(listOf("\${cycle:sunset}Top", "Same", "Same", "", "&a%{name}"), sidebar.rows?.map { it.text })
+        assertTrue(sidebar.showScores)
+        assertTrue(sidebar.worlds.isEmpty())
+        assertContains(validate(candidate, 0, "--sidebar-rows=preview"), yaml)
+    }
+
+    @Test
     fun `a delay can be immediate but lifetimes and repeat intervals have a positive minimum`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val welcome = candidate.resolve("welcome-actionbar.yml")

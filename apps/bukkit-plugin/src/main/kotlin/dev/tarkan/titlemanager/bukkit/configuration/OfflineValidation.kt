@@ -34,13 +34,23 @@ class ValidationReport internal constructor(
     var exitCode: Int = 0,
     val errors: MutableList<String> = mutableListOf(),
     val warnings: MutableList<String> = mutableListOf(),
-    val runtimeChecks: MutableList<String> = mutableListOf()
+    val runtimeChecks: MutableList<String> = mutableListOf(),
+    var sidebarConversion: SidebarConversion? = null
 )
 
 internal fun invocationError(error: String) = ValidationReport(exitCode = 2, errors = mutableListOf(error))
 
 /** Runs the same offline checks for the packaged CLI and Viewer, leaving the candidate untouched. */
-fun validateOffline(candidate: Path, evidence: Map<String, String> = emptyMap()): ValidationReport {
+fun validateOffline(candidate: Path, evidence: Map<String, String> = emptyMap()): ValidationReport =
+    runOffline(candidate, evidence, null)
+
+/** Preview by default. Only an explicit apply may replace an existing scoreboard.yml. */
+fun convertSidebarOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport =
+    runOffline(candidate, evidence, if (apply) SidebarAction.APPLY else SidebarAction.PREVIEW)
+
+private enum class SidebarAction { PREVIEW, APPLY }
+
+private fun runOffline(candidate: Path, evidence: Map<String, String>, sidebarAction: SidebarAction?): ValidationReport {
     for ((key, value) in evidence) {
         if (key == "server-version") {
             if (value != UNKNOWN && RuntimeServerVersion.parseMinecraftVersion(value) != value) {
@@ -53,7 +63,7 @@ fun validateOffline(candidate: Path, evidence: Map<String, String> = emptyMap())
     val report = ValidationReport((availabilityOptions + "server-version").associateWith { evidence[it] ?: UNKNOWN })
     try {
         if (!candidate.isDirectory()) return invocationError("Configuration directory does not exist or is unreadable: $candidate")
-        validateCopy(candidate.toRealPath(), report)
+        validateCopy(candidate.toRealPath(), report, sidebarAction)
         report.runtimeChecks += "Verify live placeholder values and HUD appearance in game."
     } catch (failure: ConfigurationException) {
         report.errors += failure.message.orEmpty()
@@ -69,7 +79,7 @@ fun validateOffline(candidate: Path, evidence: Map<String, String> = emptyMap())
 private fun fileError(failure: Exception) =
     invocationError("Cannot read the candidate or create its temporary copy: ${failure.message}")
 
-private fun validateCopy(candidate: Path, report: ValidationReport) {
+private fun validateCopy(candidate: Path, report: ValidationReport, sidebarAction: SidebarAction?) {
     val temp = Path(System.getProperty("java.io.tmpdir")).toRealPath()
     if (temp.startsWith(candidate)) throw IOException("The candidate contains the temporary directory. Set -Djava.io.tmpdir to a directory outside the candidate.")
     val copy = Files.createTempDirectory("titlemanager-validator-")
@@ -89,6 +99,9 @@ private fun validateCopy(candidate: Path, report: ValidationReport) {
                 if (!file.isDirectory(NOFOLLOW_LINKS)) copyInput(file, target)
             }
         }
+        // Only convert a user-supplied 3.x file, never defaults or a staged 2.x migration.
+        val file = copy.resolve(ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME)
+        val originalSidebar = if (sidebarAction != null && file.exists()) file.readText().takeIf { it.isNotEmpty() } else null
         val resources = ConfigurationResourceProvider { ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }
         val config = ConfigurationManager(resources, copy)
         report.warnings += config.formattingWarnings
@@ -117,6 +130,10 @@ private fun validateCopy(candidate: Path, report: ValidationReport) {
         val folder = DefaultAnimationFiles.copyMissingTo(copy, resources::openResource, config.advancedConfiguration.textFormat == TextFormat.LEGACY)
         val frames = validateAnimations(config, folder.listDirectoryEntries("*.txt"), validator.configuredTextValues(config))
         report.errors += validator.inspectPlaceholders(config, frames, report.runtimeChecks::add)
+        if (report.errors.isEmpty() && originalSidebar != null) {
+            report.sidebarConversion = convertSidebar(candidate.resolve(file.name), originalSidebar,
+                config.scoreboardConfiguration, sidebarAction == SidebarAction.APPLY)
+        }
     } finally {
         copy.toFile().deleteRecursively()
         Runtime.getRuntime().removeShutdownHook(cleanup)

@@ -59,6 +59,24 @@ Existing `content` blocks and the string API use bottom-to-top order. The first 
 
 Upgrades keep existing layouts. To switch manually, replace `content` with `rows`, reverse the lines once, preserve any blank rows as `""`, and set the desired score visibility explicitly. Check each world for settings it now inherits. A layout containing both `content` and `rows` fails validation and the previous Sidebar stays active after a rejected reload.
 
+### Preview and convert a multiline Sidebar
+
+Back up the data folder. Use a private offline copy named `candidate` and the matching plugin JAR. For a 2.x server, [complete migration](./migration-2-to-3) first.
+
+```sh
+java -jar TitleManager.jar ./candidate --sidebar-rows=preview
+```
+
+Check the proposed `scoreboard.yml` and the comparison for each world. For example, a legacy layout with `Bottom`, a blank line and `Top` becomes `rows: ["Top", "", "Bottom"]` with `showScores: true`. The converter preserves formatting syntax and makes legacy world defaults explicit, including the implicit Nether layout when needed. A world can use `inheritScoreStyle: false` to restore native numbers under a styled main layout.
+
+You can also ask HUD Designer to preview the conversion. With `--json`, review `sidebarConversion.comparisons` and `sidebarConversion.proposed`. Stop here to keep your files unchanged. To accept the proposal, run the following command on the same candidate with the same validator options.
+
+```sh
+java -jar TitleManager.jar ./candidate --sidebar-rows=apply
+```
+
+Only `scoreboard.yml` is replaced after validation. The YAML writer may change spacing, quotes and comments. Compare the result with your preview before installing it. Repeating the conversion leaves structured layouts alone.
+
 ## API sidebars
 
 Use `TitleManagerApi#setSidebar` to apply a managed sidebar from another plugin.
