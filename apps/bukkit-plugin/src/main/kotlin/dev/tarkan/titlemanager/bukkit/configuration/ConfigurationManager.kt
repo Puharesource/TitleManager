@@ -185,7 +185,9 @@ class ConfigurationManager private constructor(
     }
 
     private inline fun <reified T> readConfiguration(path: String, legacy: Boolean = false): T =
-        readConfiguration(path, legacy) { Yaml.default.decodeFromStream<T>(it.inputStream()) }
+        readConfiguration(path, legacy) { file ->
+            file.inputStream().use { stream -> Yaml.default.decodeFromStream<T>(stream) }
+        }
 
     private inline fun <T> readConfiguration(path: String, legacy: Boolean, decode: (Path) -> T): T {
         try {

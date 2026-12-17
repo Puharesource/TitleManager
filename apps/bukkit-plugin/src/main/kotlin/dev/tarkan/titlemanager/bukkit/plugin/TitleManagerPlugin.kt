@@ -115,7 +115,8 @@ open class TitleManagerPlugin : JavaPlugin() {
     internal var playerRuntime = lazy { PlayerContext.Runtime() }
         private set
 
-    internal val hudFormatting by lazy { HudFormatting(RuntimeServerVersion.from(server), logger::warning) }
+    private val formatter = lazy { HudFormatting(RuntimeServerVersion.from(server), logger::warning) }
+    internal val hudFormatting by formatter
 
     private lateinit var koin: KoinApplication
     private var koinStarted = false
@@ -200,7 +201,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             logger.warning("boss-bars.yml: Skipping configured bars. ${runtimeCapabilities.status(RuntimeCapability.BOSS_BAR)?.render()}")
         }
 
-        if (reloading != null) hudFormatting.resetWarnings()
+        if (reloading != null && formatter.isInitialized()) hudFormatting.resetWarnings()
         playerRuntime = lazy { PlayerContext.Runtime() }
         koin = startKoin {
             modules(
