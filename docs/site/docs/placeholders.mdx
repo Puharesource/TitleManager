@@ -95,6 +95,9 @@ Put these steps before arithmetic only when the calculation should use the round
 a sign without scaling. `pad` sets a minimum integer width from 0 to 32767, excluding the sign and fractional part.
 Longer numbers stay intact. To keep trailing zeros, use `fixed` before `pad`, `number` or `percent`.
 
+Use `%{health-percentage}` for plain progress and `%{health-percentage|round:1|percent}` for its label. At 15.75
+points out of 20, these show `78.75` and `78.8%` respectively.
+
 ## Player health
 
 `%{health}` shows the receiving player's current health in points, excluding absorption. For example, a player with

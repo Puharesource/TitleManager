@@ -46,10 +46,10 @@ class IntegrationScenarioTest {
             join("Alice")
             updatePlayer("Alice", health = 15.75)
             command("tm msg Alice %{health|pad:5} %{balance|pad:5} %{balance|fixed:3|pad:7}<nl>" +
-                "%{health|fixed:3|percent} %{balance|round:1|percent}")
+                "%{health-percentage} %{health-percentage|round:1|percent} %{health-percentage|fixed:3|percent}")
             advanceTo(2)
             assertEquals("00015.75 -123456.75 -0123456.750", client("Alice").title)
-            assertEquals("15.750% -123456.8%", client("Alice").subtitle)
+            assertEquals("78.75 78.8% 78.750%", client("Alice").subtitle)
         }
     }
 
