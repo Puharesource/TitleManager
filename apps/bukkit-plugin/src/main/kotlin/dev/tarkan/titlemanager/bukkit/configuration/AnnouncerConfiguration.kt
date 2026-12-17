@@ -5,6 +5,7 @@ import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
 import dev.tarkan.titlemanager.bukkit.api.Announcement
 import dev.tarkan.titlemanager.selection.SelectionStrategy
+import dev.tarkan.titlemanager.selection.SelectionWarning
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import java.net.URI
 import java.net.URISyntaxException
@@ -83,7 +84,10 @@ internal class ChatClick(val action: Action, val value: String) {
 }
 
 @Serializable
-private class EntryFields(val reference: String? = null, val id: String? = null) : AnnouncementMessage()
+private open class EntryFields(val reference: String? = null, val id: String? = null) : AnnouncementMessage()
+
+@Serializable
+private class ScheduleEntryFields(val weight: Double = 1.0) : EntryFields()
 
 @Serializable
 class AnnouncementSchedule(
@@ -102,7 +106,8 @@ internal class AnnouncementEntry(
     val chat: List<AnnouncementChatLine>,
     path: String,
     fields: AnnouncementMessage? = null,
-    rotationSlot: Boolean = false
+    rotationSlot: Boolean = false,
+    val weight: Double = 1.0
 ) {
     init {
         // Blank Title slots consume their position without replacing the current Title.
@@ -186,6 +191,16 @@ internal class AnnouncementCatalog(
         )
     }
 
+    val warnings = schedules.mapNotNull { (id, schedule) ->
+        val entries = schedule.messages
+        if (schedule.selection == SelectionStrategy.WEIGHTED && schedule.avoidRepeats &&
+            entries.size == 2 && entries[0].weight != entries[1].weight
+        ) {
+            "announcer.yml: schedules.$id: ${SelectionWarning.INEFFECTIVE_WEIGHTS.message} " +
+                "Set avoidRepeats: false for proportional selection."
+        } else null
+    }
+
     fun resolve(input: Announcement): AnnouncementEntry {
         val source = input.reference?.let { requireNotNull(messages[it]) { "Unknown Announcement '$it'" } }
         val base = source?.message ?: DisplayMessage()
@@ -205,15 +220,23 @@ internal class AnnouncementCatalog(
     }
 
     fun resolve(node: YamlNode, path: String, defaults: DisplayMessage = DisplayMessage(), rotationSlot: Boolean = false): AnnouncementEntry {
-        val fields = if (node is YamlScalar) EntryFields(node.content)
-            else node.decodeAt<EntryFields>(path)
+        val fields = when {
+            node is YamlScalar -> EntryFields(node.content)
+            rotationSlot -> node.decodeAt<ScheduleEntryFields>(path)
+            else -> node.decodeAt<EntryFields>(path)
+        }
         fields.id?.let { requireId(it, "$path.id") }
+        val weight = (fields as? ScheduleEntryFields)?.weight ?: 1.0
+        require(weight.isFinite() && weight > 0) { "$path.weight must be positive and finite" }
         val source = fields.reference?.let { name ->
             requireNotNull(file.messages[name]) { "$path.reference: unknown Announcement '$name'" }
         }
         val base = source?.resolve("messages.${fields.reference}", bars, actionbars, defaults) ?: defaults
         val message = fields.resolve(path, bars, actionbars, base, rotationSlot)
-        return AnnouncementEntry(fields.id ?: fields.reference, message, fields.chatLines(path) ?: messages[fields.reference]?.chat.orEmpty(), path, fields, rotationSlot)
+        return AnnouncementEntry(
+            fields.id ?: fields.reference, message, fields.chatLines(path) ?: messages[fields.reference]?.chat.orEmpty(),
+            path, fields, rotationSlot, weight
+        )
     }
 
     private fun requireId(id: String, path: String) {

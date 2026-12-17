@@ -59,8 +59,12 @@ class AnnouncerService internal constructor(
         if (schedules.isNotEmpty()) {
             // One clock sample for the entire update, in YAML order even across clock types.
             schedules.mapValuesTo(active) { (id, definition) ->
-                Schedule(id, definition.interval, definition.initialDelay,
-                    definition.messages.mapIndexed { index, message -> SelectionEntry(index.toString(), message) })
+                Schedule(
+                    id, definition.interval, definition.initialDelay,
+                    definition.messages.mapIndexed { index, message -> SelectionEntry(index.toString(), message, message.weight) },
+                    definition.selection, definition.avoidRepeats, plugin.announcementSeed(id),
+                    warned = true // Configuration warnings are reported at load time.
+                )
             }
             val initial = now()
             active.forEach { (id, schedule) ->
@@ -328,7 +332,8 @@ class AnnouncerService internal constructor(
         private val strategy: SelectionStrategy = SelectionStrategy.SEQUENTIAL,
         private val avoidRepeats: Boolean = false,
         private val seed: Long? = null,
-        private val owner: Plugin = plugin
+        private val owner: Plugin = plugin,
+        private var warned: Boolean = false
     ) {
         private var wait = initialDelay
         private var remaining = wait.quantity
@@ -341,7 +346,6 @@ class AnnouncerService internal constructor(
             if (seed == null) TitleManagerSelector(strategy, avoidRepeats)
             else TitleManagerSelector(strategy, avoidRepeats, seed)
         private lateinit var selector: TitleManagerSelector<AnnouncementEntry>
-        private var warned = false
 
         fun discardPending() {
             pending.clear()

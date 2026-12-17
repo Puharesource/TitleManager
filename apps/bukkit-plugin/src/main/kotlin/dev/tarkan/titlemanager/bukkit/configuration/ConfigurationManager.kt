@@ -129,6 +129,7 @@ class ConfigurationManager private constructor(
         }
         warnings = buildList {
             addAll(formattingWarnings(dataFolder))
+            addAll(announcements.warnings)
             if (welcomes != null) {
                 addAll(welcomes.warnings)
                 for (file in listOf(WELCOME_TITLE_CONFIGURATION_FILE_NAME, WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)) {
