@@ -184,6 +184,168 @@ aliases: {}
 formats: {}
 ```
 
+## `welcome.yml`
+
+| Key | Type | Unit | Required |
+| --- | --- | --- | --- |
+| `title` | String | — | no |
+| `subtitle` | String | — | no |
+| `timings` | object | — | no |
+| `timings.fadeIn` | String | ticks or elapsed | no |
+| `timings.stay` | String | ticks or elapsed | no |
+| `timings.fadeOut` | String | ticks or elapsed | no |
+| `delay` | String | ticks or elapsed | no |
+| `actionbar` | string or object | — | no |
+| `bossBar` | string or object | — | no |
+| `enabled` | Boolean | — | no |
+| `weight` | Double | — | no |
+| `selection` | String | — | no |
+| `avoidRepeats` | Boolean | — | no |
+| `variants` | map of object | — | no |
+| `variants.*.title` | String | — | no |
+| `variants.*.subtitle` | String | — | no |
+| `variants.*.timings` | object | — | no |
+| `variants.*.timings.fadeIn` | String | ticks or elapsed | no |
+| `variants.*.timings.stay` | String | ticks or elapsed | no |
+| `variants.*.timings.fadeOut` | String | ticks or elapsed | no |
+| `variants.*.delay` | String | ticks or elapsed | no |
+| `variants.*.actionbar` | string or object | — | no |
+| `variants.*.bossBar` | string or object | — | no |
+| `variants.*.enabled` | Boolean | — | no |
+| `variants.*.weight` | Double | — | no |
+| `textFormat` | TextFormat | — | no |
+| `actionbarTextFormat` | TextFormat | — | no |
+| `firstJoin` | object | — | no |
+| `firstJoin.title` | String | — | no |
+| `firstJoin.subtitle` | String | — | no |
+| `firstJoin.timings` | object | — | no |
+| `firstJoin.timings.fadeIn` | String | ticks or elapsed | no |
+| `firstJoin.timings.stay` | String | ticks or elapsed | no |
+| `firstJoin.timings.fadeOut` | String | ticks or elapsed | no |
+| `firstJoin.delay` | String | ticks or elapsed | no |
+| `firstJoin.actionbar` | string or object | — | no |
+| `firstJoin.bossBar` | string or object | — | no |
+| `firstJoin.enabled` | Boolean | — | no |
+| `firstJoin.weight` | Double | — | no |
+| `firstJoin.selection` | String | — | no |
+| `firstJoin.avoidRepeats` | Boolean | — | no |
+| `firstJoin.variants` | map of object | — | no |
+| `firstJoin.variants.*.title` | String | — | no |
+| `firstJoin.variants.*.subtitle` | String | — | no |
+| `firstJoin.variants.*.timings` | object | — | no |
+| `firstJoin.variants.*.timings.fadeIn` | String | ticks or elapsed | no |
+| `firstJoin.variants.*.timings.stay` | String | ticks or elapsed | no |
+| `firstJoin.variants.*.timings.fadeOut` | String | ticks or elapsed | no |
+| `firstJoin.variants.*.delay` | String | ticks or elapsed | no |
+| `firstJoin.variants.*.actionbar` | string or object | — | no |
+| `firstJoin.variants.*.bossBar` | string or object | — | no |
+| `firstJoin.variants.*.enabled` | Boolean | — | no |
+| `firstJoin.variants.*.weight` | Double | — | no |
+| `worlds` | map of object | — | no |
+| `worlds.*.title` | String | — | no |
+| `worlds.*.subtitle` | String | — | no |
+| `worlds.*.timings` | object | — | no |
+| `worlds.*.timings.fadeIn` | String | ticks or elapsed | no |
+| `worlds.*.timings.stay` | String | ticks or elapsed | no |
+| `worlds.*.timings.fadeOut` | String | ticks or elapsed | no |
+| `worlds.*.delay` | String | ticks or elapsed | no |
+| `worlds.*.actionbar` | string or object | — | no |
+| `worlds.*.bossBar` | string or object | — | no |
+| `worlds.*.enabled` | Boolean | — | no |
+| `worlds.*.weight` | Double | — | no |
+| `worlds.*.selection` | String | — | no |
+| `worlds.*.avoidRepeats` | Boolean | — | no |
+| `worlds.*.variants` | map of object | — | no |
+| `worlds.*.variants.*.title` | String | — | no |
+| `worlds.*.variants.*.subtitle` | String | — | no |
+| `worlds.*.variants.*.timings` | object | — | no |
+| `worlds.*.variants.*.timings.fadeIn` | String | ticks or elapsed | no |
+| `worlds.*.variants.*.timings.stay` | String | ticks or elapsed | no |
+| `worlds.*.variants.*.timings.fadeOut` | String | ticks or elapsed | no |
+| `worlds.*.variants.*.delay` | String | ticks or elapsed | no |
+| `worlds.*.variants.*.actionbar` | string or object | — | no |
+| `worlds.*.variants.*.bossBar` | string or object | — | no |
+| `worlds.*.variants.*.enabled` | Boolean | — | no |
+| `worlds.*.variants.*.weight` | Double | — | no |
+| `worlds.*.onJoin` | object | — | no |
+| `worlds.*.onJoin.title` | String | — | no |
+| `worlds.*.onJoin.subtitle` | String | — | no |
+| `worlds.*.onJoin.timings` | object | — | no |
+| `worlds.*.onJoin.timings.fadeIn` | String | ticks or elapsed | no |
+| `worlds.*.onJoin.timings.stay` | String | ticks or elapsed | no |
+| `worlds.*.onJoin.timings.fadeOut` | String | ticks or elapsed | no |
+| `worlds.*.onJoin.delay` | String | ticks or elapsed | no |
+| `worlds.*.onJoin.actionbar` | string or object | — | no |
+| `worlds.*.onJoin.bossBar` | string or object | — | no |
+| `worlds.*.onJoin.enabled` | Boolean | — | no |
+| `worlds.*.onJoin.weight` | Double | — | no |
+| `worlds.*.onJoin.selection` | String | — | no |
+| `worlds.*.onJoin.avoidRepeats` | Boolean | — | no |
+| `worlds.*.onJoin.variants` | map of object | — | no |
+| `worlds.*.onJoin.variants.*.title` | String | — | no |
+| `worlds.*.onJoin.variants.*.subtitle` | String | — | no |
+| `worlds.*.onJoin.variants.*.timings` | object | — | no |
+| `worlds.*.onJoin.variants.*.timings.fadeIn` | String | ticks or elapsed | no |
+| `worlds.*.onJoin.variants.*.timings.stay` | String | ticks or elapsed | no |
+| `worlds.*.onJoin.variants.*.timings.fadeOut` | String | ticks or elapsed | no |
+| `worlds.*.onJoin.variants.*.delay` | String | ticks or elapsed | no |
+| `worlds.*.onJoin.variants.*.actionbar` | string or object | — | no |
+| `worlds.*.onJoin.variants.*.bossBar` | string or object | — | no |
+| `worlds.*.onJoin.variants.*.enabled` | Boolean | — | no |
+| `worlds.*.onJoin.variants.*.weight` | Double | — | no |
+| `worlds.*.onEnter` | object | — | no |
+| `worlds.*.onEnter.title` | String | — | no |
+| `worlds.*.onEnter.subtitle` | String | — | no |
+| `worlds.*.onEnter.timings` | object | — | no |
+| `worlds.*.onEnter.timings.fadeIn` | String | ticks or elapsed | no |
+| `worlds.*.onEnter.timings.stay` | String | ticks or elapsed | no |
+| `worlds.*.onEnter.timings.fadeOut` | String | ticks or elapsed | no |
+| `worlds.*.onEnter.delay` | String | ticks or elapsed | no |
+| `worlds.*.onEnter.actionbar` | string or object | — | no |
+| `worlds.*.onEnter.bossBar` | string or object | — | no |
+| `worlds.*.onEnter.enabled` | Boolean | — | no |
+| `worlds.*.onEnter.weight` | Double | — | no |
+| `worlds.*.onEnter.selection` | String | — | no |
+| `worlds.*.onEnter.avoidRepeats` | Boolean | — | no |
+| `worlds.*.onEnter.variants` | map of object | — | no |
+| `worlds.*.onEnter.variants.*.title` | String | — | no |
+| `worlds.*.onEnter.variants.*.subtitle` | String | — | no |
+| `worlds.*.onEnter.variants.*.timings` | object | — | no |
+| `worlds.*.onEnter.variants.*.timings.fadeIn` | String | ticks or elapsed | no |
+| `worlds.*.onEnter.variants.*.timings.stay` | String | ticks or elapsed | no |
+| `worlds.*.onEnter.variants.*.timings.fadeOut` | String | ticks or elapsed | no |
+| `worlds.*.onEnter.variants.*.delay` | String | ticks or elapsed | no |
+| `worlds.*.onEnter.variants.*.actionbar` | string or object | — | no |
+| `worlds.*.onEnter.variants.*.bossBar` | string or object | — | no |
+| `worlds.*.onEnter.variants.*.enabled` | Boolean | — | no |
+| `worlds.*.onEnter.variants.*.weight` | Double | — | no |
+
+```yaml
+enabled: true
+delay: 1s
+timings: {fadeIn: 20t, stay: 40t, fadeOut: 20t}
+variants:
+  greeting:
+    title: "Welcome to My Server"
+    subtitle: "Hope you enjoy your stay"
+    actionbar: "Welcome to My Server"
+worlds:
+  world_nether:
+    title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
+    subtitle: "<red>Hope you enjoy your stay</red>"
+    onJoin:
+      actionbar: "Welcome to My Server"
+  world_the_end:
+    title: "<dark_purple>Welcome to the End!</dark_purple>"
+    subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
+    actionbar: "${shine:[0;2;0][&5;&d]Welcome to My Server}"
+```
+
+A fresh installation generates `welcome.yml`. Existing split Welcomes stay active until a non-empty `welcome.yml` takes precedence.
+Preview an explicit conversion with `--welcome=preview` and compare the visits in the Viewer before `--welcome=apply`.
+Each converted display waits for its delay from the event. Legacy animations and native Actionbars can start early.
+Use `actionbarTextFormat` to keep a different text format for the inline Actionbar.
+
 ## `welcome-title.yml`
 
 | Key | Type | Unit | Required |

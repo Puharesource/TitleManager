@@ -59,7 +59,7 @@ Skip design discovery for a precise edit. Identify the exact path and key. Reque
 
 ## Design a fresh HUD
 
-Confirm a fresh install. Ask one or two questions at a time about theme, priorities and separate chat and player languages. Translate display copy only. Accept a logo or description. Propose a text mockup with timing, invite revisions and respect supported choices. Once agreed, deliver every split YAML file and all custom animations. Clear unwanted sample worlds and announcements explicitly. Legacy Announcement intervals use positive seconds.
+Confirm a fresh install. Ask one or two questions at a time about theme, priorities and separate chat and player languages. Translate display copy only. Accept a logo or description. Propose a text mockup with timing, invite revisions and respect supported choices. Once agreed, deliver the fresh installation files including `welcome.yml` and all custom animations. Clear unwanted sample worlds and announcements explicitly. Legacy Announcement intervals use positive seconds.
 
 - Start with the theme and what players should notice first. Accept a screenshot, logo or palette where supported, otherwise ask for colours, text and layout in words. Use the artwork as inspiration for text and colour.
 - Preserve names, commands, filenames, keys, world IDs, placeholders and animation references.
@@ -76,6 +76,10 @@ For a gameplay delay use `/tm actionbar msg -duration=20t Alice Ready`. For one 
 Use a positive [Welcome duration](examples/durations/welcome-actionbar.yml) at the root, under `firstJoin` or in each world. The lifetime starts after `delayMilliseconds`. Omit `duration` for native expiry. Each numeric Announcer second schedules 20 server ticks.
 
 ## Welcome Title and Actionbar
+
+For a fresh install use the [unified Welcome](references/configuration.md#welcomeyml). Use `delay: 1s` for the whole greeting or `actionbar: {text: Ready, delay: 5s}` for a separate delay from the same event. A first visit inherits the root greeting unless overridden. Check whether `welcome.yml` already exists before editing a split design. A non-empty unified file takes precedence.
+
+### Existing split designs
 
 Use nonnegative whole milliseconds for delay and ticks for Title fades and stay (20/s). First visits use `firstJoin` even in listed worlds. Returns use the exact `worlds` entry or top level. World changes trigger only matching destinations. Specify each block fully. Omitted fields use model defaults without inheriting parent edits. Disabled blocks suppress that welcome without fallback. Quote YAML text. Static Actionbars can appear immediately despite delays.
 
@@ -131,6 +135,12 @@ Preview [the two-column example](examples/columns/scoreboard.yml) on 1.20.4 and 
 Use the trusted validator below on a private candidate. Run `java -jar TitleManager.jar ./candidate --json --sidebar-rows=preview` with the same evidence. Use `sidebarConversion.comparisons` and `sidebarConversion.proposed` to show the old and new designs top first for each world, including the implicit `world_nether` when `worlds` was omitted. Check disabled worlds, blank slots, repeats, scores, styles and expressions. Only after approval run the same command with `--sidebar-rows=apply` instead. Check the result against the preview and revalidate. With no proposal, leave the file alone. Keep formatting migration separate.
 
 Without the CLI, reverse only legacy `content` once. For the local Ravenhold example the result is `rows: ["&f%{name}", "", "&7Online: &f%{online}"]`, `showScores: true` and `worlds: {}`. Keep title and refresh settings. For each legacy replacement, preserve its own effective defaults explicitly, including `inheritScoreStyle: false` to clear inherited styling. Ask for the missing settings or a local preview if defaults are uncertain.
+
+### Convert split Welcomes on request
+
+Use the trusted validator on a private candidate after 2.x migration. Run `java -jar TitleManager.jar ./candidate --json --welcome=preview` with the same evidence. If there is no `welcomeConversion.proposed`, leave the files alone. Compare first visits, returns and world changes with the original. Check each display's text, formatting, delay, Title phases and Actionbar lifetime. A missing split half uses bundled defaults. An omitted `worlds` map can add `nether-world`. Keep empty fields and disabled displays.
+
+Show the timing warning. At 20 TPS the bundled split Nether Title can start on tick 3 and the native Actionbar on tick 1. Both wait until tick 20 after conversion. Entering the Nether from another world shows only the Title. After approval, repeat with `--welcome=apply`, compare `welcome.yml` with the preview and revalidate. Deliver only that file. Keep both originals to roll back by removing the new file.
 
 ### Convert a legacy Announcement rotation on request
 

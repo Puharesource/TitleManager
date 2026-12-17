@@ -73,7 +73,7 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 | ----------------------- | ------------------------------------------------------------------------- |
 | `advanced.yml`          | Global settings, update checks, duplicate-packet prevention, and storage. |
 | `player-list.yml`       | Player-list header and footer shown while holding <kbd>TAB</kbd>.         |
-| `welcome.yml`           | Optional unified Welcome settings and variants.                            |
+| `welcome.yml`           | Unified Welcome settings and variants for fresh installs.                            |
 | `welcome-title.yml`     | Join title and subtitle messages.                                         |
 | `actionbar.yml`         | Background Actionbar, world overrides and named messages.                       |
 | `boss-bars.yml`         | Named Boss bars and persistent greetings.                                  |
@@ -148,9 +148,12 @@ Fresh installs include `left-to-right.txt` and `right-to-left.txt` in `plugins/T
 
 ## `welcome.yml`
 
-Add this optional file to configure one Welcome. TitleManager reads it in place of
-`welcome-title.yml` and `welcome-actionbar.yml` and reports any ignored files. Keep the
-split files for existing greetings until you're ready to switch.
+Fresh installations receive this file. TitleManager runs 2.x migration first, then
+checks for existing configuration before copying defaults. Upgrades keep
+`welcome-title.yml` and `welcome-actionbar.yml`. If one is missing or zero bytes,
+the plugin supplies its bundled split default. A non-empty `welcome.yml` takes
+precedence over both and reports ignored files. Even `{}` is a supplied configuration.
+A zero-byte `welcome.yml` leaves existing split greetings active.
 
 ```yaml
 textFormat: minimessage
@@ -259,13 +262,41 @@ worlds:
 ```
 
 Use an Actionbar string or a mapping with `text`, `delay` and `duration`.
-The first enabled variant supplies the Title, subtitle and Actionbar.
+The selected variant supplies the Title, subtitle and Actionbar.
 The validator also accepts a Boss bar definition from `boss-bars.yml` or inline settings.
 
 The split files resolve each display independently. With the bundled split files,
 a returning join in `world_nether` shows the Nether Title and the default Actionbar.
 Entering from another world shows only the Nether Title because
 `welcome-actionbar.yml` has no Nether entry.
+
+### Convert split Welcomes
+
+Run 2.x migration first. Make a private copy of the configuration folder, then
+preview the proposed greeting with the matching plugin jar.
+
+```sh
+java -jar TitleManager.jar ./candidate --welcome=preview
+```
+
+Compare first visits, returning joins and world changes in the Viewer. The converter
+keeps separate delays in milliseconds, Title phases in ticks and the Actionbar
+lifetime. It writes `actionbarTextFormat` when the Actionbar used a different format
+from the Title. It resolves missing settings the same way as the split loader.
+Omitting `worlds` can include the model's `nether-world` entry. Use `worlds: {}`
+in a split file to remove that display's world overrides.
+
+The unified scheduler waits for the full configured delay. Legacy animations and
+native Actionbars can appear early. In the bundled Nether example at 20 TPS,
+the split Title starts on tick 3 and the Actionbar on tick 1. Both start on
+tick 20 after conversion, matching their one-second settings. The destination
+still gets only a Title on entry.
+
+To accept the preview, repeat with `--welcome=apply`. The validator checks the
+proposal before writing `welcome.yml` and leaves both split files untouched.
+It skips conversion when a non-empty unified file already exists or there is
+no split input. Install only the new file and reload. The ignored-file warnings
+are expected. Remove the new file and reload to return to the split settings.
 
 ## `welcome-title.yml`
 

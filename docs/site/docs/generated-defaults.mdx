@@ -77,6 +77,29 @@ worlds:
       ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
 ```
 
+## `DefaultConfigs/welcome.yml`
+
+```yaml
+enabled: true
+delay: 1s
+timings: {fadeIn: 20t, stay: 40t, fadeOut: 20t}
+variants:
+  greeting:
+    title: "Welcome to My Server"
+    subtitle: "Hope you enjoy your stay"
+    actionbar: "Welcome to My Server"
+worlds:
+  world_nether:
+    title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
+    subtitle: "<red>Hope you enjoy your stay</red>"
+    onJoin:
+      actionbar: "Welcome to My Server"
+  world_the_end:
+    title: "<dark_purple>Welcome to the End!</dark_purple>"
+    subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
+    actionbar: "${shine:[0;2;0][&5;&d]Welcome to My Server}"
+```
+
 ## `DefaultConfigs/welcome-title.yml`
 
 ```yaml

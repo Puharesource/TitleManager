@@ -48,6 +48,12 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("```")
     section<PlayerListConfiguration>(files.PLAYER_LIST_CONFIGURATION_FILE_NAME, resources)
     section<PlaceholderConfiguration>(files.PLACEHOLDER_CONFIGURATION_FILE_NAME, resources)
+    section<WelcomeConfiguration>(files.WELCOME_CONFIGURATION_FILE_NAME, resources)
+    appendLine()
+    appendLine("A fresh installation generates `welcome.yml`. Existing split Welcomes stay active until a non-empty `welcome.yml` takes precedence.")
+    appendLine("Preview an explicit conversion with `--welcome=preview` and compare the visits in the Viewer before `--welcome=apply`.")
+    appendLine("Each converted display waits for its delay from the event. Legacy animations and native Actionbars can start early.")
+    appendLine("Use `actionbarTextFormat` to keep a different text format for the inline Actionbar.")
     section<WelcomeTitleConfiguration>(files.WELCOME_TITLE_CONFIGURATION_FILE_NAME, resources)
     section<ActionbarConfiguration>(files.ACTIONBAR_CONFIGURATION_FILE_NAME, resources)
     appendLine()
@@ -172,7 +178,7 @@ private inline fun <reified T> StringBuilder.section(file: String, resources: Co
     appendLine("```yaml")
     appendLine(yaml)
     appendLine("```")
-    if (shipped !is ScoreboardFile && (0 until model.descriptor.elementsCount).all(model.descriptor::isElementOptional)) {
+    if (shipped !is ScoreboardFile && shipped !is WelcomeConfiguration && (0 until model.descriptor.elementsCount).all(model.descriptor::isElementOptional)) {
         fallback<T>("When you omit keys from an existing file, the plugin uses these values.", shipped)
     }
 }

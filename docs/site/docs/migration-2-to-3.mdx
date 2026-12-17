@@ -42,6 +42,8 @@ TitleManager 3.0 uses split YAML configuration files under `plugins/TitleManager
 
 Back up the whole data folder and let the plugin migrate `config.yml` before installing new examples. It backs up the legacy file and fills missing or empty split files. An existing nonempty `scoreboard.yml` takes precedence.
 
+Migration creates `welcome-title.yml` and `welcome-actionbar.yml` before TitleManager chooses a Welcome source. Keep using those files or [preview a unified Welcome](./configuration#convert-split-welcomes). A supplied non-empty `welcome.yml` takes precedence.
+
 For the Sidebar, migration keeps up to the first 15 entries from `scoreboard.lines` in bottom-first `content`, including blank lines. It preserves disabled worlds. Check the original order, colours and scores before optionally [previewing structured rows](./scoreboard#preview-and-convert-a-multiline-sidebar). Formatting and row conversion are separate choices.
 
 ## Minecraft support floor

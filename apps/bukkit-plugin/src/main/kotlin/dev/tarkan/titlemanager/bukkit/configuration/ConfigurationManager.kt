@@ -76,6 +76,10 @@ class ConfigurationManager private constructor(
             val file = dataFolder.resolve(it)
             file.isRegularFile() && file.fileSize() > 0
         } || dataFolder.resolve("animations").let { it.isDirectory() && it.listDirectoryEntries("*.txt").isNotEmpty() }
+        val welcome = dataFolder.resolve(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME)
+        val styles = dataFolder.resolve(ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME)
+        val fresh = !existing && !(styles.isRegularFile() && styles.fileSize() > 0)
+        val unified = fresh || (welcome.exists() && welcome.fileSize() > 0)
         val advanced = readConfiguration<AdvancedConfiguration>(ADVANCED_CONFIGURATION_FILE_NAME, existing)
         namedStyles = NamedStyles(dataFolder, advanced)
         advancedConfiguration = advanced.copy(fontFallbacks = namedStyles.fallbacks)
@@ -85,10 +89,9 @@ class ConfigurationManager private constructor(
         placeholderConfiguration.transformations = transformations
         actionbarConfiguration = readConfiguration(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, legacy)
         bossBarsConfiguration = readConfiguration(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, legacy)
-        val welcome = dataFolder.resolve(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME)
-        if (welcome.exists()) {
+        if (unified) {
+            val file = readConfiguration<WelcomeConfiguration>(welcome.name)
             welcomes = try {
-                val file = welcome.inputStream().use { Yaml.default.decodeFromStream<WelcomeConfiguration>(it) }
                 WelcomeCatalog(file, bossBarsConfiguration, actionbarConfiguration)
             } catch (error: Exception) {
                 throw ConfigurationLoadException(welcome.name, error)

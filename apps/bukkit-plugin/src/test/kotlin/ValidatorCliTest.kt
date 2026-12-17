@@ -380,6 +380,36 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `Welcome preview preserves declared units and apply only creates the proposed greeting once`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val title = candidate.resolve("welcome-title.yml")
+        val bar = candidate.resolve("welcome-actionbar.yml")
+        val target = candidate.resolve("welcome.yml")
+        val before = "title: ''\nsubtitle: '&aHi'\ndelayMilliseconds: 175\nfadeIn: 4\nstay: 55\nfadeOut: 0\nworlds: {}"
+        title.writeText(before)
+        bar.writeText("title: Ready\ndelayMilliseconds: 700\nduration: 12t\nworlds: {}")
+        val result = report(candidate, 0, "--welcome=preview")
+        val proposed = result.getValue("welcomeConversion").jsonObject.getValue("proposed").jsonPrimitive.content
+        for (field in listOf("title: \"\"", "&aHi", "175ms", "4t", "55t", "0t", "Ready", "700ms", "12t", "firstJoin")) {
+            assertContains(proposed, field)
+        }
+        assertTrue("nether-world" !in proposed)
+        assertContains(result.getValue("warnings").toString(), "delay")
+        assertTrue(target.notExists())
+        report(candidate, 2, "--announcements=apply", "--welcome=apply")
+        report(candidate, 1, "--titles=unavailable", "--welcome=apply")
+        assertTrue(target.notExists())
+        assertContains(invokeCli(candidate, 0, "--welcome=apply"), "Applied welcome.yml")
+        assertEquals(proposed, target.readText())
+        assertEquals(before, title.readText())
+        assertEquals(3, candidate.listDirectoryEntries().size)
+        val repeated = report(candidate, 0, "--welcome=apply")
+        assertTrue("welcomeConversion" !in repeated)
+        for (file in listOf(title, bar)) assertContains(repeated.getValue("warnings").toString(), file.name)
+        assertEquals(proposed, target.readText())
+    }
+
+    @Test
     fun `Announcement conversion rejects name collisions and competing requests without writing`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("announcer.yml").writeText("""

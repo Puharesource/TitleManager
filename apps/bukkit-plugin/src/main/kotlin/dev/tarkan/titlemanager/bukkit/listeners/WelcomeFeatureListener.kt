@@ -104,7 +104,7 @@ internal class WelcomeFeatureListener(
         message.eligibleActionbar()?.let { bar ->
             after(message.actionbarDelay) {
                 if (player.isOnline && player.world == world && storage.get(player).isWelcomeActionbarEnabled) {
-                    contexts.getContext(player).sendWelcomeActionbar(bar, format, ::delivered)
+                    contexts.getContext(player).sendWelcomeActionbar(bar, welcomes.actionbarTextFormat ?: format, ::delivered)
                 }
             }
         }

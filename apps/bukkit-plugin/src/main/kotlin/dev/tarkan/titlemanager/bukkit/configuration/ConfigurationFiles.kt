@@ -4,7 +4,8 @@ import java.nio.file.Path
 import kotlin.io.path.outputStream
 
 fun isSplitConfigurationFile(name: String): Boolean =
-    name in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES || name == ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME
+    name in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES ||
+        name == ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME || name == ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME
 
 internal object ConfigurationFiles {
     const val DEFAULT_CONFIGURATION_DIRECTORY = "DefaultConfigs"

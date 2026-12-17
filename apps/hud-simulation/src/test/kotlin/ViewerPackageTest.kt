@@ -18,6 +18,20 @@ import kotlin.test.assertNull
 
 class ViewerPackageTest {
     @Test
+    fun `a fresh unified Welcome can be previewed and downloaded without split defaults`() {
+        val welcome = checkNotNull(javaClass.getResource("/DefaultConfigs/welcome.yml")).readText()
+        val input = request(archive("welcome.yml" to welcome))
+        val result = previewPackage(JsonObject(input + ("returningWorld" to JsonPrimitive("world_nether"))))
+        assertEquals("Welcome to My Server", result.client("Alice").title)
+        assertEquals("§cHope you enjoy your stay", result.client("Bob").subtitle)
+        assertEquals("Welcome to My Server", result.client("Bob").actionbar)
+        val downloaded = unzip(result.getValue("download").jsonPrimitive.content)
+        assertEquals(welcome, downloaded["welcome.yml"])
+        assertNull(downloaded["welcome-title.yml"])
+        assertNull(downloaded["welcome-actionbar.yml"])
+    }
+
+    @Test
     fun `the Countdown example previews all clocks and exports definitions without player or timer state`() {
         val folder = File(System.getProperty("hudExamples"), "countdowns")
         val definitions = folder.resolve("countdowns.yml").readText()
