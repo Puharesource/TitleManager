@@ -23,6 +23,20 @@ import kotlin.test.assertFailsWith
 
 class IntegrationScenarioTest {
     @Test
+    fun `a later join cannot reuse a simulated identity while its player is online`() {
+        scenario("1.20.4") {
+            join("Bob")
+            // Alice's deterministic offline UUID.
+            at(2, EnvironmentInput.Player("Bob", uuid = "10920508-d5d8-3eed-93d2-92f193afe7d7"))
+            val failure = assertFailsWith<IllegalArgumentException> { join("Alice") }
+            assertContains(failure.message.orEmpty(), "UUID")
+            command("tm msg Bob %{uuid}")
+            advanceTo(5)
+            assertEquals("10920508-d5d8-3eed-93d2-92f193afe7d7", client("Bob").title)
+        }
+    }
+
+    @Test
     fun `location and biome reads are shared across displays only when referenced`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         fun reads(text: String, expectedBiomes: Int): List<Int> {

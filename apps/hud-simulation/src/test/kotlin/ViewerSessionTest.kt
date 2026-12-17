@@ -18,6 +18,106 @@ import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
     @Test
+    fun `simulated identity reconnects with a fresh client and keeps the chosen UUID`(@TempDir folder: File) {
+        val viewer = viewer(folder, "%{uuid} %{health} %{is-flying}")
+        val id = "11111111-2222-4333-8444-555555555555"
+        viewer.send("""{"action":"environment","tick":5,"changes":[
+            {"type":"player","name":"Alice","uuid":"$id","health":5.5,"flying":true}]}""")
+        viewer.send("""{"action":"environment","tick":32,"changes":[{"type":"disconnect","name":"Alice"}]}""")
+        viewer.send("""{"action":"join","tick":35,"name":"Alice"}""")
+        for (version in listOf("1.8", "1.20.4")) {
+            val result = viewer.send("""{"action":"version","version":"$version","tick":65}""")
+            assertEquals("$id 20 false", result.header("Alice"))
+            assertEquals("$id 5.5 true", viewer.send("""{"action":"start","tick":30}""").header("Alice"))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            viewer.send("""{"action":"environment","tick":66,"changes":[{"type":"player","name":"Bob","uuid":"$id"}]}""")
+        }
+    }
+
+    @Test
+    fun `simulated position and biome follow the destination across world changes`(@TempDir folder: File) {
+        val viewer = viewer(folder, "%{world} %{dimension} %{biome} %{x} %{y} %{z} %{coordinates} %{x:1} %{yaw} %{pitch} %{direction}")
+        viewer.send("""{"action":"environment","tick":0,"changes":[
+            {"type":"player","name":"Alice","x":-0.2,"y":64.2,"z":1.5,"yaw":90,"pitch":-25.5,"biome":"dark_forest"}]}""")
+        viewer.send("""{"action":"environment","tick":30,"changes":[
+            {"type":"player","name":"Alice","world":"caves","dimension":"nether","biome":"nether_wastes","x":7.5,"y":31,"z":-3.1,"yaw":0,"pitch":20}]}""")
+        for (version in listOf("1.20.4", "1.19.3")) {
+            val result = viewer.send("""{"action":"version","version":"$version","tick":60}""")
+            assertEquals("caves Nether Nether Wastes 7 31 -4 7, 31, -4 7.5 0 20 South", result.header("Alice"))
+            assertEquals("world Overworld Dark Forest -1 64 1 -1, 64, 1 -0.2 90 -25.5 West",
+                viewer.send("""{"action":"start","tick":25}""").header("Alice"))
+        }
+    }
+
+    @Test
+    fun `simulated movement and game mode change without changing the other player`(@TempDir folder: File) {
+        val viewer = viewer(folder, "%{gamemode} %{locale} %{is-flying} %{is-sneaking} %{is-sprinting} %{is-swimming} %{is-op}")
+        viewer.send("""{"action":"environment","tick":0,"changes":[
+            {"type":"player","name":"Alice","gamemode":"creative","locale":"da_dk","flying":true,"sneaking":true,"op":true},
+            {"type":"player","name":"Bob","gamemode":"adventure","locale":"de_de"}]}""")
+        viewer.send("""{"action":"environment","tick":30,"changes":[
+            {"type":"player","name":"Alice","gamemode":"survival","locale":"en_us","flying":false,"sneaking":false,"sprinting":true,"swimming":true,"op":false}]}""")
+        for (version in listOf("1.20.4", "1.19.3")) {
+            val result = viewer.send("""{"action":"version","version":"$version","tick":60}""")
+            assertEquals("Survival en_us false false true true false", result.header("Alice"))
+            assertEquals("Adventure de_de false false false false false", result.header("Bob"))
+            assertEquals("Creative da_dk true true false false true", viewer.send("""{"action":"start","tick":25}""").header("Alice"))
+        }
+    }
+
+    @Test
+    fun `simulated hunger and submersion replay together`(@TempDir folder: File) {
+        val viewer = viewer(folder, "%{food} %{food-percentage}% %{saturation} %{exhaustion} %{air}/%{max-air} %{air-percentage}% %{air-seconds}s")
+        viewer.send("""{"action":"environment","tick":0,"changes":[
+            {"type":"player","name":"Alice","food":16,"saturation":3.5,"exhaustion":1.25,"air":240,"maxAir":400}]}""")
+        viewer.send("""{"action":"environment","tick":30,"changes":[{"type":"player","name":"Alice","food":8,"air":-9}]}""")
+        for (version in listOf("1.8", "1.20.4")) {
+            val result = viewer.send("""{"action":"version","version":"$version","tick":60}""")
+            assertEquals("8 40% 3.5 1.25 0/400 0% 0s", result.header("Alice"))
+            assertEquals("16 80% 3.5 1.25 240/400 60% 12s", viewer.send("""{"action":"start","tick":25}""").header("Alice"))
+        }
+    }
+
+    @Test
+    fun `simulated level transitions preserve total XP until explicitly changed`(@TempDir folder: File) {
+        val viewer = viewer(folder, "%{level} %{xp}/%{xp-required} %{xp-remaining} %{xp-percentage}% %{total-xp}")
+        viewer.send("""{"action":"environment","tick":0,"changes":[{"type":"player","name":"Alice","level":30,"xpProgress":0.25,"totalXp":900}]}""")
+        viewer.send("""{"action":"environment","tick":30,"changes":[{"type":"player","name":"Alice","level":31,"xpProgress":0}]}""")
+        for (version in listOf("1.8", "1.20.4")) {
+            assertEquals("31 0/121 121 0% 900", viewer.send("""{"action":"version","version":"$version","tick":60}""").header("Alice"))
+            assertEquals("30 28/112 84 25% 900", viewer.send("""{"action":"start","tick":25}""").header("Alice"))
+        }
+    }
+
+    private fun ViewerSession.send(json: String) = submit(Json.parseToJsonElement(json).jsonObject)
+
+    private fun JsonObject.header(name: String) = Client(getValue("version").jsonPrimitive.content).apply {
+        playerListOpen = true
+        packets().filter { it.recipient == name }.forEach { receive(it) }
+    }.playerList!!.header
+
+    private fun viewer(folder: File, header: String): ViewerSession {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("player-list.yml").writeText("header: '$header'\nupdateIntervalMilliseconds: 50")
+        return ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob")),
+            strict = true, playbackTicks = 80)
+    }
+
+    @Test
+    fun `simulated damage and maximum health replay independently for each player`(@TempDir folder: File) {
+        val viewer = viewer(folder, "%{health}/%{max-health} %{hearts}/%{max-hearts} %{health-percentage}% +%{absorption}")
+        viewer.send("""{"action":"environment","tick":0,"changes":[{"type":"player","name":"Alice","health":24.5,"maxHealth":35,"absorption":4.5}]}""")
+        viewer.send("""{"action":"environment","tick":30,"changes":[{"type":"player","name":"Alice","health":8.75}]}""")
+        for (version in listOf("1.20.4", "1.19.3")) {
+            val result = viewer.send("""{"action":"version","version":"$version","tick":60}""")
+            assertEquals("8.75/35 4.38/17.5 25% +4.5", result.header("Alice"))
+            assertEquals("20/20 10/10 100% +0", result.header("Bob"))
+            assertEquals("24.5/35 12.25/17.5 70% +4.5", viewer.send("""{"action":"start","tick":25}""").header("Alice"))
+        }
+    }
+
+    @Test
     fun `the shipped background is opt in and visible during the Welcome delay`(@TempDir folder: File) {
         ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
         fun viewer() = ViewerSession(null, folder, listOf(

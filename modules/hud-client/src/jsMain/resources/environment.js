@@ -12,6 +12,8 @@ function showRoster(snapshot) {
     byId('worlds').replaceChildren(...Object.keys(snapshot.worlds).map(name => new Option(name, name)));
 }
 
+const playerFields = byId('playerSettings').querySelectorAll('input:not(#permissions, #worldTime), select');
+
 byId('environment').onclick = () => {
     if (!session) return;
     pause();
@@ -23,7 +25,12 @@ byId('environment').onclick = () => {
     byId('playerSettings').hidden = byId('playerSettings').disabled = byId('disconnect').hidden = !player;
     if (player) {
         byId('editingPlayer').textContent = player.name;
-        for (const field of ['displayName', 'health', 'ping', 'world']) byId(field).value = player[field];
+        for (const field of playerFields) {
+            if (field.type === 'checkbox') field.checked = player[field.id];
+            else field.value = player[field.id];
+        }
+        byId('maxHealth').oninput = () => { byId('health').max = byId('maxHealth').value; };
+        byId('maxHealth').oninput();
         byId('permissions').value = player.permissions.join(', ');
         byId('world').oninput = () => {
             const name = byId('world').value.trim();
@@ -41,11 +48,20 @@ byId('environment').onclick = () => {
 byId('conditions').onsubmit = event => {
     event.preventDefault();
     const player = recipient.value && {
-        name: recipient.value, displayName: byId('displayName').value,
-        health: byId('health').valueAsNumber, ping: byId('ping').valueAsNumber,
-        permissions: byId('permissions').value.split(/[\s,]+/).filter(Boolean),
-        world: byId('world').value.trim(), worldTime: byId('worldTime').valueAsNumber
+        name: recipient.value, worldTime: byId('worldTime').valueAsNumber,
+        permissions: byId('permissions').value.split(/[\s,]+/).filter(Boolean)
     };
+    if (player) {
+        const previous = environmentAt(tick).online.find(p => p.name === player.name);
+        for (const field of playerFields) {
+            const value = field.type === 'checkbox' ? field.checked :
+                field.type === 'number' ? field.valueAsNumber : field.value;
+            // Do not copy the old biome or dimension onto a new destination.
+            if (['biome', 'dimension'].includes(field.id) && value === previous[field.id]) continue;
+            player[field.id] = value;
+        }
+        player.world = player.world.trim();
+    }
     if (packageRequest) return applyPlayerEdit(player);
     const changes = [{
         type: 'server', capacity: byId('capacity').valueAsNumber, tps: byId('tps').valueAsNumber,

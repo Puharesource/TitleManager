@@ -22,7 +22,7 @@ async function packageResponse(action, args) {
 
 function showPackage(request, result) {
     packageRequest = request;
-    for (const input of byId('playerSettings').querySelectorAll('input')) input.disabled = false;
+    for (const input of byId('playerSettings').querySelectorAll('input, select')) input.disabled = false;
     byId('conditions').querySelector('.primary').classList.remove('local-only');
     byId('conditions').querySelector('.cancel').textContent = 'Cancel';
     byId('scenarioHint').hidden = false;

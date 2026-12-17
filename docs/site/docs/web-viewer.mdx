@@ -49,11 +49,20 @@ This can take several minutes. You need no checkout, Node.js or Minecraft instal
    any defaults it used below the HUD.
 4. Choose a world for Alice’s first visit and Bob’s return. Allow 10–120 seconds of playback to see timed events.
    Confirm local processing, then choose **Preview**. A failed import keeps your previous preview available.
-5. Seek to a tick and select Alice or Bob. In **Environment**, try a different world, world time, ping or
-   permissions. **Apply** changes that player at the selected tick and replaces later player edits.
+5. Seek to a tick and select Alice or Bob. In **Environment**, edit health, experience, food, air,
+   game mode, movement or location. **Apply** records the changes at that tick and replaces later player edits.
    **Replay** and version switches keep these changes. They stay out of the installation ZIP.
 6. **Integrations** shows simulated Vault balances, PlaceholderAPI ranks and the BungeeCord lobby count.
    Check your actual providers and client rendering in game.
+
+To preview a level change, display `%{xp}/%{xp-required}` and `%{total-xp}`.
+Under **Experience**, choose level 30 and progress 0.25 for `28/112`.
+At a later tick, choose level 31 and progress 0 for `0/121`. Total XP stays at the value you entered.
+Allow time for the HUD to refresh after each edit.
+
+Use fictional player details. Changing a UUID reconnects that player. Changing a dimension affects
+everyone in the world. A biome such as `dark_forest` applies at the destination block, or the whole
+column on older servers.
 
 The ZIP stays in the tab until you allow local processing. Each import or Replay sends copies only to
 the Viewer on this computer, in a separate temporary workspace. Closing the tab discards its preview.
