@@ -217,6 +217,12 @@ on each visit. The default `avoidRepeats: true` excludes the previous choice
 before applying weights. Two choices then alternate regardless of their
 weights, which produces a warning. A single eligible choice can repeat.
 
+Players can toggle each display independently with `/tm title toggle`,
+`/tm actionbar toggle welcome` and `/tm bossbar toggle`. The last command affects
+optional bars only. TitleManager schedules the eligible parts of one variant.
+Turning a display off before its delay ends skips that part without choosing
+another greeting. Turning a display on applies to future selections.
+
 Welcome history is saved per player UUID and effective greeting in
 `playerinfo.sqlite`. A choice counts once the first part reaches the player.
 Disconnecting before that leaves the choice available. Explicit `firstJoin`,
@@ -230,7 +236,13 @@ A first visit always uses `firstJoin` or the root greeting, even in a configured
 world. A returning player gets the exact world's `onJoin` greeting, or the root
 greeting if the world is absent. Changing worlds triggers `onEnter` only for a
 listed destination. Set `enabled: false` on a context to silence that visit without
-falling back to the root. Reloading does not repeat the greeting.
+falling back to the root.
+
+Disconnecting, changing worlds or successfully reloading cancels every part
+that has yet to appear. This includes a suspended Actionbar or a Boss bar
+waiting for a free slot, even when the destination has no Welcome. Displays
+already shown follow their own lifetime rules and the variant stays in
+history. Reloading does not greet connected players again.
 
 In this example, both visits show the same Title with a different Actionbar.
 The arena shows only an Actionbar on entry and stays silent on reconnect.
