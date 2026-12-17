@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import com.charleskorn.kaml.YamlMap
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
 import dev.tarkan.titlemanager.selection.SelectionStrategy
@@ -84,7 +85,11 @@ private fun MessageFields.configuredText(path: String, message: DisplayMessage) 
     addText("title", title)
     addText("subtitle", subtitle)
     if (actionbar != null && message.actionbar?.reference == null) addText("actionbar.text", message.actionbar?.text)
-    if (bossBar != null) addText("bossBar.text", message.bossBar?.definition?.text)
+    if (bossBar is YamlMap) {
+        for ((key, source) in message.bossBar?.displays?.base?.sources.orEmpty()) {
+            if (bossBar.get<YamlNode>(key.substringBefore('.')) != null) addText("bossBar.$key", source)
+        }
+    }
     if (this@configuredText is AnnouncementMessage) chat?.forEachIndexed { index, line -> addText("chat[$index]", line) }
 }
 
@@ -95,6 +100,7 @@ internal class ResolvedSchedule(
     val selection: SelectionStrategy,
     val avoidRepeats: Boolean,
     val defaultText: List<ConfiguredText>,
+    val defaultBossBar: MessageBossBar?,
     val messages: List<AnnouncementEntry>
 )
 
@@ -125,6 +131,7 @@ internal class AnnouncementCatalog(
             strategy,
             schedule.avoidRepeats,
             schedule.defaults.configuredText("$path.defaults", defaults),
+            defaults.bossBar,
             schedule.messages.mapIndexed { index, node -> resolve(node, "$path.messages[$index]", defaults) }
         )
     }

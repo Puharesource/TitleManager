@@ -696,7 +696,7 @@ messages: {}
 schedules: {}
 ```
 
-Enable `schedules` with top-level `enabled: true` for automatic Titles and Actionbars. Disable individual schedules with `enabled: false`.
+Enable `schedules` with top-level `enabled: true` for automatic Titles, Actionbars and Boss bars. Disable individual schedules with `enabled: false`.
 Each schedule waits one `interval` before starting unless you set `initialDelay`. Use `0s` to start immediately. Intervals run between starts.
 On an empty server the timer continues without selecting an entry. Simultaneous schedules run in file order.
 Run `/tm announce preview event` or `/tm ann preview -schedule=promotions event`, even with scheduling off.
@@ -704,8 +704,11 @@ A schedule entry can be a name, an inline message or an object with `reference` 
 Use `actionbar: {reference: reward, duration: 5s}` for a named message from `actionbar.yml` with a local duration. `actionbar: reward` displays the literal text.
 Inline and named Actionbars accept the same lifetime, expiration and animation settings. Replacing an Actionbar leaves the Title running.
 Inherit `defaults`, then the message, then local overrides. Use `20t` or `1s` for durations. Bare numbers count ticks in the new fields.
-Use a short Actionbar string or `{text: Hi, delay: 2s, duration: 5s}`. A Boss bar can use `{text: Hi, duration: 5s}` or `{reference: event}`.
-The validator also checks Countdown milestone, completion and cancellation messages. Private previews show Titles, subtitles and Actionbars with their configured delays.
+Use a short Actionbar string or `{text: Hi, delay: 2s, duration: 5s}`.
+Enable Boss bars in `boss-bars.yml`. Use `bossBar: double-xp`, `bossBar: {text: Hi, duration: 5s}` or `bossBar: {reference: double-xp, duration: 30s}`.
+Override `text`, `color`, `style`, `progress` and `duration` locally. Omit duration for a controlled bar. A bar with `follow: true` requires an active Countdown and cannot have a duration.
+Global bars include late arrivals at current progress. Scoped sends keep their original audience. Minecraft 1.8 skips the bar and keeps supported displays.
+The validator also checks Countdown milestone, completion and cancellation messages. Private previews show Titles, subtitles, Actionbars and Boss bars with their configured delays.
 
 For each legacy announcement, omitted keys use these values.
 
