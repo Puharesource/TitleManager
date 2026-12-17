@@ -24,7 +24,7 @@ internal class HealthSnapshot(val tick: Int, context: PlayerContext) {
 
 private fun healthValue(id: String, read: HealthSnapshot.() -> Double?) =
     PlayerVariable(id, shorthand = Shorthand.PRECISION) { _, context ->
-        val value = context.healthSnapshot().read() ?: return@PlayerVariable PlaceholderValue("unavailable")
+        val value = context.healthSnapshot().read() ?: return@PlayerVariable PlaceholderValue("unavailable", available = false)
         val number = value.toBigDecimal()
         PlaceholderValue(number.setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString(), number)
     }

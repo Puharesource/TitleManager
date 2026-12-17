@@ -5,7 +5,8 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
-import dev.tarkan.titlemanager.bukkit.plugin.playerPlaceholders
+import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
+import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.time.Timing
@@ -94,14 +95,17 @@ class RuntimeConfigurationValidator(
         values: List<ConfiguredText>,
         onUnchecked: (String) -> Unit
     ): List<String> = buildList {
+        val variables = variablePlaceholders(configurationManager)
         for ((file, label, text) in values) {
-            val names = IntermediaryParsedAnimationLine(Timing.default, text).parse()
-                .filterIsInstance<IntermediaryVariablePlaceholderNode>().map { it.id.lowercase() }.distinct()
-            for (name in names) {
-                if (name.startsWith("builtin:") && playerPlaceholders.none { it.id == name.substringAfter(':') }) {
-                    add("$file: Configured $label uses unknown built-in placeholder '%{$name}'.")
-                    continue
+            val names = mutableSetOf<String>()
+            for (node in IntermediaryParsedAnimationLine(Timing.default, text).parse().filterIsInstance<IntermediaryVariablePlaceholderNode>()) {
+                try {
+                    if (variables.compilePipeline(node)?.fallback == null) names += node.id.substringBefore('|').lowercase()
+                } catch (failure: IllegalArgumentException) {
+                    add("$file: $label: ${failure.message}")
                 }
+            }
+            for (name in names) {
                 val (available, requirement) = when (name) {
                     in VAULT_ECONOMY_PLACEHOLDERS -> vaultEconomyAvailable to "a Vault economy provider"
                     in VAULT_PERMISSION_PLACEHOLDERS -> vaultPermissionGroupsAvailable to "a Vault permission provider with group support"

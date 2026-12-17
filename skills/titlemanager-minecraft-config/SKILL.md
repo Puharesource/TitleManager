@@ -34,6 +34,7 @@ Compare expected and actual output in the affected world. Ask the operator for t
 
 - For **validation errors**, check indentation, quotes and types in the reported file. If Capabilities shows `player-list=unavailable`, offer the Sidebar alternative below. Safe mode alone cannot identify the cause.
 - For `Unknown-Animation-Placeholder`, check the **animation name** against `/tm animations` in normal mode. A count or successful offline check cannot confirm registration. If [the header](examples/ravenhold/player-list.yml) uses `${ravenhold}` and the file is missing, offer to restore [just the asset](examples/ravenhold/animations/ravenhold.txt) or use a static header. Verify on reconnect. For a registered animation check redacted frames, timings, nested names and referenced `gradients.yml` entries.
+- Put transformations after provider arguments. Use `%{tps:1|round:2}` for one-minute TPS, `%{online:lobby|number}` for an English grouped count and `%{balance|round:2|default:N/A}` for an optional Vault value. Rounding accepts 0 through 12 places and removes trailing zeros. For plain case changes use `upper` or `lower`. Keep the space in `%{world|replace:_: |upper}`. Single-quote YAML values containing `\|`, `\:` or `\}` for literal separators.
 - For `Unknown-Variable-Placeholder`, compare `%{...}` against **registered values** and `placeholder.yml` aliases. For literal `%...%` check the PlaceholderAPI expansion.
 - For `%{balance}`, check **Integrations**. Even `Vault=active` can include `economy=inactive`. That indicates a missing economy service. Offer to replace just the Coins row with the local Online row below.
 
@@ -91,6 +92,12 @@ For Ravenhold, show a gold Sidebar heading with the player's name, one blank row
 - Choose **one** `scoreboard.yml`. With a confirmed Vault economy use [the balance version](examples/ravenhold-vault/scoreboard.yml). Otherwise use [the local online count](examples/ravenhold/scoreboard.yml) and explain the substitution.
 - Include [player-list.yml](examples/ravenhold/player-list.yml) and [animations/ravenhold.txt](examples/ravenhold/animations/ravenhold.txt). A reference like `${ravenhold}` uses the filename without `.txt`. Use a unique name. Deliver every custom file and any required `gradients.yml` entries. For a static header use `"&6Ravenhold"` and omit the animation file.
 - Show the mockup top to bottom. The `|-` style drops the final newline so it adds no row. Count repeated rows and exclude the heading. If a design needs 16, offer to move the least important row to the Player list footer or remove a spacer. Check each world separately.
+
+### Right-aligned Sidebar values
+
+Use `value` to replace the score, even when empty. Omit `text` for a right-aligned value alone. Format each side independently. To style a visible number, use only formatting in `scoreStyle`, such as `<gold><bold>` in MiniMessage or `&6&l` in legacy mode. Row styles override the layout style. Where score formatting is unavailable, the number remains visible. Supply a complete inline `fallback` or allow TitleManager to join both sides with one space.
+
+Preview [the two-column example](examples/columns/scoreboard.yml) on 1.20.4 and 1.20.2. Check long rows for clipping. Avoid padding for alignment.
 
 ### Convert a multiline Sidebar on request
 

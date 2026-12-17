@@ -198,6 +198,52 @@ class SidebarValueDeliveryTest {
         }
     }
 
+    @Test
+    fun `fifteen positions send only visible frame changes and stop on toggle`() {
+        val fixed = """  - { text: "<gradient:red:blue>AB</gradient>", value: "<gradient:blue:red>BA</gradient>" }""" + "\n"
+        val frames = mapOf("amount" to "[0;10;0]<green>10</green>\n[0;10;0]<green>20</green>")
+        for (version in listOf("1.20.2", "1.20.4")) for (animated in listOf(false, true)) {
+            val value = if (animated) "\${amount}" else "<green>10</green>"
+            val middle = """  - { text: "<gray>%{name}</gray>", value: "$value", fallback: "Player %{name}" }"""
+            val yaml = "textFormat: minimessage\ntitle: Stats\nrows:\n" +
+                fixed.repeat(7) + middle + "\n" + fixed.repeat(7)
+            withLayout(yaml, version, frames) {
+                val alice = join("Alice").apply { isOp = true }
+                advanceTo(5)
+                val modern = version == "1.20.4"
+                val expected = (14 downTo 0).map { score ->
+                    when {
+                        score == 7 && modern -> SidebarRow("§7Alice", 7, "§a10")
+                        score == 7 -> SidebarRow("Player Alice", 7)
+                        modern -> SidebarRow("§cA§9B", score, "§9B§cA")
+                        else -> SidebarRow("§cA§9B§r §9B§cA", score)
+                    }
+                }
+                assertEquals(expected, client("Alice").sidebar!!.rows)
+                fun updates() = decoded("Alice").filterIsInstance<SidebarPacket>()
+                val setup = updates().size
+                advanceTo(105)
+                assertEquals(expected, client("Alice").sidebar!!.rows)
+                val changes = updates().drop(setup)
+                if (modern && animated) {
+                    assertEquals(10, changes.size)
+                    for ((index, packet) in changes.withIndex()) {
+                        val score = assertIs<SidebarPacket.Score>(packet)
+                        assertEquals(7, score.value)
+                        assertEquals(ScoreFormat.Fixed(if (index % 2 == 0) "§a20" else "§a10"), score.format)
+                    }
+                } else assertTrue(changes.isEmpty(), changes.toString())
+
+                command("tm sidebar toggle", alice)
+                advanceTo(110)
+                assertNull(client("Alice").sidebar)
+                val closed = updates()
+                advanceTo(210)
+                assertEquals(closed, updates())
+            }
+        }
+    }
+
     private fun withLayout(
         yaml: String,
         version: String = "1.20.4",

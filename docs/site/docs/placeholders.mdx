@@ -10,8 +10,8 @@ PlaceholderAPI placeholders are applied after TitleManager's built-in placeholde
 enabled.
 
 :::warning[Important Note]
-Integration placeholders with unavailable runtime dependencies fail configuration validation instead of being rendered as
-unknown text.
+When an integration is optional, give its placeholder an explicit fallback such as `%{balance|default:Unknown}`.
+Otherwise unavailable dependencies fail configuration validation.
 :::
 
 ## Standard Placeholders
@@ -41,10 +41,36 @@ The following placeholders are natively supported by TitleManager:
 | <p><code>%\{c:#ff0000}</code></p><p><code>%\{color:#ff0000}</code></p><p><code>%\{colour:#ff0000}</code></p>                                                          | Inserts a legacy RGB color code for the following text on modern servers.                                                                                                                  |
 | <p><code>%\{gradient:[#ff0000,#00ff00]Text}</code></p>                                                                                                                | Inserts old-style RGB gradient color codes across the supplied text. Optional flags include <code>bold</code>, <code>strikethrough</code>, <code>underline</code>, and <code>magic</code>. |
 
+## Transforming values
+
+Write the provider and all its arguments first. Each step after a pipe receives the previous result. For example, in
+`player-list.yml` you can display a one-minute TPS sample and the player count for the lobby.
+
+```yaml
+header: '%{tps:1|round:2} TPS'
+footer: 'Lobby %{online:lobby|number}'
+```
+
+- `round:2` rounds half up and drops trailing zeros. Choose 0 through 12 decimal places. TPS and Vault balances use
+  the underlying number, so `%{balance|round:1}` works even when `%{balance}` includes grouping or a decimal comma.
+  The original placeholders keep their usual formatting and colours.
+- `number` groups thousands with English separators. For example, `%{balance|round:2|number}` can show `1,234.57`.
+- `upper` and `lower` change case. `replace:old:new` makes a literal replacement. Keep the space after the second
+  colon in `%{world|replace:_: |upper}` to turn `dark_forest` into `DARK FOREST`.
+- `default:Unknown` supplies text for an empty or unavailable value or a failed operation. Zero remains zero.
+  Without a fallback, a failed operation keeps the original display. Check `/tm diagnostics` for the provider and
+  failing step. Repeated failures at that step share one warning.
+
+Use single quotes around YAML strings with backslashes. Write `\|` for a literal pipe, `\:` for a colon in a step
+argument and `\}` for a closing brace. For example, `'%{group|default:Guest\|Visitor}'` can display `Guest|Visitor`.
+Provider arguments retain their colons, including time patterns such as `HH:mm:ss`. Legacy `gradient` payloads keep all
+their text, including unescaped pipes.
+
 ## Player health
 
 `%{health}` shows the receiving player's current health in points, excluding absorption. For example, a player with
-15.375 points sees `15.38`. Whole numbers appear without a decimal point.
+15.375 points sees `15.38`. Whole numbers appear without a decimal point. Use `%{health:1}` as shorthand for
+`%{health|round:1}`. Both show `15.8` for 15.75 points. Existing arguments such as `%{tps:1}` retain their meaning.
 
 | Placeholder | Value |
 | --- | --- |
@@ -70,11 +96,11 @@ header: '%{hearts}/%{max-hearts} hearts (%{health-percentage}%) +%{absorption} p
 
 Vault placeholders require matching Vault services to be registered at startup. `%{balance}` and `%{money}` require an
 economy provider; `%{group}` and `%{group-name}` require a permissions provider with group support. If enabled
-config-driven text uses Vault placeholders without the needed provider, TitleManager rejects the configuration during
+config-driven text uses Vault placeholders without the needed provider or an explicit fallback, TitleManager rejects the configuration during
 startup validation instead of rendering unknown or misleading text.
 
 `%{server}`, `%{server-name}`, `%{bungeecord-online}`, and `%{bungeecord-online-players}` require BungeeCord integration
-to be enabled in `advanced.yml`. Enabled config-driven text that uses those placeholders without BungeeCord enabled is
+to be enabled in `advanced.yml` unless they have an explicit fallback. Enabled config-driven text that uses those placeholders without BungeeCord or a fallback is
 rejected during startup validation. `%{online:Server}` remains valid with BungeeCord disabled and falls back to the local
 online-player count, matching legacy TitleManager behavior.
 
