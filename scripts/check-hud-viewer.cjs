@@ -31,6 +31,91 @@ function near(actual, expected) {
     assert.ok(Math.abs(actual - expected) < 0.1, `Expected ${expected} GUI pixels, got ${actual}`);
 }
 
+const hudSurfaces = [
+    '#bossBars > div:first-child', '#title', '#subtitle', '#actionbar', '#playerList > div:first-child',
+    '#playerList > div:last-child', '#sidebar > div:first-child', '#sidebar > div:last-child > span:first-child',
+    '#sidebar .score'
+];
+
+// Replay the independent protocol 769 Title component on all the HUD surfaces.
+// 1.21.3 shares these IDs and the NBT layout, but ignores the override.
+async function verifyShadowReplay(page) {
+    const title = require('node:fs').readFileSync(
+        __dirname + '/../apps/hud-simulation/src/test/resources/formatting/1.21.4-shadow.hex', 'utf8').trim();
+    const text = title.slice(2);
+    const packet = (id, payload) => ({ tick: 0, id, payload, recipient: 'Alice' });
+    const versions = ['1.21.4', '1.21.3'];
+    const sample = {
+        versions, version: '1.21.4', adapters: [], tickDurations: {}, tick: 12, endTick: 120,
+        environment: [{tick: 0, online: [{name: 'Alice'}], disconnectedAt: {}, worlds: {}}],
+        packets: [
+            packet(parseInt(title.slice(0, 2), 16), text), packet(0x6a, text), packet(0x51, text),
+            packet(0x74, text + text), packet(0x0a, '01'.repeat(16) + '00' + text + '3f000000030205'),
+            packet(0x64, '036f626a00' + text + '0000'), packet(0x5c, '01036f626a'),
+            packet(0x68, '0161036f626a0201' + text + '0102' + text)
+        ], upcoming: []
+    };
+    await page.route('**/scenario.js', route => route.fulfill({
+        contentType: 'application/javascript', body: 'const sampleReplays = ' + JSON.stringify({
+            '1.20.4': sample, '1.21.4': sample, '1.21.3': {...sample, version: '1.21.3'}
+        })
+    }));
+    await page.goto(url);
+    await page.waitForSelector('#title span');
+    await page.evaluate(() => document.fonts.ready);
+    const heading = page.locator('#title');
+    const rendered = await heading.screenshot();
+    const withoutShadow = await heading.screenshot({ style: '#title span:last-child { text-shadow: none !important }' });
+    assert.ok(rendered.equals(withoutShadow), 'C is already drawn without a shadow');
+    await page.click('#toggleList');
+    for (const version of versions) {
+        await page.selectOption('#version', version);
+        for (const selector of hudSurfaces) {
+            const shadows = await page.locator(selector + ' > span').evaluateAll(nodes =>
+                nodes.map(span => getComputedStyle(span).textShadow));
+            const normal = await page.locator(selector).evaluate(node => getComputedStyle(node).textShadow);
+            assert.notEqual(normal, 'none');
+            assert.equal(shadows[0], normal, selector);
+            if (version === '1.21.4') {
+                assert.match(shadows[1], /^rgba\(18, 103, 171, 0\.584\) /, selector);
+                assert.equal(shadows[2], 'none', selector);
+            } else assert.deepEqual(shadows, [normal, normal, normal], selector);
+        }
+    }
+}
+
+async function verifyShadowPackage(page, ready) {
+    await page.selectOption('#recipient', 'Bob');
+    await page.selectOption('#version', '1.21.4');
+    await ready();
+    const styles = selector => page.locator(selector + ' > span').evaluateAll(nodes =>
+        nodes.map(span => {
+            const {color, textShadow, filter} = getComputedStyle(span);
+            return {text: span.textContent, color, textShadow, filter};
+        }));
+    const heading = await styles('#title');
+    assert.deepEqual(heading.map(span => span.text), ['L', '★', 'R']);
+    assert.match(heading[0].textShadow, /^rgba\(51, 102, 153, 0\.5\) /);
+    assert.equal(heading[1].textShadow, 'none');
+    assert.equal(heading[2].textShadow, heading[0].textShadow);
+    assert.match(await page.textContent('#fontWarning'), /hud:icons/);
+    const [red, gold, dashes] = await styles('#subtitle');
+    assert.notEqual(red.color, gold.color);
+    assert.match(red.textShadow, /^rgb\(0, 0, 0\) /);
+    assert.equal(gold.textShadow, red.textShadow);
+    assert.equal(dashes.textShadow, 'none');
+    assert.equal(dashes.filter, 'none');
+    await page.selectOption('#version', '1.21.3');
+    await ready();
+    assert.match(await page.textContent('#status'), /shadow/i);
+    assert.equal(await page.textContent('#title'), 'L★R');
+    const normal = await page.locator('#title').evaluate(node => getComputedStyle(node).textShadow);
+    assert.ok((await styles('#title')).every(span => span.textShadow === normal));
+    const older = await styles('#subtitle');
+    assert.deepEqual(older.map(span => span.color), [red.color, gold.color, dashes.color]);
+    assert.match(older[2].filter, /^drop-shadow/);
+}
+
 // Hand-authored 1.20.4 packets. The Viewer consumes them through the same Scenario
 // entry point as the packaged sample, independently of the plugin's text encoder.
 async function verifyStyledReplay(page) {
@@ -62,9 +147,7 @@ async function verifyStyledReplay(page) {
     }));
     await page.goto(url);
     await page.click('#toggleList');
-    for (const selector of ['#bossBars > div:first-child', '#title', '#subtitle', '#actionbar', '#playerList > div:first-child',
-        '#playerList > div:last-child', '#sidebar > div:first-child', '#sidebar > div:last-child > span:first-child',
-        '#sidebar .score']) {
+    for (const selector of hudSurfaces) {
         const styles = await page.locator(selector + ' > span').evaluateAll(nodes =>
             nodes.map(span => [span.textContent, getComputedStyle(span).color, getComputedStyle(span).fontWeight]));
         assert.deepEqual(styles, [
@@ -644,11 +727,15 @@ async function verify(page) {
         [['Player Alice', '3'], ['', '2'], ['Latency=0', '1'], ['play.example.com', '0']]);
     for (const row of legacy) near(row.inset, 1);
     assert.match(await page.textContent('#status'), /inline/);
+
+    await importDesign('shadows', 10);
+    await verifyShadowPackage(page, ready);
 }
 
 (async () => {
     const browser = await chromium.launch();
     try {
+        await verifyShadowReplay(await browser.newPage());
         await verifyStyledReplay(await browser.newPage());
         await verifyBossBars(await browser.newPage());
         await verifySidebarReplay(await browser.newPage());

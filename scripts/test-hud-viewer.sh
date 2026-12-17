@@ -39,6 +39,14 @@ for design in classic ravnborg; do
   (cd "skills/titlemanager-minecraft-config/examples/designs/$design" && zip -qr "$staging/$design.zip" .)
 done
 (cd skills/titlemanager-minecraft-config/examples/boss-bars && zip -qr "$staging/boss-bars.zip" .)
+mkdir -p "$staging/shadows"
+cat > "$staging/shadows/welcome-title.yml" <<'YAML'
+textFormat: minimessage
+delayMilliseconds: 0
+title: '<shadow:#33669980>L<font:hud:icons><!shadow>★</!shadow></font>R</shadow>'
+subtitle: '<shadow:#000000FF><gradient:red:gold>Go</gradient><st><!shadow>--</!shadow></st></shadow>'
+YAML
+(cd "$staging/shadows" && zip -q "$staging/shadows.zip" welcome-title.yml)
 mkdir -p "$staging/welcome"
 cat > "$staging/welcome/welcome.yml" <<'YAML'
 selection: sequential

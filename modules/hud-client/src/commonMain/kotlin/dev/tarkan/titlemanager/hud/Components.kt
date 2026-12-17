@@ -15,29 +15,29 @@ internal class DecodedText(val text: String, val rich: RichText = RichText(text)
 
 internal fun Payload.readText(nbt: Boolean = false, styled: Boolean = true): DecodedText {
     val root = if (nbt) nbtComponent(byte(), 0) else Json.parseToJsonElement(string())
-    val rich = root.richText(styled)
+    val rich = root.richText(styled, supportsShadows)
     return DecodedText(rich.formatted(), rich)
 }
 
 internal fun Payload.message(nbt: Boolean = false) = readText(nbt).also { requireEnd() }
 
-private fun JsonElement.richText(styled: Boolean): RichText = when (this) {
+private fun JsonElement.richText(styled: Boolean, supportsShadows: Boolean): RichText = when (this) {
     JsonNull -> RichText("")
     is JsonPrimitive -> RichText(content)
     // A component array appends to its first element. The extra field instead
     // appends each child independently to its enclosing object.
     is JsonArray -> {
-        val parent = firstOrNull()?.richText(styled) ?: RichText("")
-        parent.copy(children = parent.children + drop(1).map { it.richText(styled) })
+        val parent = firstOrNull()?.richText(styled, supportsShadows) ?: RichText("")
+        parent.copy(children = parent.children + drop(1).map { it.richText(styled, supportsShadows) })
     }
     is JsonObject -> RichText(
         requireNotNull(get("text")) { "Missing component text" }.jsonPrimitive.content,
-        if (styled) richStyle() else RichStyle(),
-        get("extra")?.jsonArray?.map { it.richText(styled) }.orEmpty()
+        if (styled) richStyle(supportsShadows) else RichStyle(),
+        get("extra")?.jsonArray?.map { it.richText(styled, supportsShadows) }.orEmpty()
     )
 }
 
-private fun JsonObject.richStyle(): RichStyle {
+private fun JsonObject.richStyle(supportsShadows: Boolean): RichStyle {
     val color = get("color")?.jsonPrimitive?.content
     fun decoration(name: String) = get(name)?.jsonPrimitive?.boolean ?: if (color == "reset") false else null
     return RichStyle(
@@ -48,7 +48,7 @@ private fun JsonObject.richStyle(): RichStyle {
         underlined = decoration("underlined"),
         strikethrough = decoration("strikethrough"),
         obfuscated = decoration("obfuscated"),
-        shadow = get("shadow_color")?.jsonPrimitive?.int?.let(::TextShadow)
+        shadow = if (supportsShadows) get("shadow_color")?.jsonPrimitive?.int?.let(::TextShadow) else null
     )
 }
 
@@ -56,7 +56,7 @@ private fun JsonObject.richStyle(): RichStyle {
 internal fun Payload.scoreStyle(): ScoreFormat.Styled {
     val fields = nbtComponent(byte(), 0)
     require(fields is JsonObject && fields.keys.all { it == "color" || it == "font" || it == "shadow_color" || it in styles }) { "Expected a score style" }
-    val rich = fields.richStyle()
+    val rich = fields.richStyle(supportsShadows)
     val style = Style().child(rich)
     return ScoreFormat.Styled(style.color + style.decorations.joinToString("") { "§$it" }).apply {
         richStyle = rich
