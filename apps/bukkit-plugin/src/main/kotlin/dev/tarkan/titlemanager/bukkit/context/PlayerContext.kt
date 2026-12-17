@@ -897,9 +897,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         playerListJob = coroutineScopeManager.scope.launch {
             val headerAnimation = createAnimation(header, format)
             val footerAnimation = createAnimation(footer, format)
-            if (headerAnimation.refreshWhileVisible || footerAnimation.refreshWhileVisible) {
-                val top = DisplayPlayback(headerAnimation, format, loop = true)
-                val bottom = DisplayPlayback(footerAnimation, format, loop = true)
+            if (headerAnimation.refreshWhileVisible || footerAnimation.refreshWhileVisible ||
+                "\${" in header || "\${" in footer) {
+                val top by lazy { DisplayPlayback(headerAnimation, format, loop = true) }
+                val bottom by lazy { DisplayPlayback(footerAnimation, format, loop = true) }
                 onDisplayTicks(updateIntervalMilliseconds) {
                     val current = top.current() to bottom.current()
                     if (current != lastPlayerListHeaderAndFooter) {
@@ -1538,7 +1539,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 if (it.hasRequests) coroutineScopeManager.onMain { render(it) } else render(it)
             }
             val filtered = frames.distinctUntilChanged()
-            SidebarFrames(filtered, animation.refreshWhileVisible) { render(playback.currentText()) }
+            SidebarFrames(filtered, animation.refreshWhileVisible || "\${" in input.source) { render(playback.currentText()) }
         }
     }
 
