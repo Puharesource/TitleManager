@@ -18,11 +18,19 @@ interface TitleManagerApi {
     fun setPlayerListHeaderAndFooter(player: Player, header: String, footer: String): TitleManagerSession
 
     /**
-     * Applies a managed sidebar. Bukkit scoreboards support at most 15 visible lines.
+     * Applies a managed Sidebar with the first line at the bottom. Bukkit scoreboards support at most 15 visible lines.
      *
      * @throws IllegalArgumentException when more than 15 lines are provided.
      */
     fun setSidebar(player: Player, title: String, lines: List<String>): TitleManagerSession
+
+    /**
+     * Applies a top-to-bottom Sidebar using the configured Sidebar text format and refresh interval.
+     * Closing the returned session clears only this layout if it is still active.
+     *
+     * @throws IllegalArgumentException for invalid formatting or literal text in a score style.
+     */
+    fun setSidebar(player: Player, sidebar: Sidebar): TitleManagerSession
 
     fun clearTitle(player: Player)
 

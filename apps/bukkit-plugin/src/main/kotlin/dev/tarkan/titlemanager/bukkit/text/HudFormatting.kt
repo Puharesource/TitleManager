@@ -54,7 +54,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
 
     fun titleColor(color: String): TextColor {
         NamedTextColor.NAMES.value(color)?.let { return it }
-        val value = requireNotNull(TextColor.fromHexString(color)) { "Unknown Title color $color" }
+        val value = requireNotNull(TextColor.fromHexString(color)) { "Unknown color $color" }
         return if (legacy) legacyColor(color.drop(1)) else value
     }
 
