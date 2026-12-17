@@ -56,6 +56,56 @@ var greeting = HudText.parse(
 api.showTitle(player, greeting);
 ```
 
+### Manage Boss bars from a plugin
+
+[Enable Boss bars and define `double-xp`](./configuration#boss-barsyml) before trying the examples. Call these methods on the Bukkit main thread with your enabled plugin as `owner`. Use a named timed or controlled definition such as `double-xp`, or supply `BossBarOptions` to create a bar in code. The identifier must be nonempty and contain no spaces. Two plugins can both use `progress`.
+
+<Tabs>
+<TabItem value="java" label="Java">
+
+```java
+import dev.tarkan.titlemanager.bukkit.api.BossBarColor;
+import dev.tarkan.titlemanager.bukkit.api.BossBarOptions;
+import dev.tarkan.titlemanager.time.TitleManagerDuration;
+
+var event = api.broadcastBossBar(owner, "double-xp");
+var quest = api.showBossBar(owner, player, "progress",
+    new BossBarOptions("Quest", TitleManagerDuration.seconds(30)));
+quest.setText("Find the tower");
+quest.setColor(BossBarColor.GREEN);
+quest.setProgress(50.0);
+if (event.isActive() && event.isVisible(player)) {
+    // This player can currently see the event.
+}
+quest.close();
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import dev.tarkan.titlemanager.bukkit.api.BossBarColor
+import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
+
+val event = api.showBossBar(owner, player, "double-xp")
+val quest = api.broadcastBossBar(owner, "progress", BossBarOptions("Quest", color = BossBarColor.GREEN))
+quest.setText("Find the tower")
+quest.setProgress(50.0)
+if (event.isActive && !event.isVisible(player)) {
+    // The timer keeps running while hidden.
+}
+quest.close()
+```
+
+</TabItem>
+</Tabs>
+
+A broadcast includes later arrivals. To capture a group, pass a nonempty collection of players as the second argument, as in `api.broadcastBossBar(owner, players, "double-xp")`. For one owner and identifier, a personal bar takes precedence over a group broadcast, which takes precedence over a server broadcast.
+
+Omit the duration for a controlled bar. Text uses the configured Boss bar format and placeholders. Progress is a percentage from 0 to 100. Each setter overrides just that property for the activation, including after a reconnect or reload. A reload applies other definition changes, keeps the original timer and ends bars whose named definition was removed.
+
+Starting another bar with the same owner, identifier and audience replaces the previous activation. Updates and repeated closes on an ended handle have no effect. Disabling the owner ends all its activations and removes their effects. Invalid arguments raise `IllegalArgumentException`. Minecraft 1.8 raises `UnsupportedOperationException`.
+
 ### Show a native Boss bar
 
 On Minecraft 1.9 and later, call `showBossBar` once for each bar a player should see. Keep the returned session to change or remove just that bar. For example, show an event and update its progress later.

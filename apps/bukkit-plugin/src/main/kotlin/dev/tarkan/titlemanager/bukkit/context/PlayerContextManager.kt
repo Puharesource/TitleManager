@@ -10,6 +10,8 @@ import java.util.concurrent.ConcurrentHashMap
 class PlayerContextManager : Closeable {
     private val plugin: TitleManagerPlugin by inject(TitleManagerPlugin::class.java)
 
+    internal val bossBars get() = plugin.bossBars
+
     private val contexts = ConcurrentHashMap<Player, PlayerContext>()
     internal val activeContextCount: Int
         get() = contexts.size
