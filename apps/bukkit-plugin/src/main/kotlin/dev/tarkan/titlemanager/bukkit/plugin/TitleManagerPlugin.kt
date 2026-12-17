@@ -300,6 +300,8 @@ open class TitleManagerPlugin : JavaPlugin() {
         createReloader().reload()
     }
 
+    open val elapsedTimeSource: kotlin.time.TimeSource get() = kotlin.time.TimeSource.Monotonic
+
     protected open fun serverClock(): Clock = Clock.systemDefaultZone()
 
     protected open fun createUpdateClient(): UpdateClient = updateClientFactory()

@@ -304,7 +304,9 @@ worlds:
     duration: null
 ```
 
-The validator accepts `duration: 20t` for server ticks or `duration: 1m30s` for elapsed time. Bare whole numbers count ticks.
+Use positive lifetimes. The validator accepts `duration: 20t` for server ticks or `duration: 1m30s` for elapsed time. Bare whole numbers count ticks.
+At 10 TPS, `/tm actionbar msg -duration=20t Alice Ready` lasts two seconds and `/tm actionbar msg -duration=1s Bob Ready` lasts one.
+Keep legacy units. `delayMilliseconds: 20` means 20 milliseconds. Announcer `interval: 1` schedules 20 server ticks, even at 10 TPS.
 This build still uses native expiry for Welcome Actionbars. Omit `duration` in live designs.
 
 ## `scoreboard.yml`

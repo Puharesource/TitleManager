@@ -91,7 +91,8 @@ function seek(milliseconds, player = recipient.value, force = false, replay = se
     const current = environmentAt(tick, replay);
     const count = packets.childElementCount;
     // A client cannot rewind. Rebuild on backward seeks, roster changes and packet arrivals.
-    if (force || elapsed < previous || snapshot !== current || stream[count]?.tick <= tick) {
+    const rebuild = force || elapsed < previous || snapshot !== current || stream[count]?.tick <= tick;
+    if (rebuild) {
         snapshot = current;
         showRoster(current);
         const names = current.online.map(p => p.name);
@@ -101,8 +102,15 @@ function seek(milliseconds, player = recipient.value, force = false, replay = se
         showPlayerList();
         resizeHud();
     }
+    const title = client.title;
+    const actionbar = client.actionbar;
     client.advanceToMillis(elapsed);
-    draw(client);
+    // Fades need only an opacity change. Rebuild styled spans on arrivals or expiry.
+    const changed = rebuild || title !== client.title || actionbar !== client.actionbar;
+    if (changed) draw(client);
+    byId('hud').style.opacity = client.opacity;
+    byId('actionbar').style.opacity = client.actionbarOpacity;
+    if (changed || Math.floor(previous / 50) !== Math.floor(elapsed / 50)) scrambleText();
 }
 
 function inspectStream(serverVersion) {
@@ -138,13 +146,24 @@ function inspectStream(serverVersion) {
 
 function draw(client) {
     renderSidebar(client.sidebar);
-    byId('title').replaceChildren(formattedText(client.title ?? ''));
-    byId('subtitle').replaceChildren(formattedText(client.subtitle ?? ''));
-    byId('hud').style.opacity = client.opacity;
+    byId('title').replaceChildren(formattedText(client.title ?? '', client.titleRuns));
+    byId('subtitle').replaceChildren(formattedText(client.subtitle ?? '', client.subtitleRuns));
     byId('hotbar').hidden = !recipient.value;
     const actionbar = byId('actionbar');
-    actionbar.replaceChildren(formattedText(client.actionbar ?? ''));
-    actionbar.style.opacity = client.actionbarOpacity;
+    actionbar.replaceChildren(formattedText(client.actionbar ?? '', client.actionbarRuns));
+    showFontWarning();
+}
+
+function showFontWarning() {
+    const fonts = new Set();
+    for (const span of byId('viewport').querySelectorAll('[data-preview-font]')) {
+        fonts.add(span.dataset.previewFont);
+    }
+    const warning = byId('fontWarning');
+    warning.hidden = fonts.size === 0;
+    const message = fonts.size ? 'Preview uses a bundled fallback for ' + [...fonts].join(', ') +
+        '. Glyphs may be missing and widths may differ. Check in game with your resource pack.' : '';
+    if (warning.textContent !== message) warning.textContent = message;
 }
 
 async function viewerResponse(action, args) {

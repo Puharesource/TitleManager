@@ -1,12 +1,31 @@
 'use strict';
 
-function formattedText(text) {
+const palette = {
+    black: '#000', dark_blue: '#00a', dark_green: '#0a0', dark_aqua: '#0aa',
+    dark_red: '#a00', dark_purple: '#a0a', gold: '#fa0', gray: '#aaa',
+    dark_gray: '#555', blue: '#55f', green: '#5f5', aqua: '#5ff',
+    red: '#f55', light_purple: '#f5f', yellow: '#ff5', white: '#fff'
+};
+const legacyColors = Object.values(palette);
+
+function formattedText(text, runs) {
     const line = document.createDocumentFragment();
-    const palette = [
-        '#000', '#00a', '#0a0', '#0aa', '#a00', '#a0a', '#fa0', '#aaa',
-        '#555', '#55f', '#5f5', '#5ff', '#f55', '#f5f', '#ff5', '#fff'
-    ];
-    let style = {};
+    for (const run of runs ?? [{text}]) {
+        const style = {};
+        if (run.color && run.color !== 'reset') style.color = palette[run.color] ?? run.color;
+        if (run.bold) style.fontWeight = 'bold';
+        if (run.italic) style.fontStyle = 'italic';
+        if (run.underlined || run.strikethrough) {
+            style.textDecorationLine = [run.underlined && 'underline', run.strikethrough && 'line-through']
+                .filter(Boolean).join(' ');
+        }
+        appendRun(line, run, style);
+    }
+    return line;
+}
+
+// Some paths carry literal section codes even inside a component.
+function appendRun(line, {text, font, obfuscated}, style) {
     for (const token of text.split(/(§x(?:§[0-9a-f]){6}|§[0-9a-fk-or])/i)) {
         if (!token) continue;
         if (!/^§[0-9a-fk-orx]/i.test(token)) {
@@ -14,8 +33,10 @@ function formattedText(text) {
             for (const part of struck ? token.match(/-+|[^-]+/g) : [token]) {
                 const span = document.createElement('span');
                 span.textContent = part;
+                if (obfuscated) span.dataset.obfuscated = part;
+                if (font && font !== 'minecraft:default') span.dataset.previewFont = font;
                 Object.assign(span.style, style);
-                if (struck && part.startsWith('-')) {
+                if (!obfuscated && struck && part.startsWith('-')) {
                     // Keep the glyph advances, but paint only the strike. The bundled
                     // font's hyphen sits above the browser's line-through.
                     span.className = 'struck-dashes';
@@ -27,18 +48,31 @@ function formattedText(text) {
             continue;
         }
         const code = token[1].toLowerCase();
-        if (code === 'l') style.fontWeight = 'bold';
+        if (code === 'k') obfuscated = true;
+        else if (code === 'l') style.fontWeight = 'bold';
         else if (code === 'o') style.fontStyle = 'italic';
         else if (code === 'n' || code === 'm') {
             const decoration = code === 'n' ? 'underline' : 'line-through';
             const applied = style.textDecorationLine ?? '';
             if (!applied.includes(decoration)) style.textDecorationLine = (applied + ' ' + decoration).trim();
         }
-        else if (code === 'r') style = {};
-        else if (code === 'x') style = { color: '#' + token.slice(2).replaceAll('§', '') };
-        else if (code !== 'k') style = { color: palette[parseInt(code, 16)] };
+        else {
+            obfuscated = false;
+            if (code === 'r') style = {};
+            else if (code === 'x') style = { color: '#' + token.slice(2).replaceAll('§', '') };
+            else style = { color: legacyColors[parseInt(code, 16)] };
+        }
     }
-    return line;
+}
+
+// Use a repeatable sequence tied to client time, even while the server is lagging.
+function scrambleText() {
+    const glyphs = 'ABCDEFGHJKLMNOPQRSTUVWXYZ0123456789';
+    const frame = Math.floor(elapsed / 50);
+    for (const span of byId('viewport').querySelectorAll('[data-obfuscated]')) {
+        span.textContent = span.dataset.obfuscated.replace(/\S/gu, (char, index) =>
+            glyphs[(char.codePointAt(0) + index * 7 + frame * 13) % glyphs.length]);
+    }
 }
 
 function renderSidebar(sidebar) {
@@ -46,17 +80,17 @@ function renderSidebar(sidebar) {
     board.replaceChildren();
     if (!sidebar || !sidebar.rows.length) return;
     const heading = document.createElement('div');
-    heading.append(formattedText(sidebar.title));
+    heading.append(formattedText(sidebar.title, sidebar.titleRuns));
     board.append(heading);
     for (const row of sidebar.rows) {
         const line = document.createElement('div');
         const text = document.createElement('span');
-        text.append(formattedText(row.text));
+        text.append(formattedText(row.text, row.textRuns));
         line.append(text);
-        if (row.score !== null) {
+        if (row.value) {
             const number = document.createElement('span');
             number.className = 'score';
-            number.textContent = row.score;
+            number.append(formattedText(row.value, row.valueRuns));
             line.append(number);
         }
         board.append(line);

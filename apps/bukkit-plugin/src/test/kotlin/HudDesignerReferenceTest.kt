@@ -11,6 +11,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class HudDesignerReferenceTest {
+    @Test
+    fun `guide distinguishes Actionbar lifetimes from old delay and interval units`() {
+        assertContains(reference, "/tm actionbar msg -duration=20t Alice")
+        assertContains(reference, "/tm actionbar msg -duration=1s Bob")
+        assertContains(reference, "delayMilliseconds: 20")
+        assertContains(reference, "interval: 1")
+        assertContains(reference, "20 server ticks")
+    }
+
     private val reference = Path.of("../../skills/titlemanager-minecraft-config/references/configuration.md").readText()
 
     @Test

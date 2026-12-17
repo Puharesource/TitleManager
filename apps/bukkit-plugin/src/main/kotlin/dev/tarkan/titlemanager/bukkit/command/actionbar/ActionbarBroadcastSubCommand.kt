@@ -14,18 +14,21 @@ class ActionbarBroadcastSubCommand(
     private val playerContextManager: PlayerContextManager
 ) : BroadcastSubCommand(plugin, "bc", "broadcast", description = ActionbarBroadcastCommandMessages.description, permission = "titlemanager.command.actionbar.broadcast") {
 
+    override val acceptsDuration = true
+
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
         if (args.isEmpty()) {
             sendInvalidUsage(sender, ActionbarBroadcastCommandMessages.usage, context)
             return
         }
 
+        val duration = parameters.duration
         val message = args.joinedMessage()
 
         for (player in getRecipients(sender, parameters)) {
             val playerContext = playerContextManager.getContext(player)
 
-            playerContext.sendActionbar(message)
+            playerContext.sendActionbar(message, duration = duration)
         }
 
         sender.sendIfNotSilent(parameters, ActionbarBroadcastCommandMessages.sent.toComponent(message, locale = context.locale))

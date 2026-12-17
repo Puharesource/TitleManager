@@ -8,45 +8,57 @@ private val colors = listOf(
     "black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple", "gold", "gray",
     "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white"
 )
-private val styles = mapOf("obfuscated" to 'k', "bold" to 'l', "strikethrough" to 'm', "underlined" to 'n', "italic" to 'o')
+private val styles = setOf("obfuscated", "bold", "strikethrough", "underlined", "italic")
 
-internal fun Payload.jsonComponent(styled: Boolean = true): String = Json.parseToJsonElement(string()).let {
-    // CraftPlayer sends JSON null for an empty subtitle starting with 1.13.
-    if (it == JsonNull) "" else it.formatted(styled)
-}
-internal fun Payload.component(): String = nbtComponent(byte(), 0).formatted()
+internal class DecodedText(val text: String, val rich: RichText = RichText(text))
 
-internal fun Payload.title(nbt: Boolean): TitlePacket.Title {
+internal fun Payload.readText(nbt: Boolean = false, styled: Boolean = true): DecodedText {
     val root = if (nbt) nbtComponent(byte(), 0) else Json.parseToJsonElement(string())
-    requireEnd()
-    return TitlePacket.Title(root.formatted(), root.richText())
+    val rich = root.richText(styled)
+    return DecodedText(rich.formatted(), rich)
 }
 
-private fun JsonElement.richText(): RichText = when (this) {
+internal fun Payload.message(nbt: Boolean = false) = readText(nbt).also { requireEnd() }
+
+private fun JsonElement.richText(styled: Boolean): RichText = when (this) {
     JsonNull -> RichText("")
     is JsonPrimitive -> RichText(content)
-    is JsonArray -> RichText("", children = map { it.richText() })
+    // A component array appends to its first element. The extra field instead
+    // appends each child independently to its enclosing object.
+    is JsonArray -> {
+        val parent = firstOrNull()?.richText(styled) ?: RichText("")
+        parent.copy(children = parent.children + drop(1).map { it.richText(styled) })
+    }
     is JsonObject -> RichText(
-        getValue("text").jsonPrimitive.content,
-        RichStyle(
-            color = get("color")?.jsonPrimitive?.content,
-            font = get("font")?.jsonPrimitive?.content,
-            bold = get("bold")?.jsonPrimitive?.boolean,
-            italic = get("italic")?.jsonPrimitive?.boolean,
-            underlined = get("underlined")?.jsonPrimitive?.boolean,
-            strikethrough = get("strikethrough")?.jsonPrimitive?.boolean,
-            obfuscated = get("obfuscated")?.jsonPrimitive?.boolean
-        ),
-        get("extra")?.jsonArray?.map { it.richText() }.orEmpty()
+        requireNotNull(get("text")) { "Missing component text" }.jsonPrimitive.content,
+        if (styled) richStyle() else RichStyle(),
+        get("extra")?.jsonArray?.map { it.richText(styled) }.orEmpty()
+    )
+}
+
+private fun JsonObject.richStyle(): RichStyle {
+    val color = get("color")?.jsonPrimitive?.content
+    fun decoration(name: String) = get(name)?.jsonPrimitive?.boolean ?: if (color == "reset") false else null
+    return RichStyle(
+        color = color,
+        font = get("font")?.jsonPrimitive?.content ?: if (color == "reset") "minecraft:default" else null,
+        bold = decoration("bold"),
+        italic = decoration("italic"),
+        underlined = decoration("underlined"),
+        strikethrough = decoration("strikethrough"),
+        obfuscated = decoration("obfuscated")
     )
 }
 
 // Styled score formats contain the style compound alone, without component text.
-internal fun Payload.scoreStyle(): String {
+internal fun Payload.scoreStyle(): ScoreFormat.Styled {
     val fields = nbtComponent(byte(), 0)
-    require(fields is JsonObject && fields.keys.all { it == "color" || it in styles }) { "Expected a score style" }
-    val style = Style().child(fields)
-    return style.color + style.decorations.joinToString("") { "§$it" }
+    require(fields is JsonObject && fields.keys.all { it == "color" || it == "font" || it in styles }) { "Expected a score style" }
+    val rich = fields.richStyle()
+    val style = Style().child(rich)
+    return ScoreFormat.Styled(style.color + style.decorations.joinToString("") { "§$it" }).apply {
+        richStyle = rich
+    }
 }
 
 // CraftChatMessage serializes plain runs as strings, styled runs as compounds.
@@ -88,8 +100,8 @@ private fun Payload.readLink() {
 }
 
 private data class Style(val color: String = "", val decorations: Set<Char> = emptySet()) {
-    fun child(fields: JsonObject): Style {
-        val name = fields["color"]?.jsonPrimitive?.content
+    fun child(fields: RichStyle): Style {
+        val name = fields.color
         val next = when {
             name == null -> color
             name == "reset" -> ""
@@ -100,20 +112,24 @@ private data class Style(val color: String = "", val decorations: Set<Char> = em
             }
             else -> throw IllegalArgumentException("Invalid component color $name")
         }
-        val active = styles.filter { (key, code) ->
-            fields[key]?.jsonPrimitive?.boolean ?: (name != "reset" && code in decorations)
-        }.values.toSet()
+        val active = buildSet {
+            if (fields.obfuscated ?: ('k' in decorations)) add('k')
+            if (fields.bold ?: ('l' in decorations)) add('l')
+            if (fields.strikethrough ?: ('m' in decorations)) add('m')
+            if (fields.underlined ?: ('n' in decorations)) add('n')
+            if (fields.italic ?: ('o' in decorations)) add('o')
+        }
         return Style(next, active)
     }
 }
 
 // Siblings inherit from their parent, never from the preceding run. Translate
 // back to a flat string only after resolving explicit false flags and resets.
-private fun JsonElement.formatted(styled: Boolean = true): String = buildString {
+private fun RichText.formatted(): String = buildString {
     var previous = Style()
     fun run(text: String, style: Style) {
         if (text.isEmpty()) return
-        if (styled && previous != style) {
+        if (previous != style) {
             val reset = previous.color != style.color || !style.decorations.containsAll(previous.decorations)
             if (reset) append(style.color.ifEmpty { "§r" })
             for (code in style.decorations) if (reset || code !in previous.decorations) append('§').append(code)
@@ -121,17 +137,10 @@ private fun JsonElement.formatted(styled: Boolean = true): String = buildString 
         }
         append(text)
     }
-    fun visit(node: JsonElement, parent: Style) {
-        when (node) {
-            JsonNull -> Unit // Spigot may write JSON null for an empty title or subtitle.
-            is JsonPrimitive -> run(node.content, parent)
-            is JsonArray -> node.forEach { visit(it, parent) }
-            is JsonObject -> {
-                val style = if (styled) parent.child(node) else parent
-                run(requireNotNull(node["text"]) { "Missing component text" }.jsonPrimitive.content, style)
-                node["extra"]?.let { visit(it, style) }
-            }
-        }
+    fun visit(node: RichText, parent: Style) {
+        val style = parent.child(node.style)
+        run(node.text, style)
+        node.children.forEach { visit(it, style) }
     }
     visit(this@formatted, Style())
 }

@@ -180,6 +180,8 @@ val restored = elapsed.toTitleManagerDuration()
 
 Addition, subtraction and comparison require the same clock. Multiplication and division by a scalar must give an exact whole number of ticks or milliseconds. Invalid operations, negative durations and overflow throw `IllegalArgumentException`.
 
+Factories accept whole numbers from zero through the signed 64-bit maximum, provided the result fits in the same range in ticks or milliseconds. The parser accepts zero on either clock. Consumers can require a positive lifetime, as the [Actionbar commands](./commands#timed-actionbars) do.
+
 Java and Kotlin platform durations measure elapsed time. To convert ticks, choose a fixed number of milliseconds per tick with `toElapsed`. At 20 ticks per second use 50, and at 10 ticks per second use 100. Converting back gives an elapsed duration. The conversions reject fractional milliseconds, infinity and values outside the destination type’s range.
 
 ### Format a duration for players

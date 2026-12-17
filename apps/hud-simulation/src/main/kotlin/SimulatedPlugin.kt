@@ -29,6 +29,8 @@ open class SimulatedPlugin : TitleManagerPlugin() {
 
     override fun createAsyncDispatcher() = simulation.dispatcher
 
+    override val elapsedTimeSource get() = simulation.elapsedTimeSource
+
     override fun serverClock() = simulation.timeSource
 
     override fun createUpdateClient() = UpdateClient { "" }
