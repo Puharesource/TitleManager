@@ -29,6 +29,8 @@ data class IntegrationResponses(
 }
 
 internal class SimulatedIntegrations(private val server: SimulatedServer) {
+    var balanceRequests = 0
+        private set
     var responses = IntegrationResponses()
         private set
     private val vault by lazy { MockBukkit.createMockPlugin("Vault") }
@@ -77,7 +79,10 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
         Economy::class.java.classLoader, arrayOf(Economy::class.java)
     ) { proxy, method, args ->
         when (method.name) {
-            "getBalance" -> responses.balances?.get((args.single() as OfflinePlayer).name) ?: 0.0
+            "getBalance" -> {
+                balanceRequests++
+                responses.balances?.get((args.single() as OfflinePlayer).name) ?: 0.0
+            }
             "equals" -> proxy === args.single()
             "hashCode" -> System.identityHashCode(proxy)
             "toString" -> "Simulated economy"

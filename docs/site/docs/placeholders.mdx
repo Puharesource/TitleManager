@@ -62,7 +62,8 @@ their text, including unescaped pipes.
 
 ### Editing visible text
 
-With a biome named `dark_forest`, this Welcome shows **Dark Forest** above **Dark forest**. Keep the space
+With a `biome` alias set to `dark_forest` in `placeholder.yml`, this Welcome shows **Dark Forest** above **Dark forest**.
+The built-in `%{builtin:biome}` already shows a readable name. Keep the space
 after the second colon in each replacement.
 
 ```yaml
@@ -237,6 +238,27 @@ Check `/tm diagnostics` for unavailable values and use of the legacy Spigot loca
 
 Use `%{gamemode:upper}` as shorthand for `%{gamemode|upper}`. The same syntax works with `lower` and `title`
 on all eight values.
+
+## Player location
+
+At `-0.2, 64.125, -2.0001`, a player facing west sees `-1, 64, -3 · West` in this Player list header.
+
+```yaml
+header: '%{coordinates} · %{direction}'
+footer: '%{world} · %{dimension} · %{biome}'
+```
+
+| Placeholder | Value |
+| --- | --- |
+| `%{x}`, `%{y}`, `%{z}` | Block positions rounded down. Use `%{x:1}` to show `-0.2` or `%{y\|fixed:3}` to show `64.125` |
+| `%{coordinates}` | All three block positions in X, Y, Z order |
+| `%{yaw}`, `%{pitch}` | Horizontal and vertical rotation in degrees. Positive pitch points down |
+| `%{direction}` | Nearest of eight compass directions. Yaw starts at South and increases toward West. At 22.5 degrees the label changes to Southwest |
+| `%{biome}` | Readable biome name at the player's feet, such as Dark Forest |
+| `%{dimension}` | Overworld, Nether, The End or Custom. For a Nether world named `caves`, `%{world}` shows `caves` and `%{dimension}` shows `Nether` |
+
+Calculations use the precise position. For example, `%{x|multiply:10}` gives `-2` in the example above.
+On servers that report one biome per column, TitleManager uses X and Z and reports the limitation in diagnostics.
 
 ## Integration Availability
 

@@ -83,6 +83,16 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `invalid background mode identifies the world and suggests both supported modes`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("actionbar.yml").writeText("worlds:\n  arena:\n    animationMode: pause")
+        val error = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate).errors.single()
+        for (detail in listOf("actionbar.yml", "arena", "animationMode", "pause", "loop", "hold")) {
+            assertContains(error, detail)
+        }
+    }
+
+    @Test
     fun `invalid background settings identify the file and world before activation`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         for ((yaml, path) in mapOf(
@@ -355,6 +365,19 @@ class ValidatorCliTest {
         assertContains(report(candidate, 0).getValue("runtimeChecks").toString(), "animations/cash.txt")
         header.writeText("enabled: false\nheader: '\${banner}'")
         report(candidate, 0, *missing)
+    }
+
+    @Test
+    fun `location placeholders validate offline and a biome alias keeps explicit access`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {Biome: forest}")
+        candidate.resolve("player-list.yml").writeText("""
+            header: '%{builtin:x:1} %{builtin:y|fixed:2} %{builtin:z} %{builtin:coordinates}'
+            footer: '%{builtin:yaw:2} %{builtin:pitch} %{builtin:direction:lower} %{biome} %{builtin:biome:title} %{builtin:dimension:upper}'
+        """.trimIndent())
+        val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "Biome")
+        assertContains(warning, "%{builtin:biome}")
     }
 
     @Test

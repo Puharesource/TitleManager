@@ -37,12 +37,23 @@ class CombinedAnimation<TContext>(private val animations: List<Animation<TContex
     }
 
     override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<String>> {
-        if (animations.isEmpty()) {
-            return emptyList()
-        }
-
         val timelines = animations.map { it.asTimelineAnimation().singleIterationTimeline(context, isInfinite) }
+        return merge(timelines, isInfinite) { frames -> frames.joinToString("") { it.item } }
+    }
 
+    override fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> String>> {
+        animations.singleOrNull()?.let { return it.asTimelineAnimation().singleIterationRenderers(context, loop) }
+        val timelines = animations.map {
+            AnimationTimeline.fromTimedItems(it.asTimelineAnimation().singleIterationRenderers(context, loop))
+        }
+        return merge(timelines, false) { frames -> { frames.joinToString("") { it.item() } } }
+    }
+
+    private fun <T> merge(
+        timelines: List<AnimationTimeline<T>>,
+        isInfinite: Boolean,
+        join: (List<TimelineFrame<T>>) -> T
+    ): List<TimedItem<T>> {
         if (timelines.any { it.frames.isEmpty() }) {
             return emptyList()
         }
@@ -70,7 +81,7 @@ class CombinedAnimation<TContext>(private val animations: List<Animation<TContex
                 Timing.createStatic((it - startMilliseconds).toUIntMilliseconds())
             } ?: Timing.never
 
-            TimedItem(timing, childFrames.joinToString(separator = "") { it.item })
+            TimedItem(timing, join(childFrames))
         }
     }
 

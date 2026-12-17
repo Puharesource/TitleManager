@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import org.bukkit.Location
+import org.bukkit.World.Environment
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
@@ -34,11 +36,35 @@ internal val playerPlaceholders = listOf(
     playerText("is-sneaking") { sneaking },
     playerText("is-sprinting") { sprinting },
     playerText("is-swimming") { swimming },
-    playerText("is-op") { operator }
+    playerText("is-op") { operator },
+    coordinate("x") { location.x },
+    coordinate("y") { location.y },
+    coordinate("z") { location.z },
+    playerText("coordinates") { with(location) { "$blockX, $blockY, $blockZ" } },
+    playerNumber("yaw") { location.yaw.toBigDecimal() },
+    playerNumber("pitch") { location.pitch.toBigDecimal() },
+    playerText("direction") { directions[((location.yaw % 360.0) / 45.0).roundToInt().mod(8)] },
+    playerText("biome") { biome },
+    playerText("dimension") { dimension }
 )
+
+// Minecraft yaw increases clockwise from south.
+private val directions = listOf("South", "Southwest", "West", "Northwest", "North", "Northeast", "East", "Southeast")
 
 // Displays refreshing in the same tick share readings without polling unreferenced properties.
 internal class PlayerSnapshot(val tick: Int, context: PlayerContext) {
+    val location by lazy { context.player.location }
+    val biome by lazy { context.plugin.playerState.biome(location) }
+    val dimension by lazy {
+        when (location.world?.environment) {
+            Environment.NORMAL -> "Overworld"
+            Environment.NETHER -> "Nether"
+            Environment.THE_END -> "The End"
+            null -> null
+            else -> "Custom"
+        }
+    }
+
     val locale by lazy { context.plugin.playerState.locale(context.player) }
     val gameMode by lazy { context.player.gameMode.name.lowercase().replaceFirstChar(Char::titlecase) }
     val flying by lazy { context.player.isFlying.toString() }
@@ -69,6 +95,12 @@ internal class PlayerSnapshot(val tick: Int, context: PlayerContext) {
 private fun percentage(value: BigDecimal, maximum: BigDecimal): BigDecimal =
     if (maximum.signum() <= 0) BigDecimal.ZERO
     else value.coerceIn(BigDecimal.ZERO, maximum).movePointRight(2).divide(maximum, MathContext.DECIMAL128)
+
+private fun coordinate(id: String, axis: PlayerSnapshot.() -> Double) =
+    PlayerVariable(id, shorthand = Shorthand.PRECISION) { _, context ->
+        val position = context.playerSnapshot().axis()
+        PlaceholderValue(Location.locToBlock(position).toString(), position.toBigDecimal())
+    }
 
 private fun playerText(id: String, read: PlayerSnapshot.() -> String?) =
     PlayerVariable(id, shorthand = Shorthand.CASE) { _, context ->

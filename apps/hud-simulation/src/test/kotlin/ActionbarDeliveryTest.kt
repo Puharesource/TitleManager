@@ -173,7 +173,9 @@ class ActionbarDeliveryTest {
                 "-expiration=fade" to "-duration",
                 "-persistent -expiration=clear" to "-expiration",
                 "-duration=5s -expiration=" to "-expiration",
-                "-duration=5s -expiration=unknown" to "-expiration"
+                "-duration=5s -expiration=unknown" to "-expiration",
+                "-animationMode=hold" to "-duration",
+                "-persistent -animationMode=invalid" to "-animationMode"
             )) {
                 command("tm actionbar bc $flags Invalid", alice)
                 assertContains(checkNotNull(alice.nextMessage()), expected)
@@ -185,14 +187,61 @@ class ActionbarDeliveryTest {
     }
 
     @Test
-    fun `timed messages suppress duplicate frames and clear without interrupting Titles`(@TempDir folder: File) {
+    fun `a two second animation repeats throughout ten seconds but native sends end after one pass`(@TempDir folder: File) {
+        folder.resolve("animations").mkdir()
+        folder.resolve("animations/notice.txt").writeText("[0;20;0]Hello\n[0;20;0]&a&lHello")
+        for ((version, adapter, _, hello, styled, clear) in references) {
+            val trace = scenario(version, folder, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
+                val alice = join("Alice")
+                command("tm amsg -duration=10s Alice \${notice}")
+                advanceTo(41)
+                assertEquals("Hello", client("Alice").actionbar)
+                advanceTo(200)
+                assertEquals("§a§lHello", client("Alice").actionbar)
+                advanceTo(201)
+                assertEquals(null, client("Alice").actionbar)
+                api.sendActionbar(alice, "\${notice}")
+                advanceTo(282)
+                assertEquals(null, client("Alice").actionbar)
+            }
+            val loops = listOf(1L, 41L, 81L, 121L, 161L).flatMap {
+                listOf(packet(it, hello), packet(it + 20, styled))
+            }
+            trace.assertMatches(Trace(version, adapter, loops + listOf(
+                packet(201, clear), packet(202, hello), packet(222, styled)
+            ), 282))
+        }
+    }
+
+    @Test
+    fun `a held final frame keeps its live values through ten seconds`(@TempDir folder: File) {
+        folder.resolve("animations").mkdir()
+        folder.resolve("animations/notice.txt").writeText("[0;20;0]Ready\n[0;20;0]Go %{ping}")
+        scenario("1.20.4", folder) {
+            join("Alice")
+            command("tm abc -duration=10s -animationMode=hold \${notice}")
+            advanceTo(41)
+            assertEquals("Go 0", client("Alice").actionbar)
+            updatePlayer("Alice", ping = 70)
+            advanceTo(42)
+            assertEquals("Go 70", client("Alice").actionbar)
+            advanceTo(200)
+            assertEquals("Go 70", client("Alice").actionbar)
+            assertEquals(1.0, client("Alice").actionbarOpacity)
+            advanceTo(201)
+            assertEquals(null, client("Alice").actionbar)
+        }
+    }
+
+    @Test
+    fun `held messages suppress duplicate frames and clear without interrupting Titles`(@TempDir folder: File) {
         folder.resolve("animations").mkdir()
         folder.resolve("animations/ready.txt").writeText("[0;5;0]Ready\n[0;5;0]Ready\n[0;5;0]Go")
         for (version in listOf("1.8.8", "1.20.4")) {
             scenario(version, folder) {
                 val alice = join("Alice")
                 api.showTitle(alice, "Quest", "Active", Timing.createStatic(6000u))
-                command("tm amsg -duration=5s Alice \${ready}")
+                command("tm amsg -duration=5s -animationMode=hold Alice \${ready}")
                 advanceTo(6)
                 assertEquals("Ready", client("Alice").actionbar)
                 advanceTo(100)
@@ -302,6 +351,104 @@ class ActionbarDeliveryTest {
             assertEquals("§bGo", client("Bob").actionbar)
             advanceTo(64)
             assertEquals(null, client("Alice").actionbar)
+        }
+    }
+
+    @Test
+    fun `a stalled tick skips past frames and fades from the last packet independently of tick expiry`(@TempDir folder: File) {
+        folder.resolve("animations").mkdir()
+        folder.resolve("animations/notice.txt").writeText("[0;20;0]First\n[0;20;0]Last")
+        scenario("1.20.4", folder) {
+            join("Alice")
+            join("Bob")
+            command("tm amsg -duration=3900ms -expiration=fade Alice \${notice}")
+            command("tm amsg -duration=4t Bob \${notice}")
+            advanceTo(1)
+            timing(lagMillis = 3200)
+            advanceTo(2)
+            timing(lagMillis = 0)
+            assertEquals("Last", client("Alice").actionbar)
+            assertEquals("Last", client("Bob").actionbar)
+            advanceTo(5)
+            assertEquals(null, client("Bob").actionbar)
+            advanceTo(52)
+            assertEquals(0.5, client("Alice").actionbarOpacity)
+            advanceTo(62)
+            assertEquals(null, client("Alice").actionbar)
+            assertEquals(listOf(1L, 2L), packets("Alice").map { it.tick })
+            assertEquals(listOf(1L, 2L, 5L), packets("Bob").map { it.tick })
+        }
+    }
+
+    @Test
+    fun `persistent gradient animations change colour on their configured interval`(@TempDir folder: File) {
+        folder.configureBackground("enabled: false\nupdateIntervalMilliseconds: 200")
+        scenario("1.20.4", folder) {
+            join("Alice")
+            command("tm abc -persistent \${cycle:sunset}A \${gradient:[sunset]B} \${cgradient:[sunset]C}")
+            advanceTo(5)
+            val frames = decoded("Alice").filterIsInstance<ActionbarPacket>()
+            assertEquals(listOf(1L, 5L), packets("Alice").map { it.tick })
+            assertEquals(2, frames.distinct().size)
+        }
+    }
+
+    @Test
+    fun `a hidden destination background can inherit hold or override it to loop`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: false
+            text: '${'$'}{zone}'
+            animationMode: hold
+            worlds:
+              arena:
+                enabled: true
+              lobby:
+                enabled: true
+                animationMode: loop
+        """)
+        folder.resolve("animations").mkdir()
+        folder.resolve("animations/zone.txt").writeText("[0;20;0]First\n[0;20;0]Last")
+        scenario("1.20.4", folder) {
+            join("Alice")
+            join("Bob")
+            command("tm abc -duration=50t Reward")
+            advanceTo(6)
+            changeWorld("Alice", "arena")
+            changeWorld("Bob", "lobby")
+            advanceTo(51)
+            assertEquals("Last", client("Alice").actionbar)
+            assertEquals("First", client("Bob").actionbar)
+            advanceTo(66)
+            assertEquals("Last", client("Bob").actionbar)
+        }
+    }
+
+    @Test
+    fun `hidden background skips balance lookups and resumes on the current frame at the deadline`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: true
+            updateIntervalMilliseconds: 200
+            text: '${'$'}{balance}'
+        """)
+        folder.resolve("animations").mkdir()
+        folder.resolve("animations/balance.txt").writeText("[0;20;0]A %{balance|fixed:0}\n[0;20;0]B %{balance|fixed:0}")
+        fun balance(value: Double) = IntegrationResponses(balances = mapOf("Alice" to value))
+        scenario("1.20.4", folder, integrations = balance(10.0)) {
+            join("Alice")
+            advanceTo(10)
+            assertEquals("A 10", client("Alice").actionbar)
+            assertEquals(3, balanceRequests)
+            command("tm amsg -duration=100t Alice Reward")
+            advanceTo(110)
+            integrations(balance(20.0))
+            assertEquals("Reward", client("Alice").actionbar)
+            assertEquals(3, balanceRequests)
+            advanceTo(111)
+            assertEquals("B 20", client("Alice").actionbar)
+            assertEquals(4, balanceRequests)
+            assertEquals(listOf(1L, 11L, 31L, 51L, 71L, 91L, 111L), packets("Alice").map { it.tick })
+            advanceTo(123)
+            assertEquals("A 20", client("Alice").actionbar)
         }
     }
 

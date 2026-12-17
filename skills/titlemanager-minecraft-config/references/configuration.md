@@ -265,6 +265,8 @@ worlds:
 | `worlds.*.enabled` | Boolean | — | no |
 | `worlds.*.updateIntervalMilliseconds` | Long | milliseconds | no |
 | `worlds.*.text` | String | — | no |
+| `worlds.*.animationMode` | ActionbarAnimationMode | — | no |
+| `animationMode` | ActionbarAnimationMode | — | no |
 
 ```yaml
 # The background is independent of Welcome messages, commands and API sends.
@@ -287,9 +289,12 @@ enabled: false
 updateIntervalMilliseconds: 50
 text: "%{name} | %{ping}ms"
 worlds: {}
+animationMode: "loop"
 ```
 
 The Background Actionbar is off by default. Worlds inherit enabled, text and the positive update interval in milliseconds.
+Worlds also inherit `animationMode: loop`. Set `animationMode: hold` to keep the last frame and refresh its placeholders.
+A hidden background advances without sending frames. It returns with the current frame and fresh values.
 Set enabled to true in just one world to show it there. Commands, Welcomes and API sends work independently.
 
 ## `welcome-actionbar.yml`
@@ -352,6 +357,7 @@ Use positive lifetimes. The validator accepts `duration: 20t` for server ticks o
 At 10 TPS, `/tm actionbar msg -duration=20t Alice Ready` lasts two seconds and `/tm actionbar msg -duration=1s Bob Ready` lasts one.
 Timed Actionbars clear by default. Add `-expiration=fade` to let Minecraft remove the message three seconds after its last refresh.
 Use `/tm actionbar bc -persistent Maintenance` to keep a message visible until cleared or replaced. Omit lifetime flags for native expiry.
+Timed and persistent commands loop by default. Add `-animationMode=hold` to keep the final frame.
 Keep legacy units. `delayMilliseconds: 20` means 20 milliseconds. Announcer `interval: 1` schedules 20 server ticks, even at 10 TPS.
 This build still uses native expiry for Welcome Actionbars. Omit `duration` in live designs.
 
@@ -630,6 +636,15 @@ Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `
 | `%{is-sprinting}`, `%{builtin:is-sprinting}` | Whether the player is sprinting, as `true` or `false`. |
 | `%{is-swimming}`, `%{builtin:is-swimming}` | Swimming state, as `true` or `false`. Standing in water gives `false`. Servers without a swimming API report `unavailable`. |
 | `%{is-op}`, `%{builtin:is-op}` | Whether the player is a server operator, as `true` or `false`. |
+| `%{x}`, `%{builtin:x}` | Block position rounded down. At -0.2 this shows -1. Use `%{x:1}` for -0.2. Calculations use the precise position. |
+| `%{y}`, `%{builtin:y}` | Block position rounded down. At -0.2 this shows -1. Use `%{y:1}` for -0.2. Calculations use the precise position. |
+| `%{z}`, `%{builtin:z}` | Block position rounded down. At -0.2 this shows -1. Use `%{z:1}` for -0.2. Calculations use the precise position. |
+| `%{coordinates}`, `%{builtin:coordinates}` | X, Y and Z block positions rounded down, such as -1, 64, -3. |
+| `%{yaw}`, `%{builtin:yaw}` | Horizontal rotation in degrees. South is 0 and West is 90. |
+| `%{pitch}`, `%{builtin:pitch}` | Vertical rotation in degrees. Positive values point down. |
+| `%{direction}`, `%{builtin:direction}` | Nearest of eight compass directions, such as Southwest. |
+| `%{biome}`, `%{builtin:biome}` | Biome at the player's feet, such as Dark Forest. Servers with one biome per column ignore height and report this in diagnostics. |
+| `%{dimension}`, `%{builtin:dimension}` | Overworld, Nether, The End or Custom. Use `%{world}` for the world's name. |
 
 ## Registered animations
 

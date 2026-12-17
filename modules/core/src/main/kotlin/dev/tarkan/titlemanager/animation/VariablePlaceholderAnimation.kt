@@ -42,6 +42,9 @@ class VariablePlaceholderAnimation<TContext>(
         return listOf(TimedItem(currentTiming, replace(context)))
     }
 
+    override fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> String>> =
+        listOf(TimedItem(timing) { replace(context) })
+
     override fun singleIterationTimeline(context: TContext, isInfinite: Boolean): AnimationTimeline<String> =
         AnimationTimeline.fromTimedItems(singleIterationFramesWithTimings(context, isInfinite), isInfinite)
 }

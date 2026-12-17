@@ -31,7 +31,14 @@ class AnimationTimeline<TItem> private constructor(
     fun latestFrameAtOrBefore(milliseconds: Long): TimelineFrame<TItem>? {
         require(milliseconds >= 0) { "milliseconds must be greater than or equal to 0" }
 
-        return frames.lastOrNull { it.startMilliseconds <= milliseconds }
+        // Find the last start at or before the sample, including zero-length frames.
+        var low = 0
+        var high = frames.size
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (frames[mid].startMilliseconds <= milliseconds) low = mid + 1 else high = mid
+        }
+        return frames.getOrNull(low - 1)
     }
 
     fun toTimedItems(): List<TimedItem<TItem>> = frames.map { TimedItem(it.timing, it.item) }
@@ -90,6 +97,10 @@ data class TimelineFrame<TItem>(
 
 interface TimelineAnimation<TContext, TItem> : Animation<TContext, TItem> {
     fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean = false): List<TimedItem<TItem>>
+
+    /** Materialize timings once, evaluating live values only for the frame being displayed. */
+    fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> TItem>> =
+        singleIterationFramesWithTimings(context).map { frame -> TimedItem(frame.timing) { frame.item } }
 
     fun singleIterationTimeline(context: TContext, isInfinite: Boolean = false): AnimationTimeline<TItem> =
         AnimationTimeline.fromTimedItems(singleIterationFramesWithTimings(context, isInfinite))
