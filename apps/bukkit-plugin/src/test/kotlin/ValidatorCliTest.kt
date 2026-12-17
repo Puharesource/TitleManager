@@ -24,6 +24,41 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `transformation validation identifies the exact animation frame even before it is used`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("animations").createDirectory().resolve("news.txt").writeText("[2]Hello\n[2]%{name|round:13}")
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "animations/news.txt")
+        assertContains(error, "frame 2")
+        assertContains(error, "0 to 12")
+    }
+
+    @Test
+    fun `transformation validation identifies the setting and bad step before rendering`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val title = candidate.resolve("welcome-title.yml")
+        for ((pipeline, reason) in listOf(
+            "tps:5|roun:2" to "roun",
+            "ping|round:-1" to "0 to 12",
+            "name|round:13" to "0 to 12",
+            "name|number:1" to "0 arguments",
+            "name|round" to "1 argument",
+            "name||number" to "empty",
+            "unregistered|number" to "unregistered"
+        )) {
+            title.writeText("firstJoin:\n  title: '%{$pipeline}'")
+            val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
+            assertEquals(1, result.exitCode, pipeline)
+            val error = result.errors.single()
+            assertContains(error, "welcome-title.yml")
+            assertContains(error, "firstJoin title")
+            assertContains(error, reason)
+        }
+        title.writeText("firstJoin:\n  title: '%{tps:5|round:12} %{countdown:restart:HH:mm:ss}'")
+        report(candidate, 0)
+    }
+
+    @Test
     fun `a delay can be immediate but lifetimes and repeat intervals have a positive minimum`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val welcome = candidate.resolve("welcome-actionbar.yml")

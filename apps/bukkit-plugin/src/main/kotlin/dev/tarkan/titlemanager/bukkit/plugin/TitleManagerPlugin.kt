@@ -156,7 +156,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                         ) { koin.get<AnimationParser<PlayerContext>>() }
                     }
 
-                    single<AnimationParser<PlayerContext>>(createdAtStart = true) { AnimationParser(get(), get()) }
+                    single<AnimationParser<PlayerContext>>(createdAtStart = true) { playerAnimationParser(get(), get()) }
                     single { MiniMessageAnimations(get(), get(), animationFiles, get()) }
                     single { RuntimeAnimationDiagnostics(animationFiles.size) }
                     single<VersionModuleSelector> { versionModuleSelector }

@@ -16,6 +16,10 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         if (warnings.putIfAbsent(field, message) == null) warn(message)
     }
 
+    fun transformation(provider: String, operation: String) {
+        report("placeholder.$provider.$operation", "Placeholder '$provider' failed at '$operation'. Check the input or supply |default:Unknown.")
+    }
+
     fun inlineValues() {
         report("values", "This server displays Sidebar values inline. Ordering scores remain visible.")
     }

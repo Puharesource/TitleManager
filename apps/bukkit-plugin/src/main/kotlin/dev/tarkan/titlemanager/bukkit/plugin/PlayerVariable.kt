@@ -6,7 +6,7 @@ import java.math.BigDecimal
 
 internal enum class Shorthand { PRECISION, CASE }
 
-internal data class PlaceholderValue(val display: String, val number: BigDecimal? = null)
+internal data class PlaceholderValue(val display: String, val number: BigDecimal? = null, val available: Boolean = true)
 
 internal class PlayerVariable(
     id: String,
