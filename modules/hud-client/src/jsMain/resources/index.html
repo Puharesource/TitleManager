@@ -183,16 +183,83 @@
         Replay keeps these settings across versions. Downloads exclude them.</p>
       <fieldset id="playerSettings">
         <legend id="editingPlayer"></legend>
-        <label>Display name<input id="displayName" maxlength="64" required></label>
         <div class="bar">
-          <label>Health<input id="health" type="number" step="any" min="0" max="20" required></label>
+          <label>Display name<input id="displayName" maxlength="64" required></label>
           <label>Ping (ms)<input id="ping" type="number" min="0" max="2147483647" required></label>
+        </div>
+        <div class="bar">
+          <label>Health<input id="health" type="number" step="any" min="0" required></label>
+          <label>Max health<input id="maxHealth" type="number" step="any" min="0" required></label>
+          <label>Absorption<input id="absorption" type="number" step="any" min="0" required></label>
         </div>
         <label>Permissions<input id="permissions" placeholder="Comma-separated permission nodes"></label>
         <div class="bar">
           <label>World<input id="world" list="worlds" maxlength="64" required></label>
           <label>World time (ticks)<input id="worldTime" type="number" min="0" max="23999" required></label>
         </div>
+        <details id="experience">
+          <summary>Experience</summary>
+          <div class="bar">
+            <label>Level<input id="level" type="number" min="0" max="2147483647" required></label>
+            <label>Progress (0–1)<input id="xpProgress" type="number" step="any" min="0" max="1" required></label>
+            <label>Total XP<input id="totalXp" type="number" min="0" max="2147483647" required></label>
+          </div>
+          <small>Enter 0.25 for a quarter of a level. Total XP stays independent.</small>
+        </details>
+        <details id="survival">
+          <summary>Food and air</summary>
+          <div class="bar">
+            <label>Food<input id="food" type="number" min="0" max="20" required></label>
+            <label>Saturation<input id="saturation" type="number" min="0" step="any" required></label>
+            <label>Exhaustion<input id="exhaustion" type="number" min="0" step="any" required></label>
+          </div>
+          <div class="bar">
+            <label>Air (ticks)<input id="air" type="number" min="-2147483648" max="2147483647" required></label>
+            <label>Max air (ticks)<input id="maxAir" type="number" min="1" max="2147483647" required></label>
+          </div>
+        </details>
+        <details id="movement">
+          <summary>Identity and movement</summary>
+          <div class="bar">
+            <label>Game mode<select id="gamemode">
+              <option value="survival">Survival</option>
+              <option value="creative">Creative</option>
+              <option value="adventure">Adventure</option>
+              <option value="spectator">Spectator</option>
+            </select></label>
+            <label>Locale<input id="locale" placeholder="en_us" maxlength="7" required></label>
+          </div>
+          <label>Simulated UUID<input id="uuid" maxlength="36" required></label>
+          <small>Changing the UUID reconnects this player.</small>
+          <div class="flags">
+            <label><input id="flying" type="checkbox">Flying</label>
+            <label><input id="sneaking" type="checkbox">Sneaking</label>
+            <label><input id="sprinting" type="checkbox">Sprinting</label>
+            <label><input id="swimming" type="checkbox">Swimming</label>
+            <label><input id="op" type="checkbox">Operator</label>
+          </div>
+        </details>
+        <details id="location">
+          <summary>Position and biome</summary>
+          <div class="bar">
+            <label>X<input id="x" type="number" step="any" required></label>
+            <label>Y<input id="y" type="number" step="any" required></label>
+            <label>Z<input id="z" type="number" step="any" required></label>
+          </div>
+          <div class="bar">
+            <label>Yaw (°)<input id="yaw" type="number" step="any" required></label>
+            <label>Pitch (°)<input id="pitch" type="number" step="any" required></label>
+          </div>
+          <div class="bar">
+            <label>Biome<input id="biome" placeholder="dark_forest" maxlength="64" required></label>
+            <label>Dimension<select id="dimension">
+              <option value="overworld">Overworld</option>
+              <option value="nether">Nether</option>
+              <option value="the_end">The End</option>
+            </select></label>
+          </div>
+          <small>Biome changes affect this block. Dimension changes affect the whole world.</small>
+        </details>
       </fieldset>
       <fieldset>
         <legend id="online"></legend>

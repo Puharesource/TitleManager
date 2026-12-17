@@ -136,6 +136,22 @@ packet stream. Change Bob's world to `island` and step again.
 **Disconnect** in **Environment** closes Bob's connection. Join Bob
 again to see `Back Bob`. Select **Play** to watch the fade.
 
+### Replay damage and a level change
+
+In **Environment**, set **Max health** to 35 and **Health** to 24.5.
+Under **Experience**, set level to 30, progress to 0.25 and total XP to 900.
+Apply and run this command.
+
+```text
+/tm msg Alice %{health-percentage}%<nl>%{xp}/%{xp-required} · %{total-xp}
+```
+
+Expect `70%` and `28/112 · 900`. Later in playback, set health to 8.75,
+level to 31 and progress to 0. Run the command again for `25%` and
+`0/121 · 900`. Seek back or switch versions to compare both points.
+[Timed Scenario edits](SCENARIOS.md#replay-player-placeholders) also
+cover survival, identity, movement and location.
+
 ## Try integration responses
 
 1. In **Configuration**, open `advanced.yml`, add or set
