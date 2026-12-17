@@ -99,6 +99,26 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport() {
+    @Test
+    fun `one configured display subscription handles a world change before and after reload`() {
+        MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            fun subscriptions() = org.bukkit.event.player.PlayerChangedWorldEvent.getHandlerList().registeredListeners
+                .count { it.plugin === plugin && it.priority == org.bukkit.event.EventPriority.MONITOR }
+            // One binding refresh and one application of the configured displays.
+            assertEquals(2, subscriptions())
+            plugin.reload()
+            assertEquals(2, subscriptions())
+            plugin.dataFolder.toPath().resolve("advanced.yml").writeText("usingConfig: false")
+            plugin.reload()
+            assertEquals(1, subscriptions())
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+
     open class FixedClockPlugin : TitleManagerPlugin() {
         override val elapsedTimeSource = TestTimeSource()
         var wallTime = Instant.parse("2027-12-24T16:30:00Z")

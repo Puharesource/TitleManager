@@ -302,13 +302,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     }
 
                     singleOf(::PlayerContextListener)
-                    singleOf(::PlayerListFeatureListener)
-                    configurationManager.welcomes?.let { welcomes ->
-                        single { WelcomeFeatureListener(get(), get(), welcomes, get(), get(), configurationManager.advancedConfiguration.textFormat) }
-                    }
-                    singleOf(::WelcomeTitleFeatureListener)
-                    singleOf(::WelcomeActionbarFeatureListener)
-                    singleOf(::ScoreboardFeatureListener)
+                    singleOf(::ConfiguredDisplaysListener)
                     if (showBars) singleOf(::BossBarFeatureListener)
                     singleOf(::UpdateNotificationListener)
                 }
@@ -330,11 +324,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             if (configurationManager.countdownsConfiguration.definitions.values.any { it.scope == CountdownScope.PLAYER }) {
                 server.pluginManager.registerEvents(koin.koin.get<CountdownService>(), this)
             }
-            server.pluginManager.registerEvents(koin.koin.get<PlayerListFeatureListener>(), this)
-            koin.koin.getOrNull<WelcomeFeatureListener>()?.let { server.pluginManager.registerEvents(it, this) }
-            server.pluginManager.registerEvents(koin.koin.get<WelcomeTitleFeatureListener>(), this)
-            server.pluginManager.registerEvents(koin.koin.get<WelcomeActionbarFeatureListener>(), this)
-            server.pluginManager.registerEvents(koin.koin.get<ScoreboardFeatureListener>(), this)
+            server.pluginManager.registerEvents(koin.koin.get<ConfiguredDisplaysListener>(), this)
             if (showBars) server.pluginManager.registerEvents(koin.koin.get<BossBarFeatureListener>(), this)
         }
 
@@ -556,11 +546,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         koin.koin.get<UpdateNotificationListener>().close()
 
         if (advancedConfiguration.usingConfig) {
-            koin.koin.get<PlayerListFeatureListener>().close()
-            koin.koin.getOrNull<WelcomeFeatureListener>()?.close()
-            koin.koin.get<WelcomeTitleFeatureListener>().close()
-            koin.koin.get<WelcomeActionbarFeatureListener>().close()
-            koin.koin.get<ScoreboardFeatureListener>().close()
+            koin.koin.get<ConfiguredDisplaysListener>().close()
             koin.koin.getOrNull<BossBarFeatureListener>()?.close()
             activeCountdowns?.let { countdowns ->
                 if (reloadingCountdowns == null) countdowns.save()
