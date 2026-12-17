@@ -25,7 +25,10 @@ class PlayerContextListener(plugin: TitleManagerPlugin, coroutineScopeManager: C
         }
 
         registerEventExecutor<PluginDisableEvent> { event ->
-            if (event.plugin !== plugin) playerContextManager.releaseActionbarSuspensions(event.plugin)
+            if (event.plugin !== plugin) {
+                plugin.ownedCountdowns.release(event.plugin)
+                playerContextManager.releaseActionbarSuspensions(event.plugin)
+            }
         }
 
         registerEventExecutor<PlayerQuitEvent> { event ->

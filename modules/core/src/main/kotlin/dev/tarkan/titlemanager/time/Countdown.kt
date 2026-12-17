@@ -41,7 +41,15 @@ data class CountdownSnapshot(
     }
 }
 
-sealed interface CountdownNotification {
+sealed interface CountdownTransition {
+    data object Start : CountdownTransition
+    data object Reset : CountdownTransition
+    data object Pause : CountdownTransition
+    data object Resume : CountdownTransition
+    data object Adjust : CountdownTransition
+}
+
+sealed interface CountdownNotification : CountdownTransition {
     data object Complete : CountdownNotification
     data object Cancel : CountdownNotification
 
@@ -106,16 +114,22 @@ class Countdown private constructor(
     }
 
     var milestones: CountdownMilestones? = null
-    private var observers = emptyList<(CountdownNotification) -> Unit>()
+    private var observers = emptyList<(CountdownTransition, CountdownSnapshot) -> Unit>()
 
     /** Observe future crossings and endings synchronously until the returned subscription closes. */
-    fun observe(listener: (CountdownNotification) -> Unit): AutoCloseable {
+    fun observe(listener: (CountdownNotification) -> Unit): AutoCloseable = observeTransitions { event, _ ->
+        if (event is CountdownNotification) listener(event)
+    }
+
+    /** Observe accepted controls, crossings and endings with the reading at the transition. */
+    fun observeTransitions(listener: (CountdownTransition, CountdownSnapshot) -> Unit): AutoCloseable {
         observers += listener
         return AutoCloseable { observers -= listener }
     }
 
-    private fun publish(notification: CountdownNotification) {
-        observers.forEach { it(notification) }
+    private fun publish(transition: CountdownTransition) {
+        val snapshot = reading
+        observers.forEach { it(transition, snapshot) }
     }
 
     val isAbsolute get() = deadline != null
@@ -194,7 +208,8 @@ class Countdown private constructor(
         initialize()
         sampledAt = now()
         origin = (timing as? CountdownTiming.Absolute)?.startsAtMillis ?: sampledAt
-        update(deadline?.let { absoluteReading(it, sampledAt) } ?: reading.copy(state = CountdownState.RUNNING))
+        val next = deadline?.let { absoluteReading(it, sampledAt) } ?: reading.copy(state = CountdownState.RUNNING)
+        update(next, CountdownTransition.Start)
     }
 
     fun cancel() {
@@ -211,6 +226,7 @@ class Countdown private constructor(
     fun reset() {
         snapshot()
         initialize()
+        publish(CountdownTransition.Reset)
     }
 
     private fun initialize() {
@@ -220,7 +236,7 @@ class Countdown private constructor(
     }
 
     fun restart() {
-        snapshot()
+        reset()
         activate()
     }
 
@@ -231,7 +247,7 @@ class Countdown private constructor(
         check(snapshotAt(current).active) { "Countdown is not active" }
         val next = absoluteReading(deadlineMillis, current)
         deadline = deadlineMillis
-        update(next)
+        update(next, CountdownTransition.Adjust)
     }
 
     private fun checkRelative() {
@@ -243,6 +259,7 @@ class Countdown private constructor(
         checkRelative()
         check(snapshot().active) { "Countdown is not active" }
         reading = reading.copy(total = reading.total + amount, remaining = reading.remaining + amount)
+        publish(CountdownTransition.Adjust)
     }
 
     /** Remove at most the remaining duration. Reaching zero completes even a paused Countdown. */
@@ -250,7 +267,7 @@ class Countdown private constructor(
         checkRelative()
         check(snapshot().active) { "Countdown is not active" }
         val removed = minOf(amount, reading.remaining)
-        update(reading.copy(total = reading.total - removed, remaining = reading.remaining - removed))
+        update(reading.copy(total = reading.total - removed, remaining = reading.remaining - removed), CountdownTransition.Adjust)
     }
 
     fun pause() {
@@ -262,6 +279,7 @@ class Countdown private constructor(
         if (snapshot().state != CountdownState.RUNNING) return false
         reading = reading.copy(state = CountdownState.PAUSED)
         pausedByDisconnect = byDisconnect
+        publish(CountdownTransition.Pause)
         return true
     }
 
@@ -285,6 +303,7 @@ class Countdown private constructor(
         check(reading.state == CountdownState.PAUSED) { "Countdown is not paused" }
         sampledAt = now()
         reading = reading.copy(state = CountdownState.RUNNING)
+        publish(CountdownTransition.Resume)
     }
 
     private fun end(result: CountdownSnapshot) {
@@ -304,13 +323,14 @@ class Countdown private constructor(
         return age >= retention.quantity
     }
 
-    private fun update(next: CountdownSnapshot) {
+    private fun update(next: CountdownSnapshot, transition: CountdownTransition? = null) {
         val previous = reading
         if (next.remaining.quantity == 0L) {
             end(next.copy(state = CountdownState.COMPLETED))
         } else {
             reading = next
         }
+        if (transition != null) publish(transition)
         if (previous.active && observers.isNotEmpty()) {
             milestones?.crossings(previous.remaining, next.remaining, ::publish)
         }

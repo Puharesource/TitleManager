@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.plugin
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.announcer.BukkitAnnouncementDisplays
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
+import dev.tarkan.titlemanager.bukkit.countdown.OwnedCountdowns
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.BossBarAnimations
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
@@ -84,6 +85,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     }
 
 
+    internal val ownedCountdowns by lazy { OwnedCountdowns(this, serverClock()) }
     val bossBars = BossBarActivations(this)
 
     internal val hudFormatting by lazy { HudFormatting(RuntimeServerVersion.from(server), logger::warning) }
@@ -352,6 +354,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     override fun onDisable() {
         try {
+            ownedCountdowns.shutdown()
             bossBars.shutdown()
             stopRuntime()
         } finally {
