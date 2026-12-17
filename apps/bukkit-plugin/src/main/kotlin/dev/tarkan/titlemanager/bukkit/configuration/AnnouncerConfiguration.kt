@@ -76,9 +76,12 @@ internal class AnnouncementEntry(
 }
 
 // Diagnose text at the source, even if a definition is referenced by many schedules.
-private fun MessageFields.configuredText(path: String, message: DisplayMessage) = buildList {
-    val file = if (path.startsWith("countdowns.")) ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME
-        else ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME
+internal fun MessageFields.configuredText(path: String, message: DisplayMessage) = buildList {
+    val file = when {
+        path.startsWith("welcome") -> ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME
+        path.startsWith("countdowns.") -> ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME
+        else -> ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME
+    }
     fun addText(key: String, value: String?) {
         if (value != null) add(ConfiguredText(file, "$path.$key", value))
     }

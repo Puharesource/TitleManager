@@ -114,6 +114,7 @@ internal fun bossBarStyle(input: String) = BossBarStyle.entries.find { it.name.e
 internal class BossBarPresentation(val path: String, val bar: BossBarDefinition, val progress: BossBarProgress) {
     val file = when {
         path.startsWith("bars.") -> ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME
+        path.startsWith("welcome.") -> ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME
         path.startsWith("countdowns.") -> ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME
         else -> ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME
     }

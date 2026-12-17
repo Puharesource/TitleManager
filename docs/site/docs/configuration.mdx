@@ -14,7 +14,7 @@ Back up affected files before editing. After saving, run [`/tm reload`](./reload
 ## Choose a text format
 
 Set `textFormat` in `advanced.yml`. To switch one feature at a time, put the same key at the top of
-`welcome-title.yml`, `welcome-actionbar.yml`, `actionbar.yml`, `boss-bars.yml`, `announcer.yml`, `player-list.yml` or `scoreboard.yml`.
+`welcome.yml`, `welcome-title.yml`, `welcome-actionbar.yml`, `actionbar.yml`, `boss-bars.yml`, `announcer.yml`, `player-list.yml` or `scoreboard.yml`.
 The feature setting applies to its worlds, first visits and animation frames.
 
 | Mode | When to use it |
@@ -73,6 +73,7 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 | ----------------------- | ------------------------------------------------------------------------- |
 | `advanced.yml`          | Global settings, update checks, duplicate-packet prevention, and storage. |
 | `player-list.yml`       | Player-list header and footer shown while holding <kbd>TAB</kbd>.         |
+| `welcome.yml`           | Optional unified Welcome settings and variants.                            |
 | `welcome-title.yml`     | Join title and subtitle messages.                                         |
 | `actionbar.yml`         | Background Actionbar, world overrides and named messages.                       |
 | `boss-bars.yml`         | Named Boss bars and persistent greetings.                                  |
@@ -144,6 +145,38 @@ Fresh installs include `left-to-right.txt` and `right-to-left.txt` in `plugins/T
   preset={"left-to-right"}
   scale={50}
 />
+
+## `welcome.yml`
+
+Add this optional file to configure one Welcome. TitleManager reads it in place of
+`welcome-title.yml` and `welcome-actionbar.yml` and reports any ignored files. Keep the
+split files for existing greetings until you're ready to switch.
+
+```yaml
+textFormat: minimessage
+delay: 1s
+timings: {fadeIn: 500ms, stay: 3s, fadeOut: 1s}
+title: "<aqua>Welcome back, %{name}!</aqua>"
+subtitle: "<gray>Enjoy your stay</gray>"
+firstJoin:
+  title: "<green>Welcome, %{name}!</green>"
+```
+
+A first visit inherits the subtitle, delay and timings here. Omit `firstJoin` to reuse
+the whole greeting or set `firstJoin: {enabled: false}` to skip it. Use `20t` for
+a delay measured in server ticks and `1s` for elapsed time.
+
+Each level accepts either direct content or a map of named `variants`. Move all
+`title`, `subtitle`, `actionbar` and `bossBar` fields into the variants when using a
+map. Shared `delay`, `timings`, `selection` and `avoidRepeats` can stay alongside it.
+A variant can override individual phases, set `enabled: false` or specify a positive
+`weight`. World settings under `worlds.<name>` are shared by `onJoin` and `onEnter`.
+
+The validator accepts an Actionbar string or a mapping with `text`, `delay` and
+`duration`. A Boss bar can name a definition in `boss-bars.yml` or provide its
+settings inline. This initial join support displays the Title and subtitle from
+the first enabled variant. Keep using the split files for live Actionbar and
+world-change greetings.
 
 ## `welcome-title.yml`
 

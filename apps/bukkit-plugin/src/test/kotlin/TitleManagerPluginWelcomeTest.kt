@@ -81,6 +81,33 @@ import kotlin.test.assertTrue
 class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() {
 
     @Test
+    fun `a first visit inherits the unified greeting when firstJoin is omitted`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.toPath().resolve("welcome.yml").writeText("""
+                enabled: true
+                textFormat: minimessage
+                delay: 1s
+                title: "<aqua>Welcome back, %{name}!</aqua>"
+                subtitle: "<gray>Enjoy your stay</gray>"
+                actionbar: "<green>There are %{online} players online</green>"
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            assertFalse(plugin.dataFolder.resolve("welcome-title.yml").exists())
+            assertFalse(plugin.dataFolder.resolve("welcome-actionbar.yml").exists())
+
+            val player = CapturingPlayerMock(server, "Alice", UUID.randomUUID())
+            server.addPlayer(player)
+
+            assertNoTitleWithin(player)
+            assertEquals(CapturedTitle("Welcome back, Alice!", "Enjoy your stay"), awaitNextTitle(player))
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `welcome title feature listener sends configured title on join and world change`() {
         val server = MockBukkit.mock()
 
@@ -142,6 +169,7 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
                 """.trimIndent()
             )
             server.pluginManager.enablePlugin(plugin)
+            assertFalse(plugin.dataFolder.resolve("welcome.yml").exists())
 
             val newPlayer = CapturingPlayerMock(server, "Alice", UUID.randomUUID())
             server.addPlayer(newPlayer)

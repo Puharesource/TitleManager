@@ -15,6 +15,7 @@ internal object ConfigurationFiles {
     const val ADVANCED_CONFIGURATION_FILE_NAME = "advanced.yml"
     const val PLAYER_LIST_CONFIGURATION_FILE_NAME = "player-list.yml"
     const val PLACEHOLDER_CONFIGURATION_FILE_NAME = "placeholder.yml"
+    const val WELCOME_CONFIGURATION_FILE_NAME = "welcome.yml"
     const val WELCOME_TITLE_CONFIGURATION_FILE_NAME = "welcome-title.yml"
     const val ACTIONBAR_CONFIGURATION_FILE_NAME = "actionbar.yml"
     const val BOSS_BARS_CONFIGURATION_FILE_NAME = "boss-bars.yml"
