@@ -429,8 +429,8 @@ time ./gradlew --offline \
   :modules:hud-client:jsNodeTest --rerun
 ```
 
-The [matrix](MATRIX.md) covers 31 matching targets, with 31 automatic and
-33 forced routes. It checks all four surfaces, text limits, RGB fallback,
+The [matrix](MATRIX.md) covers 32 matching targets, with 32 automatic and
+34 forced routes. It checks all four surfaces, text limits, RGB fallback,
 client state, malformed packets and [independent references](REFERENCES.md).
 The [Kotlin scenario guide](SCENARIOS.md) shows how to add a test, control
 virtual time and compare traces. [IntegrationScenarioTest](src/test/kotlin/IntegrationScenarioTest.kt)

@@ -13,6 +13,7 @@ import java.time.Duration
  * Adventure classes, so only JSON and JDK values may cross this boundary. */
 class PaperComponents private constructor(private val player: Class<*>) {
     val type = player.getMethod("displayName").returnType
+    val supportsObjects by lazy { type.methods.any { it.name == "object" && it.parameterCount == 1 } }
     val supportsShadows by lazy { type.methods.any { it.name == "shadowColor" && it.parameterCount == 0 } }
     private val adventure = type.packageName.removeSuffix(".text")
     fun adventureType(name: String): Class<*> = player.classLoader.loadClass("$adventure.$name")

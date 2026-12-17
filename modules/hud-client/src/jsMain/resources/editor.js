@@ -6,13 +6,8 @@ const visualTags = new Set((
     'strikethrough st obfuscated obf font shadow gradient rainbow reset style sprite head icon'
 ).split(' '));
 
-function textFormat(yaml) {
-    return yaml?.match(/^["']?textFormat["']?[ \t]*:[ \t]*["']?(legacy|minimessage|mixed)\b/m)?.[1];
-}
-
 // Frames inherit their caller's format. Show both syntaxes if two features share a file.
-function animationFormat(files, path) {
-    const fallback = textFormat(files['advanced.yml']) ?? 'legacy';
+function animationFormat(files, path, fallback) {
     const assets = new Map(Object.entries(files).map(([name, value]) => [name.toLowerCase(), value]));
     const references = new Map();
     const pending = [];
@@ -28,11 +23,10 @@ function animationFormat(files, path) {
         }
     }
     for (const [file, source] of assets) {
-        if (!file.endsWith('.yml') || !source.includes('${')) continue;
-        const mode = textFormat(source) ?? fallback;
-        scanYaml(source, (value, kind) => {
-            if (!kind) follow(value, mode);
-        });
+        if (file === 'icons.yml' || !file.endsWith('.yml') || !source.includes('${')) continue;
+        for (const line of scanYaml(source, file, fallback).lines) {
+            for (const part of line) if (!part.kind) follow(part.value, part.format);
+        }
     }
     // Visit each (asset, format) once, even for cyclic or incomplete drafts.
     for (const [source, mode] of pending) follow(source, mode);
@@ -42,42 +36,127 @@ function animationFormat(files, path) {
 }
 
 // Divide YAML into authored values and structure without requiring a valid document on every keystroke.
-function scanYaml(source, append) {
+function scanYaml(source, path, fallback = 'legacy') {
+    const rootIndent = source.match(/^[ \t]*(?=[^\s#])/m)?.[0].length ?? 0;
+    let format = fallback;
+    let barFormat;
     let blockIndent = -1;
-    source.split('\n').forEach((line, index) => {
-        if (index) append('\n');
+    let barIndent = -1;
+    let mode;
+    let quote;
+    const lines = source.split('\n').map(line => {
+        const parts = [];
+        function append(value, kind, quote) {
+            if (value) parts.push({value, kind, format: mode, quote});
+        }
         const indent = line.search(/\S/);
-        if (indent < 0 || (blockIndent >= 0 && indent > blockIndent)) return append(line);
-        blockIndent = -1;
-        const structure = /(?:^|(?<=[{,])|(?<=- ))[ \t]*(?:[\w.-]+|"[^"]*"|'[^']*')[ \t]*:(?=\s|$)|(?<!\S)#.*|"(?:\\.|[^"\\])*"?|'(?:''|[^'])*'?|(?<!\S)[|>][+-]?\d?(?=\s|$)/g;
+        if (indent < 0 || (blockIndent >= 0 && indent > blockIndent)) {
+            append(line);
+            return parts;
+        }
         let offset = 0;
-        for (const match of line.matchAll(structure)) {
+        function quoted() {
+            const start = offset;
+            while (offset < line.length) {
+                const char = line[offset++];
+                if (char === quote) {
+                    if (quote === "'" && line[offset] === "'") offset++;
+                    else {
+                        append(line.slice(start, offset), null, quote);
+                        quote = null;
+                        return;
+                    }
+                } else if (char === '\\' && quote === '"') offset++;
+            }
+            append(line.slice(start), null, quote);
+        }
+        // An indented continuation can contain '#' and YAML-looking keys.
+        if (quote && indent > 0) {
+            quoted();
+            if (quote) return parts;
+        }
+        quote = null;
+        blockIndent = -1;
+        if (indent <= barIndent && line[indent] !== '#') barIndent = -1;
+        mode = barIndent >= 0 ? 'bar' : undefined;
+        const structure = /(?:^|(?<=[{,])|(?<=- ))[ \t]*(?:[\w.-]+|"[^"]*"|'[^']*')[ \t]*:(?=\s|$)|(?<!\S)#.*|(?<![^\s[,])["']|(?<!\S)[|>](?:[+-]?\d?|\d[+-])(?=\s|$)/g;
+        while (offset < line.length) {
+            structure.lastIndex = offset;
+            const match = structure.exec(line);
+            if (!match) break;
             const token = match[0];
             append(line.slice(offset, match.index));
             if (token.startsWith('#')) append(token, 'comment');
-            else if (token.endsWith(':')) append(token, 'key');
-            else if (token.startsWith('"') || token.startsWith("'")) append(token);
-            else {
+            else if (token.endsWith(':')) {
+                const key = token.slice(0, -1).trim().replace(/^["']|["']$/g, '');
+                const setting = key === 'textFormat' || (key === 'actionbarTextFormat' && path === 'welcome.yml');
+                if (setting && indent === rootIndent) {
+                    const value = line.slice(structure.lastIndex).match(/^\s*["']?(legacy|minimessage|mixed)\b/)?.[1];
+                    if (key === 'textFormat') format = value ?? fallback;
+                    else barFormat = value;
+                }
+                if (key === 'actionbar' && match.index === 0) barIndent = indent;
+                if (path === 'icons.yml') mode = /^(atlas|sprite|head)$/.test(key) ? 'identifier' : 'plain';
+                else if (key === 'actionbar') mode = 'bar';
+                else if (key !== 'text') mode = undefined;
+                append(token, 'key');
+            } else if (token === '"' || token === "'") {
+                quote = token;
+                append(token);
+                offset = match.index + 1;
+                quoted();
+                continue;
+            } else {
                 blockIndent = indent;
                 append(token, 'key');
             }
             offset = match.index + token.length;
         }
         append(line.slice(offset));
+        return parts;
     });
+    // The setting can follow the text it governs, including in an inline mapping.
+    for (const line of lines) {
+        for (const part of line) {
+            if (part.format === 'bar') part.format = barFormat ?? format;
+            else part.format ??= format;
+        }
+    }
+    return {format, lines};
 }
 
 // Scan one frame at a time so an unfinished expression never consumes the next line.
-function highlightFrame(line, append, mode) {
+function highlightFrame(line, append, mode, quote) {
+    // Match escaped delimiters as the plugin sees them, but paint the original YAML spelling.
+    if (quote && line.includes(quote === '"' ? '\\' : "''")) {
+        const raw = line;
+        const offsets = [];
+        line = '';
+        for (let i = 0; i < raw.length; i++) {
+            offsets.push(i);
+            if (quote === '"' ? raw[i] === '\\' && /["\\]/.test(raw[i + 1]) : raw.startsWith("''", i)) i++;
+            line += raw[i];
+        }
+        offsets.push(raw.length);
+        const paint = append;
+        let cursor = 0;
+        append = (value, kind) => {
+            const start = offsets[cursor];
+            cursor += value.length;
+            paint(raw.slice(start, offsets[cursor]), kind);
+        };
+    }
     const pattern = /\\.|%\{(?:builtin:)?[\w-]*|\$\{[\w-]*|\||[}:'">]|\[\d+(?:;\d+;\d+)?\]|[&§]x(?:[&§][\da-f]){6}|[&§][0-9a-fklmnor]|<\/?[!]?[\w#-]+(?=[:>\/]|$)/gi;
+    const data = mode === 'identifier' || mode === 'plain';
+    const literal = mode === 'identifier' ? 'argument' : undefined;
     const stack = [];
     let offset = 0;
     for (const match of line.matchAll(pattern)) {
         const token = match[0];
         const parent = stack.at(-1);
-        const content = parent?.content;
+        const content = parent ? parent.content : literal;
         let kind;
-        if (token.startsWith('%{') || token.startsWith('${')) {
+        if (token.startsWith('%{') || (!data && token.startsWith('${'))) {
             kind = token[0] === '%' ? 'placeholder' : 'animation';
             stack.push({ kind, gradient: /^%\{(?:builtin:)?gradient$/i.test(token) });
         } else if (token === '}' && parent && parent.kind !== 'tag') {
@@ -95,6 +174,8 @@ function highlightFrame(line, append, mode) {
         } else if (token === ':' && parent) {
             kind = parent.kind;
             parent.content = kind === 'animation' ? undefined : 'argument';
+        } else if (data) {
+            continue;
         } else if (token[0] === '[' && (!match.index || parent?.kind === 'animation')) {
             kind = 'timing';
         } else if (token[0] === '<' && mode !== 'legacy') {
@@ -109,14 +190,14 @@ function highlightFrame(line, append, mode) {
         append(token, kind);
         offset = match.index + token.length;
     }
-    append(line.slice(offset), stack.at(-1)?.content);
+    append(line.slice(offset), stack.length ? stack.at(-1).content : literal);
 }
 
 // The textarea owns the selection, clipboard, undo history and source. Only paint its mirror.
 function showSource(files, path) {
     const mirror = byId('highlight');
-    const mode = path.endsWith('.txt') ? animationFormat(files, path) : null;
-    const fallback = textFormat(files['advanced.yml']) ?? 'legacy';
+    const fallback = path === 'advanced.yml' ? 'legacy' : scanYaml(files['advanced.yml'] ?? '', 'advanced.yml').format;
+    const mode = path.endsWith('.txt') ? animationFormat(files, path, fallback) : null;
     let previous = [];
     function syncScroll() {
         mirror.scrollTop = text.scrollTop;
@@ -131,26 +212,25 @@ function showSource(files, path) {
             span.className = kind;
             output.append(span);
         }
-        if (mode) {
-            // Each frame is independent. Reuse unchanged lines when editing large files.
-            const lines = text.value.split('\n');
-            lines.forEach((line, index) => {
-                if (line === previous[index]) return;
-                if (index) append('\n');
-                highlightFrame(line, append, mode);
-                const row = mirror.children[index] ?? mirror.appendChild(document.createElement('span'));
-                row.replaceChildren(output);
-            });
-            while (mirror.childElementCount > lines.length) mirror.lastChild.remove();
-            previous = lines;
-        } else {
-            const format = textFormat(text.value) ?? fallback;
-            scanYaml(text.value, (value, kind) => {
+        // A YAML line can change meaning when a format, quote or block above it changes.
+        // Compare its authored segments before repainting the highlighted row.
+        const lines = mode ? text.value.split('\n').map(value => [{value, format: mode}])
+            : scanYaml(text.value, path, fallback).lines;
+        lines.forEach((segments, index) => {
+            const old = previous[index];
+            if (old?.length === segments.length && segments.every(({value, kind, format, quote}, i) =>
+                value === old[i].value && kind === old[i].kind && format === old[i].format && quote === old[i].quote
+            )) return;
+            if (index) append('\n');
+            for (const {value, kind, format, quote} of segments) {
                 if (kind) append(value, kind);
-                else if (value) highlightFrame(value, append, format);
-            });
-            mirror.replaceChildren(output);
-        }
+                else highlightFrame(value, append, format, quote);
+            }
+            const row = mirror.children[index] ?? mirror.appendChild(document.createElement('span'));
+            row.replaceChildren(output);
+        });
+        while (mirror.childElementCount > lines.length) mirror.lastChild.remove();
+        previous = lines;
         syncScroll();
     }
     mirror.replaceChildren();

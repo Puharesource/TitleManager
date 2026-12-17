@@ -20,8 +20,53 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 
 class IntegrationScenarioTest {
+    @Test
+    fun `live inline graphics update one Sidebar row without changing its score or other viewers`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("icons.yml").writeText("""
+            icons:
+              token: {sprite: "item/%{papi:hud_rank}", fallback: "Unavailable"}
+        """.trimIndent())
+        folder.resolve("scoreboard.yml").writeText("""
+            updateIntervalMilliseconds: 1000
+            rows:
+              - {text: '<gold>A<icon:token>B</gold>', showScore: true}
+              - {text: '<head:%{player}>%{player}', showScore: true}
+        """.trimIndent())
+        val ranks = (1..8).associate { "Viewer$it" to "diamond" }
+        scenario("1.21.11", folder, integrations = IntegrationResponses(ranks = ranks)) {
+            ranks.keys.forEach { join(it) }
+            advanceTo(5)
+            // Protocol 774 team and score packets. Only replacing the row label is necessary.
+            fun updates(name: String) = packets(name).filter { it.id == 0x6b || it.id == 0x6c }
+            val initial = ranks.keys.associateWith(::updates)
+            for ((name, packets) in initial) {
+                val rows = packets.filter { it.id == 0x6b }.map { it.payload.decodeToString() }
+                assertEquals(1, rows.count { "minecraft:item/diamond" in it && "minecraft:items" in it })
+                assertEquals(1, rows.count { "player" in it && name in it })
+            }
+            val requests = placeholderRequests
+            fun rank(value: String) = IntegrationResponses(ranks = ranks + ("Viewer1" to value))
+            at(9, rank("bad><head:Mallory"))
+            advanceTo(25)
+            val unavailable = updates("Viewer1").drop(initial.getValue("Viewer1").size).single()
+            assertEquals(0x6b, unavailable.id)
+            assertContains(unavailable.payload.decodeToString(), "Unavailable")
+            assertFalse("Mallory" in unavailable.payload.decodeToString())
+            assertContains(hudWarning.orEmpty(), "icons.token")
+            at(29, rank("emerald"))
+            advanceTo(65)
+            val changes = updates("Viewer1").drop(initial.getValue("Viewer1").size)
+            assertEquals(listOf(0x6b, 0x6b), changes.map { it.id })
+            assertContains(changes.last().payload.decodeToString(), "minecraft:item/emerald")
+            for (name in ranks.keys - "Viewer1") assertEquals(initial.getValue(name), updates(name))
+            assertEquals(3 * ranks.size, placeholderRequests - requests)
+        }
+    }
+
     @Test
     fun `a Welcome on an older client reads the recipient's sprite name without exposing injected tags`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")

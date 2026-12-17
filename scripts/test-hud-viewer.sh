@@ -26,6 +26,15 @@ trap cleanup EXIT
 
 unzip -q "$1" -d "$staging"
 (cd skills/titlemanager-minecraft-config/examples/rich-text && zip -qr "$staging/rich-text.zip" .)
+cat > "$staging/icons.yml" <<'YAML'
+icons:
+  gem:
+    atlas: 'minecraft:items'
+    sprite: "minecraft:item/diamond"
+    fallback: 'Diamond'
+  portrait: {head: '%{player}', fallback: 'Face'}
+YAML
+(cd "$staging" && zip -q rich-text.zip icons.yml)
 for design in classic ravnborg; do
   (cd "skills/titlemanager-minecraft-config/examples/designs/$design" && zip -qr "$staging/$design.zip" .)
 done

@@ -350,6 +350,84 @@ async function editorColours(page, ...samples) {
     }, { source, samples });
 }
 
+async function verifyYamlEditor(page) {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.click('#play');
+    await page.click('#editPackage');
+    const input = page.getByLabel('File contents');
+    await page.selectOption('#filename', 'welcome.yml');
+    const [welcome, code, mini, player] = await editorColours(page, 'Welcome', '&b', 'gold', 'player');
+    assert.equal(new Set([welcome, code, mini, player]).size, 4,
+        'The rich-text example uses legacy titles and a MiniMessage Actionbar');
+    await input.fill(`textFormat: minimessage
+actionbarTextFormat: 'legacy'
+variants:
+  red:
+    actionbar:
+      text: >-
+        <bold>One</bold> &c \${rank}
+    title: '<gold>Team</gold>'
+  blue: {actionbar: {text: "<green>Two</green> &b"}, title: "<aqua>Group</aqua>"}`);
+    const [block, inline, red, blue, title, other] =
+        await editorColours(page, 'bold', 'green', '&c', '&b', 'gold', 'aqua');
+    assert.deepEqual([block, inline, red, blue, title, other], [welcome, welcome, code, code, mini, mini]);
+    await page.selectOption('#filename', 'scoreboard.yml');
+    await input.fill('title: Stats');
+    await page.selectOption('#filename', 'animations/rank.txt');
+    const [literal, legacy, tag] = await editorColours(page, 'Rank', '&a', 'bold');
+    assert.deepEqual([literal, legacy, tag], [welcome, code, welcome], 'Animation inherits the Actionbar override');
+    await page.selectOption('#filename', 'icons.yml');
+    const [key, atlas, sprite, plain, variable] =
+        await editorColours(page, 'atlas', 'minecraft:items', 'minecraft:item/diamond', 'Diamond', 'player');
+    assert.equal(atlas, sprite, 'Icon identifiers are distinct from keys, fallback text and placeholders');
+    assert.equal(new Set([key, atlas, plain, variable]).size, 4);
+    await page.selectOption('#filename', 'advanced.yml');
+    await input.fill('textFormat: mixed');
+    await page.selectOption('#filename', 'player-list.yml');
+    await input.fill(String.raw`header: "<style:heading>Team</style> <sprite:\"hud:icons\":\"hud:item/ruby\"> \\<red>
+  # <head:%{player}:false> &d"
+footer: '<sprite:''hud:items'':''hud:item/coin''> <icon:gem>' # <bold>`);
+    const [style, arg, ruby, escaped, head, name, outer, amp, coin, icon, comment] =
+        await editorColours(page, 'style:', 'heading', 'hud:item/ruby', 'red', 'head:', 'player', 'false',
+            '&d', 'hud:item/coin', 'icon:', 'bold');
+    assert.deepEqual([style, arg, ruby, escaped, head, name, outer, amp, coin, icon],
+        [mini, atlas, atlas, plain, mini, variable, atlas, code, atlas, mini]);
+    assert.ok(![plain, mini].includes(comment));
+
+    await input.fill('header: |-\n  <script>source</script> <style:heading>Team</style>\n  <head:%{player');
+    const [unknown, partial, expression] = await editorColours(page, 'script', 'head:', 'player');
+    assert.deepEqual([unknown, partial, expression], [plain, mini, variable]);
+    const dialog = page.getByRole('dialog', { name: 'Configuration' });
+    assert.equal((await dialog.ariaSnapshot()).split('Team').length - 1, 1, 'Only the editable source is announced');
+    await page.emulateMedia({forcedColors: 'active'});
+    assert.ok(await input.isVisible());
+    assert.notEqual(await input.evaluate(field => getComputedStyle(field).color), 'rgba(0, 0, 0, 0)');
+    await page.emulateMedia({forcedColors: 'none'});
+
+    await input.fill(`{header: '<gold>Team</gold> &a', textFormat: legacy}`);
+    assert.deepEqual(await editorColours(page, 'gold', '&a'), [plain, code]);
+    await input.fill(`{header: '<gold>Team</gold> &a', textFormat: minimessage}`);
+    assert.deepEqual(await editorColours(page, 'gold', '&a'), [mini, plain]);
+
+    await input.fill(`textFormat: minimessage
+header: '<gold>Team</gold> &a'
+worlds:
+  textFormat: {header: 'A world named textFormat'}`);
+    assert.deepEqual(await editorColours(page, 'gold', '&a'), [mini, plain]);
+    const large = 'header: |-\n' + '  <gold>Online</gold> <aqua>%{online|number}</aqua> &a\n'.repeat(1100);
+    await page.evaluate(value => navigator.clipboard.writeText(value), large);
+    await input.press('ControlOrMeta+a');
+    await input.press('ControlOrMeta+v');
+    const before = await page.textContent('#position');
+    const start = Date.now();
+    await input.pressSequentially('  <icon:gem> <head:%{player}>');
+    assert.ok(Date.now() - start < 1000, 'Typing a tag stays responsive near the 64 KiB file limit');
+    assert.notEqual(await page.textContent('#position'), before, 'The preview advances during edits');
+    assert.equal(await input.inputValue(), large + '  <icon:gem> <head:%{player}>');
+    await page.click('#editor .cancel');
+    await page.click('#play');
+}
+
 async function verifyAnimationEditor(page) {
     await page.click('#editPackage');
     await page.selectOption('#filename', 'animations/rank.txt');
@@ -457,6 +535,28 @@ worlds: {lobby: {header: "<head:%{name}:false>"}}`);
     await input.press('ControlOrMeta+a');
     await input.press('ControlOrMeta+c');
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), draft);
+
+    await page.selectOption('#filename', 'player-list.yml');
+    const yaml = `textFormat: mixed
+header: |-
+  <gold>Online</gold> <aqua>%{online|number}</aqua>
+  <style:heading>Team</style>
+footer: '&eWelcome %{player}' # Keep this comment
+worlds: {}
+`;
+    await page.evaluate(value => navigator.clipboard.writeText(value), yaml);
+    await input.press('ControlOrMeta+a');
+    await input.press('ControlOrMeta+v');
+    await input.pressSequentially('<');
+    await input.press('ControlOrMeta+z');
+    assert.equal(await input.inputValue(), yaml);
+    await input.press('ArrowUp');
+    await input.press('Shift+ArrowRight');
+    await input.press('ControlOrMeta+c');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'w');
+    await input.press('ControlOrMeta+a');
+    await input.press('ControlOrMeta+c');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), yaml);
     await page.click('#save');
     await page.waitForSelector('#editor:not([inert])', { state: 'attached' });
     assert.equal(await page.isVisible('#editor'), false, await page.textContent('#editor [role=alert]'));
@@ -464,6 +564,9 @@ worlds: {lobby: {header: "<head:%{name}:false>"}}`);
     await page.click('#downloadZip');
     const path = await (await downloaded).path();
     assert.equal(execFileSync('unzip', ['-p', path, 'animations/status.txt'], {encoding: 'utf8'}), draft);
+    assert.equal(execFileSync('unzip', ['-p', path, 'player-list.yml'], {encoding: 'utf8'}), yaml);
+    if (await page.getAttribute('#toggleList', 'aria-pressed') !== 'true') await page.click('#toggleList');
+    assert.match(await page.textContent('#playerList'), /Online 2\s*Team/);
 }
 
 async function verify(page) {
@@ -484,6 +587,7 @@ async function verify(page) {
     assert.ok(await page.isVisible('#sampleInfo'));
     assert.equal(await page.isVisible('#welcome'), false);
     await importDesign('rich-text', 30);
+    await verifyYamlEditor(page);
     await verifyAnimationEditor(page);
     await importDesign('welcome', 10);
     assert.ok(await page.isVisible('#welcome'));

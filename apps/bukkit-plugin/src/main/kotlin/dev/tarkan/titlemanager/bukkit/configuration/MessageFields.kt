@@ -59,11 +59,11 @@ open class MessageFields(
 }
 
 @Serializable
-private class ActionFields(
+internal class ActionFields(
     val reference: String? = null,
     val text: String? = null,
-    val delay: String? = null,
-    val duration: String? = null,
+    @TimeUnit("ticks or elapsed") val delay: String? = null,
+    @TimeUnit("ticks or elapsed") val duration: String? = null,
     val persistent: Boolean? = null,
     val expiration: ActionbarLifetime.Expiration? = null,
     val animationMode: ActionbarAnimationMode? = null
@@ -89,7 +89,7 @@ internal class BarFields(
     val reference: String? = null,
     val text: String? = null,
     @TimeUnit("ticks or elapsed") val delay: String? = null,
-    val duration: String? = null,
+    @TimeUnit("ticks or elapsed") val duration: String? = null,
     val color: String? = null,
     val style: String? = null,
     val progress: YamlNode? = null,
