@@ -87,11 +87,13 @@ function renderSidebar(sidebar) {
         const text = document.createElement('span');
         text.append(formattedText(row.text, row.textRuns));
         line.append(text);
-        if (row.value) {
-            const number = document.createElement('span');
-            number.className = 'score';
-            number.append(formattedText(row.value, row.valueRuns));
-            line.append(number);
+        // A formatting-only value has no glyphs and must not add a column gap.
+        const runs = row.value && formattedText(row.value, row.valueRuns);
+        if (runs?.firstChild) {
+            const value = document.createElement('span');
+            value.className = 'score';
+            value.append(runs);
+            line.append(value);
         }
         board.append(line);
     }

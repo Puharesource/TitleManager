@@ -53,6 +53,9 @@ label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
     gap: .75em;
     background: #0005;
 }
+/* The client measures a six-pixel separator but draws the value flush
+   with the background, two GUI pixels beyond the content edge. */
+#sidebar .score { position: relative; left: .25em; }
 #sidebar > div:first-child { display: block; background: #0008; text-align: center; }
 .struck-dashes {
     text-decoration-thickness: .125em;
