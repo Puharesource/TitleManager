@@ -12,6 +12,7 @@ import kotlin.time.DurationUnit
  * @param durationUnit The unit of time for [cacheTime].
  */
 abstract class VariablePlaceholder<TContext, TData>(val id: String, val cacheTime: UInt = 1u, val durationUnit: DurationUnit = DurationUnit.SECONDS) {
+    open val refreshWhileVisible: Boolean get() = false
     open val usesContext: Boolean get() = true
 
     /**
@@ -29,7 +30,7 @@ abstract class VariablePlaceholder<TContext, TData>(val id: String, val cacheTim
      * @param context The context used to generate the placeholder's value.
      * @return The final string value for the placeholder.
      */
-    internal abstract fun processReplace(data: TData?, context: TContext): String
+    abstract fun processReplace(data: TData?, context: TContext): String
 
     /**
      * Compiles the placeholder by processing the unprocessed data and returns a [CompiledVariablePlaceholder].

@@ -70,6 +70,20 @@ kotlin {
     jvmToolchain(25)
 }
 
+// Embed the JVM recording in Kotlin/JS tests without requiring filesystem access in the browser.
+val recordSelectionReplays = tasks.register<JavaExec>("recordSelectionReplays") {
+    val directory = layout.buildDirectory.dir("generated/selectionReplays")
+    outputs.dir(directory)
+    classpath = tasks.named<Test>("jvmTest").get().classpath
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+    mainClass.set("dev.tarkan.titlemanager.selection.RecordSelectionReplaysKt")
+    args(directory.get().asFile)
+}
+
+kotlin.sourceSets.named("jsTest") {
+    kotlin.srcDir(recordSelectionReplays)
+}
+
 val dokkaHtmlJar = tasks.register<Jar>("dokkaHtmlJar") {
     dependsOn(tasks.named("dokkaGeneratePublicationHtml"))
     archiveClassifier.set("javadoc")

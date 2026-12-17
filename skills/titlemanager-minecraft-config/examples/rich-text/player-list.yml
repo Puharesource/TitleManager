@@ -1,0 +1,4 @@
+textFormat: legacy
+header: '&eTeam ${status}'
+footer: '&7${text_delete:&bGood luck}'
+worlds: {}

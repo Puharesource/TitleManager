@@ -3,7 +3,10 @@ package dev.tarkan.titlemanager.bukkit.configuration
 import java.nio.file.Path
 import kotlin.io.path.outputStream
 
-fun isSplitConfigurationFile(name: String): Boolean = name in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES
+fun isSplitConfigurationFile(name: String): Boolean =
+    name in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES ||
+        name == ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME ||
+        name == ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME || name == ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME
 
 internal object ConfigurationFiles {
     const val DEFAULT_CONFIGURATION_DIRECTORY = "DefaultConfigs"
@@ -12,14 +15,20 @@ internal object ConfigurationFiles {
     const val SCRIPTS_DIRECTORY_NAME = "scripts"
     const val MAX_LEGACY_SCOREBOARD_LINES = 15
 
+    const val ICONS_CONFIGURATION_FILE_NAME = "icons.yml"
+    const val STYLES_CONFIGURATION_FILE_NAME = "styles.yml"
     const val ADVANCED_CONFIGURATION_FILE_NAME = "advanced.yml"
     const val PLAYER_LIST_CONFIGURATION_FILE_NAME = "player-list.yml"
     const val PLACEHOLDER_CONFIGURATION_FILE_NAME = "placeholder.yml"
+    const val WELCOME_CONFIGURATION_FILE_NAME = "welcome.yml"
     const val WELCOME_TITLE_CONFIGURATION_FILE_NAME = "welcome-title.yml"
+    const val ACTIONBAR_CONFIGURATION_FILE_NAME = "actionbar.yml"
+    const val BOSS_BARS_CONFIGURATION_FILE_NAME = "boss-bars.yml"
     const val WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME = "welcome-actionbar.yml"
     const val SCOREBOARD_CONFIGURATION_FILE_NAME = "scoreboard.yml"
     const val GRADIENTS_CONFIGURATION_FILE_NAME = "gradients.yml"
     const val ANNOUNCER_CONFIGURATION_FILE_NAME = "announcer.yml"
+    const val COUNTDOWNS_CONFIGURATION_FILE_NAME = "countdowns.yml"
     const val HOOKS_CONFIGURATION_FILE_NAME = "hooks.yml"
 
     val SPLIT_CONFIGURATION_FILE_NAMES = listOf(
@@ -28,9 +37,12 @@ internal object ConfigurationFiles {
         PLACEHOLDER_CONFIGURATION_FILE_NAME,
         WELCOME_TITLE_CONFIGURATION_FILE_NAME,
         WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME,
+        ACTIONBAR_CONFIGURATION_FILE_NAME,
+        BOSS_BARS_CONFIGURATION_FILE_NAME,
         SCOREBOARD_CONFIGURATION_FILE_NAME,
         GRADIENTS_CONFIGURATION_FILE_NAME,
         ANNOUNCER_CONFIGURATION_FILE_NAME,
+        COUNTDOWNS_CONFIGURATION_FILE_NAME,
         HOOKS_CONFIGURATION_FILE_NAME
     )
 
@@ -48,8 +60,8 @@ internal object ConfigurationFiles {
     }
 }
 
-internal fun ConfigurationResourceProvider.copyDefaultConfiguration(fileName: String, target: Path) {
-    val resourcePath = ConfigurationFiles.defaultResourcePath(fileName)
+internal fun ConfigurationResourceProvider.copyDefaultConfiguration(fileName: String, target: Path, legacy: Boolean) {
+    val resourcePath = if (legacy) "LegacyConfigs/$fileName" else ConfigurationFiles.defaultResourcePath(fileName)
 
     openResource(resourcePath)?.use { defaultConfigStream ->
         target.outputStream().use(defaultConfigStream::transferTo)

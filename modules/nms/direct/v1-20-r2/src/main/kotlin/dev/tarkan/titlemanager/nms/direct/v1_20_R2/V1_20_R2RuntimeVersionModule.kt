@@ -5,6 +5,8 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimePlayerList
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarText
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
@@ -80,6 +82,9 @@ class V1_20_R2RuntimeVersionModule(
         }
     }
 
+    override fun supportsTitleFonts(player: Player) =
+        player.connectionOrNull() != null || delegate.supportsTitleFonts(player)
+
     override fun sendTitleTimes(player: Player, times: Title.Times) {
         val packetSink = player.packetSinkOrNull()
         if (packetSink == null) {
@@ -136,6 +141,8 @@ class V1_20_R2RuntimeVersionModule(
         packetSink.sendActionBar(actionBar)
     }
 
+    override fun supportsPlayerListFonts(player: Player) =
+        player.connectionOrNull() != null || delegate.supportsPlayerListFonts(player)
     override fun createPlayerList(parse: (String) -> AdventureComponent): RuntimePlayerList<String> {
         return RuntimePlayerList.json(parse) { player, header, footer ->
             val sink = player.packetSinkOrNull()
@@ -183,7 +190,7 @@ class V1_20_R2RuntimeVersionModule(
 internal class V1_20_R2RuntimePacketSink(
     private val sendPacket: (Packet<*>) -> Unit
 ) {
-    private val componentSerializer = GsonComponentSerializer.gson()
+
 
     fun sendTitleTimes(times: Title.Times) {
         sendPacket(ClientboundSetTitlesAnimationPacket(
@@ -212,14 +219,12 @@ internal class V1_20_R2RuntimePacketSink(
     }
 
     fun sendPlayerListHeaderAndFooter(header: AdventureComponent, footer: AdventureComponent) {
-        sendPlayerListJson(componentSerializer.serialize(header), componentSerializer.serialize(footer))
+        sendPlayerListJson(GsonComponentSerializer.gson().serialize(header), GsonComponentSerializer.gson().serialize(footer))
     }
 
     fun sendPlayerListJson(header: String, footer: String) {
         sendPacket(ClientboundTabListPacket(fromJson(header), fromJson(footer)))
     }
-
-    private fun AdventureComponent.toVanillaComponent(): VanillaComponent = fromJson(componentSerializer.serialize(this))
 
     private fun fromJson(json: String): VanillaComponent {
         return VanillaComponent.Serializer.fromJson(json)
@@ -234,6 +239,9 @@ internal class V1_20_R2RuntimePacketSink(
             .toInt()
     }
 }
+
+private fun AdventureComponent.toVanillaComponent(): VanillaComponent =
+    VanillaComponent.Serializer.fromJson(GsonComponentSerializer.gson().serialize(this)) ?: VanillaComponent.empty()
 
 internal class V1_20_R2RuntimeSidebar(
     private val player: Player,
@@ -251,18 +259,25 @@ internal class V1_20_R2RuntimeSidebar(
     private val lines: MutableMap<Int, SidebarLine> = ConcurrentHashMap()
     private var closed = false
 
-    override var title: String = initialTitle
-        set(value) {
-            if (field == value) {
-                return
-            }
+    override val supportsFonts = true
+    private var heading: SidebarText = SidebarText.Legacy(initialTitle)
+    override var title: String
+        get() = heading.legacy
+        set(value) = heading(SidebarText.Legacy(value))
 
-            val heading = value.toVanillaLegacyComponent()
-            field = value
-            if (heading == objective.displayName) return
-            objective.setDisplayName(heading)
-            sendPacket(ClientboundSetObjectivePacket(objective, ClientboundSetObjectivePacket.METHOD_CHANGE))
-        }
+    override fun heading(text: SidebarText) {
+        if (heading == text) return
+        heading = text
+        val converted = text.vanilla()
+        if (objective.displayName == converted) return
+        objective.setDisplayName(converted)
+        sendPacket(ClientboundSetObjectivePacket(objective, ClientboundSetObjectivePacket.METHOD_CHANGE))
+    }
+
+    private fun SidebarText.vanilla() = when (this) {
+        is SidebarText.Styled -> component.toVanillaComponent()
+        is SidebarText.Legacy -> legacy.toVanillaLegacyComponent()
+    }
 
     init {
         sendPacket(ClientboundSetObjectivePacket(objective, ClientboundSetObjectivePacket.METHOD_ADD))
@@ -273,16 +288,23 @@ internal class V1_20_R2RuntimeSidebar(
         return !closed && player == this.player
     }
 
-    override fun get(index: Int): String? = lines[index]?.value
+    override fun get(index: Int): String? = lines[index]?.value?.legacy
 
-    override fun set(index: Int, value: String) {
+    override fun set(index: Int, value: String) = write(index, SidebarText.Legacy(value))
+
+    override fun set(index: Int, text: SidebarText, score: SidebarScore): Boolean {
+        write(index, text)
+        return score != SidebarScore.Blank
+    }
+
+    private fun write(index: Int, value: SidebarText) {
         val existing = lines[index]
         if (existing != null) {
             if (existing.value == value) {
                 return
             }
 
-            val prefix = value.toVanillaLegacyComponent()
+            val prefix = value.vanilla()
             existing.value = value
             if (prefix == existing.team.playerPrefix) return
             existing.team.setPlayerPrefix(prefix)
@@ -293,7 +315,7 @@ internal class V1_20_R2RuntimeSidebar(
         val entryName = entryName(index)
         val team = scoreboard.addPlayerTeam(teamName(index))
         scoreboard.addPlayerToTeam(entryName, team)
-        team.setPlayerPrefix(value.toVanillaLegacyComponent())
+        team.setPlayerPrefix(value.vanilla())
         val line = SidebarLine(entryName, team, value)
         lines[index] = line
 
@@ -325,7 +347,7 @@ internal class V1_20_R2RuntimeSidebar(
     private data class SidebarLine(
         val entryName: String,
         val team: PlayerTeam,
-        var value: String
+        var value: SidebarText
     )
 
     private companion object {

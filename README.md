@@ -106,6 +106,10 @@ java -jar TitleManager.jar ./candidate --server-version=1.15.2 \
 
 Use `--json` for one JSON object on standard output, including on failure. The integer `exitCode` matches the process status. The `assumptions` object records option names without the leading dashes and their string values, or is empty for invocation errors. The `errors`, `warnings` and `runtimeChecks` arrays contain the same diagnostic strings as readable output. Fix errors and rerun before relying on the checklist, since loading may have stopped early. Check live placeholder values, proxy responses and in-game appearance on the server. Review diagnostics for sensitive values before sharing them.
 
+### Preview legacy text conversion
+
+Back up your 3.x installation and work on a copy. Run `java -jar TitleManager.jar ./candidate --text-format=preview` to see the proposed YAML. Stop here to cancel. Review warnings by file and field, then use `--text-format=apply` to write the validated changes. Normal upgrades and validation leave formatting alone. See the [migration guide](docs/site/docs/configuration.mdx#convert-legacy-text) for shared animations and combined conversions.
+
 ## Configuration preview
 
 ```yaml
@@ -195,7 +199,7 @@ Read the [performance requirements](docs/agents/performance.md) before designing
 
 Run `./gradlew runViewer` to open a local HUD viewer. Join players, send
 commands and inspect titles, actionbars, the player list and sidebars on
-[31 matching server and client targets](apps/hud-simulation/MATRIX.md)
+[32 matching server and client targets](apps/hud-simulation/MATRIX.md)
 from 1.8 through 26.3. The [HUD simulation guide](apps/hud-simulation/README.md)
 covers the Kotlin DSL, offline checks and reproducing a packet mismatch.
 

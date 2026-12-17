@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
@@ -16,8 +17,10 @@ import org.bukkit.craftbukkit.v1_17_R1.Spigot17Player
 import org.bukkit.craftbukkit.v1_20_R3.modernPlayer
 import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.command.MessageTarget
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.File
+import java.util.UUID
 
 data class Trace(
     val version: String,
@@ -120,7 +123,7 @@ open class ServerScenario internal constructor(
         for (recipient in server.onlinePlayers) (recipient as SimulatedPlayer).playerInfo(action, player)
     }
 
-    private fun world(name: String): org.bukkit.World {
+    internal fun world(name: String): org.bukkit.World {
         require(name.isNotBlank()) { "World name cannot be empty." }
         return server.getWorld(name) ?: server.addSimpleWorld(name)
     }
@@ -137,6 +140,19 @@ open class ServerScenario internal constructor(
     }
 
     internal fun updatePlayer(change: EnvironmentInput.Player) {
+        // A UUID identifies a connection throughout the plugin and the simulated roster.
+        // Reconnect instead of changing identity underneath either one.
+        change.uuid?.let {
+            val current = player(change.name)
+            val id = UUID.fromString(it)
+            require(id.toString().equals(it, ignoreCase = true)) { "Enter a full UUID with hyphens." }
+            if (id != current.uniqueId) {
+                val world = current.world.name
+                server.setPlayerId(current.name, id)
+                disconnect(current.name)
+                join(current.name, world = world)
+            }
+        }
         val player = player(change.name)
         val oldPing = player.ping
         player.update(change, permissionOwner)
@@ -192,8 +208,19 @@ class Scenario internal constructor(
     server: SimulatedServer, adapter: String, roster: Boolean, private val plugin: SimulatedPlugin
 ) : ServerScenario(server, adapter, roster, plugin) {
     internal val simulation get() = server
-    val hudWarning get() = GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning
+    val placeholderRequests get() = server.integrations.placeholderRequests
+    val balanceRequests get() = server.integrations.balanceRequests
+    val hudWarning get() = (listOfNotNull(GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning) +
+        plugin.welcomeWarnings).joinToString("\n").ifEmpty { null }
+    val bossBars get() = plugin.bossBars
+    val countdowns get() = GlobalContext.get().get<CountdownService>()
     val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+
+    private val actionbarOwner by lazy { MockBukkit.createMockPlugin("Viewer") }
+
+    internal fun suspendActionbar(player: SimulatedPlayer) {
+        if (player.actionbarSuspension == null) player.actionbarSuspension = api.suspendActionbar(actionbarOwner, player)
+    }
 
     fun at(tick: Long, change: EnvironmentInput) {
         advanceTo(tick)
@@ -230,6 +257,19 @@ class Scenario internal constructor(
         check(server.dispatchCommand(sender, line.removePrefix("/"))) { "Unknown command: $line" }
     }
 
+    internal data class CommandResult(val message: String?, val accepted: Boolean)
+
+    internal fun commandWithFeedback(line: String, senderName: String?): CommandResult {
+        val sender = senderName?.let(::player) ?: server.consoleSender
+        val messages = sender as MessageTarget
+        // Discard earlier replies so a failed submission only reports its own diagnostic.
+        while (messages.nextMessage() != null) Unit
+        plugin.commandAccepted = false
+        command(line, sender)
+        val feedback = generateSequence { messages.nextMessage() }.joinToString("\n").ifEmpty { null }
+        return CommandResult(feedback, plugin.commandAccepted)
+    }
+
     internal fun reload(inputs: Map<String, String>) {
         val files = ViewerFiles(plugin.dataFolder)
         // Replace just the editable files inside this disposable plugin directory.
@@ -259,6 +299,8 @@ fun serverScenario(version: String, roster: Boolean = false, run: ServerScenario
         scenario.execute { scenario.run() }
     }
 
+data class WelcomePreview(val seed: Long = 0, val variant: String? = null)
+
 @Synchronized
 fun scenario(
     version: String,
@@ -266,6 +308,7 @@ fun scenario(
     adapter: String? = null,
     roster: Boolean = false,
     integrations: IntegrationResponses = IntegrationResponses(),
+    welcome: WelcomePreview = WelcomePreview(),
     pauseWorkersDuringLag: Boolean = false,
     run: Scenario.() -> Unit
 ): Trace {
@@ -275,6 +318,7 @@ fun scenario(
         return withServer(target, adapter) { server ->
             server.pauseWorkersDuringLag = pauseWorkersDuringLag
             server.dataDirectory = dataDirectory
+            server.welcome = welcome
             server.integrations.install(integrations)
             // Keep the real commands, aliases and permissions when loading a subclass.
             val plugin = checkNotNull(TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")).use {

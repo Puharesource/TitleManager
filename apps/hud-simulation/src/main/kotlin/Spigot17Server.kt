@@ -10,6 +10,7 @@ import net.md_5.bungee.api.ChatMessageType
 import net.md_5.bungee.api.chat.BaseComponent
 import net.md_5.bungee.chat.ComponentSerializer
 import org.bukkit.entity.Player
+import dev.tarkan.titlemanager.simulation.spigotChat
 import java.io.File
 import java.net.URLClassLoader
 import java.util.function.BiConsumer
@@ -50,6 +51,10 @@ internal class Spigot17Player(server: SimulatedServer, name: String, send: (Pack
     override fun sendActionBar(message: String): Unit = throw NoSuchMethodError("Player.sendActionBar(String)")
 
     override fun spigot(): Player.Spigot = object : Player.Spigot() {
+        override fun sendMessage(vararg components: BaseComponent) {
+            this@Spigot17Player.sendMessage(spigotChat(Spigot17Runtime.loader, components))
+        }
+
         override fun sendMessage(position: ChatMessageType, vararg components: BaseComponent) {
             require(position == ChatMessageType.ACTION_BAR)
             Spigot17Runtime.actionbar.invoke(bridge, ComponentSerializer.toString(*components))

@@ -1,0 +1,3 @@
+styles:
+  heading: {color: aqua, bold: true}
+  logo: {font: 'hud:logo', fallback: {text: 'Team'}}

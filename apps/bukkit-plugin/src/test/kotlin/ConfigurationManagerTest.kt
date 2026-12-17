@@ -12,6 +12,7 @@ import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.animation.addCoreAnimationPlaceholders
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
+import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -33,24 +34,34 @@ class ConfigurationManagerTest {
         try {
             val configurationManager = ConfigurationManager(classpathResourceProvider(), tempDirectory)
 
+            assertFalse(configurationManager.bossBarsConfiguration.enabled)
+            assertTrue("<aqua>" in configurationManager.bossBarsConfiguration.bars.getValue("server-info").text)
+            val background = configurationManager.actionbarConfiguration
+            assertFalse(background.enabled)
+            assertEquals(50L, background.updateIntervalMilliseconds)
+            assertTrue("<aqua>%{name}</aqua>" in background.text)
+            assertTrue("%{ping}ms" in background.text)
             assertRetiredSettingsOmitted(tempDirectory)
             assertEquals(false, configurationManager.advancedConfiguration.debug)
             assertEquals(true, configurationManager.advancedConfiguration.usingConfig)
             assertEquals(false, configurationManager.advancedConfiguration.usingBungeeCord)
             assertEquals("en-US", configurationManager.placeholderConfiguration.locale)
-            assertEquals(2, configurationManager.welcomeTitleConfiguration.worlds.size)
-            assertEquals("&5Welcome to the End!", configurationManager.welcomeTitleConfiguration.worlds["world_the_end"]?.title)
-            assertEquals("Welcome to My Server", configurationManager.welcomeActionbarConfiguration.firstJoin.title)
+            assertFalse(tempDirectory.resolve("welcome-title.yml").exists())
+            assertFalse(tempDirectory.resolve("welcome-actionbar.yml").exists())
+            assertTrue(Files.readString(tempDirectory.resolve("welcome.yml")).contains("Welcome to My Server"))
             assertEquals(50L, configurationManager.playerListConfiguration.updateIntervalMilliseconds)
             assertEquals(50L, configurationManager.scoreboardConfiguration.updateIntervalMilliseconds)
             assertTrue(configurationManager.playerListConfiguration.footer.contains("%{server-time}"))
-            assertTrue(configurationManager.scoreboardConfiguration.content.contains("\${cycle:sunset}"))
+            val sidebar = configurationManager.scoreboardConfiguration
+            assertTrue(sidebar.worlds.isEmpty())
+            assertFalse(sidebar.showScores)
+            assertTrue(sidebar.rows.orEmpty().any { "\${cycle:sunset}" in it.text.orEmpty() })
             assertTrue(configurationManager.gradientsConfiguration.findGradient("RAINBOW") != null)
             assertFalse(configurationManager.announcerConfiguration.enabled)
-            assertTrue(configurationManager.announcerConfiguration.announcements.containsKey("example"))
+            assertTrue(configurationManager.announcerConfiguration.schedules.containsKey("example"))
             assertTrue(configurationManager.hooksConfiguration.combatLogX)
 
-            for (fileName in DEFAULT_CONFIG_FILES) {
+            for (fileName in DEFAULT_CONFIG_FILES.filterNot { it.startsWith("welcome-") } + "welcome.yml") {
                 val configFile = tempDirectory.resolve(fileName)
                 assertTrue(configFile.exists(), "$fileName should be copied to the data folder")
                 assertTrue(configFile.fileSize() > 0L, "$fileName should not be empty")
@@ -101,11 +112,7 @@ class ConfigurationManagerTest {
             }
 
             compile(configurationManager.scoreboardConfiguration.title)
-            compile(configurationManager.scoreboardConfiguration.content)
-            configurationManager.scoreboardConfiguration.worlds.values.forEach { worldConfig ->
-                compile(worldConfig.title)
-                compile(worldConfig.content)
-            }
+            configurationManager.scoreboardConfiguration.rows.orEmpty().forEach { compile(it.text.orEmpty()) }
         } finally {
             tempDirectory.toFile().deleteRecursively()
         }
@@ -342,6 +349,28 @@ class ConfigurationManagerTest {
     }
 
     @Test
+    fun `installing new display files leaves legacy migration and existing settings untouched`(
+        @TempDir folder: Path
+    ) {
+        folder.resolve("config.yml").writeText(LEGACY_CONFIG)
+        ConfigurationManager(classpathResourceProvider(), folder)
+        Files.delete(folder.resolve("actionbar.yml"))
+        Files.delete(folder.resolve("countdowns.yml"))
+        Files.delete(folder.resolve("boss-bars.yml"))
+        val welcome = folder.resolve("welcome-actionbar.yml")
+        val original = Files.readString(welcome)
+        val upgraded = ConfigurationManager(classpathResourceProvider(), folder)
+        assertFalse(folder.resolve("config.yml.legacy-backup-1").exists())
+        assertEquals(LEGACY_CONFIG, Files.readString(folder.resolve("config.yml")))
+        assertEquals(original, Files.readString(welcome))
+        assertFalse(upgraded.bossBarsConfiguration.enabled)
+        assertTrue("&b" in upgraded.bossBarsConfiguration.bars.getValue("server-info").text)
+        assertFalse(upgraded.actionbarConfiguration.enabled)
+        assertTrue(upgraded.countdownsConfiguration.definitions.isEmpty())
+        assertTrue("&b%{name}" in upgraded.actionbarConfiguration.text)
+    }
+
+    @Test
     fun `migrates older legacy config keys that old TitleManager auto-migrated`() {
         val tempDirectory = Files.createTempDirectory("titlemanager-config")
 
@@ -391,6 +420,8 @@ class ConfigurationManagerTest {
 
             val configurationManager = ConfigurationManager(classpathResourceProvider(), tempDirectory)
             val migratedLines = configurationManager.scoreboardConfiguration.content.lines()
+            assertEquals(null, configurationManager.scoreboardConfiguration.rows)
+            assertTrue(configurationManager.scoreboardConfiguration.showScores)
 
             assertEquals(15, migratedLines.size)
             assertEquals("Line 15", migratedLines.last())
@@ -595,6 +626,8 @@ class ConfigurationManagerTest {
     private companion object {
         val DEFAULT_CONFIG_FILES = listOf(
             "advanced.yml",
+            "actionbar.yml",
+            "boss-bars.yml",
             "player-list.yml",
             "placeholder.yml",
             "welcome-title.yml",
@@ -602,6 +635,7 @@ class ConfigurationManagerTest {
             "scoreboard.yml",
             "gradients.yml",
             "announcer.yml",
+            "countdowns.yml",
             "hooks.yml"
         )
 

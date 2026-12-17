@@ -1,0 +1,10 @@
+# The delay uses milliseconds. The duration begins after that delay.
+delayMilliseconds: 20
+duration: 20t
+firstJoin:
+  duration: 1s
+worlds:
+  lobby:
+    duration: 20t
+  nether:
+    duration: 1h30m

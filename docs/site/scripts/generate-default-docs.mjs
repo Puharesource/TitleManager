@@ -10,12 +10,16 @@ const output = resolve(siteRoot, "docs/generated-defaults.mdx");
 const files = [
   "DefaultConfigs/advanced.yml",
   "DefaultConfigs/player-list.yml",
+  "DefaultConfigs/welcome.yml",
   "DefaultConfigs/welcome-title.yml",
+  "DefaultConfigs/actionbar.yml",
+  "DefaultConfigs/boss-bars.yml",
   "DefaultConfigs/welcome-actionbar.yml",
   "DefaultConfigs/scoreboard.yml",
   "DefaultConfigs/gradients.yml",
   "DefaultConfigs/announcer.yml",
   "DefaultConfigs/hooks.yml",
+  "DefaultConfigs/countdowns.yml",
   "DefaultAnimations/left-to-right.txt",
   "DefaultAnimations/right-to-left.txt",
 ];

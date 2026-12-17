@@ -1,9 +1,10 @@
-import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.readText
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -11,6 +12,87 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class HudDesignerReferenceTest {
+    @Test
+    fun `the portable mining Sidebar uses the same files in the docs and HUD Designer`() {
+        val example = Path.of("../../skills/titlemanager-minecraft-config/examples/mining")
+        val page = Path.of("../../docs/site/docs/title-messages.mdx").readText()
+        for (file in listOf("scoreboard.yml", "icons.yml", "animations/target.txt")) {
+            assertContains(reference, "(../examples/mining/$file)")
+            assertContains(page, example.resolve(file).readText().trimEnd())
+        }
+        for (detail in listOf("1.21.9", "1.21.11", "<head:%{player}:false>", "minecraft:items", "fallback")) {
+            assertContains(reference.substringAfter("### Animated icons", "").substringBefore("###"), detail)
+        }
+    }
+
+    @Test
+    fun `the conversion guide packages every rich text fixture for offline comparison`() {
+        val example = Path.of("../../skills/titlemanager-minecraft-config/examples/rich-text")
+        for (file in example.toFile().walk().filter { it.isFile }) {
+            assertContains(reference, "(../examples/rich-text/${file.relativeTo(example.toFile()).invariantSeparatorsPath})")
+        }
+        assertContains(reference, "--text-format=preview")
+        assertContains(reference, "--text-format=apply")
+        assertContains(reference, "<aqua><bold>Welcome </bold></aqua><white>%{player}</white>")
+    }
+
+    @Test
+    fun `each player value has both registered spellings and the status example explains how to use them`() {
+        val section = hudConfigurationGuide(System.getProperty("titleManagerVersion"))
+            .substringAfter("## Registered values").substringBefore("## Registered animations")
+        val names = """
+            health max-health health-percentage hearts max-hearts absorption
+            level xp xp-required xp-remaining xp-percentage total-xp
+            food food-percentage saturation exhaustion air max-air air-percentage air-seconds
+            gamemode uuid locale is-flying is-sneaking is-sprinting is-swimming is-op
+            x y z coordinates yaw pitch direction biome dimension
+        """.trimIndent().split(Regex("""\s+"""))
+        for (name in names) {
+            assertContains(section, "| `%{$name}`, `%{builtin:$name}` |")
+        }
+        assertContains(section, "examples/player-status/player-list.yml")
+        assertContains(section, "%{builtin:health:1}")
+        assertContains(section, "%{is-swimming|default:Unknown}")
+        assertContains(section, "/tm diagnostics")
+    }
+
+    @Test
+    fun `the guide connects the bundled bars to the scheduled race replay`() {
+        assertContains(reference, "/tm bb bc -bar=server-capacity")
+        assertContains(reference, "/tm bb bc -bar=double-xp")
+        for (file in listOf("advanced.yml", "boss-bars.yml", "announcer.yml", "welcome-title.yml")) {
+            assertContains(reference, "(../examples/boss-bars/$file)")
+        }
+        assertContains(reference, "Show plugin Boss bar")
+    }
+
+    @Test
+    fun `the guide links every file for replaying an Actionbar handoff`() {
+        for (file in listOf("actionbar.yml", "welcome-actionbar.yml", "announcer.yml", "animations/status.txt")) {
+            assertContains(reference, "(../examples/actionbar/$file)")
+        }
+        assertContains(reference, "Suspend Actionbar output")
+    }
+
+    @Test
+    fun `guide distinguishes Actionbar lifetimes from old delay and interval units`() {
+        assertContains(reference, "/tm actionbar msg -duration=20t Alice")
+        assertContains(reference, "/tm actionbar msg -duration=1s Bob")
+        assertContains(reference, "delayMilliseconds: 20")
+        assertContains(reference, "interval: 1")
+        assertContains(reference, "20 server ticks")
+    }
+
+    @Test
+    fun `the guide pairs named Countdown examples with the separate animation syntax`() {
+        for (file in listOf("countdowns.yml", "player-list.yml")) {
+            assertContains(reference, "(../examples/countdowns/$file)")
+        }
+        assertContains(reference, "%{countdown:event:HH:mm:ss}")
+        assertContains(reference, "\${countdown:10}")
+        assertContains(reference, "playerinfo.sqlite")
+    }
+
     private val reference = Path.of("../../skills/titlemanager-minecraft-config/references/configuration.md").readText()
 
     @Test
@@ -55,7 +137,7 @@ class HudDesignerReferenceTest {
         val fresh = folder.resolve("fresh")
         ConfigurationManager(resources, fresh)
 
-        for (file in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES) {
+        for (file in fresh.listDirectoryEntries("*.yml").map { it.name }) {
             val section = reference.substringAfter("## `$file`\n", "").substringBefore("\n## ")
             val yaml = section.substringAfter("```yaml\n", "").substringBefore("\n```")
             assertEquals(fresh.resolve(file).readText().trimEnd().lines().map(String::trimEnd), yaml.lines().map(String::trimEnd), file)

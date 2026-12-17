@@ -4,6 +4,8 @@ const listToggle = document.getElementById('toggleList');
 listToggle.onclick = () => {
     listToggle.setAttribute('aria-pressed', listToggle.getAttribute('aria-pressed') !== 'true');
     showPlayerList();
+    showPreviewWarnings();
+    scrambleText();
 };
 
 function showPlayerList() {
@@ -14,16 +16,16 @@ function showPlayerList() {
     overlay.hidden = !list;
     if (!list) return;
 
-    function panel(text) {
+    function panel(text, runs) {
         if (!text) return;
         const block = element('div', '');
-        block.append(formattedText(text));
+        block.append(formattedText(text, runs));
         // Preserve the last empty line when a component ends with a newline.
         if (text.endsWith('\n')) block.append('\u200b');
         overlay.append(block);
     }
 
-    panel(list.header);
+    panel(list.header, list.headerRuns);
     const roster = element('div', '');
     roster.className = 'roster';
     for (const players of list.columns) {
@@ -47,5 +49,5 @@ function showPlayerList() {
     const background = element('div', '');
     background.append(roster);
     overlay.append(background);
-    panel(list.footer);
+    panel(list.footer, list.footerRuns);
 }

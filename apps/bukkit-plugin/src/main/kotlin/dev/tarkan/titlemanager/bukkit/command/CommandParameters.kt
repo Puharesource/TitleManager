@@ -1,8 +1,9 @@
 package dev.tarkan.titlemanager.bukkit.command
 
-import net.kyori.adventure.text.Component
-
+import dev.tarkan.titlemanager.bukkit.configuration.parseActionbarDuration
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
+import net.kyori.adventure.text.Component
 import java.util.TreeMap
 
 class CommandParameters(
@@ -20,19 +21,26 @@ class CommandParameters(
             CommandParameterDefinition("radius", tooltip = "Limit a broadcast by radius. Use -radius=<blocks>.")
         )
         private val PARAMETER_NAMES = PARAMETER_DEFINITIONS.flatMapTo(mutableSetOf()) { it.names }
+        private val ACTIONBAR_FLAGS = setOf("duration", "persistent", "expiration", "animationmode", "message")
         private const val TICK_MILLISECONDS = 50u
         private val MAX_LEGACY_TITLE_TICKS = UInt.MAX_VALUE / TICK_MILLISECONDS
 
-        fun fromArguments(args: Collection<String>): CommandParameters {
+        @JvmOverloads
+        fun fromArguments(args: Collection<String>, acceptsDuration: Boolean = false): CommandParameters {
             val parameters = mutableListOf<CommandParameter>()
 
             for (argument in args) {
-                val parameter = toParameterOrNull(argument) ?: break
+                val parameter = toParameterOrNull(argument, acceptsDuration) ?: break
 
                 parameters += parameter
             }
 
             return CommandParameters(parameters, parameters.size)
+        }
+
+        fun forCompletion(args: Array<out String>, acceptsDuration: Boolean): CommandParameters {
+            // Keep the token being edited, including partial values such as -world=ar or -message=rew.
+            return fromArguments(args.dropLast(1), acceptsDuration)
         }
 
         fun isParameterArgument(input: String): Boolean {
@@ -53,7 +61,13 @@ class CommandParameters(
                 .filter { it.text.startsWith(prefix, ignoreCase = true) }
         }
 
-        private fun toParameterOrNull(input: String): CommandParameter? {
+        private fun toParameterOrNull(input: String, acceptsDuration: Boolean): CommandParameter? {
+            if (acceptsDuration && input.startsWith('-')) {
+                val name = input.substringBefore('=').drop(1).lowercase()
+                if (name in ACTIONBAR_FLAGS) {
+                    return CommandParameter(name, if ('=' in input) input.substringAfter('=') else null)
+                }
+            }
             val matchResult = PARAMETER_REGEX.matchEntire(input) ?: return null
 
             val parameterName = matchResult.groups["parameterName"]?.value ?: return null
@@ -63,7 +77,32 @@ class CommandParameters(
         }
     }
 
+    internal val entries = parameters.toList()
     private val parameters: Map<String, CommandParameter>
+
+    internal fun leadingOptions(
+        args: List<String>,
+        validate: (name: String, value: String?) -> Unit
+    ): Pair<CommandParameters, List<String>> {
+        val options = args.takeWhile { it.startsWith('-') }.map {
+            CommandParameter(it.drop(1).substringBefore('='), if ('=' in it) it.substringAfter('=') else null)
+        }
+        val flags = this + CommandParameters(options)
+        val used = mutableSetOf<String>()
+        for ((key, value) in flags.entries) {
+            val name = key.lowercase()
+            if (!used.add(name)) throw CommandError("Use -$name only once.")
+            validate(name, value)
+        }
+        return flags to args.drop(options.size)
+    }
+
+    internal fun validateActionbarFlags() {
+        val used = mutableSetOf<String>()
+        for ((name) in entries) {
+            if (name in ACTIONBAR_FLAGS && !used.add(name)) throw CommandError("Use -$name only once.")
+        }
+    }
 
     val size: Int
         get() = parameters.size
@@ -83,8 +122,19 @@ class CommandParameters(
     fun getValue(parameterName: String) = get(parameterName)?.value
 
     operator fun plus(other: CommandParameters): CommandParameters {
-        return CommandParameters(parameters.values + other.parameters.values, consumedArgumentCount + other.consumedArgumentCount)
+        return CommandParameters(entries + other.entries, consumedArgumentCount + other.consumedArgumentCount)
     }
+
+    val duration: TitleManagerDuration?
+        get() {
+            val parameter = get("duration") ?: return null
+            val input = parameter.value.orEmpty()
+            return try {
+                parseActionbarDuration(input)
+            } catch (failure: IllegalArgumentException) {
+                throw CommandError("Invalid -duration=$input. ${failure.message}")
+            }
+        }
 
     val isSilent: Boolean
         get() = "silent" in this

@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.diagnostics
 
+import dev.tarkan.titlemanager.bukkit.runtime.hudTextSerializer
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.Style
 import net.kyori.adventure.title.Title
 import org.bukkit.Server
 import org.bukkit.entity.Player
@@ -64,6 +66,10 @@ interface RuntimeVersionModule {
     val capabilities: List<DiagnosticsStatus>
     val threadingPolicy: RuntimeThreadingPolicy
 
+    /** True when the actual route to this player can carry font keys in Title components. */
+    fun supportsTitleFonts(player: Player): Boolean = false
+    fun supportsPlayerListFonts(player: Player): Boolean = supportsTitleFonts(player)
+
     fun sendTitleTimes(player: Player, times: Title.Times)
 
     fun sendTitle(player: Player, title: Component)
@@ -71,6 +77,9 @@ interface RuntimeVersionModule {
     fun sendSubtitle(player: Player, subtitle: Component)
 
     fun showTitle(player: Player, title: Title)
+
+    /** Sending or clearing either line also overwrites the other line. */
+    val sendsBothTitleLines: Boolean get() = false
 
     fun clearTitleAndSubtitle(player: Player) {
         sendTitle(player, Component.empty())
@@ -170,7 +179,34 @@ interface LimitedSidebar : RuntimeSidebar {
     var onTruncation: (field: String, limit: Int) -> Unit
 }
 
+sealed interface SidebarScore {
+    data object Native : SidebarScore
+    data object Blank : SidebarScore
+    data class Styled(val style: Style) : SidebarScore
+    data class Fixed(val value: Component) : SidebarScore
+}
+
+/** Keep exact legacy escapes for string APIs and component identity for duplicate suppression. */
+sealed interface SidebarText {
+    val legacy: String
+    val component: Component
+
+    data class Legacy(override val legacy: String) : SidebarText {
+        override val component get() = hudTextSerializer.deserialize(legacy)
+    }
+
+    data class Styled(override val component: Component) : SidebarText {
+        override val legacy get() = hudTextSerializer.serialize(component)
+    }
+}
+
 interface RuntimeSidebar {
+    val supportsFonts: Boolean get() = false
+    fun heading(text: SidebarText) { title = text.legacy }
+    fun set(index: Int, text: SidebarText, score: SidebarScore) = set(index, text.legacy, score)
+
+    val supportsCustomScores: Boolean get() = false
+
     var title: String
 
     fun isAppliedTo(player: Player): Boolean
@@ -178,6 +214,15 @@ interface RuntimeSidebar {
     fun get(index: Int): String?
 
     fun set(index: Int, value: String)
+
+    fun set(index: Int, text: String, score: SidebarScore): Boolean =
+        set(index, text, score != SidebarScore.Blank)
+
+    /** Returns false if the score must remain visible. */
+    fun set(index: Int, value: String, showScore: Boolean): Boolean {
+        set(index, value)
+        return showScore
+    }
 
     fun remove(index: Int)
 
@@ -195,6 +240,7 @@ data class DiagnosticsStatus(
 object RuntimeCapability {
     const val TITLES = "titles"
     const val ACTIONBAR = "actionbar"
+    const val BOSS_BAR = "boss-bar"
     const val PLAYER_LIST = "player-list"
     const val SIDEBAR = "sidebar"
     const val DIRECT_NMS = "direct-nms"

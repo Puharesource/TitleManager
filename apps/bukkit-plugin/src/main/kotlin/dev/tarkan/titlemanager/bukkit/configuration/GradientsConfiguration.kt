@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.api.NamedGradient
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import net.kyori.adventure.text.format.TextColor
 import java.util.*
 
 @Serializable
@@ -48,6 +49,12 @@ data class GradientConfiguration(
     val cachedColors: List<String> by lazy { getColors(false) }
 
     val cachedRadialColors: List<String> by lazy { getColors(true) }
+
+    internal val textColors by lazy { textColors(false, precision) }
+    internal val radialTextColors by lazy { textColors(true, precision) }
+
+    internal fun textColors(isRadial: Boolean, precision: Int): List<TextColor> =
+        animation.sampleRgbColors(precision, isRadial).map { TextColor.color(it) }
 
     fun getColors(isRadial: Boolean, precision: Int = this.precision): List<String> =
         animation.sampleColors(precision, isRadial).asList()

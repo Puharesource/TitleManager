@@ -43,14 +43,108 @@ permissions:
     description: 'Allows toggling your TitleManager welcome title.'
     default: op
   titlemanager.command.actionbar.broadcast:
-    description: 'Allows broadcasting TitleManager actionbars.'
+    description: 'Allows broadcasting Actionbars and clearing all foreground Actionbars.'
     default: op
   titlemanager.command.actionbar.message:
-    description: 'Allows sending TitleManager actionbars to players.'
+    description: 'Allows listing Actionbar messages and sending, inspecting or clearing a player’s foreground Actionbar.'
     default: op
   titlemanager.command.actionbar.toggle:
-    description: 'Allows toggling your TitleManager welcome actionbar.'
+    description: 'Allows toggling your Welcome and background Actionbars separately.'
     default: op
   titlemanager.update.notify:
     description: 'Allows receiving TitleManager update notifications.'
+    default: op
+
+  titlemanager.command.announce.preview:
+    description: 'Allows private Announcement previews.'
+    default: op
+  titlemanager.command.announce.send:
+    description: 'Send a named Announcement to one player.'
+    default: op
+  titlemanager.command.announce.broadcast:
+    description: 'Broadcast a named Announcement.'
+    default: op
+  titlemanager.command.announce.list:
+    description: 'List named Announcements.'
+    default: op
+  titlemanager.command.announce.schedules:
+    description: 'Inspect Announcement schedules and their next starts.'
+    default: op
+  titlemanager.command.announce.pause:
+    description: 'Pause future starts of an Announcement schedule.'
+    default: op
+  titlemanager.command.announce.resume:
+    description: 'Resume an Announcement schedule.'
+    default: op
+  titlemanager.command.announce.next:
+    description: 'Advance an Announcement schedule now.'
+    default: op
+  titlemanager.command.announce.reset:
+    description: 'Reset timing and selection history for an Announcement schedule.'
+    default: op
+  titlemanager.command.announce.cancel:
+    description: 'Cancel the latest activation of an Announcement schedule.'
+    default: op
+  titlemanager.command.bossbar.show:
+    description: "Show a named Boss bar to one player."
+    default: op
+  titlemanager.command.bossbar.message:
+    description: "Send a personal Boss bar."
+    default: op
+  titlemanager.command.bossbar.broadcast:
+    description: "Broadcast a Boss bar."
+    default: op
+  titlemanager.command.bossbar.toggle:
+    description: "Toggle your optional Boss bars."
+    default: op
+  titlemanager.command.bossbar.list:
+    description: "List named Boss bars."
+    default: op
+  titlemanager.command.bossbar.active:
+    description: "Inspect active Boss bars and remaining times."
+    default: op
+  titlemanager.command.bossbar.hide:
+    description: "Hide a Boss bar activation for one player."
+    default: op
+  titlemanager.command.bossbar.remove:
+    description: "End one Boss bar broadcast."
+    default: op
+  titlemanager.command.bossbar.clear:
+    description: "Clear temporary Boss bars for one player."
+    default: op
+  titlemanager.command.bossbar.clearall:
+    description: "End all temporary TitleManager Boss bars."
+    default: op
+  titlemanager.command.countdown.start:
+    description: "Start a Countdown."
+    default: op
+  titlemanager.command.countdown.status:
+    description: "Inspect a Countdown."
+    default: op
+  titlemanager.command.countdown.restart:
+    description: "Reset and start a Countdown."
+    default: op
+  titlemanager.command.countdown.pause:
+    description: "Pause a relative Countdown."
+    default: op
+  titlemanager.command.countdown.resume:
+    description: "Resume a paused Countdown."
+    default: op
+  titlemanager.command.countdown.add:
+    description: "Extend a relative Countdown."
+    default: op
+  titlemanager.command.countdown.subtract:
+    description: "Shorten a relative Countdown."
+    default: op
+  titlemanager.command.countdown.reset:
+    description: "Return a Countdown to idle."
+    default: op
+  titlemanager.command.countdown.cancel:
+    description: "Cancel a Countdown."
+    default: op
+  titlemanager.command.countdown.setdeadline:
+    description: "Change an absolute Countdown deadline."
+    default: op
+  titlemanager.command.countdown.list:
+    description: "List Countdowns."
     default: op

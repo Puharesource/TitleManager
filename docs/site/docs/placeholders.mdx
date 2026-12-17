@@ -6,13 +6,42 @@ title: Placeholders
 TitleManager provides placeholders that dynamically display values such as player names and server statistics. These
 placeholders can be used in titles, headers, footers, and other text elements.
 
-PlaceholderAPI placeholders are applied after TitleManager's built-in placeholders when PlaceholderAPI is installed and
-enabled.
+Use ordinary PlaceholderAPI requests such as `%vault_eco_balance%` directly. To apply transformations, write
+`%{papi:vault_eco_balance|compact}` instead.
 
 :::warning[Important Note]
-Integration placeholders with unavailable runtime dependencies fail configuration validation instead of being rendered as
-unknown text.
+When an integration is optional, give its placeholder an explicit fallback such as `%{balance|default:Unknown}`.
+Missing Vault or BungeeCord dependencies can fail configuration validation. PlaceholderAPI availability is checked
+when the display renders.
 :::
+
+## Styled values
+
+In MiniMessage and mixed mode, each placeholder and animation frame inherits the surrounding style.
+A value can change its own colour, decoration or font. After the value, the surrounding style resumes.
+For example, define this alias in `placeholder.yml`.
+
+```yaml
+aliases:
+  greeting: '<green>%{name}</green>'
+```
+
+Use it in `welcome-title.yml`.
+
+```yaml
+textFormat: minimessage
+title: '<gold><bold>Hi %{greeting|upper}!</bold></gold>'
+subtitle: '<aqua>Rank %{papi:hud_rank|trim|default:Guest}</aqua>'
+```
+
+Alice sees a bold green `ALICE` between a gold greeting and a gold exclamation mark.
+The transformation edits visible letters and keeps the configured tags intact.
+The same rule applies when an animation file contains the greeting.
+
+Put markup in configuration files. A nickname can carry visual styles from its Adventure component,
+and a rank can keep existing section-sign colours. Text returned by players and integrations stays data.
+For example, `<red>`, `%{name}`, `%hud_rank%`, `${wave}` and click tags in a nickname appear literally.
+Use `%{nick|strip}` for a nickname without the provider's styling.
 
 ## Standard Placeholders
 
@@ -88,21 +117,376 @@ TitleManager assigns one color per Unicode code point in both OKLCH modes. A sin
 If a stop is invalid or you include both selectors, TitleManager warns you and keeps the text in its surrounding
 style without applying the gradient or its flags.
 
+## Live Countdowns
+
+Use the name from `countdowns.yml` in a Title, Actionbar, Sidebar row or Player list.
+A shared Countdown shows the same time to late joiners. A personal Countdown shows
+each player their own time. Updating the text leaves the display's expiry unchanged.
+
+For a ten-minute `restart` with 272 seconds left and `format: "mm:ss"`, the fields read as follows.
+
+| Placeholder | Result |
+| --- | --- |
+| `%{countdown:restart}` or `%{countdown:restart:remaining}` | `04:32` |
+| `%{countdown:restart:elapsed}` | `05:28` |
+| `%{countdown:restart:percentage}` | `45.33` |
+| `%{countdown:restart:seconds}` | `272` |
+| `%{countdown:restart:state}` | `running` |
+| `%{countdown:restart:HH:mm:ss}` | `00:04:32` |
+
+Keep the case of the name and pattern. Use `H` for hours and `S` for milliseconds.
+Remaining time rounds up and elapsed time rounds down. To round the percentage
+to one decimal place, use `%{countdown:restart:percentage|fixed:1}%`.
+
+A paused Countdown holds its values. Idle and cancelled Countdowns show
+`inactiveText` (empty by default). Completed Countdowns show `completedText`
+(formatted zero by default). In these three states `seconds` and `percentage`
+return zero. The state field always reports `idle`, `running`, `paused`, `completed`
+or `cancelled`.
+
+An existing `%{countdown}` alias still works. Reserve the `countdown:` prefix
+for named timers. The separate `${countdown:10}` animation counts from 10 to 1
+in one-second steps.
+
+## Transforming values
+
+Write the provider and all its arguments first. Each step after a pipe receives the previous result. For example, in
+`player-list.yml` you can display a one-minute TPS sample and the player count for the lobby.
+
+```yaml
+header: '%{tps:1|round:2} TPS'
+footer: 'Lobby %{online:lobby|number}'
+```
+
+`default:Unknown` supplies text for an empty or unavailable value or a failed operation. Zero and false keep their values.
+Without a fallback, a failed operation keeps the original display. Check `/tm diagnostics` for the provider and
+failing step. Repeated failures at that step share one warning.
+
+Use single quotes around YAML strings with backslashes. Write `\|` for a literal pipe, `\:` for a colon in a step
+argument and `\}` for a closing brace. For example, `'%{group|default:Guest\|Visitor}'` can display `Guest|Visitor`.
+Provider arguments retain their colons, including time patterns such as `HH:mm:ss`. Legacy `gradient` payloads keep all
+their text, including unescaped pipes.
+
+### Plugin transformations
+
+Plugins can [register extra operations](./getting-started.mdx#registering-a-placeholder-transformation).
+Install the owning plugin before using one in a configuration. The standalone validator and Viewer report
+server-only operations as unknown. Validate these expressions on a server with the plugin installed.
+A `default` can recover from a runtime failure, but an unknown name still fails configuration validation.
+
+### PlaceholderAPI
+
+Use the identifier and parameters from a working PlaceholderAPI request. Remove its two percent signs and put
+`papi:` before it. This example for `player-list.yml` requires the relevant expansions for Vault and LuckPerms.
+
+```yaml
+header: 'Balance %{papi:vault_eco_balance|compact|default:N/A}'
+footer: 'Rank %{papi:luckperms_primary_group_name|replace:_: |title|default:Guest}'
+```
+
+Choose an expansion that returns a plain decimal for calculations. Here, `1230000` displays as `1.23M` and
+`senior_builder` displays as `Senior Builder`. A decorated balance such as `$1,200` displays as `N/A`.
+Missing expansions, disabled PlaceholderAPI, empty results and unresolved requests also use the configured default.
+Without a default the player sees the original value or unresolved token, and `/tm diagnostics` identifies the failed step.
+
+Explicit requests for the same token share a result for one player over one server tick. Returned text cannot trigger
+another placeholder lookup or add transformations. Ordinary requests such as `%vault_eco_balance%` still expand once.
+Verify expansions on the live server. In the Viewer, try `%{papi:hud_balance|compact}` and `%{papi:hud_rank|title}`
+with the simulated balance and rank.
+
+### Editing visible text
+
+With a `biome` alias set to `dark_forest` in `placeholder.yml`, this Welcome shows **Dark Forest** above **Dark forest**.
+The built-in `%{builtin:biome}` already shows a readable name. Keep the space
+after the second colon in each replacement.
+
+```yaml
+title: '%{biome|replace:_: |title}'
+subtitle: '%{biome|replace:_: |capitalize}'
+```
+
+- `upper` and `lower` change the case of the entire value. `title` starts each word with a capital and lowercases
+  its remaining letters. `capitalize` changes only the initial letter of the first word.
+- `replace:old:new` replaces each literal match, even across colour changes. The replacement takes the style of
+  the first matched character. Leave the last argument empty to delete the match.
+- `trim` removes whitespace at both ends. Use `%{nick|trim|default:Guest}` to catch whitespace-only names.
+- `truncate:16` keeps up to 16 visible characters, including whole emoji and accented letters. Colour codes
+  take no space. Choose a nonnegative count. Zero produces empty text.
+- Edits retain formatting. Use `%{nick|strip}` for plain text.
+
+### Numbers and arithmetic
+
+Start with the underlying number, including for coloured TPS samples and Vault balances. Keep the original placeholder
+to show its usual colours or configured separators. For example, a player with 15.75 health points sees `15.75` and
+`31.5` in this Player list header.
+
+```yaml
+header: '%{health} / %{health|multiply:2|clamp:0:100|round:1}'
+```
+
+Calculations use plain decimal operands, such as `add:1`, `subtract:0.5`, `multiply:-2` and `divide:3`. Use a nonzero
+divisor. `min:20` keeps the smaller value, `max:0` keeps the larger one and `clamp:0:100` keeps the result between the
+two limits, inclusive. Write the lower bound first. The validator rejects expressions, reversed bounds and division by zero.
+
+Calculations carry unrounded values to the next step. The default display uses up to two decimals with a decimal point.
+Choose 0 through 12 places with `round` or `fixed`. Both round half up, so `-15.75` rounds to `-15.8` at one place.
+Put these steps before arithmetic only when the calculation should use the rounded number.
+
+| Step | Input | Display |
+| --- | --- | --- |
+| `round:1` | 15.75 | `15.8` |
+| `floor` | 15.75 | `15` |
+| `ceil` | 15.75 | `16` |
+| `fixed:3` | 15.75 | `15.750` |
+| `number` | 1234567 | `1,234,567` |
+| `compact` | 1230000 | `1.23M` |
+| `percent` | 78.75 | `78.75%` |
+| `pad:5` | 15.75 | `00015.75` |
+
+`number` uses English separators and `compact` uses K, M, B and T for thousands through trillions. `percent` appends
+a sign without scaling. `pad` sets a minimum integer width from 0 to 32767, excluding the sign and fractional part.
+Longer numbers stay intact. To keep trailing zeros, use `fixed` before `pad`, `number` or `percent`.
+
+Use `%{health-percentage}` for plain progress and `%{health-percentage|round:1|percent}` for its label. At 15.75
+points out of 20, these show `78.75` and `78.8%` respectively.
+
+### Named number formats
+
+Define a pattern once in `placeholder.yml`. Use `format:name` wherever a display needs that presentation.
+The file's `locale` sets the grouping and decimal separators. It defaults to `en-US` on every host.
+
+```yaml
+locale: de-DE
+formats:
+  currency:
+    pattern: "#,##0.00"
+    prefix: "$"
+  statistics:
+    pattern: "#,##0.##"
+  percentage:
+    pattern: "0.##"
+    suffix: "%"
+```
+
+With these settings, `%{balance|format:currency}` shows `$1.234,50` for a balance of 1234.5.
+`%{balance|format:statistics}` shows `1.234,5`. Both start with the raw amount.
+Plain `%{balance}` and `%{money}` still follow `numberFormat`.
+For a player at 78.75 percent health, `%{health-percentage|format:percentage}` shows `78,75%`.
+
+Use letters A–Z, digits, hyphens and underscores for names. Names ignore case.
+Quote the pattern. Write `0` for a required digit, `#` for an optional digit, `,` for grouping
+and `.` before up to 12 fractional digits in every locale. Prefixes and suffixes are literal text.
+Run `/tm reload` to update all displays that use the format.
+
+## Replay a balance and rank
+
+Use a test folder called `candidate`. Save these aliases and the named format in `placeholder.yml`.
+The space after the second colon in `replace:_: ` becomes the space between rank words.
+
+```yaml
+locale: de-DE
+formats:
+  currency:
+    pattern: '#,##0.00'
+    prefix: '$'
+aliases:
+  rank: '%{papi:hud_rank|replace:_: |title|default:Guest}'
+  funds: '%{balance|format:currency|default:N/A}'
+  account: '%{rank} · %{funds}'
+  health-label: '%{health-percentage|round:1|percent}'
+```
+
+Save this green header and two views of the same health percentage in `player-list.yml`.
+
+```yaml
+textFormat: legacy
+header: '&a%{account}'
+footer: 'Health %{health-percentage} / %{health-label}'
+```
+
+1. Run `java -jar TitleManager.jar ./candidate --json --vault-economy=unavailable`. The fallback covers missing
+   Vault. The validator lists `%hud_rank%` under `runtimeChecks` because only a running provider can verify the response.
+   Try changing `round:1` to `round:13`. The error points to `aliases.health-label`. Restore `round:1` before previewing.
+2. Zip both files at the archive root and [preview a fresh installation](./web-viewer#preview-your-own-package).
+   Open **Player list**. In **Environment**, set Alice's health to 15.75
+   out of 20. Under **Integrations**, supply rank `senior_builder` and balance `1234.565`. After the next refresh,
+   expect `Senior Builder · $1.234,57` and `Health 78.75 / 78.8%`. Only the currency uses German separators.
+3. Give Bob a balance of `-15.75` and clear his rank. Expect `Guest · $-15,75`. At a later tick, change his rank to
+   `new_guide` and balance to `7`. Replay across the edit to see `New Guide · $7,00` while Alice's header stays the same.
+4. On a server, replace `hud_rank` with the identifier and parameters of an installed PlaceholderAPI expansion.
+   Compare the Player list using the same inputs. Without a rank or economy the header shows `Guest · N/A`.
+   Check `/tm diagnostics` if a provider is missing.
+
+## Try all 37 player values
+
+Use this Player list in a test configuration. Each player sees their own status. For a live HUD, keep the lines
+your players need. Remove the UUID before sharing screenshots.
+
+This example assumes an existing label in `placeholder.yml`. Keep your own aliases if you already use them.
+
+```yaml
+aliases:
+  Health: HP
+```
+
+Put the following in `player-list.yml`. Validation warns that `%{health}` keeps the alias. The label reads
+`HP` while `%{builtin:health:1}` shows the player's points rounded to one decimal place.
+
+```yaml
+header: |-
+  %{health} %{builtin:health:1}/%{max-health} (%{health-percentage}%) +%{absorption} absorption
+  Hearts %{hearts}/%{max-hearts}
+  Lv. %{level} · %{xp}/%{xp-required} XP (%{xp-percentage}%) · %{xp-remaining} left · Total %{total-xp}
+  Food %{food} (%{food-percentage}%) · Saturation %{saturation} · Exhaustion %{exhaustion}
+  Air %{air}/%{max-air} ticks (%{air-percentage}%) · %{air-seconds}s
+footer: |-
+  %{gamemode:upper} · %{locale} · OP %{is-op}
+  Flying %{is-flying} · Sneaking %{is-sneaking} · Sprinting %{is-sprinting} · Swimming %{is-swimming|default:Unknown}
+  %{dimension:title} · %{biome:lower} · %{direction} · Yaw %{yaw}° · Pitch %{pitch}°
+  Block %{coordinates} · Position %{x:1}, %{y:1}, %{z:1}
+  %{uuid}
+```
+
+In the Viewer, give Alice 24.75 health out of 32 and 4 absorption points. Set her level to 30, progress to
+`0.25` and accumulated XP to 900. Keep Bob at full health. Alice sees `HP 24.8/32 (77.34%) +4 absorption`
+and `Lv. 30 · 28/112 XP (25%) · 84 left · Total 900`. Bob sees his own health and level.
+
+At tick 30, change Alice's level to 31 and progress to zero. Replay past the next refresh.
+The new level costs 121 points and the total stays at 900. Switch between 1.8.8 and 1.20.4 to see
+`Swimming Unknown` on the older target and a boolean on the newer one. On a server, check
+`/tm diagnostics` for missing support and fallback readings for absorption, locale and biome.
+
+## Player health
+
+`%{health}` shows the receiving player's current health in points, excluding absorption. For example, a player with
+15.375 points sees `15.38`. Whole numbers appear without a decimal point. Use `%{health:1}` as shorthand for
+`%{health|round:1}`. Both show `15.8` for 15.75 points. Existing arguments such as `%{tps:1}` retain their meaning.
+
+| Placeholder | Value |
+| --- | --- |
+| `%{health}` | Current points |
+| `%{max-health}` | Maximum points including attribute modifiers |
+| `%{health-percentage}` | Percentage from 0 to 100, or 0 if the maximum is zero |
+| `%{hearts}` | Current points divided by two |
+| `%{max-hearts}` | Maximum points divided by two |
+| `%{absorption}` | Temporary absorption points |
+
+Client health scaling leaves these values unchanged. Absorption contributes only to `%{absorption}`.
+On servers without Bukkit's absorption getter, TitleManager reads the player handle and reports the fallback
+in `/tm diagnostics`. If neither getter exists, the display reads `unavailable`.
+
+For example, a player with 24.5 points, a maximum of 32 and 4 absorption points sees
+`12.25/16 hearts (76.56%) +4 points` with this Player list header.
+
+```yaml
+header: '%{hearts}/%{max-hearts} hearts (%{health-percentage}%) +%{absorption} points'
+```
+
+## Player experience
+
+At level 30, a player a quarter of the way to level 31 sees `Lv. 30 · 28/112 XP (25%) · 84 left` with this Player list header.
+
+```yaml
+header: 'Lv. %{level} · %{xp}/%{xp-required} XP (%{xp-percentage}%) · %{xp-remaining} left'
+```
+
+| Placeholder | Meaning |
+| --- | --- |
+| `%{level}` | Current experience level |
+| `%{xp}` | Points earned in this level, rounded to the nearest point from the server's progress fraction |
+| `%{xp-required}` | Full cost of advancing from this level to the next |
+| `%{xp-remaining}` | Full cost minus points earned |
+| `%{xp-percentage}` | Progress through this level from 0 to 100 |
+| `%{total-xp}` | Accumulated XP reported separately by the server |
+
+At the start of level 31, the same header shows `Lv. 31 · 0/121 XP (0%) · 121 left`.
+Changing a player's level directly can leave `%{total-xp}` unchanged.
+
+## Hunger and air
+
+A player with 16 food points and 240 of 300 air ticks sees `Food 80% · Air 12s (80%)` in this Player list header.
+
+```yaml
+header: 'Food %{food-percentage}% · Air %{air-seconds}s (%{air-percentage}%)'
+```
+
+| Placeholder | Meaning |
+| --- | --- |
+| `%{food}` | Current food points |
+| `%{food-percentage}` | Percentage of a full 20-point food bar |
+| `%{saturation}` | Current saturation |
+| `%{exhaustion}` | Current exhaustion |
+| `%{air}` | Remaining air in ticks, with a minimum of zero |
+| `%{max-air}` | The player's maximum air in ticks, including changes made by plugins |
+| `%{air-percentage}` | Remaining air as a percentage of maximum air, or zero when the maximum is zero or negative |
+| `%{air-seconds}` | Remaining air divided by 20, including fractions of a second |
+
+Both percentages stay between 0 and 100. Increasing maximum air to 600 ticks changes the same player's air reading to
+`12s (40%)`. When the server reports negative remaining air, the player sees `0s (0%)`.
+
+## Player identity and movement
+
+A player in Survival with a US English client sees `SURVIVAL · en_us` in this Player list header.
+
+```yaml
+header: '%{gamemode:upper} · %{locale}'
+footer: 'Flying %{is-flying} · Swimming %{is-swimming|default:Unknown}'
+```
+
+| Placeholder | Meaning |
+| --- | --- |
+| `%{gamemode}` | Current game mode, such as Survival or Creative |
+| `%{uuid}` | The player's UUID with hyphens |
+| `%{locale}` | Current client language and region, such as `en_us` or `de_de` |
+| `%{is-flying}` | Whether the player is flying. Permission to fly alone gives `false` |
+| `%{is-sneaking}` | Whether the player is sneaking |
+| `%{is-sprinting}` | Whether the player is sprinting |
+| `%{is-swimming}` | Whether the player is swimming. Standing in water gives `false` |
+| `%{is-op}` | Whether the player is a server operator |
+
+The flags display `true` or `false`. On servers without a swimming API, including Minecraft versions before 1.13,
+`%{is-swimming}` displays `unavailable`. The footer above substitutes `Unknown`.
+Check `/tm diagnostics` for unavailable values and use of the legacy Spigot locale getter.
+
+Use `%{gamemode:upper}` as shorthand for `%{gamemode|upper}`. The same syntax works with `lower` and `title`
+on all eight values.
+
+## Player location
+
+At `-0.2, 64.125, -2.0001`, a player facing west sees `-1, 64, -3 · West` in this Player list header.
+
+```yaml
+header: '%{coordinates} · %{direction}'
+footer: '%{world} · %{dimension} · %{biome}'
+```
+
+| Placeholder | Value |
+| --- | --- |
+| `%{x}`, `%{y}`, `%{z}` | Block positions rounded down. Use `%{x:1}` to show `-0.2` or `%{y\|fixed:3}` to show `64.125` |
+| `%{coordinates}` | All three block positions in X, Y, Z order |
+| `%{yaw}`, `%{pitch}` | Horizontal and vertical rotation in degrees. Positive pitch points down |
+| `%{direction}` | Nearest of eight compass directions. Yaw starts at South and increases toward West. At 22.5 degrees the label changes to Southwest |
+| `%{biome}` | Readable biome name at the player's feet, such as Dark Forest |
+| `%{dimension}` | Overworld, Nether, The End or Custom. For a Nether world named `caves`, `%{world}` shows `caves` and `%{dimension}` shows `Nether` |
+
+Calculations use the precise position. For example, `%{x|multiply:10}` gives `-2` in the example above.
+On servers that report one biome per column, TitleManager uses X and Z and reports the limitation in diagnostics.
+
 ## Integration Availability
 
 Vault placeholders require matching Vault services to be registered at startup. `%{balance}` and `%{money}` require an
 economy provider; `%{group}` and `%{group-name}` require a permissions provider with group support. If enabled
-config-driven text uses Vault placeholders without the needed provider, TitleManager rejects the configuration during
+config-driven text uses Vault placeholders without the needed provider or an explicit fallback, TitleManager rejects the configuration during
 startup validation instead of rendering unknown or misleading text.
 
 `%{server}`, `%{server-name}`, `%{bungeecord-online}`, and `%{bungeecord-online-players}` require BungeeCord integration
-to be enabled in `advanced.yml`. Enabled config-driven text that uses those placeholders without BungeeCord enabled is
+to be enabled in `advanced.yml` unless they have an explicit fallback. Enabled config-driven text that uses those placeholders without BungeeCord or a fallback is
 rejected during startup validation. `%{online:Server}` remains valid with BungeeCord disabled and falls back to the local
 online-player count, matching legacy TitleManager behavior.
 
 ## Refresh external placeholders
 
-Player list and Sidebar fields check PlaceholderAPI tokens, Vault balances and Vault groups every second by default.
+Player list fields, Sidebar fields and Boss bar labels check PlaceholderAPI tokens, Vault balances and Vault groups every second by default.
 Each player gets their own values. Checks run on the server thread even when the surrounding text never animates.
 An unresolved PlaceholderAPI token stays visible. Titles and Actionbars resolve values when their frames are delivered.
 
@@ -126,8 +510,34 @@ Increasing an interval reduces calls at the cost of showing older values for lon
 
 ## Custom Placeholder Aliases
 
-`placeholder.yml` can define simple custom aliases. Each key becomes a `%{key}` placeholder and renders the configured
-string value.
+Define fixed text or a reusable expression under `aliases` in `placeholder.yml`. Names ignore case.
+TitleManager evaluates each expression for the player receiving the display. You can reference another alias
+even if its definition comes later in the file.
+
+```yaml
+aliases:
+  status: '%{Health} %{reading} %{unit}'
+  HeAlTh: Vitality
+  reading: '%{builtin:health|fixed:2}'
+  unit: points
+  badge: '%{papi:hud_rank|replace:_: |title|default:Guest}'
+```
+
+With this configuration, `%{status}` shows `Vitality 8.50 points` for Alice at 8.5 health and
+`Vitality 20.00 points` for Bob at full health. Use `%{badge|upper}` to display a rank in uppercase.
+Replace `hud_rank` with a request from an installed PlaceholderAPI expansion.
+
+An alias containing a single expression keeps its underlying value for later transformations.
+For example, set `funds: '%{balance}'` to use `%{funds|fixed:3}` with the original Vault balance.
+Adding surrounding text, as in `status`, combines the displayed values into one string.
+
+Validation checks every definition. If `reading` points back to `status`, the error identifies
+`placeholder.yml`, `aliases.status` and the chain `status -> reading -> status`. Fix the reference and run
+`/tm reload`. A failed reload keeps the previous definitions active.
+
+TitleManager warns about the `HeAlTh` alias during startup and offline validation. It keeps its original meaning.
+The `builtin:` prefix is reserved for built-in player values. A misspelled name such as `%{builtin:heath}` fails validation.
+Aliases that duplicate older registered names such as `name` still fail validation.
 
 ## Tips for Using Placeholders
 

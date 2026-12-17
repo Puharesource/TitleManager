@@ -3,9 +3,9 @@
 Use the [Quick prerequisites and EULA instructions](README.md) first. These opt-in runs measure the shipped HUD with the same client verification as Quick.
 
 ```sh
-./gradlew loadTest -PacceptMinecraftEula=true -PloadTestPlayers=0
-./gradlew loadTest -PacceptMinecraftEula=true -PloadTestPlayers=1
-./gradlew loadTest -PacceptMinecraftEula=true -PloadTestPlayers=1 -PloadTestJfr=true
+./gradlew loadTest -PloadTestPlayers=0
+./gradlew loadTest -PloadTestPlayers=1
+./gradlew loadTest -PloadTestPlayers=1 -PloadTestJfr=true
 ```
 
 Omit `loadTestPlayers` for the regular Quick check without the agent. For all Standard workloads, use [the Standard invocation](STANDARD.md) instead of setting a player count.

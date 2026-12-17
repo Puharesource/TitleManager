@@ -1,0 +1,6 @@
+[0;10;0]<shadow:red:0.3><gradient:red:gold>Warning!</gradient></shadow>
+[0;10;0]<shadow:red:0.6><gradient:red:gold>Warning!</gradient></shadow>
+[0;10;0]<shadow:red:1.0><gradient:red:gold>Warning!</gradient></shadow>
+[0;10;0]<shadow:red:0.6><gradient:red:gold>Warning!</gradient></shadow>
+[0;10;0]<style:flat><gradient:red:gold>Warning!</gradient></style>
+[0;10;0]<gradient:red:gold>Warning!</gradient>

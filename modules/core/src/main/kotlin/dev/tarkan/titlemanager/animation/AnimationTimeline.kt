@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 
 /**
  * A materialized, scheduler-free view of animation output over time.
@@ -31,7 +32,14 @@ class AnimationTimeline<TItem> private constructor(
     fun latestFrameAtOrBefore(milliseconds: Long): TimelineFrame<TItem>? {
         require(milliseconds >= 0) { "milliseconds must be greater than or equal to 0" }
 
-        return frames.lastOrNull { it.startMilliseconds <= milliseconds }
+        // Find the last start at or before the sample, including zero-length frames.
+        var low = 0
+        var high = frames.size
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (frames[mid].startMilliseconds <= milliseconds) low = mid + 1 else high = mid
+        }
+        return frames.getOrNull(low - 1)
     }
 
     fun toTimedItems(): List<TimedItem<TItem>> = frames.map { TimedItem(it.timing, it.item) }
@@ -91,6 +99,10 @@ data class TimelineFrame<TItem>(
 interface TimelineAnimation<TContext, TItem> : Animation<TContext, TItem> {
     fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean = false): List<TimedItem<TItem>>
 
+    /** Materialize timings once, evaluating live values only for the frame being displayed. */
+    fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> TItem>> =
+        singleIterationFramesWithTimings(context).map { frame -> TimedItem(frame.timing) { frame.item } }
+
     fun singleIterationTimeline(context: TContext, isInfinite: Boolean = false): AnimationTimeline<TItem> =
         AnimationTimeline.fromTimedItems(singleIterationFramesWithTimings(context, isInfinite))
 
@@ -103,3 +115,26 @@ interface TimelineAnimation<TContext, TItem> : Animation<TContext, TItem> {
 }
 
 private fun Timing.flowDelayMilliseconds(): Long = totalMilliseconds.toLong()
+
+internal fun <C, T> Animation<C, T>.asTimelineAnimation(): TimelineAnimation<C, T> =
+    this as? TimelineAnimation<C, T> ?: error("Animation does not expose deterministic timeline frames")
+
+/** Sample a parsed message once, without starting playback or evaluating subsequent live values. */
+fun <C, T> Animation<C, T>.firstFrame(context: C): T? =
+    asTimelineAnimation().singleIterationRenderers(context, loop = false).firstOrNull()?.item?.invoke()
+
+/** Map both scheduled and sampled frames without eagerly evaluating live placeholders. */
+fun <C, A, B> Animation<C, A>.mapFrames(transform: (A) -> B): TimelineAnimation<C, B> {
+    val source = asTimelineAnimation()
+    return object : TimelineAnimation<C, B> {
+        override val refreshWhileVisible = source.refreshWhileVisible
+        override fun singleIterationFlowWithTimings(context: C, isInfinite: Boolean) =
+            source.singleIterationFlowWithTimings(context, isInfinite).map { TimedItem(it.timing, transform(it.item)) }
+
+        override fun singleIterationFramesWithTimings(context: C, isInfinite: Boolean) =
+            source.singleIterationFramesWithTimings(context, isInfinite).map { TimedItem(it.timing, transform(it.item)) }
+
+        override fun singleIterationRenderers(context: C, loop: Boolean) =
+            source.singleIterationRenderers(context, loop).map { TimedItem(it.timing) { transform(it.item()) } }
+    }
+}

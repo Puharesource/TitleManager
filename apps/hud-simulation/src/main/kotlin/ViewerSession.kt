@@ -5,7 +5,24 @@ import kotlinx.serialization.json.*
 import java.io.File
 
 @Serializable
-data class TimedPlayerEdit(val tick: Long, val player: EnvironmentInput.Player)
+data class TimedPlayerEdit(
+    val tick: Long,
+    val player: EnvironmentInput.Player? = null,
+    val integrations: IntegrationResponses? = null
+) {
+    init {
+        require((player == null) != (integrations == null)) { "Edit a player or the integration responses at each step." }
+    }
+
+    val change: EnvironmentInput get() = player ?: requireNotNull(integrations)
+}
+
+internal fun JsonObject.welcomePreview(defaultSeed: Long = 0) = WelcomePreview(
+    this["welcomeSeed"]?.let {
+        requireNotNull(it.jsonPrimitive.content.toLongOrNull()) { "Welcome seed must be a signed 64-bit integer." }
+    } ?: defaultSeed,
+    this["welcomeVariant"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+)
 
 /** A single local session. HttpServer serializes requests on its default executor. */
 class ViewerSession(
@@ -16,20 +33,25 @@ class ViewerSession(
     private val initialVersion: String = "1.20.4",
     private val strict: Boolean = false,
     private val playbackTicks: Long? = null,
-    playerEdits: List<TimedPlayerEdit> = emptyList()
+    playerEdits: List<TimedPlayerEdit> = emptyList(),
+    initialWelcome: WelcomePreview = WelcomePreview()
 ) {
     private sealed interface Input
     private data class Change(val edits: List<EnvironmentInput>) : Input
     private data class Command(val line: String, val sender: String? = null) : Input
     private data class Reload(val files: Map<String, String>) : Input
     private data class TimedInput(val tick: Long, val input: Input)
-    private data class Timeline(val trace: Trace, val snapshots: Map<Long, Environment>, val hudWarning: String?)
+    private data class Timeline(
+        val trace: Trace, val snapshots: Map<Long, Environment>, val hudWarning: String?, val commandFeedback: String?,
+        val acceptedWithoutPackets: Boolean, val feedback: Map<TimedInput, String>
+    )
 
     private var inputs = buildList {
         add(TimedInput(0, Change(initialEnvironment)))
         if (title != null) add(TimedInput(0, Command("/tm title msg Alice $title")))
-        for ((tick, player) in playerEdits) add(TimedInput(tick, Change(listOf(player))))
+        for (edit in playerEdits) add(TimedInput(edit.tick, Change(listOf(edit.change))))
     }
+    private var welcome = initialWelcome
     private var forced: String? = null
     private var position = 2L
     private val files = ViewerFiles(directory)
@@ -65,11 +87,13 @@ class ViewerSession(
                 }
                 warning = null
             }
-            "version", "adapter", "replay" -> {
+            "version", "adapter", "replay", "welcome" -> {
+                val preview = if (action == "welcome") input.welcomePreview(welcome.seed) else welcome
                 val target = titleTarget(if (action == "version") input.string("version") else version)
                 val adapter = if (action == "adapter") input["adapter"]?.jsonPrimitive?.contentOrNull
                     else forced?.takeIf { it in target.adapters }
-                timeline = simulate(target.version, inputs, adapter)
+                timeline = simulate(target.version, inputs, adapter, preview)
+                welcome = preview
                 forced = adapter
                 position = tick
             }
@@ -91,6 +115,9 @@ class ViewerSession(
         return buildJsonObject {
             val warnings = listOfNotNull(warning, timeline.hudWarning)
             if (warnings.isNotEmpty()) put("warning", warnings.joinToString("\n"))
+            // Keep signed 64-bit seeds intact across JavaScript and JSON.
+            put("welcomeSeed", welcome.seed.toString())
+            put("welcomeVariant", welcome.variant)
             put("version", trace.version)
             put("versions", buildJsonArray { titleTargets.forEach { add(it.version) } })
             val target = titleTarget(trace.version)
@@ -105,6 +132,7 @@ class ViewerSession(
             put("tickDurations", Json.encodeToJsonElement(trace.tickDurations))
             val lastCommand = inputs.lastOrNull { it.tick <= position && it.input is Command }
             put("command", (lastCommand?.input as? Command)?.line.orEmpty())
+            timeline.feedback[lastCommand]?.let { put("commandFeedback", it) }
             val packets = trace.packets.map { packet ->
                 buildJsonObject {
                     put("tick", packet.tick)
@@ -131,8 +159,16 @@ class ViewerSession(
             // Exclude commands discarded by a rewind from the comparison too.
             val baseline = if (retained.size == inputs.size && next <= timeline.trace.tick) timeline
             else withViewerFiles(initialFiles) { run(timeline.trace.version, retained, it, forced, next) }
-            require(candidate.trace.packets.count { it.tick <= next } > baseline.trace.packets.count { it.tick <= next }) {
-                "No new HUD packets. Check command syntax, recipient and sender permissions."
+            // Replacing a timed Actionbar can swap its pending clear for a new frame.
+            val original = baseline.trace.packets
+            val changed = candidate.trace.packets.withIndex().any { (index, packet) ->
+                if (packet.tick !in tick..next) return@any false
+                val old = original.getOrNull(index)
+                old == null || packet.tick != old.tick || packet.recipient != old.recipient ||
+                    packet.id != old.id || !packet.payload.contentEquals(old.payload)
+            }
+            require(changed || candidate.acceptedWithoutPackets) {
+                candidate.commandFeedback ?: "No new HUD packets. Check command syntax, recipient and sender permissions."
             }
         }
         commit()
@@ -149,31 +185,52 @@ class ViewerSession(
         initial
     }
 
-    private fun simulate(version: String, inputs: List<TimedInput>, adapter: String? = forced) =
-        withViewerFiles(initialFiles) { folder -> run(version, inputs, folder, adapter) }
+    private fun simulate(
+        version: String, inputs: List<TimedInput>, adapter: String? = forced, preview: WelcomePreview = welcome
+    ) = withViewerFiles(initialFiles) { folder -> run(version, inputs, folder, adapter, preview = preview) }
 
     private fun run(
         version: String, inputs: List<TimedInput>, directory: File, adapter: String? = null,
-        endTick: Long = playbackTicks ?: (inputs.last().tick + 200)
+        endTick: Long = playbackTicks ?: (inputs.last().tick + 200), preview: WelcomePreview = welcome
     ): Timeline {
         val snapshots = linkedMapOf<Long, Environment>()
         var warning: String? = null
-        val trace = scenario(version, dataDirectory = directory, adapter = adapter, roster = true, integrations = integrations) {
-            for ((tick, input) in inputs) {
+        var commandFeedback: String? = null
+        var acceptedWithoutPackets = false
+        val feedback = mutableMapOf<TimedInput, String>()
+        val trace = scenario(
+            version, dataDirectory = directory, adapter = adapter, roster = true, integrations = integrations,
+            welcome = preview
+        ) {
+            for (step in inputs) {
+                val (tick, input) = step
                 advanceTo(tick)
                 when (input) {
                     is Change -> {
                         input.edits.forEach { it.applyTo(this) }
                         snapshots[tick] = environment()
                     }
-                    is Command -> if (input.sender == null) command(input.line) else command(input.line, player(input.sender))
+                    is Command -> {
+                        // Suspended output has no packet to compare. Query the public status at the same tick
+                        // on both sides of the submitted command so the clock cannot produce a false change.
+                        val suspended = snapshots.values.last().online.filter { it.actionbarSuspended }
+                        fun status() = suspended.map { commandWithFeedback("tm actionbar active ${it.name}", null) }
+                        val before = status()
+                        val result = commandWithFeedback(input.line, input.sender)
+                        commandFeedback = result.message
+                        if (result.accepted && result.message != null) {
+                            val plain = result.message.replace(Regex("(?i)§[0-9a-fk-orx]"), "")
+                            feedback[step] = "Tick $tick · $plain"
+                        }
+                        acceptedWithoutPackets = result.accepted || before != status()
+                    }
                     is Reload -> reload(input.files)
                 }
             }
             advanceTo(endTick)
             warning = hudWarning
         }
-        return Timeline(trace, snapshots, warning)
+        return Timeline(trace, snapshots, warning, commandFeedback, acceptedWithoutPackets, feedback)
     }
 
     private fun JsonObject.string(key: String) = getValue(key).jsonPrimitive.content

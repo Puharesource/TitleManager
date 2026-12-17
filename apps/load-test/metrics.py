@@ -129,7 +129,7 @@ def metadata(run):
         return subprocess.check_output(["git", *args], text=True).strip()
 
     config = run / "defaults" if (run / "defaults").exists() else run / "plugins/TitleManager"
-    workload = [Path(name) for name in ("run.py", "metrics.py", "standard.py", "build.gradle.kts")]
+    workload = [Path(name) for name in ("run.py", "eula.py", "metrics.py", "standard.py", "build.gradle.kts")]
     workload.extend(sorted(Path("src/main/kotlin").glob("*.kt")))
     workload.extend(sorted(Path("probe").glob("*.java")))
     cpu = platform.processor()

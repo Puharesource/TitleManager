@@ -1,13 +1,56 @@
 package dev.tarkan.titlemanager.hud
 
-data class Sidebar(val title: String, val rows: List<SidebarRow>)
-data class SidebarRow(val text: String, val score: Int?)
+import dev.tarkan.titlemanager.text.RichStyle
+import dev.tarkan.titlemanager.text.RichText
+
+data class Sidebar(val title: String, val rows: List<SidebarRow>) {
+    var richTitle: RichText? = null
+        internal set
+}
+/** [value] is the formatted right column. A blank format keeps [score] null for existing callers. */
+data class SidebarRow(val text: String, val score: Int?, val value: String = score?.let { "§c$it" }.orEmpty()) {
+    var richText: RichText? = null
+        internal set
+    var richValue: RichText? = null
+        internal set
+}
+
+sealed interface ScoreFormat {
+    data object Blank : ScoreFormat
+    data class Styled(val style: String) : ScoreFormat {
+        var richStyle: RichStyle? = null
+            internal set
+    }
+    data class Fixed(val text: String) : ScoreFormat {
+        var richText: RichText? = null
+            internal set
+    }
+}
 
 sealed interface SidebarPacket : HudPacket {
-    data class Objective(val name: String, val mode: Int, val title: String?, val blank: Boolean = false) : SidebarPacket
+    data class Objective(val name: String, val mode: Int, val title: String?, val format: ScoreFormat? = null) : SidebarPacket {
+        var richTitle: RichText? = null
+            internal set
+        val blank get() = format == ScoreFormat.Blank
+    }
     data class Display(val slot: Int, val name: String) : SidebarPacket
-    data class Score(val entry: String, val objective: String?, val value: Int?, val display: String? = null, val blank: Boolean = false) : SidebarPacket
-    data class Team(val name: String, val mode: Int, val prefix: String, val suffix: String, val entries: List<String>) : SidebarPacket
+    data class Score(
+        val entry: String,
+        val objective: String?,
+        val value: Int?,
+        val display: String? = null,
+        val format: ScoreFormat? = null
+    ) : SidebarPacket {
+        var richDisplay: RichText? = null
+            internal set
+        val blank get() = format == ScoreFormat.Blank
+    }
+    data class Team(val name: String, val mode: Int, val prefix: String, val suffix: String, val entries: List<String>) : SidebarPacket {
+        var richPrefix: RichText? = null
+            internal set
+        var richSuffix: RichText? = null
+            internal set
+    }
 }
 
 private val formattingOnly = Regex("(§[0-9a-fk-orA-FK-OR])+")
@@ -29,9 +72,22 @@ internal class Scoreboard {
                     val entry = score.display ?: score.entry
                     val visible = if (formattingOnly.matches(entry)) "" else entry
                     val text = if (team == null) visible else team.prefix + visible + team.suffix
-                    SidebarRow(text, score.value.takeUnless { score.blank || objective.blank })
+                    when (val format = score.format ?: objective.format) {
+                        null -> SidebarRow(text, score.value)
+                        ScoreFormat.Blank -> SidebarRow(text, null)
+                        is ScoreFormat.Styled -> SidebarRow(text, score.value, format.style + score.value).apply {
+                            richValue = format.richStyle?.let { RichText(score.value.toString(), it) }
+                        }
+                        is ScoreFormat.Fixed -> SidebarRow(text, score.value, format.text).apply {
+                            richValue = format.richText
+                        }
+                    }.apply {
+                        richText = if (team?.richPrefix == null) score.richDisplay else RichText(
+                            "", children = listOfNotNull(team.richPrefix, score.richDisplay ?: RichText(visible), team.richSuffix)
+                        )
+                    }
                 }
-            return Sidebar(checkNotNull(objective.title), rows)
+            return Sidebar(checkNotNull(objective.title), rows).apply { richTitle = objective.richTitle }
         }
 
     fun apply(packet: SidebarPacket) {
@@ -61,7 +117,15 @@ internal class Scoreboard {
 }
 
 private fun Payload.flag() = byte().also { require(it in 0..1) } == 1
-private fun Payload.blankFormat() = flag() && varInt().also { require(it == 0) { "Unsupported number format" } } == 0
+private fun Payload.scoreFormat(): ScoreFormat? {
+    if (!flag()) return null
+    return when (val type = varInt()) {
+        0 -> ScoreFormat.Blank
+        1 -> scoreStyle()
+        2 -> readText(nbt = true).let { ScoreFormat.Fixed(it.text).apply { richText = it.rich } }
+        else -> throw IllegalArgumentException("Unsupported Sidebar score format $type")
+    }
+}
 
 internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
     val wire = paperProtocols[version]
@@ -77,11 +141,7 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
     }
     val modern = reset != -1
     val legacy = version.startsWith("1.") && version.substringAfter('.').substringBefore('.').toInt() <= 12
-    fun text() = when {
-        modern -> component()
-        legacy -> string()
-        else -> jsonComponent()
-    }
+    fun text() = if (legacy) DecodedText(string()) else readText(nbt = modern)
     val packet = when (id) {
         objective -> {
             val name = string()
@@ -90,12 +150,18 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
             else {
                 val title = text()
                 if (legacy) require(string() == "integer") else require(varInt() == 0)
-                SidebarPacket.Objective(name, mode, title, modern && blankFormat())
+                SidebarPacket.Objective(name, mode, title.text, if (modern) scoreFormat() else null).apply {
+                    richTitle = title.rich
+                }
             }
         }
         display -> SidebarPacket.Display(if (modern || version == "1.20.2") varInt() else byte(), string())
         score -> if (modern) {
-            SidebarPacket.Score(string(), string(), varInt(), if (flag()) component() else null, blankFormat())
+            val entry = string()
+            val name = string()
+            val value = varInt()
+            val label = if (flag()) readText(nbt = true) else null
+            SidebarPacket.Score(entry, name, value, label?.text, scoreFormat()).apply { richDisplay = label?.rich }
         } else {
             val entry = string()
             val action = varInt().also { require(it in 0..1) }
@@ -108,8 +174,8 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
         team -> {
             val name = string()
             val mode = byte().also { require(it in 0..4) }
-            var prefix = ""
-            var suffix = ""
+            var prefix = DecodedText("")
+            var suffix = DecodedText("")
             if (mode == 0 || mode == 2) {
                 text() // team display name
                 if (wire?.teamEncoding == TeamEncoding.OPTIONAL_COLOR) {
@@ -120,8 +186,8 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
                     byte() // flags
                 } else {
                     if (legacy) {
-                        prefix = string()
-                        suffix = string()
+                        prefix = text()
+                        suffix = text()
                     }
                     byte() // flags
                     if (wire?.teamEncoding == TeamEncoding.VARINTS) {
@@ -138,7 +204,13 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
                 }
             }
             val entries = if (mode == 1 || mode == 2) emptyList() else List(varInt().also { require(it in 0..16384) }) { string() }
-            SidebarPacket.Team(name, mode, prefix, suffix, entries)
+            SidebarPacket.Team(name, mode, prefix.text, suffix.text, entries).apply {
+                // In legacy teams, formatting codes may continue across the joined strings.
+                if (!legacy) {
+                    richPrefix = prefix.rich
+                    richSuffix = suffix.rich
+                }
+            }
         }
         else -> return null
     }

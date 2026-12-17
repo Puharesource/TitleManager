@@ -1,6 +1,6 @@
 # Modern API coverage
 
-All 16 targets below run the plugin with automatic selection and a matching
+All 17 targets below run the plugin with automatic selection and a matching
 client in tests and the viewer. Both 1.20.2 and 1.20.4 must select
 `bukkit-api` even with the direct module installed. Force that API to repeat
 the same scenario. The [Hello check](src/test/kotlin/TargetTest.kt) compares
@@ -23,9 +23,10 @@ overflow rejection, duplicate suppression and cleanup.
 | 1.20.3–1.20.4 | Paper 1.20.4 | Anonymous network NBT, separate score reset and optional number formats |
 | 1.20.5–1.21.1 | 1.21.1 | Changed IDs before list order |
 | 1.21.2–1.21.3 | 1.21.3 | List order on join |
-| 1.21.4 | 1.21.4 | Hat field after list order |
+| 1.21.4 | 1.21.4 | Hat field after list order and custom text shadows |
 | 1.21.5–1.21.8 | 1.21.5 | Team visibility and collision become VarInts |
-| 1.21.9–1.21.11 | 1.21.11 | Changed IDs before 26.x |
+| 1.21.9–1.21.10 | 1.21.9 | Native Sprite and Player head components |
+| 1.21.11 | 1.21.11 | Vanilla item sprites move to the items atlas |
 | 26.1–26.1.2 | 26.1.2 | Last team format with color before prefix and suffix |
 | 26.2 | 26.2 | Same IDs, reordered team parameters and optional color |
 | 26.3 | 26.3 | Latest Play IDs |
@@ -54,9 +55,24 @@ after 1.18 and server startup remain unverified. These cases use the
 dedicated Paper actionbar, default team parameters, offline survival
 profiles without keys, list order zero and hats enabled. They do not model
 arbitrary roster flags, skin rendering or non-default ordering.
-The plugin sends visible scores. The client also reads blank formats from
-independent reference packets, including score-specific display text.
-Styled and fixed number formats remain unsupported.
+The simulation also supports styled and fixed Sidebar values.
+
+From protocol 769, the simulation passes an explicit shadow colour through
+the isolated 1.20.4 writer in the otherwise unused HUD insertion field.
+[NetworkBuffer](../../modules/hud-paper/src/main/kotlin/NetworkBuffer.kt)
+restores the signed `shadow_color` integer before Paper writes network NBT.
+The server still constructs the packets and converts the rest of the text.
+A [protocol 769 reference](REFERENCES.md#shadow-colour-on-a-1214-title)
+checks the channel order, absent field and explicit zero independently.
+The formatting tests also check the delivered fields across the 1.21.3
+and 1.21.4 boundary and both later team layouts.
+
+From protocol 773, the isolated writer receives Adventure's object JSON as
+a marked text run. NetworkBuffer converts just the object fields to NBT,
+including 32-bit UUID words. The [object references](REFERENCES.md#inline-graphics)
+check this conversion independently. Protocols 773 and 774 share the same
+packet IDs and ordinary HUD fixtures. They use separate object references
+to check the change of atlas.
 
 ### Reproduce the reference packets
 

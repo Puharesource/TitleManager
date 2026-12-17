@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi
 
 import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarText
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
 import org.bukkit.Server
 import org.bukkit.entity.Player
@@ -17,34 +19,64 @@ internal abstract class ScoreboardRuntimeSidebarHandler {
     protected abstract val colors: SidebarColors
     var onTruncation: (String, Int) -> Unit = { _, _ -> }
 
-    private var displayedTitle = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE
-    var title = displayedTitle
-        set(value) {
-            if (field == value) return
+    protected open val paper: PaperComponents? = null
+    protected open val scoreFormats: PaperScoreFormats? = null
+    val supportsFonts get() = paper != null
+    val supportsCustomScores get() = scoreFormats != null
+    private var displayedTitle: String? = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE
+    private var currentTitle: SidebarText = SidebarText.Legacy(RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE)
+    var title: String
+        get() = currentTitle.legacy
+        set(value) = heading(SidebarText.Legacy(value))
+
+    fun heading(text: SidebarText) {
+        if (currentTitle == text) return
+        val components = paper
+        if (components != null && text is SidebarText.Styled) {
+            components.heading(objective, text.component)
+            displayedTitle = null
+        } else {
+            val value = text.legacy
             val heading = value.sidebarPart(titleLimit)
             if (value.visibleTextRemains(heading.length)) onTruncation("heading", titleLimit)
-            if (!colors.equivalent(displayedTitle, heading)) {
+            if (displayedTitle?.let { colors.equivalent(it, heading) } != true) {
                 objective.setDisplayName(heading)
                 displayedTitle = heading
             }
-            field = value
         }
+        currentTitle = text
+    }
 
-    // One main-thread record per active row. A new Bukkit team starts with empty fields.
     private val rows = arrayOfNulls<SidebarRow>(RuntimeTextConstants.SCOREBOARD_ENTRIES.size)
 
-    fun get(index: Int): String? = rows[index]?.text
+    fun get(index: Int): String? = rows[index]?.text?.legacy
 
     fun set(index: Int, value: String) {
+        set(index, value, SidebarScore.Native)
+    }
+
+    fun set(index: Int, text: String, score: SidebarScore) = set(index, SidebarText.Legacy(text), score)
+
+    fun set(index: Int, text: SidebarText, score: SidebarScore): Boolean {
         val existing = rows[index]
-        if (existing?.text == value) return
         val name = RuntimeTextConstants.scoreboardEntry(index)
         val row = existing ?: SidebarRow(scoreboard.registerNewTeam(name).apply { addEntry(name) }, colors)
-        row.update(value, teamLimit, stripColors, onTruncation)
-        if (existing == null) {
-            objective.getScore(name).score = RuntimeTextConstants.sidebarScore(index)
+        if (row.text != text) {
+            val components = paper
+            if (components != null && text is SidebarText.Styled) {
+                components.prefix(row.team, text.component)
+                row.resetPrefix()
+            } else row.update(text.legacy, teamLimit, stripColors, onTruncation)
+            row.text = text
+        }
+        if (existing == null || row.score != score) {
+            val entry = objective.getScore(name)
+            if (score != SidebarScore.Native || existing != null) scoreFormats?.apply(entry, score)
+            if (existing == null) entry.score = RuntimeTextConstants.sidebarScore(index)
+            row.score = score
             rows[index] = row
         }
+        return supportsCustomScores || score == SidebarScore.Native
     }
 
     fun remove(index: Int) {
@@ -82,6 +114,16 @@ internal class ScoreboardRuntimeSidebar(
     override fun set(index: Int, value: String) {
         handler.set(index, value)
     }
+
+    override val supportsFonts get() = handler.supportsFonts
+    override fun heading(text: SidebarText) = handler.heading(text)
+    override fun set(index: Int, text: SidebarText, score: SidebarScore) = handler.set(index, text, score)
+    override val supportsCustomScores get() = handler.supportsCustomScores
+
+    override fun set(index: Int, value: String, showScore: Boolean) =
+        set(index, value, if (showScore) SidebarScore.Native else SidebarScore.Blank)
+
+    override fun set(index: Int, text: String, score: SidebarScore) = handler.set(index, text, score)
 
     override fun remove(index: Int) {
         handler.remove(index)
@@ -170,14 +212,15 @@ internal enum class SidebarColors {
 }
 
 private class SidebarRow(val team: Team, private val colors: SidebarColors) {
-    var text = ""
-        private set
-    private var prefix = ""
+    var text: SidebarText = SidebarText.Legacy("")
+    var score: SidebarScore = SidebarScore.Native
+    private var prefix: String? = ""
+    fun resetPrefix() { prefix = null }
     private var suffix = ""
 
     fun update(value: String, limit: Int?, stripColors: Boolean, onTruncation: (String, Int) -> Unit) {
         val start = if (limit == null) value else value.teamPart(limit, stripColors)
-        if (!colors.equivalent(prefix, start)) {
+        if (prefix?.let { colors.equivalent(it, start) } != true) {
             team.setPrefix(start)
             prefix = start
         }
@@ -194,6 +237,5 @@ private class SidebarRow(val team: Team, private val colors: SidebarColors) {
             team.setSuffix(end)
             suffix = end
         }
-        text = value
     }
 }

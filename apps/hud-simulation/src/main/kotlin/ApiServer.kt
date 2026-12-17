@@ -1,6 +1,9 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.hud.paperProtocols
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.ObjectComponent
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import java.util.function.BiConsumer
 
 // Shared API profiles have no compatible packaged NMS override.
@@ -32,4 +35,21 @@ internal fun playerWriter(version: String, output: BiConsumer<Int, ByteArray>): 
         } else payload
         output.accept(target, bytes)
     }
+}
+
+// Carry fields unknown to Paper 1.20.4 past its isolated Adventure reader.
+// NetworkBuffer restores them before Paper writes NBT. The server still
+// converts ordinary text, styles and children, including compact string runs.
+internal fun Component.forPaperWriter(): Component {
+    val shadow = shadowColor()?.value()
+    val result = when {
+        this is ObjectComponent -> {
+            val json = GsonComponentSerializer.gson().serialize(Component.`object`(contents()))
+            Component.text(json, style()).insertion("titlemanager:object:${shadow ?: ""}").shadowColor(null)
+        }
+        shadow != null -> insertion("titlemanager:shadow:$shadow").shadowColor(null)
+        else -> this
+    }
+    if (children().isEmpty()) return result
+    return result.children(children().map { it.forPaperWriter() })
 }

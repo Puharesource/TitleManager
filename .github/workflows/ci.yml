@@ -50,6 +50,9 @@ jobs:
       - name: Verify (including deterministic HUD work and packet counts)
         run: ./gradlew check buildDocsSite preparePluginReleaseJar prepareHudDesigner :apps:hud-simulation:bundleHudViewer
 
+      - name: Check offline YAML completion against the packaged release
+        run: node docs/site/scripts/schema-package.test.mjs "build/distributions/titlemanager-schemas-${TITLEMANAGER_RELEASE_TAG}.zip"
+
       - name: Replay and export from the distributed Viewer
         run: scripts/test-hud-viewer.sh build/distributions/titlemanager-viewer-*.zip
 
@@ -111,7 +114,7 @@ jobs:
         run: |
           mkdir reports
           roles=(candidate)
-          options=()
+          options=(--require-shipped)
           # Check history so removing the task cannot silently switch off the baseline.
           history=$(git -C target log -1 --format=%H -- .github/hud-limits.json \
             apps/hud-simulation/src/main/kotlin/HudBenchmark.kt)

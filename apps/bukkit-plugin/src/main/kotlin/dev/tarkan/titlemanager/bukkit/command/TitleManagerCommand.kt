@@ -1,10 +1,12 @@
 package dev.tarkan.titlemanager.bukkit.command
 
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarSubCommand
+import dev.tarkan.titlemanager.bukkit.command.bossbar.BossBarSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarBroadcastSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarMessageSubCommand
 import dev.tarkan.titlemanager.bukkit.command.playerlist.PlayerListSubCommand
 import dev.tarkan.titlemanager.bukkit.command.sidebar.SidebarSubCommand
+import dev.tarkan.titlemanager.bukkit.command.subcommands.AnnounceSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.DiagnosticsSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.ListAnimationsSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.ListScriptsSubCommand
@@ -22,7 +24,10 @@ import org.bukkit.command.TabExecutor
 class TitleManagerCommand(
     placeholderConfiguration: PlaceholderConfiguration,
     titleSubCommand: TitleSubCommand,
+    announceSubCommand: AnnounceSubCommand,
     actionbarSubCommand: ActionbarSubCommand,
+    bossBarSubCommand: BossBarSubCommand,
+    countdownSubCommand: CountdownSubCommand,
     sidebarSubCommand: SidebarSubCommand,
     playerListSubCommand: PlayerListSubCommand,
     titleBroadcastSubCommand: TitleBroadcastSubCommand,
@@ -43,7 +48,10 @@ class TitleManagerCommand(
         },
         subCommands = listOf(
             titleSubCommand,
+            announceSubCommand,
             actionbarSubCommand,
+            bossBarSubCommand,
+            countdownSubCommand,
             sidebarSubCommand,
             playerListSubCommand,
             listAnimationsSubCommand,
@@ -83,6 +91,8 @@ private class AliasedSubCommand(
     permission = delegate.permission,
     playerOnly = delegate.playerOnly
 ) {
+    override val acceptsDuration get() = delegate.acceptsDuration
+
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
         delegate.executeCommand(sender, args, parameters, context)
     }

@@ -21,6 +21,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api(project(":modules:core"))
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
         }
 

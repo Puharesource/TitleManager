@@ -1,0 +1,6 @@
+textFormat: legacy
+debug: false
+usingConfig: true
+usingBungeeCord: false
+checkForUpdates: false
+databaseConnectionString: "username"

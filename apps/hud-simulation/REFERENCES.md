@@ -285,6 +285,31 @@ not reproduce a live server's batching or periodic ping broadcasts.
 
 ## Formatting
 
+### Nested greetings
+
+The two `formatting/greeting-*.hex` files came from a standalone Java
+probe on the mapped Paper 1.20.2 and 1.20.4 server classpaths without
+plugin or simulation classes. Each line contains a PLAY ID and payload
+in hex. The order is Title, subtitle, Actionbar and Player list. Use the
+Paper bootstrap and packet writer above with this Adventure component.
+
+```java
+var greeting = Component.text("Hi ", NamedTextColor.GOLD, TextDecoration.BOLD)
+    .font(Key.key("hud:heading"))
+    .append(Component.text("A", NamedTextColor.GREEN).decoration(TextDecoration.BOLD, false))
+    .append(Component.text("!"));
+```
+
+Following CraftPlayer's Adventure overloads, construct
+`ClientboundSetTitleTextPacket`, `ClientboundSetSubtitleTextPacket` and
+`ClientboundSetActionBarTextPacket` with a null vanilla component. Set
+`adventure$text` to the greeting. For `ClientboundTabListPacket(null, null)`,
+set both `adventure$header` and `adventure$footer` to the greeting. Write
+each packet separately. The JSON and NBT captures exercise both server
+serializers independently of the Viewer decoder.
+
+### Legacy strings
+
 [FormattingDeliveryTest](src/test/kotlin/FormattingDeliveryTest.kt) uses
 [title packets](src/test/resources/formatting) captured independently with
 the five-argument CraftPlayer probe described above. For Spigot, replace
@@ -321,6 +346,37 @@ CraftScoreboard probe. The [formatted limit](SIDEBAR.md#text-limits-and-scope)
 changes in 1.16. The 1.16.1 `ChatColor.getLastColors` returned `§5§l` for text
 prefixed with bold #fe5555. TitleManager carries the entire RGB escape
 across a split and omits the carry if the suffix sets its own color.
+
+### Nested Title styles
+
+The [JSON](src/test/resources/formatting/1.20.2-rich-title.hex) and
+[NBT](src/test/resources/formatting/1.20.4-rich-title.hex) samples were
+captured with the Paper 318 and 499 writers in separate JVMs without
+TitleManager. Bootstrap each server as in the direct packet probe, then
+pass this input to `net.minecraft.network.chat.Component.Serializer.fromJson`.
+
+```json
+{
+  "text": "Welcome ", "color": "gold", "bold": true, "italic": true, "font": "myserver:heading",
+  "extra": [
+    {
+      "text": "Alice", "color": "green", "bold": false, "underlined": true,
+      "extra": [
+        {
+          "text": "☆", "color": "#12ab34", "font": "minecraft:uniform",
+          "italic": false, "strikethrough": true, "obfuscated": true
+        }
+      ]
+    },
+    { "text": "!" }
+  ]
+}
+```
+
+Construct a `ClientboundSetTitleTextPacket` with that component. Write the
+clientbound Play ID as a VarInt and call `packet.write(FriendlyByteBuf)`.
+Both writers uppercase the RGB digits. The packet preserves local overrides.
+The shared client resolves each child's style against its parent for display.
 
 ## Mixed Spigot output
 
@@ -367,3 +423,133 @@ with `§c§lG§6§lo§r!` on 1.15.2 and
 `§x§f§e§5§5§5§5§lG§x§f§e§7§f§2§a§lo§r!` on 1.16.1, 1.16.3 and 1.16.5.
 The first two 1.16 builds matched. The last changed JSON field order.
 The [sidebar sequences](SIDEBAR.md) have a separate broadcast probe.
+
+## Native Boss bars
+
+`BossBarDeliveryTest` uses independent Java probes run without TitleManager
+or MockBukkit. The fixtures omit the 16 random UUID bytes after the packet ID.
+The tests also check that the UUID remains constant during changes and that
+concurrent bars have different UUIDs.
+
+For each Spigot jar from 1.9 through 1.16.5 in `servers.gradle.kts`, construct
+`CraftBossBar("Quest", BarColor.WHITE, BarStyle.SOLID)`. Read its `handle`,
+construct `PacketPlayOutBoss(action, handle)`, and use the same Play lookup
+and packet writer as the Spigot Title probe. Capture ADD, UPDATE_PROPERTIES
+with each flag set and cleared separately, then REMOVE. Confirm the requested
+state with `hasFlag` before each capture. In 1.9 through 1.11.2, `removeFlag`
+adds the flag and `addFlag` removes it. Older CraftBossBar versions using a
+Set also bypass the server's notifying setters. The delivery tests use the
+real CraftBossBar with the simulated connection to catch missing updates.
+
+| Spigot release | ID | Dark sky | Music | Fog | Clear effects | Remove |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.9 through 1.13 | 0c | 0501 | 0502 | 0502 | 0500 | 01 |
+| 1.13.1 through 1.14.4 | 0c | 0501 | 0502 | 0504 | 0500 | 01 |
+| 1.15.2 | 0d | 0501 | 0502 | 0504 | 0500 | 01 |
+| 1.16.1 through 1.16.5 | 0c | 0501 | 0502 | 0504 | 0500 | 01 |
+
+The 1.13.1 boundary was checked separately against the
+[Spigot snapshot](https://maven.elmakers.com/repository/org/spigotmc/spigot/1.13.1-R0.1-SNAPSHOT/).
+The old packet reader and writer both use mask 2 for music and fog.
+
+On Paper 1.20.4 build 499, use the same bar constructor, then pass
+`bar.getHandle()` to `ClientboundBossEventPacket.createAddPacket` and
+`createUpdatePropertiesPacket`. Pass its UUID to `createRemovePacket`.
+The Paper writer above gives ID 0a, ADD payload
+`000a0900056578747261080000000100055175657374080004746578740000003f800000060000`
+and the same update and removal payloads as 1.16.5.
+
+From 1.17.1 the simulation keeps CraftBossBar and the packet writer in
+the isolated server loader and dispatches to simulated viewers. Shared
+Paper profiles use the JSON or NBT writer and the release's Play ID.
+See the [protocol sources](MATRIX.md#wire-boundaries). In 26.1.2, 26.2
+and 26.3 the official server's `GameProtocols` registers the Boss event
+at index 9, including the bundle delimiter.
+
+## Shadow colour on a 1.21.4 Title
+
+The [protocol 769 reference](src/test/resources/formatting/1.21.4-shadow.hex)
+uses the PrismarineJS packages pinned above. The root A omits the override.
+B has RGB `12 67 AB` and alpha `95`, giving the signed NBT integer with
+bytes `95 12 67 AB`. C explicitly disables shading with zero. The following
+independent writer uses Paper's compound key order for a byte comparison.
+
+```js
+const {createSerializer} = require("minecraft-protocol")
+const nbt = require("prismarine-nbt")
+const codec = createSerializer({state: "play", isServer: true, version: "1.21.4"})
+const text = nbt.comp({
+  extra: nbt.list(nbt.comp([
+    {shadow_color: nbt.int(0x951267ab | 0), text: nbt.string("B")},
+    {shadow_color: nbt.int(0), text: nbt.string("C")}
+  ])),
+  text: nbt.string("A")
+})
+console.log(codec.createPacketBuffer({name: "set_title_text", params: {text}}).toString("hex"))
+```
+
+## Inline graphics
+
+Use the same PrismarineJS packages as the shadow reference. The
+[1.21.9 object format](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-9)
+allows omitting the default blocks atlas. The
+[1.21.11 change](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-11)
+moves vanilla items to the items atlas. These fixtures use the compact
+profile form for Alice, four big-endian words for the UUID and the explicit
+texture key for Steve. The final reference adds a shadow to Alice's head.
+Compare its component bytes after the Title packet ID with each surface
+independently of generated Boss bar and Sidebar identifiers.
+
+For layout, inspect the installed 26.1.2 client with `javap -c -p`.
+Both `net.minecraft.client.gui.font.AtlasGlyphProvider` and
+`net.minecraft.client.gui.font.PlayerGlyphProvider` use `GlyphInfo.simple(8)`.
+`com.mojang.blaze3d.font.GlyphInfo.getAdvance(boolean)` adds one pixel
+for bold. The browser check measures the 8 × 8 image and its advance
+separately. The Viewer draws original samples without bundling game assets.
+
+```js
+const { createSerializer } = require("minecraft-protocol")
+const nbt = require("prismarine-nbt")
+for (const version of ["1.21.9", "1.21.11"]) {
+  const codec = createSerializer({state: "play", isServer: true, version})
+  const text = nbt.comp({
+    extra: nbt.list(nbt.comp([
+      { ...(version === "1.21.11" ? {atlas: nbt.string("minecraft:items")} : {}), sprite: nbt.string("minecraft:item/diamond") },
+      {atlas: nbt.string("hud:art"), sprite: nbt.string("hud:item/ruby")},
+      {hat: nbt.byte(0), player: nbt.string("Alice")},
+      {hat: nbt.byte(1), player: nbt.comp({id: nbt.intArray([0x12345678,0x12341234,0x12341234,0x56789abc])})},
+      {hat: nbt.byte(1), player: nbt.comp({texture: nbt.string("minecraft:entity/player/wide/steve")})}
+    ])),
+    text: nbt.string("A")
+  })
+  const hex = codec.createPacketBuffer({name:"set_title_text",params:{text}}).toString("hex")
+  console.log(version, hex)
+}
+const codec = createSerializer({state: "play", isServer: true, version: "1.21.9"})
+const text = nbt.comp({hat: nbt.byte(0),shadow_color: nbt.int(0x951267ab|0),player: nbt.string("Alice")})
+const hex = codec.createPacketBuffer({name:"set_title_text",params:{text}}).toString("hex")
+console.log("1.21.9 head", hex)
+```
+
+### Animated mining Sidebar
+
+With the same PrismarineJS packages, generate `<version>-mining.hex` for
+the first value in the HUD Designer example. Compare the packet ID and
+everything after the entry and objective strings, which the server assigns.
+This includes the ordering score, absence of display name and fixed value.
+
+```js
+const { createSerializer } = require("minecraft-protocol")
+const nbt = require("prismarine-nbt")
+for (const version of ["1.21.5", "1.21.9", "1.21.11"]) {
+  const codec = createSerializer({state: "play", isServer: true, version})
+  const text = version === "1.21.5" ? nbt.string("Diamond") : nbt.comp({
+    ...(version === "1.21.11" ? {atlas: nbt.string("minecraft:items")} : {}),
+    sprite: nbt.string("minecraft:item/diamond")
+  })
+  const packet = codec.createPacketBuffer({name: "scoreboard_score", params: {
+    itemName: "entry", scoreName: "mining", value: 1, number_format: 2, styling: text
+  }})
+  console.log(version, packet.toString("hex"))
+}
+```

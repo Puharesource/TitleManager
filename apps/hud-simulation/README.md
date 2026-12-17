@@ -54,6 +54,185 @@ The HUD displays the shared client’s formatted title, subtitle and opacity.
 The backdrop is a local illustration. The bundled fonts may differ from
 particular game releases.
 
+## Compare text shadows
+
+In **Configuration**, set `usingConfig: true` in `advanced.yml`. Save this
+`welcome-title.yml` and join a returning player on Minecraft 1.21.4.
+
+```yaml
+textFormat: minimessage
+delayMilliseconds: 0
+title: '<shadow:#33669980>L<font:hud:icons><!shadow>★</!shadow></font>R</shadow>'
+subtitle: '<shadow:#000000FF><gradient:red:gold>Go</gradient><st><!shadow>--</!shadow></st></shadow>'
+```
+
+Pause after the fade-in. L and R have the same translucent blue shadow.
+The star and the struck dashes have none. Both letters of Go cast a black
+shadow despite their different foreground colours. The Viewer uses a bundled
+font for `hud:icons`, so check custom glyphs in game with the resource pack.
+
+Switch to 1.21.3 while paused. Check the compatibility warning and each
+surface's usual shadow. Switch back to 1.21.4 to restore the overrides.
+The [browser checks](../../scripts/check-hud-viewer.cjs) also replay the
+[reference Title](REFERENCES.md#shadow-colour-on-a-1214-title) on every HUD
+surface and compare rendered pixels for a span with its shadow disabled.
+
+## Replay a Welcome
+
+Point `-PviewerConfig` at a copy of your configuration with `advanced.yml` set to
+`usingConfig: true`. For example, put this in `welcome.yml`.
+
+```yaml
+delay: 1s
+variants:
+  explore: {title: Explore, actionbar: Visit the map}
+  community:
+    title: Community
+    actionbar: {text: Join the chat, delay: 3s}
+```
+
+Open **Welcome**, enter `community` as the variant ID and select **Apply and replay**.
+Seek to tick 22 to see the Title and tick 62 for the Actionbar. Switch versions
+while paused to compare their packets. A forced ID applies to every eligible
+visit in the Scenario. A context without that ID skips the greeting. Split
+Welcome files keep their original behaviour.
+
+Clear the ID and enter a seed such as `42` to use the configured selection strategy.
+The seed defaults to `0`. Reopen **Welcome** to copy it. The same seed, player UUID,
+context and ordered eligible variants reproduce the same draws. Another player's
+joins do not change them. A reload keeps earlier deliveries in the replay. Use
+**Environment** to disconnect, then **+ Join** to check the next greeting.
+The simulation leaves the server's player database untouched.
+
+The equivalent Kotlin Scenario input is `welcome = WelcomePreview(seed = 42, variant = "community")`.
+Omit `variant` for seeded selection.
+
+## Replay a scheduled Announcement and a personal Countdown
+
+Copy the [Quest example](../../skills/titlemanager-minecraft-config/examples/announcements)
+into a temporary folder. Run `./gradlew runViewer -PviewerConfig=/absolute/path/to/that/folder`.
+Join Bob before tick 10. Pause and seek before each command. Use the console as sender.
+
+| Tick | Action or expected result |
+| --- | --- |
+| 10 | The Quest Boss bar starts. Join Late after this tick to see the bar without the earlier chat, Title or delayed Actionbar. |
+| 11 | Alice and Bob see Quest and Chapter One. |
+| 16 | Ready replaces Lobby. Run `/tm cd start -player=Alice challenge`. |
+| 23 | Only Alice sees Your turn and Go Alice. Run `/tm ann cancel quests`. Bob returns to Lobby and Alice keeps her personal displays. |
+| 35 | Lobby has returned for Alice too. Reload the same configuration. |
+| 110 | The next Quest starts on its original schedule. Late joins this delivery. |
+| 137 | The Actionbar has returned to Lobby. The Title and Boss bar remain. |
+| 151 | The bar has ended. The Title remains until tick 181. |
+
+Switch to 1.8.8 and replay to check the same sequence without the Boss bar.
+Try `/tm ann pause -silent quests`, then `/tm ann schedules` to see the remaining time.
+Select Alice as sender and add `titlemanager.command.announce.preview` under **Environment → Permissions**.
+Run `/tm ann preview -schedule=quests chapter` to see her two chat lines in the command
+feedback and her delayed Actionbar. The Viewer shows immediate replies to the sender.
+[AnnouncementScenarioTest](src/test/kotlin/AnnouncementScenarioTest.kt) also checks
+each recipient’s chat, the Paper packet bytes and the timing across reload.
+
+The same suite measures 500 empty ticks, 12 simultaneous schedules with 100 players,
+and 100 ticks after cancellation and removal. The 1,200 delivered chat lines need
+100 rank lookups. Both idle windows need zero. Wall times appear in the test report
+for comparison on the same machine.
+
+### Replay a weighted rotation
+
+Start a fresh replay with the Quest files, Alice and Bob. The Viewer seeds each
+schedule from its name. Repeating the same inputs gives the same choices.
+A live server can draw a different order. Use the console for controls and
+give Alice preview permission as above.
+
+| Tick | Action or expected result |
+| --- | --- |
+| 1 | Run `/tm ann pause quests` to keep Quest out of the replay. |
+| 2 | Run `/tm ann next news`. Each player sees Map with their own name. |
+| 4 | Run `/tm ann pause news`. |
+| 6 | As Alice, run `/tm ann preview -schedule=news lobby`. Only Alice sees Lobby guide. |
+| 10 | Reload the same files. |
+| 11 | Run `/tm ann schedules`. The paused `news` schedule still has 38 ticks left. |
+| 12 | Run `/tm ann resume news`. |
+| 51 | Both players see Lobby guide with their own names. |
+
+The load check compares 12 weighted activations for one player with the same
+12 for 100 players. It interleaves the second run with `tours`, which uses
+the same two definitions. Each recipient gets 24 personalized Actionbars.
+The extra schedule and the larger audience leave the weighted sequence intact.
+
+## Replay a Countdown through lag and reconnects
+
+Copy the [Countdown example](../../skills/titlemanager-minecraft-config/examples/countdowns)
+into a temporary folder. Add `advanced.yml` with `usingConfig: true`, then run
+`./gradlew runViewer -PviewerConfig=/absolute/path/to/that/folder`.
+The Viewer fills in missing files. Keep `playerinfo.sqlite` and `countdown-state.json` private.
+The Scenario starts at the Unix epoch, so the example uses Copenhagen times ten seconds apart in 1970.
+
+Open **Player list**. Seek to each tick before making the change and pause after each command.
+Use the console as sender. The command reply includes the tick it describes.
+
+| Tick | Action |
+| --- | --- |
+| 0 | In **Environment**, keep 20 TPS and set **Lag (ms/tick)** to 50. Each tick now takes 100 ms. |
+| 20 | Choose **+ Join** and enter Bob. |
+| 22 | Select Alice and choose **Environment → Disconnect**. Her personal round pauses. |
+| 25 | Run `/tm cd pause event`. The server-wide timer holds 7,500 ms. |
+| 30 | Run `/tm cd add event 2s`. |
+| 35 | In **Configuration**, change the event duration to `30s` and add `format: s.SSS` under `event`. Choose **Save and reload**. The paused reading becomes `9.500`. |
+| 40 | Run `/tm cd resume event`. |
+| 62 | Join Alice again. Her round resumes. |
+| 82 | Run `/tm cd status event` and seek back to tick 82. Both players see `Event 5.300 \| Doors 00:02`. Alice has eight seconds on her round and Bob has seven. |
+| 138 | Both shared timers have ended. Alice has six nominal seconds left and Bob has five. |
+
+Choose **Replay**, then switch between 1.8.8 and 1.20.4. The
+[Viewer test](src/test/kotlin/ViewerSessionTest.kt) repeats the same inputs on both versions.
+[CountdownDisplayTest](src/test/kotlin/CountdownDisplayTest.kt) checks a second workload
+against independent Paper header packets with eight players and 1,000 idle definitions.
+Each player receives one initial reading, ten changes in 200 ticks, zero packets in
+200 paused ticks and one update on completion. Restarting after everyone disconnects
+sends no further packets.
+
+## Replay competing Boss bars
+
+Use the [race example](../../skills/titlemanager-minecraft-config/examples/boss-bars) as the Viewer configuration.
+At tick 1, select **Environment → Show plugin Boss bar** for Alice. At tick 12, run
+`/tm bb show Alice stop` from the console. Stop takes the only TitleManager slot and darkens the sky.
+Quest belongs to another plugin and stays visible. At tick 42 run `/tm bb hide Alice stop`.
+Seek back to tick 42 to see Race return at 50% with fog. It ends at tick 82. On 1.8.8 only the Title
+appears. [ViewerSessionTest](src/test/kotlin/ViewerSessionTest.kt) repeats the inputs on three versions.
+
+[DynamicBossBarTest](src/test/kotlin/DynamicBossBarTest.kt) uses the same ten-second, 20 TPS windows
+as the Actionbar checks. Eight players receive one add each, then 40 label updates each at 250 ms.
+One shared calculation per sample gives 41 reads including activation. During the next ten seconds
+a static mandatory bar hides the animation. After the swap there are zero packets and zero reads,
+including three reloads. A 250 ms stall skips straight to the current frame. The test reconnects a
+player three times and disables the owner, then checks another ten seconds for stray work.
+
+## Compare Actionbar clocks
+
+Join Bob and set **TPS** to 10 in **Environment**, with no added lag. As console, run
+`/tm actionbar msg -duration=20t Alice Ticks` and pause. Seek back to the tick where
+you entered the command, then run `/tm actionbar msg -duration=1s Bob Elapsed`.
+Inputs at the same tick are retained. Select **Replay** and check the packets.
+
+Both messages appear on the next tick. Ten ticks later (one second), Bob’s
+message clears and Alice’s refreshes. After another ten ticks, Alice’s clears.
+Try 20 TPS in a fresh run and both clear together. The
+[automated scenarios](src/test/kotlin/DurationScenarioTest.kt) also simulate
+a single stalled update and repeat the comparison without sleeping.
+
+## Replay an Actionbar handoff
+
+Use the [four example files](../../skills/titlemanager-minecraft-config/examples/actionbar)
+with `usingConfig: true` in `advanced.yml`. The [Viewer walkthrough](../../docs/site/docs/web-viewer.mdx#replay-an-actionbar-handoff)
+covers the Welcome, the scheduled replacement and suspension. A suspension affects only the selected
+player and ends on disconnect. Try sending a five-second message during ten seconds of suspension.
+
+[ActionbarDeliveryTest](src/test/kotlin/ActionbarDeliveryTest.kt) compares successive ten-second windows
+at 20 TPS against [independent packets](REFERENCES.md). An animation changing every 250 ms sends
+40 packets, the unchanged replacement sends 10, and suspension sends zero. The hidden background
+makes no Vault requests. Disabling the owner sends one current frame and disconnect stops refreshes.
+
 ## Compare formatting
 
 Run the following command and pause while the title is visible.
@@ -122,6 +301,22 @@ Use **+ Join** for Bob, then **+1 tick** to see `First Bob` in the
 packet stream. Change Bob's world to `island` and step again.
 **Disconnect** in **Environment** closes Bob's connection. Join Bob
 again to see `Back Bob`. Select **Play** to watch the fade.
+
+### Replay damage and a level change
+
+In **Environment**, set **Max health** to 35 and **Health** to 24.5.
+Under **Experience**, set level to 30, progress to 0.25 and total XP to 900.
+Apply and run this command.
+
+```text
+/tm msg Alice %{health-percentage}%<nl>%{xp}/%{xp-required} · %{total-xp}
+```
+
+Expect `70%` and `28/112 · 900`. Later in playback, set health to 8.75,
+level to 31 and progress to 0. Run the command again for `25%` and
+`0/121 · 900`. Seek back or switch versions to compare both points.
+[Timed Scenario edits](SCENARIOS.md#replay-player-placeholders) also
+cover survival, identity, movement and location.
 
 ## Try integration responses
 
@@ -234,8 +429,8 @@ time ./gradlew --offline \
   :modules:hud-client:jsNodeTest --rerun
 ```
 
-The [matrix](MATRIX.md) covers 31 matching targets, with 31 automatic and
-33 forced routes. It checks all four surfaces, text limits, RGB fallback,
+The [matrix](MATRIX.md) covers 32 matching targets, with 32 automatic and
+34 forced routes. It checks all four surfaces, text limits, RGB fallback,
 client state, malformed packets and [independent references](REFERENCES.md).
 The [Kotlin scenario guide](SCENARIOS.md) shows how to add a test, control
 virtual time and compare traces. [IntegrationScenarioTest](src/test/kotlin/IntegrationScenarioTest.kt)

@@ -8,7 +8,6 @@ import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.getFormattedTime
 import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
 import dev.tarkan.titlemanager.bukkit.integration.VaultIntegration
-import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.bukkit.context.ServerTime
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
@@ -24,6 +23,7 @@ internal fun variablePlaceholders(
     formatting: () -> HudFormatting = { error("Live formatting unavailable offline") },
     isVaultEconomyAvailable: Boolean = false,
     isVaultPermissionGroupsAvailable: Boolean = false,
+    onWarning: (String) -> Unit = {},
     services: () -> Koin = { error("Live services unavailable offline") }
 ): VariablePlaceholderRegistry<PlayerContext> = VariablePlaceholderRegistry.build {
     addWithContextNoData("max-players", "max") {
@@ -41,29 +41,25 @@ internal fun variablePlaceholders(
         it.plugin.server.onlinePlayers.count { onlinePlayer -> it.player.canSee(onlinePlayer) }.toString()
     }
 
-    addWithContextNoData("bungeecord-online", "bungeecord-online-players", cacheTime = 5u) {
-        services().get<BungeeCordService>().onlinePlayers.toString()
-    }
+    add("bungeecord-online", "bungeecord-online-players", placeholder = PlayerVariable("bungeecord-online", cacheTime = 5u) { _, _ ->
+        PlaceholderValue(services().get<BungeeCordService>().onlinePlayers.toString(),
+            available = configurationManager.advancedConfiguration.usingBungeeCord)
+    })
 
     addWithContextNoData("server", "server-name") {
         services().get<BungeeCordService>().currentServer.orEmpty()
     }
 
-    addWithContextNoData("balance", "money") {
-        if (isVaultEconomyAvailable) {
-            services().get<VaultIntegration>().balance(it.player)
-        } else {
-            "no-econ"
-        }
-    }
+    add("balance", "money", placeholder = PlayerVariable("balance") { _, context ->
+        if (isVaultEconomyAvailable) context.playerSnapshot().balance {
+            services().get<VaultIntegration>().balanceValue(context.player)
+        } else PlaceholderValue("no-econ", available = false)
+    })
 
-    addWithContextNoData("group", "group-name") {
-        if (isVaultPermissionGroupsAvailable) {
-            services().get<VaultIntegration>().group(it.player)
-        } else {
-            "no-perms"
-        }
-    }
+    add("group", "group-name", placeholder = PlayerVariable("group") { _, context ->
+        if (isVaultPermissionGroupsAvailable) services().get<VaultIntegration>().groupValue(context.player)
+        else PlaceholderValue("no-perms", available = false)
+    })
 
     addWithContextNoData("world-online", "world-players") {
         it.player.world.playerCount.toString()
@@ -93,9 +89,9 @@ internal fun variablePlaceholders(
         it.player.name
     }
 
-    addWithContextNoData("displayname", "display-name", "nickname", "nick") {
-        ComponentSerializer.serialize(it.player.displayName())
-    }
+    add("displayname", "display-name", "nickname", "nick", placeholder = PlayerVariable("displayname") { _, context ->
+        PlaceholderValue.styled(context.player.displayName())
+    })
 
     addWithContextNoData("strippeddisplayname", "stripped-displayname", "stripped-nickname", "stripped-nick") {
         PlainTextComponentSerializer.plainText().serialize(it.player.displayName())
@@ -105,9 +101,9 @@ internal fun variablePlaceholders(
         it.player.ping.toString()
     }
 
-    addWithContext("tps", cacheTime = 30u) { data, context ->
+    add("tps", placeholder = PlayerVariable("tps", cacheTime = 30u) { data, context ->
         context.plugin.server.tps.formatTps(data)
-    }
+    })
 
     addSimple("color", "colour", "c") { data ->
         formatting().formatPlaceholder("color", data) {
@@ -122,12 +118,41 @@ internal fun variablePlaceholders(
         )
     }
 
-    configurationManager.placeholderConfiguration.aliases.forEach { (alias, value) ->
+    val aliases = configurationManager.placeholderConfiguration.aliases
+    val aliasNames = aliases.keys.associateBy { it.lowercase() }
+    for (variable in playerPlaceholders) {
+        val alias = aliasNames[variable.id]
+        val qualified = "builtin:${variable.id}"
+        if (alias == null) {
+            add(variable.id, placeholder = variable)
+        } else {
+            onWarning("placeholder.yml: Alias '$alias' keeps its value. Use %{$qualified} for the built-in player value.")
+        }
+        add(qualified, placeholder = variable)
+    }
+
+    val computed = mutableListOf<ComputedAlias>()
+    aliases.forEach { (alias, value) ->
         try {
-            addSimple(alias) { value }
+            check(!alias.startsWith("builtin:", ignoreCase = true)) {
+                "Alias '$alias' uses the reserved builtin: prefix"
+            }
+            check(!alias.startsWith("countdown:", ignoreCase = true)) {
+                "Alias '$alias' uses the reserved countdown: prefix. Use a bare alias such as countdown."
+            }
+            if ("%{" in value) {
+                val expression = ComputedAlias(alias, value)
+                add(alias, placeholder = expression)
+                computed += expression
+            } else add(alias, placeholder = PlayerVariable(alias.lowercase(), usesContext = false) { _, _ ->
+                PlaceholderValue(value, configuredText = true)
+            })
         } catch (failure: IllegalStateException) {
             throw ConfigurationLoadException(ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME, failure)
         }
+    }
+    if (computed.isNotEmpty()) {
+        compileAliases(computed, build(), configurationManager.placeholderConfiguration)
     }
 }
 
@@ -136,20 +161,22 @@ private const val LEGACY_GREEN = "§a"
 private const val LEGACY_YELLOW = "§e"
 private const val LEGACY_RED = "§c"
 
-private fun DoubleArray.formatTps(data: String?): String {
+private fun DoubleArray.formatTps(data: String?): PlaceholderValue {
     val oneMinute = getOrElse(0) { 20.0 }
     val fiveMinute = getOrElse(1) { oneMinute }
     val fifteenMinute = getOrElse(2) { fiveMinute }
     val requestedMinutes = data?.toIntOrNull()
 
     return when {
-        data == null || requestedMinutes == 1 -> oneMinute.formatTpsNumber()
-        requestedMinutes == 5 -> fiveMinute.formatTpsNumber()
-        requestedMinutes == 15 -> fifteenMinute.formatTpsNumber()
-        requestedMinutes != null || data.equals("short", ignoreCase = true) -> formatTpsList(oneMinute, fiveMinute, fifteenMinute)
-        else -> "$LEGACY_GOLD TPS from last 1m, 5m, 15m: ${formatTpsList(oneMinute, fiveMinute, fifteenMinute)}"
+        data == null || requestedMinutes == 1 -> oneMinute.tpsValue()
+        requestedMinutes == 5 -> fiveMinute.tpsValue()
+        requestedMinutes == 15 -> fifteenMinute.tpsValue()
+        requestedMinutes != null || data.equals("short", ignoreCase = true) -> PlaceholderValue(formatTpsList(oneMinute, fiveMinute, fifteenMinute))
+        else -> PlaceholderValue("$LEGACY_GOLD TPS from last 1m, 5m, 15m: ${formatTpsList(oneMinute, fiveMinute, fifteenMinute)}")
     }
 }
+
+private fun Double.tpsValue() = PlaceholderValue(formatTpsNumber(), toBigDecimal())
 
 private fun formatTpsList(oneMinute: Double, fiveMinute: Double, fifteenMinute: Double): String {
     return "${oneMinute.formatTpsNumber(withStar = true)}, ${fiveMinute.formatTpsNumber(withStar = true)}, ${fifteenMinute.formatTpsNumber(withStar = true)}"

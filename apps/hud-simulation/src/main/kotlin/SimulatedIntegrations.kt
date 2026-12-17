@@ -29,12 +29,16 @@ data class IntegrationResponses(
 }
 
 internal class SimulatedIntegrations(private val server: SimulatedServer) {
+    var placeholderRequests = 0
+        private set
+    var balanceRequests = 0
+        private set
     var responses = IntegrationResponses()
         private set
     private val vault by lazy { MockBukkit.createMockPlugin("Vault") }
 
     fun install(values: IntegrationResponses): Boolean {
-        if (values.ranks.isNotEmpty() && !server.pluginManager.isPluginEnabled("PlaceholderAPI")) {
+        if ((values.ranks.isNotEmpty() || values.balances != null) && !server.pluginManager.isPluginEnabled("PlaceholderAPI")) {
             MockBukkit.createMockPlugin("PlaceholderAPI")
         }
         val toggleVault = (values.balances == null) != (responses.balances == null)
@@ -58,12 +62,18 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
         override fun onRequest(player: OfflinePlayer?, params: String): String? {
             check(server.isPrimaryThread()) { "PlaceholderAPI called outside the server thread" }
             server.work.lookup()
-            return if (params == "rank") responses.ranks[player?.name] else null
+            return when (params) {
+                "rank" -> responses.ranks[player?.name]
+                "balance" -> responses.balances?.get(player?.name)?.toBigDecimal()?.toPlainString()
+                else -> null
+            }
         }
     }
 
-    fun expand(player: Player, text: String): String =
-        replacer.apply(text, player) { id -> hud.takeIf { id == it.identifier } }
+    fun expand(player: Player, text: String): String {
+        placeholderRequests++
+        return replacer.apply(text, player) { id -> hud.takeIf { id == it.identifier } }
+    }
 
     fun sendLobbyCount() {
         val player = server.onlinePlayers.firstOrNull() ?: return
@@ -82,6 +92,7 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
         when (method.name) {
             "getBalance" -> {
                 check(server.isPrimaryThread()) { "Vault called outside the server thread" }
+                balanceRequests++
                 responses.balances?.get((args.single() as OfflinePlayer).name) ?: 0.0
             }
             "equals" -> proxy === args.single()

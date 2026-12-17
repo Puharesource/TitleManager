@@ -10,17 +10,150 @@ The scoreboard is the sidebar shown on the right side of the player's screen. Bu
 
 ## Configured sidebars
 
-Configured sidebars are controlled by `scoreboard.yml`. The `content` block is rendered line by line. TitleManager assigns Bukkit sidebar scores from `0` upward in configured line order:
+Use `rows` in `scoreboard.yml` to write a Sidebar from top to bottom. A string is shorthand for an object with a `text` field. Repeated rows and blank strings each use one of the 15 positions.
 
-| Config line | Sidebar score |
-| ----------- | ------------- |
-| First line  | `0`           |
-| Second line | `1`           |
-| Third line  | `2`           |
+```yaml
+textFormat: minimessage
+title: "<aqua>My Server</aqua>"
+showScores: false
+rows:
+  - text: "<gray>Player</gray>"
+    value: "<aqua>%{name}</aqua>"
+  - text: "<gray>Ping</gray>"
+    value: "<green>%{ping}ms</green>"
+    fallback: "<gray>Latency</gray> <green>%{ping}ms</green>"
+  - ""
+  - value: "<yellow>play.example.com</yellow>"
+worlds:
+  world_nether:
+    title: "<red>The Nether</red>"
+  world_the_end:
+    enabled: false
+```
+
+This example uses the MiniMessage syntax installed on new servers. The Nether changes only the heading. The End disables the Sidebar. Worlds inherit omitted settings, including the refresh interval and score visibility. Supplying `rows` in a world replaces the whole list. Omit `worlds` to use the main layout everywhere.
+
+TitleManager uses numeric scores to keep rows in place. Structured layouts hide these numbers by default. Set `showScores: true` to display them or set `showScore` on an individual row to override the layout. On servers without score formatting, the numbers stay visible and `/tm diagnostics` reports the limitation.
+
+### Right-aligned values
+
+Use `value` for text on the right, even when scores are hidden. Both sides accept formatting, placeholders and animations independently. Updating a value keeps its row in place. An empty value, including a placeholder that returns an empty string, leaves the right side blank. Omit `text` for a value-only row.
+
+```yaml
+textFormat: legacy
+title: "&bStatistics"
+showScores: true
+scoreStyle: "&8"
+rows:
+  - text: "First place"
+    scoreStyle: "&6&l"
+  - "Second place"
+  - text: "&7Ping"
+    value: "&a%{ping}ms"
+    fallback: "&7Latency &a%{ping}ms"
+  - value: "play.example.com"
+```
+
+For rows without a `value`, `showScore` overrides `showScores`. Visible numbers use the row's `scoreStyle`, then the layout's `scoreStyle`, then Minecraft's default red. Use only colours and decorations in a score style. In MiniMessage, use `scoreStyle: "<gold><bold>"` for bold gold. The legacy example above accepts `&6&l` for bold gold or `%{color:#fe5555}&o` for italic RGB text. Use `value` for words or units.
+
+Minecraft 1.20.3 introduced score formatting. TitleManager checks whether the running server supports per-score formatting. On Paper 1.20.4, for example, the Ping row above shows a green value on the right. On Paper 1.20.2 it shows the inline text `Latency 24ms` for a ping of 24 ms, with the ordering number still visible.
+
+When the server cannot display a custom value, `fallback` replaces the entire row. Without a fallback, TitleManager joins the two nonempty sides with one space. A value alone gets no leading space. Keep the whole inline row short enough for the server’s text limit. On 1.12.2 it fits at most 32 UTF-16 units including colour codes. Check `/tm diagnostics` for formatting limitations.
+
+### Compare the two columns in the Viewer
+
+Load the first example, set Alice’s ping to 24 and switch between the two matching server and client versions. Look for these four positions in order.
+
+| Position | Paper 1.20.4 label | Right value | Paper 1.20.2 inline text | Score |
+| --- | --- | --- | --- | --- |
+| 1 | Player | Alice | Player Alice | 3 |
+| 2 | Ping | 24ms | Latency 24ms | 2 |
+| 3 | (blank) | | (blank) | 1 |
+| 4 | | play.example.com | play.example.com | 0 |
+
+Change the ping to 120 and check that only its value changes on 1.20.4. Try a second GUI scale and check that the address stays flush with the right edge. Preview with the actual resource pack in game if it changes font widths.
+
+### Existing layouts
+
+Existing `content` blocks and the string API use bottom-to-top order. The first line has score 0, the second has score 1, and so on. Scores are visible by default. Use `showScores: false` to hide them on capable servers. Legacy world overrides replace the whole layout and omitting `worlds` retains the default Nether override. An explicit `worlds: {}` removes it.
+
+Upgrades keep existing layouts. To switch manually, replace `content` with `rows`, reverse the lines once, preserve any blank rows as `""`, and set the desired score visibility explicitly. Check each world for settings it now inherits. A layout containing both `content` and `rows` fails validation and the previous Sidebar stays active after a rejected reload.
+
+### Preview and convert a multiline Sidebar
+
+Back up the data folder. Use a private offline copy named `candidate` and the matching plugin JAR. For a 2.x server, [complete migration](./migration-2-to-3) first.
+
+```sh
+java -jar TitleManager.jar ./candidate --sidebar-rows=preview
+```
+
+Check the proposed `scoreboard.yml` and the comparison for each world. For example, a legacy layout with `Bottom`, a blank line and `Top` becomes `rows: ["Top", "", "Bottom"]` with `showScores: true`. The converter preserves formatting syntax and makes legacy world defaults explicit, including the implicit Nether layout when needed. A world can use `inheritScoreStyle: false` to restore native numbers under a styled main layout.
+
+You can also ask HUD Designer to preview the conversion. With `--json`, review `sidebarConversion.comparisons` and `sidebarConversion.proposed`. Stop here to keep your files unchanged. To accept the proposal, run the following command on the same candidate with the same validator options.
+
+```sh
+java -jar TitleManager.jar ./candidate --sidebar-rows=apply
+```
+
+Only `scoreboard.yml` is replaced after validation. The YAML writer may change spacing, quotes and comments. Compare the result with your preview before installing it. Repeating the conversion leaves structured layouts alone.
 
 ## API sidebars
 
-Use `TitleManagerApi#setSidebar` to apply a managed sidebar from another plugin.
+Call `api.setSidebar(player, sidebar)` with rows in top-to-bottom order. The player sees the name above the ping, a blank separator and then the online count. Scores are hidden by default. These examples use [the Bukkit plugin API](./getting-started).
+
+<Tabs>
+<TabItem value="java" label="Java">
+
+```java
+import dev.tarkan.titlemanager.bukkit.api.Sidebar;
+import dev.tarkan.titlemanager.text.RichText;
+
+var sidebar = Sidebar.builder()
+    .title("My Server")
+    .row("Player", RichText.builder(player.getName()).color("aqua").build())
+    .row(Sidebar.rowBuilder()
+        .text("Ping")
+        .value("%{ping}ms")
+        .fallback("Latency %{ping}ms")
+        .build())
+    .emptyRow()
+    .row("Online", "%{online}")
+    .build();
+var session = api.setSidebar(player, sidebar);
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import dev.tarkan.titlemanager.bukkit.api.sidebar
+import dev.tarkan.titlemanager.text.richText
+
+val session = api.setSidebar(player, sidebar {
+    title("My Server")
+    row("Player", richText(player.name, color = "aqua"))
+    row {
+        text("Ping")
+        value("%{ping}ms")
+        fallback("Latency %{ping}ms")
+    }
+    emptyRow()
+    row("Online", "%{online}")
+})
+```
+
+</TabItem>
+</Tabs>
+
+Strings in structured Sidebars use the formatting mode and refresh interval from `scoreboard.yml`. Placeholders and animations refresh automatically. Use [literal rich text](./developers#send-a-rich-title) for player input in a title, label, value or fallback. TitleManager leaves markup and placeholder expressions in those spans unexpanded.
+
+Use `showScores(true)` and `scoreStyle("<gray>")` on the Sidebar builder to show gray scores in MiniMessage mode. The row builder can override these settings with `showScore(false)` or `scoreStyle("<gold><bold>")`. A value takes precedence, even when empty. Use `value` alone for a right-aligned row without a label.
+
+To replace a layout, call `setSidebar` again and keep the new session. Closing the old session leaves the new layout active. Disconnecting stops updates. Building more than 15 rows or applying an invalid score style throws `IllegalArgumentException` and leaves the current Sidebar in place.
+
+### Existing string API
+
+The original overload still accepts a title and string list with legacy formatting. The first entry goes at the bottom, so Coins appears above Kills in these examples.
 
 <Tabs>
 <TabItem value="java" label="Java">

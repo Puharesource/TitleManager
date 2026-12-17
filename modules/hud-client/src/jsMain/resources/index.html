@@ -22,6 +22,7 @@
       <label class="local-only">Adapter <select id="adapter"></select></label>
       <button class="push" id="environment">Environment</button>
       <button id="integrations">Integrations</button>
+      <button class="local-only" id="welcome">Welcome</button>
       <button id="importZip" class="primary" hidden>Import ZIP</button>
       <button class="local-only" id="configuration">Configuration</button>
       <button class="local-only" id="reload" title="Reload from disk">
@@ -52,12 +53,16 @@
             </label>
           </div>
           <div id="viewport">
+            <div id="bossBars" aria-label="Boss bars"></div>
             <div id="sidebar" aria-label="Sidebar"></div>
             <div id="hotbar" aria-hidden="true"></div>
             <output id="actionbar" aria-label="Actionbar"></output>
             <output id="hud"><span id="title"></span><span id="subtitle"></span></output>
             <div id="playerList" aria-label="Player list" hidden></div>
           </div>
+          <div id="bossEffects" role="status" hidden></div>
+          <div id="fontWarning" role="status" hidden></div>
+          <div id="objectWarning" role="status" hidden></div>
           <div class="playback">
             <input id="seek" aria-label="Seek in milliseconds" type="range" min="0" max="0" value="0">
             <div class="bar">
@@ -153,12 +158,46 @@
     <h2 id="editorTitle">Configuration</h2>
     <p id="directory"></p>
     <select id="filename" aria-label="File"></select>
-    <textarea id="text" aria-label="File contents" spellcheck="false"></textarea>
+    <div class="source">
+      <pre id="highlight" aria-hidden="true"></pre>
+      <textarea id="text" aria-label="File contents" spellcheck="false"></textarea>
+    </div>
+    <div class="bar">
+      <button id="editColour" disabled>Edit colour</button>
+      <output id="colourPreview" aria-label="Colour preview"></output>
+    </div>
     <div role="alert"></div>
     <div class="bar">
       <button class="push cancel">Cancel</button>
       <button class="primary" id="save">Save and reload</button>
     </div>
+  </dialog>
+  <dialog id="colourPicker" aria-label="Edit colour">
+    <form>
+      <div class="bar">
+        <label>Minecraft colour<select id="minecraftColour"></select></label>
+        <label>Hex colour<input id="hexColour" required pattern="#[a-fA-F0-9]{6}" maxlength="7" size="9" spellcheck="false"></label>
+        <input type="color" aria-label="Choose RGB colour" id="rgbColour">
+      </div>
+      <div class="bar">
+        <button class="primary">Apply colour</button>
+        <button type="button" class="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="welcomeDialog" aria-labelledby="welcomeTitle">
+    <form id="welcomeForm" class="settings">
+      <h2 id="welcomeTitle">Replay a Welcome</h2>
+      <label>Seed<input id="welcomeSeed" required spellcheck="false" autocomplete="off"></label>
+      <label>Variant ID in welcome.yml (optional)
+        <input id="welcomeVariant" placeholder="Use configured selection" spellcheck="false" autocomplete="off">
+      </label>
+      <small>Leave the ID blank to replay seeded choices. An ID limits every visit to that variant.
+        A visit without an eligible match skips the greeting.</small>
+      <div role="alert"></div>
+      <div class="bar"><button type="button" class="push cancel">Cancel</button>
+        <button class="primary">Apply and replay</button></div>
+    </form>
   </dialog>
   <dialog id="joinDialog" aria-label="Join a player">
     <form id="joinPlayer" class="settings">
@@ -178,20 +217,91 @@
   <dialog id="environmentDialog" aria-labelledby="environmentTitle">
     <form id="conditions" class="settings">
       <div class="bar"><h2 id="environmentTitle">Environment</h2><code class="push" id="editTick"></code></div>
-      <p id="scenarioHint" hidden>Apply changes at this tick. This replaces any later player changes.
+      <p class="scenarioHint" hidden>Apply changes at this tick. This replaces any later player and integration changes.
         Replay keeps these settings across versions. Downloads exclude them.</p>
       <fieldset id="playerSettings">
         <legend id="editingPlayer"></legend>
-        <label>Display name<input id="displayName" maxlength="64" required></label>
         <div class="bar">
-          <label>Health<input id="health" type="number" step="any" min="0" max="20" required></label>
+          <label>Display name<input id="displayName" maxlength="64" required></label>
           <label>Ping (ms)<input id="ping" type="number" min="0" max="2147483647" required></label>
+        </div>
+        <div class="bar">
+          <label>Health<input id="health" type="number" step="any" min="0" required></label>
+          <label>Max health<input id="maxHealth" type="number" step="any" min="0" required></label>
+          <label>Absorption<input id="absorption" type="number" step="any" min="0" required></label>
         </div>
         <label>Permissions<input id="permissions" placeholder="Comma-separated permission nodes"></label>
         <div class="bar">
           <label>World<input id="world" list="worlds" maxlength="64" required></label>
           <label>World time (ticks)<input id="worldTime" type="number" min="0" max="23999" required></label>
         </div>
+        <div class="flags">
+          <label><input id="actionbarSuspended" type="checkbox">Suspend Actionbar output</label>
+          <label><input id="pluginBossBar" type="checkbox">Show plugin Boss bar (1.9+)</label>
+        </div>
+        <details id="experience">
+          <summary>Experience</summary>
+          <div class="bar">
+            <label>Level<input id="level" type="number" min="0" max="2147483647" required></label>
+            <label>Progress (0–1)<input id="xpProgress" type="number" step="any" min="0" max="1" required></label>
+            <label>Total XP<input id="totalXp" type="number" min="0" max="2147483647" required></label>
+          </div>
+          <small>Enter 0.25 for a quarter of a level. Total XP stays independent.</small>
+        </details>
+        <details id="survival">
+          <summary>Food and air</summary>
+          <div class="bar">
+            <label>Food<input id="food" type="number" min="0" max="20" required></label>
+            <label>Saturation<input id="saturation" type="number" min="0" step="any" required></label>
+            <label>Exhaustion<input id="exhaustion" type="number" min="0" step="any" required></label>
+          </div>
+          <div class="bar">
+            <label>Air (ticks)<input id="air" type="number" min="-2147483648" max="2147483647" required></label>
+            <label>Max air (ticks)<input id="maxAir" type="number" min="1" max="2147483647" required></label>
+          </div>
+        </details>
+        <details id="movement">
+          <summary>Identity and movement</summary>
+          <div class="bar">
+            <label>Game mode<select id="gamemode">
+              <option value="survival">Survival</option>
+              <option value="creative">Creative</option>
+              <option value="adventure">Adventure</option>
+              <option value="spectator">Spectator</option>
+            </select></label>
+            <label>Locale<input id="locale" placeholder="en_us" maxlength="7" required></label>
+          </div>
+          <label>Simulated UUID<input id="uuid" maxlength="36" required></label>
+          <small>Changing the UUID reconnects this player.</small>
+          <div class="flags">
+            <label><input id="flying" type="checkbox">Flying</label>
+            <label><input id="sneaking" type="checkbox">Sneaking</label>
+            <label><input id="sprinting" type="checkbox">Sprinting</label>
+            <label><input id="swimming" type="checkbox">Swimming</label>
+            <label><input id="op" type="checkbox">Operator</label>
+          </div>
+        </details>
+        <details id="location">
+          <summary>Position and biome</summary>
+          <div class="bar">
+            <label>X<input id="x" type="number" step="any" required></label>
+            <label>Y<input id="y" type="number" step="any" required></label>
+            <label>Z<input id="z" type="number" step="any" required></label>
+          </div>
+          <div class="bar">
+            <label>Yaw (°)<input id="yaw" type="number" step="any" required></label>
+            <label>Pitch (°)<input id="pitch" type="number" step="any" required></label>
+          </div>
+          <div class="bar">
+            <label>Biome<input id="biome" placeholder="dark_forest" maxlength="64" required></label>
+            <label>Dimension<select id="dimension">
+              <option value="overworld">Overworld</option>
+              <option value="nether">Nether</option>
+              <option value="the_end">The End</option>
+            </select></label>
+          </div>
+          <small>Biome changes affect this block. Dimension changes affect the whole world.</small>
+        </details>
       </fieldset>
       <fieldset>
         <legend id="online"></legend>
@@ -213,6 +323,8 @@
   <dialog id="integrationDialog" aria-labelledby="integrationTitle">
     <form id="responses" class="settings">
       <div class="bar"><h2 id="integrationTitle">Integrations</h2><code class="push" id="responseTick"></code></div>
+      <p class="scenarioHint" hidden>Apply simulated responses at this tick. This replaces later player and integration changes.
+        Replay keeps these responses across versions. Downloads exclude them.</p>
       <fieldset id="playerResponses">
         <legend id="responsePlayer"></legend>
         <label>PlaceholderAPI · %hud_rank%<input id="hudRank" placeholder="Unresolved" maxlength="64"></label>
@@ -233,10 +345,13 @@
   <script src="kotlin-kotlin-stdlib.js"></script>
   <script src="kotlinx-serialization-kotlinx-serialization-core.js"></script>
   <script src="kotlinx-serialization-kotlinx-serialization-json.js"></script>
+  <script src="TitleManager-modules-core.js"></script>
   <script src="TitleManager-modules-hud-client.js"></script>
+  <script src="objects.js"></script>
   <script src="sidebar.js"></script>
   <script src="player-list.js"></script>
   <script src="scenario.js"></script>
+  <script src="editor.js"></script>
   <script src="viewer.js"></script>
   <script src="package.js"></script>
   <script src="environment.js"></script>

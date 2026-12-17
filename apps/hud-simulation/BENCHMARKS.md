@@ -1,6 +1,6 @@
 # Compare HUD CPU and memory
 
-Run the following command at the root of each checkout on the same machine. The defaults shown below exercise 100 players. Choose 1–1,000 players for the four populated workloads. The idle workload always runs with zero players.
+Run the following command at the root of each checkout on the same machine. The defaults shown below exercise 100 players. Choose 1–1,000 players for the five populated workloads. The idle workload always runs with zero players.
 
 ```sh
 ./gradlew hudBenchmark -PbenchmarkPlayers=100 -PbenchmarkWarmups=3 -PbenchmarkSamples=7
@@ -18,9 +18,30 @@ A separate [Scenario](SCENARIOS.md) checks serialized output with the shared cli
 | --- | --- |
 | idle | No online players or packets |
 | static | Welcome header and heading, Lobby footer and two fixed rows |
-| default | Shipped animated Player list and Sidebar with the recipient's name |
+| default | Original animated Player list and Sidebar with visible scores and the recipient's name |
 | heavy | Two alternating frames on the header, footer, heading and all 15 rows |
 | placeholders | Player name, simulated PlaceholderAPI rank, online count and server time |
+| shipped | Fresh MiniMessage Player list and Sidebar with hidden scores and the recipient's name |
+
+### Fixed inputs and shipped defaults
+
+The five entries in `workloads` use the [original inputs](src/main/resources/benchmark-4c4dcaaa.json).
+This map preserves the exact file contents from `modules/bukkit/defaults/src/main/resources`
+at `4c4dcaaa`, with `DefaultConfigs/*.yml` at the root and `DefaultAnimations/*.txt`
+under `animations/`. The simulator provides `advanced.yml` separately. It contains
+only `usingConfig: false` at startup and `usingConfig: true` at activation. The
+workload-specific overrides win. Reload replaces all editable files with the
+activation map. The plugin can still generate new files while loading that map.
+Those files are plugin outputs. The digest covers every file supplied to reload.
+[HudBenchmarkTest](src/test/kotlin/HudBenchmarkTest.kt) checks all five digests
+against the original target reports.
+
+After those measurements, the same JVM records a separate `shipped` result
+with its own input digest and raw samples. The production configuration loader
+populates an empty directory before the simulator starts. This avoids selecting
+legacy formatting by creating `advanced.yml` too early. The benchmark disables
+automatic displays for joins, then restores the entire shipped `advanced.yml`
+and activates all generated files including the shipped animations.
 
 Every warmup and sample starts a fresh Scenario. Players join with automatic displays disabled. After five ticks, a configuration reload activates the HUD for existing players, excluding join messages. The first 20 ticks after activation allow initial delivery. The next 60 ticks supply one CPU and allocation sample. At least one warmup is discarded and at least two samples are required.
 
@@ -80,16 +101,25 @@ For changes that could affect the runtime or measurement, [CI](../../.github/wor
 
 ```sh
 python3 .github/scripts/test_compare_hud.py
-python3 .github/scripts/compare-hud.py reports .github/hud-limits.json
+python3 .github/scripts/compare-hud.py reports .github/hud-limits.json --require-shipped
 ```
 
 Only a target whose history predates the benchmark and limit file bootstraps with `--bootstrap`. CI still runs the candidate and checks absolute limits. After introduction, missing reports or tasks fail the job. The comparator rejects mismatched hardware, JVM, server, workloads, player counts, configuration digests and sampling settings. Keep the fixture inputs identical across revisions. Live Paper runs and Aspire remain separate.
+
+CI requires six candidate `shipped` results with the same digest, player count
+and sampling settings across runs. They use the same population and sample count
+as `default`. The comparator applies the `default` absolute limits independently
+to both results. A target with matching shipped inputs also supplies a relative
+baseline. If it predates the shipped measurement or shipped inputs changed, only
+the shipped result lacks a relative baseline. The five fixed workloads must
+still match across revisions. Omit `--require-shipped` when replaying archives
+where neither revision measured shipped defaults.
 
 ### Reliability and budgets
 
 For each workload and metric independently, take the median within each JVM, then report the median across the six JVMs. The percentage uses these two summary medians. To test a threshold, increase every target JVM median by that percentage. **All six candidate JVM medians must strictly exceed all six adjusted target medians** to call the regression reliable. A tie counts against separation.
 
-At the threshold, assuming exchangeable observations after scaling, only one of the 924 equally likely ways to assign six candidate labels to twelve ranks puts every candidate above every target. This conservative one-sided rank test has probability at most 1/924 per test under that null. Even across five workloads, four metrics and two thresholds, the union bound is 40/924 (under 5%). Systematic drift can violate exchangeability. Shuffling run order reduces that risk. Samples from a single JVM share process state and never count as independent runs.
+At the threshold, assuming exchangeable observations after scaling, only one of the 924 equally likely ways to assign six candidate labels to twelve ranks puts every candidate above every target. This conservative one-sided rank test has probability at most 1/924 per test under that null. Across five fixed workloads, four metrics and two thresholds, the union bound is 40/924 (under 5%). With a matching shipped baseline it becomes 48/924 (about 5.2%). Systematic drift can violate exchangeability. Shuffling run order reduces that risk. Samples from a single JVM share process state and never count as independent runs.
 
 | Result | Rule |
 | --- | --- |
@@ -97,7 +127,7 @@ At the threshold, assuming exchangeable observations after scaling, only one of 
 | WARN | Reliable increase above 5% without evidence sufficient to block |
 | INCONCLUSIVE | Summary increase above 5% without reliable separation, or no positive denominator |
 | PASS | No threshold triggered |
-| NO BASELINE | Target predates the benchmark |
+| NO BASELINE | Target predates the benchmark or lacks matching shipped inputs |
 
 If every target allocation sample is zero, any candidate allocation blocks. Elapsed CPU and retained heap can hit zero through measurement noise. A nonpositive baseline for those metrics yields no percentage. Use Scenario assertions for zero-work guarantees.
 

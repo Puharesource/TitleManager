@@ -1,5 +1,7 @@
 package dev.tarkan.titlemanager.hud
 
+import dev.tarkan.titlemanager.text.InlineObject
+import dev.tarkan.titlemanager.text.RichText
 import kotlin.js.json
 import kotlinx.serialization.json.Json
 
@@ -11,6 +13,25 @@ class BrowserClock(changes: String) {
     fun tickTimes(end: Int) = DoubleArray(end + 1) { clock.millisAt(it.toLong()).toDouble() }
 }
 
+private fun ScoreFormat.inspect() = when (this) {
+    ScoreFormat.Blank -> json("type" to "blank")
+    is ScoreFormat.Fixed -> json("type" to "fixed", "text" to text)
+    is ScoreFormat.Styled -> json("type" to "styled", "style" to style)
+}
+
+private fun RichText?.browserRuns(): dynamic = this?.runs()?.map { (text, style, _, image) ->
+    json(
+        "image" to when (image) {
+            is InlineObject.Sprite -> json("sprite" to image.source, "atlas" to image.atlas)
+            is InlineObject.PlayerHead -> json("player" to image.source, "hat" to image.hat)
+            else -> null
+        },
+        "text" to text, "color" to style.color, "font" to style.font, "shadow" to style.shadow?.argb,
+        "bold" to style.bold, "italic" to style.italic, "underlined" to style.underlined,
+        "strikethrough" to style.strikethrough, "obfuscated" to style.obfuscated
+    )
+}?.toTypedArray()
+
 /** Keep the packet parser and state machine in commonMain, including in the viewer. */
 @OptIn(ExperimentalJsExport::class)
 @JsExport
@@ -20,18 +41,35 @@ class BrowserClient(version: String, clock: BrowserClock, recipient: String, fir
     fun playerList(open: Boolean): dynamic {
         client.playerListOpen = open
         return client.playerList?.let { list ->
-            json("header" to list.header, "footer" to list.footer, "columns" to list.columns.map { column ->
-                column.map { json("name" to it.name, "ping" to it.ping) }.toTypedArray()
-            }.toTypedArray())
+            json("header" to list.header, "footer" to list.footer,
+                "headerRuns" to list.richHeader.browserRuns(), "footerRuns" to list.richFooter.browserRuns(),
+                "columns" to list.columns.map { column ->
+                    column.map { json("name" to it.name, "ping" to it.ping) }.toTypedArray()
+                }.toTypedArray())
         }
     }
 
+    val bossBarEffects: dynamic get() = client.bossBarEffects.let {
+        json("darkenSky" to it.darkenSky, "playMusic" to it.playMusic, "fog" to it.fog)
+    }
+
+    val bossBars: dynamic get() = client.bossBars.map {
+        json("text" to it.text, "runs" to it.richText.browserRuns(), "progress" to it.progress,
+            "color" to it.color, "segments" to it.style.substringAfter('_').toIntOrNull())
+    }.toTypedArray()
+
     val sidebar: dynamic get() = client.sidebar?.let { sidebar ->
-        json("title" to sidebar.title, "rows" to sidebar.rows.map { json("text" to it.text, "score" to it.score) }.toTypedArray())
+        json("title" to sidebar.title, "titleRuns" to sidebar.richTitle.browserRuns(), "rows" to sidebar.rows.map {
+            json("text" to it.text, "score" to it.score, "value" to it.value,
+                "textRuns" to it.richText.browserRuns(), "valueRuns" to it.richValue.browserRuns())
+        }.toTypedArray())
     }
     val actionbar get() = client.actionbar
     val actionbarOpacity get() = client.actionbarOpacity
     val title get() = client.title
+    val titleRuns: dynamic get() = client.richTitle.browserRuns()
+    val subtitleRuns: dynamic get() = client.richSubtitle.browserRuns()
+    val actionbarRuns: dynamic get() = client.richActionbar.browserRuns()
     val subtitle get() = client.subtitle
     val opacity get() = client.opacity
 
@@ -53,10 +91,11 @@ class BrowserClient(version: String, clock: BrowserClock, recipient: String, fir
                 json("uuid" to id, "ping" to ping)
             }.toTypedArray())
             is PlayerListPacket.Remove -> json("type" to "Remove players", "ids" to decoded.ids.toTypedArray())
+            is BossBarPacket -> json("type" to "Boss bar", "id" to decoded.id, "change" to decoded.toString())
             is SidebarPacket.Display -> json("type" to "Display objective", "slot" to decoded.slot, "name" to decoded.name)
             is SidebarPacket.Objective -> json(
                 "type" to "Objective", "mode" to decoded.mode, "name" to decoded.name,
-                "title" to decoded.title, "blank" to decoded.blank
+                "title" to decoded.title, "blank" to decoded.blank, "format" to decoded.format?.inspect()
             )
             is SidebarPacket.Team -> json(
                 "type" to "Team", "mode" to decoded.mode, "name" to decoded.name,
@@ -65,7 +104,7 @@ class BrowserClient(version: String, clock: BrowserClock, recipient: String, fir
             is SidebarPacket.Score -> json(
                 "type" to if (decoded.value == null) "Reset score" else "Score", "entry" to decoded.entry,
                 "objective" to decoded.objective, "score" to decoded.value, "display" to decoded.display,
-                "blank" to decoded.blank
+                "blank" to decoded.blank, "format" to decoded.format?.inspect()
             )
             is ActionbarPacket -> json("type" to "Actionbar", "text" to decoded.text).apply {
                 decoded.position?.let { this["position"] = it }

@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.simulation
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.plugin.HudObserver
 import dev.tarkan.titlemanager.hud.ActionbarPacket
+import dev.tarkan.titlemanager.hud.BossBarPacket
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.PlayerListPacket
 import dev.tarkan.titlemanager.hud.SidebarPacket
@@ -13,7 +14,7 @@ import kotlin.coroutines.CoroutineContext
 
 enum class Display(val capability: String) {
     TITLE(RuntimeCapability.TITLES), ACTIONBAR(RuntimeCapability.ACTIONBAR),
-    PLAYER_LIST(RuntimeCapability.PLAYER_LIST), SIDEBAR(RuntimeCapability.SIDEBAR)
+    BOSS_BAR(RuntimeCapability.BOSS_BAR), PLAYER_LIST(RuntimeCapability.PLAYER_LIST), SIDEBAR(RuntimeCapability.SIDEBAR)
 }
 
 data class HudWork(
@@ -45,6 +46,7 @@ fun Trace.work(ticks: LongRange = 0L..tick, player: String? = null, display: Dis
                 is TitlePacket -> Display.TITLE
                 is ActionbarPacket -> Display.ACTIONBAR
                 is PlayerListPacket -> Display.PLAYER_LIST
+                is BossBarPacket -> Display.BOSS_BAR
                 is SidebarPacket -> Display.SIDEBAR
             }
             if (surface != display) continue
@@ -91,6 +93,16 @@ internal class WorkRecorder(private val server: SimulatedServer) : HudObserver {
 
     override fun session(player: String, capability: String): CoroutineContext =
         Session(player, Display.entries.single { it.capability == capability })
+
+    override fun <T> inSession(context: CoroutineContext, work: () -> T): T {
+        val session = context[SessionKey] ?: return work()
+        val previous = session.updateThreadContext(context)
+        return try {
+            work()
+        } finally {
+            session.restoreThreadContext(context, previous)
+        }
+    }
 
     private fun record(kind: HudOperation.Kind) {
         val session = current ?: return

@@ -5,6 +5,8 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimePlayerList
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarText
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
@@ -14,6 +16,9 @@ import net.kyori.adventure.text.Component as AdventureComponent
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import net.kyori.adventure.title.Title
 import net.minecraft.network.chat.Component as VanillaComponent
+import net.minecraft.network.chat.numbers.BlankFormat
+import net.minecraft.network.chat.numbers.FixedFormat
+import net.minecraft.network.chat.numbers.StyledFormat
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientboundResetScorePacket
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket
@@ -80,6 +85,9 @@ class V1_20_R3RuntimeVersionModule(
         }
     }
 
+    override fun supportsTitleFonts(player: Player) =
+        player.connectionOrNull() != null || delegate.supportsTitleFonts(player)
+
     override fun sendTitleTimes(player: Player, times: Title.Times) {
         val packetSink = player.packetSinkOrNull()
         if (packetSink == null) {
@@ -136,6 +144,8 @@ class V1_20_R3RuntimeVersionModule(
         packetSink.sendActionBar(actionBar)
     }
 
+    override fun supportsPlayerListFonts(player: Player) =
+        player.connectionOrNull() != null || delegate.supportsPlayerListFonts(player)
     override fun createPlayerList(parse: (String) -> AdventureComponent): RuntimePlayerList<String> {
         return RuntimePlayerList.json(parse) { player, header, footer ->
             val sink = player.packetSinkOrNull()
@@ -183,8 +193,6 @@ class V1_20_R3RuntimeVersionModule(
 internal class V1_20_R3RuntimePacketSink(
     private val sendPacket: (Packet<*>) -> Unit
 ) {
-    private val componentSerializer = GsonComponentSerializer.gson()
-
     fun sendTitleTimes(times: Title.Times) {
         sendPacket(ClientboundSetTitlesAnimationPacket(
             times.fadeIn().toTitleTicks(),
@@ -212,14 +220,12 @@ internal class V1_20_R3RuntimePacketSink(
     }
 
     fun sendPlayerListHeaderAndFooter(header: AdventureComponent, footer: AdventureComponent) {
-        sendPlayerListJson(componentSerializer.serialize(header), componentSerializer.serialize(footer))
+        sendPlayerListJson(GsonComponentSerializer.gson().serialize(header), GsonComponentSerializer.gson().serialize(footer))
     }
 
     fun sendPlayerListJson(header: String, footer: String) {
         sendPacket(ClientboundTabListPacket(fromJson(header), fromJson(footer)))
     }
-
-    private fun AdventureComponent.toVanillaComponent(): VanillaComponent = fromJson(componentSerializer.serialize(this))
 
     private fun fromJson(json: String): VanillaComponent {
         return VanillaComponent.Serializer.fromJson(json)
@@ -235,11 +241,15 @@ internal class V1_20_R3RuntimePacketSink(
     }
 }
 
+private fun AdventureComponent.toVanillaComponent(): VanillaComponent =
+    VanillaComponent.Serializer.fromJson(GsonComponentSerializer.gson().serialize(this)) ?: VanillaComponent.empty()
+
 internal class V1_20_R3RuntimeSidebar(
     private val player: Player,
     private val sendPacket: (Packet<*>) -> Unit,
     initialTitle: String = "TitleManager"
 ) : RuntimeSidebar {
+    override val supportsCustomScores = true
     private val scoreboard = Scoreboard()
     private val objectiveName = SidebarObjectiveNames.nextDirect()
     private val objective = scoreboard.addObjective(
@@ -253,18 +263,25 @@ internal class V1_20_R3RuntimeSidebar(
     private val lines: MutableMap<Int, SidebarLine> = ConcurrentHashMap()
     private var closed = false
 
-    override var title: String = initialTitle
-        set(value) {
-            if (field == value) {
-                return
-            }
+    override val supportsFonts = true
+    private var heading: SidebarText = SidebarText.Legacy(initialTitle)
+    override var title: String
+        get() = heading.legacy
+        set(value) = heading(SidebarText.Legacy(value))
 
-            val heading = value.toVanillaLegacyComponent()
-            field = value
-            if (heading == objective.displayName) return
-            objective.setDisplayName(heading)
-            sendPacket(ClientboundSetObjectivePacket(objective, ClientboundSetObjectivePacket.METHOD_CHANGE))
-        }
+    override fun heading(text: SidebarText) {
+        if (heading == text) return
+        heading = text
+        val converted = text.vanilla()
+        if (objective.displayName == converted) return
+        objective.setDisplayName(converted)
+        sendPacket(ClientboundSetObjectivePacket(objective, ClientboundSetObjectivePacket.METHOD_CHANGE))
+    }
+
+    private fun SidebarText.vanilla() = when (this) {
+        is SidebarText.Styled -> component.toVanillaComponent()
+        is SidebarText.Legacy -> legacy.toVanillaLegacyComponent()
+    }
 
     init {
         sendPacket(ClientboundSetObjectivePacket(objective, ClientboundSetObjectivePacket.METHOD_ADD))
@@ -275,32 +292,46 @@ internal class V1_20_R3RuntimeSidebar(
         return !closed && player == this.player
     }
 
-    override fun get(index: Int): String? = lines[index]?.value
+    override fun get(index: Int): String? = lines[index]?.value?.legacy
 
     override fun set(index: Int, value: String) {
+        set(index, value, SidebarScore.Native)
+    }
+
+    override fun set(index: Int, value: String, showScore: Boolean) =
+        set(index, value, if (showScore) SidebarScore.Native else SidebarScore.Blank)
+
+    override fun set(index: Int, text: String, score: SidebarScore) = set(index, SidebarText.Legacy(text), score)
+
+    override fun set(index: Int, text: SidebarText, score: SidebarScore): Boolean {
         val existing = lines[index]
-        if (existing != null) {
-            if (existing.value == value) {
-                return
-            }
-
-            val prefix = value.toVanillaLegacyComponent()
-            existing.value = value
-            if (prefix == existing.team.playerPrefix) return
-            existing.team.setPlayerPrefix(prefix)
-            sendPacket(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(existing.team, false))
-            return
-        }
-
         val entryName = entryName(index)
-        val team = scoreboard.addPlayerTeam(teamName(index))
-        scoreboard.addPlayerToTeam(entryName, team)
-        team.setPlayerPrefix(value.toVanillaLegacyComponent())
-        val line = SidebarLine(entryName, team, value)
-        lines[index] = line
-
-        sendPacket(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team, true))
-        sendPacket(ClientboundSetScorePacket(entryName, objective.name, RuntimeTextConstants.sidebarScore(index), null, null))
+        if (existing == null) {
+            val team = scoreboard.addPlayerTeam(teamName(index))
+            scoreboard.addPlayerToTeam(entryName, team)
+            team.setPlayerPrefix(text.vanilla())
+            lines[index] = SidebarLine(entryName, team, text, score)
+            sendPacket(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team, true))
+        } else {
+            if (existing.value != text) {
+                existing.value = text
+                val prefix = text.vanilla()
+                if (prefix != existing.team.playerPrefix) {
+                    existing.team.setPlayerPrefix(prefix)
+                    sendPacket(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(existing.team, false))
+                }
+            }
+            if (existing.score == score) return true
+            existing.score = score
+        }
+        val format = when (score) {
+            SidebarScore.Native -> null
+            SidebarScore.Blank -> BlankFormat.INSTANCE
+            is SidebarScore.Fixed -> FixedFormat(score.value.toVanillaComponent())
+            is SidebarScore.Styled -> StyledFormat(AdventureComponent.text("0").style(score.style).toVanillaComponent().style)
+        }
+        sendPacket(ClientboundSetScorePacket(entryName, objective.name, RuntimeTextConstants.sidebarScore(index), null, format))
+        return true
     }
 
     override fun remove(index: Int) {
@@ -327,7 +358,8 @@ internal class V1_20_R3RuntimeSidebar(
     private data class SidebarLine(
         val entryName: String,
         val team: PlayerTeam,
-        var value: String
+        var value: SidebarText,
+        var score: SidebarScore
     )
 
     private companion object {

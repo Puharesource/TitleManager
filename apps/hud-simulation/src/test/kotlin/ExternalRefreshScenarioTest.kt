@@ -8,6 +8,73 @@ import kotlin.test.assertTrue
 
 class ExternalRefreshScenarioTest {
     @Test
+    fun `legacy custom value rows and Boss bars refresh raw tokens at the default interval`() {
+        val files = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: legacy",
+            "player-list.yml" to "enabled: false",
+            "scoreboard.yml" to "title: Stats\nrows: [{text: '%hud_rank%', value: '%{balance}'}]",
+            "boss-bars.yml" to "enabled: true\nbars: {live: {type: persistent, text: '%hud_rank%'}}"
+        )
+        fun values(rank: String, coins: Double) = IntegrationResponses(mapOf("Alice" to coins), mapOf("Alice" to rank))
+        withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder, integrations = values("Guest", 3.0)) {
+                join("Alice")
+                advanceTo(4)
+                integrations(values("Guide", 4.0))
+                advanceTo(19)
+                assertEquals(2, placeholderRequests)
+                assertEquals(1, balanceRequests)
+                advanceTo(25)
+                val row = client("Alice").sidebar!!.rows.single()
+                assertEquals("Guide", row.text)
+                assertEquals("4", row.value)
+                assertEquals("Guide", client("Alice").bossBars.single().text)
+                assertEquals(4, placeholderRequests)
+                assertEquals(2, balanceRequests)
+            }
+        }
+    }
+
+    @Test
+    fun `rich displays refresh external fields independently of adjacent animations`() {
+        val files = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
+            "placeholder.yml" to "refreshIntervalsMilliseconds: {'%hud_rank%': 500, '%{balance}': 1500}",
+            "animations/fast.txt" to "[1]A\n[1]B",
+            "player-list.yml" to "header: '<green>%hud_rank%</green>'\nfooter: '\${fast}'\nupdateIntervalMilliseconds: 50",
+            "scoreboard.yml" to "title: Stats\nrows: [{text: '%hud_rank%', value: '%{money}'}]",
+            "boss-bars.yml" to "enabled: true\nbars: {live: {type: persistent, text: '%hud_rank%'}}"
+        )
+        fun values(rank: String, coins: Double) = IntegrationResponses(mapOf("Alice" to coins), mapOf("Alice" to rank))
+        withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder, integrations = values("Guest", 3.0)) {
+                join("Alice")
+                advanceTo(4)
+                val initial = placeholderRequests
+                assertEquals(1, balanceRequests)
+                integrations(values("Guide", 4.0))
+                advanceTo(9)
+                fun header() = client("Alice").apply { playerListOpen = true }.playerList!!.header
+                assertEquals("§aGuest", header())
+                assertEquals(initial, placeholderRequests)
+                advanceTo(14)
+                assertEquals("§aGuide", header())
+                assertEquals("Guide", client("Alice").sidebar!!.rows.single().text)
+                assertEquals("Guide", client("Alice").bossBars.single().text)
+                assertEquals(initial * 2, placeholderRequests)
+                assertEquals(1, balanceRequests)
+                advanceTo(34)
+                assertEquals(2, balanceRequests)
+                assertEquals(initial * 4, placeholderRequests)
+                val sender = simulation.executeConsole("titlemanager", "diagnostics").sender
+                val lines = generateSequence { sender.nextMessage() }.toList()
+                assertTrue(lines.any { "PlaceholderAPI hud" in it && "${initial * 4} calls" in it })
+                assertTrue(lines.any { "Vault balance" in it && "2 calls" in it })
+            }
+        }
+    }
+
+    @Test
     fun `a static Sidebar row and a header with an animated footer refresh only when due`() {
         val files = mapOf("animations/footer.txt" to "[0;4;0]Blue\n[0;4;0]Gold")
         val initial = IntegrationResponses(ranks = mapOf("Alice" to "Guest", "Bob" to "Staff"))

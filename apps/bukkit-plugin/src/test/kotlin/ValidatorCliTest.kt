@@ -1,3 +1,4 @@
+import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.UnsupportedLegacyFeatureException
@@ -5,6 +6,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.RuntimeConfigurationValidator
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -22,10 +24,886 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class ValidatorCliTest {
+    @Test
+    fun `older paths identify custom art without an alternative and respect intentional omissions`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("icons.yml").writeText("icons: {decoration: {sprite: 'hud:item/logo', fallback: ''}}")
+        candidate.resolve("player-list.yml").writeText("""
+            textFormat: minimessage
+            header: '<sprite:"hud:item/ruby">'
+            footer: '<icon:decoration>Lobby'
+        """.trimIndent())
+        val result = validateOffline(candidate, mapOf("server-version" to "1.21.8"))
+        assertEquals(0, result.exitCode)
+        assertContains(result.warnings.single { "header" in it }, "no readable fallback")
+        assertContains(result.warnings.single { "footer" in it }, "empty fallback")
+    }
+
+    @Test
+    fun `graphic identifiers from fixed aliases are checked offline and live providers stay runtime checks`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {ore: 'Bad Key', owner: 'Bad Name'}")
+        candidate.resolve("icons.yml").writeText("icons: {gem: {sprite: 'item/%{ore}', fallback: Gem}}")
+        candidate.resolve("scoreboard.yml").writeText("""
+            textFormat: mixed
+            rows: [{text: '<icon:gem>', value: '${'$'}{badge}'}]
+        """.trimIndent())
+        candidate.resolve("animations").createDirectory().resolve("badge.txt")
+            .writeText("[0;10;0]<head:%{owner}>\n[0;10;0]<sprite:item/%{papi:hud_material}>")
+        val report = validateOffline(candidate)
+        assertEquals(1, report.exitCode)
+        val sprite = report.errors.single { "icons.gem.sprite" in it }
+        for (detail in listOf("scoreboard.yml", "row 1 text", "icons.yml", "aliases.ore")) assertContains(sprite, detail)
+        assertContains(report.errors.single { "animations/badge.txt: frame 1" in it }, "aliases.owner")
+        assertContains(report.runtimeChecks.single { "frame 2" in it && "placeholder" in it }, "animations/badge.txt")
+    }
+
+    @Test
+    fun `graphic checks separate unknown assets and dynamic values from unsupported delivery paths`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("icons.yml").writeText("""
+            icons:
+              token: {sprite: 'hud:item/ruby', atlas: 'hud:gems', fallback: Ruby}
+              portrait: {head: '%{player}', fallback: ''}
+        """.trimIndent())
+        candidate.resolve("scoreboard.yml").writeText("""
+            textFormat: minimessage
+            rows:
+              - {text: '<icon:portrait>%{player}', value: '<icon:token>'}
+              - {text: '<head:Alex:false>', value: '<sprite:items:item/diamond>'}
+        """.trimIndent())
+
+        fun inspect(version: String) = validateOffline(candidate, mapOf("server-version" to version))
+            .also { assertEquals(emptyList(), it.errors) }
+        val old = inspect("1.21.8")
+        val warning = old.warnings.single { "scoreboard.yml" in it && "row 1 value" in it }
+        for (detail in listOf("1.21.8", "fallback", "icons.yml", "icons.token")) assertContains(warning, detail)
+        val modern = inspect("1.21.9")
+        assertContains(modern.runtimeChecks.single { "icons.token" in it }, "resource pack")
+        assertContains(modern.runtimeChecks.single { "icons.portrait" in it }, "placeholder")
+        assertContains(modern.runtimeChecks.single { "row 2 text" in it }, "skin")
+        assertContains(modern.warnings.single { "row 2 value" in it }, "minecraft:blocks")
+        assertTrue(inspect("1.21.11").warnings.none { "row 2 value" in it })
+    }
+
+    @Test
+    fun `invalid shadows identify the Title or named style without affecting legacy text`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val title = candidate.resolve("welcome-title.yml")
+        for (tag in listOf(
+            "<shadow>", "<shadow:>", "<shadow:#abc>", "<shadow:#ffffffgg>", "<shadow:unknown>",
+            "<shadow:black:-0.1>", "<shadow:red:1.1>", "<shadow:red:NaN>", "<shadow:gold:0:1>", "<!shadow:red>"
+        )) {
+            title.writeText("textFormat: mixed\ntitle: '$tag!'")
+            val errors = validateOffline(candidate).errors
+            assertEquals(1, errors.size, tag)
+            for (part in listOf("welcome-title.yml", "title", tag)) assertContains(errors.single(), part)
+        }
+        title.writeText("textFormat: legacy\ntitle: '<shadow:bad>'")
+        assertEquals(emptyList(), validateOffline(candidate).errors)
+        for (definition in listOf("true", "{}", "{color: bad}", "{color: red, opacity: 1.1}", "{color: red, opacity: bad}")) {
+            candidate.resolve("styles.yml").writeText("styles: {heading: {shadow: $definition}}")
+            val error = validateOffline(candidate).errors.single()
+            for (part in listOf("styles.yml", "styles.heading", "shadow")) assertContains(error, part)
+        }
+    }
+
+    @Test
+    fun `animated shadow errors identify the frame even on a server that omits shadows`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        examples.resolve("shadows").toFile().copyRecursively(candidate.toFile())
+        val file = candidate.resolve("animations/warning.txt")
+        val frames = file.readText()
+        for (invalid in listOf("purpleish", "red:1.2", "red:-0.1")) {
+            file.writeText(frames.replace("red:1.0", invalid))
+            val report = validateOffline(candidate, mapOf("server-version" to "1.21.3"))
+            assertEquals(1, report.exitCode)
+            for (part in listOf("animations/warning.txt", "frame 3", invalid)) assertContains(report.errors.single(), part)
+        }
+    }
+
+    @Test
+    fun `valid shadow overrides warn at their source only where delivery is known to fall back`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        examples.resolve("shadows").toFile().copyRecursively(candidate.toFile())
+        val older = report(candidate, 0, "--server-version=1.21.3")
+        val warnings = older.getValue("warnings").jsonArray.map { it.jsonPrimitive.content }.filter { "shadow" in it }
+        for (source in listOf("scoreboard.yml: scoreboard row 1 text", "animations/warning.txt: frame 3",
+            "animations/recipient.txt: frame 5")) {
+            val warning = warnings.single { source in it }
+            for (part in listOf("1.21.3", "1.21.4", "default")) assertContains(warning, part)
+        }
+        assertTrue(warnings.none { "frame 6" in it })
+        for (version in listOf("unknown", "1.21.4", "26.3")) {
+            val report = validateOffline(candidate, mapOf("server-version" to version))
+            assertEquals(0, report.exitCode)
+            assertTrue(report.warnings.none { "shadow" in it })
+            assertTrue(report.runtimeChecks.any { "shadow" in it && "client" in it && "adapter" in it })
+        }
+    }
+
+    @Test
+    fun `offline shadow checks follow mixed aliases and ignore escaped unused and legacy markup`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("styles.yml").writeText("styles: {unused: {shadow: false}}")
+        candidate.resolve("placeholder.yml").writeText("aliases: {badge: '<!shadow>Star</!shadow>'}")
+        candidate.resolve("player-list.yml").writeText("""
+            textFormat: mixed
+            header: '\<shadow:blue>'
+            footer: '%{badge}'
+        """.trimIndent())
+        candidate.resolve("welcome-title.yml").writeText("textFormat: legacy\ntitle: '<shadow:red>Hi'")
+        val report = validateOffline(candidate, mapOf("server-version" to "1.21.3"))
+        assertEquals(0, report.exitCode, report.errors.toString())
+        assertContains(report.warnings.single { "shadow" in it }, "placeholder.yml: aliases.badge")
+    }
+
+    @Test
+    fun `only visible Sidebar scores warn about a shadow override`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("scoreboard.yml").writeText("""
+            textFormat: minimessage
+            rows:
+              - {text: Visible, showScore: true, scoreStyle: '<!shadow>'}
+              - {text: Hidden, scoreStyle: '<shadow:red>'}
+              - {text: Fixed, showScore: true, value: '10', scoreStyle: '<shadow:gold>'}
+        """.trimIndent())
+        val report = validateOffline(candidate, mapOf("server-version" to "1.21.3"))
+        assertEquals(0, report.exitCode, report.errors.toString())
+        assertContains(report.warnings.single { "shadow" in it }, "scoreboard.yml: rows[0].scoreStyle")
+    }
+
+    @Test
+    fun `named icon placeholders identify invalid transformations before reload`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for (field in listOf("head", "fallback")) {
+            val source = if (field == "head") "" else "sprite: item/diamond, "
+            candidate.resolve("icons.yml").writeText("icons: {badge: {$source$field: '%{player|typo}'}}")
+            val error = validateOffline(candidate).errors.single()
+            for (part in listOf("icons.yml", "icons.badge.$field", "typo")) assertContains(error, part)
+        }
+    }
+
+    @Test
+    fun `named icon references are checked only in modern fields and point back to icons yml`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val list = candidate.resolve("player-list.yml")
+        list.writeText("header: '<icon:missing>'")
+        assertEquals(0, validateOffline(candidate).exitCode)
+        list.writeText("textFormat: mixed\nheader: '<icon:currency>'")
+        val missing = validateOffline(candidate).errors.single()
+        for (detail in listOf("player-list.yml", "header", "currency", "icons.yml")) assertContains(missing, detail)
+        candidate.resolve("icons.yml").writeText("icons: {currency: {sprite: item/emerald}}")
+        assertEquals(emptyList(), validateOffline(candidate).errors)
+        for (tag in listOf("<icon>", "<icon:>", "<icon:currency:extra>", "<icon:currency")) {
+            list.writeText("textFormat: minimessage\nheader: '$tag'")
+            assertContains(validateOffline(candidate).errors.single(), tag)
+        }
+    }
+
+    @Test
+    fun `named icon definitions select exactly one valid source and only sprites accept an atlas`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for ((definition, detail) in listOf(
+            "fallback: USD" to "sprite or head",
+            "sprite: item/diamond, head: Steve" to "sprite or head",
+            "head: Steve, atlas: items" to "atlas",
+            "sprite: item/diamond, atlas: Bad" to "atlas",
+            "head: Bad Name" to "head",
+            "sprite: Bad" to "sprite"
+        )) {
+            candidate.resolve("icons.yml").writeText("icons: {currency: {$definition}}")
+            val error = validateOffline(candidate).errors.single()
+            for (part in listOf("icons.yml", "icons.currency", detail)) assertContains(error, part)
+        }
+    }
+
+    @Test
+    fun `rotation edits diagnose forced alternation, unstable positions and duplicate IDs offline`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        examples.resolve("announcements").toFile().copyRecursively(candidate.toFile())
+        val file = candidate.resolve("announcer.yml")
+        val edited = file.readText()
+            .replace("selection: weighted", "selection: weighted\n    avoidRepeats: true")
+            .replace("weight: 5", "weight: 90").replace("weight: 2", "weight: 10")
+            .replace("- map", "- {actionbar: Map}")
+        file.writeText(edited)
+        val warnings = report(candidate, 0).getValue("warnings").jsonArray.map { it.jsonPrimitive.content }
+        assertContains(warnings.single { "schedules.news" in it }, "alternate")
+        assertContains(warnings.single { "schedules.tours.messages[1]" in it }, "reorder")
+        file.writeText(edited.replace("id: exit", "id: entrance"))
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        for (detail in listOf("announcer.yml", "schedules.tours.messages[2]", "entrance", "messages[0]")) {
+            assertContains(error, detail)
+        }
+    }
+
+    @Test
+    fun `Quest replay validates offline and identifies a broken personal Announcement reference`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        examples.resolve("announcements").toFile().copyRecursively(candidate.toFile())
+        report(candidate, 0, "--server-version=1.20.4")
+        val legacy = report(candidate, 0, "--server-version=1.8.8")
+        assertContains(legacy.getValue("warnings").toString(), "Minecraft 1.8.8 skips Boss bars")
+        val countdown = candidate.resolve("countdowns.yml")
+        countdown.writeText(countdown.readText().replace("reference: chapter", "reference: missing"))
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        for (detail in listOf("countdowns.yml", "challenge.milestones.5t.reference", "missing")) assertContains(error, detail)
+    }
+
+    @Test
+    fun `text preview can stage all structural edits and validates the whole proposal before apply`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("welcome-title.yml").writeText("title: '&eWelcome'\nworlds: {}")
+        candidate.resolve("scoreboard.yml").writeText("content: '&aRow'\nworlds: {}")
+        candidate.resolve("announcer.yml").writeText("announcements: {one: {titles: ['&bTitle']}}")
+        val options = listOf("text-format", "sidebar-rows", "welcome", "announcements")
+        fun flags(mode: String) = options.map { "--$it=$mode" }.toTypedArray()
+        report(candidate, 2, "--welcome=apply", "--text-format=preview")
+        report(candidate, 1, *flags("apply"), "--titles=unavailable")
+        val result = report(candidate, 0, *flags("preview"))
+        val text = result.getValue("textConversion").jsonObject.getValue("proposed").jsonObject
+        val changes = mapOf("welcome.yml" to "<yellow>Welcome</yellow>", "scoreboard.yml" to "<green>Row</green>",
+            "announcer.yml" to "<aqua>Title</aqua>")
+        assertEquals(changes.keys, text.keys)
+        for ((file, fragment) in changes) assertContains(text.getValue(file).jsonPrimitive.content, fragment)
+        for (type in listOf("welcome", "sidebar", "announcement")) assertTrue("${type}Conversion" in result)
+        val applied = invokeCli(candidate, 0, *flags("apply"))
+        for (file in changes.keys) assertEquals(1, applied.lineSequence().count { it == "Applied $file" })
+        assertContains(applied, "Converted legacy text")
+        for ((file, value) in text) assertEquals(value.jsonPrimitive.content, candidate.resolve(file).readText())
+        val repeated = report(candidate, 0, *flags("apply"))
+        assertTrue(repeated.keys.none { it.endsWith("Conversion") })
+    }
+
+    @Test
+    fun `text preview is read only and explicit apply writes the greeting once`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val file = candidate.resolve("welcome-title.yml")
+        val source = "title: '&b&lWelcome &f%{player}'"
+        file.writeText(source)
+        report(candidate, 0)
+        val preview = report(candidate, 0, "--text-format=preview")
+        val proposed = preview.getValue("textConversion").jsonObject.getValue("proposed").jsonObject
+            .getValue("welcome-title.yml").jsonPrimitive.content
+        assertContains(proposed, "<aqua><bold>Welcome </bold></aqua><white>%{player}</white>")
+        assertContains(proposed, "textFormat: minimessage")
+        assertEquals(source, file.readText())
+        report(candidate, 2, "--text-format=auto")
+        assertContains(invokeCli(candidate, 0, "--text-format=apply"), "Applied welcome-title.yml")
+        assertEquals(proposed, file.readText())
+        assertTrue("textConversion" !in report(candidate, 0, "--text-format=apply"))
+        assertEquals(proposed, file.readText())
+        assertEquals(listOf(file), candidate.listDirectoryEntries())
+    }
+
+    @Test
+    fun `malformed inline graphics identify the source Title and leave legacy and escaped text alone`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val file = candidate.resolve("welcome-title.yml")
+        for (tag in listOf(
+            "<sprite>", "<sprite:>", "<sprite:item/stone", "<head:\"hud:bad>", "<sprite:Bad:item/diamond>", "<sprite:items:item/stone:extra>",
+            "<sprite:\"hud:\">", "<head>", "<head:>", "<head:Bad Name>", "<head:Alice:no>", "<head:Alice:true:extra>"
+        )) {
+            file.writeText("textFormat: minimessage\ntitle: 'Hi $tag!'")
+            val errors = validateOffline(candidate).errors
+            assertEquals(1, errors.size, tag)
+            for (part in listOf("welcome-title.yml", "title", tag)) assertContains(errors.single(), part)
+        }
+        file.writeText("textFormat: mixed\ntitle: '\\<head:Bad Name> <head:%{name}> <sprite:item/%{name}>'")
+        assertEquals(emptyList(), validateOffline(candidate).errors)
+        file.writeText("textFormat: legacy\ntitle: '<head:Bad Name> <sprite>'")
+        assertEquals(emptyList(), validateOffline(candidate).errors)
+    }
+
+    @Test
+    fun `animated placeholder errors point to their display field`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("textFormat: minimessage\nheader: '\${text_write:<bold>%{name|typo}</bold>}'")
+        val problem = validateOffline(candidate).errors.single()
+        for (detail in listOf("player-list.yml", "header", "typo")) assertContains(problem, detail)
+    }
+
+    @Test
+    fun `malformed named style references identify animation frames`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("textFormat: minimessage\nheader: '\${ranks}'")
+        candidate.resolve("styles.yml").writeText("styles: {heading: {color: aqua}}")
+        val file = candidate.resolve("animations").createDirectory().resolve("ranks.txt")
+        for (reference in listOf("<style:unknown>", "<style:heading:bad>", "<style>", "<style:>")) {
+            file.writeText("[20]One\n[20]${reference}Two</style>")
+            val errors = validateOffline(candidate).errors
+            assertEquals(1, errors.size, reference)
+            for (part in listOf("animations/ranks.txt", "frame 2", reference)) assertContains(errors.single(), part)
+        }
+    }
+
+    @Test
+    fun `malformed named styles identify the definition and invalid field`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("advanced.yml").writeText("fontFallbacks: {myserver:logo: {text: Existing}}")
+        for ((key, definition, detail) in listOf(
+            Triple("heading", "color: nope", "color"),
+            Triple("heading", "color: '#123'", "color"),
+            Triple("heading", "font: Not:valid", "font"),
+            Triple("heading", "", "formatting"),
+            Triple("bad name", "bold: true", "name"),
+            Triple("logo", "fallback: {text: Logo}", "font"),
+            Triple("logo", "font: myserver:other, fallback: {text: ' '}", "fallback.text"),
+            Triple("logo", "font: myserver:logo, fallback: {text: Different}", "myserver:logo")
+        )) {
+            candidate.resolve("styles.yml").writeText("styles:\n  '$key': {$definition}")
+            val error = validateOffline(candidate).errors.single()
+            for (part in listOf("styles.yml", "styles.$key", detail)) assertContains(error, part)
+        }
+    }
+
+    @Test
+    fun `named style references resolve in modern fields and point back to their source`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val list = candidate.resolve("player-list.yml")
+        list.writeText("header: '<style:missing>Rank</style>'")
+        assertEquals(0, validateOffline(candidate).exitCode)
+        list.writeText("textFormat: mixed\nheader: '<style:missing>Rank</style>'")
+        val missing = validateOffline(candidate).errors.single()
+        for (detail in listOf("player-list.yml", "header", "missing", "styles.yml")) assertContains(missing, detail)
+        candidate.resolve("styles.yml").writeText("styles: {heading: {color: aqua}}")
+        list.writeText("textFormat: minimessage\nheader: '<style:heading>Rank</style>'\nfooter: '\\<style:literal>'")
+        val valid = validateOffline(candidate)
+        assertEquals(0, valid.exitCode, valid.errors.toString())
+        assertTrue(valid.warnings.none { "MiniMessage" in it })
+        list.writeText("textFormat: minimessage\nheader: '%{rank}'")
+        candidate.resolve("placeholder.yml").writeText("aliases: {rank: '<style:bad>Rank</style>'}")
+        val error = validateOffline(candidate).errors.single()
+        for (detail in listOf("placeholder.yml", "aliases.rank", "bad", "styles.yml")) assertContains(error, detail)
+    }
+
+    @Test
+    fun `font fallback diagnostics identify the key and reject unreadable replacements`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val advanced = candidate.resolve("advanced.yml")
+        for ((key, rule, detail) in listOf(
+            Triple("HUD:logo", "text: My Server", "namespace:path"),
+            Triple("hud:", "text: My Server", "namespace:path"),
+            Triple("logo", "text: My Server", "namespace:path"),
+            Triple("myserver:logo", "packId: wrong", "packId"),
+            Triple("myserver:logo", "text: '  '", "text"),
+            Triple("myserver:logo", "text: '\uE001'", "text"),
+            Triple("myserver:logo", "font: another:logo, text: My Server", "font")
+        )) {
+            advanced.writeText("fontFallbacks:\n  '$key': {$rule}")
+            val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+            assertContains(error, "advanced.yml")
+            assertContains(error, "fontFallbacks.$key")
+            assertContains(error, detail)
+        }
+    }
+
+    @Test
+    fun `offline checks flag undeclared Countdown names without requiring live timer state`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("header: '%{countdown:round:HH:mm:ss} %{extra} %{countdown}'")
+        candidate.resolve("placeholder.yml").writeText("aliases: {extra: '%{countdown:bonus}', countdown: Clock}")
+        candidate.resolve("countdowns.yml").writeText("countdowns: {round: {duration: 60t}}")
+        candidate.resolve("countdown-state.json").writeText("private clock")
+        candidate.resolve("playerinfo.sqlite").writeText("private player")
+        val response = report(candidate, 0)
+        val check = response.getValue("runtimeChecks").jsonArray.single { "Countdown" in it.toString() }.jsonPrimitive.content
+        for (detail in listOf("player-list.yml", "header", "bonus", "countdowns.yml", "ad hoc")) assertContains(check, detail)
+        assertTrue("private" !in response.toString())
+    }
+
+    @Test
+    fun `styled aliases are checked in the format of the referencing feature`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("""
+            aliases:
+              badge: '<font:HUD:bad>VIP</font>'
+              label: '%{badge} %{name}'
+        """.trimIndent())
+        val list = candidate.resolve("player-list.yml")
+        list.writeText("textFormat: legacy\nheader: '%{label|upper}'")
+        assertEquals(0, dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate).exitCode)
+        list.writeText("textFormat: minimessage\nheader: '%{label|upper}'")
+        val error = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate).errors.single()
+        assertContains(error, "placeholder.yml")
+        assertContains(error, "aliases.badge")
+        assertContains(error, "HUD:bad")
+    }
+
+    @Test
+    fun `account example defers rank verification and accepts missing Vault but rejects invalid precision`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val example = Path("../../skills/titlemanager-minecraft-config/examples/account")
+        for (file in listOf("placeholder.yml", "player-list.yml")) {
+            example.resolve(file).copyTo(candidate.resolve(file))
+        }
+        fun check(code: Int) = report(candidate, code, "--vault-economy=unavailable")
+        assertContains(check(0).getValue("runtimeChecks").toString(), "%hud_rank%")
+
+        val aliases = candidate.resolve("placeholder.yml")
+        aliases.writeText(aliases.readText().replace("round:1", "round:13"))
+        val error = check(1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "placeholder.yml")
+        assertContains(error, "aliases.health-label")
+        assertContains(error, "0 to 12")
+    }
+
+    @Test
+    fun `Actionbar handoff example validates as a set and identifies missing dependencies`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        examples.resolve("actionbar").toFile().copyRecursively(candidate.toFile())
+        report(candidate, 0, "--actionbar=available")
+        val background = candidate.resolve("actionbar.yml")
+        val original = background.readText()
+        background.writeText(original.replace("reward:", "gift:"))
+        val reference = report(candidate, 1).getValue("errors").toString()
+        for (detail in listOf("announcer.yml", "actionbar.reference", "reward")) assertContains(reference, detail)
+
+        background.writeText(original)
+        candidate.resolve("animations/status.txt").deleteExisting()
+        val animation = report(candidate, 1).getValue("errors").toString()
+        for (detail in listOf("actionbar.yml", "animations/status.txt")) assertContains(animation, detail)
+    }
+
+    @Test
+    fun `named Actionbars require delivery support even when the background is disabled`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("welcome-actionbar.yml").writeText("enabled: false\nfirstJoin: {enabled: false}\nworlds: {}")
+        candidate.resolve("actionbar.yml").writeText("enabled: false\nmessages: {reward: {text: Hi}}")
+        val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate, mapOf("actionbar" to "unavailable"))
+        val error = result.errors.single()
+        assertContains(error, "actionbar.yml")
+        assertContains(error, "messages")
+        assertContains(error, "capability 'actionbar'")
+    }
+
+    @Test
+    fun `named Actionbar validation reports the message and invalid setting while disabled`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for ((entry, setting) in mapOf(
+            "text: ' '" to "text",
+            "text: Hi, persistent: true, duration: 1s" to "persistent",
+            "text: Hi, duration: 0" to "duration",
+            "text: Hi, duration: 10t, expiration: drop" to "expiration",
+            "text: Hi, persistent: true, expiration: fade" to "expiration",
+            "text: Hi, animationMode: loop" to "animationMode",
+            "text: Hi, persistent: true, animationMode: stop" to "animationMode",
+            "text: '%{balance|format:missing}'" to "formats.missing"
+        )) {
+            candidate.resolve("actionbar.yml").writeText("enabled: false\nmessages:\n  reward: {$entry}")
+            val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
+            assertEquals(1, result.exitCode, entry)
+            val error = result.errors.single()
+            for (detail in listOf("actionbar.yml", "reward", setting)) assertContains(error, detail)
+        }
+    }
+
+    @Test
+    fun `PlaceholderAPI requests require checking the expansion on the server`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("header: '%{papi:vault_eco_balance|compact|default:N/A}'")
+        val checks = report(candidate, 0).getValue("runtimeChecks").jsonArray
+        val check = checks.single { "PlaceholderAPI" in it.jsonPrimitive.content }.jsonPrimitive.content
+        assertContains(check, "player-list.yml")
+        assertContains(check, "header")
+        assertContains(check, "%vault_eco_balance%")
+    }
+
+    @Test
+    fun `PlaceholderAPI requires one request with an identifier and no percent signs`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for (request in listOf("papi:", "papi:%hud_rank%", "papi:bad name_rank", "papi:rank", "papi:_rank")) {
+            candidate.resolve("player-list.yml").writeText("header: '%{$request|default:N/A}'")
+            val error = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate).errors.single()
+            assertContains(error, "player-list.yml")
+            assertContains(error, "header")
+            assertContains(error, "papi:identifier_parameters")
+        }
+    }
+
+    @Test
+    fun `unknown named format references identify the display and missing definition even with a fallback`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("header: '%{balance|format:currency|default:N/A}'")
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "player-list.yml")
+        assertContains(error, "header")
+        assertContains(error, "placeholder.yml")
+        assertContains(error, "formats.currency")
+        candidate.resolve("placeholder.yml").writeText("formats: {Currency: {pattern: '#,##0.00', prefix: '$'}}")
+        report(candidate, 0)
+    }
+
+    @Test
+    fun `named format definitions report the invalid key or pattern even when unused`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for ((entry, path) in listOf(
+            "'bad name': {pattern: '0'}" to "formats.bad name",
+            "a: {pattern: '0'}, A: {pattern: '0'}" to "formats.A",
+            "price: {pattern: '0.0.0'}" to "formats.price.pattern",
+            "price: {pattern: '0.#0'}" to "formats.price.pattern",
+            "price: {pattern: 'money'}" to "formats.price.pattern",
+            "price: {pattern: ''}" to "formats.price.pattern",
+            "price: {pattern: '0.0000000000000'}" to "formats.price.pattern"
+        )) {
+            candidate.resolve("placeholder.yml").writeText("formats: {$entry}")
+            val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
+            assertEquals(1, result.exitCode, entry)
+            val error = result.errors.single()
+            assertContains(error, "placeholder.yml")
+            assertContains(error, path)
+        }
+    }
+
+    @Test
+    fun `background diagnostics inspect inherited text in enabled worlds only`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("welcome-actionbar.yml").writeText("enabled: false\nfirstJoin: {enabled: false}\nworlds: {}")
+        candidate.resolve("actionbar.yml").writeText("""
+            enabled: false
+            textFormat: minimessage
+            text: "<red><bold>%{balance}</bold>"
+            worlds:
+              arena:
+                enabled: true
+              quiet:
+                text: '%{group}'
+        """.trimIndent())
+        val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate, mapOf(
+            "actionbar" to "unavailable", "vault-economy" to "unavailable", "vault-groups" to "unavailable"
+        ))
+        assertEquals(2, result.errors.size)
+        assertContains(result.errors.first(), "actionbar.yml")
+        assertContains(result.errors.first(), "capability 'actionbar'")
+        assertContains(result.errors.last(), "arena")
+        assertContains(result.errors.last(), "%{balance}")
+        assertContains(result.warnings.joinToString(), "actionbar.yml")
+    }
+
+    @Test
+    fun `invalid background mode identifies the world and suggests both supported modes`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("actionbar.yml").writeText("worlds:\n  arena:\n    animationMode: pause")
+        val error = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate).errors.single()
+        for (detail in listOf("actionbar.yml", "arena", "animationMode", "pause", "loop", "hold")) {
+            assertContains(error, detail)
+        }
+    }
+
+    @Test
+    fun `invalid background settings identify the file and world before activation`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for ((yaml, path) in mapOf(
+            "updateIntervalMilliseconds: 0" to "updateIntervalMilliseconds",
+            "worlds:\n  arena:\n    updateIntervalMilliseconds: -1" to "worlds.arena.updateIntervalMilliseconds",
+            "enabled: true\ntext: ' '" to "text",
+            "worlds:\n  arena:\n    enabled: true\n    text: ''" to "worlds.arena.text"
+        )) {
+            candidate.resolve("actionbar.yml").writeText(yaml)
+            val error = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate).errors.single()
+            assertContains(error, "actionbar.yml")
+            assertContains(error, path)
+        }
+    }
+
+    @Test
+    fun `transformation validation identifies the exact animation frame even before it is used`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("animations").createDirectory().resolve("news.txt").writeText("[2]Hello\n[2]%{name|round:13}")
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "animations/news.txt")
+        assertContains(error, "frame 2")
+        assertContains(error, "0 to 12")
+    }
+
+    @Test
+    fun `transformation validation identifies the setting and bad step before rendering`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val title = candidate.resolve("welcome-title.yml")
+        for ((pipeline, reason) in listOf(
+            "tps:5|roun:2" to "roun",
+            "ping|round:-1" to "0 to 12",
+            "name|round:13" to "0 to 12",
+            "ping|divide:0.00|default:N/A" to "nonzero",
+            "ping|clamp:10:-5" to "minimum",
+            "ping|clamp:1" to "2 arguments",
+            "ping|multiply:8+4" to "decimal",
+            "ping|add:1e9" to "decimal",
+            "ping|fixed:13" to "0 to 12",
+            "ping|fixed:-1" to "0 to 12",
+            "ping|pad:-1" to "width",
+            "ping|pad:2147483647" to "width",
+            "ping|format:" to "format name",
+            "ping|format:coin purse" to "format name",
+            "name|number:1" to "0 arguments",
+            "name|round" to "1 argument",
+            "name|truncate:-1" to "nonnegative character count",
+            "name|truncate:1.5" to "nonnegative character count",
+            "name|trim:1" to "0 arguments",
+            "name|replace::x" to "nonempty search text",
+            "name||number" to "empty",
+            "unregistered|number" to "unregistered"
+        )) {
+            title.writeText("firstJoin:\n  title: '%{$pipeline}'")
+            val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
+            assertEquals(1, result.exitCode, pipeline)
+            val error = result.errors.single()
+            assertContains(error, "welcome-title.yml")
+            assertContains(error, "firstJoin title")
+            assertContains(error, reason)
+        }
+        title.writeText("firstJoin:\n  title: '%{tps:5|round:12} %{countdown:restart:HH:mm:ss}'")
+        report(candidate, 0)
+    }
+
+    @Test
+    fun `conversion identifies an oversized disabled world without changing any files`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("scoreboard.yml").writeText(
+            "rows: [Keep]\nworlds:\n  dungeon:\n    enabled: false\n    content: |-\n" +
+                "      repeat\n".repeat(16)
+        )
+        val errors = report(candidate, 1, "--sidebar-rows=apply").getValue("errors").toString()
+        assertContains(errors, "scoreboard.yml")
+        assertContains(errors, "dungeon")
+        assertContains(errors, "16")
+        assertContains(errors, "15")
+    }
+
+    @Test
+    fun `Welcome preview preserves declared units and apply only creates the proposed greeting once`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val title = candidate.resolve("welcome-title.yml")
+        val bar = candidate.resolve("welcome-actionbar.yml")
+        val target = candidate.resolve("welcome.yml")
+        val before = "title: ''\nsubtitle: '&aHi'\ndelayMilliseconds: 175\nfadeIn: 4\nstay: 55\nfadeOut: 0\nworlds: {}"
+        title.writeText(before)
+        bar.writeText("title: Ready\ndelayMilliseconds: 700\nduration: 12t\nworlds: {}")
+        val result = report(candidate, 0, "--welcome=preview")
+        val proposed = result.getValue("welcomeConversion").jsonObject.getValue("proposed").jsonPrimitive.content
+        for (field in listOf("title: \"\"", "&aHi", "175ms", "4t", "55t", "0t", "Ready", "700ms", "12t", "firstJoin")) {
+            assertContains(proposed, field)
+        }
+        assertTrue("nether-world" !in proposed)
+        assertContains(result.getValue("warnings").toString(), "delay")
+        assertTrue(target.notExists())
+        report(candidate, 2, "--announcements=apply", "--welcome=apply")
+        report(candidate, 1, "--titles=unavailable", "--welcome=apply")
+        assertTrue(target.notExists())
+        assertContains(invokeCli(candidate, 0, "--welcome=apply"), "Applied welcome.yml")
+        assertEquals(proposed, target.readText())
+        assertEquals(before, title.readText())
+        assertEquals(3, candidate.listDirectoryEntries().size)
+        val repeated = report(candidate, 0, "--welcome=apply")
+        assertTrue("welcomeConversion" !in repeated)
+        for (file in listOf(title, bar)) assertContains(repeated.getValue("warnings").toString(), file.name)
+        assertEquals(proposed, target.readText())
+    }
+
+    @Test
+    fun `Announcement conversion rejects name collisions and competing requests without writing`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("announcer.yml").writeText("""
+            announcements: {news: {titles: [Legacy]}}
+            schedules: {news: {interval: 1m, messages: [{title: Existing}]}}
+        """.trimIndent())
+        val result = report(candidate, 1, "--announcements=apply")
+        assertContains(result.getValue("errors").toString(), "schedules.news already exists")
+        report(candidate, 2, "--announcements=apply", "--sidebar-rows=apply")
+    }
+
+    @Test
+    fun `Announcement preview preserves declared units and apply replaces only the selected legacy lists once`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val file = candidate.resolve("announcer.yml")
+        file.writeText("""
+            enabled: true
+            textFormat: legacy
+            announcements:
+              event:
+                interval: 60
+                timings: {fadeIn: 20, stay: 75, fadeOut: 0}
+                titles: ["&aHello<nl>World"]
+                actionbar: [Welcome]
+            messages: {info: {chat: [Tip]}}
+            schedules: {tips: {interval: 1h, messages: [info]}}
+        """.trimIndent())
+        val result = report(candidate, 0, "--announcements=preview")
+        val proposed = result.getValue("announcementConversion").jsonObject.getValue("proposed").jsonPrimitive.content
+        for (field in listOf("interval: 60s", "fadeIn: 20t", "stay: 75t", "fadeOut: 0t", "&aHello", "World", "Welcome")) {
+            assertContains(proposed, field)
+        }
+        assertTrue("announcements:" !in proposed)
+        val warning = result.getValue("warnings").toString()
+        for (term in listOf("20 TPS", "10 TPS", "120 seconds", "60 seconds")) assertContains(warning, term)
+        assertContains(invokeCli(candidate, 0, "--announcements=apply"), "Applied announcer.yml")
+        assertEquals(proposed, file.readText())
+        assertContains(validate(candidate, 0, "--announcements=apply"), "No legacy Announcement")
+        report(candidate, 0)
+    }
+
+    @Test
+    fun `applying the preview changes only the Sidebar once and reports each effective world`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val file = candidate.resolve("scoreboard.yml")
+        val original = "# Keep heading\ntitle: Old\ncontent: |-\n  Bottom\n  Top\n"
+        file.writeText(original)
+        candidate.resolve("advanced.yml").writeText("textFormat: legacy")
+        val preview = report(candidate, 0, "--sidebar-rows=preview").getValue("sidebarConversion").jsonObject
+        val expected = preview.getValue("proposed").jsonPrimitive.content
+        val before = contents(candidate)!!
+        val result = invokeCli(candidate, 0, "--sidebar-rows=apply")
+        assertContains(result, "Applied")
+        assertContains(result, "world_nether")
+        assertContains(result, "10 rows")
+        assertContains(result, "2 rows")
+        assertContains(expected, "# Keep heading")
+        assertEquals(before + (Path("scoreboard.yml") to expected), contents(candidate))
+        val modified = file.getLastModifiedTime()
+        assertContains(validate(candidate, 0, "--sidebar-rows=apply"), "No multiline")
+        assertEquals(modified, file.getLastModifiedTime())
+    }
+
+    @Test
+    fun `Sidebar preview displays the proposed file without editing the installation`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("scoreboard.yml").writeText("""
+            title: "&6Server"
+            content: |-
+              &a%{name}
+
+              Same
+              Same
+              ${'$'}{cycle:sunset}Top
+            worlds: {}
+        """.trimIndent())
+        val result = report(candidate, 0, "--sidebar-rows=preview")
+        val preview = result.getValue("sidebarConversion").jsonObject
+        val yaml = preview.getValue("proposed").jsonPrimitive.content
+        val proposed = workspace.resolve("preview").createDirectory()
+        proposed.resolve("scoreboard.yml").writeText(yaml)
+        val sidebar = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, proposed).scoreboardConfiguration
+        assertEquals("&6Server", sidebar.title)
+        assertEquals(listOf("\${cycle:sunset}Top", "Same", "Same", "", "&a%{name}"), sidebar.rows?.map { it.text })
+        assertTrue(sidebar.showScores)
+        assertTrue(sidebar.worlds.isEmpty())
+        assertContains(validate(candidate, 0, "--sidebar-rows=preview"), yaml)
+    }
+
+    @Test
+    fun `a delay can be immediate but lifetimes and repeat intervals have a positive minimum`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val welcome = candidate.resolve("welcome-actionbar.yml")
+        welcome.writeText("delayMilliseconds: 0\nfirstJoin:\n  duration: 0ms")
+        val error = report(candidate, 1).getValue("errors").toString()
+        assertContains(error, "firstJoin.duration")
+        assertContains(error, "positive")
+        welcome.writeText("delayMilliseconds: 0\nfirstJoin:\n  duration: 1s")
+        val announcer = candidate.resolve("announcer.yml")
+        announcer.writeText("announcements:\n  hint:\n    interval: 0")
+        assertContains(report(candidate, 1).getValue("errors").toString(), "greater than zero")
+        announcer.writeText("announcements:\n  hint:\n    interval: 1")
+        report(candidate, 0)
+    }
+
     @TempDir
     lateinit var workspace: Path
 
     private val examples = Path("../../skills/titlemanager-minecraft-config/examples")
+
+    @Test
+    fun `malformed MiniMessage arguments identify the offending file and field`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("advanced.yml").writeText("textFormat: minimessage")
+        val welcome = candidate.resolve("welcome-title.yml")
+        for (invalid in listOf(
+            "<color:missing>Hi</color>", "<font:HUD:bad>Hi</font>", "<gradient:red:nope>X</gradient>",
+            "<font:hud:bad:key>Hi</font>", "<font::label>Hi</font>", "<font:hud:>Hi</font>"
+        )) {
+            welcome.writeText("firstJoin:\n  title: '$invalid'")
+            val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
+            assertEquals(1, result.exitCode)
+            val error = result.errors.single()
+            assertContains(error, "welcome-title.yml")
+            assertContains(error, "firstJoin title")
+            assertContains(error, invalid)
+        }
+    }
+
+    @Test
+    fun `MiniMessage warnings locate interrupted spans without flagging shorthand or reset`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("""
+            textFormat: mixed
+            header: '<green>Players'
+            footer: '<red>Alert<reset> normal'
+            worlds:
+              arena:
+                header: |-
+                  &bRound
+                  <gold><bold>Starts</gold>
+                footer: '${'$'}{round}'
+        """.trimIndent())
+        candidate.resolve("animations").createDirectory().resolve("round.txt")
+            .writeText("[0;20;0]<aqua>One\n[0;20;0]<red><italic>Two</red>")
+        val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
+        assertEquals(0, result.exitCode, result.errors.toString())
+        assertEquals(2, result.warnings.size, result.warnings.toString())
+        val header = result.warnings.single { "player-list.yml" in it }
+        assertContains(header, "arena")
+        assertContains(header, "header")
+        assertContains(header, "bold")
+        assertContains(header, "line 2")
+        val frame = result.warnings.single { "animations/round.txt" in it }
+        assertContains(frame, "frame 2")
+        assertContains(frame, "italic")
+    }
+
+    @Test
+    fun `only fresh installations enable MiniMessage automatically`() {
+        fun install(name: String, existing: String? = null): String {
+            val folder = workspace.resolve(name).createDirectory()
+            if (existing != null) folder.resolve("welcome-title.yml").writeText(existing)
+            ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder)
+            return folder.resolve("advanced.yml").readText()
+        }
+        assertContains(install("fresh"), "textFormat: minimessage")
+        assertContains(install("partial", "title: '&eWelcome'"), "textFormat: legacy")
+    }
+
+    @Test
+    fun `offline duration checks preserve numeric YAML clocks and accept timed Welcome Actionbars`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val file = candidate.resolve("welcome-actionbar.yml")
+        examples.resolve("durations/welcome-actionbar.yml").copyTo(file)
+        val warnings = report(candidate, 0).getValue("warnings").toString()
+        assertTrue("welcome-actionbar.yml" !in warnings, warnings)
+
+        file.writeText(file.readText().replaceFirst("duration: 20t", "duration: 20")
+            .replaceFirst("duration: 1s", "duration: \"20\""))
+        report(candidate, 0)
+        val config = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, candidate).welcomeActionbarConfiguration
+        assertEquals(20L, config.delayMilliseconds)
+        assertEquals(TitleManagerDuration.ticks(20), config.duration)
+        assertEquals(config.duration, config.firstJoin.duration)
+        assertEquals(config.duration, config.worlds.getValue("lobby").duration)
+        assertEquals(TitleManagerDuration.minutes(90), config.worlds.getValue("nether").duration)
+    }
+
+    @Test
+    fun `a bad Welcome Actionbar duration identifies the specific setting and suggests a correction`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val welcome = candidate.resolve("welcome-actionbar.yml")
+        for ((input, correction) in mapOf("1s10t" to "ticks or elapsed", "1month" to "w, d, h, m, s or ms")) {
+            welcome.writeText("worlds:\n  lobby:\n    duration: $input")
+            val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+            assertContains(error, "welcome-actionbar.yml")
+            assertContains(error, "worlds.lobby.duration")
+            assertContains(error, input)
+            assertContains(error, correction)
+        }
+    }
 
     @Test
     fun `unreadable scripts subtree reports an invocation error in JSON`() {
@@ -60,6 +938,163 @@ class ValidatorCliTest {
         assertContains(report(candidate, 0).getValue("runtimeChecks").toString(), "animations/cash.txt")
         header.writeText("enabled: false\nheader: '\${banner}'")
         report(candidate, 0, *missing)
+    }
+
+    @Test
+    fun `the complete player status example validates offline with one alias warning`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val example = Path("../../skills/titlemanager-minecraft-config/examples/player-status")
+        for (file in listOf("placeholder.yml", "player-list.yml")) {
+            example.resolve(file).copyTo(candidate.resolve(file))
+        }
+        val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "Health")
+        assertContains(warning, "%{builtin:health}")
+    }
+
+    @Test
+    fun `location placeholders validate offline and a biome alias keeps explicit access`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {Biome: forest}")
+        candidate.resolve("player-list.yml").writeText("""
+            header: '%{builtin:x:1} %{builtin:y|fixed:2} %{builtin:z} %{builtin:coordinates}'
+            footer: '%{builtin:yaw:2} %{builtin:pitch} %{builtin:direction:lower} %{biome} %{builtin:biome:title} %{builtin:dimension:upper}'
+        """.trimIndent())
+        val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "Biome")
+        assertContains(warning, "%{builtin:biome}")
+    }
+
+    @Test
+    fun `identity names validate offline and a game mode alias retains explicit access`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {GameMode: Adventure}")
+        val header = candidate.resolve("player-list.yml")
+        header.writeText("""
+            header: '%{gamemode} %{builtin:gamemode:upper} %{builtin:uuid} %{builtin:locale:lower}'
+            footer: '%{builtin:is-flying} %{builtin:is-sneaking} %{builtin:is-sprinting} %{builtin:is-swimming|default:Unknown} %{builtin:is-op}'
+        """.trimIndent())
+        val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "GameMode")
+        assertContains(warning, "%{builtin:gamemode}")
+        header.writeText("header: '%{builtin:gamemode:2}'")
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "player-list.yml")
+        assertContains(error, "expects upper, lower or title")
+    }
+
+    @Test
+    fun `survival names validate offline and an air alias reports explicit access`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {Air: Breeze}")
+        candidate.resolve("player-list.yml").writeText("""
+            header: '%{food} %{food-percentage}% %{saturation} %{exhaustion:3}'
+            footer: '%{air} %{builtin:air}/%{max-air} %{air-percentage|percent} %{air-seconds}s'
+        """.trimIndent())
+        val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "Air")
+        assertContains(warning, "%{builtin:air}")
+    }
+
+    @Test
+    fun `XP names validate offline and a level alias keeps its meaning`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {Level: Veteran}")
+        candidate.resolve("player-list.yml").writeText("""
+            header: '%{level} %{builtin:level} %{xp}/%{xp-required}'
+            footer: '%{builtin:xp-remaining} left %{xp-percentage:1}% %{total-xp|number}'
+        """.trimIndent())
+        val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "Level")
+        assertContains(warning, "%{builtin:level}")
+    }
+
+    @Test
+    fun `computed aliases check required providers only for enabled references without defaults`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("""
+            aliases:
+              badge: '%{rank} %{coins}'
+              rank: '%{papi:hud_rank|title}'
+              coins: '%{balance|round:2}'
+        """.trimIndent())
+        fun validate(code: Int) = report(candidate, code, "--vault-economy=unavailable")
+        validate(0)
+        candidate.resolve("player-list.yml").writeText("header: '%{badge}'")
+        val invalid = validate(1)
+        val error = invalid.getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "player-list.yml")
+        assertContains(error, "balance")
+        val checks = invalid.getValue("runtimeChecks").jsonArray
+        assertTrue(checks.any { "%hud_rank%" in it.toString() })
+        candidate.resolve("player-list.yml").writeText("header: '%{coins|default:Unknown}'")
+        validate(0)
+    }
+
+    @Test
+    fun `computed alias errors point to the definition even when unused`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for ((value, problem) in listOf(
+            "%{unknown-value}" to "unknown-value",
+            "%{health|fixed:13}" to "0 to 12",
+            "%{health|made-up}" to "made-up",
+            "%{health" to "}"
+        )) {
+            candidate.resolve("placeholder.yml").writeText("aliases: {stat: '$value'}")
+            val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+            assertContains(error, "placeholder.yml")
+            assertContains(error, "aliases.stat")
+            assertContains(error, problem)
+        }
+    }
+
+    @Test
+    fun `computed alias cycles identify the defining key and complete reference chain`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for ((aliases, chain) in listOf(
+            "A: '%{a|upper}'" to "A -> A",
+            "A: 'Hi %{B}', B: '%{Last|default:Guest}', Last: '%{a}'" to "A -> B -> Last -> A"
+        )) {
+            candidate.resolve("placeholder.yml").writeText("aliases: {$aliases}")
+            val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+            assertContains(error, "placeholder.yml")
+            assertContains(error, "aliases.A")
+            assertContains(error, chain)
+        }
+    }
+
+    @Test
+    fun `a player placeholder collision warns once and suggests explicit access`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {HeAlTh: Vitality, unit: points}")
+        candidate.resolve("player-list.yml").writeText("""
+            header: '%{health} %{builtin:HEALTH} %{unit}'
+            footer: '%{builtin:max-health} %{health-percentage:1}% %{hearts} %{builtin:max-hearts} %{builtin:absorption|round:1}'
+        """.trimIndent())
+        val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "placeholder.yml")
+        assertContains(warning, "HeAlTh")
+        assertContains(warning, "%{builtin:health}")
+    }
+
+    @Test
+    fun `unknown built-in names identify the affected display even when an alias exists`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {heath: Vitality}")
+        candidate.resolve("player-list.yml").writeText("header: '%{builtin:heath}'")
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "player-list.yml")
+        assertContains(error, "header")
+        assertContains(error, "%{builtin:heath}")
+    }
+
+    @Test
+    fun `aliases cannot register unknown built-in names`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {'BuIlTiN:heath': Vitality}")
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "placeholder.yml")
+        assertContains(error, "BuIlTiN:heath")
     }
 
     @Test

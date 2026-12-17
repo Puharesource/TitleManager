@@ -428,6 +428,7 @@ dependencies {
     testImplementation(libs.mockbukkit)
     testImplementation(libs.vault.api)
     testImplementation(libs.placeholderapi)
+    testImplementation("com.networknt:json-schema-validator:1.5.6")
 }
 
 kotlin {
@@ -448,11 +449,38 @@ tasks.register<JavaExec>("generateHudConfigurationGuide") {
     args(project.version.toString(), hudSkill.file("references/configuration.md").asFile)
 }
 
+val schemaRelease = providers.environmentVariable("TITLEMANAGER_RELEASE_TAG").orElse(project.version.toString())
+val schemaDirectory = "titlemanager-schemas-${schemaRelease.get()}"
+val generateConfigurationSchemas = tasks.register<JavaExec>("generateConfigurationSchemas") {
+    group = "documentation"
+    description = "Generate editor schemas for this release's TitleManager YAML files."
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("ConfigurationSchemasKt")
+    val directory = layout.buildDirectory.dir("schemas")
+    outputs.dir(directory)
+    args(project.version.toString(), directory.get().asFile, schemaDirectory)
+}
+
+val bundleConfigurationSchemas = tasks.register<Zip>("bundleConfigurationSchemas") {
+    group = "distribution"
+    description = "Package the YAML editor schemas with the matching plugin release."
+    archiveFileName.set("$schemaDirectory.zip")
+    destinationDirectory.set(rootProject.layout.buildDirectory.dir("distributions"))
+    into(schemaDirectory) {
+        from(generateConfigurationSchemas)
+        into("example/plugins/TitleManager") { from(hudSkill.file("examples/welcome-title.yml")) }
+    }
+}
+
+rootProject.tasks.named("prepareReleaseAssets") { dependsOn(bundleConfigurationSchemas) }
+
 tasks.test {
     useJUnitPlatform()
+    inputs.file(bundleConfigurationSchemas.flatMap { it.archiveFile })
     val pluginJar = tasks.shadowJar.flatMap { it.archiveFile }
     inputs.file(pluginJar)
     systemProperty("validator.jar", pluginJar.get().asFile.absolutePath)
     inputs.dir(hudSkill)
+    inputs.file(rootProject.file("docs/site/docs/title-messages.mdx"))
     systemProperty("titleManagerVersion", project.version.toString())
 }

@@ -34,6 +34,315 @@ val session = api.showTitle(player, "Welcome", "Enjoy your stay")
 
 `Timing` values are measured in milliseconds. The Kotlin API can construct custom `Timing` values directly; Java callers should use the provided default timing unless a Java-friendly timing factory is added.
 
+## Sending a styled greeting
+
+Use `RichText` for a static Title with literal content. The name below
+inherits the heading font, turns green and switches off bold. The final
+exclamation mark inherits gold and bold from the greeting.
+
+```kotlin
+import dev.tarkan.titlemanager.text.RichStyle
+import dev.tarkan.titlemanager.text.RichText
+
+val greeting = RichText(
+    "Welcome ",
+    RichStyle(color = "gold", bold = true, font = "minecraft:uniform"),
+    children = listOf(
+        RichText(player.name, RichStyle(color = "green", bold = false)),
+        RichText("!")
+    )
+)
+val session = api.showTitle(player, greeting)
+```
+
+A span can set a named color or an RGB value such as `#12AB34`, a
+namespaced font key and any of the five Minecraft text decorations.
+Omit a property to inherit it. `greeting.runs()` returns the visible spans
+with inheritance resolved on both JVM and Kotlin/JS. Text in these spans
+is literal, including placeholder expressions and markup.
+
+## Put a Sprite or Player head in a Title
+
+On Paper servers that support object components from Minecraft 1.21.9,
+try this in `welcome-title.yml`.
+
+```yaml
+textFormat: minimessage
+title: '<gold>Welcome <head:%{player}> %{player}!</gold>'
+subtitle: 'Mine <sprite:block/stone> stone'
+```
+
+A head accepts an account name, UUID or skin texture path such as
+`<head:entity/player/wide/steve>`. The outer layer is visible by default.
+Use `<head:Puharesource:false>` to hide it. Quote namespaced keys so the
+colon stays inside the identifier. For example, `<sprite:items:"hud:item/ruby">`
+requests a custom Sprite from the items atlas. The player's resource pack
+must provide that Sprite.
+
+You can also use these tags in `mixed` mode. Escape the opening bracket
+with `\<` to show a tag as text. Legacy fields keep the tags literally.
+A placeholder supplies only its identifier or part of it. Invalid resolved
+identifiers leave the surrounding text intact.
+
+The same tags work in Actionbars, Boss bars, Player list headers and footers,
+Sidebar headings, rows and values, and Announcement chat. Native graphics
+require a Paper component adapter with object support. Older servers, known
+older clients and adapters without object support use the icon's alternative,
+an available player name or a readable vanilla Sprite name. Use a Named icon
+with a text alternative for custom artwork. Check `/tm diagnostics` to see
+which display needed a replacement.
+
+### Choose a portrait
+
+Use `<head:%{player}>` for the recipient's own skin, or
+`<head:%{player}:false>` to hide the outer layer. When a name or UUID
+matches the recipient, TitleManager reads their existing Paper profile
+once per connection and reuses any skin data, including its signature.
+If the profile has no skin data or you specify another account, the client
+resolves the name or UUID. HUD refreshes never download skins.
+
+Use a hyphenated UUID such as `<head:12345678-1234-1234-1234-123456789abc>`
+or quote a custom texture key as in `<head:"hud:skins/ruby":false>`.
+The server cannot verify the contents of a player's resource pack, so
+a warning about an unverified texture leaves the portrait in place.
+A missing, empty or invalid placeholder value skips that head and produces
+a diagnostic. A replacement cannot change the outer layer or insert tags.
+
+### Choose a Sprite atlas
+
+Leave the atlas out for vanilla items. With `<sprite:item/diamond>`,
+TitleManager selects `minecraft:blocks` on 1.21.9 and 1.21.10 and
+`minecraft:items` from 1.21.11. Vanilla block Sprites such as
+`<sprite:block/stone>` stay on `minecraft:blocks`.
+
+An explicit atlas always wins. For example, `<sprite:blocks:item/diamond>`
+keeps the blocks atlas even on 1.21.11. HUD diagnostics warn when that
+choice differs from vanilla. For `<sprite:"hud:icons":"hud:item/ruby">`,
+check the player's resource pack. The server cannot verify its contents.
+Custom keys without an atlas use `minecraft:blocks`.
+
+If a provider returns a complete key such as `hud:item/ruby`, use
+`<sprite:"hud:icons":%{rank-icon}>`. If it returns just `diamond`, use
+`<sprite:item/%{held-item}>`. These examples require your own providers
+or aliases. Each value is resolved for the recipient and checked as part of
+the key. A missing, empty or invalid value skips that Sprite and produces
+a diagnostic. A replacement cannot introduce another tag or atlas argument.
+
+### Reuse an icon and choose its text alternative
+
+Create an optional `icons.yml` alongside `advanced.yml`. Each name selects
+one Sprite or one Player head. Only Sprites accept an atlas.
+
+```yaml
+icons:
+  currency: {sprite: item/emerald, fallback: "$"}
+  level: {sprite: item/experience_bottle, fallback: "XP"}
+  player: {head: "%{player}", fallback: "%{player}"}
+  ruby: {sprite: "myserver:item/ruby", atlas: items, fallback: Ruby}
+  portrait: {head: "%{player}", fallback: ""}
+```
+
+Use the names in MiniMessage or mixed fields. For example, in
+`welcome-title.yml` you can place a portrait beside the player's name.
+
+```yaml
+textFormat: minimessage
+title: '<gold><icon:portrait>%{player}</gold>'
+subtitle: '<icon:currency>10 <icon:level> %{level}'
+```
+
+If the display cannot send images or a source fails to resolve, the
+portrait disappears and the name appears once. The currency and level
+icons become `$` and `XP`. Fallback text inherits the surrounding style.
+Placeholders in sources and alternatives resolve separately for each
+recipient. Replacement values cannot add tags.
+
+Omit `fallback` for a readable vanilla Sprite name or an available account
+name. Check HUD diagnostics when neither is available. An unverified
+resource pack alone leaves the image in place on supported displays.
+Inline `<head:...>` and `<sprite:...>` tags work without this file.
+
+### Replay an animated Sidebar
+
+To give each player a mining target, save these three files in the same
+candidate folder. Keep the animation in its subdirectory.
+
+`icons.yml`
+
+```yaml
+icons:
+  portrait: {head: '%{player}', fallback: ''}
+  gem: {sprite: item/diamond, fallback: Diamond}
+```
+
+`scoreboard.yml`
+
+```yaml
+textFormat: minimessage
+title: 'Mining targets'
+rows:
+  - {text: '<icon:portrait>%{player}', value: '${target}'}
+  - {text: '<head:Alex:false>', value: '<sprite:block/stone>'}
+```
+
+`animations/target.txt`
+
+```text
+[0;20;0]<icon:gem>
+[0;20;0]<sprite:item/emerald>
+```
+
+Run `java -jar TitleManager.jar ./candidate --server-version=1.21.8`.
+The validator points to fields that need fallback text. It can check
+identifiers built from fixed aliases. Live placeholder values, skins and
+resource packs still need a check in game.
+
+Import the folder as a fresh ZIP in the Viewer. At tick 5 on 1.21.5,
+Alice sees **Alice** beside **Diamond** and **Alex** beside **Stone**.
+The empty portrait fallback prevents a duplicate name. At tick 25,
+**Emerald** replaces **Diamond** without moving either row.
+
+Replay on 1.21.9 and 1.21.11. The first portrait keeps its outer layer,
+while Alex's hides it. Look for the item atlas change in the packet stream.
+Stone stays on the blocks atlas. The Viewer uses offline stand-ins for
+skins and unavailable Sprites.
+
+## Change a Text shadow
+
+On a compatible server and client, use `minimessage` or `mixed` for the
+following Title. The name has a gold shadow, the exclamation mark returns
+to black and the subtitle keeps an opaque black shadow as the letters
+change colour.
+
+```yaml
+title: '<shadow:black:0.8>Welcome <shadow:gold:0.5>%{name}</shadow>!</shadow>'
+subtitle: '<shadow:#000000FF><gradient:red:gold>Welcome!</gradient></shadow>'
+```
+
+A named colour or `#RRGGBB` defaults to 0.25 opacity. Use a decimal from
+0 to 1 for transparent through opaque. With `#RRGGBBAA`, the last byte
+takes precedence over a separate opacity. Use `<!shadow>☆</!shadow>`
+or `<shadow:#00000000>☆</shadow>` to remove a symbol's shadow.
+Omitting the tag inherits the surrounding shadow. At the root, Minecraft
+uses its normal rendering.
+
+Custom shadows require Minecraft Java 1.21.4 or newer on both ends and a
+server API that carries shadow colours. Paper's component path covers the
+Title, subtitle, Actionbar, Boss bar, Player list, Sidebar and Announcement
+chat. The same rules apply to Sidebar values and styled scores.
+
+If the adapter only accepts strings, the server is too old or the reported
+client protocol predates 1.21.4, TitleManager leaves the shadow to Minecraft.
+The text appears once with its other supported formatting. Check
+`/tm diagnostics` for the affected surface. If the server cannot report the
+client protocol, TitleManager uses the server and adapter capabilities.
+
+## Reuse a heading and logo
+
+Create an optional `styles.yml` alongside `advanced.yml`.
+
+```yaml
+styles:
+  heading:
+    color: "#FFD700"
+    bold: true
+    font: "myserver:heading"
+    shadow: {color: "#663300", opacity: 0.8}
+  server-logo:
+    shadow: false
+    font: "myserver:logo"
+    fallback:
+      font: "minecraft:default"
+      text: "My Server"
+```
+
+Set `textFormat: minimessage` or `mixed` globally or on the features you
+want to change. Legacy fields keep their old syntax. Try the following
+in `player-list.yml`.
+
+```yaml
+header: '<white><style:heading>Welcome <green><!bold>%{name}</!bold></green>!</style> · Online</white>'
+footer: "<style:server-logo>\uE000</style>"
+```
+
+In `scoreboard.yml`, set `title: '<style:heading>Online</style>'`. Change
+`heading.color` in `styles.yml` and run `/tm reload` to update both displays.
+The player's name stays green without bold, the exclamation mark uses
+the heading again and the separator returns to white.
+
+Style names are case-sensitive. Use letters, numbers, dots, underscores or
+hyphens. Omit a property to inherit it. Set `bold`, `italic`, `underlined`,
+`strikethrough` or `obfuscated` to `false` to turn it off inside the span.
+Use `shadow: false` to remove a shadow inside the style. Omit `shadow` to
+inherit it. For a Sidebar score, use just the opening tag in `scoreStyle`.
+
+A style's `fallback` applies to every use of its font. You can specify
+`packId` here or under `fontFallbacks` in `advanced.yml`. If both files
+set the same field for a font, the values must agree.
+
+## Where fonts travel
+
+The same MiniMessage greeting can appear in each of these fields.
+In `minimessage` mode, try the following in `welcome-title.yml`.
+
+```yaml
+title: '<gold><font:hud:heading><bold>Hi <green><!bold>%{name}</!bold></green>!</bold></font></gold>'
+subtitle: '<font:minecraft:uniform>Enjoy your stay</font>'
+```
+
+| Surface | Paper with Adventure | Spigot |
+|---|---|---|
+| Title and subtitle | Both retain font keys, including direct sends on 1.20.2 and 1.20.4 | Default font on the string API |
+| Actionbar | Retains font keys | Bungee components retain fonts from 1.16 |
+| Boss bar | Configured modern labels retain fonts as the bar updates | Bukkit accepts a string label |
+| Player list header and footer | Both retain font keys | Direct 1.16.1 packets retain fonts. The string API uses the default font |
+| Sidebar heading and rows | Retain fonts, including values shown inline or in a separate column | Default font with version-specific heading and row limits |
+| Announcement chat | Retains font keys in the first frame | Bungee components retain fonts from 1.16 |
+
+HUD diagnostics identify each affected field. Limited paths keep readable text,
+colours and decorations, use the default font and reject private-use glyphs
+that have no readable fallback. Before 1.16, RGB colours use the nearest
+legacy colour. Legacy Sidebar limits still apply after conversion.
+
+## Give a logo a readable fallback
+
+You can use a namespaced font immediately. Use lowercase letters, digits,
+dots, underscores and hyphens. The path after the colon can also contain
+slashes. For example, try this in a MiniMessage Title field. The double
+quotes let YAML turn `\uE000` into one private-use character.
+
+```yaml
+title: "<gold><font:myserver:heading>Welcome to </font><bold><font:myserver:logo>\uE000</font></bold>!</gold>"
+```
+
+Supply the fonts and distribute the resource pack yourself. To associate
+both fonts with that pack, replace the example UUID in `advanced.yml`
+with the one your server sends.
+
+```yaml
+fontFallbacks:
+  myserver:heading:
+    packId: 12345678-1234-1234-1234-123456789abc
+  myserver:logo:
+    packId: 12345678-1234-1234-1234-123456789abc
+    font: minecraft:default
+    text: My Server
+```
+
+If this player declines the pack, loading fails or the adapter cannot
+carry fonts, the player sees “Welcome to **My Server**!” in the default
+font. The exclamation mark returns to plain gold. Each private-use
+character gets the same literal replacement for that font. Give different
+logos separate font keys. Without `text`, the affected glyph is omitted
+and HUD diagnostics explain why. Ordinary text stays readable.
+
+All entries are optional. Omit `packId` to use the replacement on limited
+adapters only. Until Bukkit reports the matching pack's status for that
+connection, capable adapters keep the requested font and diagnostics
+report the uncertainty. This also applies when the server cannot identify
+the pack. Even a successful load cannot confirm individual glyphs. Check
+the design in game.
+
 ## Clearing titles
 
 <Tabs>

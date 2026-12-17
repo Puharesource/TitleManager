@@ -45,3 +45,14 @@ test("a proposal leads to the public sample and the local Viewer handoff", () =>
   assert.ok(guide('article a[href="/web-viewer#review-an-ai-proposal"]').length);
   assert.ok(load(built("web-viewer.html"))("#review-an-ai-proposal").length);
 });
+
+test("the HUD Designer guide leads to the offline editor instructions for the installed release", () => {
+  const guide = load(built("configure-with-ai.html"));
+  assert.ok(guide('article a[href="/configuration#check-yaml-in-your-editor"]').length);
+  const configuration = load(built("configuration.html"));
+  assert.ok(configuration("#check-yaml-in-your-editor").length);
+  const content = configuration("article").text();
+  for (const term of ["titlemanager-schemas-", "snapshot-", "vscode-settings.json", "yaml.schemas", "textFormat: html"]) {
+    assert.ok(content.includes(term), term);
+  }
+});

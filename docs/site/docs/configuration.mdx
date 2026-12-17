@@ -11,6 +11,113 @@ TitleManager stores configuration in `plugins/TitleManager/` as split YAML files
 
 Back up affected files before editing. After saving, run [`/tm reload`](./reload-command) and check `/tm diagnostics` for safe mode.
 
+## Check YAML in your editor
+
+Run [`/tm version`](./version-command) and open the [GitHub release](https://github.com/Puharesource/TitleManager/releases)
+that supplied your JAR. Under **Assets**, download `titlemanager-schemas-<tag>.zip`.
+For example, tag `v3.0.0` uses `titlemanager-schemas-v3.0.0.zip`. For a snapshot, match
+the build commit in `snapshot-<short SHA>`. Keep the ZIP with your JAR for offline use.
+
+### Associate the files
+
+1. Open a working copy of the server folder in VS Code with the Red Hat YAML extension.
+   Extract the ZIP here so that the versioned schema folder sits next to `plugins/`.
+2. Merge the `yaml.schemas` entries from the extracted `vscode-settings.json` into
+   `.vscode/settings.json`. Keep unrelated settings. Replace any previous mappings for these
+   files when you upgrade. Each workspace can keep using its own release while newer folders sit alongside it.
+3. In another schema-aware editor, associate each `*.schema.json` with its corresponding
+   YAML file. For example, associate `advanced.schema.json` with `plugins/TitleManager/advanced.yml`.
+   Every schema is self-contained. No YAML edits or TitleManager extension are needed.
+
+### Try the bundled example
+
+Open `example/plugins/TitleManager/welcome-title.yml` inside the extracted folder.
+Hover over `firstJoin.stay` to see the duration in ticks. On a new unindented line, request
+completion and select `textFormat`. Try `textFormat: html` to see a validation error, then
+choose `legacy`, `minimessage` or `mixed`. Close the example without saving.
+
+To build the ZIP from the matching source checkout, run
+`./gradlew :apps:bukkit-plugin:bundleConfigurationSchemas` and look in `build/distributions/`.
+For just the definitions, `./gradlew :apps:bukkit-plugin:generateConfigurationSchemas`
+writes to `apps/bukkit-plugin/build/schemas/`.
+
+The schemas check keys, types and choices. They accept custom names, including icons with
+either a Sprite or a Player head. Only Sprites can set `atlas`. Use `fallback: ""` to hide a missing icon.
+
+Run the [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline)
+on the whole folder to check references between files, durations and placeholder expressions.
+Confirm live providers and resource pack availability on the server.
+
+## Choose a text format
+
+Set `textFormat` in `advanced.yml`. To switch one feature at a time, put the same key at the top of
+`welcome.yml`, `welcome-title.yml`, `welcome-actionbar.yml`, `actionbar.yml`, `boss-bars.yml`, `announcer.yml`, `countdowns.yml`, `player-list.yml` or `scoreboard.yml`.
+The feature setting applies to its worlds, first visits and animation frames.
+
+| Mode | When to use it |
+| --- | --- |
+| `legacy` | Existing installations keep ampersand codes when the key is absent. Upgrades leave your text intact. |
+| `minimessage` | Fresh installations use [MiniMessage](https://docs.papermc.io/adventure/minimessage/format/). An ampersand in ordinary text stays literal. |
+| `mixed` | Use both styles while migrating. Legacy colour changes clear decorations, just as they do in legacy mode. |
+
+For example, try this in `welcome-title.yml` while keeping the rest of the server in legacy mode.
+
+```yaml
+textFormat: mixed
+title: '<gold><bold>Welcome <green><!bold>%{player}</!bold></green>!</bold></gold>'
+subtitle: '&bOnline <font:minecraft:uniform>%{online}</font>'
+```
+
+The name is green and the exclamation mark returns to bold gold. Use named colours or
+`<#12AB34>RGB</#12AB34>`, bold, italic, underlined, strikethrough, obfuscated, gradients,
+rainbows and fonts. A custom font needs its resource pack and a compatible delivery path.
+Interactive chat actions are unavailable in these fields. String API calls and commands retain legacy formatting.
+
+Close spans from the inside out. Shorthand that continues to the end of a string and `<reset>`
+are accepted. A reset ends all active formatting. Escape a literal tag with a backslash,
+for example `title: '\<gold>'` in single-quoted YAML. Use `|-` for multiline Player list text.
+The [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline)
+and server log identify malformed arguments and warn when a span appears to be missing its closing tag.
+
+## Convert legacy text
+
+After any 2.x migration, back up your installation and make a working copy of the 3.x folder.
+Run this command on the copy.
+
+```sh
+java -jar TitleManager.jar ./candidate --text-format=preview
+```
+
+Review the proposed YAML or add `--json` to read `textConversion.proposed` by filename.
+The preview leaves the folder untouched. Stop here to cancel. To convert a single feature,
+copy its proposed edits into the working copy. To accept all unambiguous edits, run the
+command again with `--text-format=apply`. Validate and [replay the copy](./web-viewer)
+before installing it. Reapplying skips converted text.
+
+For example, `&b&lWelcome &f%{player}` becomes
+`<aqua><bold>Welcome </bold></aqua><white>%{player}</white>`.
+The switch to white ends bold. Keep player names and integration values in placeholders.
+Put the formatting in the template so that punctuation returns to its enclosing style.
+Use a readable fallback such as `Team` for a logo and check the font in game.
+
+The converter sets feature overrides and leaves the global mode, aliases and shared animation
+files intact. It uses `mixed` where legacy defaults or shared content can still supply codes.
+Check referenced frames and aliases before switching those features to `minimessage`.
+If the preview identifies mixed syntax, incomplete RGB codes or possible tags, review the
+reported path. The whole feature keeps its original formatting so one setting cannot
+reinterpret a neighbouring field. YAML editors can highlight strings. Use the validator
+to check embedded markup and the Viewer to compare frames and fonts. Pack-specific glyphs
+and widths still need a client check.
+
+To include structural migrations in one preview, use the same mode for every option.
+
+```sh
+java -jar TitleManager.jar ./candidate --text-format=preview --sidebar-rows=preview --welcome=preview --announcements=preview
+```
+
+Review the Sidebar row order, world overrides, Welcome delays and Announcement clocks.
+Each file is written once on apply. Text conversion alone leaves those settings in place.
+
 ## Placeholder syntax
 
 - `%{name}` inserts a TitleManager placeholder.
@@ -23,7 +130,7 @@ Examples:
 ```yaml
 header: |-
   ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-  &7Online: &b%{online}&7/&b%{max}
+  <gray>Online: <aqua>%{online}</aqua>/<aqua>%{max}</aqua></gray>
 ```
 
 <AnimationPreview
@@ -42,16 +149,21 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 | ----------------------- | ------------------------------------------------------------------------- |
 | `advanced.yml`          | Global settings, update checks, duplicate-packet prevention, and storage. |
 | `player-list.yml`       | Player-list header and footer shown while holding <kbd>TAB</kbd>.         |
+| `welcome.yml`           | Unified Welcome settings and variants for fresh installs.                            |
 | `welcome-title.yml`     | Join title and subtitle messages.                                         |
+| `actionbar.yml`         | Background Actionbar, world overrides and named messages.                       |
+| `boss-bars.yml`         | Named Boss bars and persistent greetings.                                  |
 | `welcome-actionbar.yml` | Join actionbar messages.                                                  |
 | `scoreboard.yml`        | Sidebar title and content.                                                |
 | `gradients.yml`         | Named gradients for `cycle`, `gradient` and `cgradient`.                  |
-| `announcer.yml`         | Scheduled title and actionbar announcements.                              |
+| `announcer.yml`         | Reusable Announcements and automatic schedules.                              |
 | `hooks.yml`             | Optional integration behavior.                                            |
+| `countdowns.yml`        | Named timers and absolute deadlines.                                      |
 
 ## `advanced.yml`
 
 ```yaml
+textFormat: minimessage
 debug: false
 usingConfig: true
 usingBungeeCord: false
@@ -65,18 +177,23 @@ databaseConnectionString: "username"
 
 ```yaml
 enabled: true
+
 updateIntervalMilliseconds: 50
+
 header: |-
 
   ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-  &r
+  <reset>
+
 footer: |-
 
-  &7World time: &b%{12h-world-time}
-  &7Server time: &b%{server-time}
+  <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
+  <gray>Server time: <aqua>%{server-time}</aqua></gray>
 
 
-  ${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}
+  ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
+
+
 worlds:
   "world_nether":
     enabled: true
@@ -84,14 +201,15 @@ worlds:
     header: |-
 
       ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-      &r
+      <reset>
+
     footer: |-
 
-      &7World time: &b%{12h-world-time}
-      &7Server time: &b%{server-time}
+      <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
+      <gray>Server time: <aqua>%{server-time}</aqua></gray>
 
 
-      ${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}
+      ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
 ```
 
 Fresh installs include `left-to-right.txt` and `right-to-left.txt` in `plugins/TitleManager/animations/`, so the default footer works without extra files.
@@ -101,6 +219,162 @@ Fresh installs include `left-to-right.txt` and `right-to-left.txt` in `plugins/T
   preset={"left-to-right"}
   scale={50}
 />
+
+## `welcome.yml`
+
+Fresh installations receive this file. TitleManager runs 2.x migration first, then
+checks for existing configuration before copying defaults. Upgrades keep
+`welcome-title.yml` and `welcome-actionbar.yml`. If one is missing or zero bytes,
+the plugin supplies its bundled split default. A non-empty `welcome.yml` takes
+precedence over both and reports ignored files. Even `{}` is a supplied configuration.
+A zero-byte `welcome.yml` leaves existing split greetings active.
+
+```yaml
+textFormat: minimessage
+delay: 1s
+timings: {fadeIn: 500ms, stay: 3s, fadeOut: 1s}
+title: "<aqua>Welcome back, %{name}!</aqua>"
+subtitle: "<gray>Enjoy your stay</gray>"
+actionbar:
+  text: "<green>Use /help to get started</green>"
+  delay: 5s
+  duration: 5s
+firstJoin:
+  title: "<green>Welcome, %{name}!</green>"
+```
+
+The Title and subtitle appear together one second after joining. The Actionbar
+appears five seconds after joining and lasts another five seconds. Each delay
+starts at the same join or world change. Each duration starts when that display
+begins. Use `20t` for server ticks and `1s` for elapsed time.
+
+A first visit inherits the subtitle, Actionbar, delay and timings here. Omit
+`firstJoin` to reuse the whole greeting or set `firstJoin: {enabled: false}`
+to skip it. Use `actionbar: Ready` for a native Actionbar with the shared delay.
+
+Enable Boss bars in `boss-bars.yml` to include a personal bar. Use a name from
+that file, such as `bossBar: guide`, or add a definition to the greeting.
+
+```yaml
+bossBar:
+  text: "<green>Explore the server with /help</green>"
+  delay: 2s
+  duration: 15s
+  color: green
+  progress: remaining
+```
+
+A named bar keeps its own text format. Set `reference: guide` inside the block
+to override that bar for this Welcome. Local text uses the Welcome format.
+Disabled or unsupported Boss bars, including on Minecraft 1.8, leave the
+other parts of the chosen variant intact.
+
+Each level accepts either direct content or a map of named `variants`. Move all
+`title`, `subtitle`, `actionbar` and `bossBar` fields into the variants when using a
+map. Shared `delay`, `timings`, `selection` and `avoidRepeats` can stay alongside it.
+A variant can override individual phases, set `enabled: false` or specify a positive
+`weight`. World settings under `worlds.<name>` are shared by `onJoin` and `onEnter`.
+
+TitleManager picks one variant for the whole Welcome. Disabled variants and
+variants with no display the player can receive are skipped. The default
+`selection: random` gives each eligible variant an equal chance. Use
+`sequential` for file order, `shuffle` to visit each eligible variant once
+per cycle, or `weighted` for relative frequencies.
+
+```yaml
+selection: weighted
+avoidRepeats: false
+variants:
+  community: {weight: 90, title: Join us, actionbar: Use /discord}
+  shop: {weight: 10, title: New items, actionbar: Use /shop}
+```
+
+With both variants eligible, this gives the community greeting a 90% chance
+on each visit. The default `avoidRepeats: true` excludes the previous choice
+before applying weights. Two choices then alternate regardless of their
+weights, which produces a warning. A single eligible choice can repeat.
+
+Players can toggle each display independently with `/tm title toggle`,
+`/tm actionbar toggle welcome` and `/tm bossbar toggle`. The last command affects
+optional bars only. TitleManager schedules the eligible parts of one variant.
+Turning a display off before its delay ends skips that part without choosing
+another greeting. Turning a display on applies to future selections.
+
+Welcome history is saved per player UUID and effective greeting in
+`playerinfo.sqlite`. A choice counts once the first part reaches the player.
+Disconnecting before that leaves the choice available. Explicit `firstJoin`,
+`onJoin` and `onEnter` overrides each have separate history. Keep variant
+identifiers when reordering or editing content to retain progress. Deleted
+identifiers are forgotten and new ones join the current shuffle cycle.
+Switching strategies resets sequence and shuffle progress while retaining
+the last surviving choice for repeat avoidance.
+
+A first visit always uses `firstJoin` or the root greeting, even in a configured
+world. A returning player gets the exact world's `onJoin` greeting, or the root
+greeting if the world is absent. Changing worlds triggers `onEnter` only for a
+listed destination. Set `enabled: false` on a context to silence that visit without
+falling back to the root.
+
+Disconnecting, changing worlds or successfully reloading cancels every part
+that has yet to appear. This includes a suspended Actionbar or a Boss bar
+waiting for a free slot, even when the destination has no Welcome. Displays
+already shown follow their own lifetime rules and the variant stays in
+history. Reloading does not greet connected players again.
+
+In this example, both visits show the same Title with a different Actionbar.
+The arena shows only an Actionbar on entry and stays silent on reconnect.
+
+```yaml
+worlds:
+  world_nether:
+    title: The Nether
+    onJoin: {actionbar: Welcome back!}
+    onEnter: {actionbar: Watch your step!}
+  arena:
+    actionbar: Ready
+    onJoin: {enabled: false}
+```
+
+Use an Actionbar string or a mapping with `text`, `delay` and `duration`.
+The selected variant supplies the Title, subtitle and Actionbar.
+The validator also accepts a Boss bar definition from `boss-bars.yml` or inline settings.
+
+The split files resolve each display independently. With the bundled split files,
+a returning join in `world_nether` shows the Nether Title and the default Actionbar.
+Entering from another world shows only the Nether Title because
+`welcome-actionbar.yml` has no Nether entry.
+
+### Convert split Welcomes
+
+Run 2.x migration first. Make a private copy of the configuration folder, then
+preview the proposed greeting with the matching plugin jar.
+
+```sh
+java -jar TitleManager.jar ./candidate --welcome=preview
+```
+
+Compare first visits, returning joins and world changes in the Viewer. The converter
+keeps separate delays in milliseconds, Title phases in ticks and the Actionbar
+lifetime. It writes `actionbarTextFormat` when the Actionbar used a different format
+from the Title. It resolves missing settings the same way as the split loader.
+Omitting `worlds` can include the model's `nether-world` entry. Use `worlds: {}`
+in a split file to remove that display's world overrides.
+
+Both split and unified Welcomes wait for the configured delay before starting
+an animation or a native Actionbar. In the bundled Nether example at 20 TPS,
+the Title and Actionbar start on tick 20 before and after conversion. Entering
+the Nether from another world still shows only the Title.
+
+Check the end of a static Title when both fades are zero. The split renderer
+adds 20 ticks of overlap. Conversion keeps the configured stay. For example,
+`stay: 70` appears for 90 ticks before conversion and `stay: 70t` appears for
+70 ticks afterwards. Set `stay: 90t` to keep that extra second.
+
+To accept the preview, repeat with `--welcome=apply`. The validator checks the
+proposal before writing `welcome.yml` and leaves both split files untouched.
+It skips conversion when a non-empty unified file already exists or there is
+no split input. Install only the new file and reload. The ignored-file warnings
+are expected. Remove the new file and reload to return to the split settings.
 
 ## `welcome-title.yml`
 
@@ -125,13 +399,230 @@ worlds:
     enabled: true
     delayMilliseconds: 1000
     title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
-    subtitle: "&cHope you enjoy your stay"
+    subtitle: "<red>Hope you enjoy your stay</red>"
+    fadeIn: 20
+    stay: 40
+    fadeOut: 20
+
+  "world_the_end":
+    enabled: true
+    delayMilliseconds: 1000
+    title: "<dark_purple>Welcome to the End!</dark_purple>"
+    subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
     fadeIn: 20
     stay: 40
     fadeOut: 20
 ```
 
 Timings are in ticks. `delayMilliseconds` controls how long TitleManager waits after the triggering event before sending the message.
+
+## `actionbar.yml`
+
+The Background Actionbar starts disabled. Set `enabled: true` to show a player's name and ping on join.
+To show it only in one world, keep the top level disabled and set `enabled: true` under that world.
+
+```yaml
+enabled: true
+textFormat: minimessage
+updateIntervalMilliseconds: 50
+animationMode: loop
+text: "<aqua>%{name}</aqua> <gray>|</gray> <white>%{ping}ms</white>"
+worlds:
+  world_nether:
+    text: "<red>The Nether</red> <gray>|</gray> <white>%{ping}ms</white>"
+  world_the_end:
+    enabled: false
+```
+
+World names must match exactly. Each world inherits omitted settings. The Nether replaces the text and keeps
+the 50 ms interval. The End disables the background. You can also use an animation such as `text: "${banner}"`
+with `animations/banner.txt`. Set a positive `updateIntervalMilliseconds` to limit how often changed frames
+appear. The root interval also controls updates for timed and persistent foreground messages.
+TitleManager refreshes unchanged text about once per second to keep it visible.
+
+The background repeats by default (`animationMode: loop`). Set `animationMode: hold` to keep the last
+frame and update its placeholders. Worlds inherit this setting. While a notice hides the background,
+the animation clock keeps running. The background returns on the current frame with fresh values.
+
+The switch affects only the background. Welcomes, commands, Announcements and API messages work independently.
+
+### Named Actionbars
+
+Add `messages` at the root of `actionbar.yml`. These messages work with `enabled: false`.
+Use a unique, case-sensitive name without spaces and provide nonblank `text`. Named messages
+follow the file's `textFormat` and resolve placeholders for each recipient.
+
+```yaml
+messages:
+  welcome:
+    text: "<green>Welcome back, %{name}!</green>"
+  reward:
+    text: "<yellow>You received a reward!</yellow>"
+    duration: 3s
+    expiration: clear
+  maintenance:
+    text: "<red>Maintenance in progress</red>"
+    persistent: true
+```
+
+With no lifetime, Minecraft fades the final frame. Choose a positive `duration` for a timed
+message or `persistent: true` to keep it until cleared or replaced. Only timed messages accept
+`expiration` (`clear` by default, or `fade`). Timed and persistent animations accept
+`animationMode` (`loop` by default, or `hold`). See [Actionbar commands](./commands#named-actionbars).
+
+## `boss-bars.yml`
+
+Boss bars start disabled. Set `enabled: true` and run `/tm reload` to show a greeting to current players and new arrivals.
+Keep `usingConfig: true` in `advanced.yml`. The [bundled file](./generated-defaults#defaultconfigsboss-barsyml)
+also includes two definitions you can start on demand. Run `/tm bb bc -bar=server-capacity` to show the
+animated online count with a segmented fill, then `/tm bb bc -bar=double-xp` to show a ten-minute timer
+above the greeting. Use `/tm bb remove server-capacity` when you no longer need the count.
+
+The following alternative greeting uses MiniMessage.
+
+```yaml
+enabled: true
+bars:
+  server-info:
+    type: persistent
+    text: "<aqua>Welcome, %{name}!</aqua>"
+    color: blue
+    style: segmented-10
+    progress: 75
+    effects:
+      darkenSky: false
+      playMusic: false
+      fog: false
+    worlds:
+      world_nether:
+        text: "<red>Welcome to the Nether</red>"
+        color: red
+      world_the_end:
+        enabled: false
+```
+
+Name each entry without spaces. A bar defaults to enabled and persistent. Set `enabled: false` on an entry to hide it.
+Only persistent bars appear automatically. Reload applies edits and removes deleted bars. Invalid settings leave the current bars intact.
+
+By default, a timed or controlled definition waits for explicit activation through [Boss bar commands](./commands#boss-bars), [Announcements](#scheduled-boss-bars) or the API. For example, add these entries under `bars`.
+
+```yaml
+double-xp:
+  type: timed
+  duration: 10m
+  text: "<yellow>Double XP</yellow>"
+  progress: remaining
+maintenance:
+  type: controlled
+  text: "<red>Maintenance underway</red>"
+```
+
+A timed bar takes a positive duration such as `10m` for elapsed time or `20t` for server ticks.
+Bare whole numbers count ticks. Use `progress: remaining` on a timed bar to drain its fill as the deadline approaches.
+A controlled bar stays active until stopped or until its linked Countdown ends. Omit its duration.
+
+A server-wide broadcast includes late arrivals. Players joining seven minutes into a ten-minute event see three minutes left.
+A targeted broadcast keeps its original recipients even if players move. Personal bars remain private.
+Reconnecting restores active bars. Time keeps passing while players are offline.
+
+Starting the same bar again for the same owner and audience replaces it in place and restarts its duration.
+Reloading applies presentation changes and keeps the original deadline. Disabling, deleting or changing the type of a definition ends its activation.
+A server restart discards all timed and controlled bars.
+
+For a fixed fill, use a percentage from 0 to 100. Colours are `pink`, `blue`, `red`, `green`, `yellow`, `purple` and `white`.
+Choose `solid`, `segmented-6`, `segmented-10`, `segmented-12` or `segmented-20`.
+Omitted settings give a full white solid bar with all effects off.
+
+### Following a Countdown
+
+To display the same time and fill as the rest of the HUD, define a timer in `countdowns.yml`.
+
+```yaml
+countdowns:
+  event: { duration: 10m, start: automatic }
+```
+
+Add this entry under `bars` in `boss-bars.yml`.
+
+```yaml
+event-time:
+  type: controlled
+  text: "Time left %{countdown:event}"
+  progress: { countdown: event, follow: true }
+```
+
+The bar appears when the Countdown starts. Its fill tracks the remaining percentage, including pauses,
+extensions and late joins. Resuming continues from the paused value. Cancellation, reset or completion
+removes the bar. Omit `duration` because the Countdown controls the lifetime.
+World overrides must keep the same followed Countdown. A personal Countdown controls a separate bar
+for each player. Manually showing a following bar requires an active Countdown for the chosen audience.
+
+Use `progress: { countdown: event }` to read the same value on a bar with its own lifetime.
+Reading the value leaves both the bar and Countdown under their usual start and stop rules.
+An inactive Countdown contributes zero. Add `inverted: true` to fill the bar as time elapses.
+
+### Visibility and order
+
+Use a world name under a bar’s `worlds` map to replace its text, colour, style, progress, effects, `order`,
+`mandatory` or `enabled` setting. Omitted settings, including individual effect flags, keep their original values.
+In the greeting above, the Nether keeps the segmented style and 75% fill. The End hides the greeting entirely.
+To show a bar in just one world, set `enabled: false` on the bar and `enabled: true` under that world.
+A world change leaves the activation’s original duration and audience intact.
+
+Lower `order` numbers appear higher. The default is 0, with ties following the order in `bars`.
+Omit `maxVisibleBars` for no TitleManager limit. Set it alongside the top-level `enabled` to limit the number
+shown per player. Bars marked `mandatory: true` still appear when the player hides optional bars.
+They reserve slots before optional bars fill the remaining space in display order. With `maxVisibleBars: 2`
+and three eligible mandatory bars, all three appear and no optional bar does. A limit of 0 shows only mandatory bars.
+The client may have less room than the configured limit.
+
+For the same owner and identifier, a personal bar takes precedence over the newest eligible targeted broadcast,
+then a server-wide broadcast, then the persistent bar. Hidden bars contribute no effects. Their timers and animation
+timelines continue, so returning to a world or ending an override reveals the current frame of any surviving bar.
+
+### Live progress and animations
+
+Add these entries under `bars` to show capacity, health or experience. Use raw numbers for the calculation.
+You can round the displayed text separately.
+
+```yaml
+capacity:
+  text: "%{online} of %{max} players"
+  progress: { current: "%{online}", max: "%{max}" }
+health:
+  text: "Health %{health:1} / %{max-health:1}"
+  progress: { current: "%{health}", max: "%{max-health}", transition: 300ms }
+experience:
+  text: "Level %{level}"
+  color: "${event-colors}"
+  progress: "%{xp-percentage}"
+```
+
+For the experience bar, create `animations/event-colors.txt` with these lines.
+
+```text
+[20]green
+[20]blue
+```
+
+Each colour lasts one second. Use a separate [animation file](./animations) or placeholder for any of
+`text`, `color`, `style` and `progress`. Each frame must produce a valid value for that setting.
+A progress frame supplies a number without a percent sign.
+
+On timed bars, `elapsed` fills the bar and `remaining` drains it using the duration's clock.
+To reverse a source, use `progress: { value: elapsed, inverted: true }` or add `inverted: true` alongside `current` and `max`.
+The same `value` form accepts a fixed percentage, numeric placeholder or animation.
+
+Changes apply immediately by default. A positive `transition` such as `300ms` or `6t` smooths changes from the current fill.
+Set `updateIntervalMilliseconds` beside `enabled` to adjust the refresh interval (default 50 ms). Expiry keeps its own clock.
+After lag, the player sees the current frame.
+
+TitleManager rejects invalid fixed values and clamps live percentages to 0–100. If a placeholder fails or a maximum becomes zero,
+only the affected property keeps its last valid value. Initial fallbacks are empty text, white, solid and 0%.
+Check `/tm diagnostics` for the setting. Valid frames resume automatically.
+
+Minecraft 1.8 skips Boss bars and keeps other displays running. Check `/tm diagnostics` for native support.
+On Minecraft 1.9 through 1.13.0, enabling fog or music activates both.
 
 ## `welcome-actionbar.yml`
 
@@ -150,9 +641,49 @@ worlds:
     title: "${shine:[0;2;0][&5;&d]Welcome to My Server}"
 ```
 
-## `scoreboard.yml`
+A new player gets `firstJoin` even in a world with its own Welcome. Returning players get the world's
+Welcome when defined, otherwise the root Welcome. Changing worlds triggers only the destination's
+configured Welcome.
+
+Give each Welcome an optional positive `duration`. The current Actionbar stays visible during the delay.
+In this example, returning players in the default world wait two seconds and then see the greeting for
+five seconds. At expiry the current background returns, or the Actionbar clears if no background is
+enabled. Omit `duration` to let Minecraft fade the final frame.
 
 ```yaml
+title: "Welcome back!"
+delayMilliseconds: 2000
+duration: 5s
+firstJoin:
+  title: "Visit the guide at spawn."
+  delayMilliseconds: 0
+  duration: 100t
+worlds:
+  arena:
+    title: "Welcome to the arena!"
+    delayMilliseconds: 500
+    duration: 3s
+```
+
+Players can use `/tm actionbar toggle` or `/tm actionbar toggle welcome` for greetings and
+`/tm actionbar toggle persistent` for the configured background. Both choices survive reconnects.
+Turning off Welcomes cancels a pending or visible greeting. Both settings leave messages from commands and plugins alone.
+
+### Check a duration offline
+
+Use the [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline) to check these same fields before reloading.
+
+- `20t`, `20` and `"20"` mean 20 server ticks. At 10 ticks per second they take two seconds. Existing `delayMilliseconds: 20` still means 20 milliseconds.
+- For elapsed time, use each unit once in descending order, from weeks to milliseconds (`w`, `d`, `h`, `m`, `s`, `ms`). Case and spaces between components are optional.
+- Only the final elapsed component can have a fraction. It must give whole milliseconds, as in `1m0.25s`. Use nonnegative values and keep ticks separate from elapsed units.
+- If `firstJoin.duration` contains `1s10t`, choose one clock and write the full duration in that clock, for example `1.5s` or `30t`.
+
+## `scoreboard.yml`
+
+This older layout uses legacy codes. See [Sidebar](./scoreboard) for structured rows.
+
+```yaml
+textFormat: legacy
 enabled: true
 updateIntervalMilliseconds: 50
 title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
@@ -257,8 +788,245 @@ TitleManager keeps the previous configuration running.
 
 ## `announcer.yml`
 
+### Reusable Announcement previews
+
+[Replay a Quest in the local Viewer](https://github.com/Puharesource/TitleManager/tree/main/apps/hud-simulation#replay-a-scheduled-announcement-and-a-personal-countdown)
+to compare a scheduled Announcement with a personal Countdown that uses the same definition.
+Check who receives the delayed Actionbar and what remains after cancellation.
+
+Keep automatic scheduling off while preparing a notice. A player with
+`titlemanager.command.announce.preview` can use `/tm announce preview event` to
+see the Title, subtitle, Actionbar, Boss bar and chat with their own placeholders and the configured delays.
+
 ```yaml
 enabled: false
+messages:
+  event:
+    title: "Double XP"
+    subtitle: "Welcome, %{name}!"
+    delay: 1s
+    timings: {fadeIn: 500ms, stay: 3s, fadeOut: 1s}
+    actionbar: {text: "Use /event", delay: 5s, duration: 10s}
+    bossBar: {text: "Double XP", duration: 30s, color: green, progress: remaining}
+    chat:
+      - "Invite your friends!"
+schedules:
+  promotions:
+    interval: 5m
+    messages:
+      - event
+      - {id: help, title: "Try /help", actionbar: "Ask a moderator"}
+  reminders:
+    enabled: false
+    interval: 15m
+    defaults:
+      timings: {fadeIn: 2t, stay: 2s}
+    messages:
+      - reference: event
+        subtitle: "Ending soon"
+        timings: {fadeOut: 0s}
+```
+
+Preview the shorter fade with `/tm ann preview -schedule=reminders event`.
+Each setting inherits from the schedule's `defaults`, then the named message,
+then the local entry. The original message and other schedules keep their values.
+Use `/tm ann preview -schedule=promotions help` for the inline entry, or use
+`#2` in place of its ID to select the second position.
+
+In the new fields, use `20t` for server ticks and `1s` for elapsed time. Bare whole
+numbers count ticks. The client displays Title phases at a nominal 20 ticks per second.
+Durations and intervals must be positive. Delays and Title phases can be zero.
+Each display's delay starts when the message activates. An Actionbar can use a
+single string.
+
+Previews use the requesting player as their audience. The validator also checks
+Boss bars, chat lines and references in Countdown `milestones`,
+`onComplete` and `onCancel`.
+
+### Interactive Announcement chat
+
+Use a list of strings and structured lines under `chat`. A message can contain
+chat alone. Try `/tm ann preview community` to check the order and interactions.
+
+```yaml
+textFormat: minimessage
+messages:
+  community:
+    chat:
+      - "<gray>Welcome, %{name}!</gray>"
+      - text: "<aqua>Visit our website</aqua>"
+        hover: "<gray>Open the community guide</gray>"
+        click: {action: open_url, value: "https://example.com/guide"}
+      - text: "Invite a friend"
+        click: {action: suggest_command, value: "/invite "}
+      - text: "Copy your code"
+        click: {action: copy_to_clipboard, value: "JOIN-%{name}"}
+```
+
+The message delay applies to every line. TitleManager resolves placeholders
+for each recipient at delivery. Text and hover help use the Announcement's
+formatting mode. Click values are plain text. Links require HTTP or HTTPS.
+Suggestions fill the player's input box and leave sending to the player.
+On servers before Minecraft 1.15, players see the copy value beside the line
+and diagnostics report the fallback.
+
+Chat sends only the first frame of an animation. Validation warns when a chat
+field contains an animation placeholder. Cancelling the Announcement skips
+pending lines and leaves delivered chat in place.
+
+### Scheduled Actionbars
+
+Use `actionbar: {reference: reward}` to show the [named Actionbar](#named-actionbars)
+from `actionbar.yml`, even with the background disabled. Its text keeps that file's
+formatting. The short form `actionbar: reward` displays the word “reward”.
+
+For example, these entries in a schedule's `messages` list show a five-second
+reward after a two-second delay, then a persistent inline notice on the next start.
+
+```yaml
+messages:
+  - title: "Quest complete"
+    actionbar: {reference: reward, delay: 2s, duration: 5s, expiration: fade}
+  - actionbar: {text: "Maintenance in progress", persistent: true}
+```
+
+Each entry can override the lifetime and `animationMode` without changing the
+named message. A duration replaces persistence and `persistent: true` replaces
+a duration. A newer Actionbar replaces the notice immediately and leaves the
+Title running. When the current notice ends, the eligible background returns.
+
+### Scheduled Boss bars
+
+Set `enabled: true` in `boss-bars.yml`. Use `bossBar: double-xp` to show the
+ten-minute bar defined above. To shorten it for one Announcement, use a local
+override. These schedule entries show a thirty-second promotion followed by
+an inline reminder on the next start.
+
+```yaml
+messages:
+  - title: "Double XP"
+    actionbar: "Join now!"
+    bossBar: {reference: double-xp, duration: 30s, color: green}
+  - bossBar: {text: "Thanks for playing!", delay: 2s, duration: 5s, progress: remaining}
+```
+
+You can override `text`, `color`, `style`, `progress` and `duration` without
+changing the named bar. Named text uses the format in `boss-bars.yml`. Inline
+and overridden text use the Announcement format. An inline bar without a
+duration stays up until cancelled or replaced. To follow an active Countdown,
+use `progress: {countdown: event, follow: true}` without a duration. When the
+Countdown is idle the Announcement skips that bar.
+
+Players joining a global Announcement see the current progress until the
+original deadline. Private previews and targeted sends stay within their
+audience. Reload keeps the remaining time. A restart waits for the schedule.
+On Minecraft 1.8 the Title and Actionbar still work. Check `/tm diagnostics`
+for Boss bar support.
+
+### Automatic schedules
+
+Set the top-level `enabled: true` to schedule Titles, Actionbars and Boss bars. Each schedule
+runs unless you set its own `enabled: false`. In the example, `promotions` starts
+after five minutes and `reminders` stays off. Set `initialDelay: 30s` beside
+`interval` to start after 30 seconds, or use `initialDelay: 0s` to start immediately.
+
+The interval runs from one start to the next, even while a previous display is
+visible. In `event` the Title starts one second after activation. The Actionbar
+starts five seconds after the same activation and lasts ten seconds from when
+it appears. If schedules target the same display together, the later schedule
+in the file takes precedence.
+
+Delayed Titles and Actionbars go to players who were online when the message
+started and are online at delivery. Players who join later wait for the next
+Announcement. Cancelling an activation skips its pending parts and clears only
+the displays it still owns. A replacement from a command, plugin or other
+schedule remains visible. Cancellation leaves the next scheduled start unchanged.
+
+Each schedule chooses one complete Announcement for everyone online. It
+counts the choice when it starts, even if everyone leaves during a delay.
+Placeholders and display preferences apply separately to each player.
+An empty server skips the choice and keeps the timer running. At 10 TPS, `20t`
+takes two seconds and `1s` takes one. After a stall an overdue schedule starts
+once on the next server update and counts the next interval from that start.
+
+A successful reload keeps the next start and uses edited messages at that
+start. Changing an interval starts a full new interval. New schedules use
+their initial delay. Removing a schedule drops pending deliveries and lets
+visible displays finish.
+
+### Choosing an Announcement
+
+Set `selection` beside `interval`. Each schedule keeps its own history even
+when several schedules use the same named messages.
+
+| Selection | How the next entry is chosen |
+| --- | --- |
+| `sequential` (default) | Follow the list in order, then start over. |
+| `random` | Give every entry an equal chance on each draw. |
+| `shuffle` | Visit each position once in random order before starting the next cycle. |
+| `weighted` | Give each entry a chance proportional to its `weight`. |
+
+For example, use the `event` definition above and give it a five-in-seven
+chance on each draw. Weights default to `1` and accept positive finite
+decimals.
+
+```yaml
+schedules:
+  reminders:
+    interval: 5m
+    selection: weighted
+    messages:
+      - {reference: event, weight: 5}
+      - {title: "Join our community", weight: 2}
+```
+
+`avoidRepeats` defaults to `false`. Set it to `true` to exclude the last
+position when another is available, including across shuffle cycles.
+Two positions can show identical text. With just two weighted entries,
+avoiding repeats forces them to alternate after the first draw. The
+validator warns when this defeats unequal weights.
+
+### Keeping a rotation across edits and restarts
+
+A successful reload keeps the selection history for each schedule name.
+Sequential selection continues after the last surviving choice in the new
+order. Shuffle skips entries already shown in this cycle and includes new
+entries. Removing an entry forgets its history. Changing `selection` starts
+the new strategy fresh and keeps the last surviving choice for `avoidRepeats`.
+
+Set `persistSelection: true` to save this history in `announcement-history.json`
+on clean shutdown. By default, each restart starts a new rotation. In both
+cases the schedule starts with its configured initial delay. Pending displays
+and pauses end at shutdown.
+
+```yaml
+enabled: true
+messages:
+  shop: {chat: ["Visit /shop"]}
+  tip: {chat: ["Try /help"]}
+schedules:
+  reminders:
+    interval: 5m
+    persistSelection: true
+    messages:
+      - {reference: shop, id: morning}
+      - tip
+      - {reference: shop, id: evening}
+      - {id: map, chat: ["Explore /map"]}
+```
+
+A unique reference like `tip` uses its name as the entry ID. Give each
+occurrence of a repeated reference its own `id` when saving history, even
+if the messages look identical. Keep IDs unique within the schedule and
+unchanged when editing the text. An inline entry without an ID uses its
+position. Validation warns when saving these positions because reordering
+can move history to a different message.
+
+### Legacy lists
+
+```yaml
+enabled: false
+
 announcements:
   example:
     interval: 60
@@ -267,14 +1035,40 @@ announcements:
       stay: 40
       fadeOut: 20
     titles:
-      - "&aThis is the 1st title announcement<nl>&aThis is the subtitle"
-      - "&bThis is the 2nd title announcement<nl>&bThis is the subtitle"
+      - "<green>This is the 1st title announcement</green><nl><green>This is the subtitle</green>"
+      - "<aqua>This is the 2nd title announcement</aqua><nl><aqua>This is the subtitle</aqua>"
     actionbar:
-      - "&aThis is the 1st actionbar announcement"
-      - "&bThis is the 2nd actionbar announcement"
+      - "<green>This is the 1st actionbar announcement</green>"
+      - "<aqua>This is the 2nd actionbar announcement</aqua>"
 ```
 
-Announcements are disabled by default so fresh installs do not broadcast example messages unexpectedly.
+Fresh installations use disabled schedules. Existing lists keep their paired
+positions, including duplicates. The longer list determines when to wrap.
+Legacy rotations advance even on an empty server. After a successful reload
+they wait a full interval and restart at the first pair.
+
+Keep `interval` as a positive whole number of seconds. Each second schedules 20 server ticks, including after migration and reload. At 10 TPS, `interval: 60` takes two minutes. An elapsed duration of `60s` would take one minute. Keep the existing numeric syntax here. Title phases remain tick counts, and each tick in an animation file still represents 50 milliseconds.
+
+### Convert a legacy rotation
+
+Run the offline validator against a private copy of the configuration directory.
+
+```sh
+java -jar TitleManager.jar ./candidate --announcements=preview
+```
+
+Compare each pair in the proposed `announcer.yml`. A missing field sends
+nothing. An empty Title keeps its position without replacing the current
+Title. An empty Actionbar sends a blank. A leading `<nl>` produces a
+subtitle-only entry. Formatting stays as written.
+
+The converter writes `interval: 60` as `interval: 60s` and `fadeIn: 20` as
+`fadeIn: 20t`. Both intervals take one minute at 20 TPS. At 10 TPS the
+legacy scheduler needs 120 seconds for its 1,200 ticks. The converted
+schedule waits 60 elapsed seconds and fires on the next available update.
+
+To replace the candidate file, repeat with `--announcements=apply`. Validate
+again before deploying. Running conversion again skips existing schedules.
 
 ## `hooks.yml`
 
@@ -283,3 +1077,85 @@ combatLogX: true
 ```
 
 Optional hooks depend on the matching plugin being installed and enabled.
+
+## `countdowns.yml`
+
+The shipped file contains an empty `countdowns` map. Replace it with one entry per timer. Use unique names without spaces or placeholder delimiters.
+
+```yaml
+adHocRetention: 5m
+countdowns:
+  restart:
+    duration: 10m
+    persistent: true
+    format: "mm:ss"
+    inactiveText: "No scheduled restart"
+    completedText: "Restarting..."
+    milestones:
+      10s: {actionbar: "Restart in ten seconds"}
+      5s:
+        title: "Server restart"
+        subtitle: "Five seconds left"
+    onComplete: {title: "Restarting now"}
+    onCancel: {actionbar: "Restart cancelled"}
+  double-xp:
+    duration: 2h
+    start: automatic
+    format: compact
+  warmup:
+    scope: player
+    duration: 30s
+    start: automatic
+    onDisconnect: pause
+  christmas:
+    startsAt: "2027-12-01T00:00:00"
+    deadline: "2027-12-24T18:00:00"
+    timezone: Europe/Copenhagen
+```
+
+With `usingConfig: true`, each `scope: global` Countdown has one server-wide timeline. This is the default scope. A Countdown tracks time and never executes a server command.
+
+- Choose a positive `duration` for a relative Countdown. Durations default to `start: manual`. Set `start: automatic` to begin at server startup for global timers or on join for personal timers. Both `40` and `40t` mean 40 server ticks. Use `2s` for two elapsed seconds even under lag.
+- Choose a `deadline` for an absolute Countdown. Deadlines start automatically unless set to `manual`. The Copenhagen deadline above equals `2027-12-24T18:00:00+01:00` on any host. Give each timestamp an offset or set a named `timezone`. If a local time occurs twice when clocks go back, specify its offset. Skipped local times are invalid.
+- Use `startsAt` before the deadline to measure progress from a fixed instant. Omit it to measure from activation. A future origin keeps progress full until that time.
+- The default format is `mm:ss`. Use a duration pattern such as `HH:mm:ss`, `compact` or `verbose`. By default, inactive text is empty and completed text is formatted zero.
+
+### Milestones and end messages
+
+Use positive, distinct durations as Milestone keys. Match the Countdown clock. For example, use `20t` for a tick timer and `1s` for an elapsed timer or absolute deadline. An inline message can use the same Title, subtitle, timings, delay and Actionbar fields as an Announcement. It works with automatic schedules disabled. A personal Countdown sends messages only to its player.
+
+Inline text uses the global format unless you set `textFormat` in `countdowns.yml`.
+A referenced Announcement keeps its original formatting. If you override only
+the subtitle in a Milestone, the Title still uses the format from `announcer.yml`.
+
+A Milestone fires when the remaining time drops from above its threshold to that value or below. Extending the timer above the threshold arms it again. If lag or an adjustment takes the timer from 12 seconds to 3, players see only the five-second warning in this example. Observers receive both crossings in order, with the ten-second warning marked as missed.
+
+Reaching zero, including by subtraction, supersedes all warnings and triggers `onComplete`. Cancelling early triggers `onCancel`. Reset sends neither message. After a server restart, TitleManager skips warnings crossed while offline.
+
+### Reload and restart
+
+A successful reload changes the display format, text and Milestones immediately. A running or paused timer keeps its clock, total and remaining time until you reset or start it again. Removing a definition removes its runs silently. A rejected reload leaves existing timers unchanged.
+
+Relative timers start fresh after a server restart by default. Set `persistent: true` on a definition to save its server-wide or personal runs at plugin shutdown. Absolute timers always keep their progress origin and deadline, including an adjusted deadline.
+
+- A running elapsed timer with 10 seconds left has 6 seconds left after 4 seconds offline. If it expires offline, it returns as completed without a completion notification.
+- A running tick timer with 40 ticks left still has 40 ticks left after a restart. Paused timers keep their exact balance on either clock.
+- Named completed and cancelled timers remain inspectable until reset or the next activation. The top-level `adHocRetention` setting applies only to ended ad hoc runs. It defaults to `5m` and accepts elapsed or tick durations.
+
+Keep `countdown-state.json` private. It can contain player UUIDs. Include only `countdowns.yml` when sharing timer settings or preparing a Viewer package.
+
+### Personal Countdowns
+
+With `scope: player`, each player has a separate timeline for the same name. TitleManager identifies players by UUID, so changing a player name keeps the same timer. An automatic timer starts on join only if there is no running or paused instance. Reloading keeps existing runs.
+
+Only personal timers accept `onDisconnect`.
+
+| Policy | When the player returns |
+| --- | --- |
+| `continue` (default) | Time continued to pass while the player was offline. |
+| `pause` | A relative timer resumes with the time it had on disconnect. A manual pause stays in effect. |
+| `cancel` | The previous run was cancelled at disconnect. |
+
+For example, leaving 10 seconds into the warmup above preserves 20 seconds, even after a long absence. With `continue`, the same warmup would expire after another 20 seconds offline. After expiry or cancellation, an automatic timer starts again on join. A manual timer keeps its completed or cancelled state until reset or started again. Absolute timers always use the configured deadline and accept only `continue` or `cancel`.
+
+The existing `${countdown:10}` animation keeps its one-second steps independently of these timers.

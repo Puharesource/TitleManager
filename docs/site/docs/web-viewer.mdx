@@ -19,6 +19,26 @@ Your tab replays the selected version’s packets using a matching simulated cli
 The sample accepts no uploads and sends no configuration or player data. The simulated values cannot confirm
 which providers work on your server. Bundled fonts may differ from your client and resource packs.
 
+Step through a gradient or animation with **+1 tick**. The Viewer draws the styles in each received
+frame, including the enclosing colour and decorations after a nested span ends. Obfuscated text uses
+substitute characters that change with client time.
+
+A warning below the HUD lists the fonts the Viewer cannot draw, including alternate Minecraft fonts
+such as `minecraft:uniform`. It uses the bundled regular and bold fonts instead. Some glyphs may be
+missing and widths can change. Open **Player list** to check its header and footer too. The Viewer
+doesn't import resource packs or check whether a player accepted one. Verify custom glyphs and
+line breaks in game with the intended pack.
+
+Try `L<sprite:item/diamond>R` in a MiniMessage Sidebar row and put `<head:%{player}>` in
+its value. Switch between 1.21.9 and 1.21.11 and change **GUI scale**. Both images occupy
+8 × 8 GUI pixels. Bold adds one pixel after the image. Hover over an image to check its
+atlas or the head’s outer layer. The Viewer uses sample artwork for diamonds, emeralds,
+experience bottles and stone. Head colours are repeatable for the same name or UUID.
+
+A checkerboard means the Viewer has no sample for that asset. The player may still see
+their own texture in game. The Viewer never fetches skins or resource packs. Switch to
+1.21.5 to see the actual text alternatives delivered to that client.
+
 To run your own commands, try different settings or inspect a local configuration, follow the
 [local HUD Viewer guide](https://github.com/Puharesource/TitleManager/tree/main/apps/hud-simulation#inspect-titlemanager-packets-locally).
 
@@ -39,11 +59,30 @@ This can take several minutes. You need no checkout, Node.js or Minecraft instal
    any defaults it used below the HUD.
 4. Choose a world for Alice’s first visit and Bob’s return. Allow 10–120 seconds of playback to see timed events.
    Confirm local processing, then choose **Preview**. A failed import keeps your previous preview available.
-5. Seek to a tick and select Alice or Bob. In **Environment**, try a different world, world time, ping or
-   permissions. **Apply** changes that player at the selected tick and replaces later player edits.
-   **Replay** and version switches keep these changes. They stay out of the installation ZIP.
-6. **Integrations** shows simulated Vault balances, PlaceholderAPI ranks and the BungeeCord lobby count.
-   Check your actual providers and client rendering in game.
+5. Seek to a tick and select Alice or Bob. In **Environment**, edit health, experience, food, air,
+   game mode, movement or location.
+6. In **Integrations**, set the player's simulated Vault balance and PlaceholderAPI rank or change the shared
+   BungeeCord lobby count. Try [a formatted balance and rank](./placeholders#replay-a-balance-and-rank).
+   Clear both players' balances to remove the economy provider. Check your actual providers and client rendering in game.
+
+In either dialog, **Apply** records the changes at that tick and replaces later player and integration edits.
+**Replay** and version switches keep these changes. They stay out of the installation ZIP.
+
+For a design with `welcome.yml`, open **Welcome**. Enter a variant ID to preview that greeting
+on every visit where it is eligible. Clear the ID to use the configured selection strategy.
+Enter a whole number such as `42` as the seed and choose **Apply and replay**. The Viewer runs
+the joins again and returns to the current tick. Reopen **Welcome** to copy the seed.
+Version switches and file edits retain these inputs. The same ordered choices and visit history
+reproduce each player's draws independently. The seed and override stay out of the installation ZIP.
+
+To preview a level change, display `%{xp}/%{xp-required}` and `%{total-xp}`.
+Under **Experience**, choose level 30 and progress 0.25 for `28/112`.
+At a later tick, choose level 31 and progress 0 for `0/121`. Total XP stays at the value you entered.
+Allow time for the HUD to refresh after each edit.
+
+Use fictional player details. Changing a UUID reconnects that player. Changing a dimension affects
+everyone in the world. A biome such as `dark_forest` applies at the destination block, or the whole
+column on older servers.
 
 The ZIP stays in the tab until you allow local processing. Each import or Replay sends copies only to
 the Viewer on this computer, in a separate temporary workspace. Closing the tab discards its preview.
@@ -52,6 +91,56 @@ To work offline after the first successful launch, run `sh Viewer.command --offl
 Use UTF-8 files up to 64 KiB each. Each ZIP can contain 64 entries, up to 256 KiB compressed and
 512 KiB expanded. Use letters A–Z, digits, underscores or hyphens for animation names. A simulation
 stops after 45 seconds of processing. Try a shorter playback window if the request times out.
+
+### Replay competing Boss bars
+
+Zip the contents of the [race example](https://github.com/Puharesource/TitleManager/tree/main/skills/titlemanager-minecraft-config/examples/boss-bars)
+and import it as **Fresh**. On Minecraft 1.20.4, the race starts at tick 2. At tick 22 the green bar
+has 75% left and fog appears. Choose **Environment → Show plugin Boss bar** for Alice. The purple
+Quest bar belongs to a simulated external plugin. It stays at 50% when Race ends at tick 82.
+Switch to Bob to check that only Alice sees Quest, or change **GUI scale** to inspect the segments.
+
+The Viewer shows the combined effects below the scene. The sky and fog are approximations, and
+Music indicates the active flag without playing audio. On 1.9 through 1.13.0, fog and music share
+a flag. Switch to 1.8.8 to see the Title without either bar.
+
+### Replay an Actionbar handoff
+
+Zip the contents of the [Actionbar example](https://github.com/Puharesource/TitleManager/tree/main/skills/titlemanager-minecraft-config/examples/actionbar)
+and import it as **Fresh**. Keep both players in `world`. Follow Bob at 20 TPS.
+
+| Tick | What to check |
+| --- | --- |
+| 1 | The background reads `Ping 0 ms` during the Welcome delay. |
+| 11 | Bob sees `Welcome back, Bob`. Alice gets her first-visit greeting. |
+| 21 | A scheduled `Bonus for Bob` replaces the Welcome. The Title reads `Double XP` once it appears. |
+| 30 | Set Bob’s ping to 33 in **Environment**. The reward stays visible. |
+| 41 | The packet inspector shows the reward refresh. |
+| 46 | The current animation frame reads `world · 33 ms`. The Title continues and the Welcome stays gone. |
+
+To simulate a plugin taking control, select Alice at tick 15 and enable **Environment → Suspend Actionbar output**.
+This edit replaces later edits. The last packet can still fade on the client. TitleManager sends no new
+Actionbar packets for Alice while suspended. Turn the option off at tick 50. The reward has expired,
+so the current background returns. Compare the same sequence on 1.8.8 and 1.20.4.
+
+In the local development Viewer, use `/tm actionbar show Bob reward` after joining Bob and loading the example.
+Try `/tm actionbar msg -persistent Bob Maintenance`, then `/tm actionbar clear Bob`.
+Plugins can use the same [named messages and suspension handles in Java and Kotlin](./actionbar-messages).
+
+### Replay a Countdown
+
+Zip `countdowns.yml` and `player-list.yml` from the [Countdown example](https://github.com/Puharesource/TitleManager/tree/main/skills/titlemanager-minecraft-config/examples/countdowns).
+Import as **Fresh** and open **Player list**. At tick 22, Alice and Bob each see
+`Event 00:09 | Doors 00:09` and `Round 00:09`. The event measures elapsed time,
+the doors follow a [zoned deadline](./configuration#countdownsyml) and each round lasts 200 ticks.
+The Viewer starts at the Unix epoch. Replace the example dates before deployment.
+Keep `playerinfo.sqlite` and `countdown-state.json` out of the ZIP.
+
+For commands, lag and reconnects, use the [local development Viewer walkthrough](https://github.com/Puharesource/TitleManager/tree/main/apps/hud-simulation#replay-a-countdown-through-lag-and-reconnects).
+Compare the [live placeholders](./placeholders#live-countdowns) with `/tm cd status event`.
+The [command guide](./commands#countdowns) covers ad hoc timers and personal targets.
+Grant only the required [operation permissions](./permissions), or use the
+[plugin API and lifecycle events](./developers#own-a-countdown-from-a-plugin) for timers owned by another plugin.
 
 ### Edit and download your HUD
 
@@ -71,6 +160,95 @@ Downloads contain configuration and animation text. Placeholders stay intact. Th
 simulated players, worlds, provider responses and playback details. Your own comments and values remain
 in the files, so review any redactions before installation. Back up your current configuration, then
 extract into the TitleManager plugin folder. Test on a staging server and restore the backup if needed.
+
+### Read formatting in YAML
+
+The Viewer highlights the source as you type. In `player-list.yml`, try this header and footer.
+
+```yaml
+textFormat: mixed
+header: |-
+  <gold>Online</gold> <aqua>%{online|number}</aqua>
+  <style:heading>Team</style>
+footer: '&eWelcome %{player}' # Keep this comment
+worlds: {}
+```
+
+Define `heading` in `styles.yml` or remove the style tags. Look for the two colour tags, the
+`online` placeholder and the `number` transformation. Change `mixed` to `minimessage` and
+`&e` becomes ordinary text. With `legacy`, the angle brackets become ordinary text instead.
+Omit `textFormat` to use the setting from `advanced.yml`. In `welcome.yml`,
+`actionbarTextFormat` can override the format for Actionbar text and its animations.
+
+Try `<head:%{player}>` or `<sprite:"minecraft:items":"minecraft:item/diamond">` in the
+header. In `icons.yml`, look for the atlas and sprite identifiers or a placeholder in a head
+definition. The editor keeps your quotes, indentation and comments when you copy or download
+the file. It uses the browser's text controls, including Undo and keyboard selection. With
+forced colours enabled, you see plain text in your system colours.
+
+### Check colours and gradients
+
+Look beneath a colour for a swatch. Move the caret onto it with the arrow keys to read
+the RGB value below the editor. For example, `&6` in legacy text and `<gold>` in
+MiniMessage both show `#FFAA00`. Try `color: "#FFD700"` in a named style to compare
+a different shade of gold. A sprite key, player name or icon called `gold` stays an identifier.
+
+In a mixed-format animation, compare these transitions.
+
+```text
+[20]<gradient:gold:#123456:aqua>XYZ</gradient>
+[20]%{gradient:[#112233,bold,#ABCDEF]Text}
+[20]${gradient:[sunset]Text}
+```
+
+Move the caret to `gradient` in either inline example, or to `sunset` in the last frame,
+to read the stops from left to right. The named preview follows the HSL or OKLCH path in
+`gradients.yml`, including either long hue path. It includes the last stop so you can check the order. The strip
+shows the transition independently of frame timing, looping and the length of the text.
+Use **Apply and replay** to see how the selected version displays the result.
+
+A wavy underline marks an unresolved gradient. Move the caret there to read its name.
+Check the spelling and the definition in `gradients.yml`. Incomplete expressions,
+dynamic stops and MiniMessage gradients with a phase may have no preview.
+These read-only indicators stay out of copied text and exported files.
+
+### Change one colour
+
+Click a colour in the source or move the caret onto it with the arrow keys. Choose
+**Edit colour** below the text, or press Tab and Enter. Legacy codes such as `&6` and
+`§e`, named styles and named MiniMessage colours offer the 16 Minecraft colours.
+For six-digit RGB values, type a hex colour such as `#DECAFF` or use the colour
+picker. Expanded legacy RGB codes keep their `&x` or `§x` notation. For an OKLCH
+stop, the picker shows its Minecraft RGB colour and writes the new value in OKLCH.
+
+Try changing `#123456` in the first frame above. **Apply colour** updates the source
+and its swatches, leaving the other stops in place. Changing an opening tag such as
+`<gold>` also updates its matching `</gold>` in the same frame or YAML value.
+Press Escape to cancel, or Ctrl+Z (⌘Z on macOS) in the source to undo an edit
+before switching files. Choose **Apply and replay** to update the running HUD and
+the downloadable ZIP.
+
+The picker is available on individual colour swatches. To change a shared gradient
+or style, open `gradients.yml` or `styles.yml` and edit the definition directly.
+References, gradient overview strips and unrecognised values have no picker.
+
+### Read an animation while it plays
+
+Choose **Play**, then **Edit files** and open an animation. The current preview keeps running
+as you type. **Apply and replay** loads your changes. For example, try these frames with a
+[feature set to mixed mode](./configuration#choose-a-text-format).
+
+```text
+[0;20;0]&bCafé 🪐 %{player|upper}
+[0;20;0]<gold>Online</gold> <aqua>%{online|number}</aqua>
+[0;20;0]${text_write:<gold>Hi %{player}!</gold>}
+```
+
+Look for the timing in brackets, the animation name, and the placeholder and its transformation.
+Highlighting follows the feature that references the file. If features use different formats for
+the same animation, the editor highlights both syntaxes. Unreferenced files use the setting
+in `advanced.yml`. Highlighting leaves incomplete tags and expressions in the source.
+Use **Apply and replay** to check whether the plugin accepts the draft.
 
 ## Review an AI proposal
 

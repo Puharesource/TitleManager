@@ -43,13 +43,21 @@ abstract class VariableUpdates : AbstractCoroutineContextElement(Key) {
  * @param TContext The type of context required for evaluating the variable placeholder.
  * @property placeholder The placeholder used to dynamically generate content.
  * @property timing The timing configuration for the animation when not running infinitely.
- * @property unprocessedData Optional data to be processed and passed to the placeholder.
+ * @property replace Compiled replacement, evaluated for each frame.
  */
 class VariablePlaceholderAnimation<TContext>(
     private val placeholder: VariablePlaceholder<TContext, String>,
     internal val timing: Timing,
-    private val unprocessedData: String?
-) : TimelineAnimation<TContext, String> {
+    private val unprocessedData: String?,
+    private val useSharedValue: Boolean,
+    private val replace: (TContext) -> String
+) : VariableAnimation<TContext, String>(placeholder, timing, replace) {
+    constructor(placeholder: VariablePlaceholder<TContext, String>, timing: Timing, replace: (TContext) -> String) :
+        this(placeholder, timing, null, false, replace)
+
+    constructor(placeholder: VariablePlaceholder<TContext, String>, timing: Timing, unprocessedData: String?) :
+        this(placeholder, timing, unprocessedData, true, placeholder.compile(unprocessedData)::replace)
+
     internal val usesContext get() = placeholder.usesContext
 
     override fun flowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<String>> {
@@ -59,19 +67,32 @@ class VariablePlaceholderAnimation<TContext>(
             if (inputs != null && !usesContext) {
                 // A persistent field may expand to an external token. The downstream
                 // provider owns its refresh, so keep this input alive without a timer.
-                emit(TimedItem(Timing.never, placeholder.compile(unprocessedData).replace(context)))
+                emit(TimedItem(Timing.never, replace(context)))
                 awaitCancellation()
             }
-            val updates = inputs?.updates(placeholder.id, unprocessedData)
+            val updates = if (useSharedValue) inputs?.updates(placeholder.id, unprocessedData) else null
             if (updates == null) emitAll(super.flowWithTimings(context, true))
             else updates.collect { emit(TimedItem(Timing.never, it)) }
         }
     }
+}
+
+open class VariableAnimation<TContext, TItem>(
+    private val placeholder: VariablePlaceholder<TContext, String>,
+    private val timing: Timing,
+    private val replace: (TContext) -> TItem
+) : TimelineAnimation<TContext, TItem> {
+    override val refreshWhileVisible = placeholder.refreshWhileVisible
 
     override fun singleIterationFlowWithTimings(context: TContext, isInfinite: Boolean) = flow {
-        val frame = context.resolveVariables(usesContext) { singleIterationFramesWithTimings(context, isInfinite).single() }
+        val clock = context as? PlaybackClock
+        val start = clock?.elapsedMilliseconds()
+        val frame = context.resolveVariables(placeholder.usesContext) {
+            singleIterationFramesWithTimings(context, isInfinite).single()
+        }
         emit(frame)
-        delay(frame.timing.totalMilliseconds.toLong())
+        val spent = if (start == null) 0L else clock.elapsedMilliseconds() - start
+        delay((frame.timing.totalMilliseconds.toLong() - spent).coerceAtLeast(0))
     }
 
     /**
@@ -84,8 +105,7 @@ class VariablePlaceholderAnimation<TContext>(
      * @return A flow of [TimedItem]s where each item contains the dynamically generated string
      *         and its associated timing configuration.
      */
-    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<String>> {
-        val compiledVariablePlaceholder = placeholder.compile(unprocessedData)
+    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<TItem>> {
         val currentTiming: Timing = if (isInfinite) {
             Timing.createWithDurationUnit(0u, placeholder.cacheTime, 0u, placeholder.durationUnit)
         } else {
@@ -93,9 +113,12 @@ class VariablePlaceholderAnimation<TContext>(
         }
 
 
-        return listOf(TimedItem(currentTiming, compiledVariablePlaceholder.replace(context)))
+        return listOf(TimedItem(currentTiming, replace(context)))
     }
 
-    override fun singleIterationTimeline(context: TContext, isInfinite: Boolean): AnimationTimeline<String> =
+    override fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> TItem>> =
+        listOf(TimedItem(timing) { replace(context) })
+
+    override fun singleIterationTimeline(context: TContext, isInfinite: Boolean): AnimationTimeline<TItem> =
         AnimationTimeline.fromTimedItems(singleIterationFramesWithTimings(context, isInfinite), isInfinite)
 }

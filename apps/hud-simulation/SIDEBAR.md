@@ -13,7 +13,8 @@ Run the focused checks after resolving the server dependencies.
 compares the output of the simulated Bukkit API with those same bytes.
 [SidebarDeliveryTest](src/test/kotlin/SidebarDeliveryTest.kt) exercises
 TitleManager through the public API and player commands. The client sorts by
-descending score, so the first configured line (score zero) appears at the
+descending score. Structured `rows` start at the top and hide scores where supported.
+The first legacy `content` line and the first string API line (score zero) appear at the
 bottom. A blank line still occupies its own score.
 
 ## Check changed fields
@@ -79,6 +80,37 @@ the bottom and the numbers aligned along the right edge. The title may overlap
 a long row at high scales. Advance beyond the title to inspect the sidebar alone.
 To test removal, grant Alice `titlemanager.command.sidebar.toggle` and run
 `/tm sidebar toggle` as Alice.
+
+## Compare old and new designs
+
+[ViewerSessionTest](src/test/kotlin/ViewerSessionTest.kt) runs the shipped MiniMessage
+defaults, reloads the [two-column example](../../skills/titlemanager-minecraft-config/examples/columns/scoreboard.yml)
+in the Nether and rejects a bad style without replacing the displayed design.
+It also starts with a 2.x file, migrates it, then compares the result with both
+the offline conversion and HUD Designer's manual Ravenhold conversion. The
+disabled End and the blank separator should survive every step.
+
+To reproduce the checks alongside the packet tests above, run these tests.
+
+```sh
+./gradlew --offline :apps:bukkit-plugin:test --tests '*HudDesignerSidebarTest' \
+  --tests '*ValidatorCliTest' --tests '*HudDesignerReferenceTest'
+```
+
+[SidebarValueDeliveryTest](src/test/kotlin/SidebarValueDeliveryTest.kt) counts
+Sidebar packets per player from tick 5 to tick 105, after creating all 15
+positions. Fourteen repeat a gradient on each side. The middle row shows a
+static value or alternates between 10 and 20 every ten ticks.
+
+| During 100 ticks | Paper 1.20.4 | Paper 1.20.2 |
+| --- | --- | --- |
+| Static layout | 0 | 0 |
+| Animated value with a static inline fallback | 10 score updates | 0 |
+| After toggling the Sidebar off and allowing removal to finish | 0 | 0 |
+
+This measures network updates. It excludes setup, removal, unrelated HUD
+packets and server CPU time. On 1.20.4 the ten updates target score 7.
+On 1.20.2 the player continues to see the same inline text.
 
 ## Reference provenance
 
@@ -147,6 +179,86 @@ also combines independent Paper 499 writer samples. Its literal objective
 `row`. The client receives score 42, membership changes and a targeted reset.
 The samples exercise client retention independently of Bukkit's dispatch order.
 
+### Sidebar values
+
+[SidebarValueTest](../../modules/hud-client/src/commonTest/kotlin/dev/tarkan/titlemanager/hud/SidebarValueTest.kt)
+replays the same packets through the common client and the
+[browser export](../../modules/hud-client/src/jsTest/kotlin/dev/tarkan/titlemanager/hud/BrowserSidebarTest.kt).
+The 1.20.2 sequence uses the objective, display, score and removal packets
+from `1.20.2.hex`. The two scores show the native red zero and then 42.
+
+To reproduce the 1.20.4 samples, use the Paper 499 writer above in a separate
+JDK 21 process. After setting `Bootstrap.isBootstrapped`, call
+`NumberFormatTypes.bootstrap(BuiltInRegistries.NUMBER_FORMAT_TYPE)` once.
+Write these packets directly, without the Bukkit broadcast loop.
+
+1. Add integer dummy objective `obj` with literal title `Hello`, automatic
+   display updates off and no number format. Display it in `SIDEBAR`.
+2. Construct `ClientboundSetScorePacket(owner, "obj", score, display, format)`.
+   Use literal display name `Ping` for both owners. Send `b` with score 1
+   and no format. Send `a` with score 2 for every subsequent update.
+3. For `a`, capture fixed green `24ms`, plain `61ms`, an empty component and
+   `BlankFormat.INSTANCE`. Then use `StyledFormat` with italic `#12abef` and
+   explicit bold false, then bold gold. Start each style from `Style.EMPTY`.
+4. Change the objective format via `ClientboundSetObjectivePacket` mode 2
+   to blank, fixed `ms`, bold gold and absent. Only `b` should inherit it.
+   Clear the format on `a` and then its display name. The default comes
+   from `StyledFormat.SIDEBAR_DEFAULT`.
+5. Reset `a` for `obj`, remove the objective and replay the initial objective
+   and display packets. The board should have no rows.
+
+The `SidebarReferenceTest` sequence uses the owner `row`, objective `obj`,
+score 42 and null display from the original capture. Combine that header
+with the captured formats in order, starting with no format, then fixed
+green `24ms`, bold gold, blank and finally no format. The simulation routes
+these through Paper 499’s `PaperScoreboardFormat.asVanilla` and packet writer.
+
+[SidebarValueDeliveryTest](src/test/kotlin/SidebarValueDeliveryTest.kt)
+compares automatic delivery on Paper 1.20.2 and 1.20.4. Paper sends an
+update on each setter. For new custom rows, the automatic adapter sets the
+format first so the client never receives an unformatted ordering number.
+An initial formatted zero can precede the assigned ordering score. Later
+value updates keep that score and send only the changed format. On older
+servers, changes clipped out of both team fields send no further row packets.
+
+The browser exposes each row's left text and right value as formatted strings.
+An empty value occupies no space on the right. The score packet retains the
+ordering number even when the value is hidden. Inspect the packet's `display`
+and `format` separately to distinguish changes to the two columns.
+
+### Check column alignment
+
+Run the packaged Viewer check from the repository root with Playwright and
+Chromium installed (the script can install both in its temporary directory).
+
+```sh
+./gradlew :apps:hud-simulation:bundleHudViewer
+bash scripts/test-hud-viewer.sh build/distributions/titlemanager-viewer-*.zip
+```
+
+The [browser check](../../scripts/check-hud-viewer.cjs) steps through the
+Paper 499 samples above. It also imports a design through the plugin, watches
+a value animate beside a blank separator and a value-only row, then switches
+to 1.20.2. Check the inline player name, authored latency fallback, visible
+ordering numbers and warning. Switch GUI scales to check the spacing.
+
+The layout baseline comes from the official 1.20.2 and 1.20.4 clients.
+To repeat it, verify the client JAR against its release manifest and inspect
+`Gui.displayScoreboardSidebar` with `javap -p -c` using the client mappings.
+For 1.20.4 include the drawing lambda. The SHA-1 hashes are
+`82d1974e75fc984c5ed4b038e764e50958ac61a0` and
+`fd19469fed4a4b4c15b2d5133985f0e3e7816a8a`, respectively.
+
+The widest complete row or heading sets the width. The client measures
+the label and value separately, reserving the advance of `: ` (six default
+GUI pixels) only for a visible value. It draws the value flush with the
+background, one pixel from the right edge and two pixels beyond the
+heading's content edge. This makes the smallest visible column gap eight
+GUI pixels. Blank rows still occupy nine pixels vertically. When a value
+changes width the board can grow or shrink to the left, while the labels
+stay aligned. The Viewer uses the same bundled fonts as the rest of the HUD.
+Check custom glyph widths in game with the intended resource pack.
+
 ## Text limits and scope
 
 A separate probe wrapped an ordinary NMS Scoreboard in CraftScoreboard on
@@ -184,5 +296,4 @@ main thread, preserving distinct names on replacement and byte-stable replay.
 Both boundary builds run in the viewer. Legacy NMS modules delegate sidebars to Bukkit.
 On Paper 1.20.4, automatic Bukkit and forced direct NMS both reach the same
 decoder. The direct module sends a populated team and a targeted score reset.
-Integer scores and the optional blank number format are supported. Styled
-and fixed number formats have no verified samples here.
+The shared decoder accepts native, blank, styled and fixed Sidebar values.

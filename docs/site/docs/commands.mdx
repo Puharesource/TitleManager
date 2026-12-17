@@ -11,6 +11,176 @@ All TitleManager commands start with `/tm` or `/titlemanager`.
 - `[argument]`: optional argument.
 - `[parameters]`: optional flags such as `-silent`, `-world`, or timing values.
 
+## Announcements
+
+Use `/tm announce` or `/tm ann` with the [definitions and schedules in announcer.yml](./configuration.mdx#reusable-announcement-previews).
+Put options before the player or ID. Add `-silent` to suppress command feedback. Errors still appear.
+
+| Command | Effect |
+| --- | --- |
+| `/tm ann list` | List named Announcements. |
+| `/tm ann send Alice event` | Send `event` to the exact online player Alice. |
+| `/tm ann broadcast event` | Send `event` server-wide. |
+| `/tm ann broadcast -world=arena event` | Select everyone in the loaded world `arena`. |
+| `/tm ann broadcast -radius=25 event` | Select players within 25 blocks of the sender, including the sender if playing. |
+| `/tm ann preview event` | Privately preview the definition with your own placeholders and its configured delays. |
+| `/tm ann preview -schedule=reminders event` | Privately preview the entry with its local overrides. Use a position like `#2` for anonymous or repeated entries. |
+| `/tm ann schedules` | Show the time until each next start in server ticks or elapsed milliseconds, including time held while paused. |
+| `/tm ann pause promotions` | Hold the remaining time. Current deliveries finish. |
+| `/tm ann resume promotions` | Continue from the remaining time. |
+| `/tm ann next promotions` | Start the next selection now and restart the full interval. A paused schedule stays paused. |
+| `/tm ann reset promotions` | Restore the initial delay and clear selection history. |
+| `/tm ann cancel promotions` | Cancel pending parts of the latest activation and remove displays it still owns. Delivered chat, selection history and future starts remain intact. |
+
+Supply at most one audience option on a broadcast. A radius must be positive and requires a location, so use a world name from the console.
+Scoped broadcasts keep the audience selected when the command runs. Invalid targets stop delivery.
+
+Previews, sends and broadcasts work with automatic scheduling disabled. They leave the clock and rotation untouched.
+Messages sent by a plugin or a personal Countdown also leave the rotation alone.
+Each [operation has its own permission](./permissions.mdx).
+
+### Step through a paused rotation
+
+With the [saved reminders example](./configuration.mdx#keeping-a-rotation-across-edits-and-restarts)
+freshly loaded, keep a player online and run these commands in order.
+
+1. Run `/tm ann pause reminders` and `/tm ann next reminders`. Everyone sees the morning shop message. The clock holds a fresh five minutes.
+2. As a player, run `/tm ann preview -schedule=reminders evening`. Only you see the evening copy, including any local changes.
+3. Run `/tm ann schedules` to check the remaining time. Even after a reload with the same interval, `/tm ann resume reminders` waits those five minutes before sending the tip.
+4. To start over, run `/tm ann reset reminders`. If paused, resume it when ready. The morning message comes first again.
+
+On a running schedule, `next` also starts a fresh interval. With nobody online it skips the choice.
+Once a player is online at activation, cancelling a delayed message still counts that choice.
+
+## Timed Actionbars
+
+Put lifetime flags before the player or broadcast message. With no flags, Minecraft starts fading the final frame after about two seconds and removes it after three.
+
+- `-duration` starts with the first displayed frame and clears the Actionbar at the deadline by default (`-expiration=clear`).
+- Add `-expiration=fade` to stop refreshing at the deadline. Minecraft removes the message about three seconds after the last update. For a static five-second message, the last refresh is usually at four seconds, so the message disappears around seven seconds.
+- Use `-persistent` to keep a message visible until another message replaces it or a plugin calls `api.clearActionbar(player)`.
+
+Timed and persistent messages refresh unchanged text about once per second. Animations loop by default
+(`-animationMode=loop`). Add `-animationMode=hold` to keep the last frame and continue updating its placeholders.
+For example, a two-second animation in `animations/notice.txt` repeats five times in a ten-second display.
+With `hold`, the last frame stays visible for the rest of the ten seconds.
+
+```text
+/tm actionbar msg -duration=20t Alice Ready
+/tm actionbar msg -duration=1s Bob Ready
+/tm actionbar bc -duration=1m30s Double XP
+/tm actionbar bc -duration=5s -expiration=fade Thanks for playing!
+/tm actionbar msg -persistent Alice Maintenance in progress
+/tm actionbar msg -duration=10s -animationMode=hold Alice ${notice}
+```
+
+At 20 TPS, Alice and Bob each see one second. At 10 TPS, Alice sees two seconds and Bob sees one. After a stall the server checks elapsed expiry on its next update. A tick lifetime advances one tick per update.
+
+Use a positive [duration](./configuration#check-a-duration-offline) in a single argument. `20` means `20t`. Combine elapsed units without spaces, as in `1m30s`. For `1s10t`, choose one clock and rewrite the whole value. Title flags `-fadein`, `-stay` and `-fadeout` still take whole tick counts.
+
+## Named Actionbars
+
+[Define messages in actionbar.yml](./configuration#named-actionbars). Use `show` for one player or
+supply `-message=<id>` in place of literal message text. These examples use the same saved reward.
+
+```text
+/tm actionbar list
+/tm actionbar show Alice reward
+/tm actionbar msg -message=reward Alice
+/tm actionbar bc -message=reward -world=world_nether -duration=10s
+/tm actionbar bc -message=maintenance
+/tm actionbar active Alice
+/tm actionbar clear Alice
+/tm actionbar clearall
+```
+
+The Nether broadcast lasts ten seconds. The next `show Alice reward` still lasts three seconds.
+Place overrides before the player or message. They work with `show`, `msg` and `bc`, including
+their aliases. Select one lifetime per invocation. You can change just the expiration of a
+timed definition with `-expiration=fade`. Flags after a player or the start of broadcast text
+remain literal, so `/tm amsg Alice -message=reward` displays the text `-message=reward`.
+
+`active` reports the latest foreground frame, its name when available, remaining time and background
+visibility. Tick durations use `t` and elapsed time uses `ms`. Native time estimates expiry after
+the last packet. `clear` and `clearall` remove current foreground messages and restore each eligible
+background. They leave Welcome and background preferences unchanged.
+
+## Countdowns
+
+Use `/tm countdown` or `/tm cd` with [Countdown definitions](./configuration#countdownsyml).
+Place `-player=<name or UUID>` and `-silent` before the id. Silent mode suppresses
+the command reply. Errors and scheduled player messages still appear.
+
+```text
+/tm cd list
+/tm cd start restart
+/tm cd pause restart
+/tm cd add restart 5m
+/tm cd resume restart
+/tm cd status restart
+/tm cd setdeadline christmas 2027-12-24T18:30:00+01:00
+```
+
+- `start <id>` rejects an active timer. Use `restart <id>` to reset and start it again.
+- `start <id> <duration>` creates an ad hoc timer. Choose a name outside the saved definitions.
+  For example, `/tm cd start race 400t` runs for 400 server ticks. Ad hoc runs survive a
+  configuration reload and expire after `adHocRetention` following completion or cancellation.
+- `pause`, `resume`, `add` and `subtract` apply to relative timers. Use a positive
+  [duration](./configuration#check-a-duration-offline) with the same clock. A bare integer
+  counts ticks. Subtracting the remaining time or more completes the timer immediately.
+- `setdeadline <id> <timestamp>` changes a running absolute timer. Include a UTC offset or `Z`.
+- `reset <id>` returns to idle. `cancel <id>` ends the run and triggers any cancellation message.
+- `status <id>` reports the state and remaining time in ticks (`t`) or milliseconds (`ms`).
+  `list` shows available names in the selected scope.
+
+Commands target server-wide timers by default. For a personal timer, give an exact online
+name or a UUID. An offline UUID can only address an existing timer for that player.
+If the target cannot be resolved, the command fails.
+
+```text
+/tm cd list -player=Alice
+/tm cd start -player=Alice teleport 10s
+/tm cd subtract -silent -player=Alice teleport 2s
+/tm cd status -player=Alice teleport
+```
+
+## Boss bars
+
+On Minecraft 1.9 or later, [enable Boss bars](./configuration#boss-barsyml).
+Use `/tm bossbar` or `/tm bb`. Put flags before the player name or broadcast text.
+
+```text
+/tm bb list
+/tm bb bc -bar=server-capacity
+/tm bb show Alice double-xp
+/tm bb message -bar=double-xp Alice
+/tm bb msg -duration=10s -color=green Alice Thanks for voting!
+/tm bb broadcast -world=world_nether -bar=double-xp
+/tm bb bc -radius=50 -duration=5m -progress=remaining Double XP!
+/tm bb bc -id=repair -mandatory -color=red Maintenance in progress
+/tm bb active Alice
+/tm bb hide Alice repair
+/tm bb remove repair
+/tm bb remove server-capacity
+```
+
+`show` is shorthand for a named personal `message` (`msg`). For a `broadcast` (`bc`),
+use either `-bar=<name>` or free text. Named bars must be timed or controlled.
+Override `-color`, `-progress` (0–100, `remaining` or `elapsed`), `-duration`,
+`-mandatory` or `-id` for one activation. A timed message without a name or ID
+gets a generated ID. For an indefinite message supply an ID. Add `-silent` to skip confirmation.
+
+A broadcast without a target includes late joiners. Use `-world=<name>` or
+`-radius=<blocks>` to capture recipients once. A positive radius measures distance
+from the sender in the same world, so the console must use a world for a local broadcast.
+Invalid targets cancel the command.
+
+- `active [player]` reports IDs, audience and remaining ticks or milliseconds.
+- `toggle` saves your optional bar preference across sessions. Mandatory bars remain eligible.
+- `hide <player> <id>` hides one activation, including through reconnect. Restarting it makes it eligible again.
+- `remove <id>` ends the most recently started broadcast with that ID. Give overlapping broadcasts distinct IDs to manage them individually.
+- `clear <player>` ends that player's temporary personal bars and excludes them from current broadcasts. `clearall` ends all temporary TitleManager bars, including those for offline players. Both preserve configured persistent bars and other plugins' bars.
+
 ## Text syntax
 
 - `%{placeholder}` or `%{placeholder:argument}` inserts a placeholder.

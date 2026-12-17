@@ -47,6 +47,13 @@ open class SpigotPlayer(server: ServerMock, name: String, send: (Packet) -> Unit
     }
 
     override fun spigot(): Player.Spigot = object : Player.Spigot() {
+        override fun sendMessage(vararg components: BaseComponent) {
+            this@SpigotPlayer.sendMessage(spigotChat(loader, components))
+        }
+
+        // Older Spigot APIs expose locale on this wrapper.
+        fun getLocale() = this@SpigotPlayer.locale().toString()
+
         override fun sendMessage(position: ChatMessageType, vararg message: BaseComponent) {
             require(position == ChatMessageType.ACTION_BAR)
             val packet = nms("PacketPlayOutChat")
@@ -76,4 +83,13 @@ open class SpigotPlayer(server: ServerMock, name: String, send: (Packet) -> Unit
             send(chatPacket)
         }
     }
+}
+
+// Let the target Bungee serializer read and write the chat components before
+// passing the received message to MockBukkit's chat inbox.
+internal fun spigotChat(loader: ClassLoader, components: Array<out BaseComponent>): net.kyori.adventure.text.Component {
+    val serializer = loader.loadClass("net.md_5.bungee.chat.ComponentSerializer")
+    val runs = serializer.getMethod("parse", String::class.java).invoke(null, ComponentSerializer.toString(*components))
+    val json = serializer.getMethod("toString", runs.javaClass).invoke(null, runs) as String
+    return net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(json)
 }

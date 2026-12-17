@@ -5,7 +5,14 @@ import dev.tarkan.titlemanager.simulation.spigotId
 import io.netty.buffer.ByteBufUtil
 import io.netty.buffer.Unpooled
 
-class EntityPlayer(@JvmField val playerConnection: PlayerConnection)
+class EntityPlayer(@JvmField val playerConnection: PlayerConnection, private val absorption: () -> Float) {
+    fun getAbsorptionHearts(): Float {
+        // Validate the fixture against the corresponding server, including the CraftPlayer bridge.
+        val craft = spigot("${version}").loadClass("org.bukkit.craftbukkit.${revision}.entity.CraftPlayer")
+        check(craft.getMethod("getHandle").returnType.getMethod("getAbsorptionHearts").returnType == Float::class.java)
+        return absorption()
+    }
+}
 
 class PlayerConnection(private val deliver: (Int, ByteArray) -> kotlin.Unit) {
     fun sendPacket(packet: ${packetType}) {

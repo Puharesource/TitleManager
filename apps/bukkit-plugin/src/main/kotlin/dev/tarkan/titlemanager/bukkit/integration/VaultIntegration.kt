@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.integration
 
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
+import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderValue
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.permission.Permission
@@ -22,19 +23,23 @@ class VaultIntegration(
     )
     private val isNumberFormatEnabled = placeholderConfiguration.numberFormat.enabled
 
-    fun balance(player: Player): String {
-        val economy = serviceProvider(Economy::class.java)?.provider ?: return "no-econ"
+    fun balance(player: Player): String = balanceValue(player).display
 
-        return economy.getBalance(player).formatBalance()
+    internal fun balanceValue(player: Player): PlaceholderValue {
+        val economy = serviceProvider(Economy::class.java)?.provider ?: return PlaceholderValue("no-econ", available = false)
+        val balance = economy.getBalance(player)
+        return PlaceholderValue(balance.formatBalance(), balance.toBigDecimal())
     }
 
-    fun group(player: Player): String {
-        val permission = serviceProvider(Permission::class.java)?.provider ?: return "no-perms"
+    fun group(player: Player): String = groupValue(player).display
+
+    internal fun groupValue(player: Player): PlaceholderValue {
+        val permission = serviceProvider(Permission::class.java)?.provider ?: return PlaceholderValue("no-perms", available = false)
         if (!permission.hasGroupSupport()) {
-            return "no-perms"
+            return PlaceholderValue("no-perms", available = false)
         }
 
-        return permission.getPrimaryGroup(player).color()
+        return PlaceholderValue(permission.getPrimaryGroup(player).color())
     }
 
     private fun Double.formatBalance(): String {

@@ -13,6 +13,8 @@ import time
 import urllib.request
 import zipfile
 
+from eula import accepted
+
 
 BUILD = Path("build").resolve()
 PAPER_SHA = "2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1"
@@ -150,8 +152,12 @@ def smoke(run, port):
 
 
 def main():
-    if len(sys.argv) not in (3, 4) or sys.argv[2] != "true":
-        sys.exit("Read https://aka.ms/MinecraftEULA and pass -PacceptMinecraftEula=true only if you accept.")
+    if len(sys.argv) not in (2, 3):
+        sys.exit("Usage: run.py PLUGIN_JAR [CONFIG_DIRECTORY]")
+    if not accepted():
+        sys.exit("Read https://aka.ms/MinecraftEULA. If you accept, run "
+                 "git config --local titlemanager.acceptMinecraftEula true "
+                 "or pass -PacceptMinecraftEula=true for one run.")
     profile = os.environ["LOAD_TEST_PROFILE"]
     if profile == "soak":
         cycles = os.environ["LOAD_TEST_CYCLES"] or "120"
@@ -161,7 +167,7 @@ def main():
     elif os.environ["LOAD_TEST_CYCLES"]:
         sys.exit("Only Soak accepts loadTestCycles.")
     if profile in ("standard", "stress", "soak"):
-        if os.environ["LOAD_TEST_PLAYERS"] or len(sys.argv) == 4:
+        if os.environ["LOAD_TEST_PLAYERS"] or len(sys.argv) == 3:
             sys.exit(f"{profile} requires shipped defaults. Omit loadTestPlayers and loadTestConfig.")
         for count in ((500, 1000) if profile == "stress" else (100,)):
             os.environ["LOAD_TEST_PLAYERS"] = str(count)
@@ -177,7 +183,7 @@ def run_once():
     with tempfile.TemporaryDirectory(dir=BUILD, prefix="run-") as directory:
         run = Path(directory)
         print(f"Isolated run: {run}")
-        port = prepare(run, sys.argv[1], *sys.argv[3:])
+        port = prepare(run, sys.argv[1], *sys.argv[2:])
         try:
             smoke(run, port)
             if metrics.enabled():

@@ -1,0 +1,41 @@
+textFormat: minimessage
+enabled: true
+selection: random
+avoidRepeats: true
+delay: 1s
+timings:
+  fadeIn: 500ms
+  stay: 3s
+  fadeOut: 1s
+
+variants:
+  greeting:
+    enabled: true
+    title: "<aqua>Welcome back, %{name}!</aqua>"
+    subtitle: "<gray>Enjoy your stay</gray>"
+    actionbar:
+      text: "<green>There are %{online} players online</green>"
+      delay: 5s
+      duration: 5s
+  community:
+    title: "<light_purple>Join our community!</light_purple>"
+    subtitle: "<white>Meet the other players</white>"
+    actionbar: "<gray>Use /discord to learn more</gray>"
+
+firstJoin:
+  variants:
+    introduction:
+      title: "<green>Welcome to the server!</green>"
+      subtitle: "<gray>Start with /help</gray>"
+      bossBar:
+        text: "<green>Explore our server with /help</green>"
+        duration: 15s
+        color: green
+        progress: remaining
+
+worlds:
+  world_nether:
+    variants:
+      danger:
+        title: "<red>The Nether</red>"
+        subtitle: "<gray>Watch your step</gray>"

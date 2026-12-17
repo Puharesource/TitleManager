@@ -1,10 +1,17 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
+import dev.tarkan.titlemanager.bukkit.api.CountdownMilestoneEvent
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.time.units.seconds as elapsedSeconds
+import dev.tarkan.titlemanager.time.units.ticks
+import org.bukkit.event.EventPriority
+import org.bukkit.event.Listener
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
@@ -25,6 +32,8 @@ import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
+import dev.tarkan.titlemanager.selection.SelectionHistory
+import dev.tarkan.titlemanager.selection.SelectionStrategy
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import io.mockk.every
@@ -52,12 +61,20 @@ import net.kyori.adventure.title.TitlePart
 import me.clip.placeholderapi.PlaceholderAPI
 import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.permission.Permission
+import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
+import dev.tarkan.titlemanager.time.CountdownNotification
+import dev.tarkan.titlemanager.time.CountdownState
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.InputStreamReader
 import java.net.InetAddress
 import java.nio.file.Path
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.util.TimeZone
 import java.sql.DriverManager
 import java.sql.SQLException
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -68,6 +85,8 @@ import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
 import kotlin.io.path.writeText
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -80,6 +99,647 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport() {
+    @Test
+    fun `one configured display subscription handles a world change before and after reload`() {
+        MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            fun subscriptions() = org.bukkit.event.player.PlayerChangedWorldEvent.getHandlerList().registeredListeners
+                .count { it.plugin === plugin && it.priority == org.bukkit.event.EventPriority.MONITOR }
+            // One binding refresh and one application of the configured displays.
+            assertEquals(2, subscriptions())
+            plugin.reload()
+            assertEquals(2, subscriptions())
+            plugin.dataFolder.toPath().resolve("advanced.yml").writeText("usingConfig: false")
+            plugin.reload()
+            assertEquals(1, subscriptions())
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+
+    open class FixedClockPlugin : TitleManagerPlugin() {
+        override val elapsedTimeSource = TestTimeSource()
+        var wallTime = Instant.parse("2027-12-24T16:30:00Z")
+        override fun serverClock(): Clock = Clock.fixed(wallTime, ZoneId.systemDefault())
+    }
+
+    @Test
+    fun `elapsed jumps publish every crossing including missed warnings to callbacks and Bukkit`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(FixedClockPlugin::class.java)
+            val owner = MockBukkit.createMockPlugin("Quest")
+            val api = TitleManagerServices.require(owner)
+            val viewer = MockBukkit.createMockPlugin("Shop")
+            val messages = mutableListOf<String>()
+            val events = mutableListOf<CountdownMilestoneEvent>()
+            server.pluginManager.registerEvent(CountdownMilestoneEvent::class.java, object : Listener {},
+                EventPriority.NORMAL, { _, event -> events += event as CountdownMilestoneEvent }, viewer)
+
+            val timer = api.createCountdown(owner, "gate", 12.elapsedSeconds)
+            val warning = timer.onMilestone(10.elapsedSeconds) { messages += "ten ${it.missed}" }
+            timer.onMilestone(5.elapsedSeconds) { messages += "five ${it.missed}" }
+            timer.onComplete { messages += "complete" }
+            timer.onCancel { messages += "cancel" }
+            timer.start()
+            plugin.reload()
+            plugin.elapsedTimeSource += 9.seconds
+            server.scheduler.performTicks(1)
+            assertEquals(listOf(10.elapsedSeconds, 5.elapsedSeconds), events.map { it.threshold })
+            assertEquals(listOf(true, false), events.map { it.missed })
+            assertEquals(listOf("ten true", "five false"), messages)
+            warning.close()
+            timer.add(9.elapsedSeconds)
+            timer.subtract(7.elapsedSeconds)
+            timer.cancel()
+            timer.start()
+            timer.subtract(20.elapsedSeconds)
+            assertEquals(listOf("ten true", "five false", "five false", "cancel", "five true", "complete"), messages)
+            assertEquals(4, events.size)
+            assertFailsWith<IllegalArgumentException> { timer.onMilestone(10.ticks) {} }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `Countdown restore skips offline warnings and completions and delivers the next live crossing once`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            val folder = plugin.dataFolder.toPath()
+            folder.resolve("welcome-title.yml").writeText("enabled: false\nfirstJoin: {enabled: false}")
+            folder.resolve("announcer.yml").writeText("""
+                enabled: false
+                messages:
+                  expired: {title: Expired}
+                  missed: {title: Old}
+                  next: {title: Next}
+            """.trimIndent())
+            folder.resolve("countdowns.yml").writeText("""
+                countdowns:
+                  short: {duration: 2s, start: automatic, persistent: true, onComplete: expired}
+                  home:
+                    scope: player
+                    duration: 12s
+                    start: automatic
+                    persistent: true
+                    milestones: {11s: {title: Live}, 10s: missed, 5s: next}
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val player = CapturingPlayerMock(server, "Alice")
+            server.addPlayer(player)
+            plugin.elapsedTimeSource += 1.seconds
+            server.scheduler.performTicks(3)
+            awaitNextTitle(player, expectedTitle = "Live")
+            server.pluginManager.disablePlugin(plugin)
+            plugin.wallTime = plugin.wallTime.plusSeconds(5)
+            server.pluginManager.enablePlugin(plugin)
+            val timer = assertNotNull(GlobalContext.get().get<CountdownService>().personal("home", player.uniqueId))
+            val events = mutableListOf<CountdownNotification>()
+            timer.observe { events += it }
+            server.scheduler.performTicks(3)
+            assertTrue(player.titles.none { it.title in setOf("Expired", "Old", "Next") }, player.titles.toString())
+            plugin.elapsedTimeSource += 1.seconds
+            server.scheduler.performTicks(3)
+            awaitNextTitle(player, expectedTitle = "Next")
+            assertEquals(listOf<CountdownNotification>(CountdownNotification.Milestone(TitleManagerDuration.seconds(5), false)), events)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `Countdown restart distinguishes disconnect pauses from manual pauses and cancellation`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  automatic: { scope: player, duration: 12t, start: automatic, persistent: true, onDisconnect: pause }
+                  manual: { scope: player, duration: 12t, persistent: true, onDisconnect: pause }
+                  stopped: { scope: player, duration: 12t, persistent: true, onDisconnect: cancel }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val player = server.addPlayer("Bob")
+            val id = player.uniqueId
+            fun timer(name: String) = assertNotNull(GlobalContext.get().get<CountdownService>().personal(name, id))
+            timer("manual").start()
+            timer("stopped").start()
+            server.scheduler.performTicks(5)
+            timer("manual").pause()
+            assertTrue(player.disconnect())
+            server.pluginManager.disablePlugin(plugin)
+            server.pluginManager.enablePlugin(plugin)
+            assertEquals(CountdownState.PAUSED, timer("automatic").snapshot().state)
+            server.addPlayer(CapturingPlayerMock(server, "Bob", id))
+            server.scheduler.performTicks(2)
+            assertEquals(TitleManagerDuration.ticks(5), timer("automatic").snapshot().remaining)
+            assertEquals(CountdownState.PAUSED, timer("manual").snapshot().state)
+            assertEquals(TitleManagerDuration.ticks(7), timer("manual").snapshot().remaining)
+            assertEquals(CountdownState.CANCELLED, timer("stopped").snapshot().state)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `empty Countdown settings require no player listeners and the first ad hoc command survives reload`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            fun subscriptions() = org.bukkit.event.HandlerList.getRegisteredListeners(plugin)
+                .count { it.listener is CountdownService }
+            assertEquals(0, subscriptions())
+            server.executeConsole("titlemanager", "cd", "start", "ad-hoc", "40t")
+            server.scheduler.performTicks(2)
+            plugin.reload()
+            server.scheduler.performTicks(3)
+            val timer = GlobalContext.get().get<CountdownService>().global("ad-hoc")
+            assertEquals(35L, assertNotNull(timer).snapshot().remaining.quantity)
+            assertEquals(0, subscriptions())
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `Countdown cleanup retires only ended ad hoc runs after retention even across a reload`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                adHocRetention: 3t
+                countdowns:
+                  named: { duration: 1t, start: automatic }
+                  stopped: { duration: 10s, start: automatic }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val player = server.addPlayer("Bob").uniqueId
+            val timers = GlobalContext.get().get<CountdownService>()
+            timers.startAdHoc("short", TitleManagerDuration.ticks(2))
+            timers.startAdHoc("long", TitleManagerDuration.seconds(50), player).pause()
+            timers.startAdHoc("cancelled", TitleManagerDuration.seconds(20), player).cancel()
+            assertNotNull(timers.global("stopped")).cancel()
+            server.scheduler.performTicks(2)
+            plugin.reload()
+            val reloaded = GlobalContext.get().get<CountdownService>()
+            assertEquals(CountdownState.CANCELLED, assertNotNull(reloaded.personal("cancelled", player)).snapshot().state)
+            assertEquals(CountdownState.COMPLETED, assertNotNull(reloaded.global("short")).snapshot().state)
+            server.scheduler.performTicks(2)
+            assertNull(reloaded.personal("cancelled", player))
+            assertNotNull(reloaded.global("short"))
+            server.scheduler.performTicks(1)
+            assertNull(reloaded.global("short"))
+            assertEquals(CountdownState.PAUSED, assertNotNull(reloaded.personal("long", player)).snapshot().state)
+            assertEquals(CountdownState.COMPLETED, assertNotNull(reloaded.global("named")).snapshot().state)
+            assertEquals(CountdownState.CANCELLED, assertNotNull(reloaded.global("stopped")).snapshot().state)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `absolute Countdown restart preserves configured and implicit origins and an adjusted deadline`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  global: { deadline: '2027-12-24T17:00:00Z' }
+                  local: { deadline: '2027-12-24T17:00:00Z', scope: player }
+                  fixed: { deadline: '2027-12-24T17:00:00Z', startsAt: '2027-12-24T16:00:00Z' }
+                  expired: { deadline: '2027-12-24T16:35:00Z' }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val player = server.addPlayer("Bob")
+            val local = assertNotNull(GlobalContext.get().get<CountdownService>().personal("local", player.uniqueId))
+            local.setDeadline(Instant.parse("2027-12-24T17:30:00Z").toEpochMilli())
+            assertTrue(player.disconnect())
+            server.pluginManager.disablePlugin(plugin)
+            plugin.wallTime = plugin.wallTime.plusSeconds(900)
+            server.pluginManager.enablePlugin(plugin)
+            val timers = GlobalContext.get().get<CountdownService>()
+            assertEquals(0.5, assertNotNull(timers.global("global")).snapshot().progress)
+            assertEquals(0.25, assertNotNull(timers.global("fixed")).snapshot().progress)
+            val offline = assertNotNull(timers.personal("local", player.uniqueId))
+            assertEquals(0.75, offline.snapshot().progress)
+            offline.setDeadline(Instant.parse("2027-12-24T17:00:00Z").toEpochMilli())
+            assertEquals(0.5, offline.snapshot().progress)
+            assertEquals(CountdownState.COMPLETED, assertNotNull(timers.global("expired")).snapshot().state)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `Countdown restart restores opted in elapsed deadlines ticks and exact pauses in both scopes`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(buildString {
+                appendLine("countdowns:")
+                for (scope in listOf("global", "player")) {
+                    appendLine("  ${scope}Elapsed: { scope: $scope, duration: 10s, persistent: true }")
+                    appendLine("  ${scope}Ticks: { scope: $scope, duration: 30t, persistent: true }")
+                    appendLine("  ${scope}Paused: { scope: $scope, duration: 10025ms, persistent: true }")
+                    appendLine("  ${scope}Short: { scope: $scope, duration: 3s, persistent: true, start: automatic }")
+                    appendLine("  ${scope}Temporary: { scope: $scope, duration: 1h }")
+                }
+            })
+            server.pluginManager.enablePlugin(plugin)
+            val player = server.addPlayer("Alice").uniqueId
+            fun timers(name: String) = GlobalContext.get().get<CountdownService>().let {
+                listOf(assertNotNull(it.global("global$name")), assertNotNull(it.personal("player$name", player)))
+            }
+            for (name in listOf("Elapsed", "Ticks", "Paused", "Temporary")) timers(name).forEach { it.start() }
+            server.scheduler.performTicks(7)
+            plugin.elapsedTimeSource += 2.seconds
+            timers("Paused").forEach { it.pause() }
+            timers("Elapsed").forEach { it.add(TitleManagerDuration.seconds(2)) }
+            server.pluginManager.disablePlugin(plugin)
+            plugin.wallTime = plugin.wallTime.plusSeconds(5)
+            server.pluginManager.enablePlugin(plugin)
+            plugin.elapsedTimeSource += 1.seconds
+            server.scheduler.performTicks(3)
+            for (timer in timers("Elapsed")) {
+                assertEquals(TitleManagerDuration.seconds(4), timer.snapshot().remaining)
+                assertEquals(TitleManagerDuration.seconds(12), timer.snapshot().total)
+            }
+            timers("Ticks").forEach { assertEquals(TitleManagerDuration.ticks(20), it.snapshot().remaining) }
+            timers("Paused").forEach {
+                assertEquals(CountdownState.PAUSED, it.snapshot().state)
+                assertEquals(TitleManagerDuration.milliseconds(8025), it.snapshot().remaining)
+            }
+            timers("Short").forEach { assertEquals(CountdownState.COMPLETED, it.snapshot().state) }
+            timers("Temporary").forEach { assertEquals(CountdownState.IDLE, it.snapshot().state) }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `Countdown reload applies presentation now and changes the clock only at reset or next start`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            val file = plugin.dataFolder.toPath().resolve("countdowns.yml")
+            file.writeText("""
+                countdowns:
+                  global: { duration: 60t, start: automatic, milestones: { 10t: { title: Old } } }
+                  local: { duration: 80t, start: automatic, scope: player }
+                  removed: { duration: 20s, start: automatic }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val player = server.addPlayer("Alice").uniqueId
+            server.scheduler.performTicks(15)
+            file.writeText("countdowns:\n  global: { duration: 1m, milestones: { 1s: missing } }")
+            val error = assertFailsWith<ConfigurationLoadException> { plugin.reload() }
+            assertTrue(error.message!!.contains("countdowns.global.milestones.1s"))
+            file.writeText("""
+                countdowns:
+                  global: { duration: 1m, start: automatic, format: compact, milestones: { 1s: { title: New } } }
+                  local: { duration: 5s, scope: player }
+            """.trimIndent())
+            plugin.reload()
+            server.scheduler.performTicks(5)
+            val timers = GlobalContext.get().get<CountdownService>()
+            assertNull(timers.global("removed"))
+            val global = assertNotNull(timers.global("global"))
+            val local = assertNotNull(timers.personal("local", player))
+            val config = GlobalContext.get().get<ConfigurationManager>()
+            assertEquals("2s", config.countdownsConfiguration.definitions.getValue("global").remainingText(global.snapshot()))
+            assertEquals(TitleManagerDuration.ticks(60), local.snapshot().remaining)
+            global.reset()
+            assertEquals(TitleManagerDuration.minutes(1), global.snapshot().remaining)
+            local.cancel()
+            local.start()
+            assertEquals(TitleManagerDuration.seconds(5), local.snapshot().remaining)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `personal Countdowns start independently at join and stay separate from the server timeline`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  shared: { duration: 1m, start: automatic }
+                  warmup: { duration: 40t, scope: player, start: automatic }
+                  teleport: { duration: 5s, scope: player }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val timers = GlobalContext.get().get<CountdownService>()
+            val alice = server.addPlayer("Alice").uniqueId
+            server.scheduler.performTicks(15)
+            plugin.elapsedTimeSource += 2.seconds
+            val bob = server.addPlayer("Bob").uniqueId
+
+            assertNull(timers.global("warmup"))
+            assertNull(timers.personal("shared", bob))
+            assertEquals(TitleManagerDuration.ticks(25), assertNotNull(timers.personal("warmup", alice)).snapshot().remaining)
+            assertEquals(TitleManagerDuration.ticks(40), assertNotNull(timers.personal("warmup", bob)).snapshot().remaining)
+            assertNotNull(timers.personal("teleport", alice)).start()
+            plugin.elapsedTimeSource += 1.seconds
+            assertEquals(TitleManagerDuration.seconds(4), assertNotNull(timers.personal("teleport", alice)).snapshot().remaining)
+            assertEquals(CountdownState.IDLE, assertNotNull(timers.personal("teleport", bob)).snapshot().state)
+            assertEquals(TitleManagerDuration.seconds(57), assertNotNull(timers.global("shared")).snapshot().remaining)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `personal Countdown continues by default and starts another automatic run only after expiry`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  bonus: { duration: 10s, scope: player, start: automatic }
+                  quest: { duration: 5s, scope: player, onDisconnect: continue }
+                  holiday: { deadline: '2027-12-24T17:00:00Z', scope: player }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val timers = GlobalContext.get().get<CountdownService>()
+            val alice = server.addPlayer("Alice")
+            val id = alice.uniqueId
+            val bonus = assertNotNull(timers.personal("bonus", id))
+            val holiday = assertNotNull(timers.personal("holiday", id))
+            assertNotNull(timers.personal("quest", id)).start()
+            plugin.elapsedTimeSource += 2.seconds
+            assertTrue(alice.disconnect())
+            plugin.elapsedTimeSource += 4.seconds
+            val replacement = CapturingPlayerMock(server, "Renamed", id)
+            server.addPlayer(replacement)
+            assertEquals(TitleManagerDuration.seconds(4), assertNotNull(timers.personal("bonus", id)).snapshot().remaining)
+            assertEquals(CountdownState.COMPLETED, assertNotNull(timers.personal("quest", id)).snapshot().state)
+            assertSame(holiday, timers.personal("holiday", id))
+
+            assertTrue(replacement.disconnect())
+            plugin.elapsedTimeSource += 8.seconds
+            assertEquals(CountdownState.COMPLETED, bonus.snapshot().state)
+            server.addPlayer(CapturingPlayerMock(server, "Renamed", id))
+            assertEquals(TitleManagerDuration.seconds(10), assertNotNull(timers.personal("bonus", id)).snapshot().remaining)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `personal Countdown pause resumes only a run frozen by disconnect`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  warmup: { duration: 40t, scope: player, start: automatic, onDisconnect: pause }
+                  quest: { duration: 15s, scope: player, start: automatic, onDisconnect: pause }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val timers = GlobalContext.get().get<CountdownService>()
+            val alice = server.addPlayer("Alice")
+            val id = alice.uniqueId
+            val bob = server.addPlayer("Bob")
+            val warmup = assertNotNull(timers.personal("warmup", id))
+            assertNotNull(timers.personal("quest", id)).pause()
+            server.scheduler.performTicks(8)
+            assertTrue(alice.disconnect())
+            server.scheduler.performTicks(20)
+            assertEquals(CountdownState.PAUSED, warmup.snapshot().state)
+            assertEquals(TitleManagerDuration.ticks(32), warmup.snapshot().remaining)
+            assertEquals(TitleManagerDuration.ticks(12), assertNotNull(timers.personal("warmup", bob.uniqueId)).snapshot().remaining)
+
+            server.addPlayer(CapturingPlayerMock(server, "Alice", id))
+            server.scheduler.performTicks(4)
+            assertEquals(TitleManagerDuration.ticks(28), assertNotNull(timers.personal("warmup", id)).snapshot().remaining)
+            assertEquals(CountdownState.PAUSED, assertNotNull(timers.personal("quest", id)).snapshot().state)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `personal Countdown cancellation applies to active relative and absolute runs at disconnect`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  teleport: { duration: 5s, scope: player, onDisconnect: cancel }
+                  holiday: { deadline: '2027-12-24T17:00:00Z', scope: player, onDisconnect: cancel }
+                  ended: { duration: 2s, scope: player, start: automatic, onDisconnect: cancel }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val timers = GlobalContext.get().get<CountdownService>()
+            val alice = server.addPlayer("Alice")
+            val id = alice.uniqueId
+            val teleport = assertNotNull(timers.personal("teleport", id))
+            val holiday = assertNotNull(timers.personal("holiday", id))
+            teleport.start()
+            plugin.elapsedTimeSource += 2.seconds
+            assertTrue(alice.disconnect())
+            assertEquals(CountdownState.CANCELLED, teleport.snapshot().state)
+            assertEquals(CountdownState.CANCELLED, holiday.snapshot().state)
+            assertEquals(CountdownState.COMPLETED, assertNotNull(timers.personal("ended", id)).snapshot().state)
+            server.addPlayer(CapturingPlayerMock(server, "Alice", id))
+            assertEquals(CountdownState.CANCELLED, assertNotNull(timers.personal("teleport", id)).snapshot().state)
+            assertEquals(CountdownState.RUNNING, assertNotNull(timers.personal("holiday", id)).snapshot().state)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `personal Countdown reload keeps running and paused timelines online and offline without activating again`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  warmup: { duration: 40t, scope: player, start: automatic, onDisconnect: pause }
+                  bonus: { duration: 20s, scope: player, start: automatic }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val timers = GlobalContext.get().get<CountdownService>()
+            val alice = server.addPlayer("Alice")
+            val id = alice.uniqueId
+            val bob = server.addPlayer("Bob").uniqueId
+            server.scheduler.performTicks(8)
+            plugin.elapsedTimeSource += 2.seconds
+            assertTrue(alice.disconnect())
+            assertNotNull(timers.personal("bonus", bob)).pause()
+            server.scheduler.performTicks(4)
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  warmup: { duration: 1m, scope: player, start: automatic, onDisconnect: pause }
+                  bonus: { duration: 20s, scope: player, start: automatic }
+            """.trimIndent())
+            plugin.reload()
+            val reloaded = GlobalContext.get().get<CountdownService>()
+            plugin.elapsedTimeSource += 3.seconds
+            server.scheduler.performTicks(6)
+            assertEquals(TitleManagerDuration.ticks(22), assertNotNull(reloaded.personal("warmup", bob)).snapshot().remaining)
+            assertEquals(CountdownState.PAUSED, assertNotNull(reloaded.personal("bonus", bob)).snapshot().state)
+            assertEquals(CountdownState.PAUSED, assertNotNull(reloaded.personal("warmup", id)).snapshot().state)
+            server.addPlayer(CapturingPlayerMock(server, "Alice", id))
+            server.scheduler.performTicks(2)
+            assertEquals(TitleManagerDuration.ticks(30), assertNotNull(reloaded.personal("warmup", id)).snapshot().remaining)
+            assertEquals(TitleManagerDuration.seconds(15), assertNotNull(reloaded.personal("bonus", id)).snapshot().remaining)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `personal Countdown lookups offline only find existing runs among many manual definitions`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(buildString {
+                appendLine("countdowns:")
+                repeat(1000) { appendLine("  timer-$it: { duration: 1h, scope: player, onDisconnect: pause }") }
+            })
+            server.pluginManager.enablePlugin(plugin)
+            val timers = GlobalContext.get().get<CountdownService>()
+            val alice = server.addPlayer("Alice")
+            val id = alice.uniqueId
+            assertNotNull(timers.personal("timer-999", id)).start()
+            plugin.elapsedTimeSource += 60.seconds
+            assertTrue(alice.disconnect())
+            assertNull(timers.personal("timer-0", id))
+            val started = assertNotNull(timers.personal("timer-999", id))
+            assertEquals(CountdownState.PAUSED, started.snapshot().state)
+            server.addPlayer(CapturingPlayerMock(server, "Alice", id))
+            plugin.elapsedTimeSource += 60.seconds
+            assertEquals(TitleManagerDuration.minutes(58), started.snapshot().remaining)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `personal Countdown reload cannot pause an active deadline when its replacement is relative`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  holiday: { deadline: '2027-12-24T17:00:00Z', scope: player }
+                  warmup: { duration: 10s, scope: player, start: automatic, onDisconnect: pause }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val timers = GlobalContext.get().get<CountdownService>()
+            val alice = server.addPlayer("Alice")
+            val id = alice.uniqueId
+            val holiday = assertNotNull(timers.personal("holiday", id))
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  holiday: { duration: 30s, scope: player, onDisconnect: pause }
+                  warmup: { duration: 10s, scope: player, start: automatic, onDisconnect: pause }
+            """.trimIndent())
+            plugin.reload()
+            val reloaded = GlobalContext.get().get<CountdownService>()
+            assertTrue(alice.disconnect())
+            assertEquals(CountdownState.RUNNING, holiday.snapshot().state)
+            assertEquals(CountdownState.PAUSED, assertNotNull(reloaded.personal("warmup", id)).snapshot().state)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `invalid Countdown reload leaves automatic elapsed timers running through lag`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            val file = plugin.dataFolder.toPath().resolve("countdowns.yml")
+            file.writeText(buildString {
+                appendLine("countdowns:")
+                repeat(1000) { appendLine("  timer-$it: { duration: 1h, start: automatic }") }
+            })
+            server.pluginManager.enablePlugin(plugin)
+            plugin.elapsedTimeSource += 45.seconds
+            file.writeText("""
+                countdowns:
+                  timer-0: { duration: 10m, start: automatic }
+                  invalid: { deadline: '2027-10-31T02:30:00', timezone: Europe/Copenhagen }
+            """.trimIndent())
+            val error = assertFailsWith<ConfigurationLoadException> { plugin.reload() }
+            assertTrue(error.message!!.contains("countdowns.invalid.deadline"))
+            plugin.elapsedTimeSource += 15.seconds
+            val timers = GlobalContext.get().get<CountdownService>()
+            for (id in listOf("timer-0", "timer-999")) {
+                assertEquals(TitleManagerDuration.minutes(59), assertNotNull(timers.global(id)).snapshot().remaining)
+            }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `absolute Countdown uses Copenhagen or offset and measures progress from startsAt or activation`() {
+        val original = TimeZone.getDefault()
+        for (host in listOf("Asia/Tokyo", "America/New_York")) {
+            val server = MockBukkit.mock()
+            try {
+                TimeZone.setDefault(TimeZone.getTimeZone(host))
+                val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray())
+                plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                    countdowns:
+                      christmas:
+                        deadline: "2027-12-24T18:00:00"
+                        startsAt: "2027-12-24T17:00:00"
+                        timezone: Europe/Copenhagen
+                      offset: { deadline: "2027-12-24T18:00:00+01:00" }
+                      manual: { deadline: "2027-12-24T17:00:00Z", start: manual }
+                """.trimIndent())
+                server.pluginManager.enablePlugin(plugin)
+                val timers = GlobalContext.get().get<CountdownService>()
+                val named = assertNotNull(timers.global("christmas")).snapshot()
+                val offset = assertNotNull(timers.global("offset")).snapshot()
+                assertEquals(TitleManagerDuration.minutes(30), named.remaining, host)
+                assertEquals(named.remaining, offset.remaining, host)
+                assertEquals(0.5, named.progress)
+                assertEquals(1.0, offset.progress)
+                assertEquals(CountdownState.IDLE, assertNotNull(timers.global("manual")).snapshot().state)
+            } finally {
+                TimeZone.setDefault(original)
+                MockBukkit.unmock()
+            }
+        }
+    }
+
+    @Test
+    fun `automatic server-wide Countdown starts at enable and bare durations follow ticks`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  restart: { duration: 10m }
+                  warmup: { duration: 40, start: automatic }
+                  personal: { duration: 40, start: automatic, scope: player }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            server.scheduler.performTicks(15)
+            val timers = GlobalContext.get().get<CountdownService>()
+            assertEquals(CountdownState.IDLE, assertNotNull(timers.global("restart")).snapshot().state)
+            assertNull(timers.global("personal"))
+            val warmup = assertNotNull(timers.global("warmup"))
+            assertEquals(TitleManagerDuration.ticks(25), warmup.snapshot().remaining)
+            server.scheduler.performTicks(25)
+            assertEquals(CountdownState.COMPLETED, warmup.snapshot().state)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
     @Test
     fun `existing advanced files remain intact and warn once for just the retired settings present`() {
         val packets = "preventDuplicatePackets: false"
@@ -134,6 +794,39 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         }
     }
 
+
+    @Test
+    fun `blocked Welcome writes coalesce by context and reconnect loads the latest choice`() {
+        MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            val storage = GlobalContext.get().get<PlayerStorage>()
+            val player = UUID.randomUUID()
+            fun choice(id: String) = SelectionHistory(SelectionStrategy.SEQUENTIAL, id, id, emptySet())
+            runBlocking { storage.load(player) }
+            DriverManager.getConnection("jdbc:sqlite:${plugin.dataFolder.resolve("playerinfo.sqlite")}").use { db ->
+                db.createStatement().use { sql ->
+                    // Count durable writes at the SQLite boundary while another writer holds the lock.
+                    sql.execute("CREATE TABLE write_count (id INTEGER PRIMARY KEY)")
+                    sql.execute("CREATE TRIGGER count_choices AFTER INSERT ON welcome_history BEGIN INSERT INTO write_count VALUES (NULL); END")
+                    sql.execute("BEGIN IMMEDIATE")
+                    repeat(200) { storage.recordWelcome(player, "home", choice("$it")) }
+                    storage.recordWelcome(player, "arena", choice("guide"))
+                    storage.unload(player)
+                    sql.execute("COMMIT")
+                    runBlocking { storage.load(player) }
+                    assertEquals(choice("199"), storage.welcomeHistory(player, "home"))
+                    assertEquals(choice("guide"), storage.welcomeHistory(player, "arena"))
+                    sql.executeQuery("SELECT count(*) FROM write_count").use {
+                        assertTrue(it.next())
+                        assertTrue(it.getInt(1) in 2..3, "At most one active write plus one per context")
+                    }
+                }
+            }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
 
     @Test
     fun `plugin migrates old sqlite playerinfo schema during startup`() {
@@ -270,7 +963,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
 
 
     @Test
-    fun `plugin reload clears active runtime sessions before rebuilding player contexts`() {
+    fun `plugin reload preserves Titles and Actionbars while rebuilding persistent displays`() {
         val server = MockBukkit.mock()
         val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
         val module = ThreadRecordingRuntimeModule()
@@ -304,17 +997,14 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             }
 
             assertEventually {
-                assertTrue(module.operations.contains("title"), "operations=${module.operations}")
-                assertTrue(module.operations.contains("subtitle"), "operations=${module.operations}")
-                assertTrue(module.operations.contains("actionbar"), "operations=${module.operations}")
+                assertFalse(module.operations.contains("title"), "operations=${module.operations}")
+                assertFalse(module.operations.contains("subtitle"), "operations=${module.operations}")
+                assertFalse(module.operations.contains("actionbar"), "operations=${module.operations}")
                 assertTrue(module.operations.contains("player-list"), "operations=${module.operations}")
                 assertTrue(module.operations.contains("sidebar-close"), "operations=${module.operations}")
                 assertTrue(module.operations.contains("module-close"), "operations=${module.operations}")
                 assertTrue(module.operations.contains("sidebar-create"), "operations=${module.operations}")
                 val moduleCloseIndex = module.operations.indexOf("module-close")
-                assertTrue(module.operations.indexOf("title") < moduleCloseIndex, "operations=${module.operations}")
-                assertTrue(module.operations.indexOf("subtitle") < moduleCloseIndex, "operations=${module.operations}")
-                assertTrue(module.operations.indexOf("actionbar") < moduleCloseIndex, "operations=${module.operations}")
                 assertTrue(module.operations.indexOf("player-list") < moduleCloseIndex, "operations=${module.operations}")
                 assertTrue(module.operations.indexOf("sidebar-close") < moduleCloseIndex, "operations=${module.operations}")
                 assertTrue(moduleCloseIndex < module.operations.lastIndexOf("sidebar-create"), "operations=${module.operations}")

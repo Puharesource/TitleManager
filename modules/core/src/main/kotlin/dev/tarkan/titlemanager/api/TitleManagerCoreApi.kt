@@ -2,6 +2,7 @@
 
 package dev.tarkan.titlemanager.api
 
+import dev.tarkan.titlemanager.animation.LegacyCharacters
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.color.GradientSampler
 import dev.tarkan.titlemanager.color.HslColorGradient
@@ -607,23 +608,14 @@ private object LegacyTextRenderer {
             TitleManagerCoreApi.createGradient(stops.toTypedArray(), colorSpace.label)
         }
 
-        val lastPoint = if (colorSpace == null) 0 else text.lastIndex - text.indices.count(text::continuesCodePoint)
-
+        val characters = LegacyCharacters(text)
         return buildString {
-            var point = 0
-            for (i in text.indices) {
-                if (text.continuesCodePoint(i)) {
-                    append(text[i])
-                    continue
-                }
-
+            for (i in 0 until characters.size) {
                 val position = if (colorSpace == null) {
-                    // Preserve the original RGB positions, including Float rounding and the open end.
-                    (i.toFloat() / text.length).toDouble()
+                    (i.toFloat() / characters.size).toDouble()
                 } else {
-                    point.toDouble() / lastPoint.coerceAtLeast(1)
+                    i.toDouble() / (characters.size - 1).coerceAtLeast(1)
                 }
-                point++
                 append(legacyRgbIntColorCode(gradient.sampleRgb(position)))
 
                 if (bold) append("§l")
@@ -631,7 +623,7 @@ private object LegacyTextRenderer {
                 if (underline) append("§n")
                 if (magic) append("§k")
 
-                append(text[i])
+                append(characters.window(i, 1))
             }
         }
     }

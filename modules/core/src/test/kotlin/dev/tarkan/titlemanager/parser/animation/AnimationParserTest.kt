@@ -1,7 +1,9 @@
 package dev.tarkan.titlemanager.parser.animation
 
+import dev.tarkan.titlemanager.animation.firstFrame
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
+import dev.tarkan.titlemanager.parser.placeholder.animation.addCoreAnimationPlaceholders
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.test.utils.TestFixtures
 import dev.tarkan.titlemanager.time.Timing
@@ -29,6 +31,57 @@ class AnimationParserTest {
         }
 
         intermediaryParser = IntermediaryParser()
+    }
+
+    @Test
+    fun `an animation containing only legacy codes leaves the other text visible`() {
+        val registry = AnimationPlaceholderRegistry.build<Unit> { addCoreAnimationPlaceholders() }
+        val parser = AnimationParser(variablePlaceholderRegistry, registry)
+        for (effect in listOf("marquee:[0;10;0][1]", "text_write:", "text_delete:")) {
+            val line = intermediaryParser.parseLine("\${${effect}&a&l}Ready")
+            assertEquals("Ready", parser.parseAnimation(line).firstFrame(Unit))
+        }
+    }
+
+    @Test
+    fun `shine moves once per complete character and carries its decoration`() = runTest {
+        val registry = AnimationPlaceholderRegistry.build<Unit> { addCoreAnimationPlaceholders() }
+        val parser = AnimationParser(variablePlaceholderRegistry, registry)
+        val line = intermediaryParser.parseLine("\${shine:[0;2;0][&3;&b]&l🪐e\u0301}")
+        val frames = parser.parseAnimation(line).flow(Unit).toList()
+        assertEquals(6, frames.size)
+        assertEquals("&3&b&l🪐&3&le\u0301", frames[1])
+        assertEquals("&3&l🪐&b&le\u0301&3", frames[4])
+    }
+
+    @Test
+    fun `marquee carries colour and decorations into a window then resets on wrap`() = runTest {
+        val registry = AnimationPlaceholderRegistry.build<Unit> { addCoreAnimationPlaceholders() }
+        val parser = AnimationParser(variablePlaceholderRegistry, registry)
+        val line = intermediaryParser.parseLine("\${marquee:[0;2;0][2]A&b&l🪐e\u0301}")
+        assertEquals(listOf("A&b&l🪐", "&b&l🪐e\u0301", "&b&le\u0301&rA"), parser.parseAnimation(line).flow(Unit).toList())
+    }
+
+    @Test
+    fun `typewriter reveals and removes whole styled characters`() = runTest {
+        val registry = AnimationPlaceholderRegistry.build<Unit> { addCoreAnimationPlaceholders() }
+        val parser = AnimationParser(variablePlaceholderRegistry, registry)
+        val text = "&6&l🪐§x§a§b§1§2§3§4e\u0301!"
+        val frames = listOf("", "&6&l🪐", "&6&l🪐§x§a§b§1§2§3§4e\u0301", text)
+        assertEquals(frames, parser.parseAnimation(intermediaryParser.parseLine("\${text_write:$text}")).flow(Unit).toList())
+        assertEquals(frames.reversed(), parser.parseAnimation(intermediaryParser.parseLine("\${text_delete:$text}")).flow(Unit).toList())
+    }
+
+    @Test
+    fun `a chat sample resolves one frame without interpreting replacements or reading later data`() {
+        val variables = VariablePlaceholderRegistry.build<Unit> {
+            addSimple("nick") { "\${wave} %{missing}" }
+            addSimple("later") { error("Later frame must not be evaluated") }
+        }
+        val parser = AnimationParser(variables, animationPlaceholderRegistry)
+        val lines = intermediaryParser.parseText("[10]Hi %{nick}!\n[10]%{later}")
+        assertEquals("Hi \${wave} %{missing}!", parser.parseAnimation(lines).firstFrame(Unit))
+        assertEquals(null, parser.parseAnimation(emptyList()).firstFrame(Unit))
     }
 
     @Test

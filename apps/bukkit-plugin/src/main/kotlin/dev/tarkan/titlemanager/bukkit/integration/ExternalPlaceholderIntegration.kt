@@ -4,6 +4,11 @@ import me.clip.placeholderapi.PlaceholderAPI
 import org.bukkit.entity.Player
 import org.bukkit.plugin.java.JavaPlugin
 
+// Legacy animation frames combine the results of explicit lookups with unexpanded %requests%
+// in one string. Keep literal percent signs out of both ordinary parsers until delivery.
+internal const val LITERAL_PERCENT = '\uFDD0'
+internal val externalTokens = Regex("%[^% ]+%")
+
 class ExternalPlaceholderIntegration @JvmOverloads constructor(
     private val plugin: JavaPlugin,
     private val expand: (Player, String) -> String = { player, text -> PlaceholderAPI.setPlaceholders(player, text) }

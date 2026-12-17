@@ -1,0 +1,5 @@
+textFormat: legacy
+actionbarTextFormat: minimessage
+title: '&b&lWelcome &f%{player}'
+subtitle: '&6Lobby &r<1>'
+actionbar: '<gold>Hi <green>%{player}</green>!</gold>'

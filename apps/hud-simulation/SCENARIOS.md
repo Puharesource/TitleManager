@@ -57,7 +57,7 @@ welcome().assertMatches(expected)
 - Set `adapter` to a compatible override from the [matrix](MATRIX.md). Pass
   `dataDirectory` to load YAML and `animations/*.txt` from a local directory.
   Missing defaults are copied back. SQLite data stays in the disposable
-  MockBukkit folder. Player IDs derive from names, the update client returns
+  MockBukkit folder. Player IDs default to a UUID derived from the name, the update client returns
   no releases and the unshaded plugin disables metrics.
 
 The [reference packets](REFERENCES.md) cover the static API title, which
@@ -211,7 +211,7 @@ welcome().assertMatches(welcome())
 - A new name defaults to a first join. Rejoining after a disconnect starts a
   fresh client and triggers a returning join. Override either with `returning`.
   Use `updatePlayer` to set the display name, health, ping and permission grants.
-  Health is a Bukkit player attribute. The plugin has no built-in health placeholder.
+  To change more inputs together, use a timed player edit as shown below.
 - `capacity(80)` changes `%{max}` from its default of 20. Joins and disconnects
   change `%{online}`. Moving with `changeWorld` also affects `%{world-online}`.
 - `worldTime("island", 6000)` sets the world's current tick. Time advances once
@@ -222,6 +222,40 @@ welcome().assertMatches(welcome())
   interval is 1000 ms divided by TPS, rounded to the nearest millisecond.
   Lag adds a fixed delay to every tick until changed. Clients run at 20 ticks
   per second throughout. Inspect `environment()` for the current snapshot.
+
+## Replay player placeholders
+
+Use the same inputs as the Viewer. An edit changes only the supplied fields.
+The plugin reads the simulated Bukkit player and derives related values on
+the next display refresh. For example, put
+`header: '%{health-percentage}% %{xp}/%{xp-required} %{total-xp}'`
+in `player-list.yml` with `usingConfig: true` in `advanced.yml`.
+
+```kotlin
+scenario("1.20.4", folder) {
+    join("Alice")
+    at(0, EnvironmentInput.Player("Alice", health = 24.5, maxHealth = 35.0,
+        level = 30, xpProgress = 0.25f, totalXp = 900))
+    advanceTo(25)
+    fun header() = client("Alice").apply { playerListOpen = true }.playerList!!.header
+    assertEquals("70% 28/112 900", header())
+
+    at(30, EnvironmentInput.Player("Alice", health = 8.75, level = 31, xpProgress = 0f))
+    advanceTo(60)
+    assertEquals("25% 0/121 900", header())
+}
+```
+
+- Set `absorption` separately from health. Set `food`, `saturation`,
+  `exhaustion`, `air` and `maxAir` to simulate hunger and submersion.
+  Air uses ticks. Negative air displays as zero.
+- Set `gamemode`, `locale`, `flying`, `swimming`, `sprinting`, `sneaking`
+  and `op` independently. Changing `uuid` starts a fresh connection.
+  Rejoining by name reuses the chosen UUID and resets player attributes.
+- Set `world`, `x`, `y`, `z`, `yaw` and `pitch` together to teleport.
+  A `biome` such as `dark_forest` applies at the destination block or
+  the entire column on older targets. The `dimension` applies to everyone
+  in that world. Use `overworld`, `nether` or `the_end`.
 
 ## Simulate integrations
 
@@ -262,6 +296,31 @@ values. Player names match exactly.
 - Bukkit delivers a BungeeCord `PlayerCount` response for `lobby` through an
   online player on join, reload or response change. A missing server counts
   as zero. The simulation requires no live proxy or expansion downloads.
+
+### Compare placeholder refresh cost
+
+Run the following check from the repository root.
+
+```sh
+./gradlew :apps:hud-simulation:test --tests '*IntegrationScenarioTest.account refresh*'
+```
+
+The test measures provider calls and outgoing Player list updates on 1.20.4.
+It starts 16 viewers with rank `senior_builder` and balance `1234.565`,
+takes a baseline after tick 5 and changes one balance at tick 9. Five
+refreshes run through tick 105. The [account aliases](../../skills/titlemanager-minecraft-config/examples/account/placeholder.yml)
+combine a rank and localized balance.
+
+| Player list workload | Vault calls before sharing | Vault calls now | PlaceholderAPI calls | Header/footer updates |
+| --- | ---: | ---: | ---: | ---: |
+| One balance and one rank | 80 | 80 | 80 | 1 |
+| Three copies of the account alias | 240 | 80 | 80 | 1 |
+| Named, compact and rounded balances with three rank formats | 240 | 80 | 80 | 1 |
+
+The test requires one lookup per player per provider each refresh. Only
+the changed viewer receives an update. These counts exclude initial
+delivery and avoid machine-dependent timing thresholds. They measure
+provider and packet load, leaving CPU time for formatting unmeasured.
 
 ## Include the player list
 

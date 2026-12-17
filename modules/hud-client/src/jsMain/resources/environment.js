@@ -12,6 +12,8 @@ function showRoster(snapshot) {
     byId('worlds').replaceChildren(...Object.keys(snapshot.worlds).map(name => new Option(name, name)));
 }
 
+const playerFields = byId('playerSettings').querySelectorAll('input:not(#permissions, #worldTime), select');
+
 byId('environment').onclick = () => {
     if (!session) return;
     pause();
@@ -23,7 +25,12 @@ byId('environment').onclick = () => {
     byId('playerSettings').hidden = byId('playerSettings').disabled = byId('disconnect').hidden = !player;
     if (player) {
         byId('editingPlayer').textContent = player.name;
-        for (const field of ['displayName', 'health', 'ping', 'world']) byId(field).value = player[field];
+        for (const field of playerFields) {
+            if (field.type === 'checkbox') field.checked = player[field.id];
+            else field.value = player[field.id];
+        }
+        byId('maxHealth').oninput = () => { byId('health').max = byId('maxHealth').value; };
+        byId('maxHealth').oninput();
         byId('permissions').value = player.permissions.join(', ');
         byId('world').oninput = () => {
             const name = byId('world').value.trim();
@@ -41,12 +48,21 @@ byId('environment').onclick = () => {
 byId('conditions').onsubmit = event => {
     event.preventDefault();
     const player = recipient.value && {
-        name: recipient.value, displayName: byId('displayName').value,
-        health: byId('health').valueAsNumber, ping: byId('ping').valueAsNumber,
-        permissions: byId('permissions').value.split(/[\s,]+/).filter(Boolean),
-        world: byId('world').value.trim(), worldTime: byId('worldTime').valueAsNumber
+        name: recipient.value, worldTime: byId('worldTime').valueAsNumber,
+        permissions: byId('permissions').value.split(/[\s,]+/).filter(Boolean)
     };
-    if (packageRequest) return applyPlayerEdit(player);
+    if (player) {
+        const previous = environmentAt(tick).online.find(p => p.name === player.name);
+        for (const field of playerFields) {
+            const value = field.type === 'checkbox' ? field.checked :
+                field.type === 'number' ? field.valueAsNumber : field.value;
+            // Let destinations choose their biome and dimension, and new connections drop old overlays.
+            if (['biome', 'dimension', 'actionbarSuspended', 'pluginBossBar'].includes(field.id) && value === previous[field.id]) continue;
+            player[field.id] = value;
+        }
+        player.world = player.world.trim();
+    }
+    if (packageRequest) return applyScenarioEdit(byId('environmentDialog'), { player });
     const changes = [{
         type: 'server', capacity: byId('capacity').valueAsNumber, tps: byId('tps').valueAsNumber,
         lagMillis: byId('lagMillis').valueAsNumber, serverTime: byId('serverTime').valueAsNumber
@@ -86,10 +102,11 @@ byId('responses').onsubmit = event => {
         return entries.size ? Object.fromEntries(entries) : undefined;
     }
     const balance = byId('balance');
-    submit('environment', { changes: [{
-        type: 'integrations',
+    const integrations = {
         ranks: update(current.ranks, byId('hudRank').value.trim()),
         balances: update(current.balances, balance.value === '' ? '' : balance.valueAsNumber),
         lobbyCount: byId('lobbyCount').valueAsNumber
-    }] });
+    };
+    if (packageRequest) return applyScenarioEdit(byId('integrationDialog'), { integrations });
+    submit('environment', { changes: [{ type: 'integrations', ...integrations }] });
 };

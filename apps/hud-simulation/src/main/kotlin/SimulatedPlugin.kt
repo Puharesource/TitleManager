@@ -31,6 +31,35 @@ open class SimulatedPlugin : TitleManagerPlugin() {
     override fun createAsyncDispatcher() = simulation.dispatcher
 
     override fun elapsedMilliseconds() = simulation.elapsedMillis
+    override val elapsedTimeSource get() = simulation.elapsedTimeSource
+
+    // Replaying the same schedule must give the same choices even if another schedule is added.
+    override fun announcementSeed(scheduleId: String) = scheduleId.hashCode().toLong()
+
+    // Give each history its own deterministic sequence, regardless of join order.
+    override fun welcomeSeed(player: java.util.UUID, context: String) =
+        simulation.welcome.seed xor player.mostSignificantBits xor player.leastSignificantBits xor context.hashCode().toLong()
+
+    override val welcomeVariant get() = simulation.welcome.variant
+
+    internal val welcomeWarnings = linkedSetOf<String>()
+
+    override fun unavailableWelcomeVariant(variant: String, context: String) {
+        welcomeWarnings += "Welcome variant '$variant' is unavailable in $context. Check the ID and eligible displays."
+    }
+
+    // MockBukkit itself exposes the newest API even on a legacy target.
+    override fun serverApiClassLoader(): ClassLoader = when (server) {
+        is SpigotServer -> spigot(server.bukkitVersion.substringBefore('-'))
+        is org.bukkit.craftbukkit.v1_17_R1.Spigot17Server -> org.bukkit.craftbukkit.v1_17_R1.Spigot17Runtime.loader
+        else -> super.serverApiClassLoader()
+    }
+
+    internal var commandAccepted = false
+
+    override fun commandSucceeded() {
+        commandAccepted = true
+    }
 
     override fun serverClock() = simulation.timeSource
 

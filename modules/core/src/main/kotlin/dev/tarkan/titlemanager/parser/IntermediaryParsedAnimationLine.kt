@@ -14,13 +14,13 @@ data class IntermediaryParsedAnimationLine(val timing: Timing, val text: String)
          * Regex to match animation placeholders in the format `${animationName:optionalData}`.
          */
         private val ANIMATION_PLACEHOLDER_REGEX: Regex =
-            """\$\{([^}:]+)(?::((?:[^}\\]|\\.)*))?\}""".toRegex()
+            """\$\{([^}:]+)(?::((?:%\{(?:[^}\\]|\\.)*\}|[^}\\]|\\.)*))?\}""".toRegex()
 
         /**
-         * Regex to match variable placeholders in the format `%{variableName:optionalData}`.
+         * The optional `builtin:` namespace belongs to the ID. A following colon still starts the data.
          */
         private val VARIABLE_PLACEHOLDER_REGEX: Regex =
-            """%\{([^}:]+)(?::((?:[^}\\]|\\.)*))?\}""".toRegex()
+            """%\{((?i:builtin:)?[^}:]+)(?::((?:[^}\\]|\\.)*))?\}""".toRegex()
     }
 
     /**
@@ -88,6 +88,9 @@ data class IntermediaryParsedAnimationLine(val timing: Timing, val text: String)
 
         return nodes.toList()
     }
+
+    /** Parse only variable references, leaving animation syntax literal in alias definitions. */
+    fun parseVariables(): List<IntermediaryLineNode> = parseVariables(IntermediaryTextNode(text))
 
     /**
      * Parses variable placeholders within a given text node.

@@ -2,6 +2,7 @@
 
 package dev.tarkan.titlemanager.simulation
 
+import io.papermc.paper.scoreboard.numbers.NumberFormat
 import net.kyori.adventure.text.Component
 import org.bukkit.scoreboard.*
 import org.mockbukkit.mockbukkit.scoreboard.*
@@ -49,6 +50,11 @@ internal class DeliveryScoreboard(private val version: String) : ScoreboardMock(
         ObjectiveMock(this@DeliveryScoreboard, name, Component.text(title), Criteria.DUMMY, RenderType.INTEGER) {
         val entries = mutableMapOf<String, ScoreMock>()
 
+        override fun displayName(displayName: Component?) {
+            packets.component(name, requireNotNull(displayName), heading = true)
+            if (displayed === this) packets.objective(name, 2)
+        }
+
         override fun setDisplayName(title: String) {
             packets.title(name, title)
             if (displayed === this) packets.objective(name, 2)
@@ -64,10 +70,23 @@ internal class DeliveryScoreboard(private val version: String) : ScoreboardMock(
         override fun getScore(entry: String): ScoreMock = entries.getOrPut(entry) {
             object : ScoreMock(this, entry) {
                 private var previous: Int? = null
+                private var currentFormat: NumberFormat? = null
+
+                override fun numberFormat(): NumberFormat? {
+                    if (!packets.scoreFormats) throw NoSuchMethodError("Score.numberFormat")
+                    return currentFormat
+                }
+
+                override fun numberFormat(format: NumberFormat?) {
+                    if (!packets.scoreFormats) throw NoSuchMethodError("Score.numberFormat")
+                    currentFormat = format
+                    packets.score(name, entry, previous ?: 0, previous == null, format)
+                    previous = previous ?: 0
+                }
 
                 override fun setScore(value: Int) {
                     if (value == previous) return
-                    packets.score(name, entry, value, previous == null)
+                    packets.score(name, entry, value, previous == null, currentFormat)
                     previous = value
                 }
             }
@@ -95,6 +114,7 @@ internal class DeliveryScoreboard(private val version: String) : ScoreboardMock(
     }
 
     private inner class BoardTeam(name: String) : TeamMock(name, this@DeliveryScoreboard) {
+        override fun prefix(prefix: Component?) = packets.component(name, requireNotNull(prefix), heading = false)
         override fun setPrefix(prefix: String) = packets.modifyTeam(name, "setPrefix", prefix)
         override fun setSuffix(suffix: String) = packets.modifyTeam(name, "setSuffix", suffix)
         override fun addEntry(entry: String) = packets.member(name, entry)

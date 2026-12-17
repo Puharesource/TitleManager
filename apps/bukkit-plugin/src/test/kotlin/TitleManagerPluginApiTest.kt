@@ -1,6 +1,10 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
+import dev.tarkan.titlemanager.bukkit.api.Announcement
+import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions
+import dev.tarkan.titlemanager.selection.SelectionEntry
+import dev.tarkan.titlemanager.time.units.ticks
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
@@ -79,6 +83,34 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
+
+    @Test
+    fun `mutable persistent Actionbar updates only its own foreground`() {
+        val server = MockBukkit.mock()
+        try {
+            val api = TitleManagerServices.require(MockBukkit.load(TitleManagerPlugin::class.java))
+            val player = CapturingPlayerMock(server, "Alice")
+            server.addPlayer(player)
+
+            val session = api.showPersistentActionbar(player, "Maintenance")
+            awaitNextActionBar(player, expected = "Maintenance")
+            session.text = "Maintenance ends soon"
+            assertEquals("Maintenance ends soon", session.text)
+            awaitNextActionBar(player, expected = "Maintenance ends soon")
+
+            val replacement = api.showPersistentActionbar(player, "Ready")
+            awaitNextActionBar(player, expected = "Ready")
+            session.text = "Obsolete"
+            session.close()
+            assertNoActionBarWithin(player, unexpected = "Obsolete")
+            replacement.close()
+            awaitNextActionBarRaw(player, expected = "")
+            replacement.close()
+            assertNoActionBarWithin(player, unexpected = "")
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
 
     @Test
     fun `a failed Player list clear can be retried on the same handle`() {
@@ -324,6 +356,26 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
         }
     }
 
+
+    @Test
+    fun `TitleManager disable retires pending activations and rejects stale plugin registrations`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            val owner = MockBukkit.createMockPlugin("Shop")
+            val notices = TitleManagerServices.require(owner).announcements(owner)
+            val message = Announcement(title = "Sale", delay = 3.ticks)
+            val options = AnnouncementScheduleOptions(5.ticks, listOf(SelectionEntry("sale", message)))
+            val handle = notices.register("offers", options)
+            val pending = notices.send(server.addPlayer("Alice"), message)
+            server.pluginManager.disablePlugin(plugin)
+            assertTrue(handle.isClosed)
+            assertFalse(pending.cancel())
+            assertFailsWith<IllegalStateException> { notices.register("offers", options) }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
 
     @Test
     fun `plugin unregisters Bukkit API service on disable`() {

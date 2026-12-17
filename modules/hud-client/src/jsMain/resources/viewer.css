@@ -35,6 +35,51 @@ button:hover, select:hover { background: #2e313d; }
 select { padding: 6px 9px; }
 label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
 .hud-controls { height: auto; min-height: 60px; flex-wrap: wrap; padding-block: 10px; }
+#bossEffects { color: var(--muted); font-size: 13px; padding: 12px 20px 0; }
+#viewport::before { content: ""; position: absolute; inset: 0; }
+#viewport.dark-sky::before { background-color: #120e3066; }
+#viewport.fog::before { background-image: linear-gradient(transparent, #d6cee399 58%, transparent); }
+/* Eight GUI pixels per em. A 182 by 5 track starts at y=12 and repeats every 19 pixels. */
+#bossBars {
+    position: absolute;
+    top: .375em;
+    width: 100%;
+    font: var(--gui-font) / 1.125 Minecraft, monospace;
+    text-align: center;
+    color: white;
+    white-space: pre;
+    text-shadow: var(--shadow-offset) #0009;
+}
+#bossBars > div { position: relative; height: 2.375em; }
+#bossBars [role=progressbar] {
+    position: absolute;
+    top: 1.125em;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 22.75em;
+    height: .625em;
+    background: color-mix(in srgb, currentColor 35%, black);
+}
+#bossBars [data-color=PINK] { color: #f65bbc; }
+#bossBars [data-color=BLUE] { color: #397cff; }
+#bossBars [data-color=RED] { color: #ff4242; }
+#bossBars [data-color=GREEN] { color: #4cd52f; }
+#bossBars [data-color=YELLOW] { color: #ffdf32; }
+#bossBars [data-color=PURPLE] { color: #a64cff; }
+#bossBars [role=progressbar] > div { height: 100%; background: currentColor; }
+#bossBars [role=progressbar]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 .125em #0009, inset 0 .25em #fff5;
+}
+#bossBars [role=progressbar] > span {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: .125em;
+    background: #000a;
+}
 #sidebar {
     position: absolute;
     top: 50%;
@@ -43,7 +88,7 @@ label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
     font: var(--gui-font) / 1.125 Minecraft, monospace;
     white-space: pre;
     color: #fff;
-    text-shadow: .125em .125em #0009;
+    text-shadow: var(--shadow-offset) #0009;
 }
 #sidebar > div {
     height: 1.125em;
@@ -53,15 +98,19 @@ label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
     gap: .75em;
     background: #0005;
 }
+/* The client measures a six-pixel separator but draws the value flush
+   with the background, two GUI pixels beyond the content edge. */
+#sidebar .score { position: relative; left: .25em; }
 #sidebar > div:first-child { display: block; background: #0008; text-align: center; }
-#sidebar .score { color: #f55; }
 .struck-dashes {
     text-decoration-thickness: .125em;
     text-decoration-skip-ink: none;
     text-shadow: none;
     filter: drop-shadow(.125em .125em #0009);
 }
-#viewport { position: relative; container-type: inline-size; aspect-ratio: 16/9; overflow: hidden; background: #3b416e url(landscape.svg) center/cover; }
+#fontWarning, #objectWarning { color: #ffd68a; padding: 12px 20px 0; overflow-wrap: anywhere; }
+#viewport { --shadow-offset: .125em .125em; position: relative; container-type: inline-size; aspect-ratio: 16/9; overflow: hidden; background: #3b416e url(landscape.svg) center/cover; }
+#viewport canvas { width: 1em; height: 1em; vertical-align: top; image-rendering: pixelated; }
 #actionbar, #hotbar {
     position: absolute;
     left: 50%;
@@ -72,7 +121,7 @@ label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
 #actionbar {
     bottom: 8em;
     color: white;
-    text-shadow: .125em .125em #0009;
+    text-shadow: var(--shadow-offset) #0009;
     white-space: pre;
 }
 #hotbar {
@@ -89,7 +138,7 @@ label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
     width: 2.25em;
     border: .25em solid white;
 }
-#hud { display: block; height: 0; position: relative; top: 50%; text-align: center; font: calc(4 * var(--gui-font)) / 1 Minecraft, monospace; color: white; text-shadow: .1em .1em #14131bd1; white-space: pre; }
+#hud { --shadow-offset: .1em .1em; display: block; height: 0; position: relative; top: 50%; text-align: center; font: calc(4 * var(--gui-font)) / 1 Minecraft, monospace; color: white; text-shadow: var(--shadow-offset) #14131bd1; white-space: pre; }
 #title, #subtitle { display: block; }
 #title { position: absolute; width: 100%; bottom: 0; }
 #subtitle { font-size: .5em; padding-top: .35em; }
@@ -132,8 +181,36 @@ dialog::backdrop { background: #070811bf; }
 #editor { width: min(94%, 760px); }
 #directory { color: var(--muted); font: var(--mono); overflow-wrap: anywhere; }
 #filename { max-width: 100%; }
-#text { width: 100%; height: 45vh; resize: vertical; font: var(--mono); padding: 14px; background: var(--base); border: 1px solid var(--line); border-radius: 8px; margin-top: 12px; }
+.source { position: relative; margin-top: 12px; background: var(--base); border-radius: 8px; }
+#highlight, #text {
+    display: block; width: 100%; margin: 0; padding: 14px; font: var(--mono);
+    white-space: pre-wrap; overflow-wrap: break-word; scrollbar-gutter: stable; border: 1px solid var(--line); border-radius: 8px;
+}
+#text { position: relative; height: 45vh; resize: vertical; background: transparent; color: inherit; }
+#highlight { position: absolute; inset: 0; height: 100%; overflow: hidden; pointer-events: none; user-select: none; }
+#highlight::after { content: '\200b'; }
+#highlight .timing { color: #ffb389; }
+#highlight .legacy { color: #f7dd79; }
+#highlight .tag { color: #7dd8ff; }
+#highlight .animation { color: #ff9fca; }
+#highlight .placeholder { color: #6de6c1; }
+#highlight .argument { color: #e4c49e; }
+#highlight .step { color: #cdabff; }
+#highlight .key { color: #a3bdff; }
+#highlight .comment { color: var(--muted); }
+@media (forced-colors: none) {
+    #highlight:not(:empty) + #text { color: transparent; caret-color: white; }
+    #text::selection { background: #537bba88; }
+}
+@media (forced-colors: active) { #highlight { display: none; } }
+#colourPreview { display: block; min-height: 1.5em; margin-top: 6px; font: var(--mono); overflow-wrap: anywhere; }
 #editor .bar { margin-top: 16px; }
+#colourPicker form, #colourPicker label:not([hidden]) { display: grid; gap: 6px; }
+#colourPicker .bar { align-items: end; }
+#colourPicker :is(select, input) { color: #eef0f8; }
+#rgbColour { padding: 3px; height: 36px; cursor: pointer; }
+#rgbColour:disabled { cursor: default; opacity: 1; }
+#colourPicker button { margin-top: 8px; }
 @media (max-width: 540px) {
     .toolbar { gap: 8px; padding: 14px 0; }
     #configuration { margin-left: 0; }
@@ -145,8 +222,14 @@ dialog::backdrop { background: #070811bf; }
     #version { font-size: 14px; }
 }
 
-#environmentDialog, #integrationDialog { width: min(94%, 490px); }
-#responses small { color: var(--muted); font-size: 13px; }
+#environmentDialog, #integrationDialog, #welcomeDialog { width: min(94%, 490px); }
+#playerSettings details { border-top: 1px solid var(--line); padding-top: 9px; }
+#playerSettings summary { cursor: pointer; font-weight: 550; }
+#playerSettings details > :not(summary) { margin-top: 8px; }
+#playerSettings .flags { display: flex; gap: 8px 14px; flex-wrap: wrap; }
+#playerSettings .flags label { display: flex; align-items: center; flex: none; }
+#playerSettings .flags input { width: auto; accent-color: var(--accent); }
+#playerSettings small, #responses small, #welcomeForm small { display: block; color: var(--muted); font-size: 13px; }
 .settings, .settings fieldset, .settings label { display: grid; align-items: stretch; }
 .settings fieldset { gap: 10px; margin: 0; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
 .settings legend { font-weight: 600; color: var(--accent); padding-inline: 5px; }
@@ -183,7 +266,7 @@ dialog::backdrop { background: #070811bf; }
     font: var(--gui-font) / 1.125 Minecraft, monospace;
     text-align: center;
     color: #fff;
-    text-shadow: .125em .125em #0009;
+    text-shadow: var(--shadow-offset) #0009;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }

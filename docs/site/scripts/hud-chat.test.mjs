@@ -108,6 +108,39 @@ test("installed and offline guides take a proposal through the downloadable View
   }
 });
 
+test("the documented Player lists ship with the same aliases and formatting", () => {
+  const page = read(join(site, "docs/placeholders.mdx"));
+  const reference = artifact("reference.md");
+  for (const directory of ["player-status", "account"]) {
+    for (const file of ["placeholder.yml", "player-list.yml"]) {
+      const example = read(join(skill, "examples", directory, file)).trimEnd();
+      assert.ok(page.includes(example), directory + "/" + file);
+      assert.ok(reference.includes(example), directory + "/" + file);
+    }
+  }
+  assert.ok(artifact("prompt.txt").includes("%{builtin:health:1}"));
+  assert.ok(artifact("prompt.txt").includes("%{health-percentage|round:1|percent}"));
+});
+
+test("the documented Sidebar matches the offline two-column example", () => {
+  const example = read(join(skill, "examples/columns/scoreboard.yml")).trimEnd();
+  assert.ok(read(join(site, "docs/scoreboard.mdx")).includes(example));
+  assert.ok(artifact("reference.md").includes(example));
+  for (const guide of [artifact("prompt.txt"), artifact("reference.md")]) {
+    for (const field of ["value", "scoreStyle", "fallback"]) assert.ok(guide.includes("`" + field + "`"), field);
+  }
+});
+
+test("HUD Designer previews Sidebar conversion per world before opting in", () => {
+  const zip = unzipSync(readFileSync(join(assets, "titlemanager-minecraft-config.zip")));
+  const installed = strFromU8(zip["titlemanager-minecraft-config/SKILL.md"]);
+  for (const guide of [installed, artifact("prompt.txt"), artifact("reference.md")]) {
+    for (const step of ["--sidebar-rows=preview", "sidebarConversion", "world_nether", "--sidebar-rows=apply"]) {
+      assert.ok(guide.includes(step), step);
+    }
+  }
+});
+
 test("the browsing prompt offers a local Viewer handoff and a fallback without consent", () => {
   const prompt = artifact("browse.txt");
   assert.match(prompt, /local Viewer/);
@@ -138,10 +171,14 @@ test("the release ZIP contains exactly one skill and its complete offline refere
       linked.add(path);
     }
   }
+  // Check the generated guide's file list against the defaults shipped in the plugin.
+  const defaults = readdirSync(join(site, "../../modules/bukkit/defaults/src/main/resources/DefaultConfigs"))
+    .filter(file => file.endsWith(".yml"));
   for (const design of ["cirrus", "clash", "classic", "grove", "orbit", "ravnborg"]) {
-    for (const file of ["advanced", "announcer", "gradients", "hooks", "placeholder",
-      "player-list", "scoreboard", "welcome-actionbar", "welcome-title"]) {
-      const path = `examples/designs/${design}/${file}.yml`;
+    assert.ok(!files[`${name}/examples/designs/${design}/welcome.yml`], `${design} must keep its split Welcome`);
+    for (const file of defaults) {
+      if (file === "welcome.yml") continue;
+      const path = `examples/designs/${design}/${file}`;
       linked.add(`${name}/${path}`);
     }
   }
@@ -175,5 +212,60 @@ test("documentation links in the released guide resolve in the built site", {
     const page = pathname.endsWith("/") ? pathname + "index.html" : pathname + ".html";
     const html = read(join(site, "build", page));
     if (hash) assert.ok(html.includes(`id="${hash.slice(1)}"`), `Missing anchor: ${target}`);
+  }
+});
+
+test("the Quest replay ships with its complete configuration, rotation and conversion advice", () => {
+  const zip = unzipSync(readFileSync(join(assets, "titlemanager-minecraft-config.zip")));
+  const reference = artifact("reference.md");
+  for (const file of readdirSync(join(skill, "examples/announcements"))) {
+    const path = `examples/announcements/${file}`;
+    const content = read(join(skill, path));
+    assert.ok(reference.includes(path), path);
+    assert.ok(reference.includes(content.trimEnd()), path);
+    assert.equal(strFromU8(zip[`titlemanager-minecraft-config/${path}`]), content);
+  }
+  for (const guide of [reference, artifact("prompt.txt")]) {
+    for (const hint of [
+      "--announcements=preview", "interval: 60s", "10 TPS", "120 seconds",
+      "selection: weighted", "avoidRepeats", "persistSelection", "/tm ann preview -schedule=tours exit",
+    ]) {
+      assert.ok(guide.includes(hint), hint);
+    }
+  }
+});
+
+test("offline Welcome guidance includes the three designs and replay instructions", () => {
+  const zip = unzipSync(readFileSync(join(assets, "titlemanager-minecraft-config.zip")));
+  const reference = artifact("reference.md");
+  for (const design of ["single", "variants", "world"]) {
+    for (const file of readdirSync(join(skill, "examples/welcome", design))) {
+      const path = `examples/welcome/${design}/${file}`;
+      const content = read(join(skill, path));
+      assert.ok(reference.includes(path), path);
+      assert.ok(reference.includes(content.trimEnd()), path);
+      assert.equal(strFromU8(zip[`titlemanager-minecraft-config/${path}`]), content);
+    }
+  }
+  for (const guide of [reference, artifact("prompt.txt")]) {
+    for (const hint of ["selection: random", "sequential", "shuffle", "weighted", "avoidRepeats: false",
+      "onJoin", "onEnter", "seed", "--welcome=preview", "20 ticks"]) {
+      assert.ok(guide.includes(hint), hint);
+    }
+  }
+});
+
+test("the documented shadow pulse ships with both Sidebar columns and every animation frame", () => {
+  const page = read(join(site, "docs/animations.mdx"));
+  const reference = artifact("reference.md");
+  for (const file of ["scoreboard.yml", "styles.yml", "animations/warning.txt", "animations/recipient.txt"]) {
+    const example = read(join(skill, "examples/shadows", file)).trimEnd();
+    assert.ok(page.includes(example), file);
+    assert.ok(reference.includes(example), file);
+  }
+  const api = read(join(site, "docs/developers.mdx"));
+  for (const call of ['HudText.shadow("#663300", 0.8)', "TextShadow.disabled()"]) {
+    assert.ok(api.includes(call));
+    assert.ok(reference.includes(call));
   }
 });

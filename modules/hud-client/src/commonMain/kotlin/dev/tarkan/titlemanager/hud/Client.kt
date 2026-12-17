@@ -1,14 +1,38 @@
 package dev.tarkan.titlemanager.hud
 
+import dev.tarkan.titlemanager.text.RichText
+
 class Packet(val tick: Long, val recipient: String, val id: Int, val payload: ByteArray)
 
 sealed interface HudPacket
 
-data class ActionbarPacket(val text: String, val position: Int?) : HudPacket
+data class ActionbarPacket(val text: String, val position: Int?) : HudPacket {
+    var richText: RichText? = null
+        private set
+
+    internal constructor(message: DecodedText, position: Int?) : this(message.text, position) {
+        richText = message.rich
+    }
+}
 
 sealed interface TitlePacket : HudPacket {
-    data class Title(val text: String) : TitlePacket
-    data class Subtitle(val text: String) : TitlePacket
+    data class Title(val text: String) : TitlePacket {
+        // Keep the existing string constructor and equality for legacy packet assertions.
+        var richText: RichText? = null
+            private set
+
+        internal constructor(message: DecodedText) : this(message.text) {
+            richText = message.rich
+        }
+    }
+    data class Subtitle(val text: String) : TitlePacket {
+        var richText: RichText? = null
+            private set
+
+        internal constructor(message: DecodedText) : this(message.text) {
+            richText = message.rich
+        }
+    }
     data class Clear(val reset: Boolean) : TitlePacket
     data class Times(val fadeIn: Int, val stay: Int, val fadeOut: Int) : TitlePacket
 }
@@ -16,25 +40,42 @@ sealed interface TitlePacket : HudPacket {
 private val defaultTimes = TitlePacket.Times(10, 70, 20)
 
 class Client(private val version: String) {
+    // 1.21.3 and 1.21.4 share packet IDs, but only the latter understands shadow_color.
+    private val supportsShadows = since1_21(4)
+    private val supportsObjects = since1_21(9)
+
+    private fun since1_21(release: Int) = version in paperProtocols && version.split('.').let { parts ->
+        val major = parts[0].toInt()
+        val minor = parts[1].toInt()
+        val patch = parts.getOrNull(2)?.toInt() ?: 0
+        major > 1 || minor > 21 || (minor == 21 && patch >= release)
+    }
     private val roster = Roster()
     var playerListOpen = false
     val playerList get() = if (playerListOpen) roster.overlay() else null
 
+    private val bars = BossBars()
+    val bossBars get() = bars.visible
+    val bossBarEffects get() = bars.effects
+
     private val scoreboard = Scoreboard()
     val sidebar get() = scoreboard.sidebar
 
-    var actionbar: String? = null
-        private set
+    private var currentActionbar: ActionbarPacket? = null
+    val actionbar get() = currentActionbar?.text
+    val richActionbar get() = currentActionbar?.richText
 
     private var actionbarExpires = 0.0
     val actionbarOpacity: Double
         get() = if (actionbar == null) 0.0 else minOf(1.0, (actionbarExpires - tick) / 20)
 
-    var title: String? = null
-        private set
+    private var currentTitle: TitlePacket.Title? = null
+    val title get() = currentTitle?.text
+    val richTitle get() = currentTitle?.richText
 
-    var subtitle: String? = null
-        private set
+    private var currentSubtitle: TitlePacket.Subtitle? = null
+    val subtitle get() = currentSubtitle?.text
+    val richSubtitle get() = currentSubtitle?.richText
 
     private var tick = 0.0
     private var started = 0.0
@@ -62,10 +103,10 @@ class Client(private val version: String) {
     fun advanceTo(tick: Double) {
         require(tick >= this.tick) { "Cannot rewind a client from ${this.tick} to $tick" }
         this.tick = tick
-        if (tick >= actionbarExpires) actionbar = null
+        if (tick >= actionbarExpires) currentActionbar = null
         if (title != null && tick - started >= duration) {
-            title = null
-            subtitle = null
+            currentTitle = null
+            currentSubtitle = null
         }
     }
 
@@ -75,18 +116,19 @@ class Client(private val version: String) {
         when (decoded) {
             is PlayerListPacket -> roster.apply(decoded)
             is ActionbarPacket -> {
-                actionbar = decoded.text.ifEmpty { null }
+                currentActionbar = decoded.takeIf { it.text.isNotEmpty() }
                 actionbarExpires = tick + 60
             }
+            is BossBarPacket -> bars.apply(decoded)
             is SidebarPacket -> scoreboard.apply(decoded)
             is TitlePacket.Title -> {
-                title = decoded.text
+                currentTitle = decoded
                 started = tick
             }
-            is TitlePacket.Subtitle -> subtitle = decoded.text
+            is TitlePacket.Subtitle -> currentSubtitle = decoded
             is TitlePacket.Clear -> {
-                title = null
-                subtitle = null
+                currentTitle = null
+                currentSubtitle = null
                 if (decoded.reset) times = defaultTimes
             }
             is TitlePacket.Times -> {
@@ -98,33 +140,33 @@ class Client(private val version: String) {
     }
 
     internal fun decode(packet: Packet): HudPacket {
-        val input = Payload(packet.payload)
+        val input = Payload(packet.payload, supportsShadows, supportsObjects)
+        input.bossBarPacket(version, packet.id)?.let { return it }
         input.playerListPacket(version, packet.id)?.let { return it }
         input.sidebarPacket(version, packet.id)?.let { return it }
         legacyHud(version)?.let { return it.decode(input, packet.id) }
         return when (version) {
             "1.17.1" -> when (packet.id) {
                 0x0f -> {
-                    val text = input.jsonComponent()
+                    val text = input.readText()
                     require(input.byte() == 2)
                     repeat(16) { input.byte() } // sender UUID
                     input.requireEnd()
                     ActionbarPacket(text, 2)
                 }
                 0x10 -> TitlePacket.Clear(input.reset())
-                0x59 -> TitlePacket.Title(input.jsonString())
-                0x57 -> TitlePacket.Subtitle(input.jsonString())
+                0x59 -> TitlePacket.Title(input.message())
+                0x57 -> TitlePacket.Subtitle(input.message())
                 0x5a -> input.timings()
                 else -> throw IllegalArgumentException("Expected a 1.17.1 title packet")
             }
             else -> {
                 val wire = requireNotNull(paperProtocols[version]) { "Unsupported client version $version" }
-                fun text() = if (wire.nbt) input.component() else input.jsonComponent()
                 when (packet.id) {
-                    wire.actionbar -> ActionbarPacket(text(), null).also { input.requireEnd() }
+                    wire.actionbar -> ActionbarPacket(input.message(wire.nbt), null)
                     wire.clear -> TitlePacket.Clear(input.reset())
-                    wire.title -> TitlePacket.Title(text()).also { input.requireEnd() }
-                    wire.subtitle -> TitlePacket.Subtitle(text()).also { input.requireEnd() }
+                    wire.title -> TitlePacket.Title(input.message(wire.nbt))
+                    wire.subtitle -> TitlePacket.Subtitle(input.message(wire.nbt))
                     wire.times -> input.timings()
                     else -> throw IllegalArgumentException("Expected a $version title packet")
                 }
@@ -133,10 +175,8 @@ class Client(private val version: String) {
     }
 }
 
-internal class Payload(private val bytes: ByteArray) {
+internal class Payload(private val bytes: ByteArray, val supportsShadows: Boolean, val supportsObjects: Boolean) {
     private var offset = 0
-
-    fun jsonString(): String = jsonComponent().also { requireEnd() }
 
     fun timings(): TitlePacket.Times {
         require(bytes.size - offset == 12) { "Expected three title timings" }

@@ -65,18 +65,28 @@ fun previewPackage(input: JsonObject): JsonObject {
     }
     fun world(key: String) = (input[key]?.jsonPrimitive?.content ?: "world").also(::checkWorld)
     val editsByTick = input["playerEdits"]?.let { Json.decodeFromJsonElement<List<TimedPlayerEdit>>(it) }.orEmpty()
-    require(editsByTick.size <= 64) { "Use at most 64 player edits per Scenario." }
+    require(editsByTick.size <= 64) { "Use at most 64 player and integration edits per Scenario." }
     var previous = 0L
-    for ((tick, player) in editsByTick) {
-        require(tick in previous..(seconds * 20)) { "Player edits must follow the playback timeline." }
+    for (edit in editsByTick) {
+        val tick = edit.tick
+        require(tick in previous..(seconds * 20)) { "Edits must follow the playback timeline." }
+        previous = tick
+        val player = edit.player
+        if (player == null) {
+            val responses = requireNotNull(edit.integrations)
+            val names = responses.ranks.keys + responses.balances.orEmpty().keys
+            require(names.all { it == "Alice" || it == "Bob" }) { "Select Alice or Bob." }
+            require(responses.ranks.values.all { it.length <= 64 }) { "Rank exceeds 64 characters." }
+            continue
+        }
         require(player.name == "Alice" || player.name == "Bob") { "Select Alice or Bob." }
         player.world?.let(::checkWorld)
         require((player.displayName?.length ?: 0) <= 64) { "Display name exceeds 64 characters." }
         require(player.permissions.orEmpty().sumOf { it.length + 1 } <= 4096) { "Shorten the permissions list." }
-        previous = tick
     }
     return withViewerFiles(files) { folder ->
-        val report = validateOffline(folder.toPath())
+        val version = input.getValue("version").jsonPrimitive.content
+        val report = validateOffline(folder.toPath(), mapOf("server-version" to version))
         require(report.errors.isEmpty()) { report.errors.joinToString("\n") }
         // Populate missing files from the plugin, including usingConfig: true for a fresh installation.
         ConfigurationManager({ ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }, folder.toPath())
@@ -86,8 +96,9 @@ fun previewPackage(input: JsonObject): JsonObject {
                 EnvironmentInput.Join("Alice", false, world("firstWorld")),
                 EnvironmentInput.Join("Bob", true, world("returningWorld"))
             ),
-            integrations = viewerProviders, initialVersion = input.getValue("version").jsonPrimitive.content,
-            strict = true, playbackTicks = seconds * 20, playerEdits = editsByTick
+            integrations = viewerProviders, initialVersion = version,
+            strict = true, playbackTicks = seconds * 20, playerEdits = editsByTick,
+            initialWelcome = input.welcomePreview()
         )
         val result = session.submit(buildJsonObject {
             put("action", "start")
@@ -98,6 +109,8 @@ fun previewPackage(input: JsonObject): JsonObject {
         val export = if (baseline.isEmpty()) effective else changes.filter { (path, text) -> text != baseline[path] }
         buildJsonObject {
             result.forEach { (key, value) -> put(key, value) }
+            val warnings = listOfNotNull(result["warning"]?.jsonPrimitive?.content) + report.warnings
+            if (warnings.isNotEmpty()) put("warning", warnings.distinct().joinToString("\n"))
             put("files", Json.encodeToJsonElement(effective))
             put("submitted", Json.encodeToJsonElement(changes.keys))
             put("defaults", Json.encodeToJsonElement(effective.keys - files.keys))

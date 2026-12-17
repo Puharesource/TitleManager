@@ -8,7 +8,10 @@ import dev.tarkan.titlemanager.animation.TextWriteAnimation
 import dev.tarkan.titlemanager.parser.animation.serialization.IntAnimationDataSerializer
 import dev.tarkan.titlemanager.parser.animation.serialization.StringAnimationDataSerializer
 
-fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addCoreAnimationPlaceholders():
+fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addCoreAnimationPlaceholders() =
+    addCoreAnimationPlaceholders { it }
+
+fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addCoreAnimationPlaceholders(shineColor: (String) -> String):
     AnimationPlaceholderRegistry.Builder<TContext> {
     addSimple("countdown", dataSerializer = IntAnimationDataSerializer) { n ->
         CountdownAnimation(n ?: 0)
@@ -33,8 +36,8 @@ fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addCoreAnimationPl
 
         ShineAnimation(
             dataOrDefault.text,
-            dataOrDefault.primaryColor,
-            dataOrDefault.secondaryColor,
+            shineColor(dataOrDefault.primaryColor),
+            shineColor(dataOrDefault.secondaryColor),
             dataOrDefault.intermediaryTiming,
             dataOrDefault.startTiming,
             dataOrDefault.endTiming

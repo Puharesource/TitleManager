@@ -1,0 +1,3 @@
+textFormat: legacy
+header: '&a%{account}'
+footer: 'Health %{health-percentage} / %{health-label}'

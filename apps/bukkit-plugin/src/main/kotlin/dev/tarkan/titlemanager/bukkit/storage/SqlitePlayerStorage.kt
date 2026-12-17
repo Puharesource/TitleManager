@@ -2,14 +2,21 @@ package dev.tarkan.titlemanager.bukkit.storage
 
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.storage.schema.PlayerInfo
-import kotlinx.coroutines.CoroutineDispatcher
+import dev.tarkan.titlemanager.selection.SelectionHistory
+import dev.tarkan.titlemanager.selection.SelectionStrategy
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import org.bukkit.entity.Player
 import java.io.File
 import java.sql.Connection
 import java.sql.DriverManager
-import java.util.*
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.Lock
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -21,6 +28,15 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
     private val connectionLock: Lock = ReentrantLock()
 
     private val cache: MutableMap<UUID, PlayerInfo> = mutableMapOf()
+
+    // Order writes and subsequent pre-login reads without doing SQLite work on the server thread.
+    private val playerIo = Dispatchers.IO.limitedParallelism(1)
+    private val pending = SupervisorJob()
+    private val writes = CoroutineScope(playerIo + pending)
+    private data class Visit(val uuid: UUID, val context: String)
+    private val changes = linkedMapOf<Visit, SelectionHistory>()
+    private var draining = false
+    private val histories = ConcurrentHashMap<UUID, MutableMap<String, SelectionHistory>>()
 
     init {
         Class.forName("org.sqlite.JDBC")
@@ -44,8 +60,89 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
         return playerInfo
     }
 
+    override fun welcomeHistory(uuid: UUID, context: String) = histories[uuid]?.get(context)
+
+    override fun recordWelcome(uuid: UUID, context: String, history: SelectionHistory) {
+        val player = histories[uuid] ?: return
+        if (player.put(context, history) == history) return
+        // The serialized dispatcher also runs pre-login reads. Queue a single drain
+        // before any reconnect can read, retaining only the newest choice per key.
+        synchronized(changes) {
+            changes[Visit(uuid, context)] = history
+            if (draining) return
+            draining = true
+            writes.launch { drainChanges() }
+        }
+    }
+
+    private fun drainChanges() {
+        while (true) {
+            val (visit, history) = synchronized(changes) {
+                val key = changes.keys.firstOrNull()
+                if (key == null) {
+                    draining = false
+                    return
+                }
+                key to changes.remove(key)!!
+            }
+            val (uuid, context) = visit
+            try {
+                connectionLock.withLock {
+                    connection.prepareStatement("INSERT OR REPLACE INTO welcome_history " +
+                        "(uuid, context, strategy, previous_id, sequence_after_id, visited, draws) VALUES (?, ?, ?, ?, ?, ?, ?)"
+                    ).use { statement ->
+                        statement.setString(1, uuid.toString())
+                        statement.setString(2, context)
+                        statement.setString(3, history.strategy.name)
+                        statement.setString(4, history.previousId)
+                        statement.setString(5, history.sequenceAfterId)
+                        statement.setString(6, Json.encodeToString(history.visitedIds))
+                        statement.setLong(7, history.seededDraws)
+                        statement.executeUpdate()
+                    }
+                }
+            } catch (error: Exception) {
+                plugin.logger.warning("Cannot save Welcome history for $uuid at $context: ${error.message}")
+            }
+        }
+    }
+
+    private fun loadWelcomeHistory(uuid: UUID) {
+        val history = ConcurrentHashMap<String, SelectionHistory>()
+        connection.prepareStatement("SELECT * FROM welcome_history WHERE uuid = ?").use { statement ->
+            statement.setString(1, uuid.toString())
+            statement.executeQuery().use { rows ->
+                while (rows.next()) {
+                    val context = rows.getString("context")
+                    try {
+                        history[context] = SelectionHistory(
+                            SelectionStrategy.valueOf(rows.getString("strategy")),
+                            rows.getString("previous_id"), rows.getString("sequence_after_id"),
+                            Json.decodeFromString<Set<String>>(rows.getString("visited")), rows.getLong("draws")
+                        )
+                    } catch (error: IllegalArgumentException) {
+                        plugin.logger.warning("Skipping invalid Welcome history for $uuid at $context: ${error.message}")
+                    }
+                }
+            }
+        }
+        histories[uuid] = history
+    }
+
     override fun unload(uuid: UUID) {
+        histories.remove(uuid)
         cache.remove(uuid)
+    }
+
+    override suspend fun setBossBarEnabled(uuid: UUID, enabled: Boolean) {
+        connectionLock.withLock {
+            connection.prepareStatement("UPDATE playerinfo SET is_boss_bar_enabled = ? WHERE uuid = ?;").use { statement ->
+                statement.setBoolean(1, enabled)
+                statement.setString(2, uuid.toString())
+                statement.executeUpdate()
+            }
+        }
+        cache[uuid] = get(uuid).copy(isBossBarEnabled = enabled)
     }
 
     override suspend fun setSidebarEnabled(uuid: UUID, enabled: Boolean) {
@@ -101,12 +198,28 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
         }
     }
 
+    override suspend fun setBackgroundActionbarEnabled(uuid: UUID, enabled: Boolean) {
+        cache[uuid] = get(uuid).copy(isBackgroundActionbarEnabled = enabled)
+
+        connectionLock.withLock {
+            connection.prepareStatement("UPDATE playerinfo SET is_background_actionbar_enabled = ? WHERE uuid = ?;").use { statement ->
+                statement.setBoolean(1, enabled)
+                statement.setString(2, uuid.toString())
+
+                statement.executeUpdate()
+            }
+        }
+    }
+
     override fun close() {
+        pending.complete()
+        runBlocking { pending.join() }
         connection.close()
     }
 
-    private suspend fun getOrCreatePlayerInfo(uuid: UUID, dispatcher: CoroutineDispatcher = Dispatchers.IO): PlayerInfo = withContext(dispatcher) {
+    private suspend fun getOrCreatePlayerInfo(uuid: UUID): PlayerInfo = withContext(playerIo) {
         connectionLock.withLock {
+            loadWelcomeHistory(uuid)
             var playerInfo = getPlayerInfo(uuid)
 
             if (playerInfo == null) {
@@ -133,32 +246,36 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
                     isSidebarEnabled = resultSet.getBoolean("is_sidebar_enabled"),
                     isPlayerListEnabled = resultSet.getBoolean("is_player_list_enabled"),
                     isWelcomeTitleEnabled = resultSet.getBoolean("is_welcome_title_enabled"),
-                    isWelcomeActionbarEnabled = resultSet.getBoolean("is_welcome_actionbar_enabled")
+                    isWelcomeActionbarEnabled = resultSet.getBoolean("is_welcome_actionbar_enabled"),
+                    isBackgroundActionbarEnabled = resultSet.getBoolean("is_background_actionbar_enabled"),
+                    isBossBarEnabled = resultSet.getBoolean("is_boss_bar_enabled")
                 )
             }
         }
     }
 
     private fun insertPlayerInfo(playerInfo: PlayerInfo) {
-        connection.prepareStatement("INSERT INTO playerinfo (uuid, is_sidebar_enabled, is_player_list_enabled, is_welcome_title_enabled, is_welcome_actionbar_enabled) VALUES (?, ?, ?, ?, ?);").use { statement ->
+        connection.prepareStatement("INSERT INTO playerinfo (uuid, is_sidebar_enabled, is_player_list_enabled, is_welcome_title_enabled, is_welcome_actionbar_enabled, is_background_actionbar_enabled) VALUES (?, ?, ?, ?, ?, ?);").use { statement ->
             statement.setString(1, playerInfo.uuid.toString())
             statement.setBoolean(2, playerInfo.isSidebarEnabled)
             statement.setBoolean(3, playerInfo.isPlayerListEnabled)
             statement.setBoolean(4, playerInfo.isWelcomeTitleEnabled)
             statement.setBoolean(5, playerInfo.isWelcomeActionbarEnabled)
+            statement.setBoolean(6, playerInfo.isBackgroundActionbarEnabled)
 
             statement.executeUpdate()
         }
     }
 
     private fun updatePlayerInfo(playerInfo: PlayerInfo) {
-        connection.prepareStatement("UPDATE playerinfo SET is_sidebar_enabled = ?, is_player_list_enabled = ?, is_welcome_title_enabled = ?, is_welcome_actionbar_enabled = ? WHERE uuid = ?;").use { statement ->
+        connection.prepareStatement("UPDATE playerinfo SET is_sidebar_enabled = ?, is_player_list_enabled = ?, is_welcome_title_enabled = ?, is_welcome_actionbar_enabled = ?, is_background_actionbar_enabled = ? WHERE uuid = ?;").use { statement ->
             statement.setBoolean(1, playerInfo.isSidebarEnabled)
             statement.setBoolean(2, playerInfo.isPlayerListEnabled)
             statement.setBoolean(3, playerInfo.isWelcomeTitleEnabled)
             statement.setBoolean(4, playerInfo.isWelcomeActionbarEnabled)
 
-            statement.setString(5, playerInfo.uuid.toString())
+            statement.setBoolean(5, playerInfo.isBackgroundActionbarEnabled)
+            statement.setString(6, playerInfo.uuid.toString())
             statement.executeUpdate()
         }
     }
@@ -191,6 +308,13 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
         connectionLock.withLock {
             connection.createStatement().use { statement ->
                 statement.executeUpdate(createStatement)
+                statement.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS welcome_history (
+                        uuid TEXT NOT NULL, context TEXT NOT NULL, strategy TEXT NOT NULL,
+                        previous_id TEXT, sequence_after_id TEXT, visited TEXT NOT NULL,
+                        draws INTEGER NOT NULL, PRIMARY KEY (uuid, context)
+                    )
+                """.trimIndent())
             }
 
             migratePlayerInfoSchema()
@@ -208,7 +332,7 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
             columns = playerInfoColumns()
         }
 
-        for (column in listOf("is_player_list_enabled", "is_welcome_title_enabled", "is_welcome_actionbar_enabled")) {
+        for (column in listOf("is_player_list_enabled", "is_welcome_title_enabled", "is_welcome_actionbar_enabled", "is_background_actionbar_enabled", "is_boss_bar_enabled")) {
             if (column !in columns) {
                 addBooleanColumn(column)
             }

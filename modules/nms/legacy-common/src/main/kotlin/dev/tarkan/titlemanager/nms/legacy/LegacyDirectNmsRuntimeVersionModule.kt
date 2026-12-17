@@ -18,6 +18,7 @@ import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRunt
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
 import net.kyori.adventure.text.Component
 import dev.tarkan.titlemanager.bukkit.runtime.hudTextSerializer
+import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.requiresComponent
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import net.kyori.adventure.title.Title
 import org.bukkit.Server
@@ -125,12 +126,19 @@ class LegacyDirectNmsRuntimeVersionModule(
         packetSink.sendActionbar(player, hudTextSerializer.serialize(actionBar))
     }
 
+    override fun supportsPlayerListFonts(player: Player) = packetSink is JsonPlayerListSink
+
     override fun createPlayerList(parse: (String) -> Component) =
         RuntimePlayerList.json(parse, packetSink::sendPlayerListJson)
 
     private fun playerListJson(component: Component) = legacyComponentJson(hudTextSerializer.serialize(component))
 
     override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component) {
+        if (packetSink is JsonPlayerListSink && (header.requiresComponent() || footer.requiresComponent())) {
+            val gson = GsonComponentSerializer.gson()
+            packetSink.sendJsonList(player, gson.serialize(header), gson.serialize(footer))
+            return
+        }
         packetSink.sendPlayerListJson(player, playerListJson(header), playerListJson(footer))
     }
 
@@ -217,6 +225,10 @@ data class LegacyTitleTicks(
     val stay: Int,
     val fadeOut: Int
 )
+
+interface JsonPlayerListSink {
+    fun sendJsonList(player: Player, header: String, footer: String)
+}
 
 interface LegacyDirectNmsPacketSink {
     fun sendTitleTimes(player: Player, ticks: LegacyTitleTicks)

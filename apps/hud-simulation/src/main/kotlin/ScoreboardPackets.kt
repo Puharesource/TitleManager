@@ -2,6 +2,11 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.hud.paperProtocols
 import dev.tarkan.titlemanager.hud.TeamEncoding
+import io.papermc.paper.scoreboard.numbers.FixedFormat
+import io.papermc.paper.scoreboard.numbers.NumberFormat
+import io.papermc.paper.scoreboard.numbers.StyledFormat
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import org.bukkit.craftbukkit.v1_17_R1.Spigot17Runtime
 import org.bukkit.craftbukkit.v1_20_R3.JsonPaperRuntime
 import org.bukkit.craftbukkit.v1_20_R3.PaperRuntime
@@ -51,6 +56,16 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
     fun unregisterObjective(name: String) {
         objectives.getValue(name).call("unregister")
         objectives.remove(name)
+    }
+
+    fun component(name: String, value: Component, heading: Boolean) {
+        val gson = loader.loadClass("net.kyori.adventure.text.serializer.gson.GsonComponentSerializer")
+        val json = GsonComponentSerializer.gson().serialize(value.forPaperWriter())
+        val text = gson.getMethod("deserialize", Any::class.java).invoke(gson.getMethod("gson").invoke(null), json)
+        val owner = if (heading) objectives.getValue(name) else teams.getValue(name)
+        owner.javaClass.getMethod(if (heading) "displayName" else "prefix", loader.loadClass("net.kyori.adventure.text.Component"))
+            .apply { isAccessible = true }.invoke(owner, text)
+        if (!heading) team(name, 2)
     }
 
     fun title(name: String, title: String) {
@@ -121,9 +136,17 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
         }
     }
 
-    fun score(name: String, entry: String, value: Int, first: Boolean) {
+    val scoreFormats get() = paper && !json
+
+    fun score(name: String, entry: String, value: Int, first: Boolean, format: NumberFormat?) {
         when {
-            paper && !json -> send(game("SetScore").constructors.single { it.parameterCount == 5 }.newInstance(entry, name, value, null, null))
+            scoreFormats -> {
+                val fixed = (format as? FixedFormat)?.component()
+                val styled = (format as? StyledFormat)?.let { Component.text("0").style(it.style()) }
+                val serializer = GsonComponentSerializer.gson()
+                send(PaperRuntime.scoreWriter.invoke(null, entry, name, value, format != null,
+                    fixed?.forPaperWriter()?.let(serializer::serialize), styled?.forPaperWriter()?.let(serializer::serialize)))
+            }
             json -> {
                 if (first && value != 0) scorePacket(name, entry, 0)
                 scorePacket(name, entry, value)

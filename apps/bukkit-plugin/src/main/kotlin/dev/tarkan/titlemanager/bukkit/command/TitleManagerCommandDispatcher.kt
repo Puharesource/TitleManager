@@ -32,7 +32,7 @@ class TitleManagerCommandDispatcher(
 
         runCommand(subCommand.concurrencyType) {
             sender.executeSafely {
-                val parameters = CommandParameters.fromArguments(args.drop(1))
+                val parameters = CommandParameters.fromArguments(args.drop(1), subCommand.acceptsDuration)
 
                 subCommand.executeCommand(sender, args.drop(parameters.consumedArgumentCount + 1).toTypedArray(), parameters, context)
             }
@@ -62,12 +62,12 @@ class TitleManagerCommandDispatcher(
         }
 
         val subCommandArgs = args.drop(1).toTypedArray()
-        val parameterCompletions = completeParameterSuggestions(subCommandArgs)
-        if (parameterCompletions.isNotEmpty()) {
-            return parameterCompletions
+        if (!subCommand.acceptsDuration) {
+            val parameterCompletions = completeParameterSuggestions(subCommandArgs)
+            if (parameterCompletions.isNotEmpty()) return parameterCompletions
         }
 
-        val parameters = CommandParameters.fromArguments(subCommandArgs.toList())
+        val parameters = CommandParameters.forCompletion(subCommandArgs, subCommand.acceptsDuration)
 
         return subCommand.suggest(sender, subCommandArgs.drop(parameters.consumedArgumentCount).toTypedArray(), parameters, context)
     }

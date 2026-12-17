@@ -10,6 +10,7 @@ This page is generated from `modules/bukkit/defaults/src/main/resources` so the 
 ## `DefaultConfigs/advanced.yml`
 
 ```yaml
+textFormat: minimessage
 debug: false
 usingConfig: true
 usingBungeeCord: false
@@ -36,16 +37,16 @@ updateIntervalMilliseconds: 50
 header: |-
   
   ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-  &r
+  <reset>
 
 # Sets the footer of the player list.
 footer: |-
   
-  &7World time: &b%{12h-world-time}
-  &7Server time: &b%{server-time}
+  <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
+  <gray>Server time: <aqua>%{server-time}</aqua></gray>
   
   
-  ${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}
+  ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
 
 ############################################################
 # +------------------------------------------------------+ #
@@ -63,15 +64,38 @@ worlds:
     header: |-
       
       ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-      &r
+      <reset>
 
     footer: |-
       
-      &7World time: &b%{12h-world-time}
-      &7Server time: &b%{server-time}
+      <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
+      <gray>Server time: <aqua>%{server-time}</aqua></gray>
       
       
-      ${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}
+      ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
+```
+
+## `DefaultConfigs/welcome.yml`
+
+```yaml
+enabled: true
+delay: 1s
+timings: {fadeIn: 20t, stay: 40t, fadeOut: 20t}
+variants:
+  greeting:
+    title: "Welcome to My Server"
+    subtitle: "Hope you enjoy your stay"
+    actionbar: "Welcome to My Server"
+worlds:
+  world_nether:
+    title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
+    subtitle: "<red>Hope you enjoy your stay</red>"
+    onJoin:
+      actionbar: "Welcome to My Server"
+  world_the_end:
+    title: "<dark_purple>Welcome to the End!</dark_purple>"
+    subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
+    actionbar: "${shine:[0;2;0][&5;&d]Welcome to My Server}"
 ```
 
 ## `DefaultConfigs/welcome-title.yml`
@@ -97,7 +121,7 @@ worlds:
     enabled: true
     delayMilliseconds: 1000
     title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
-    subtitle: "&cHope you enjoy your stay"
+    subtitle: "<red>Hope you enjoy your stay</red>"
     fadeIn: 20
     stay: 40
     fadeOut: 20
@@ -105,11 +129,54 @@ worlds:
   "world_the_end":
     enabled: true
     delayMilliseconds: 1000
-    title: "&5Welcome to the End!"
-    subtitle: "&dHope you enjoy your stay"
+    title: "<dark_purple>Welcome to the End!</dark_purple>"
+    subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
     fadeIn: 20
     stay: 40
     fadeOut: 20
+```
+
+## `DefaultConfigs/actionbar.yml`
+
+```yaml
+# The background is independent of Welcome messages, commands and API sends.
+enabled: false
+updateIntervalMilliseconds: 50
+text: "<aqua>%{name}</aqua> <gray>|</gray> <white>%{ping}ms</white>"
+# Worlds inherit omitted settings.
+worlds:
+  world_nether:
+    text: "<red>The Nether</red> <gray>|</gray> <white>%{ping}ms</white>"
+  world_the_end:
+    enabled: false
+```
+
+## `DefaultConfigs/boss-bars.yml`
+
+```yaml
+enabled: false
+bars:
+  server-info:
+    type: persistent
+    order: 30
+    text: "<aqua>Welcome to My Server,</aqua> <white>%{name}</white>"
+    color: blue
+    style: solid
+    progress: 100
+  server-capacity:
+    type: controlled
+    order: 40
+    text: "${left-to-right} %{online}/%{max} online"
+    color: green
+    style: segmented-10
+    progress: { current: "%{online}", max: "%{max}" }
+  double-xp:
+    type: timed
+    order: 20
+    duration: 10m
+    text: "<yellow><bold>Double XP</bold></yellow>"
+    color: yellow
+    progress: remaining
 ```
 
 ## `DefaultConfigs/welcome-actionbar.yml`
@@ -132,64 +199,32 @@ worlds:
 ## `DefaultConfigs/scoreboard.yml`
 
 ```yaml
-############################################################
-# +------------------------------------------------------+ #
-# |                      Scoreboard                      | #
-# +------------------------------------------------------+ #
-############################################################
-
-# Toggles this feature.
+# The Sidebar appears on the right side of the screen.
 enabled: true
-
-# Minimum delay between animated scoreboard updates in milliseconds.
 updateIntervalMilliseconds: 50
-
-# The title displayed at the very top of the scoreboard.
-# The title must consist of 32 or fewer characters (this includes color codes).
 title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
 
-# The content of the scoreboard (Maximum of 15 lines allowed)
-# Each line can only have 40 characters (this includes color codes)
-content: |-
-  ${cycle:sunset}&m----------------------------------
-  &b> &3&lPlayer Name:
-  &b%{name}
+# Use up to 15 rows in reading order. An empty string reserves a blank row.
+# Older servers may still display the ordering numbers.
+showScores: false
+rows:
+  - "${cycle:sunset}<strikethrough>----------------------------------</strikethrough>"
+  - text: "<aqua>> </aqua><dark_aqua><bold>Player Name:</bold></dark_aqua>"
+  - "<aqua>%{name}</aqua>"
+  - ""
+  - "<aqua>> </aqua><dark_aqua><bold>Online:</bold></dark_aqua>"
+  - "<aqua>%{online} players</aqua>"
+  - ""
+  - "<aqua>> </aqua><dark_aqua><bold>Server Time:</bold></dark_aqua>"
+  - "<aqua>%{server-time}</aqua>"
+  - "${cycle:sunset}<strikethrough>----------------------------------</strikethrough>"
 
-  &b> &3&lOnline:
-  &b%{online} players
-  
-  &b> &3&lServer Time:
-  &b%{server-time}
-  ${cycle:sunset}&m----------------------------------
-
-############################################################
-# +------------------------------------------------------+ #
-# |             World specific configuration             | #
-# +------------------------------------------------------+ #
-############################################################
-
-# Each key under "worlds" is the name of the world that you want to the specific scoreboard in.
-# Setting enabled to false, will disable scoreboards in the given world.
-# Otherwise, the configuration is the exact same as before, just specific to the world you're configuring.
-
-worlds:
-  "world_nether":
-    enabled: true
-    updateIntervalMilliseconds: 50
-    title: "${shine:[0;2;0][0;25;0][0;25;0][&4;&c]My Server}"
-    content: |-
-      &c&m----------------------------------
-      &c> &4&lPlayer Name:
-      &c%{name}
-      
-      &c> &4&lOnline:
-      &c%{online} players
-      
-      &c> &4&lServer Time:
-      &c%{server-time}
-      &c&m----------------------------------
-  "world_the_end":
-    enabled: false
+# Worlds inherit the main Sidebar. A new rows list replaces the entire list.
+# worlds:
+#   world_nether:
+#     title: "<red>The Nether</red>"
+#   world_the_end:
+#     enabled: false
 ```
 
 ## `DefaultConfigs/gradients.yml`
@@ -268,34 +303,31 @@ gradients:
 ## `DefaultConfigs/announcer.yml`
 
 ```yaml
-############################################################
-# +------------------------------------------------------+ #
-# |                      Announcer                       | #
-# +------------------------------------------------------+ #
-############################################################
-
-# Toggles automatic title/actionbar announcements.
-# Fresh TitleManager Next installs keep this disabled so example messages are
-# not broadcast unexpectedly. Legacy config migration preserves enabled state.
+# Enable automatic schedules only when the messages are ready to broadcast.
+# Named messages remain available to commands even when scheduling is off.
 enabled: false
 
-# Each announcement runs on its own interval in seconds. Titles and actionbars
-# share one index, matching legacy TitleManager behavior:
-# the first title pairs with the first actionbar, the second with the second,
-# and missing entries are skipped.
-announcements:
+messages:
+  welcome:
+    title: "<green>This is the 1st title announcement</green>"
+    subtitle: "<green>This is the subtitle</green>"
+    actionbar: "<green>This is the 1st actionbar announcement</green>"
+  reminder:
+    title: "<aqua>This is the 2nd title announcement</aqua>"
+    subtitle: "<aqua>This is the subtitle</aqua>"
+    actionbar: "<aqua>This is the 2nd actionbar announcement</aqua>"
+
+schedules:
   example:
-    interval: 60
-    timings:
-      fadeIn: 20
-      stay: 40
-      fadeOut: 20
-    titles:
-      - "&aThis is the 1st title announcement<nl>&aThis is the subtitle"
-      - "&bThis is the 2nd title announcement<nl>&bThis is the subtitle"
-    actionbar:
-      - "&aThis is the 1st actionbar announcement"
-      - "&bThis is the 2nd actionbar announcement"
+    interval: 60s
+    defaults:
+      timings:
+        fadeIn: 20t
+        stay: 40t
+        fadeOut: 20t
+    messages:
+      - welcome
+      - reminder
 ```
 
 ## `DefaultConfigs/hooks.yml`
@@ -304,48 +336,60 @@ announcements:
 combatLogX: true
 ```
 
+## `DefaultConfigs/countdowns.yml`
+
+```yaml
+# Replace the empty map below with named timers. For example:
+# countdowns:
+#   double-xp: { duration: 2h, start: automatic, format: compact }
+#   christmas:
+#     deadline: "2027-12-24T18:00:00"
+#     timezone: Europe/Copenhagen
+countdowns: {}
+```
+
 ## `DefaultAnimations/left-to-right.txt`
 
 ```text
-[0;5;0]&7&b-&7---------
-[0;2;0]&7-&b-&7--------
-[0;2;0]&7--&b-&7-------
-[0;2;0]&7---&b-&7------
-[0;2;0]&7----&b-&7-----
-[0;2;0]&7-----&b-&7----
-[0;2;0]&7------&b-&7---
-[0;2;0]&7-------&b-&7--
-[0;2;0]&7--------&b-&7-
-[0;5;0]&7---------&b-&7
-[0;2;0]&7--------&b-&7-
-[0;2;0]&7-------&b-&7--
-[0;2;0]&7------&b-&7---
-[0;2;0]&7-----&b-&7----
-[0;2;0]&7----&b-&7-----
-[0;2;0]&7---&b-&7------
-[0;2;0]&7--&b-&7-------
-[0;2;0]&7-&b-&7--------
+[0;5;0]<gray><aqua>-</aqua>---------</gray>
+[0;2;0]<gray>-<aqua>-</aqua>--------</gray>
+[0;2;0]<gray>--<aqua>-</aqua>-------</gray>
+[0;2;0]<gray>---<aqua>-</aqua>------</gray>
+[0;2;0]<gray>----<aqua>-</aqua>-----</gray>
+[0;2;0]<gray>-----<aqua>-</aqua>----</gray>
+[0;2;0]<gray>------<aqua>-</aqua>---</gray>
+[0;2;0]<gray>-------<aqua>-</aqua>--</gray>
+[0;2;0]<gray>--------<aqua>-</aqua>-</gray>
+[0;5;0]<gray>---------<aqua>-</aqua></gray>
+[0;2;0]<gray>--------<aqua>-</aqua>-</gray>
+[0;2;0]<gray>-------<aqua>-</aqua>--</gray>
+[0;2;0]<gray>------<aqua>-</aqua>---</gray>
+[0;2;0]<gray>-----<aqua>-</aqua>----</gray>
+[0;2;0]<gray>----<aqua>-</aqua>-----</gray>
+[0;2;0]<gray>---<aqua>-</aqua>------</gray>
+[0;2;0]<gray>--<aqua>-</aqua>-------</gray>
+[0;2;0]<gray>-<aqua>-</aqua>--------</gray>
 ```
 
 ## `DefaultAnimations/right-to-left.txt`
 
 ```text
-[0;5;0]&7---------&b-&7
-[0;2;0]&7--------&b-&7-
-[0;2;0]&7-------&b-&7--
-[0;2;0]&7------&b-&7---
-[0;2;0]&7-----&b-&7----
-[0;2;0]&7----&b-&7-----
-[0;2;0]&7---&b-&7------
-[0;2;0]&7--&b-&7-------
-[0;2;0]&7-&b-&7--------
-[0;5;0]&7&b-&7---------
-[0;2;0]&7-&b-&7--------
-[0;2;0]&7--&b-&7-------
-[0;2;0]&7---&b-&7------
-[0;2;0]&7----&b-&7-----
-[0;2;0]&7-----&b-&7----
-[0;2;0]&7------&b-&7---
-[0;2;0]&7-------&b-&7--
-[0;2;0]&7--------&b-&7-
+[0;5;0]<gray>---------<aqua>-</aqua></gray>
+[0;2;0]<gray>--------<aqua>-</aqua>-</gray>
+[0;2;0]<gray>-------<aqua>-</aqua>--</gray>
+[0;2;0]<gray>------<aqua>-</aqua>---</gray>
+[0;2;0]<gray>-----<aqua>-</aqua>----</gray>
+[0;2;0]<gray>----<aqua>-</aqua>-----</gray>
+[0;2;0]<gray>---<aqua>-</aqua>------</gray>
+[0;2;0]<gray>--<aqua>-</aqua>-------</gray>
+[0;2;0]<gray>-<aqua>-</aqua>--------</gray>
+[0;5;0]<gray><aqua>-</aqua>---------</gray>
+[0;2;0]<gray>-<aqua>-</aqua>--------</gray>
+[0;2;0]<gray>--<aqua>-</aqua>-------</gray>
+[0;2;0]<gray>---<aqua>-</aqua>------</gray>
+[0;2;0]<gray>----<aqua>-</aqua>-----</gray>
+[0;2;0]<gray>-----<aqua>-</aqua>----</gray>
+[0;2;0]<gray>------<aqua>-</aqua>---</gray>
+[0;2;0]<gray>-------<aqua>-</aqua>--</gray>
+[0;2;0]<gray>--------<aqua>-</aqua>-</gray>
 ```

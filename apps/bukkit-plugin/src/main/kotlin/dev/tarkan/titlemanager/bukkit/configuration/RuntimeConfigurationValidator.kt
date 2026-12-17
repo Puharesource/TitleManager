@@ -1,16 +1,29 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.bukkit.api.Sidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
+import dev.tarkan.titlemanager.bukkit.plugin.ComputedAlias
+import dev.tarkan.titlemanager.bukkit.plugin.CountdownPlaceholder
+import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderPipeline
+import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
+import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.time.Timing
 
-internal data class ConfiguredText(val file: String, val setting: String, val value: String)
+internal data class ConfiguredText(
+    val file: String,
+    val setting: String,
+    val value: String,
+    val usage: Usage = Usage.DISPLAY
+) {
+    enum class Usage { DISPLAY, CHAT, CLICK_VALUE }
+}
 
-internal const val MAX_SCOREBOARD_LINES = 15
+internal const val MAX_SCOREBOARD_LINES = Sidebar.MAX_ROWS
 
 class RuntimeConfigurationValidator(
     private val vaultEconomyAvailable: Boolean? = false,
@@ -62,6 +75,16 @@ class RuntimeConfigurationValidator(
             isWelcomeActionbarConfigured(configurationManager.welcomeActionbarConfiguration),
             "welcome-actionbar.yml: Configuration for welcome actionbars"
         )
+        val welcomes = configurationManager.welcomes?.enabledMessages.orEmpty()
+        requireCapability(RuntimeCapability.TITLES, welcomes.any { it.title != null || it.subtitle != null }, "welcome.yml: Configuration for welcome titles")
+        requireCapability(RuntimeCapability.ACTIONBAR, welcomes.any { it.actionbar != null }, "welcome.yml: Configuration for welcome actionbars")
+        val actionbar = configurationManager.actionbarConfiguration
+        requireCapability(
+            RuntimeCapability.ACTIONBAR,
+            actionbar.background != null || actionbar.worldBackgrounds.values.any { it != null },
+            "actionbar.yml: Background Actionbar"
+        )
+        requireCapability(RuntimeCapability.ACTIONBAR, actionbar.messages.isNotEmpty(), "actionbar.yml: Named Actionbar messages")
         requireCapability(
             RuntimeCapability.PLAYER_LIST,
             isPlayerListConfigured(configurationManager.playerListConfiguration),
@@ -74,14 +97,27 @@ class RuntimeConfigurationValidator(
         )
         requireCapability(
             RuntimeCapability.TITLES,
-            isAnnouncerTitleConfigured(configurationManager.announcerConfiguration),
+            isAnnouncerTitleConfigured(configurationManager.announcerConfiguration) ||
+                configurationManager.announcerConfiguration.enabled && configurationManager.announcements.schedules.values.any { schedule ->
+                    schedule.enabled && schedule.messages.any { it.message.title != null || it.message.subtitle != null }
+                },
             "announcer.yml: Configuration for announcer titles"
         )
         requireCapability(
             RuntimeCapability.ACTIONBAR,
-            isAnnouncerActionbarConfigured(configurationManager.announcerConfiguration),
+            isAnnouncerActionbarConfigured(configurationManager.announcerConfiguration) ||
+                configurationManager.announcerConfiguration.enabled && configurationManager.announcements.schedules.values.any { schedule ->
+                    schedule.enabled && schedule.messages.any { it.message.actionbar != null }
+                },
             "announcer.yml: Configuration for announcer actionbars"
         )
+
+        for ((id, countdown) in configurationManager.countdownMessages) {
+            val entries = countdown.milestones.values + listOfNotNull(countdown.onComplete, countdown.onCancel)
+            val source = "countdowns.yml: countdowns.$id"
+            requireCapability(RuntimeCapability.TITLES, entries.any { it.message.title != null || it.message.subtitle != null }, source)
+            requireCapability(RuntimeCapability.ACTIONBAR, entries.any { it.message.actionbar != null }, source)
+        }
 
         addAll(inspectPlaceholders(configurationManager, configuredTextValues(configurationManager), onUnchecked))
         addScoreboardLineLimitErrors(configurationManager)
@@ -92,9 +128,37 @@ class RuntimeConfigurationValidator(
         values: List<ConfiguredText>,
         onUnchecked: (String) -> Unit
     ): List<String> = buildList {
+        val variables = variablePlaceholders(configurationManager)
         for ((file, label, text) in values) {
-            val names = IntermediaryParsedAnimationLine(Timing.default, text).parse()
-                .filterIsInstance<IntermediaryVariablePlaceholderNode>().map { it.id.lowercase() }.distinct()
+            val names = mutableSetOf<String>()
+            val visited = mutableSetOf<Pair<ComputedAlias, Boolean>>()
+            fun inspect(pipeline: PlaceholderPipeline, name: String, hasDefault: Boolean = false) {
+                val optional = hasDefault || pipeline.fallback != null
+                val alias = pipeline.variable as? ComputedAlias
+                if (alias != null) {
+                    // A surrounding default applies to a single value. Templates handle each part separately.
+                    val inherited = optional && alias.singleExpression != null
+                    if (!visited.add(alias to inherited)) return
+                    for (reference in alias.references) inspect(reference, reference.variable.id, inherited)
+                    return
+                }
+                val timer = pipeline.variable as? CountdownPlaceholder
+                if (timer != null && timer.name !in configurationManager.countdownsConfiguration.definitions) {
+                    onUnchecked("$file: $label uses Countdown '${timer.name}' without a definition in countdowns.yml. Check the name or start it ad hoc.")
+                }
+                pipeline.externalRequest?.let {
+                    onUnchecked("$file: Configured $label uses '%$it%'. Verify PlaceholderAPI and its expansion on the server.")
+                }
+                if (!optional) names += name
+            }
+            for (node in IntermediaryParsedAnimationLine(Timing.default, text).parse().filterIsInstance<IntermediaryVariablePlaceholderNode>()) {
+                try {
+                    val pipeline = variables.compilePipeline(node, configurationManager.placeholderConfiguration)
+                    if (pipeline != null) inspect(pipeline, node.id.substringBefore('|').lowercase())
+                } catch (failure: IllegalArgumentException) {
+                    add("$file: $label: ${failure.message}")
+                }
+            }
             for (name in names) {
                 val (available, requirement) = when (name) {
                     in VAULT_ECONOMY_PLACEHOLDERS -> vaultEconomyAvailable to "a Vault economy provider"
@@ -142,12 +206,18 @@ class RuntimeConfigurationValidator(
             if (configuration.enabled) {
                 val file = ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME
                 values += ConfiguredText(file, "$label title", configuration.title)
-                configuration.content.lines().forEachIndexed { index, line ->
+                configuration.rows?.forEachIndexed { index, row ->
+                    val setting = "$label row ${index + 1}"
+                    row.text?.let { values += ConfiguredText(file, "$setting text", it) }
+                    row.value?.let { values += ConfiguredText(file, "$setting value", it) }
+                    row.fallback?.let { values += ConfiguredText(file, "$setting fallback", it) }
+                } ?: configuration.content.lines().forEachIndexed { index, line ->
                     values += ConfiguredText(file, "$label content row ${index + 1}", line)
                 }
             }
         }
 
+        values += configurationManager.welcomes?.text.orEmpty()
         val welcomeTitle = configurationManager.welcomeTitleConfiguration
         addWelcomeTitle("welcome-title", welcomeTitle)
         addWelcomeTitle("welcome-title firstJoin", welcomeTitle.firstJoin)
@@ -162,6 +232,29 @@ class RuntimeConfigurationValidator(
             addWelcomeActionbar("welcome-actionbar world '$world'", worldConfiguration)
         }
 
+        val actionbar = configurationManager.actionbarConfiguration
+        actionbar.messages.forEach { (id, message) ->
+            values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "messages.$id.text", message.text)
+        }
+        actionbar.background?.let {
+            values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "text", it.text)
+        }
+        actionbar.worldBackgrounds.forEach { (world, background) ->
+            if (background != null && (actionbar.background == null || actionbar.worlds[world]?.text != null)) {
+                values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "worlds.$world.text", background.text)
+            }
+        }
+
+        val bossBars = configurationManager.bossBarsConfiguration
+        if (bossBars.enabled) {
+            for (display in bossBars.allDisplays) {
+                if (!display.bar.enabled) continue
+                for ((field, source) in display.sources) {
+                    values += ConfiguredText(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, "${display.path}.$field", source)
+                }
+            }
+        }
+
         val playerList = configurationManager.playerListConfiguration
         addPlayerList("player-list", playerList)
         playerList.worlds.forEach { (world, worldConfiguration) ->
@@ -172,6 +265,18 @@ class RuntimeConfigurationValidator(
         addScoreboard("scoreboard", scoreboard)
         scoreboard.worlds.forEach { (world, worldConfiguration) ->
             addScoreboard("scoreboard world '$world'", worldConfiguration)
+        }
+
+        val catalog = configurationManager.announcements
+        catalog.messages.values.forEach { values += it.text }
+        catalog.schedules.values.forEach { schedule ->
+            values += schedule.defaultText
+            schedule.messages.forEach { values += it.text }
+        }
+        configurationManager.countdownMessages.values.forEach { countdown ->
+            countdown.milestones.values.forEach { values += it.text }
+            countdown.onComplete?.let { values += it.text }
+            countdown.onCancel?.let { values += it.text }
         }
 
         val announcer = configurationManager.announcerConfiguration
@@ -195,7 +300,7 @@ class RuntimeConfigurationValidator(
                 return
             }
 
-            val lines = configuration.content.lines().size
+            val lines = configuration.rows?.size ?: configuration.content.lines().size
             if (lines > MAX_SCOREBOARD_LINES) {
                 add("scoreboard.yml: Configured $label has $lines lines, but Bukkit sidebars support at most $MAX_SCOREBOARD_LINES lines.")
             }

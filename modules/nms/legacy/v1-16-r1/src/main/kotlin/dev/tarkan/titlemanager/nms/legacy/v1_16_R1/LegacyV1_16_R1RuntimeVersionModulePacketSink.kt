@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.nms.legacy.v1_16_R1
 
 import dev.tarkan.titlemanager.nms.legacy.LegacyDirectNmsPacketSink
+import dev.tarkan.titlemanager.nms.legacy.JsonPlayerListSink
 import dev.tarkan.titlemanager.nms.legacy.LegacyTitleTicks
 import dev.tarkan.titlemanager.nms.legacy.legacyComponentJson
 import net.minecraft.server.v1_16_R1.IChatBaseComponent
@@ -14,7 +15,7 @@ import org.bukkit.craftbukkit.v1_16_R1.entity.CraftPlayer
 import java.lang.reflect.Field
 import java.util.UUID
 
-object LegacyV1_16_R1RuntimeVersionModulePacketSink : LegacyDirectNmsPacketSink {
+object LegacyV1_16_R1RuntimeVersionModulePacketSink : LegacyDirectNmsPacketSink, JsonPlayerListSink {
     override fun sendTitleTimes(player: Player, ticks: LegacyTitleTicks) {
         sendPacket(player, PacketPlayOutTitle(PacketPlayOutTitle.EnumTitleAction.TIMES, null, ticks.fadeIn, ticks.stay, ticks.fadeOut))
     }
@@ -33,6 +34,12 @@ object LegacyV1_16_R1RuntimeVersionModulePacketSink : LegacyDirectNmsPacketSink 
 
     override fun sendPlayerListJson(player: Player, header: String, footer: String) {
         sendPacket(player, PlayerListPacketFields.packet(fromJson(header), fromJson(footer)))
+    }
+
+    override fun sendJsonList(player: Player, header: String, footer: String) {
+        sendPacket(player, PlayerListPacketFields.packet(
+            IChatBaseComponent.ChatSerializer.a(header)!!, IChatBaseComponent.ChatSerializer.a(footer)!!
+        ))
     }
 
     private fun component(text: String): IChatBaseComponent = fromJson(legacyComponentJson(text))

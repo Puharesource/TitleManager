@@ -1,0 +1,10 @@
+enabled: true
+text: '${status}'
+updateIntervalMilliseconds: 100
+worlds:
+  arena:
+    text: 'Arena · %{ping} ms'
+messages:
+  reward:
+    text: 'Bonus for %{name}'
+    duration: 25t

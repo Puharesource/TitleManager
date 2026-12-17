@@ -30,11 +30,14 @@ class NamedGradient(colors: Array<String>, colorSpace: String) {
 
     /** Legacy color codes for one pass, omitting the end position where a loop restarts. */
     fun sampleColors(precision: Int, mirrored: Boolean): Array<String> {
+        return sampleRgbColors(precision, mirrored).map(TitleManagerCoreApi::legacyRgbIntColorCode).toTypedArray()
+    }
+
+    @JsExport.Ignore
+    fun sampleRgbColors(precision: Int, mirrored: Boolean): IntArray {
         require(precision > 0) { "Gradient precision must be positive, got $precision" }
         val sampler = if (mirrored) radialGradient else gradient
-        return Array(precision) { index ->
-            TitleManagerCoreApi.legacyRgbIntColorCode(sampler.sampleRgb(index.toDouble() / precision))
-        }
+        return IntArray(precision) { index -> sampler.sampleRgb(index.toDouble() / precision) }
     }
 
     fun clampedPrecision(text: String): Int =

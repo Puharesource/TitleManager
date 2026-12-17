@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.emitAll
  * @property animations A list of animations to be played sequentially.
  */
 class SequenceAnimation<TContext>(internal val animations: List<Animation<TContext, String>>) :
-    TimelineAnimation<TContext, String> {
+    FrameSequence<TContext, String>(animations) {
     internal fun literalFrames(): List<TimedItem<String>>? = animations.map {
         val part = (it as? CombinedAnimation)?.animations?.singleOrNull() ?: return null
         (part as? StaticAnimation)?.items?.singleOrNull() ?: return null
@@ -52,6 +52,11 @@ class SequenceAnimation<TContext>(internal val animations: List<Animation<TConte
                 }
                 ?: super.flowWithTimings(context, isInfinite)
         } else super.flowWithTimings(context, isInfinite)
+}
+
+open class FrameSequence<TContext, TItem>(private val animations: List<Animation<TContext, TItem>>) :
+    TimelineAnimation<TContext, TItem> {
+    override val refreshWhileVisible = animations.any { it.refreshWhileVisible }
 
     /**
      * Produces a flow that emits items from each animation in the sequence, one after the other.
@@ -69,8 +74,8 @@ class SequenceAnimation<TContext>(internal val animations: List<Animation<TConte
 
     }
 
-    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<String>> {
-        val items = mutableListOf<TimedItem<String>>()
+    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<TItem>> {
+        val items = mutableListOf<TimedItem<TItem>>()
 
         for (animation in animations) {
             val timelineAnimation = animation.asTimelineAnimation()
@@ -87,8 +92,6 @@ class SequenceAnimation<TContext>(internal val animations: List<Animation<TConte
         return items
     }
 
-    @Suppress("UNCHECKED_CAST")
-    private fun Animation<TContext, String>.asTimelineAnimation(): TimelineAnimation<TContext, String> =
-        this as? TimelineAnimation<TContext, String>
-            ?: error("Animation does not expose deterministic timeline frames")
+    override fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> TItem>> =
+        animations.flatMap { it.asTimelineAnimation().singleIterationRenderers(context, loop) }
 }

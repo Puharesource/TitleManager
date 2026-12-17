@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.animation.VariableUpdates
+import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.extensions.formatWorldMinute
@@ -193,12 +194,19 @@ internal class BuiltInPlaceholders(
     // Ordered by the strongest update requirement of any part of the field.
     enum class Refresh { ONCE, ROSTER, ON_CHANGE, EXTERNAL }
 
-    inner class Inputs(val player: Player) : VariableUpdates(), Closeable {
+    inner class Inputs(val player: Player, private val configured: Boolean) : VariableUpdates(), Closeable {
         private val values = mutableMapOf<String, Flow<String>>()
         private val streams = mutableMapOf<InputKey<*>, MutableStateFlow<Lazy<String>>>()
 
         override fun updates(id: String, data: String?): Flow<String>? =
             if (id == "online-players" && config.usingBungeeCord && !data.isNullOrBlank()) null else values[id]
+
+        // Elapsed playback samples the same immutable snapshot as a flow subscriber.
+        fun current(id: String, data: String?): String? {
+            if (updates(id, data) == null) return null
+            val key = definitions[id]?.bind(player) ?: return null
+            return streams[key]?.value?.value
+        }
 
         // Classify while binding on the server thread. Display names, world names,
         // aliases and animations can introduce tokens after the initial frame.
@@ -228,7 +236,11 @@ internal class BuiltInPlaceholders(
                 if (key.scope is World) worldSubscribers.add(this)
                 inputFor(key).subscribe()
             }
-            values[id] = stream.map { it.value }.distinctUntilChanged()
+            // Configured replacements cannot inject external requests. Raw API Player lists
+            // historically expand tokens supplied by a display name.
+            values[id] = stream.map {
+                if (configured) it.value.replace('%', LITERAL_PERCENT) else it.value
+            }.distinctUntilChanged()
             return if (definition.roster) Refresh.ROSTER else definition.refresh(player)
         }
 
@@ -262,8 +274,8 @@ internal class BuiltInPlaceholders(
     }
 
     @Synchronized
-    fun bind(context: PlayerContext, lines: List<String>): Inputs {
-        val inputs = Inputs(context.player)
+    fun bind(context: PlayerContext, lines: List<String>, configured: Boolean = true): Inputs {
+        val inputs = Inputs(context.player, configured)
         try {
             bind(inputs, lines)
             return inputs

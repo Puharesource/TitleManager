@@ -9,6 +9,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.mockbukkit.mockbukkit.ServerMock
+import org.bukkit.boss.BarColor
+import org.bukkit.boss.BarFlag
+import org.bukkit.boss.BarStyle
+import org.bukkit.boss.BossBar
 import java.io.File
 import org.mockbukkit.mockbukkit.scoreboard.ScoreboardManagerMock
 import org.mockbukkit.mockbukkit.world.WorldMock
@@ -16,6 +20,7 @@ import kotlin.math.roundToLong
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
+import java.util.UUID
 
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class SimulatedServer : ServerMock() {
@@ -23,15 +28,30 @@ abstract class SimulatedServer : ServerMock() {
     internal val work = WorkRecorder(this)
     internal var workTick = 0L
         private set
+    private val playerIds = mutableMapOf<String, UUID>()
+
+    internal fun playerId(name: String): UUID = playerIds[name]
+        ?: UUID.nameUUIDFromBytes("OfflinePlayer:$name".toByteArray()).also { setPlayerId(name, it) }
+
+    internal fun setPlayerId(name: String, id: UUID) {
+        require(playerIds.none { (other, value) -> other != name && value == id }) {
+            "Another simulated player already uses that UUID."
+        }
+        playerIds[name] = id
+    }
 
     internal val integrations = SimulatedIntegrations(this)
     private val boards = object : ScoreboardManagerMock() {
         override fun getNewScoreboard() = DeliveryScoreboard(bukkitVersion.substringBefore('-'))
     }
 
+    override fun createBossBar(title: String?, color: BarColor, style: BarStyle, vararg flags: BarFlag): BossBar =
+        DeliveryBossBar(bukkitVersion.substringBefore("-"), title.orEmpty(), color, style, flags)
+
     override fun getScoreboardManager(): ScoreboardManagerMock = boards
 
     var adapter: String? = null
+    internal var welcome = WelcomePreview()
     var dataDirectory: File? = null
     val timeSource: Clock = ServerClock(ZoneId.of("UTC"))
 
@@ -63,8 +83,13 @@ abstract class SimulatedServer : ServerMock() {
         tickDurations[scheduler.currentTick] = tickMillis
     }
 
+    var biomeReads = 0
+        private set
+
     // Derive world time lazily so ticking never generates synthetic time-skip events.
     override fun addSimpleWorld(name: String): WorldMock = object : WorldMock() {
+        override fun getBiome(x: Int, y: Int, z: Int) = super.getBiome(x, y, z).also { biomeReads++ }
+
         private var offset = -scheduler.currentTick
         override fun getFullTime() = scheduler.currentTick + offset
         override fun setFullTime(value: Long) { offset = value - scheduler.currentTick }
@@ -83,6 +108,7 @@ abstract class SimulatedServer : ServerMock() {
     }
 
     private val clock = TestCoroutineScheduler()
+    val elapsedTimeSource get() = clock.timeSource
     internal val elapsedMillis get() = clock.currentTime
     private val worker = StandardTestDispatcher(clock)
     private var resumeAt = 0L

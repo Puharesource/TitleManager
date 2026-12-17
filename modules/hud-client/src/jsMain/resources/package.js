@@ -22,10 +22,13 @@ async function packageResponse(action, args) {
 
 function showPackage(request, result) {
     packageRequest = request;
-    for (const input of byId('playerSettings').querySelectorAll('input')) input.disabled = false;
-    byId('conditions').querySelector('.primary').classList.remove('local-only');
-    byId('conditions').querySelector('.cancel').textContent = 'Cancel';
-    byId('scenarioHint').hidden = false;
+    byId('welcome').classList.remove('local-only');
+    for (const input of document.querySelectorAll('#playerSettings :is(input, select), #responses input')) input.disabled = false;
+    for (const form of [byId('conditions'), byId('responses')]) {
+        form.querySelector('.primary').classList.remove('local-only');
+        form.querySelector('.cancel').textContent = 'Cancel';
+        form.querySelector('.scenarioHint').hidden = false;
+    }
     byId('sampleInfo').hidden = true;
     byId('packageInfo').hidden = false;
     byId('packageTitle').textContent = request.mode === 'fresh' ? 'Fresh installation' : 'Focused changes';
@@ -35,14 +38,13 @@ function showPackage(request, result) {
     byId('packageDefaults').textContent = 'Plugin defaults · ' + (result.defaults.join(', ') || 'None');
 }
 
-async function applyPlayerEdit(player) {
-    const dialog = byId('environmentDialog');
+async function applyScenarioEdit(dialog, change) {
     dialog.inert = true;
     dialog.oncancel = event => event.preventDefault();
-    dialog.querySelector('[role=alert]').textContent = 'Replaying player changes…';
+    dialog.querySelector('[role=alert]').textContent = 'Replaying changes…';
     try {
         const playerEdits = (packageRequest.playerEdits ?? []).filter(edit => edit.tick <= tick);
-        playerEdits.push({ tick, player });
+        playerEdits.push({ tick, ...change });
         await submit('edit', { ...packageRequest, playerEdits });
     } finally {
         dialog.inert = false;
@@ -60,7 +62,6 @@ byId('downloadZip').onclick = () => {
 };
 
 byId('editPackage').onclick = () => {
-    pause();
     const editor = byId('editor');
     const alert = editor.querySelector('[role=alert]');
     openEditor({ ...session.files }, 'Edit multiple files together. Replay returns to this tick. Cancel discards drafts.');

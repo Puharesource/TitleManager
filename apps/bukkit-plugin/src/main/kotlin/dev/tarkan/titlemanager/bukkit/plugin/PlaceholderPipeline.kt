@@ -1,0 +1,209 @@
+package dev.tarkan.titlemanager.bukkit.plugin
+
+import dev.tarkan.titlemanager.animation.StaticAnimation
+import dev.tarkan.titlemanager.time.TimedItem
+import dev.tarkan.titlemanager.animation.VariablePlaceholderAnimation
+import dev.tarkan.titlemanager.bukkit.animation.HudFrame
+import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
+import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import dev.tarkan.titlemanager.bukkit.extensions.color
+import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
+import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
+import dev.tarkan.titlemanager.parser.animation.AnimationParser
+import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
+import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholder
+import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
+import kotlin.coroutines.cancellation.CancellationException
+
+internal fun playerAnimationParser(
+    variables: VariablePlaceholderRegistry<PlayerContext>,
+    animations: AnimationPlaceholderRegistry<PlayerContext>,
+    placeholders: PlaceholderConfiguration
+) = AnimationParser(animations) { node, timing ->
+    val pipeline = try {
+        variables.compilePipeline(node, placeholders, recoverInvalidSteps = true)
+    } catch (_: IllegalArgumentException) {
+        // Commands may bypass configuration validation. Recover just this one expression.
+        val variable = variables[node.id.substringBefore('|')] ?: return@AnimationParser null
+        val data = node.data?.takeUnless { '|' in node.id }?.splitLiteral('|')?.first()
+        PlaceholderPipeline(variable, data, emptyList(), invalid = true)
+    } ?: return@AnimationParser null
+    // Defer plain Vault requests, including those in animation files, to the display's refresh policy.
+    if (node.data == null && '|' !in node.id && pipeline.variable.id in setOf("balance", "group")) {
+        return@AnimationParser StaticAnimation(TimedItem(timing, "%{${pipeline.variable.id}}"))
+    }
+    // Live shared values are already formatted. A transformed occurrence must run its own pipeline.
+    VariablePlaceholderAnimation(pipeline.variable, timing, node.data, useSharedValue = pipeline.direct) { context ->
+        context.plugin.hudObserver?.lookup()
+        pipeline.resolve(context, TextFormat.LEGACY).display
+    }
+}
+
+internal class Transformation(
+    val name: String,
+    val fallback: String? = null,
+    val apply: (PlaceholderValue) -> PlaceholderValue
+)
+
+private val emptyValue = PlaceholderValue("")
+
+internal class PlaceholderPipeline(
+    val variable: VariablePlaceholder<PlayerContext, String>,
+    private val data: String?,
+    private val operations: List<Transformation>,
+    private val invalid: Boolean = false
+) {
+    val direct get() = operations.isEmpty() && !invalid
+    val externalRequest = data?.takeIf { variable === externalPlaceholder }
+    private val provider = if (externalRequest != null) "papi:$externalRequest" else variable.id
+    val fallback = operations.firstNotNullOfOrNull { it.fallback }
+
+    // A standalone colour directive deliberately styles the following text.
+    // Once transformed, its result is ordinary data like any other replacement.
+    fun frame(value: PlaceholderValue) =
+        if (variable.id == "color" && operations.isEmpty()) HudFrame(value.display)
+        else HudFrame(value.asComponent(), value.available)
+
+    fun resolve(context: PlayerContext, format: TextFormat, hasOuterDefault: Boolean = false): PlaceholderValue {
+        val value = evaluate(context, format, hasOuterDefault)
+        if (format != TextFormat.LEGACY || value.configuredText || '%' !in value.display) return value
+        // Only configured text may introduce ordinary %requests%, even inside a composite alias.
+        return value.copy(display = value.display.replace('%', LITERAL_PERCENT), component = null)
+    }
+
+    private fun evaluate(context: PlayerContext, format: TextFormat, hasOuterDefault: Boolean): PlaceholderValue {
+        if (invalid) context.plugin.hudFormatting.transformation(provider, "syntax")
+        var original = emptyValue
+        var step = "lookup"
+        try {
+            original = when (variable) {
+                is PlayerVariable -> variable.value(data, context)
+                is CountdownPlaceholder -> variable.value(context)
+                is ComputedAlias -> variable.value(context, format, hasOuterDefault || fallback != null)
+                else -> PlaceholderValue(variable.processReplace(data, context))
+            }
+            if (original.configuredText && format != TextFormat.LEGACY) {
+                original = PlaceholderValue.authored(HudFrame(original.display).render(format, context))
+            }
+            if (operations.isEmpty() && externalRequest == null) return original
+            // A transformation may produce arbitrary data. Never retain markup privileges.
+            var value = if (original.configuredText) original.copy(configuredText = false) else original
+            var first = 0
+            if (!value.available || original.display.isEmpty()) {
+                if (fallback == null) {
+                    if (!hasOuterDefault) context.plugin.hudFormatting.transformation(provider, step)
+                    return original
+                }
+                first = operations.indexOfFirst { it.fallback != null } + 1
+                value = PlaceholderValue(fallback)
+            } else if (format == TextFormat.LEGACY && '&' in original.display) {
+                value = value.copy(display = original.display.color())
+            }
+            for (index in first until operations.size) {
+                val operation = operations[index]
+                step = operation.name
+                value = operation.apply(value)
+            }
+            return value
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (_: Exception) {
+            if (fallback != null) return PlaceholderValue(fallback)
+            if (hasOuterDefault) return original.copy(available = false)
+            context.plugin.hudFormatting.transformation(provider, step)
+            return original
+        }
+    }
+}
+
+internal fun VariablePlaceholderRegistry<PlayerContext>.compilePipeline(
+    node: IntermediaryVariablePlaceholderNode,
+    placeholders: PlaceholderConfiguration,
+    recoverInvalidSteps: Boolean = false
+): PlaceholderPipeline? {
+    // A registered alias may itself contain a pipe. The gradient payload is free-form legacy text.
+    get(node.id)?.let { exact ->
+        if (exact.id == "gradient" || '|' in node.id) {
+            return PlaceholderPipeline(exact, node.data?.replace("\\|", "|"), emptyList())
+        }
+    }
+    val id = node.id.substringBefore('|')
+    val payload = node.id.removePrefix(id) + (node.data?.let { ":$it" } ?: "")
+    val parts = payload.splitLiteral('|')
+    var data = parts.first().takeIf { it.startsWith(':') }?.drop(1)
+    // Bare aliases retain their meaning. Explicit requests select the provider.
+    val variable = when {
+        node.id.equals("papi", ignoreCase = true) && data != null -> externalPlaceholder
+        node.id.equals("countdown", ignoreCase = true) && data != null -> CountdownPlaceholder(data)
+        else -> get(id)
+    }
+    if (variable == null) {
+        require('|' !in payload && !id.startsWith("builtin:", ignoreCase = true)) {
+            "Unknown placeholder '$id' in %{$id$payload}."
+        }
+        return null
+    }
+    if (variable === externalPlaceholder) {
+        require(data != null && data.indexOf('_') > 0 && '%' !in data && data.substringBefore('_').none(Char::isWhitespace)) {
+            "Use %{papi:identifier_parameters} with one PlaceholderAPI request and no surrounding percent signs."
+        }
+    }
+    val operations = mutableListOf<Transformation>()
+    if (data != null && variable is PlayerVariable && variable.shorthand != null) {
+        operations += when (variable.shorthand) {
+            Shorthand.PRECISION -> placeholders.operation("round:$data")
+            Shorthand.CASE -> {
+                require(data == "upper" || data == "lower" || data == "title") { "'$id' expects upper, lower or title." }
+                placeholders.operation(data)
+            }
+        }
+        data = null
+    }
+    for (source in parts.drop(1)) {
+        operations += try {
+            placeholders.operation(source)
+        } catch (error: IllegalArgumentException) {
+            if (!recoverInvalidSteps) throw error
+            // Keep parsing the command so even a later default can recover this step.
+            // Avoid retaining a plugin exception after its owner disables.
+            val invalid = IllegalArgumentException(error.message)
+            Transformation(source.substringBefore(':')) { throw invalid }
+        }
+    }
+    return PlaceholderPipeline(variable, data, operations)
+}
+
+// Consume only the current separator's escape so a later argument split still sees escaped colons.
+private fun String.splitLiteral(separator: Char): List<String> {
+    if (separator !in this) return listOf(this)
+    val result = mutableListOf<String>()
+    val part = StringBuilder()
+    var index = 0
+    while (index < length) {
+        val ch = this[index++]
+        when {
+            ch == '\\' && getOrNull(index) == separator -> part.append(this[index++])
+            ch == separator -> {
+                result += part.toString()
+                part.clear()
+            }
+            else -> part.append(ch)
+        }
+    }
+    result += part.toString()
+    return result
+}
+
+internal val builtInArity = textArity + numericArity
+
+private fun PlaceholderConfiguration.operation(source: String): Transformation {
+    val parts = source.splitLiteral(':')
+    val name = parts.first()
+    require(name.isNotEmpty()) { "Remove the empty transformation after '|'." }
+    val count = builtInArity[name] ?: return requireNotNull(transformations?.compile(name, parts.drop(1))) {
+        "Unknown transformation '$name'. Use ${builtInArity.keys.joinToString()} or check the plugin that registers it."
+    }
+    require(parts.size == count + 1) { "'$name' expects $count argument${if (count == 1) "" else "s"}." }
+    return if (name in textArity) textOperation(name, parts) else numericOperation(name, parts)
+}

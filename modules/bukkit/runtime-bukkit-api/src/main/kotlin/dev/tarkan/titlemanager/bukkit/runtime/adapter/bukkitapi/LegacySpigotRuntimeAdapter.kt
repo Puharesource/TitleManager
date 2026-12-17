@@ -16,6 +16,8 @@ import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import net.kyori.adventure.text.Component
 import dev.tarkan.titlemanager.bukkit.runtime.hudTextSerializer
 import net.kyori.adventure.title.Title
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
+import net.md_5.bungee.chat.ComponentSerializer
 import net.md_5.bungee.api.ChatMessageType
 import net.md_5.bungee.api.chat.TextComponent
 import org.bukkit.Server
@@ -69,7 +71,7 @@ class LegacySpigotRuntimeAdapter(
         player.sendTitle("", subtitle.toLegacyText(), times.fadeIn, times.stay, times.fadeOut)
     }
 
-    // Bukkit sends both lines together, even when only one changes.
+    override val sendsBothTitleLines: Boolean get() = true
     override fun clearTitleAndSubtitle(player: Player) = sendTitle(player, Component.empty())
 
     override fun showTitle(player: Player, title: Title) {
@@ -78,7 +80,11 @@ class LegacySpigotRuntimeAdapter(
     }
 
     override fun sendActionBar(player: Player, actionBar: Component) {
-        player.spigot().sendMessage(ChatMessageType.ACTION_BAR, *TextComponent.fromLegacyText(actionBar.toLegacyText()))
+        if (serverVersion.minecraftVersion?.startsWith("1.16") == true && actionBar.requiresComponent()) {
+            player.sendSpigotActionbar(actionBar)
+        } else {
+            player.spigot().sendMessage(ChatMessageType.ACTION_BAR, *TextComponent.fromLegacyText(actionBar.toLegacyText()))
+        }
     }
 
     override fun createPlayerList(parse: (String) -> Component): RuntimePlayerList<*> =
@@ -131,6 +137,22 @@ class LegacySpigotRuntimeAdapter(
     }
 }
 
+private fun Component.bungee() = ComponentSerializer.parse(GsonComponentSerializer.gson().serialize(this))
+
+internal fun Player.sendSpigotActionbar(actionbar: Component) {
+    spigot().sendMessage(ChatMessageType.ACTION_BAR, *actionbar.bungee())
+}
+
+fun Player.sendSpigotChat(message: Component) {
+    spigot().sendMessage(*message.bungee())
+}
+
+/** Before 1.16 the Bungee serializer expects hoverEvent.value instead of contents. */
+fun Player.sendLegacySpigotChat(message: Component) {
+    val json = GsonComponentSerializer.colorDownsamplingGson().serialize(message)
+    spigot().sendMessage(*ComponentSerializer.parse(json))
+}
+
 internal fun Component.toLegacyText(): String {
     return hudTextSerializer.serialize(this)
 }
@@ -173,7 +195,7 @@ class LegacySpigotTitleOnlyRuntimeAdapter(
         player.sendTitle("", subtitle.toLegacyText())
     }
 
-    // Bukkit sends both lines together, even when only one changes.
+    override val sendsBothTitleLines: Boolean get() = true
     override fun clearTitleAndSubtitle(player: Player) = sendTitle(player, Component.empty())
 
     override fun showTitle(player: Player, title: Title) {

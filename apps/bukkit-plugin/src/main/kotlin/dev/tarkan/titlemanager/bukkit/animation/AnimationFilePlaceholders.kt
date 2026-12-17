@@ -30,9 +30,18 @@ internal fun <TContext> animationPlaceholders(
     gradients: GradientsConfiguration,
     animationFiles: Iterable<Path>,
     intermediaryParser: IntermediaryParser,
+    shineColor: (String) -> String = { it },
     animationParser: () -> AnimationParser<TContext>
 ) = AnimationPlaceholderRegistry.build<TContext> {
-    addCoreAnimationPlaceholders()
+    addBuiltinAnimations(gradients, shineColor)
+    addAnimationFilePlaceholders(animationFiles, intermediaryParser, animationParser)
+}
+
+internal fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addBuiltinAnimations(
+    gradients: GradientsConfiguration,
+    shineColor: (String) -> String
+) {
+    addCoreAnimationPlaceholders(shineColor)
     addSimple("cycle", dataSerializer = ColorCycleAnimation.DataSerializer(gradients)) {
         ColorCycleAnimation(it?.timing, it!!.gradient)
     }
@@ -42,5 +51,4 @@ internal fun <TContext> animationPlaceholders(
     addSimple("cgradient", dataSerializer = ClampedColorGradientAnimation.DataSerializer(gradients)) {
         ClampedColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text)
     }
-    addAnimationFilePlaceholders(animationFiles, intermediaryParser, animationParser)
 }

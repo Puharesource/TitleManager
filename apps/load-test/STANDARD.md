@@ -1,9 +1,9 @@
 # Standard Paper profile
 
-Run Standard manually before opening a runtime PR, including a draft. Follow the [Quick prerequisites](README.md) and read the [Minecraft EULA](https://aka.ms/MinecraftEULA). Only if you accept, run from the root of each clean checkout.
+Run Standard manually before opening a runtime PR, including a draft. Follow the [Quick prerequisites and one-time EULA setup](README.md) first. Run from the root of each clean checkout.
 
 ```sh
-./gradlew loadTest -PacceptMinecraftEula=true -PloadTestProfile=standard
+./gradlew loadTest -PloadTestProfile=standard
 ```
 
 Standard fixes the population at 100 and starts with freshly generated defaults. Omit `loadTestPlayers` and `loadTestConfig`. A measured Quick run with 100 players exercises only shipped defaults. Use the same JFR setting for both revisions. Standard enables the [measurement agent](MEASUREMENTS.md) automatically.
@@ -43,5 +43,5 @@ The command rejects incomplete reports, dirty checkouts and mismatched condition
 After accepting the EULA, run the opt-in acceptance test from the repository root.
 
 ```sh
-ACCEPT_MINECRAFT_EULA=true python3 -m unittest discover -s apps/load-test -p test_standard.py -v
+python3 -m unittest discover -s apps/load-test -p test_standard.py -v
 ```

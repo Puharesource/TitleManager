@@ -1,0 +1,171 @@
+package dev.tarkan.titlemanager.bukkit.configuration
+
+import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
+import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
+import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
+import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
+import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
+import dev.tarkan.titlemanager.bukkit.text.checkSpans
+import dev.tarkan.titlemanager.bukkit.text.createLint
+import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
+import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
+import dev.tarkan.titlemanager.parser.IntermediaryParser
+import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
+import dev.tarkan.titlemanager.parser.animation.AnimationParser
+import dev.tarkan.titlemanager.time.Timing
+import java.nio.file.Path
+import kotlin.io.path.*
+
+/** A shared animation uses the format of the feature displaying it. */
+internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String> = buildList {
+    val animations = folder.resolve("animations")
+    val files = if (animations.isDirectory()) animations.listDirectoryEntries("*.txt").filter { it.isRegularFile() } else emptyList()
+    val variables by lazy { variablePlaceholders(this@formattingWarnings) }
+    for ((name, icon) in namedStyles.icons) icon.compile(name, variables, placeholderConfiguration)
+    // Check syntax in all assets without requiring services for unused frames.
+    for (file in files) {
+        file.useLines { lines ->
+            lines.forEachIndexed { index, text ->
+                if ("%{" !in text) return@forEachIndexed
+                val nodes = IntermediaryParsedAnimationLine(Timing.default, text).parse()
+                try {
+                    for (node in nodes.filterIsInstance<IntermediaryVariablePlaceholderNode>()) variables.compilePipeline(node, placeholderConfiguration)
+                } catch (failure: IllegalArgumentException) {
+                    throw ConfigurationException("animations/${file.name}: frame ${index + 1}: ${failure.message}", failure)
+                }
+            }
+        }
+    }
+    if (!advancedConfiguration.usingConfig) return@buildList
+    // Number styles are compiled separately from text spans. Only an exposed
+    // ordering score can display one, never a custom value or a hidden score.
+    fun inspectScores(sidebar: ScoreboardConfigurationPart, path: String) {
+        if (!sidebar.enabled || sidebar.textFormat == TextFormat.LEGACY) return
+        val layout = sidebar.layout
+        for ((index, row) in layout.lines.asReversed().withIndex()) {
+            if (row.value != null || !(row.showScore ?: layout.showScores)) continue
+            if (layout.style(row)?.shadowColor() == null) continue
+            val field = if (row.scoreStyle == null) "scoreStyle" else "rows[$index].scoreStyle"
+            shadowSources += "scoreboard.yml: $path$field"
+        }
+    }
+    inspectScores(scoreboardConfiguration, "")
+    scoreboardConfiguration.worlds.forEach { (world, settings) -> inspectScores(settings, "worlds.$world.") }
+
+    val overrides = featureFormats()
+    val sources = FormattingSources(files, placeholderConfiguration)
+    allBossBarDisplays.forEach { it.validateFrames(sources.byName, sources.parser) }
+    // Record only tags resolved by MiniMessage, including aliases and animation frames.
+    var sourcePath = ""
+    val lint = createLint(namedStyles.validationTags) { span ->
+        span.inlineObject?.let { graphics += sourcePath to it }
+        if (span.style.shadow != null) shadowSources += sourcePath
+    }
+    fun inspect(location: String, source: String) {
+        sources.visit(location, source) { path, text, nested ->
+            sourcePath = path
+            checkSpans(text, path, ::add, lint)
+            // An effect may contain its own variables. Check them in the same format as the display.
+            for (node in nested) {
+                try {
+                    variables.compilePipeline(node, placeholderConfiguration)
+                } catch (failure: IllegalArgumentException) {
+                    throw ConfigurationException("$path: ${failure.message}", failure)
+                }
+            }
+        }
+    }
+    for ((file, setting, text, usage) in RuntimeConfigurationValidator().configuredTextValues(this@formattingWarnings)) {
+        if (usage != ConfiguredText.Usage.DISPLAY) {
+            if (sources.parser.parseLine(text).parse().any { it is IntermediaryAnimationPlaceholderNode }) {
+                add("$file: $setting: chat cannot animate in place. Only the first frame is sent.")
+            }
+            if (usage == ConfiguredText.Usage.CLICK_VALUE) continue
+        }
+        val mode = displayFormat(overrides, file, setting)
+        if (mode == TextFormat.LEGACY) continue
+        if (file == ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME && " title " in setting) {
+            text.splitTypedLineBreak(2).forEach { inspect("$file: $setting", it) }
+        } else inspect("$file: $setting", text)
+    }
+}
+
+/** Validate executable expressions separately from structural schema and offline asset checks. */
+internal fun ConfigurationManager.validatePlayback(folder: Path) {
+    val variables = variablePlaceholders(this)
+    if (!advancedConfiguration.usingConfig) return
+    val animations = folder.resolve("animations")
+    val files = if (animations.isDirectory()) animations.listDirectoryEntries("*.txt").filter { it.isRegularFile() } else emptyList()
+    val parser = IntermediaryParser(50u)
+    val overrides = featureFormats()
+    // Compile reachable expressions while the previous runtime still owns its displays.
+    // Unknown names retain their runtime fallback. Offline validation also checks unused assets.
+    lateinit var legacy: AnimationParser<PlayerContext>
+    val registry = animationPlaceholders(gradientsConfiguration, files, parser) { legacy }
+    legacy = AnimationParser(variables, registry)
+    val rich by lazy {
+        MiniMessageAnimations(variables, placeholderConfiguration, gradientsConfiguration, files, parser, namedStyles)
+    }
+    for ((file, setting, text, usage) in RuntimeConfigurationValidator().configuredTextValues(this)) {
+        if (usage == ConfiguredText.Usage.CLICK_VALUE || "\${" !in text) continue
+        val mode = displayFormat(overrides, file, setting)
+        checkAnimation("$file: $setting") {
+            val line = parser.parseLine(text)
+            if (mode == TextFormat.LEGACY) legacy.parseAnimation(line) else rich.parse(line, mode)
+        }
+    }
+}
+
+private fun ConfigurationManager.displayFormat(overrides: Map<String, TextFormat?>, file: String, setting: String): TextFormat {
+    val format = if (file == ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME && setting.endsWith(".actionbar.text")) {
+        welcomes?.actionbarTextFormat
+    } else overrides[file]
+    return format ?: advancedConfiguration.textFormat
+}
+
+internal fun ConfigurationManager.featureFormats() = mapOf(
+    ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME to welcomes?.textFormat,
+    ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME to welcomeTitleConfiguration.textFormat,
+    ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME to actionbarConfiguration.textFormat,
+    ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME to bossBarsConfiguration.textFormat,
+    ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME to welcomeActionbarConfiguration.textFormat,
+    ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME to playerListConfiguration.textFormat,
+    ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME to scoreboardConfiguration.textFormat,
+    ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME to countdownsConfiguration.textFormat,
+    ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME to announcerConfiguration.textFormat
+)
+
+/** Follow the same animation and alias references for diagnostics and conversion. */
+internal class FormattingSources(files: List<Path>, placeholders: PlaceholderConfiguration) {
+    val byName = files.associateBy { it.nameWithoutExtension.lowercase() }
+    val parser = IntermediaryParser()
+    private val checked = mutableSetOf<Path>()
+    private val aliases = placeholders.aliases.entries.associateBy { it.key.lowercase() }
+    private val checkedAliases = mutableSetOf<String>()
+
+    fun visit(
+        location: String,
+        source: String,
+        alias: Boolean = false,
+        check: (String, String, List<IntermediaryVariablePlaceholderNode>) -> Unit
+    ) {
+        val line = parser.parseLine(source)
+        val variables = line.parseVariables().filterIsInstance<IntermediaryVariablePlaceholderNode>()
+        val nodes = if (alias) variables else line.parse()
+        check(location, source, variables.filterNot { it in nodes })
+        for (node in variables) {
+            val id = node.id.lowercase()
+            val entry = aliases[id] ?: aliases[id.substringBefore('|')] ?: continue
+            if (checkedAliases.add(entry.key)) visit("placeholder.yml: aliases.${entry.key}", entry.value, true, check)
+        }
+        for (reference in nodes.filterIsInstance<IntermediaryAnimationPlaceholderNode>()) {
+            val file = byName[reference.id.lowercase()] ?: continue
+            if (checked.add(file)) {
+                file.readLines().forEachIndexed { index, text ->
+                    visit("animations/${file.name}: frame ${index + 1}", text, false, check)
+                }
+            }
+        }
+    }
+}

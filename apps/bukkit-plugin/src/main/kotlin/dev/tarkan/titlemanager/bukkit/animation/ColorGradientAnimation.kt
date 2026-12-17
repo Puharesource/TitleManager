@@ -1,25 +1,13 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
-import dev.tarkan.titlemanager.animation.Animation
-import dev.tarkan.titlemanager.animation.RepeatingFrames
 import dev.tarkan.titlemanager.bukkit.configuration.GradientConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.parser.animation.serialization.AnimationDataSerializer
-import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
-import kotlinx.coroutines.flow.Flow
 
-class ColorGradientAnimation<TContext>(private val timing: Timing?, private val gradient: GradientConfiguration, private val separator: String, private val text: String) : Animation<TContext, String>, RepeatingFrames {
-    private fun frames(infinite: Boolean) =
-        GradientFrames(gradient.animation, if (infinite) gradient.cachedRadialColors else gradient.cachedColors, text, separator, timing)
-
-    override fun cycle(): List<TimedItem<String>>? = frames(true).cycle()
-
-    override fun singleIterationFlowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<String>> =
-        frames(isInfinite).play(context)
-
-    override fun flowWithTimings(context: TContext, isInfinite: Boolean) =
-        frames(isInfinite).play(context, isInfinite)
+class ColorGradientAnimation<TContext>(timing: Timing?, private val gradient: GradientConfiguration, separator: String, text: String) :
+    GradientAnimation<TContext>(timing, separator, text) {
+    override fun colors(radial: Boolean) = if (radial) gradient.cachedRadialColors else gradient.cachedColors
 
     data class Data(val timing: Timing? = null, val gradientName: String, val gradient: GradientConfiguration, val separator: String, val text: String)
 

@@ -32,6 +32,10 @@ class LegacyConfigurationMigrator(
         }
 
         val missingSplitConfigFiles = ConfigurationManager.CONFIGURATION_FILE_NAMES.filter { fileName ->
+            // Files without a 2.x source must not trigger a second migration.
+            if (fileName == ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME ||
+                fileName == ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME ||
+                fileName == ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME) return@filter false
             val targetFile = dataFolder.resolve(fileName)
 
             !targetFile.exists() || targetFile.fileSize() == 0L
@@ -250,7 +254,7 @@ class LegacyConfigurationMigrator(
                 ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<PlaceholderConfiguration>(contents)
                 ConfigurationManager.WELCOME_TITLE_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<WelcomeTitleConfiguration>(contents)
                 ConfigurationManager.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<WelcomeActionbarConfiguration>(contents)
-                ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<ScoreboardConfiguration>(contents)
+                ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<ScoreboardFile>(contents)
                 ConfigurationManager.GRADIENTS_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<GradientsConfiguration>(contents)
                 ConfigurationManager.ANNOUNCER_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<AnnouncerConfiguration>(contents)
                 ConfigurationManager.HOOKS_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<HooksConfiguration>(contents)

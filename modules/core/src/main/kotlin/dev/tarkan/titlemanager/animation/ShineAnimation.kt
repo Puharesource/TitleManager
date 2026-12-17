@@ -23,8 +23,10 @@ class ShineAnimation<TContext>(
     private val startTiming: Timing? = null,
     private val endTiming: Timing? = null
 ) : TextEffect<TContext> {
+    private val characters = LegacyCharacters(text)
+
     override fun cycle(): List<TimedItem<String>> {
-        val range = 0..text.length + 3
+        val range = 0..characters.size + 3
 
         return range.map { index ->
             val timing = getTimingForFrame(range, index)
@@ -34,11 +36,11 @@ class ShineAnimation<TContext>(
             }
 
             val startIndex = (index - 3).coerceAtLeast(0)
-            val endIndex = index.coerceAtMost(text.length)
+            val endIndex = index.coerceAtMost(characters.size)
 
-            val left = primaryColor + text.substring(0, startIndex)
-            val center = secondaryColor + text.substring(startIndex, endIndex)
-            val right = primaryColor + text.substring(endIndex)
+            val left = primaryColor + characters.window(0, startIndex)
+            val center = secondaryColor + characters.window(startIndex, endIndex - startIndex)
+            val right = primaryColor + characters.window(endIndex, characters.size - endIndex)
 
             TimedItem(timing, left + center + right)
         }

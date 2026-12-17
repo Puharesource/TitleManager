@@ -10,9 +10,335 @@ The **Developers** section provides documentation and examples for integrating T
 
 ## Bukkit plugin API
 
-Use `titlemanager-bukkit-api` when another Bukkit, Spigot, or Paper plugin needs to send managed titles, actionbars, player-list text, or sidebars. See [Getting started](./getting-started) for dependency and service lookup examples.
+Use `titlemanager-bukkit-api` when another Bukkit, Spigot, or Paper plugin needs to send managed titles, actionbars, Boss bars, player-list text, or sidebars. See [Getting started](./getting-started) for dependency and service lookup examples.
 
 Generated [JavaDoc and Dokka Kotlin API references](./api-reference) are built into the docs site.
+
+### Send a rich Title
+
+These examples assume a `TitleManagerApi api` and a Bukkit `Player player`. The name is literal, so a player-supplied string cannot add markup or placeholders. The exclamation mark inherits gold and bold from the greeting. Supply the `hud:heading` font in your resource pack or use `minecraft:uniform`.
+
+<Tabs>
+<TabItem value="java" label="Java">
+
+```java
+import dev.tarkan.titlemanager.text.RichText;
+
+var greeting = RichText.builder("Welcome ").color("gold").font("hud:heading").bold(true)
+    .append(RichText.builder(player.getName()).color("green").bold(false).build())
+    .append("!")
+    .build();
+api.showTitle(player, greeting);
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import dev.tarkan.titlemanager.text.richText
+
+val greeting = richText(
+    "Welcome ", color = "gold", font = "hud:heading", bold = true,
+    children = listOf(richText(player.name, color = "green", bold = false), richText("!"))
+)
+api.showTitle(player, greeting)
+```
+
+</TabItem>
+</Tabs>
+
+For a fixed greeting, use `dev.tarkan.titlemanager.bukkit.api.HudText` to parse trusted MiniMessage once and reuse the result. Parsing accepts visual tags independently of the server's formatting mode. Existing string operations retain their legacy formatting and template behaviour.
+
+```java
+var greeting = HudText.parse(
+    "<gold><font:hud:heading><bold>Welcome <green><!bold>Alice</!bold></green>!</bold></font></gold>"
+);
+api.showTitle(player, greeting);
+```
+
+### Add Sprites and Player heads
+
+Use `HudText.sprite`, `HudText.head` and `HudText.icon` in a rich Title or Sidebar.
+The following examples use a Named icon from `icons.yml`.
+
+```yaml
+icons:
+  currency: {sprite: item/emerald, fallback: "$"}
+```
+
+```java
+import dev.tarkan.titlemanager.bukkit.api.HudText;
+import dev.tarkan.titlemanager.text.RichText;
+
+var balance = RichText.builder("").color("gold")
+    .append(HudText.head(player.getUniqueId(), false, ""))
+    .append(player.getName() + " ")
+    .append(HudText.icon("currency")).append("12 ")
+    .append(HudText.sprite("hud:item/ruby", "items", "Ruby"))
+    .build();
+api.showTitle(player, balance);
+```
+
+```kotlin
+import dev.tarkan.titlemanager.bukkit.api.HudText
+import dev.tarkan.titlemanager.text.richText
+
+val balance = richText("", color = "gold", children = listOf(
+    HudText.head(player.uniqueId, hat = false, fallback = ""),
+    richText(player.name + " "),
+    HudText.icon("currency"), richText("12 "),
+    HudText.sprite("hud:item/ruby", atlas = "items", fallback = "Ruby")
+))
+api.showTitle(player, balance)
+```
+
+Omit the atlas for automatic selection, as in `HudText.sprite("item/diamond")`.
+A head accepts a name, UUID or skin texture such as `entity/player/wide/steve`.
+Its outer layer is visible by default. An empty fallback hides a decorative image
+on older displays. Omit the fallback for an automatic label when available.
+
+Literal spans stay literal. Icon sources and alternatives can contain placeholders
+such as `%{player}`, resolved once per recipient when the Title or Sidebar is shown.
+Named icons require a definition on that server and cannot be exported through
+`HudText.toAdventureJson` before resolution.
+
+In configured MiniMessage, `truncate`, `text_write`, `text_delete` and `marquee`
+count each icon as one character, even when its alternative has several letters.
+For example, `${marquee:[0;10;0][1]<icon:currency><sprite:block/stone>}`
+alternates between two complete images.
+
+### Give a Title a shadow
+
+Omit the shadow to inherit it. In these examples the star has no shadow,
+then the exclamation mark returns to the heading's brown shadow.
+
+```java
+import dev.tarkan.titlemanager.bukkit.api.HudText;
+import dev.tarkan.titlemanager.text.RichText;
+import dev.tarkan.titlemanager.text.TextShadow;
+
+var heading = RichText.builder("Welcome ").shadow(HudText.shadow("#663300", 0.8))
+    .append(RichText.builder("☆").shadow(TextShadow.disabled()).build())
+    .append("!")
+    .build();
+api.showTitle(player, heading);
+```
+
+```kotlin
+import dev.tarkan.titlemanager.bukkit.api.HudText
+import dev.tarkan.titlemanager.text.TextShadow
+import dev.tarkan.titlemanager.text.richText
+
+val heading = richText(
+    "Welcome ", shadow = HudText.shadow("#663300", 0.8),
+    children = listOf(richText("☆", shadow = TextShadow.disabled()), richText("!"))
+)
+api.showTitle(player, heading)
+```
+
+`HudText.shadow` accepts a named colour or `#RRGGBB` and an optional opacity
+from 0 to 1. The default is 0.25. With `#RRGGBBAA`, the last byte specifies
+the opacity. The equivalent MiniMessage is
+`<shadow:#663300:0.8>Welcome <!shadow>☆</!shadow>!</shadow>`.
+
+### Send and schedule Announcements
+
+The examples use the [community definition](./configuration#interactive-announcement-chat) in `announcer.yml`.
+
+Use `api.announcements(owner)` on the Bukkit main thread with your enabled plugin as `owner`. Named messages come from `announcer.yml`. Direct sends and plugin schedules work even when automatic scheduling in that file is disabled. Pass a player or collection to `send`, or use `broadcast` for the whole server. Delayed parts keep the original audience. A server-wide Boss bar also shows late joiners its remaining duration.
+
+<Tabs>
+<TabItem value="java" label="Java">
+
+```java
+import dev.tarkan.titlemanager.bukkit.api.Announcement;
+import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions;
+import dev.tarkan.titlemanager.selection.SelectionEntry;
+import dev.tarkan.titlemanager.time.TitleManagerDuration;
+import java.util.List;
+
+var notices = api.announcements(owner);
+var delivery = notices.send(player, "community");
+var sale = new Announcement("Sale", "Today", "Use /shop", null, List.of("Welcome %{name}"));
+var offers = notices.register("offers", new AnnouncementScheduleOptions(
+    TitleManagerDuration.minutes(5), List.of(
+        new SelectionEntry<>("shop", sale),
+        new SelectionEntry<>("news", Announcement.named("community"))
+    )));
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import dev.tarkan.titlemanager.bukkit.api.Announcement
+import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions
+import dev.tarkan.titlemanager.selection.SelectionEntry
+import dev.tarkan.titlemanager.time.TitleManagerDuration
+
+val notices = api.announcements(owner)
+val delivery = notices.send(player, "community")
+val sale = Announcement(title = "Sale", subtitle = "Today", actionbar = "Use /shop", chat = listOf("Welcome %{name}"))
+val offers = notices.register("offers", AnnouncementScheduleOptions(
+    interval = TitleManagerDuration.minutes(5),
+    messages = listOf(
+        SelectionEntry("shop", sale),
+        SelectionEntry("news", Announcement.named("community"))
+    )
+))
+```
+
+</TabItem>
+</Tabs>
+
+Use `delivery.cancel()` to stop pending parts and clear displays that still belong to that activation. Repeated cancellation is safe. Delivered chat stays visible. Supply a named `reference` to override individual message fields. The `bossBar` field names a configured Boss bar. Delays count from activation.
+
+Use unique entry IDs and a positive interval. The first delay defaults to one interval. Set `initialDelay` to zero for an immediate start. Each schedule selects one message for everyone. Sequential order is the default. Choose random, shuffle or weighted selection with `selection`, optionally setting `avoidRepeats` and a replay `seed`. Empty intervals and direct sends leave the rotation unchanged.
+
+Inspect `notices.getSchedules()` in Java or `notices.schedules` in Kotlin. Each owner has its own names. Use `offers.pause()` and `offers.resume()` to preserve the remaining wait. Calling `offers.next()` restarts the interval and leaves paused schedules paused. Calling `offers.close()` or replacing the same registration stops future starts and pending parts. Existing displays follow their normal lifetimes.
+
+Reload keeps plugin schedules and applies revised definitions on the next activation. A missing reference removes the affected registration with a warning. Disabling the owner releases its schedules, pending sends and displays.
+
+### Own a Countdown from a plugin
+
+Use your enabled plugin as `owner` on the Bukkit main thread. A new [Countdown](#run-a-countdown-in-core) starts idle. Pass a positive elapsed or tick duration. Include a player UUID as the fourth argument to create a personal timer that continues across disconnects.
+
+<Tabs>
+<TabItem value="java" label="Java">
+
+```java
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerCountdown;
+import dev.tarkan.titlemanager.time.TitleManagerDuration;
+
+TitleManagerCountdown timer = api.createCountdown(owner, "double-xp", TitleManagerDuration.hours(2));
+timer.onMilestone(TitleManagerDuration.minutes(5), warning -> {
+    if (!warning.getMissed()) owner.getLogger().info("Five minutes left");
+});
+timer.onComplete(event -> owner.getLogger().info("Double XP ended"));
+timer.start();
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import dev.tarkan.titlemanager.time.units.hours
+import dev.tarkan.titlemanager.time.units.minutes
+
+val timer = api.createCountdown(owner = owner, id = "double-xp", duration = 2.hours)
+timer.onMilestone(5.minutes) { if (!it.missed) owner.logger.info("Five minutes left") }
+timer.onComplete { owner.logger.info("Double XP ended") }
+timer.start()
+```
+
+</TabItem>
+</Tabs>
+
+Use `snapshot()` to read state, remaining time, elapsed time, total and the fraction remaining together. Adjust with `add` or `subtract` on the original clock. You can pause, resume, cancel, reset or restart the same handle. Cancellation triggers `onCancel`. Exhausting the balance triggers `onComplete`. Each crossing triggers `onMilestone`, including missed warnings. Close a subscription to remove just that callback.
+
+Each owner, identifier and optional player UUID identifies a separate timer. Creating another with the same three values closes the old handle. Handles and callbacks survive `/tm reload` and stay in memory only. Closing a handle or disabling either plugin releases it and its callbacks silently. Check `isClosed` before reusing a handle. Reading or controlling a closed timer throws `IllegalStateException`.
+
+Use `observe` for all transitions on a handle. To watch other timers, register a Bukkit listener for the concrete classes in `dev.tarkan.titlemanager.bukkit.api`. Events expose the owner, identifier, optional player UUID and immutable snapshot. Configured and command-created timers belong to TitleManager. Events run synchronously after a change and cannot be cancelled.
+
+| Event | When it fires |
+| --- | --- |
+| `CountdownStartEvent` | A new run starts. |
+| `CountdownPauseEvent`, `CountdownResumeEvent` | A relative timer freezes or continues. |
+| `CountdownAdjustEvent` | The balance or deadline changes through a control. |
+| `CountdownMilestoneEvent` | Remaining time crosses `threshold`. A later crossing or completion in the same update sets `missed` to true. |
+| `CountdownCompleteEvent`, `CountdownCancelEvent` | The timer reaches zero or an active run is cancelled. |
+| `CountdownResetEvent` | The timer returns to idle. A restart also emits a subsequent start. |
+
+### Manage Boss bars from a plugin
+
+[Enable the bundled Boss bars](./configuration#boss-barsyml) before trying the examples. Call these methods on the Bukkit main thread with your enabled plugin as `owner`. Use a named timed or controlled definition such as `double-xp`, or supply `BossBarOptions` to create a bar in code. The identifier must be nonempty and contain no spaces. Two plugins can both use `progress`.
+
+<Tabs>
+<TabItem value="java" label="Java">
+
+```java
+import dev.tarkan.titlemanager.bukkit.api.BossBarColor;
+import dev.tarkan.titlemanager.bukkit.api.BossBarOptions;
+import dev.tarkan.titlemanager.time.TitleManagerDuration;
+
+var event = api.broadcastBossBar(owner, "double-xp");
+var capacity = api.broadcastBossBar(owner, "server-capacity");
+var quest = api.showBossBar(owner, player, "progress",
+    new BossBarOptions("Quest", TitleManagerDuration.seconds(30)));
+quest.setText("Find the tower");
+quest.setColor(BossBarColor.GREEN);
+quest.setProgress(50.0);
+if (event.isActive() && event.isVisible(player)) {
+    // This player can currently see the event.
+}
+quest.close();
+capacity.close();
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import dev.tarkan.titlemanager.bukkit.api.BossBarColor
+import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
+
+val event = api.showBossBar(owner, player, "double-xp")
+val capacity = api.broadcastBossBar(owner, "server-capacity")
+val quest = api.broadcastBossBar(owner, "progress", BossBarOptions("Quest", color = BossBarColor.GREEN))
+quest.setText("Find the tower")
+quest.setProgress(50.0)
+if (event.isActive && !event.isVisible(player)) {
+    // The timer keeps running while hidden.
+}
+quest.close()
+capacity.close()
+```
+
+</TabItem>
+</Tabs>
+
+A broadcast includes later arrivals. To capture a group, pass a nonempty collection of players as the second argument, as in `api.broadcastBossBar(owner, players, "double-xp")`. For one owner and identifier, a personal bar takes precedence over a group broadcast, which takes precedence over a server broadcast.
+
+Omit the duration for a controlled bar. Text uses the configured Boss bar format and placeholders. Progress is a percentage from 0 to 100. Each setter overrides just that property for the activation, including after a reconnect or reload. A reload applies other definition changes, keeps the original timer and ends bars whose named definition was removed.
+
+Starting another bar with the same owner, identifier and audience replaces the previous activation. Updates and repeated closes on an ended handle have no effect. Disabling the owner ends all its activations and removes their effects. Invalid arguments raise `IllegalArgumentException`. Minecraft 1.8 raises `UnsupportedOperationException`.
+
+### Show a native Boss bar
+
+On Minecraft 1.9 and later, call `showBossBar` once for each bar a player should see. Keep the returned session to change or remove just that bar. For example, show an event and update its progress later.
+
+```kotlin
+import dev.tarkan.titlemanager.bukkit.api.BossBarColor
+import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
+import dev.tarkan.titlemanager.bukkit.api.BossBarStyle
+
+val event = BossBarDisplay("Double XP", color = BossBarColor.YELLOW, style = BossBarStyle.SEGMENTED_10)
+val session = api.showBossBar(player, event)
+
+// When half the event remains
+session.update(event.copy(progress = 50.0))
+
+// When the event ends
+session.close()
+```
+
+Text accepts Minecraft section-sign formatting. Progress ranges from 0 to 100 and defaults to 100. The default bar is white and solid. Set `darkenSky`, `playMusic` or `fog` to opt into effects. From 1.9 through 1.13, the client combines music and fog. Either option activates both until both are cleared. From 1.13.1 they work independently.
+
+Closing a session or disconnecting removes that bar and its effects. Other bars keep their effects. Use `/tm diagnostics` to check `boss-bar` support. On Minecraft 1.8, `showBossBar` throws `UnsupportedOperationException` and other displays remain available.
+
+### Exchange Adventure components
+
+Use your own Adventure `GsonComponentSerializer` to pass JSON across the plugin class loader. TitleManager bundles a private copy of Adventure. Only the text, colour, font and decorations travel with the spans. Resolve translations and other non-text components to text first. Click and hover actions are discarded.
+
+```java
+var gson = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson();
+var component = net.kyori.adventure.text.Component.text("Hello");
+var message = HudText.fromAdventureJson(gson.serialize(component));
+api.showTitle(player, message);
+var restored = gson.deserialize(HudText.toAdventureJson(message));
+```
+
+You can build literal greetings with `titlemanager-core` alone. Outside the server, parsing and JSON conversion also need the Bukkit API artifact and Adventure's MiniMessage and Gson serializers. Run `./gradlew :modules:bukkit:api:test` to try the Java and Kotlin examples without a running server.
 
 ## Shared animation core
 
@@ -81,3 +407,202 @@ The web viewer uses these APIs directly for its frame list, live preview, previe
 ### Safety limits
 
 Always use the safety-limited timeline API for untrusted input. Large or accidentally infinite animations should return structured errors through `TitleManagerTimelineResult.errors` instead of hanging a server thread or browser tab.
+
+## Select a complete message
+
+Use `TitleManagerSelector<T>` from `titlemanager-core` to choose one complete value before rendering its parts. Give each `SelectionEntry` a unique, stable ID. Two entries can display the same text. Duplicate IDs raise `IllegalArgumentException`.
+
+| `SelectionStrategy` | How the selector chooses |
+| --- | --- |
+| `SEQUENTIAL` | Follow list order, skip unavailable entries and wrap after the last one. |
+| `RANDOM` | Give every eligible entry an equal chance. |
+| `SHUFFLE` | Visit each entry at most once per cycle. Start a new cycle when no unvisited entry is eligible. |
+| `WEIGHTED` | Choose in proportion to each eligible entry's weight. |
+
+Weights default to `1.0`. Use positive, finite numbers such as `2.5` or `0.1`. Zero, negative numbers, infinity and NaN raise `IllegalArgumentException`. Pass the complete ordered list to `select` and use the eligibility predicate to disable entries temporarily. A skipped entry can return during the current shuffle cycle. If nothing is eligible, `select` returns `null` without changing history or consuming randomness.
+
+By default, consecutive selections may repeat. Set `avoidRepeats` to exclude the last confirmed ID when another choice exists, including across shuffle cycles. One eligible entry can still repeat. Filtering happens before weighting. With weights of 90 and 10, the first draw favours the heavier entry. Strict avoidance then forces alternation. Check `choice.warning` (`getWarning()` in Java) for `SelectionWarning.INEFFECTIVE_WEIGHTS` when two eligible weights differ.
+
+### Confirm or discard a choice
+
+Keep one selector per independent history, for example per player and Welcome context or per Announcement schedule. Resolve each pending choice before selecting again or restoring. Call `commit()` when the choice counts, immediately for a rotation that advances on schedule or after the first successful delivery for a Welcome. Call `discard()` on cancellation. Only the first call takes effect.
+
+These standalone examples count printing as delivery. They need no Minecraft server.
+
+<Tabs>
+<TabItem value="java" label="Java">
+
+```java
+import dev.tarkan.titlemanager.selection.*;
+import java.util.List;
+
+public class SelectionExample {
+    public static void main(String[] args) {
+        var entries = List.of(
+            new SelectionEntry<>("welcome", "Welcome!"),
+            new SelectionEntry<>("event", "Event starting soon!"),
+            new SelectionEntry<>("community", "Join the community!")
+        );
+        var selector = new TitleManagerSelector<String>(SelectionStrategy.SHUFFLE, true, 42L);
+        var choice = selector.select(entries, entry -> !entry.getId().equals("event"));
+        if (choice != null) {
+            System.out.println(choice.getValue());
+            choice.commit();
+        }
+        var resumed = new TitleManagerSelector<String>(SelectionStrategy.SHUFFLE, true, 42L);
+        resumed.restore(selector.snapshot(), entries);
+    }
+}
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import dev.tarkan.titlemanager.selection.*
+
+fun main() {
+    val entries = listOf(
+        SelectionEntry("welcome", "Welcome!"),
+        SelectionEntry("event", "Event starting soon!"),
+        SelectionEntry("community", "Join the community!")
+    )
+    val selector = TitleManagerSelector<String>(SelectionStrategy.SHUFFLE, avoidRepeats = true, seed = 42)
+    selector.select(entries) { it.id != "event" }?.let { choice ->
+        println(choice.value)
+        choice.commit()
+    }
+    val resumed = TitleManagerSelector<String>(SelectionStrategy.SHUFFLE, avoidRepeats = true, seed = 42)
+    resumed.restore(selector.snapshot(), entries)
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Save and replay
+
+Save the fields of `snapshot()` with the history owner. Keep the seed and repeat policy alongside them. The snapshot contains confirmed progress only. A seeded draw advances on confirmation, so discarding and trying again with identical inputs reproduces the choice. A caller-supplied random generator manages its own state.
+
+To resume on the JVM or in Kotlin/JS, use the same core version, seed, strategy and repeat policy. Restore the snapshot with the complete current list. Preserve 64-bit seeds and `seededDraws` exactly when transferring them, for example as decimal strings in JSON. Reproduce the same list order, IDs, weights, edits, eligibility and operations to replay the same choices.
+
+Restoration forgets deleted IDs. Sequential selection resumes after the last confirmed ID in the edited order, or from the beginning if that ID was removed. Shuffle retains visited IDs that still exist and makes new IDs available immediately. Switching strategy starts a fresh sequence, shuffle cycle and seeded draw count while preserving the previous ID for repeat avoidance if it survives.
+
+Run `./gradlew :modules:core:allTests` to compare JVM and Kotlin/JS replays and measure repeated selections with 8 and 1,024 entries. The load test reports elapsed time and checks that saved visits stay within the current pool.
+
+## Shared durations
+
+Use `dev.tarkan.titlemanager.time.TitleManagerDuration` from `titlemanager-core` without starting a server. Its `clock` tells you whether `quantity` counts server ticks or elapsed milliseconds. Pass the value directly to a consumer whether you built it from numbers, composed it or parsed it.
+
+<Tabs>
+<TabItem value="java" label="Java">
+
+Import `TitleManagerDuration` and `JavaDurations` from `dev.tarkan.titlemanager.time`.
+
+```java
+var delay = TitleManagerDuration.ticks(20);
+var interval = TitleManagerDuration.seconds(30);
+var event = TitleManagerDuration.hours(1).plus(TitleManagerDuration.minutes(30));
+var parsed = TitleManagerDuration.parse("1h30m");
+
+var elapsed = JavaDurations.toJavaDuration(delay.toElapsed(100)); // 2 seconds
+var restored = JavaDurations.toTitleManagerDuration(elapsed);
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+Import `units` to opt into unit properties on `Int` and `Long`. The same factories as in Java are available without this import.
+
+```kotlin
+import dev.tarkan.titlemanager.time.*
+import dev.tarkan.titlemanager.time.units.*
+
+val delay = 20.ticks
+val event = 1.hours + 30.minutes
+val halfway = event / 2
+val parsed = TitleManagerDuration.parse("1h30m")
+
+val elapsed = delay.toElapsed(millisecondsPerTick = 100).toKotlinDuration() // 2 seconds
+val restored = elapsed.toTitleManagerDuration()
+```
+
+</TabItem>
+</Tabs>
+
+Addition, subtraction and comparison require the same clock. Multiplication and division by a scalar must give an exact whole number of ticks or milliseconds. Invalid operations, negative durations and overflow throw `IllegalArgumentException`.
+
+Factories accept whole numbers from zero through the signed 64-bit maximum, provided the result fits in the same range in ticks or milliseconds. The parser accepts zero on either clock. Consumers can require a positive lifetime, as the [Actionbar commands](./commands#timed-actionbars) do.
+
+Java and Kotlin platform durations measure elapsed time. To convert ticks, choose a fixed number of milliseconds per tick with `toElapsed`. At 20 ticks per second use 50, and at 10 ticks per second use 100. Converting back gives an elapsed duration. The conversions reject fractional milliseconds, infinity and values outside the destination type’s range.
+
+### Format a duration for players
+
+Reuse a `dev.tarkan.titlemanager.time.DurationFormatter` across HUD updates. For 5,425 seconds, the presets and factories give these results.
+
+| Formatter | Display |
+| --- | --- |
+| `DurationFormatter.COMPACT` | `1h 30m 25s` |
+| `DurationFormatter.automatic()` | `1h 30m` |
+| `DurationFormatter.CLOCK` | `01:30:25` |
+| `DurationFormatter.SHORT_CLOCK` | `1:30:25` |
+| `DurationFormatter.SECONDS` | `5425` |
+| `DurationFormatter.VERBOSE` | `1 hour, 30 minutes, 25 seconds` |
+| `DurationFormatter.pattern("H'h · 'm'm · 's's remaining'")` | `1h · 30m · 25s remaining` |
+
+`formatRemaining` rounds up and `formatElapsed` rounds down. Pass `DurationFormatter.Rounding.UP` or `.DOWN` as the second argument to override either default. Rounding affects only the display. For example, at 10 TPS, 100 ticks still last ten seconds. `CLOCK` displays `00:00:05` at a nominal 20 TPS and `RAW_TICKS` shows `100t`. Raw ticks require a tick duration.
+
+```java
+var duration = TitleManagerDuration.milliseconds(59999);
+var clock = DurationFormatter.pattern("mm:ss");
+clock.formatRemaining(duration); // 01:00
+clock.formatElapsed(duration);   // 00:59
+```
+
+Use `w`, `d`, `H`, `m`, `s` and `S` for weeks, days, hours, minutes, seconds and milliseconds. Repeat a letter for zero padding. The smallest unit sets precision and the largest includes any omitted larger units. For example, `mm:ss` shows `1h5m9s` as `65:09`. Enclose literal words in single quotes and double a single quote to display it.
+
+Automatic formatting rounds to seconds and shows the two largest nonzero components by default, or `0s` at zero. Choose the component count and precision when creating the formatter. Verbose formatting accepts singular and plural labels, with English defaults for any units you omit.
+
+```kotlin
+val compact = DurationFormatter.automatic(3, DurationFormatter.Unit.MILLISECOND)
+val verbose = DurationFormatter.verbose(
+    mapOf(DurationFormatter.Unit.SECOND to DurationFormatter.Label("sekund", "sekunder"))
+)
+val duration = TitleManagerDuration.parse("1.2s")
+compact.formatElapsed(duration)   // 1s 200ms
+verbose.formatRemaining(duration) // 2 sekunder
+```
+
+## Run a Countdown in core
+
+Use `Countdown` from `dev.tarkan.titlemanager.time` on the JVM or in Kotlin/JS. Supply a `CountdownClock` with increasing elapsed milliseconds and server ticks, and Unix milliseconds for wall time. This example advances a simulated clock at 10 ticks per second.
+
+```kotlin
+import dev.tarkan.titlemanager.time.*
+import dev.tarkan.titlemanager.time.units.*
+
+fun example() {
+    val clock = object : CountdownClock {
+        override var serverTicks = 0L
+        override var elapsedMillis = 0L
+        override var epochMillis = 0L
+    }
+    val timer = Countdown.relative(10.minutes, clock) { println("Finished") }
+    timer.start()
+    clock.elapsedMillis += 300_000
+    clock.epochMillis += 300_000
+    clock.serverTicks += 3_000
+    timer.add(5.minutes)
+    val reading = timer.snapshot()
+    println(DurationFormatter.CLOCK.formatRemaining(reading.remaining)) // 00:10:00
+    println(reading.progress) // about 0.667 remaining
+}
+```
+
+Call `snapshot()` from your update loop and share its immutable reading across displays. The engine starts no scheduler. The first observation or operation that reaches zero calls the completion function once. Use one thread for observations and controls.
+
+Relative Countdowns follow their duration's clock. Use `pause()`, `resume()`, `add()` and `subtract()` on an active run. Adjustments preserve elapsed time and require the same clock. Subtracting all remaining time completes immediately.
+
+For an absolute Countdown, call `Countdown.absolute(deadlineMillis, clock)` with a Unix timestamp in milliseconds. Progress starts at activation unless you pass `startsAtMillis`. Before that origin, progress stays full and remaining time still follows the deadline. Change the active run with `setDeadline(newDeadlineMillis)`. Absolute Countdowns reject relative controls.
+
+`start()` rejects a running or paused Countdown. `cancel()` freezes the cancelled reading without a completion callback. Completed and cancelled readings stay available until the next start or reset. `reset()` restores the original duration or deadline and returns to idle. `restart()` resets and starts immediately.

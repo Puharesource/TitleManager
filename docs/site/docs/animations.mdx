@@ -51,6 +51,90 @@ See [Built-in Animation Examples](./built-in-animation-examples) for live local 
   scale={50}
 />
 
+## Animating styled text
+
+In `minimessage` or `mixed` mode, include spans and placeholders inside the animation.
+For example, this `player-list.yml` header types a greeting for each player. The footer
+scrolls three visible characters at a time in the uniform font.
+
+```yaml
+textFormat: minimessage
+header: '${text_write:<gold>Hi <bold>%{name}</bold>!</gold>}'
+footer: '${marquee:[0;4;0][3]<font:minecraft:uniform>🪐 Café</font>}'
+```
+
+The animation measures the resolved text at the start of each pass. Emoji and letters
+with combining marks stay together. Formatting codes and tags take no space in the window.
+Use width `[0]` to scroll the full text.
+
+A moving gradient or shine supplies a color wherever the text has none of its own.
+In `${gradient:[sunset]<bold>Rank <green>VIP</green></bold>}`, the rank label changes
+color while `VIP` stays green. Both parts remain bold.
+
+### Pulse a shadow across two Sidebar columns
+
+To keep a warning readable as it pulses, give the letters a fixed red-to-gold
+gradient. Change only the shadow behind them and behind the player's name.
+Use MiniMessage or mixed mode. Legacy mode treats the tags as text.
+
+In `styles.yml`, give the label a black shadow and define a style that turns
+shadows off.
+
+```yaml
+styles:
+  alert:
+    bold: true
+    shadow: {color: black, opacity: 0.8}
+  flat:
+    shadow: false
+```
+
+In `scoreboard.yml`, put the warning and the player's name on the same row.
+The dot sits outside the animation, so its shadow stays black.
+
+```yaml
+textFormat: minimessage
+title: '<gold>Server alerts</gold>'
+rows:
+  - text: '<style:alert>${warning} •</style>'
+    value: '<aqua>${recipient}</aqua>'
+```
+
+Save these six frames in `animations/warning.txt`.
+
+```text
+[0;10;0]<shadow:red:0.3><gradient:red:gold>Warning!</gradient></shadow>
+[0;10;0]<shadow:red:0.6><gradient:red:gold>Warning!</gradient></shadow>
+[0;10;0]<shadow:red:1.0><gradient:red:gold>Warning!</gradient></shadow>
+[0;10;0]<shadow:red:0.6><gradient:red:gold>Warning!</gradient></shadow>
+[0;10;0]<style:flat><gradient:red:gold>Warning!</gradient></style>
+[0;10;0]<gradient:red:gold>Warning!</gradient>
+```
+
+Give `animations/recipient.txt` the same timing.
+
+```text
+[0;10;0]<shadow:red:0.3>%{player}</shadow>
+[0;10;0]<shadow:red:0.6>%{player}</shadow>
+[0;10;0]<shadow:red:1.0>%{player}</shadow>
+[0;10;0]<shadow:red:0.6>%{player}</shadow>
+[0;10;0]<style:flat>%{player}</style>
+[0;10;0]%{player}
+```
+
+In the Viewer, join as Alice on 1.21.4. At ticks 4, 14, 24 and 34, both shadows
+pulse from 30% opacity to 60%, then 100% and back to 60%. At tick 44, both
+shadows disappear. At tick 54, the warning inherits black from `alert` and
+the name returns to Minecraft's normal rendering. The cycle repeats every 60 ticks.
+
+Replay on 1.21.3. The text, colours and bold label stay the same throughout.
+[Shadow overrides](./title-messages#change-a-text-shadow) require a compatible
+server adapter and both server and client on 1.21.4 or newer. To check a copy
+of the design, run `java -jar TitleManager.jar ./candidate --server-version=1.21.3`.
+An unsupported shadow produces a warning. A bad colour or opacity produces
+an error with its location. Plugins can use the [Java and Kotlin examples](./developers#give-a-title-a-shadow)
+to set the same shadow states.
+
 ## Default player-list animations
 
 <Tabs>

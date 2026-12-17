@@ -1,0 +1,8 @@
+textFormat: minimessage
+worlds:
+  world_nether:
+    title: "<red>The Nether</red>"
+    onJoin:
+      actionbar: "<gray>Welcome back!</gray>"
+    onEnter:
+      actionbar: "<red>Watch your step!</red>"
