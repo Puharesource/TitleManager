@@ -114,7 +114,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     // A connection can span several configuration reloads. Bind lazy dependencies
     // to the current runtime without replacing session handles or their clocks.
-    private class Runtime {
+    internal class Runtime {
         val sharedFrames: SharedAnimationFrames by inject(SharedAnimationFrames::class.java)
         val builtIns: BuiltInPlaceholders by inject(BuiltInPlaceholders::class.java)
         val staticHudText: StaticHudText by inject(StaticHudText::class.java)
@@ -137,7 +137,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val externalPlaceholderIntegration: ExternalPlaceholderIntegration by inject(ExternalPlaceholderIntegration::class.java)
     }
 
-    @Volatile private var runtime = Runtime()
+    @Volatile private var runtime = plugin.playerRuntime.value
     private val sharedFrames get() = runtime.sharedFrames
     private val builtIns get() = runtime.builtIns
     private val staticHudText get() = runtime.staticHudText
@@ -802,8 +802,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private fun startLegacySidebar(
         title: String,
-        content: List<String>,
-        updateIntervalMilliseconds: Long = scoreboardConfiguration.updateIntervalMilliseconds
+        content: List<Sidebar.Row>,
+        showScores: Boolean,
+        updateIntervalMilliseconds: Long
     ): Long {
         requireSidebarCapability()
         require(content.size <= MAX_SCOREBOARD_LINES) {
@@ -816,18 +817,21 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         giveScoreboard()
         val target = checkNotNull(sidebar)
 
-        val inputs = if ("%{" in title || content.any { "%{" in it }) {
-            callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, content + title) }
+        val lines = content.map { (it.text as Sidebar.Formatted).source }
+        val inputs = if ("%{" in title || lines.any { "%{" in it }) {
+            callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, lines + title) }
         } else null
         scoreboardJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.SIDEBAR) + (inputs ?: EmptyCoroutineContext)) {
             val external = externalRefresh()
-            for ((index, line) in content.withIndex()) {
+            for ((index, line) in lines.withIndex()) {
                 ensureActive()
 
                 this.launch {
                     val row = PersistentField(line, coroutineContext.job, inputs, external)
                     row.collectSidebar(updateIntervalMilliseconds, clockDeadline(updateIntervalMilliseconds, line)) {
-                        target.set(index + 1, it)
+                        if (!target.set(index + 1, it, content[index].showScore ?: showScores)) {
+                            plugin.hudFormatting.visibleScores()
+                        }
                     }
                 }
             }
@@ -957,10 +961,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         if (config.textFormat == TextFormat.LEGACY && title is Sidebar.Formatted &&
             !requiresLivePlayback(title.source) && content.all { row ->
                 val label = row.text
-                label is Sidebar.Formatted && row.value == null && (row.showScore ?: config.showScores) &&
+                label is Sidebar.Formatted && row.value == null &&
                     config.style(row) == null && !requiresLivePlayback(label.source)
             }) {
-            return startLegacySidebar(title.source, content.map { (it.text as Sidebar.Formatted).source }, updateIntervalMilliseconds)
+            return startLegacySidebar(title.source, content, config.showScores, updateIntervalMilliseconds)
         }
         requireSidebarCapability()
         require(content.size <= MAX_SCOREBOARD_LINES) {
@@ -1314,7 +1318,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     internal fun attachRuntime() {
         polls = null
-        runtime = Runtime()
+        runtime = plugin.playerRuntime.value
         snapshot = null
     }
 

@@ -8,6 +8,25 @@ import kotlin.test.assertEquals
 
 class WorkScenarioTest {
     @Test
+    fun `hidden legacy scores share static fields across viewers`() {
+        val files = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: legacy",
+            "player-list.yml" to "enabled: false",
+            "scoreboard.yml" to "title: Stats\nshowScores: false\nrows: [Rules, Rules]"
+        )
+        val trace = withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder) {
+                join("Alice")
+                join("Bob")
+                advanceTo(21)
+                assertEquals(listOf("Rules", "Rules"), client("Alice").sidebar!!.rows.map { it.text })
+            }
+        }
+        assertEquals(2, trace.work(display = Display.SIDEBAR).renders)
+        assertEquals(HudWork(), trace.work(3L..21, display = Display.SIDEBAR))
+    }
+
+    @Test
     fun `one configuration shares fixed text but applies each player's own displays`() {
         fun inputs(title: String) = mapOf(
             "advanced.yml" to "usingConfig: true\n",

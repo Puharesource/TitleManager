@@ -111,6 +111,9 @@ open class TitleManagerPlugin : JavaPlugin() {
     internal val ownedCountdowns by lazy { OwnedCountdowns(this, serverClock()) }
     val bossBars = BossBarActivations(this)
 
+    internal var playerRuntime = lazy { PlayerContext.Runtime() }
+        private set
+
     internal val hudFormatting by lazy { HudFormatting(RuntimeServerVersion.from(server), logger::warning) }
 
     private lateinit var koin: KoinApplication
@@ -195,6 +198,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             logger.warning("boss-bars.yml: Skipping configured bars. ${runtimeCapabilities.status(RuntimeCapability.BOSS_BAR)?.render()}")
         }
 
+        playerRuntime = lazy { PlayerContext.Runtime() }
         koin = startKoin {
             modules(
                 module {

@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.context
 
+import dev.tarkan.titlemanager.bukkit.api.Sidebar
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
 import dev.tarkan.titlemanager.bukkit.extensions.color
@@ -19,7 +20,11 @@ internal class StaticHudText(
         }
         for (sidebar in sidebars.worlds.values + sidebars) {
             add(sidebar.title)
-            addAll(sidebar.content.split('\n'))
+            for (row in sidebar.layout.lines) {
+                for (field in listOf(row.text, row.value, row.fallback)) {
+                    if (field is Sidebar.Formatted) add(field.source)
+                }
+            }
         }
     }
     private val rendered = ConcurrentHashMap<String, String>()
