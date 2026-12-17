@@ -530,3 +530,26 @@ const text = nbt.comp({hat: nbt.byte(0),shadow_color: nbt.int(0x951267ab|0),play
 const hex = codec.createPacketBuffer({name:"set_title_text",params:{text}}).toString("hex")
 console.log("1.21.9 head", hex)
 ```
+
+### Animated mining Sidebar
+
+With the same PrismarineJS packages, generate `<version>-mining.hex` for
+the first value in the HUD Designer example. Compare the packet ID and
+everything after the entry and objective strings, which the server assigns.
+This includes the ordering score, absence of display name and fixed value.
+
+```js
+const { createSerializer } = require("minecraft-protocol")
+const nbt = require("prismarine-nbt")
+for (const version of ["1.21.5", "1.21.9", "1.21.11"]) {
+  const codec = createSerializer({state: "play", isServer: true, version})
+  const text = version === "1.21.5" ? nbt.string("Diamond") : nbt.comp({
+    ...(version === "1.21.11" ? {atlas: nbt.string("minecraft:items")} : {}),
+    sprite: nbt.string("minecraft:item/diamond")
+  })
+  const packet = codec.createPacketBuffer({name: "scoreboard_score", params: {
+    itemName: "entry", scoreName: "mining", value: 1, number_format: 2, styling: text
+  }})
+  console.log(version, packet.toString("hex"))
+}
+```

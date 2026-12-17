@@ -1,0 +1,5 @@
+textFormat: minimessage
+title: '<gold>Server alerts</gold>'
+rows:
+  - text: '<style:alert>${warning} •</style>'
+    value: '<aqua>${recipient}</aqua>'

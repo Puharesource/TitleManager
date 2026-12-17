@@ -1,0 +1,3 @@
+icons:
+  portrait: {head: '%{player}', fallback: ''}
+  gem: {sprite: item/diamond, fallback: Diamond}

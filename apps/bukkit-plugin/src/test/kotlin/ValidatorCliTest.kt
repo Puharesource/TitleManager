@@ -25,6 +25,68 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `older paths identify custom art without an alternative and respect intentional omissions`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("icons.yml").writeText("icons: {decoration: {sprite: 'hud:item/logo', fallback: ''}}")
+        candidate.resolve("player-list.yml").writeText("""
+            textFormat: minimessage
+            header: '<sprite:"hud:item/ruby">'
+            footer: '<icon:decoration>Lobby'
+        """.trimIndent())
+        val result = validateOffline(candidate, mapOf("server-version" to "1.21.8"))
+        assertEquals(0, result.exitCode)
+        assertContains(result.warnings.single { "header" in it }, "no readable fallback")
+        assertContains(result.warnings.single { "footer" in it }, "empty fallback")
+    }
+
+    @Test
+    fun `graphic identifiers from fixed aliases are checked offline and live providers stay runtime checks`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {ore: 'Bad Key', owner: 'Bad Name'}")
+        candidate.resolve("icons.yml").writeText("icons: {gem: {sprite: 'item/%{ore}', fallback: Gem}}")
+        candidate.resolve("scoreboard.yml").writeText("""
+            textFormat: mixed
+            rows: [{text: '<icon:gem>', value: '${'$'}{badge}'}]
+        """.trimIndent())
+        candidate.resolve("animations").createDirectory().resolve("badge.txt")
+            .writeText("[0;10;0]<head:%{owner}>\n[0;10;0]<sprite:item/%{papi:hud_material}>")
+        val report = validateOffline(candidate)
+        assertEquals(1, report.exitCode)
+        val sprite = report.errors.single { "icons.gem.sprite" in it }
+        for (detail in listOf("scoreboard.yml", "row 1 text", "icons.yml", "aliases.ore")) assertContains(sprite, detail)
+        assertContains(report.errors.single { "animations/badge.txt: frame 1" in it }, "aliases.owner")
+        assertContains(report.runtimeChecks.single { "frame 2" in it && "placeholder" in it }, "animations/badge.txt")
+    }
+
+    @Test
+    fun `graphic checks separate unknown assets and dynamic values from unsupported delivery paths`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("icons.yml").writeText("""
+            icons:
+              token: {sprite: 'hud:item/ruby', atlas: 'hud:gems', fallback: Ruby}
+              portrait: {head: '%{player}', fallback: ''}
+        """.trimIndent())
+        candidate.resolve("scoreboard.yml").writeText("""
+            textFormat: minimessage
+            rows:
+              - {text: '<icon:portrait>%{player}', value: '<icon:token>'}
+              - {text: '<head:Alex:false>', value: '<sprite:items:item/diamond>'}
+        """.trimIndent())
+
+        fun inspect(version: String) = validateOffline(candidate, mapOf("server-version" to version))
+            .also { assertEquals(emptyList(), it.errors) }
+        val old = inspect("1.21.8")
+        val warning = old.warnings.single { "scoreboard.yml" in it && "row 1 value" in it }
+        for (detail in listOf("1.21.8", "fallback", "icons.yml", "icons.token")) assertContains(warning, detail)
+        val modern = inspect("1.21.9")
+        assertContains(modern.runtimeChecks.single { "icons.token" in it }, "resource pack")
+        assertContains(modern.runtimeChecks.single { "icons.portrait" in it }, "placeholder")
+        assertContains(modern.runtimeChecks.single { "row 2 text" in it }, "skin")
+        assertContains(modern.warnings.single { "row 2 value" in it }, "minecraft:blocks")
+        assertTrue(inspect("1.21.11").warnings.none { "row 2 value" in it })
+    }
+
+    @Test
     fun `invalid shadows identify the Title or named style without affecting legacy text`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val title = candidate.resolve("welcome-title.yml")
@@ -44,6 +106,71 @@ class ValidatorCliTest {
             val error = validateOffline(candidate).errors.single()
             for (part in listOf("styles.yml", "styles.heading", "shadow")) assertContains(error, part)
         }
+    }
+
+    @Test
+    fun `animated shadow errors identify the frame even on a server that omits shadows`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        examples.resolve("shadows").toFile().copyRecursively(candidate.toFile())
+        val file = candidate.resolve("animations/warning.txt")
+        val frames = file.readText()
+        for (invalid in listOf("purpleish", "red:1.2", "red:-0.1")) {
+            file.writeText(frames.replace("red:1.0", invalid))
+            val report = validateOffline(candidate, mapOf("server-version" to "1.21.3"))
+            assertEquals(1, report.exitCode)
+            for (part in listOf("animations/warning.txt", "frame 3", invalid)) assertContains(report.errors.single(), part)
+        }
+    }
+
+    @Test
+    fun `valid shadow overrides warn at their source only where delivery is known to fall back`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        examples.resolve("shadows").toFile().copyRecursively(candidate.toFile())
+        val older = report(candidate, 0, "--server-version=1.21.3")
+        val warnings = older.getValue("warnings").jsonArray.map { it.jsonPrimitive.content }.filter { "shadow" in it }
+        for (source in listOf("scoreboard.yml: scoreboard row 1 text", "animations/warning.txt: frame 3",
+            "animations/recipient.txt: frame 5")) {
+            val warning = warnings.single { source in it }
+            for (part in listOf("1.21.3", "1.21.4", "default")) assertContains(warning, part)
+        }
+        assertTrue(warnings.none { "frame 6" in it })
+        for (version in listOf("unknown", "1.21.4", "26.3")) {
+            val report = validateOffline(candidate, mapOf("server-version" to version))
+            assertEquals(0, report.exitCode)
+            assertTrue(report.warnings.none { "shadow" in it })
+            assertTrue(report.runtimeChecks.any { "shadow" in it && "client" in it && "adapter" in it })
+        }
+    }
+
+    @Test
+    fun `offline shadow checks follow mixed aliases and ignore escaped unused and legacy markup`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("styles.yml").writeText("styles: {unused: {shadow: false}}")
+        candidate.resolve("placeholder.yml").writeText("aliases: {badge: '<!shadow>Star</!shadow>'}")
+        candidate.resolve("player-list.yml").writeText("""
+            textFormat: mixed
+            header: '\<shadow:blue>'
+            footer: '%{badge}'
+        """.trimIndent())
+        candidate.resolve("welcome-title.yml").writeText("textFormat: legacy\ntitle: '<shadow:red>Hi'")
+        val report = validateOffline(candidate, mapOf("server-version" to "1.21.3"))
+        assertEquals(0, report.exitCode, report.errors.toString())
+        assertContains(report.warnings.single { "shadow" in it }, "placeholder.yml: aliases.badge")
+    }
+
+    @Test
+    fun `only visible Sidebar scores warn about a shadow override`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("scoreboard.yml").writeText("""
+            textFormat: minimessage
+            rows:
+              - {text: Visible, showScore: true, scoreStyle: '<!shadow>'}
+              - {text: Hidden, scoreStyle: '<shadow:red>'}
+              - {text: Fixed, showScore: true, value: '10', scoreStyle: '<shadow:gold>'}
+        """.trimIndent())
+        val report = validateOffline(candidate, mapOf("server-version" to "1.21.3"))
+        assertEquals(0, report.exitCode, report.errors.toString())
+        assertContains(report.warnings.single { "shadow" in it }, "scoreboard.yml: rows[0].scoreStyle")
     }
 
     @Test

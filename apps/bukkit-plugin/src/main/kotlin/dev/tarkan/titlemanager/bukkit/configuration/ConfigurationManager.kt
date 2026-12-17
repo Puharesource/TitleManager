@@ -5,6 +5,7 @@ import com.charleskorn.kaml.decodeFromStream
 import com.charleskorn.kaml.yamlMap
 import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.text.InlineObject
 import kotlinx.serialization.decodeFromString
 import java.io.InputStream
 import java.nio.file.Files
@@ -70,6 +71,8 @@ class ConfigurationManager private constructor(
     val hooksConfiguration: HooksConfiguration
     val countdownsConfiguration: CountdownConfiguration
     internal val countdownMessages: Map<String, CountdownMessages>
+    internal val shadowSources = mutableSetOf<String>()
+    internal val graphics = mutableSetOf<Pair<String, InlineObject>>()
     internal val warnings: List<String>
 
     init {

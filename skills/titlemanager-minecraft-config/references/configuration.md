@@ -72,6 +72,27 @@ The exclamation mark returns to black. Use `<!shadow>☆</!shadow>` to disable t
 Named colours and #RRGGBB default to 0.25 opacity. Use 0 to 1 or specify #RRGGBBAA, whose alpha takes precedence.
 In styles.yml use `shadow: {color: '#663300', opacity: 0.8}`, `shadow: false` or omit the property to inherit.
 
+Try a pulsing Sidebar with [settings](../examples/shadows/advanced.yml), [styles](../examples/shadows/styles.yml),
+[rows](../examples/shadows/scoreboard.yml) and two files under `animations/`, [warning](../examples/shadows/animations/warning.txt)
+and [recipient](../examples/shadows/animations/recipient.txt). Import the ZIP as Fresh in the Viewer.
+On 1.21.4 the red shadows pulse every ten ticks while the gradient and dot stay fixed. At tick 44 the
+warning and name lose their shadows. At tick 54 the warning inherits black and the name returns to the client default.
+Replay on 1.21.3 to check the text and colours. Overrides need a compatible adapter and server and client versions
+of 1.21.4 or newer. Use `--server-version=1.21.3` to check fallback warnings and fix any colour or opacity errors.
+For Java or Kotlin plugins, use `HudText.shadow("#663300", 0.8)` or `TextShadow.disabled()`.
+Omit the shadow on the child span to inherit the parent setting.
+
+### Animated icons
+
+Replay [the Sidebar](../examples/mining/scoreboard.yml), [icons](../examples/mining/icons.yml) and
+[target](../examples/mining/animations/target.txt) together. Use MiniMessage or mixed mode.
+Use `<head:%{player}>` for the receiving player or `<head:%{player}:false>` to hide the outer layer.
+Give each icon one sprite or head. Use readable fallback text, or `fallback: ''` beside a visible name.
+On 1.21.5 Alice sees Diamond at tick 5 and Emerald at tick 25. Native graphics require a compatible
+adapter and client from 1.21.9. Leave vanilla item atlases automatic for the move from `minecraft:blocks`
+to `minecraft:items` in 1.21.11. Explicit atlases stay fixed. Validate keys offline and verify skins,
+live placeholder values and resource pack contents in game.
+
 ### Named styles
 
 Optionally add `styles.yml` beside `advanced.yml`. In MiniMessage or mixed mode use the same style in several displays.
