@@ -1,18 +1,23 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
 import dev.tarkan.titlemanager.animation.AnimationTimeline
-import dev.tarkan.titlemanager.animation.mapFrames
+import dev.tarkan.titlemanager.animation.StaticAnimation
 import dev.tarkan.titlemanager.animation.VariablePlaceholderAnimation
+import dev.tarkan.titlemanager.animation.mapFrames
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.color
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.bukkit.plugin.PlayerVariable
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.parser.IntermediaryParser
+import dev.tarkan.titlemanager.parser.IntermediaryTextNode
+import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
+import dev.tarkan.titlemanager.time.TimedItem
 import java.nio.file.Path
 
 /** Preserve missing values and raw numbers through nested files so a bad frame
@@ -35,6 +40,10 @@ internal class BossBarAnimations(
                 val missing = PlayerVariable(node.id) { _, _ -> error("Unknown placeholder '${node.id}'") }
                 return@AnimationParser VariablePlaceholderAnimation(missing, timing, node.data)
             }
+            if (!numeric && pipeline.direct && node.data == null &&
+                (pipeline.variable.id == "balance" || pipeline.variable.id == "group")) {
+                return@AnimationParser StaticAnimation(TimedItem(timing, "%{${pipeline.variable.id}}"))
+            }
             VariablePlaceholderAnimation(pipeline.variable, timing) { context ->
                 val value = pipeline.resolve(context, TextFormat.LEGACY, hasOuterDefault = true)
                 require(value.available)
@@ -43,9 +52,20 @@ internal class BossBarAnimations(
         }
     }
 
+    fun fixed(source: String): Boolean = lines.parseLine(source).parse().all { node ->
+        when (node) {
+            is IntermediaryTextNode -> !ExternalRefresh.token.containsMatchIn(node.text) && !rich.hasLiveIcon(node.text)
+            is IntermediaryVariablePlaceholderNode -> {
+                val variable = variables[node.id]
+                variable != null && (!variable.usesContext || variable.id == "name")
+            }
+            else -> false
+        }
+    }
+
     fun timeline(context: PlayerContext, source: String, format: TextFormat, numeric: Boolean): AnimationTimeline<() -> HudFrame> {
         val line = lines.parseLine(source)
-        val animation = if (!numeric && format != TextFormat.LEGACY) rich.parse(line, format, requireAvailable = true)
+        val animation = if (!numeric && format != TextFormat.LEGACY) rich.parse(line, format, requireAvailable = true, persistent = true)
             else parser(numeric).parseAnimation(line).mapFrames(::HudFrame)
         return AnimationTimeline.fromTimedItems(animation.singleIterationRenderers(context, true))
     }

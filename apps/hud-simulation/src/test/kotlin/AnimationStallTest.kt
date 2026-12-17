@@ -11,6 +11,35 @@ class AnimationStallTest {
     )
 
     @Test
+    fun `rich headings sample fast loops on delivery and skip stalled frames`() {
+        val inputs = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
+            "animations/fast.txt" to (0..15).joinToString("\n") { "[1]F$it" },
+            "player-list.yml" to "header: '\${fast}'\nfooter: Lobby\nupdateIntervalMilliseconds: 100",
+            "scoreboard.yml" to "title: '\${fast}'\nrows: [{text: Row, value: '\${fast}'}]\nupdateIntervalMilliseconds: 100"
+        )
+        withViewerFiles(inputs) { folder ->
+            scenario("1.20.4", folder, pauseWorkersDuringLag = true) {
+                join("Alice")
+                fun headings() = client("Alice").run {
+                    playerListOpen = true
+                    listOf(playerList!!.header, sidebar!!.title)
+                }
+                advanceTo(1)
+                assertEquals(listOf("F0", "F0"), headings())
+                advanceTo(3)
+                assertEquals(listOf("F2", "F2"), headings())
+                timing(lagMillis = 350)
+                advanceTo(4)
+                assertEquals(listOf("F10", "F10"), headings())
+                timing(lagMillis = 0)
+                advanceTo(6)
+                assertEquals(listOf("F12", "F12"), headings())
+            }
+        }
+    }
+
+    @Test
     fun `a personalized file selects its frame when Bukkit can read the player`() {
         withViewerFiles(files) { folder ->
             scenario("1.20.4", folder) {

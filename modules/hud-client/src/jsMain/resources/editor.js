@@ -42,6 +42,7 @@ function scanYaml(source, path, fallback = 'legacy') {
     let barFormat;
     let blockIndent = -1;
     let barIndent = -1;
+    const mappings = [];
     let mode;
     let quote;
     const lines = source.split('\n').map(line => {
@@ -81,12 +82,21 @@ function scanYaml(source, path, fallback = 'legacy') {
         if (indent <= barIndent && line[indent] !== '#') barIndent = -1;
         if (path !== 'gradients.yml' || mode !== 'stop') mode = barIndent >= 0 ? 'bar' : undefined;
         const structure = /(?:^|(?<=[{,])|(?<=- ))[ \t]*(?:[\w.-]+|"[^"]*"|'[^']*')[ \t]*:(?=\s|$)|(?<!\S)#.*|(?<![^\s[,])["']|(?<!\S)[|>](?:[+-]?\d?|\d[+-])(?=\s|$)/g;
+        // A sibling key (for example duration) can change the current mode.
+        // Keep the enclosing mapping's mode until its closing brace.
+        function plain(value) {
+            for (const char of value) {
+                if (char === '{') mappings.push(mode);
+                if (char === '}') mappings.pop();
+            }
+            append(value);
+        }
         while (offset < line.length) {
             structure.lastIndex = offset;
             const match = structure.exec(line);
             if (!match) break;
             const token = match[0];
-            append(line.slice(offset, match.index));
+            plain(line.slice(offset, match.index));
             if (token.startsWith('#')) append(token, 'comment');
             else if (token.endsWith(':')) {
                 const key = token.slice(0, -1).trim().replace(/^["']|["']$/g, '');
@@ -101,7 +111,8 @@ function scanYaml(source, path, fallback = 'legacy') {
                 else if (path === 'gradients.yml') mode = key === 'colors' ? 'stop' : 'plain';
                 else if (path === 'styles.yml') mode = key === 'color' ? 'color' : 'plain';
                 else if (key === 'actionbar') mode = 'bar';
-                else if (key !== 'text') mode = undefined;
+                else if (key === 'text') mode = mappings.length ? mappings.at(-1) : barIndent >= 0 ? 'bar' : undefined;
+                else mode = undefined;
                 append(token, 'key');
             } else if (token === '"' || token === "'") {
                 quote = token;
@@ -115,7 +126,7 @@ function scanYaml(source, path, fallback = 'legacy') {
             }
             offset = match.index + token.length;
         }
-        append(line.slice(offset));
+        plain(line.slice(offset));
         return parts;
     });
     // The setting can follow the text it governs, including in an inline mapping.

@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.command.subcommands
 
+import dev.tarkan.titlemanager.bukkit.configuration.configString
 import de.comahe.i18n4k.messages.MessageBundleLocalizedString
 import de.comahe.i18n4k.strings.LocalizedStringFactory1
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
@@ -10,7 +11,6 @@ import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementEntry
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.extensions.toComponent
 import dev.tarkan.titlemanager.bukkit.localization.AnnounceCommandMessages as Messages
-import dev.tarkan.titlemanager.time.TitleManagerDuration
 import net.kyori.adventure.text.Component
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
@@ -101,8 +101,7 @@ private class AnnouncementOperation(
         val readings = announcer.scheduleReadings()
         return catalog.schedules.keys.joinToString { id ->
             val state = readings[id] ?: return@joinToString "$id (disabled)"
-            val unit = if (state.remaining.clock == TitleManagerDuration.Clock.TICKS) "t" else "ms"
-            val time = "${state.remaining.quantity}$unit"
+            val time = state.remaining.configString()
             if (state.paused) "$id (paused, $time remaining)" else "$id (next in $time)"
         }.ifEmpty { "none" }
     }
@@ -151,14 +150,7 @@ private class AnnouncementOperation(
     }
 
     private fun parse(parameters: CommandParameters, args: List<String>): Pair<CommandParameters, List<String>> {
-        val options = args.takeWhile { it.startsWith('-') }.map {
-            CommandParameter(it.drop(1).substringBefore('='), if ('=' in it) it.substringAfter('=') else null)
-        }
-        val flags = parameters + CommandParameters(options)
-        val used = mutableSetOf<String>()
-        for ((key, value) in flags.entries) {
-            val option = key.lowercase()
-            if (!used.add(option)) throw CommandError("Use -$option only once.")
+        val (flags, rest) = parameters.leadingOptions(args) { option, value ->
             when (option) {
                 "silent" -> if (value != null) throw CommandError("Use -silent without a value.")
                 "world", "radius" -> {
@@ -170,7 +162,6 @@ private class AnnouncementOperation(
                 else -> throw CommandError("Unknown option -$option for /tm ann $name.")
             }
         }
-        val rest = args.drop(options.size)
         if (rest.any { it.startsWith('-') }) throw CommandError("Place options before the arguments.")
         return flags to rest
     }

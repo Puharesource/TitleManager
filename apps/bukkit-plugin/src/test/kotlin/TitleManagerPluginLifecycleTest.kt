@@ -32,6 +32,8 @@ import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
+import dev.tarkan.titlemanager.selection.SelectionHistory
+import dev.tarkan.titlemanager.selection.SelectionStrategy
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import io.mockk.every
@@ -97,6 +99,26 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport() {
+    @Test
+    fun `one configured display subscription handles a world change before and after reload`() {
+        MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            fun subscriptions() = org.bukkit.event.player.PlayerChangedWorldEvent.getHandlerList().registeredListeners
+                .count { it.plugin === plugin && it.priority == org.bukkit.event.EventPriority.MONITOR }
+            // One binding refresh and one application of the configured displays.
+            assertEquals(2, subscriptions())
+            plugin.reload()
+            assertEquals(2, subscriptions())
+            plugin.dataFolder.toPath().resolve("advanced.yml").writeText("usingConfig: false")
+            plugin.reload()
+            assertEquals(1, subscriptions())
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+
     open class FixedClockPlugin : TitleManagerPlugin() {
         override val elapsedTimeSource = TestTimeSource()
         var wallTime = Instant.parse("2027-12-24T16:30:00Z")
@@ -218,6 +240,26 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertEquals(CountdownState.PAUSED, timer("manual").snapshot().state)
             assertEquals(TitleManagerDuration.ticks(7), timer("manual").snapshot().remaining)
             assertEquals(CountdownState.CANCELLED, timer("stopped").snapshot().state)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `empty Countdown settings require no player listeners and the first ad hoc command survives reload`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            fun subscriptions() = org.bukkit.event.HandlerList.getRegisteredListeners(plugin)
+                .count { it.listener is CountdownService }
+            assertEquals(0, subscriptions())
+            server.executeConsole("titlemanager", "cd", "start", "ad-hoc", "40t")
+            server.scheduler.performTicks(2)
+            plugin.reload()
+            server.scheduler.performTicks(3)
+            val timer = GlobalContext.get().get<CountdownService>().global("ad-hoc")
+            assertEquals(35L, assertNotNull(timer).snapshot().remaining.quantity)
+            assertEquals(0, subscriptions())
         } finally {
             MockBukkit.unmock()
         }
@@ -754,6 +796,39 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
 
 
     @Test
+    fun `blocked Welcome writes coalesce by context and reconnect loads the latest choice`() {
+        MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            val storage = GlobalContext.get().get<PlayerStorage>()
+            val player = UUID.randomUUID()
+            fun choice(id: String) = SelectionHistory(SelectionStrategy.SEQUENTIAL, id, id, emptySet())
+            runBlocking { storage.load(player) }
+            DriverManager.getConnection("jdbc:sqlite:${plugin.dataFolder.resolve("playerinfo.sqlite")}").use { db ->
+                db.createStatement().use { sql ->
+                    // Count durable writes at the SQLite boundary while another writer holds the lock.
+                    sql.execute("CREATE TABLE write_count (id INTEGER PRIMARY KEY)")
+                    sql.execute("CREATE TRIGGER count_choices AFTER INSERT ON welcome_history BEGIN INSERT INTO write_count VALUES (NULL); END")
+                    sql.execute("BEGIN IMMEDIATE")
+                    repeat(200) { storage.recordWelcome(player, "home", choice("$it")) }
+                    storage.recordWelcome(player, "arena", choice("guide"))
+                    storage.unload(player)
+                    sql.execute("COMMIT")
+                    runBlocking { storage.load(player) }
+                    assertEquals(choice("199"), storage.welcomeHistory(player, "home"))
+                    assertEquals(choice("guide"), storage.welcomeHistory(player, "arena"))
+                    sql.executeQuery("SELECT count(*) FROM write_count").use {
+                        assertTrue(it.next())
+                        assertTrue(it.getInt(1) in 2..3, "At most one active write plus one per context")
+                    }
+                }
+            }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `plugin migrates old sqlite playerinfo schema during startup`() {
         val server = MockBukkit.mock()
 
@@ -888,7 +963,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
 
 
     @Test
-    fun `plugin reload preserves Actionbars while rebuilding other displays`() {
+    fun `plugin reload preserves Titles and Actionbars while rebuilding persistent displays`() {
         val server = MockBukkit.mock()
         val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
         val module = ThreadRecordingRuntimeModule()
@@ -922,16 +997,14 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             }
 
             assertEventually {
-                assertTrue(module.operations.contains("title"), "operations=${module.operations}")
-                assertTrue(module.operations.contains("subtitle"), "operations=${module.operations}")
+                assertFalse(module.operations.contains("title"), "operations=${module.operations}")
+                assertFalse(module.operations.contains("subtitle"), "operations=${module.operations}")
                 assertFalse(module.operations.contains("actionbar"), "operations=${module.operations}")
                 assertTrue(module.operations.contains("player-list"), "operations=${module.operations}")
                 assertTrue(module.operations.contains("sidebar-close"), "operations=${module.operations}")
                 assertTrue(module.operations.contains("module-close"), "operations=${module.operations}")
                 assertTrue(module.operations.contains("sidebar-create"), "operations=${module.operations}")
                 val moduleCloseIndex = module.operations.indexOf("module-close")
-                assertTrue(module.operations.indexOf("title") < moduleCloseIndex, "operations=${module.operations}")
-                assertTrue(module.operations.indexOf("subtitle") < moduleCloseIndex, "operations=${module.operations}")
                 assertTrue(module.operations.indexOf("player-list") < moduleCloseIndex, "operations=${module.operations}")
                 assertTrue(module.operations.indexOf("sidebar-close") < moduleCloseIndex, "operations=${module.operations}")
                 assertTrue(moduleCloseIndex < module.operations.lastIndexOf("sidebar-create"), "operations=${module.operations}")

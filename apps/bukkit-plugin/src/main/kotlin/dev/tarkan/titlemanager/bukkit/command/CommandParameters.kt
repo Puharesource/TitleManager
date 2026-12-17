@@ -80,6 +80,23 @@ class CommandParameters(
     internal val entries = parameters.toList()
     private val parameters: Map<String, CommandParameter>
 
+    internal fun leadingOptions(
+        args: List<String>,
+        validate: (name: String, value: String?) -> Unit
+    ): Pair<CommandParameters, List<String>> {
+        val options = args.takeWhile { it.startsWith('-') }.map {
+            CommandParameter(it.drop(1).substringBefore('='), if ('=' in it) it.substringAfter('=') else null)
+        }
+        val flags = this + CommandParameters(options)
+        val used = mutableSetOf<String>()
+        for ((key, value) in flags.entries) {
+            val name = key.lowercase()
+            if (!used.add(name)) throw CommandError("Use -$name only once.")
+            validate(name, value)
+        }
+        return flags to args.drop(options.size)
+    }
+
     internal fun validateActionbarFlags() {
         val used = mutableSetOf<String>()
         for ((name) in entries) {

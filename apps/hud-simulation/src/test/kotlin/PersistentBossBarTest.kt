@@ -21,6 +21,26 @@ class PersistentBossBarTest {
     )
 
     @Test
+    fun `fixed Boss bar aliases and account names need no refresh after delivery`() {
+        val settings = inputs + mapOf(
+            "placeholder.yml" to "aliases: {brand: Lobby}",
+            "boss-bars.yml" to "enabled: true\nbars: {home: {text: '%{brand} %{name}'}}"
+        )
+        val trace = withViewerFiles(settings) { folder ->
+            scenario("1.20.4", folder) {
+                val scheduler = org.bukkit.Bukkit.getScheduler()
+                val baseline = scheduler.pendingTasks.map { it.taskId }.toSet()
+                join("Alice")
+                advanceTo(50)
+                assertEquals("Lobby Alice", client("Alice").bossBars.single().text)
+                assertEquals(emptyList(), scheduler.pendingTasks.filter { it.taskId !in baseline })
+            }
+        }
+        assertEquals(1, trace.work(display = Display.BOSS_BAR).renders)
+        assertEquals(HudWork(), trace.work(3L..50, display = Display.BOSS_BAR))
+    }
+
+    @Test
     fun `enabling the bundled greeting shows each joining player their name`(@TempDir folder: File) {
         ViewerFiles(folder).initialize(inputs)
         scenario("1.20.4", folder) {

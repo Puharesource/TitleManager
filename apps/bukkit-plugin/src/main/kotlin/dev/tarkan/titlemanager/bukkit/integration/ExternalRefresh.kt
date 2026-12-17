@@ -26,6 +26,20 @@ internal class ExternalRefresh(
         @Volatile var text: String? = null
     }
 
+    /** Sampled fields are already on Bukkit's thread. Retain requests only for this display. */
+    inner class Window(private val lookup: (String) -> String) {
+        private val values = linkedMapOf<String, Value>()
+
+        fun resolve(key: String): String {
+            val time = now()
+            val value = values[key]?.takeIf { it.due > time } ?: request(time, key).also {
+                if (values.size >= 64 && key !in values) values.remove(values.keys.first())
+                values[key] = it
+            }
+            return value.text ?: lookup(key).also { value.text = it }
+        }
+    }
+
     // Only coalesce identical tokens due at the same instant in this application.
     // Keep at most one group, even when animations introduce new parameters.
     private var lastTime = Long.MIN_VALUE

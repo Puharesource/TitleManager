@@ -1,22 +1,90 @@
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarText
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.BukkitApiRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
-import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
-import net.kyori.adventure.title.Title
-import net.kyori.adventure.title.TitlePart
-
-import org.mockbukkit.mockbukkit.MockBukkit
-import org.mockbukkit.mockbukkit.entity.PlayerMock
+import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.PaperComponents
+import java.lang.reflect.Proxy
 import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
+import net.kyori.adventure.key.Key
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import net.kyori.adventure.title.Title
+import net.kyori.adventure.title.TitlePart
+import org.bukkit.scoreboard.Team
+import org.mockbukkit.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.entity.PlayerMock
 
 class BukkitApiRuntimeAdapterTest {
+    @Test
+    fun `equal Player list frames reuse serialized text while still reaching each player`() {
+        val server = MockBukkit.mock()
+        try {
+            val module = BukkitApiRuntimeAdapter(server)
+            fun header(name: String): String {
+                val player = CapturingPlayer(server, name)
+                module.sendPlayerListHeaderAndFooter(player, Component.text("Lobby", NamedTextColor.AQUA), Component.text(name))
+                return player.playerLists.single().also { assertEquals(name, it.footer) }.header
+            }
+            val first = header("Alice")
+            assertEquals("§bLobby", first)
+            assertSame(first, header("Bob"))
+            module.close()
+            assertNotSame(first, header("Carol"))
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `Paper can use strings only for Sidebar frames that round trip without losses`() {
+        val calls = mutableListOf<String>()
+        val team = Proxy.newProxyInstance(Team::class.java.classLoader, arrayOf(Team::class.java)) { _, method, _ ->
+            calls += method.name
+            null
+        } as Team
+        val paper = checkNotNull(PaperComponents.detect())
+        val rule = Component.text("-----", NamedTextColor.AQUA, TextDecoration.STRIKETHROUGH)
+        paper.prefix(team, rule)
+        paper.prefix(team, rule.decoration(TextDecoration.BOLD, false))
+        paper.prefix(team, rule.font(Key.key("hud:rule")))
+        paper.prefix(team, Component.text("§6"))
+        paper.prefix(team, Component.text("x".repeat(80)))
+        assertEquals(listOf("setPrefix", "setPrefix", "prefix", "prefix", "prefix"), calls)
+    }
+
+    @Test
+    fun `Paper reuses equal Sidebar components across players until adapter shutdown`() {
+        val server = MockBukkit.mock()
+        try {
+            val module = BukkitApiRuntimeAdapter(server)
+            fun converted(name: String): Component {
+                val player = CapturingPlayer(server, name)
+                val sidebar = module.createSidebar(player)
+                val text = SidebarText.Styled(Component.text("Same frame").font(Key.key("hud:frame")))
+                sidebar.set(1, text, SidebarScore.Native)
+                return checkNotNull(player.scoreboard.getTeam("§1")).prefix()
+            }
+            val first = converted("Alice")
+            assertEquals(Component.text("Same frame").font(Key.key("hud:frame")), first)
+            assertSame(first, converted("Bob"))
+            module.close()
+            assertNotSame(first, converted("Carol"))
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
     @Test
     fun `reports Bukkit API module identity`() {
         val server = MockBukkit.mock()

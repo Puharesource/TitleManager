@@ -104,11 +104,17 @@ class BukkitApiRuntimeAdapter @JvmOverloads constructor(
     override fun createPlayerList(parse: (String) -> Component): RuntimePlayerList<*> =
         RuntimePlayerList({ parse(it).toLegacyText() }, Player::setPlayerListHeaderFooter)
 
+    private var listFrames: ConvertedFrames<String>? = null
+
     override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component) {
         if (paper != null && (header.requiresComponent() || footer.requiresComponent())) {
             paper.playerList(player, header, footer)
         } else {
-            player.setPlayerListHeaderFooter(header.toLegacyText(), footer.toLegacyText())
+            val frames = listFrames ?: ConvertedFrames<String>().also { listFrames = it }
+            player.setPlayerListHeaderFooter(
+                frames.getOrPut(header) { header.toLegacyText() },
+                frames.getOrPut(footer) { footer.toLegacyText() }
+            )
         }
     }
 
@@ -117,6 +123,8 @@ class BukkitApiRuntimeAdapter @JvmOverloads constructor(
     }
 
     override fun close() {
+        listFrames = null
+        paper?.clearSidebarFrames()
         titleTimes.clear()
     }
 

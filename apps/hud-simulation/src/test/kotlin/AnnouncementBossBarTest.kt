@@ -22,6 +22,27 @@ class AnnouncementBossBarTest {
     )
 
     @Test
+    fun `manual previews keep their rich Boss bar when scheduling is disabled`() {
+        for (enabled in listOf(true, false)) {
+            val files = settings("", "textFormat: legacy") + ("announcer.yml" to """
+                enabled: $enabled
+                textFormat: minimessage
+                messages:
+                  event: {bossBar: {text: "<font:hud:heading>Prize</font>", duration: 1m}}
+            """.trimIndent())
+            withViewerFiles(files) { folder ->
+                scenario("1.20.4", folder) {
+                    val alice = join("Alice", returning = true)
+                    alice.isOp = true
+                    command("tm ann preview event", alice)
+                    advanceTo(2)
+                    assertEquals("hud:heading", client("Alice").bossBars.single().richText?.runs()?.first()?.style?.font)
+                }
+            }
+        }
+    }
+
+    @Test
     fun `a mandatory operator override hides the scheduled event and preserves plugin effects`() {
         withViewerFiles(settings("""
             schedules:

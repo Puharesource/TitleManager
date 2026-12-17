@@ -2,18 +2,20 @@ package dev.tarkan.titlemanager.bukkit.animation
 
 import dev.tarkan.titlemanager.animation.*
 import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
-import dev.tarkan.titlemanager.bukkit.configuration.NamedIcon
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.NamedIcon
 import dev.tarkan.titlemanager.bukkit.configuration.NamedStyles
-import dev.tarkan.titlemanager.bukkit.configuration.iconTag
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
+import dev.tarkan.titlemanager.bukkit.configuration.iconTag
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.color
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
+import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
+import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderValue
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
-import dev.tarkan.titlemanager.bukkit.text.parseComponent
 import dev.tarkan.titlemanager.bukkit.text.compose
-import net.kyori.adventure.text.Component
+import dev.tarkan.titlemanager.bukkit.text.parseComponent
 import dev.tarkan.titlemanager.parser.*
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
@@ -24,6 +26,11 @@ import dev.tarkan.titlemanager.time.Timing
 import java.nio.file.Path
 import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readText
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import net.kyori.adventure.text.Component
 
 internal class MiniMessageAnimations(
     private val variables: VariablePlaceholderRegistry<PlayerContext>,
@@ -37,6 +44,9 @@ internal class MiniMessageAnimations(
         listOfNotNull(icon.sprite, icon.head, icon.fallback).any { '%' in it }
     }.keys
     private val iconReference = Regex("""(?<!\\)<icon:['"]?([^:'">]+)['"]?>""", RegexOption.IGNORE_CASE)
+    fun hasLiveIcon(source: String) =
+        liveIcons.isNotEmpty() && iconReference.findAll(source).any { it.groupValues[1] in liveIcons }
+
     private val icons = namedStyles.icons.mapValues { (name, icon) -> icon.compile(name, variables, placeholders) }
     fun icons(context: PlayerContext) = iconTag { name -> icons[name]?.invoke(context) }
 
@@ -63,19 +73,22 @@ internal class MiniMessageAnimations(
     private val animations = AnimationPlaceholderRegistry.build<PlayerContext> {
         addBuiltinAnimations(gradients, String::color)
     }
-    private val sources = files.associateBy { it.nameWithoutExtension.lowercase() }
+    private val sources = files.associate { file ->
+        file.nameWithoutExtension.lowercase() to lazy { lines.parseText(file.readText()) }
+    }
 
     fun parse(
         line: IntermediaryParsedAnimationLine,
         format: TextFormat,
         requireAvailable: Boolean = false,
-        nodes: List<IntermediaryLineNode> = line.parse()
+        nodes: List<IntermediaryLineNode> = line.parse(),
+        persistent: Boolean = false
     ): TimelineAnimation<PlayerContext, HudFrame> {
         fun literal(text: String): TimelineAnimation<PlayerContext, HudFrame> {
             // A named icon can be the only source of live values on an otherwise static line.
-            val live = liveIcons.isNotEmpty() && iconReference.findAll(text).any { it.groupValues[1] in liveIcons }
+            val live = hasLiveIcon(text)
             val frame = StaticAnimation<PlayerContext, HudFrame>(TimedItem(line.timing, HudFrame(text, live)))
-            if (!live) return frame
+            if (!live && !(persistent && ExternalRefresh.token.containsMatchIn(text))) return frame
             return object : TimelineAnimation<PlayerContext, HudFrame> by frame {
                 override val refreshWhileVisible = true
             }
@@ -92,16 +105,41 @@ internal class MiniMessageAnimations(
                         }
                         return@map literal("").mapFrames { error("Unknown placeholder '${node.id}'") }
                     }
-                    VariableAnimation(pipeline.variable, line.timing) { context ->
+                    if (persistent && pipeline.direct && node.data == null &&
+                        (pipeline.variable.id == "balance" || pipeline.variable.id == "group")) {
+                        return@map literal("%{${pipeline.variable.id}}")
+                    }
+                    fun resolve(context: PlayerContext): HudFrame {
+                        if (persistent && !requireAvailable && pipeline.direct) {
+                            context.currentInput(pipeline.variable.id, node.data)?.let {
+                                return pipeline.frame(PlaceholderValue(it))
+                            }
+                        }
+                        context.plugin.hudObserver?.lookup()
                         val value = pipeline.resolve(context, format, hasOuterDefault = requireAvailable)
                         if (requireAvailable) require(value.available)
-                        pipeline.frame(value)
+                        return pipeline.frame(value)
+                    }
+                    object : VariableAnimation<PlayerContext, HudFrame>(pipeline.variable, line.timing, ::resolve) {
+                        override fun flowWithTimings(context: PlayerContext, isInfinite: Boolean) = flow {
+                            val inputs = if (isInfinite) currentCoroutineContext()[VariableUpdates] else null
+                            if (inputs != null && !pipeline.variable.usesContext) {
+                                emit(TimedItem(Timing.never, resolve(context)))
+                                awaitCancellation()
+                            }
+                            val bound = if (pipeline.direct) inputs?.updates(pipeline.variable.id, node.data) else null
+                            if (bound == null) emitAll(super.flowWithTimings(context, isInfinite))
+                            else bound.collect {
+                                val value = PlaceholderValue(it.replace(LITERAL_PERCENT, '%'))
+                                emit(TimedItem(Timing.never, pipeline.frame(value)))
+                            }
+                        }
                     }
                 }
                 is IntermediaryAnimationPlaceholderNode -> {
                     val source = sources[node.id.lowercase()]
                     if (source != null) {
-                        FrameSequence(lines.parseText(source.readText()).map { parse(it, format, requireAvailable) })
+                        FrameSequence(source.value.map { parse(it, format, requireAvailable, persistent = persistent) })
                             .mapFrames(HudFrame::nested)
                     } else characterAnimation(node, format, requireAvailable) ?: animations[node.id]?.compile(node.data)?.mapFrames {
                         if (node.id.equals("cycle", true)) HudFrame(it) else HudFrame(format.parseComponent(it, namedStyles))

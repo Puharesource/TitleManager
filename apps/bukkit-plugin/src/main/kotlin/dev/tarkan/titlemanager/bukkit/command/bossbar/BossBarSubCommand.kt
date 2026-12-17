@@ -14,7 +14,7 @@ import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarDefinition
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarType
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
-import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Audience
+import dev.tarkan.titlemanager.bukkit.context.Audience
 import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Key
 import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Reference
 import dev.tarkan.titlemanager.bukkit.extensions.toComponent

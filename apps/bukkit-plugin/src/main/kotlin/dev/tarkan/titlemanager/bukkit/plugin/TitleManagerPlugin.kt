@@ -87,6 +87,7 @@ import kotlin.io.path.*
 /** Optional observations of HUD work. Only the simulator installs an observer. */
 interface HudObserver {
     fun session(player: String, capability: String): kotlin.coroutines.CoroutineContext
+    fun <T> inSession(context: kotlin.coroutines.CoroutineContext, work: () -> T): T = work()
     fun lookup()
     fun pendingHandoffs(count: Int) {}
     fun sample() {}
@@ -111,12 +112,17 @@ open class TitleManagerPlugin : JavaPlugin() {
     internal val ownedCountdowns by lazy { OwnedCountdowns(this, serverClock()) }
     val bossBars = BossBarActivations(this)
 
-    internal val hudFormatting by lazy { HudFormatting(RuntimeServerVersion.from(server), logger::warning) }
+    internal var playerRuntime = lazy { PlayerContext.Runtime() }
+        private set
+
+    private val formatter = lazy { HudFormatting(RuntimeServerVersion.from(server), logger::warning) }
+    internal val hudFormatting by formatter
 
     private lateinit var koin: KoinApplication
     private var koinStarted = false
     private var reloading: PlayerContextManager? = null
     private var reloadingAnnouncer: AnnouncerService? = null
+    private var activeCountdowns: CountdownService? = null
     private var reloadingCountdowns: CountdownService? = null
     private var actionbarScope: CoroutineScopeManager? = null
     internal val actionbarJobs: CoroutineScopeManager
@@ -195,6 +201,8 @@ open class TitleManagerPlugin : JavaPlugin() {
             logger.warning("boss-bars.yml: Skipping configured bars. ${runtimeCapabilities.status(RuntimeCapability.BOSS_BAR)?.render()}")
         }
 
+        if (reloading != null && formatter.isInitialized()) hudFormatting.resetWarnings()
+        playerRuntime = lazy { PlayerContext.Runtime() }
         koin = startKoin {
             modules(
                 module {
@@ -253,7 +261,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::TitleSubCommand)
                     singleOf(::ActionbarSubCommand)
                     singleOf(::BossBarSubCommand)
-                    single { CountdownSubCommand(get(), getOrNull(), ::commandSucceeded) }
+                    single { CountdownSubCommand(get(), { getOrNull() }, ::commandSucceeded) }
                     singleOf(::SidebarSubCommand)
                     singleOf(::PlayerListSubCommand)
                     singleOf(::TitleBroadcastSubCommand)
@@ -280,8 +288,13 @@ open class TitleManagerPlugin : JavaPlugin() {
                             ?: AnnouncerService(get(), get(), get(), displays)
                     }
                     if (configurationManager.advancedConfiguration.usingConfig) {
-                        single(createdAtStart = true) {
+                        // No service, timers or listeners for empty installations until the
+                        // first ad hoc command. Resume existing timers before attaching displays.
+                        val needed = configurationManager.countdownsConfiguration.definitions.isNotEmpty() ||
+                            reloadingCountdowns != null || dataFolder.resolve("countdown-state.json").isFile
+                        single(createdAtStart = needed) {
                             CountdownService(get(), configurationManager, get(), clock, reloadingCountdowns)
+                                .also { activeCountdowns = it }
                         }
                     }
                     if (isVaultEconomyAvailable || isVaultPermissionGroupsAvailable) {
@@ -289,13 +302,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     }
 
                     singleOf(::PlayerContextListener)
-                    singleOf(::PlayerListFeatureListener)
-                    configurationManager.welcomes?.let { welcomes ->
-                        single { WelcomeFeatureListener(get(), get(), welcomes, get(), get(), configurationManager.advancedConfiguration.textFormat) }
-                    }
-                    singleOf(::WelcomeTitleFeatureListener)
-                    singleOf(::WelcomeActionbarFeatureListener)
-                    singleOf(::ScoreboardFeatureListener)
+                    singleOf(::ConfiguredDisplaysListener)
                     if (showBars) singleOf(::BossBarFeatureListener)
                     singleOf(::UpdateNotificationListener)
                 }
@@ -314,12 +321,10 @@ open class TitleManagerPlugin : JavaPlugin() {
         server.pluginManager.registerEvents(koin.koin.get<PlayerContextListener>(), this)
 
         if (advancedConfiguration.usingConfig) {
-            server.pluginManager.registerEvents(koin.koin.get<CountdownService>(), this)
-            server.pluginManager.registerEvents(koin.koin.get<PlayerListFeatureListener>(), this)
-            koin.koin.getOrNull<WelcomeFeatureListener>()?.let { server.pluginManager.registerEvents(it, this) }
-            server.pluginManager.registerEvents(koin.koin.get<WelcomeTitleFeatureListener>(), this)
-            server.pluginManager.registerEvents(koin.koin.get<WelcomeActionbarFeatureListener>(), this)
-            server.pluginManager.registerEvents(koin.koin.get<ScoreboardFeatureListener>(), this)
+            if (configurationManager.countdownsConfiguration.definitions.values.any { it.scope == CountdownScope.PLAYER }) {
+                server.pluginManager.registerEvents(koin.koin.get<CountdownService>(), this)
+            }
+            server.pluginManager.registerEvents(koin.koin.get<ConfiguredDisplaysListener>(), this)
             if (showBars) server.pluginManager.registerEvents(koin.koin.get<BossBarFeatureListener>(), this)
         }
 
@@ -333,7 +338,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         val playerStorage = koin.koin.get<PlayerStorage>()
         val playerContextManager = koin.koin.get<PlayerContextManager>()
 
-        bossBars.configure(configuredBars.takeIf { showBars }, playerContextManager, koin.koin.getOrNull<CountdownService>())
+        bossBars.configure(configuredBars.takeIf { showBars }, playerContextManager, activeCountdowns)
         runBlocking {
             for (player in server.onlinePlayers) {
                 val playerInfo = playerStorage.load(player.uniqueId)
@@ -506,7 +511,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             val candidate = ConfigurationManager(this, dataFolder.toPath())
             // Check registrations even when displays are disabled. Reject unavailable
             // capabilities and providers before tearing down the running displays.
-            variablePlaceholders(candidate)
+            candidate.validatePlayback(dataFolder.toPath())
             RuntimeConfigurationValidator(
                 vaultEconomyAvailable = isServicePresent(VAULT_ECONOMY_CLASS),
                 vaultPermissionGroupsAvailable = hasVaultPermissionGroupSupport()
@@ -515,7 +520,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         disableRuntime = {
             if (koinStarted) {
                 reloading = koin.koin.get<PlayerContextManager>()
-                reloadingCountdowns = koin.koin.getOrNull<CountdownService>()
+                reloadingCountdowns = activeCountdowns
                 reloadingAnnouncer = koin.koin.get<AnnouncerService>()
             }
             stopRuntime()
@@ -541,15 +546,13 @@ open class TitleManagerPlugin : JavaPlugin() {
         koin.koin.get<UpdateNotificationListener>().close()
 
         if (advancedConfiguration.usingConfig) {
-            koin.koin.get<PlayerListFeatureListener>().close()
-            koin.koin.getOrNull<WelcomeFeatureListener>()?.close()
-            koin.koin.get<WelcomeTitleFeatureListener>().close()
-            koin.koin.get<WelcomeActionbarFeatureListener>().close()
-            koin.koin.get<ScoreboardFeatureListener>().close()
+            koin.koin.get<ConfiguredDisplaysListener>().close()
             koin.koin.getOrNull<BossBarFeatureListener>()?.close()
-            val countdowns = koin.koin.get<CountdownService>()
-            if (reloadingCountdowns == null) countdowns.save()
-            countdowns.close()
+            activeCountdowns?.let { countdowns ->
+                if (reloadingCountdowns == null) countdowns.save()
+                countdowns.close()
+                activeCountdowns = null
+            }
         }
 
         koin.koin.get<BungeeCordService>().close()

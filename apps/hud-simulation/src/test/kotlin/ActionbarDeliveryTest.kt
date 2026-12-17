@@ -151,11 +151,18 @@ class ActionbarDeliveryTest {
             }
             assertContains(failure.message.orEmpty(), "actionbar.yml")
             assertContains(failure.message.orEmpty(), "Vault")
+            val animation = assertFailsWith<ConfigurationException> {
+                reload(files + ("actionbar.yml" to "enabled: true\ntext: '\${gradient:[missing]Alert}'"))
+            }
+            assertContains(animation.message.orEmpty(), "actionbar.yml")
             advanceTo(11)
             assertEquals("Reward", client("Alice").actionbar)
             assertEquals(listOf(1L, 11L), packets("Alice").map { it.tick })
             advanceTo(21)
             assertEquals("Arena", client("Alice").actionbar)
+            command("tm a msg -persistent Alice Replacement")
+            advanceTo(22)
+            assertEquals("Replacement", client("Alice").actionbar)
         }
     }
 

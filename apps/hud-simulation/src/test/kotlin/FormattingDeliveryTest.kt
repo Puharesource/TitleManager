@@ -28,6 +28,55 @@ import kotlin.test.*
 
 class FormattingDeliveryTest {
     @Test
+    fun `animated Sidebar rules preserve RGB decorations fonts and explicit nested resets`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
+        folder.resolve("scoreboard.yml").writeText("title: '\${rule}'\nrows: ['\${rule}']")
+        folder.resolve("animations").mkdirs()
+        folder.resolve("animations/rule.txt").writeText("""
+            [4]<#ac6131><st>-----</st></#ac6131>
+            [4]<font:hud:rule><bold>A<!bold>B</!bold>C</bold></font>
+        """.trimIndent())
+        for (version in listOf("1.20.4", "1.21.4")) scenario(version, folder) {
+            join("Alice")
+            for (tick in listOf(3L, 7L, 11L)) {
+                advanceTo(tick)
+                val board = assertNotNull(client("Alice").sidebar)
+                val title = assertNotNull(board.richTitle).runs()
+                assertEquals(title, board.rows.single().richText?.runs())
+                if (tick == 7L) {
+                    assertEquals("ABC", title.joinToString("") { it.text })
+                    assertEquals(listOf(true, false, true), title.map { it.style.bold })
+                    assertTrue(title.all { it.style.font == "hud:rule" })
+                } else {
+                    val rule = title.single()
+                    assertEquals("-----", rule.text)
+                    assertEquals("#ac6131", rule.style.color?.lowercase())
+                    assertEquals(true, rule.style.strikethrough)
+                    assertNull(rule.style.font)
+                }
+            }
+        }
+    }
+
+
+    @Test
+    fun `unsupported Player list shadows send one effective pair per session`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
+        folder.resolve("player-list.yml").writeText("header: '\${shade}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50")
+        folder.resolve("animations").mkdirs()
+        folder.resolve("animations/shade.txt").writeText("[1]<shadow:#123456>Home</shadow>\n[1]<shadow:#654321>Home</shadow>")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            advanceTo(6)
+            fun sends() = decoded("Alice").filterIsInstance<PlayerListPacket.HeaderFooter>()
+            assertEquals(1, sends().size)
+            api.setPlayerListHeaderAndFooter(alice, "Home", "Lobby")
+            advanceTo(9)
+            assertEquals(2, sends().size)
+        }
+    }
+
+    @Test
     fun `API icons resolve like configured icons for each recipient without expanding adjacent literals`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
         folder.resolve("icons.yml").writeText("""
@@ -342,6 +391,7 @@ class FormattingDeliveryTest {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         folder.resolve("icons.yml").writeText("icons: {status: {sprite: item/clock, fallback: '%{ping} ms'}}")
         folder.resolve("player-list.yml").writeText("header: '<icon:status>'\nfooter: 'Online'")
+        folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {live: {type: persistent, text: '<icon:status>'}}")
         scenario("1.20.4", folder) {
             join("Alice")
             updatePlayer("Alice", ping = 33)
@@ -351,6 +401,7 @@ class FormattingDeliveryTest {
             updatePlayer("Alice", ping = 70)
             advanceTo(10)
             assertEquals("70 ms", header())
+            assertEquals("70 ms", client("Alice").bossBars.single().text)
         }
     }
 

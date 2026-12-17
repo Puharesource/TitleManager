@@ -201,6 +201,13 @@ internal class BuiltInPlaceholders(
         override fun updates(id: String, data: String?): Flow<String>? =
             if (id == "online-players" && config.usingBungeeCord && !data.isNullOrBlank()) null else values[id]
 
+        // Elapsed playback samples the same immutable snapshot as a flow subscriber.
+        fun current(id: String, data: String?): String? {
+            if (updates(id, data) == null) return null
+            val key = definitions[id]?.bind(player) ?: return null
+            return streams[key]?.value?.value
+        }
+
         // Classify while binding on the server thread. Display names, world names,
         // aliases and animations can introduce tokens after the initial frame.
         private val fields = mutableMapOf<String, Refresh>()

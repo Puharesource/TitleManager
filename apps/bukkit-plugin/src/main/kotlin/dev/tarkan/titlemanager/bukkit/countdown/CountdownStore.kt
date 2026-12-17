@@ -12,11 +12,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.logging.Logger
 import kotlin.io.path.readText
-import kotlin.io.path.writeText
+import dev.tarkan.titlemanager.bukkit.storage.replaceTextAtomically
 
 /** Runtime data stays outside the configuration files scanned by validation and the Viewer. */
 internal class CountdownStore(folder: Path, private val logger: Logger) {
@@ -93,13 +92,7 @@ internal class CountdownStore(folder: Path, private val logger: Logger) {
                 Files.deleteIfExists(file)
                 return
             }
-            val temp = Files.createTempFile(file.parent, "countdown-", ".tmp")
-            try {
-                temp.writeText(Json.encodeToString(runs))
-                Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-            } finally {
-                Files.deleteIfExists(temp)
-            }
+            file.replaceTextAtomically(Json.encodeToString(runs))
         } catch (error: Exception) {
             logger.warning("Cannot save ${file.fileName}: ${error.message}")
         }

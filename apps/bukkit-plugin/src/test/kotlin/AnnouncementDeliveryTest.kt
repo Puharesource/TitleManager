@@ -1,4 +1,4 @@
-import dev.tarkan.titlemanager.bukkit.announcer.AnnouncementAudience
+import dev.tarkan.titlemanager.bukkit.context.Audience
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncementDisplays
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
@@ -19,7 +19,7 @@ class AnnouncementDeliveryTest : TitleManagerPluginMockBukkitTestSupport() {
         val chat = mutableListOf<String>()
         val visible = mutableSetOf<String>()
         val hidden = mutableSetOf<String>()
-        var bar: AnnouncementAudience? = null
+        var bar: Audience? = null
         private var barExpires = 0L
 
         fun remaining(player: Player): Long? {
@@ -40,7 +40,7 @@ class AnnouncementDeliveryTest : TitleManagerPluginMockBukkitTestSupport() {
         override fun actionbar(player: Player, bar: MessageActionbar) =
             if (player.name in hidden) null else show(player, bar.text)
 
-        override fun bossBar(audience: AnnouncementAudience, bar: MessageBossBar, owner: Plugin): AutoCloseable {
+        override fun bossBar(audience: Audience, bar: MessageBossBar, owner: Plugin): AutoCloseable {
             barExpires = tick() + requireNotNull(bar.definition.duration).quantity
             this.bar = audience
             return AutoCloseable { this.bar = null }
@@ -75,7 +75,7 @@ class AnnouncementDeliveryTest : TitleManagerPluginMockBukkitTestSupport() {
             AnnouncerService(plugin, manager, GlobalContext.get().get(), displays).use { service ->
                 val activation = service.broadcast(manager.announcements.messages.getValue("notice"))
                 performMockBukkitTicks(2)
-                assertEquals(AnnouncementAudience.Server, displays.bar)
+                assertEquals(Audience.Server, displays.bar)
                 assertEquals(emptyList(), displays.chat)
                 val late = server.addPlayer("Late")
                 displays.hidden += "Bob"
@@ -119,13 +119,13 @@ class AnnouncementDeliveryTest : TitleManagerPluginMockBukkitTestSupport() {
                 val targeted = service.broadcast(notice, group)
                 group.add(bob)
                 performMockBukkitTicks(2)
-                assertEquals(AnnouncementAudience.Targeted(setOf(alice.uniqueId)), displays.bar)
+                assertEquals(Audience.Targeted(setOf(alice.uniqueId)), displays.bar)
                 assertEquals(null, displays.remaining(bob))
                 assertEquals(listOf("Alice: Notice"), displays.chat)
                 targeted.cancel()
                 service.send(notice, bob)
                 performMockBukkitTicks(2)
-                assertEquals(AnnouncementAudience.Personal(bob.uniqueId), displays.bar)
+                assertEquals(Audience.Personal(bob.uniqueId), displays.bar)
                 assertEquals(null, displays.remaining(alice))
                 assertEquals(listOf("Alice: Notice", "Bob: Notice"), displays.chat)
             }

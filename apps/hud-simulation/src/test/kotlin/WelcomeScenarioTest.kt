@@ -708,6 +708,7 @@ class WelcomeScenarioTest {
                 val report = convertWelcomeOffline(folder.toPath(), apply = true)
                 assertEquals(0, report.exitCode, report.errors.joinToString())
                 assertTrue(report.welcomeConversion?.applied == true)
+                assertTrue(report.warnings.any { "both before and after conversion" in it && "tick 20" in it })
             }
             scenario("1.20.4", folder) {
                 join("Alice", returning = true, world = "world_nether")
@@ -790,15 +791,17 @@ class WelcomeScenarioTest {
             join("Bob", returning = true, world = "world_nether")
             advanceTo(2)
             assertEquals("Home", client("Alice").title)
+            val beforeReload = packets("Alice").size
             repeat(2) { command("tm reload") }
             advanceTo(5)
+            assertEquals("Home", client("Alice").title)
+            assertEquals(beforeReload, packets("Alice").size)
             changeWorld("Alice", "lobby")
             advanceTo(8)
             changeWorld("Alice", "unconfigured")
             advanceTo(11)
-            // Reload may clear a visible Title with an empty packet.
             fun greetings(name: String) = decoded(name).filter {
-                (it is TitlePacket.Title && it.text.isNotEmpty()) || it is ActionbarPacket
+                it is TitlePacket.Title || it is ActionbarPacket
             }
             assertEquals(emptyList(), greetings("Bob"))
             assertEquals(listOf(TitlePacket.Title("Home")), greetings("Alice"))

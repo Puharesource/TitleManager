@@ -1041,6 +1041,7 @@ combatLogX: true
 | `countdowns.*.onComplete` | string or object | — | no |
 | `countdowns.*.onCancel` | string or object | — | no |
 | `adHocRetention` | String | ticks or elapsed | no |
+| `textFormat` | TextFormat | — | no |
 
 ```yaml
 # Replace the empty map below with named timers. For example:

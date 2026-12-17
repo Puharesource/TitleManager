@@ -20,7 +20,8 @@ internal fun validCountdownId(id: String) = id.isNotBlank() && id.none { it.isWh
 @Serializable
 class CountdownConfiguration(
     private val countdowns: Map<String, CountdownSettings> = emptyMap(),
-    @TimeUnit("ticks or elapsed") val adHocRetention: String = "5m"
+    @TimeUnit("ticks or elapsed") val adHocRetention: String = "5m",
+    val textFormat: TextFormat? = null
 ) {
     @Transient
     val retention = try {

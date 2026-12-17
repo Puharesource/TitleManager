@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.command.actionbar
 
+import dev.tarkan.titlemanager.bukkit.configuration.configString
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerSubCommand
@@ -12,7 +13,6 @@ import dev.tarkan.titlemanager.bukkit.localization.ActionbarMessageCommandMessag
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
-import dev.tarkan.titlemanager.time.TitleManagerDuration
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.command.CommandSender
 
@@ -76,7 +76,7 @@ internal class ActionbarActiveSubCommand(
         val state = contexts.getContext(player).actionbarStatus()
         val frame = state.frame?.let { PlainTextComponentSerializer.plainText().serialize(it) }
         val message = listOfNotNull(state.id, frame).joinToString(" — ").ifEmpty { "none" }
-        val remaining = state.remaining?.let { "${it.quantity}" + if (it.clock == TitleManagerDuration.Clock.TICKS) "t" else "ms" }
+        val remaining = state.remaining?.let { it.configString() }
         val timing = when (state.lifetime) {
             ActionbarLifetime.Persistent -> "persistent"
             ActionbarLifetime.Native -> "native, " + (remaining ?: "pending")

@@ -1,58 +1,46 @@
 package dev.tarkan.titlemanager.bukkit.listeners
 
-import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.DisplayMessage
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeCatalog
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeContext
-import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Audience
+import dev.tarkan.titlemanager.bukkit.context.Audience
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.selection.TitleManagerSelector
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.bukkit.entity.Player
-import org.bukkit.event.EventPriority
-import org.bukkit.event.player.PlayerChangedWorldEvent
-import org.bukkit.event.player.PlayerJoinEvent
-import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.scheduler.BukkitTask
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 
-internal class WelcomeFeatureListener(
-    plugin: TitleManagerPlugin,
-    scopes: CoroutineScopeManager,
+internal class PlayerWelcomes(
+    private val plugin: TitleManagerPlugin,
     private val welcomes: WelcomeCatalog,
     private val storage: PlayerStorage,
     private val contexts: PlayerContextManager,
     defaultFormat: TextFormat
-) : TitleManagerListener(plugin, scopes) {
+) {
     private val format = welcomes.textFormat ?: defaultFormat
     private val pending = mutableMapOf<UUID, BukkitTask>()
     private val warned = welcomes.warnings.toMutableSet()
 
-    init {
-        registerEventExecutor<PlayerJoinEvent> { event ->
-            val player = event.player
-            val context = if (player.hasPlayedBefore()) {
-                welcomes.worlds[player.world.name]?.onJoin ?: welcomes.default
-            } else {
-                welcomes.firstJoin
-            }
-            greet(player, context)
-        }
+    fun join(player: Player) {
+        val context = if (player.hasPlayedBefore()) {
+            welcomes.worlds[player.world.name]?.onJoin ?: welcomes.default
+        } else welcomes.firstJoin
+        greet(player, context)
+    }
 
-        registerEventExecutor<PlayerQuitEvent> { event ->
-            pending.remove(event.player.uniqueId)?.cancel()
-        }
+    fun leave(player: Player) {
+        pending.remove(player.uniqueId)?.cancel()
+    }
 
-        registerEventExecutor<PlayerChangedWorldEvent>(priority = EventPriority.MONITOR) { event ->
-            val player = event.player
-            pending.remove(player.uniqueId)?.cancel()
-            val context = welcomes.worlds[player.world.name]?.onEnter ?: return@registerEventExecutor
-            greet(player, context)
-        }
+    fun enter(player: Player) {
+        leave(player)
+        val context = welcomes.worlds[player.world.name]?.onEnter ?: return
+        greet(player, context)
     }
 
     private fun greet(player: Player, context: WelcomeContext) {
@@ -144,9 +132,8 @@ internal class WelcomeFeatureListener(
         pending.put(uuid, task)?.cancel()
     }
 
-    override fun close() {
+    fun close() {
         pending.values.forEach(BukkitTask::cancel)
         pending.clear()
-        super.close()
     }
 }

@@ -1,14 +1,18 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
+import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
+import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
 import dev.tarkan.titlemanager.bukkit.text.checkSpans
 import dev.tarkan.titlemanager.bukkit.text.createLint
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
-import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
+import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
+import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.time.Timing
 import java.nio.file.Path
 import kotlin.io.path.*
@@ -79,14 +83,45 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
             }
             if (usage == ConfiguredText.Usage.CLICK_VALUE) continue
         }
-        val format = if (file == ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME && setting.endsWith(".actionbar.text")) {
-            welcomes?.actionbarTextFormat
-        } else overrides[file]
-        if ((format ?: advancedConfiguration.textFormat) == TextFormat.LEGACY) continue
+        val mode = displayFormat(overrides, file, setting)
+        if (mode == TextFormat.LEGACY) continue
         if (file == ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME && " title " in setting) {
             text.splitTypedLineBreak(2).forEach { inspect("$file: $setting", it) }
         } else inspect("$file: $setting", text)
     }
+}
+
+/** Validate executable expressions separately from structural schema and offline asset checks. */
+internal fun ConfigurationManager.validatePlayback(folder: Path) {
+    val variables = variablePlaceholders(this)
+    if (!advancedConfiguration.usingConfig) return
+    val animations = folder.resolve("animations")
+    val files = if (animations.isDirectory()) animations.listDirectoryEntries("*.txt").filter { it.isRegularFile() } else emptyList()
+    val parser = IntermediaryParser(50u)
+    val overrides = featureFormats()
+    // Compile reachable expressions while the previous runtime still owns its displays.
+    // Unknown names retain their runtime fallback. Offline validation also checks unused assets.
+    lateinit var legacy: AnimationParser<PlayerContext>
+    val registry = animationPlaceholders(gradientsConfiguration, files, parser) { legacy }
+    legacy = AnimationParser(variables, registry)
+    val rich by lazy {
+        MiniMessageAnimations(variables, placeholderConfiguration, gradientsConfiguration, files, parser, namedStyles)
+    }
+    for ((file, setting, text, usage) in RuntimeConfigurationValidator().configuredTextValues(this)) {
+        if (usage == ConfiguredText.Usage.CLICK_VALUE || "\${" !in text) continue
+        val mode = displayFormat(overrides, file, setting)
+        checkAnimation("$file: $setting") {
+            val line = parser.parseLine(text)
+            if (mode == TextFormat.LEGACY) legacy.parseAnimation(line) else rich.parse(line, mode)
+        }
+    }
+}
+
+private fun ConfigurationManager.displayFormat(overrides: Map<String, TextFormat?>, file: String, setting: String): TextFormat {
+    val format = if (file == ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME && setting.endsWith(".actionbar.text")) {
+        welcomes?.actionbarTextFormat
+    } else overrides[file]
+    return format ?: advancedConfiguration.textFormat
 }
 
 internal fun ConfigurationManager.featureFormats() = mapOf(
@@ -97,6 +132,7 @@ internal fun ConfigurationManager.featureFormats() = mapOf(
     ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME to welcomeActionbarConfiguration.textFormat,
     ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME to playerListConfiguration.textFormat,
     ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME to scoreboardConfiguration.textFormat,
+    ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME to countdownsConfiguration.textFormat,
     ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME to announcerConfiguration.textFormat
 )
 

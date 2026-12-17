@@ -43,7 +43,7 @@ class CountdownService(
     private var ticking: Array<Countdown>? = null
     private val subscriptions = mutableMapOf<Countdown, AutoCloseable>()
     private val clock: ServerClock = previous?.clock ?: ServerClock(plugin, wallClock)
-    private val delivery = announcer.CountdownDelivery(clock)
+    private val delivery = announcer.CountdownDelivery(clock, configuration.textFormat ?: manager.advancedConfiguration.textFormat)
     private val store = CountdownStore(plugin.dataFolder.toPath(), plugin.logger)
     private data class AdHocKey(val id: String, val playerId: UUID?)
     private val adHoc: MutableMap<AdHocKey, Countdown> = previous?.adHoc ?: mutableMapOf()

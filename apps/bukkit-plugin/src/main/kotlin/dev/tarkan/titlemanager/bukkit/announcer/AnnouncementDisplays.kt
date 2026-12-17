@@ -1,32 +1,20 @@
 package dev.tarkan.titlemanager.bukkit.announcer
 
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementChatLine
+import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementEntry
 import dev.tarkan.titlemanager.bukkit.configuration.DisplayMessage
 import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.MessageBossBar
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
-import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Audience
+import dev.tarkan.titlemanager.bukkit.context.Audience
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import java.lang.ref.WeakReference
-import java.util.UUID
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
-
-internal sealed interface AnnouncementAudience {
-    data object Server : AnnouncementAudience
-    data class Personal(val player: UUID) : AnnouncementAudience
-    data class Targeted(val players: Set<UUID>) : AnnouncementAudience
-
-    operator fun contains(id: UUID): Boolean = when (this) {
-        Server -> true
-        is Personal -> id == player
-        is Targeted -> id in players
-    }
-}
 
 /**
  * Called at delivery time. Apply current preferences and return null for skipped displays.
@@ -34,17 +22,28 @@ internal sealed interface AnnouncementAudience {
  * A Boss bar uses one shared timeline. Chat is final and has no cancellation handle.
  */
 internal interface AnnouncementDisplays {
+    fun countdown(entry: AnnouncementEntry, format: TextFormat): AnnouncementDisplays = this
     fun title(player: Player, message: DisplayMessage): AutoCloseable?
     fun actionbar(player: Player, bar: MessageActionbar): AutoCloseable?
-    fun bossBar(audience: AnnouncementAudience, bar: MessageBossBar, owner: Plugin): AutoCloseable?
+    fun bossBar(audience: Audience, bar: MessageBossBar, owner: Plugin): AutoCloseable?
     fun chat(player: Player, lines: List<AnnouncementChatLine>)
 }
 
 internal class BukkitAnnouncementDisplays(
     private val contexts: PlayerContextManager,
     private val format: TextFormat,
-    private val capabilities: RuntimeCapabilities
+    private val capabilities: RuntimeCapabilities,
+    private val inline: TextFormat = format,
+    private val overrides: AnnouncementEntry? = null
 ) : AnnouncementDisplays {
+    override fun countdown(entry: AnnouncementEntry, format: TextFormat) =
+        if (format == this.format || entry.text.isEmpty()) this
+        else BukkitAnnouncementDisplays(contexts, this.format, capabilities, format, entry)
+
+    // Only fields authored in countdowns.yml override an inherited Announcement.
+    private fun sourceFormat(key: String) =
+        if (overrides?.text?.any { it.setting.endsWith(".$key") } == true) inline else format
+
     // A paused or infrequent schedule must not retain a disconnected player's context.
     private fun PlayerContext.own(session: Long, cancel: (PlayerContext, Long) -> Unit): AutoCloseable {
         val context = WeakReference(this)
@@ -55,11 +54,14 @@ internal class BukkitAnnouncementDisplays(
         if (!capabilities.isAvailable(RuntimeCapability.TITLES)) return null
         val context = contexts.getContext(player)
         val timing = message.timings.clientTiming()
+        val titleFormat = sourceFormat("title")
+        val subtitleFormat = sourceFormat("subtitle")
         val session = when {
             message.title != null && message.subtitle != null ->
-                context.sendTitleAndSubtitle(message.title, message.subtitle, timing, exactTiming = true, format = format)
-            message.title != null -> context.sendTitle(message.title, timing, exactTiming = true, format = format)
-            else -> context.sendSubtitle(requireNotNull(message.subtitle), timing, exactTiming = true, format = format)
+                context.sendTitleAndSubtitle(message.title, message.subtitle, timing, exactTiming = true,
+                    format = titleFormat, delivered = null, subtitleFormat = subtitleFormat)
+            message.title != null -> context.sendTitle(message.title, timing, exactTiming = true, format = titleFormat)
+            else -> context.sendSubtitle(requireNotNull(message.subtitle), timing, exactTiming = true, format = subtitleFormat)
         }
         return if (message.title == null) context.own(session, PlayerContext::cancelSubtitleSession)
             else context.own(session, PlayerContext::cancelTitleSession)
@@ -70,7 +72,7 @@ internal class BukkitAnnouncementDisplays(
         val context = contexts.getContext(player)
         val session = context.sendActionbar(
             bar.text,
-            format = if (bar.reference == null) format else bar.namedFormat,
+            format = if (bar.reference == null) sourceFormat("actionbar.text") else bar.namedFormat,
             lifetime = bar.definition.lifetime,
             animationMode = bar.definition.animationMode ?: ActionbarAnimationMode.LOOP,
             messageId = bar.reference
@@ -78,18 +80,13 @@ internal class BukkitAnnouncementDisplays(
         return context.own(session, PlayerContext::cancelActionbarSession)
     }
 
-    override fun bossBar(audience: AnnouncementAudience, bar: MessageBossBar, owner: Plugin): AutoCloseable? {
+    override fun bossBar(audience: Audience, bar: MessageBossBar, owner: Plugin): AutoCloseable? {
         if (!capabilities.isAvailable(RuntimeCapability.BOSS_BAR)) return null
-        val recipients = when (audience) {
-            AnnouncementAudience.Server -> Audience.Server
-            is AnnouncementAudience.Personal -> Audience.Personal(audience.player)
-            is AnnouncementAudience.Targeted -> Audience.Targeted(audience.players)
-        }
-        return contexts.bossBars.announce(recipients, bar, format, owner)
+        return contexts.bossBars.announce(audience, bar, sourceFormat("bossBar.text"), owner)
     }
 
     override fun chat(player: Player, lines: List<AnnouncementChatLine>) {
         val context = contexts.getContext(player)
-        for (line in lines) context.sendChatFrame(line, format)
+        for (line in lines) context.sendChatFrame(line, sourceFormat("chat[0].text"))
     }
 }

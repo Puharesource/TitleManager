@@ -8,6 +8,95 @@ import kotlin.test.assertEquals
 
 class WorkScenarioTest {
     @Test
+    fun `shipped animation work tracks actual changes`() {
+        val trace = BenchmarkWorkload("shipped", 2).run { files ->
+            reload(files)
+            advanceTo(85)
+        }
+        val list = trace.work(26L..85L, display = Display.PLAYER_LIST)
+        val sidebar = trace.work(26L..85L, display = Display.SIDEBAR)
+        assertEquals(72, list.packets)
+        assertEquals(270, sidebar.packets)
+        assertEquals(0, list.lookups)
+        assertEquals(0, sidebar.lookups)
+        assertEquals(list.renders, list.conversions)
+        assertEquals(sidebar.renders, sidebar.conversions)
+        assertEquals(48, sidebar.renders)
+    }
+
+    @Test
+    fun `two viewers share equal rich animation frames and static footer conversions`() {
+        val inputs = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
+            "animations/step.txt" to "[2]<green>A</green>\n[2]<red>B</red>",
+            "player-list.yml" to "header: '\${step}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
+            "scoreboard.yml" to "enabled: false"
+        )
+        val trace = withViewerFiles(inputs) { folder ->
+            scenario("1.20.4", folder) {
+                join("Alice")
+                join("Bob")
+                advanceTo(5)
+                for (name in listOf("Alice", "Bob")) {
+                    assertEquals("§aA", client(name).apply { playerListOpen = true }.playerList!!.header)
+                }
+            }
+        }
+        val work = trace.work(display = Display.PLAYER_LIST)
+        assertEquals(6, work.packets)
+        assertEquals(3, work.renders)
+        assertEquals(3, work.conversions)
+    }
+
+    @Test
+    fun `fixed rich aliases deliver once then stay idle until roster changes`() {
+        val inputs = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
+            "placeholder.yml" to "aliases: {brand: '<green>Lobby</green>'}",
+            "player-list.yml" to "header: '%{brand}'\nfooter: '%{name}'",
+            "scoreboard.yml" to "title: '%{brand}'\nrows: [{text: '%{name}', value: '%{online}'}]"
+        )
+        val trace = withViewerFiles(inputs) { folder ->
+            scenario("1.20.4", folder) {
+                join("Alice")
+                advanceTo(50)
+                assertEquals("§aLobby", client("Alice").sidebar!!.title)
+                join("Bob")
+                advanceTo(53)
+                assertEquals("Bob", client("Bob").sidebar!!.rows.single().text)
+                disconnect("Bob")
+                advanceTo(56)
+            }
+        }
+        for (display in listOf(Display.PLAYER_LIST, Display.SIDEBAR)) {
+            val first = trace.work(0L..4, "Alice", display)
+            assertEquals(if (display == Display.PLAYER_LIST) 2 else 3, first.renders)
+            assertEquals(first.renders, first.conversions)
+            assertEquals(HudWork(), trace.work(5L..49, "Alice", display))
+        }
+        assertEquals(2, trace.work(50L..56, "Alice", Display.SIDEBAR).renders)
+    }
+
+    @Test
+    fun `hidden legacy scores share static fields across viewers`() {
+        val files = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: legacy",
+            "player-list.yml" to "enabled: false",
+            "scoreboard.yml" to "title: Stats\nshowScores: false\nrows: [Rules, Rules]"
+        )
+        val trace = withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder) {
+                join("Alice")
+                join("Bob")
+                advanceTo(21)
+                assertEquals(listOf("Rules", "Rules"), client("Alice").sidebar!!.rows.map { it.text })
+            }
+        }
+        assertEquals(2, trace.work(display = Display.SIDEBAR).renders)
+        assertEquals(HudWork(), trace.work(3L..21, display = Display.SIDEBAR))
+    }
+
+    @Test
     fun `one configuration shares fixed text but applies each player's own displays`() {
         fun inputs(title: String) = mapOf(
             "advanced.yml" to "usingConfig: true\n",

@@ -42,7 +42,7 @@ For just the definitions, `./gradlew :apps:bukkit-plugin:generateConfigurationSc
 writes to `apps/bukkit-plugin/build/schemas/`.
 
 The schemas check keys, types and choices. They accept custom names, including icons with
-either a sprite or a player head. Only sprites can set `atlas`. Use `fallback: ""` to hide a missing icon.
+either a Sprite or a Player head. Only Sprites can set `atlas`. Use `fallback: ""` to hide a missing icon.
 
 Run the [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline)
 on the whole folder to check references between files, durations and placeholder expressions.
@@ -51,7 +51,7 @@ Confirm live providers and resource pack availability on the server.
 ## Choose a text format
 
 Set `textFormat` in `advanced.yml`. To switch one feature at a time, put the same key at the top of
-`welcome.yml`, `welcome-title.yml`, `welcome-actionbar.yml`, `actionbar.yml`, `boss-bars.yml`, `announcer.yml`, `player-list.yml` or `scoreboard.yml`.
+`welcome.yml`, `welcome-title.yml`, `welcome-actionbar.yml`, `actionbar.yml`, `boss-bars.yml`, `announcer.yml`, `countdowns.yml`, `player-list.yml` or `scoreboard.yml`.
 The feature setting applies to its worlds, first visits and animation frames.
 
 | Mode | When to use it |
@@ -1123,6 +1123,10 @@ With `usingConfig: true`, each `scope: global` Countdown has one server-wide tim
 ### Milestones and end messages
 
 Use positive, distinct durations as Milestone keys. Match the Countdown clock. For example, use `20t` for a tick timer and `1s` for an elapsed timer or absolute deadline. An inline message can use the same Title, subtitle, timings, delay and Actionbar fields as an Announcement. It works with automatic schedules disabled. A personal Countdown sends messages only to its player.
+
+Inline text uses the global format unless you set `textFormat` in `countdowns.yml`.
+A referenced Announcement keeps its original formatting. If you override only
+the subtitle in a Milestone, the Title still uses the format from `announcer.yml`.
 
 A Milestone fires when the remaining time drops from above its threshold to that value or below. Extending the timer above the threshold arms it again. If lag or an adjustment takes the timer from 12 seconds to 3, players see only the five-second warning in this example. Observers receive both crossings in order, with the ten-second warning marked as missed.
 

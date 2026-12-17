@@ -25,24 +25,13 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     private var config: BossBarsConfiguration? = null
     private lateinit var contexts: PlayerContextManager
 
-    internal sealed interface Audience {
-        val priority get() = when (this) {
-            Persistent -> 0
-            Server -> 1
-            is Targeted -> 2
-            is Personal -> 3
-        }
+    internal data object Persistent : Audience
 
-        data object Persistent : Audience
-        data object Server : Audience
-        data class Personal(val player: UUID) : Audience
-        data class Targeted(val players: Set<UUID>) : Audience
-
-        operator fun contains(id: UUID): Boolean = when (this) {
-            Persistent, Server -> true
-            is Personal -> id == player
-            is Targeted -> id in players
-        }
+    private val Audience.priority get() = when (this) {
+        Persistent -> 0
+        Audience.Server -> 1
+        is Audience.Targeted -> 2
+        is Audience.Personal -> 3
     }
 
     internal data class Key(val id: String, val owner: Plugin, val audience: Audience)
@@ -84,7 +73,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         }
         for ((id, bar) in config?.bars.orEmpty()) {
             if (bar.enabledAnywhere && bar.type == BossBarType.PERSISTENT) {
-                val key = Key(id, plugin, Audience.Persistent)
+                val key = Key(id, plugin, Persistent)
                 if (key !in active) active[key] = Activation(key, bar.type, null)
             }
         }
@@ -217,7 +206,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     internal fun clearManaged(player: Player?) {
         // Reconcile once, so clearing an override cannot briefly show a covered broadcast.
         for (bar in managed(player)) {
-            if (bar.key.audience == Audience.Persistent) continue
+            if (bar.key.audience == Persistent) continue
             if (player == null || bar.key.audience is Audience.Personal) bar.stop()
             else bar.exclude(player.uniqueId)
         }
@@ -451,7 +440,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             val playback = BossBarPlayback(context, definition, format, lastDisplays.remove(context.player.uniqueId))
             playback.applyEdits(edits)
             val display = playback.render(sample)
-            val session = existing?.also { it.update(display) } ?: context.showBar(display, context.modernBar(config?.textFormat))
+            val session = existing?.also { it.update(display) } ?: context.showBar(display, context.modernBar(format) || context.modernBar(config?.textFormat))
             val view = View(session, playback)
             views[context.player.uniqueId] = view
             resolveWelcome(visible = true)

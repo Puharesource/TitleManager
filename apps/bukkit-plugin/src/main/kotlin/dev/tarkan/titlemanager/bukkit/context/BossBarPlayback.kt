@@ -2,15 +2,17 @@ package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.bukkit.animation.HudFrame
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
-import net.kyori.adventure.text.Component
 import dev.tarkan.titlemanager.bukkit.api.BossBarStyle
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarPresentation
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.configuration.bossBarColor
 import dev.tarkan.titlemanager.bukkit.configuration.bossBarStyle
 import dev.tarkan.titlemanager.bukkit.configuration.dynamic
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlin.coroutines.cancellation.CancellationException
+import net.kyori.adventure.text.Component
 
 /** Shared for one activation update. Each viewer keeps their own transition and last good frame. */
 internal class BossBarSample(val elapsed: Long, val ticks: Long, val remaining: Double?) {
@@ -30,9 +32,10 @@ internal class BossBarPlayback(
     previous: BossFrame? = null
 ) {
     private var edits = BossBarEdits()
-    val dynamic get() = text.source.dynamic() || bar.style.dynamic() ||
-        (edits.color == null && bar.color.dynamic()) ||
-        (edits.progress == null && presentation.dynamicProgress)
+    private val session = context.plugin.hudObserver?.session(context.player.name, RuntimeCapability.BOSS_BAR)
+    val dynamic: Boolean get() = text.dynamic || style.dynamic ||
+        (edits.color == null && color.dynamic) ||
+        (edits.progress == null && changingProgress)
 
     fun applyEdits(next: BossBarEdits) {
         if (next.text != edits.text) text = Frame(next.text ?: bar.text, format)
@@ -46,21 +49,31 @@ internal class BossBarPlayback(
     private val style = Frame(bar.style)
     private val current = (progress.current ?: progress.value)?.let { Frame(it, numeric = true) }
     private val maximum = progress.max?.let { Frame(it, numeric = true) }
+    private val changingProgress = progress.countdown != null || progress.value in listOf("remaining", "elapsed") ||
+        current?.dynamic == true || maximum?.dynamic == true
+    private var initialized = false
     var display = BossFrame(
         previous?.text ?: Component.empty(), previous?.progress ?: 0.0, previous?.color ?: BossBarColor.WHITE,
         previous?.style ?: BossBarStyle.SOLID, bar.effects.darkenSky, bar.effects.playMusic, bar.effects.fog
     )
         private set
     private var lastText: HudFrame? = null
+    private val requests by lazy { context.externalWindow() }
 
     private inner class Frame(val source: String, format: TextFormat? = TextFormat.LEGACY, numeric: Boolean = false) {
-        private val timeline = if (source.dynamic()) context.bossBarAnimation(source, format, numeric) else null
+        private val expression = source.dynamic() || context.liveIcon(source, format) || ExternalRefresh.token.containsMatchIn(source)
+        val dynamic: Boolean = expression && !context.fixedBarField(source)
+        private val timeline = if (expression) context.bossBarAnimation(source, format, numeric) else null
+        private var fixed: HudFrame? = null
 
         fun frame(elapsed: Long): HudFrame {
-            val frames = timeline ?: return HudFrame(source)
+            fixed?.let { return it }
+            val frames = timeline ?: return HudFrame(source).also { fixed = it }
             val period = frames.totalMilliseconds
             val position = if (period != null && period > 0) elapsed % period else elapsed
-            return requireNotNull(frames.latestFrameAtOrBefore(position)).item()
+            return requireNotNull(frames.latestFrameAtOrBefore(position)).item().also {
+                if (!dynamic) fixed = it
+            }
         }
 
         fun at(elapsed: Long) = frame(elapsed).source
@@ -121,18 +134,30 @@ internal class BossBarPlayback(
     }
 
     fun render(sample: BossBarSample): BossFrame {
+        val observer = context.plugin.hudObserver
+        return if (observer != null && session != null) observer.inSession(session) { update(sample) }
+        else update(sample)
+    }
+
+    private fun update(sample: BossBarSample): BossFrame {
         val elapsed = sample.elapsed
-        val percent = edits.progress ?: progressAt(sample)
+        val percent = edits.progress ?: if (!initialized || changingProgress) progressAt(sample) else display.progress
         display = display.copy(
             text = resolve("text", display.text) {
-                val frame = text.frame(elapsed)
+                val raw = text.frame(elapsed)
+                val frame = if (raw.hasRequests) raw.resolveRequests(requests, legacy = !context.richText(format)) else raw
                 if (frame == lastText && !frame.hasRequests) display.text
                 else context.bossBarText(frame, format).also { lastText = frame }
             },
-            color = edits.color ?: resolve("color", display.color) { requireNotNull(bossBarColor(color.at(elapsed))) },
-            style = resolve("style", display.style) { requireNotNull(bossBarStyle(style.at(elapsed))) },
+            color = edits.color ?: if (initialized && !color.dynamic) display.color else resolve("color", display.color) {
+                requireNotNull(bossBarColor(color.at(elapsed)))
+            },
+            style = if (initialized && !style.dynamic) display.style else resolve("style", display.style) {
+                requireNotNull(bossBarStyle(style.at(elapsed)))
+            },
             progress = percent
         )
+        initialized = true
         return display
     }
 
