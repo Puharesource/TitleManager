@@ -35,12 +35,27 @@ class PaperComponents private constructor(private val player: Class<*>) {
     private val action = player.getMethod("sendActionBar", type)
     private val show = player.getMethod("showTitle", title)
 
+    // A Sidebar is delivered on the server thread. Equal immutable frames share the
+    // JSON round trip across viewers, while packet state stays with each scoreboard.
+    private var converted: MutableMap<Component, Any>? = null
+
+    private fun sidebarComponent(value: Component): Any {
+        val frames = converted ?: object : LinkedHashMap<Component, Any>(64, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Component, Any>?) = size > 128
+        }.also { converted = it }
+        return frames.getOrPut(value) { component(value) }
+    }
+
+    internal fun clearSidebarFrames() {
+        converted = null
+    }
+
     fun heading(objective: Objective, text: Component) {
-        heading.invoke(objective, component(text))
+        heading.invoke(objective, sidebarComponent(text))
     }
 
     fun prefix(team: Team, text: Component) {
-        prefix.invoke(team, component(text))
+        prefix.invoke(team, sidebarComponent(text))
     }
 
     fun playerList(player: Player, header: Component, footer: Component) {

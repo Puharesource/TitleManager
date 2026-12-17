@@ -1,4 +1,8 @@
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarText
+import kotlin.test.assertSame
+import kotlin.test.assertNotSame
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.BukkitApiRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
@@ -17,6 +21,28 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class BukkitApiRuntimeAdapterTest {
+    @Test
+    fun `Paper reuses equal Sidebar components across players until adapter shutdown`() {
+        val server = MockBukkit.mock()
+        try {
+            val module = BukkitApiRuntimeAdapter(server)
+            fun converted(name: String): Component {
+                val player = CapturingPlayer(server, name)
+                val sidebar = module.createSidebar(player)
+                val text = SidebarText.Styled(Component.text("Same frame"))
+                sidebar.set(1, text, SidebarScore.Native)
+                return checkNotNull(player.scoreboard.getTeam("§1")).prefix()
+            }
+            val first = converted("Alice")
+            assertEquals(Component.text("Same frame"), first)
+            assertSame(first, converted("Bob"))
+            module.close()
+            assertNotSame(first, converted("Carol"))
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
     @Test
     fun `reports Bukkit API module identity`() {
         val server = MockBukkit.mock()

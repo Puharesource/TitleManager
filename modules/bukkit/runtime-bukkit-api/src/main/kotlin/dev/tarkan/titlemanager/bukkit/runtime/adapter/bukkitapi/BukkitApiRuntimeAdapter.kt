@@ -117,6 +117,7 @@ class BukkitApiRuntimeAdapter @JvmOverloads constructor(
     }
 
     override fun close() {
+        paper?.clearSidebarFrames()
         titleTimes.clear()
     }
 
