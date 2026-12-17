@@ -31,6 +31,9 @@ open class SimulatedPlugin : TitleManagerPlugin() {
 
     override val elapsedTimeSource get() = simulation.elapsedTimeSource
 
+    // Replaying the same schedule must give the same choices even if another schedule is added.
+    override fun announcementSeed(scheduleId: String) = scheduleId.hashCode().toLong()
+
     // MockBukkit itself exposes the newest API even on a legacy target.
     override fun serverApiClassLoader(): ClassLoader = when (server) {
         is SpigotServer -> spigot(server.bukkitVersion.substringBefore('-'))

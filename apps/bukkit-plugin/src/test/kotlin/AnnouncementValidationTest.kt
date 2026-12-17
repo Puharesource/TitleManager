@@ -9,6 +9,46 @@ import org.junit.jupiter.api.io.TempDir
 
 class AnnouncementValidationTest {
     @Test
+    fun `only forced alternation warns about ineffective weights`(@TempDir folder: Path) {
+        folder.resolve("announcer.yml").writeText("""
+            enabled: true
+            schedules:
+              shop:
+                interval: 1h
+                selection: weighted
+                avoidRepeats: true
+                messages: [{title: Sale, weight: 2.5}, {title: News}]
+              tips:
+                interval: 1h
+                selection: weighted
+                messages: [{title: Home, weight: 2.5}, {title: Map}]
+        """.trimIndent())
+        val result = validateOffline(folder)
+        assertEquals(0, result.exitCode, result.errors.joinToString())
+        val warning = result.warnings.single { "weights" in it }
+        assertContains(warning, "announcer.yml: schedules.shop")
+        assertContains(warning, "alternate")
+        assertContains(warning, "avoidRepeats: false")
+    }
+
+    @Test
+    fun `weights must be positive finite numbers even in a disabled schedule`(@TempDir folder: Path) {
+        for (weight in listOf("0", "-0.1", "NaN", "Infinity", "1e400", "invalid", "null")) {
+            folder.resolve("announcer.yml").writeText("""
+                schedules:
+                  news:
+                    interval: 1h
+                    enabled: false
+                    messages: [{title: First}, {title: Second, weight: $weight}]
+            """.trimIndent())
+            val report = validateOffline(folder)
+            assertEquals(1, report.exitCode, weight)
+            assertContains(report.errors.single(), "schedules.news.messages[1]")
+            assertContains(report.errors.single(), "weight")
+        }
+    }
+
+    @Test
     fun `a scheduled bar reports disabled and unsupported delivery without blocking the Title`(@TempDir folder: Path) {
         folder.resolve("announcer.yml").writeText("""
             enabled: true
@@ -145,6 +185,7 @@ class AnnouncementValidationTest {
         for ((entry, path) in mapOf(
             "milestones: {2s: missing}" to "milestones.2s.reference",
             "onComplete: {reference: missing}" to "onComplete.reference",
+            "onComplete: {title: Hi, weight: 5}" to "onComplete",
             "onCancel: {bossBar: missing}" to "onCancel.bossBar.reference",
             "onComplete: {actionbar: {text: Hi, duration: 0s}}" to "onComplete.actionbar.duration"
         )) {
