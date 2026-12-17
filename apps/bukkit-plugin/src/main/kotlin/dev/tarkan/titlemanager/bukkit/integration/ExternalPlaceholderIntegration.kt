@@ -1,15 +1,13 @@
 package dev.tarkan.titlemanager.bukkit.integration
 
-import java.util.regex.Pattern
 import me.clip.placeholderapi.PlaceholderAPI
 import org.bukkit.entity.Player
 import org.bukkit.plugin.java.JavaPlugin
 
-// Animation frames combine the results of explicit lookups with unexpanded %requests%
+// Legacy animation frames combine the results of explicit lookups with unexpanded %requests%
 // in one string. Keep literal percent signs out of both ordinary parsers until delivery.
-// A single Unicode noncharacter preserves offsets in MiniMessage gradients.
 internal const val LITERAL_PERCENT = '\uFDD0'
-internal val externalTokens: Pattern = Pattern.compile("%[^% $LITERAL_PERCENT]+%|$LITERAL_PERCENT")
+internal val externalTokens = Regex("%[^% ]+%")
 
 class ExternalPlaceholderIntegration @JvmOverloads constructor(
     private val plugin: JavaPlugin,

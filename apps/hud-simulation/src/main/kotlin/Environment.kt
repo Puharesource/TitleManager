@@ -36,7 +36,8 @@ data class PlayerState(
     val pitch: Float,
     val biome: String,
     val dimension: String,
-    val uuid: String
+    val uuid: String,
+    val actionbarSuspended: Boolean
 )
 
 @Serializable
@@ -107,14 +108,20 @@ sealed interface EnvironmentInput {
         val pitch: Float? = null,
         val biome: String? = null,
         val dimension: String? = null,
-        val uuid: String? = null
+        val uuid: String? = null,
+        val actionbarSuspended: Boolean? = null
     ) : EnvironmentInput {
         override fun applyTo(scenario: Scenario) {
             scenario.updatePlayer(this)
             val player = scenario.player(name)
             if (worldTime != null) scenario.worldTime(world ?: player.world.name, worldTime)
             val destination = world?.let(scenario::world) ?: player.world
+            if (actionbarSuspended == true) scenario.suspendActionbar(player)
             player.move(this, destination)
+            if (actionbarSuspended == false) {
+                player.actionbarSuspension?.close()
+                player.actionbarSuspension = null
+            }
         }
     }
 

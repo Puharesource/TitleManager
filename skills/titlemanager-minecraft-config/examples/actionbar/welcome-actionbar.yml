@@ -1,0 +1,9 @@
+enabled: true
+delayMilliseconds: 500
+title: 'Welcome back, %{name}'
+duration: 5s
+firstJoin:
+  enabled: true
+  delayMilliseconds: 500
+  title: 'Welcome, %{name}'
+  duration: 5s

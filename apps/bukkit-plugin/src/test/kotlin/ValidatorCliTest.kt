@@ -24,6 +24,24 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `styled aliases are checked in the format of the referencing feature`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("""
+            aliases:
+              badge: '<font:HUD:bad>VIP</font>'
+              label: '%{badge} %{name}'
+        """.trimIndent())
+        val list = candidate.resolve("player-list.yml")
+        list.writeText("textFormat: legacy\nheader: '%{label|upper}'")
+        assertEquals(0, dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate).exitCode)
+        list.writeText("textFormat: minimessage\nheader: '%{label|upper}'")
+        val error = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate).errors.single()
+        assertContains(error, "placeholder.yml")
+        assertContains(error, "aliases.badge")
+        assertContains(error, "HUD:bad")
+    }
+
+    @Test
     fun `account example defers rank verification and accepts missing Vault but rejects invalid precision`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val example = Path("../../skills/titlemanager-minecraft-config/examples/account")
@@ -39,6 +57,23 @@ class ValidatorCliTest {
         assertContains(error, "placeholder.yml")
         assertContains(error, "aliases.health-label")
         assertContains(error, "0 to 12")
+    }
+
+    @Test
+    fun `Actionbar handoff example validates as a set and identifies missing dependencies`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        examples.resolve("actionbar").toFile().copyRecursively(candidate.toFile())
+        report(candidate, 0, "--actionbar=available")
+        val background = candidate.resolve("actionbar.yml")
+        val original = background.readText()
+        background.writeText(original.replace("reward:", "gift:"))
+        val reference = report(candidate, 1).getValue("errors").toString()
+        for (detail in listOf("announcer.yml", "actionbar.reference", "reward")) assertContains(reference, detail)
+
+        background.writeText(original)
+        candidate.resolve("animations/status.txt").deleteExisting()
+        val animation = report(candidate, 1).getValue("errors").toString()
+        for (detail in listOf("actionbar.yml", "animations/status.txt")) assertContains(animation, detail)
     }
 
     @Test

@@ -1,7 +1,9 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
+import dev.tarkan.titlemanager.bukkit.animation.HudFrame
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryTextNode
@@ -35,13 +37,19 @@ internal class ComputedAlias(val name: String, private val source: String) :
         }
     }
 
-    fun value(context: PlayerContext, legacyColors: Boolean, hasOuterDefault: Boolean = false): PlaceholderValue {
+    fun value(context: PlayerContext, format: TextFormat, hasOuterDefault: Boolean = false): PlaceholderValue {
         // A single expression retains its raw numeric value. Only a text template joins displays.
-        singleExpression?.let { return it.resolve(context, legacyColors, hasOuterDefault) }
-        return PlaceholderValue(parts.joinToString("") { it.pipeline?.resolve(context, legacyColors)?.display ?: it.literal })
+        singleExpression?.let { return it.resolve(context, format, hasOuterDefault) }
+        if (format == TextFormat.LEGACY) {
+            return PlaceholderValue(parts.joinToString("") { it.pipeline?.resolve(context, format)?.display ?: it.literal })
+        }
+        val frame = parts.map {
+            if (it.pipeline == null) HudFrame(it.literal) else it.pipeline.frame(it.pipeline.resolve(context, format))
+        }.reduce(HudFrame::plus)
+        return PlaceholderValue.styled(frame.render(format, context::expandExternal))
     }
 
-    override fun processReplace(data: String?, context: PlayerContext) = value(context, legacyColors = true).display
+    override fun processReplace(data: String?, context: PlayerContext) = value(context, TextFormat.LEGACY).display
 }
 
 internal fun compileAliases(

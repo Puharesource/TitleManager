@@ -7,7 +7,6 @@ import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.getFormattedTime
 import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
 import dev.tarkan.titlemanager.bukkit.integration.VaultIntegration
-import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import java.time.Clock
 import java.util.Date
@@ -87,9 +86,9 @@ internal fun variablePlaceholders(
         it.player.name
     }
 
-    addWithContextNoData("displayname", "display-name", "nickname", "nick") {
-        ComponentSerializer.serialize(it.player.displayName())
-    }
+    add("displayname", "display-name", "nickname", "nick", placeholder = PlayerVariable("displayname") { _, context ->
+        PlaceholderValue.styled(context.player.displayName())
+    })
 
     addWithContextNoData("strippeddisplayname", "stripped-displayname", "stripped-nickname", "stripped-nick") {
         PlainTextComponentSerializer.plainText().serialize(it.player.displayName())
@@ -139,7 +138,9 @@ internal fun variablePlaceholders(
                 val expression = ComputedAlias(alias, value)
                 add(alias, placeholder = expression)
                 computed += expression
-            } else addSimple(alias) { value }
+            } else add(alias, placeholder = PlayerVariable(alias.lowercase()) { _, _ ->
+                PlaceholderValue(value, configuredText = true)
+            })
         } catch (failure: IllegalStateException) {
             throw ConfigurationLoadException(ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME, failure)
         }

@@ -1,7 +1,9 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
 import dev.tarkan.titlemanager.animation.VariablePlaceholderAnimation
+import dev.tarkan.titlemanager.bukkit.animation.HudFrame
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
@@ -15,9 +17,7 @@ import kotlin.coroutines.cancellation.CancellationException
 internal fun playerAnimationParser(
     variables: VariablePlaceholderRegistry<PlayerContext>,
     animations: AnimationPlaceholderRegistry<PlayerContext>,
-    placeholders: PlaceholderConfiguration,
-    legacyColors: Boolean = true,
-    escape: (String) -> String = { it }
+    placeholders: PlaceholderConfiguration
 ) = AnimationParser(animations) { node, timing ->
     val pipeline = try {
         variables.compilePipeline(node, placeholders, recoverInvalidSteps = true)
@@ -28,8 +28,7 @@ internal fun playerAnimationParser(
         PlaceholderPipeline(variable, data, emptyList(), invalid = true)
     } ?: return@AnimationParser null
     VariablePlaceholderAnimation(pipeline.variable, timing) { context ->
-        val value = pipeline.resolve(context, legacyColors)
-        if (value.configuredText) value.display else escape(value.display)
+        pipeline.resolve(context, TextFormat.LEGACY).display
     }
 }
 
@@ -51,14 +50,20 @@ internal class PlaceholderPipeline(
     private val provider = if (externalRequest != null) "papi:$externalRequest" else variable.id
     val fallback = operations.firstNotNullOfOrNull { it.fallback }
 
-    fun resolve(context: PlayerContext, legacyColors: Boolean, hasOuterDefault: Boolean = false): PlaceholderValue {
-        val value = evaluate(context, legacyColors, hasOuterDefault)
-        if (externalRequest == null || '%' !in value.display) return value
+    // A standalone colour directive deliberately styles the following text.
+    // Once transformed, its result is ordinary data like any other replacement.
+    fun frame(value: PlaceholderValue) =
+        if (variable.id == "color" && operations.isEmpty()) HudFrame(value.display)
+        else HudFrame(value.asComponent())
+
+    fun resolve(context: PlayerContext, format: TextFormat, hasOuterDefault: Boolean = false): PlaceholderValue {
+        val value = evaluate(context, format, hasOuterDefault)
+        if (format != TextFormat.LEGACY || value.configuredText || '%' !in value.display) return value
         // Only configured text may introduce ordinary %requests%, even inside a composite alias.
         return value.copy(display = value.display.replace('%', LITERAL_PERCENT), component = null)
     }
 
-    private fun evaluate(context: PlayerContext, legacyColors: Boolean, hasOuterDefault: Boolean): PlaceholderValue {
+    private fun evaluate(context: PlayerContext, format: TextFormat, hasOuterDefault: Boolean): PlaceholderValue {
         if (invalid) context.plugin.hudFormatting.transformation(provider, "syntax")
         var original = emptyValue
         var step = "lookup"
@@ -66,11 +71,14 @@ internal class PlaceholderPipeline(
             original = when (variable) {
                 is PlayerVariable -> variable.value(data, context)
                 is CountdownPlaceholder -> variable.value(context)
-                is ComputedAlias -> variable.value(context, legacyColors, hasOuterDefault || fallback != null)
+                is ComputedAlias -> variable.value(context, format, hasOuterDefault || fallback != null)
                 else -> PlaceholderValue(variable.processReplace(data, context))
             }
+            if (original.configuredText && format != TextFormat.LEGACY) {
+                original = PlaceholderValue.styled(HudFrame(original.display).render(format, context::expandExternal))
+            }
             if (operations.isEmpty() && externalRequest == null) return original
-            // Only untouched text from configuration may supply MiniMessage tags.
+            // A transformation may produce arbitrary data. Never retain markup privileges.
             var value = if (original.configuredText) original.copy(configuredText = false) else original
             var first = 0
             if (!value.available || original.display.isEmpty()) {
@@ -80,7 +88,7 @@ internal class PlaceholderPipeline(
                 }
                 first = operations.indexOfFirst { it.fallback != null } + 1
                 value = PlaceholderValue(fallback)
-            } else if (legacyColors && '&' in original.display) {
+            } else if (format == TextFormat.LEGACY && '&' in original.display) {
                 value = value.copy(display = original.display.color())
             }
             for (index in first until operations.size) {

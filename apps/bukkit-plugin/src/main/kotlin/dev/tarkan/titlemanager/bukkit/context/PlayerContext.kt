@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.context
 
-import dev.tarkan.titlemanager.animation.Animation
+import dev.tarkan.titlemanager.animation.firstFrame
+import dev.tarkan.titlemanager.animation.mapFrames
+import dev.tarkan.titlemanager.bukkit.animation.HudFrame
 import dev.tarkan.titlemanager.animation.AnimationTimeline
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.bukkit.animation.BossBarAnimations
@@ -19,7 +21,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfigurationPart
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
-import dev.tarkan.titlemanager.bukkit.text.parse
+import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarLayout
@@ -33,7 +35,6 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
-import dev.tarkan.titlemanager.bukkit.integration.externalTokens
 import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
@@ -244,7 +245,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     fun sendTitle(title: String, timing: Timing = Timing.default, delay: Long = 0, exactTiming: Boolean = false, format: TextFormat? = TextFormat.LEGACY): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
-        val titleAnimation: Animation<PlayerContext, String> = createAnimation(title, format, timing)
+        val titleAnimation: TimelineAnimation<PlayerContext, HudFrame> = createAnimation(title, format, timing)
         val sessionId = nextTitleSessionId()
 
         cancelTitleJob()
@@ -276,7 +277,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     fun sendSubtitle(subtitle: String, timing: Timing = Timing.default, delay: Long = 0, exactTiming: Boolean = false, format: TextFormat? = TextFormat.LEGACY): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
-        val subtitleAnimation: Animation<PlayerContext, String> = createAnimation(subtitle, format, timing)
+        val subtitleAnimation: TimelineAnimation<PlayerContext, HudFrame> = createAnimation(subtitle, format, timing)
         val sessionId = nextSubtitleSessionId()
 
         cancelSubtitleJob()
@@ -372,7 +373,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
 
     private suspend fun playLiveTitle(
-        title: Animation<PlayerContext, String>?, subtitle: Animation<PlayerContext, String>?,
+        title: TimelineAnimation<PlayerContext, HudFrame>?, subtitle: TimelineAnimation<PlayerContext, HudFrame>?,
         timing: Timing, wait: Long, exactTiming: Boolean, format: TextFormat?
     ) {
         delay(wait)
@@ -424,7 +425,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     ): Long {
         requireRuntimeCapability(RuntimeCapability.ACTIONBAR)
 
-        val animation: Animation<PlayerContext, String> = createAnimation(message, format)
+        val animation: TimelineAnimation<PlayerContext, HudFrame> = createAnimation(message, format)
         stopActionbar()
         val display = ActionbarDisplay(lifetime, source = message, messageId = messageId, format = format, mode = animationMode)
         foreground = display
@@ -433,7 +434,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return display.sessionId
     }
 
-    private fun ActionbarDisplay.start(animation: Animation<PlayerContext, String>, delay: Long) {
+    private fun ActionbarDisplay.start(animation: TimelineAnimation<PlayerContext, HudFrame>, delay: Long) {
         job?.cancel()
         val native = lifetime == ActionbarLifetime.Native
         val updated = if (native && !animation.refreshWhileVisible) null else {
@@ -795,7 +796,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     internal fun bossBarAnimation(source: String, format: TextFormat?, numeric: Boolean) =
         runtime.bossBarAnimations.timeline(this, source, format ?: advancedConfiguration.textFormat, numeric)
 
-    internal fun bossBarText(frame: String, format: TextFormat?) = ComponentSerializer.serialize(frame.component(format))
+    internal fun bossBarText(frame: HudFrame, format: TextFormat?) = ComponentSerializer.serialize(frame.component(format))
 
     internal var optionalBossBarsVisible = true
     private val bossBars = mutableSetOf<BossBarSession>()
@@ -915,15 +916,20 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         setPlayerListHeaderAndFooter(config.header, config.footer, config.updateIntervalMilliseconds, playerListConfiguration.textFormat)
     }
 
-    private fun createAnimation(line: String, format: TextFormat?, timing: Timing = Timing.default): Animation<PlayerContext, String> {
+    /** Resolve chat once, without starting playback or reading values from later frames. */
+    fun renderChatFrame(source: String, format: TextFormat? = null): RichText {
+        val frame = createAnimation(source, format).firstFrame(this) ?: return RichText("")
+        val mode = format ?: advancedConfiguration.textFormat
+        return if (mode == TextFormat.LEGACY) ComponentSerializer.deserialize(frame.source.expandLegacy()).toRichText()
+        else frame.render(mode, ::expandExternal).toRichText()
+    }
+
+    private fun createAnimation(line: String, format: TextFormat?, timing: Timing = Timing.default): TimelineAnimation<PlayerContext, HudFrame> {
         val parsedLine = intermediaryParser.parseLine(line, timing)
 
-        val parser = when (format ?: advancedConfiguration.textFormat) {
-            TextFormat.LEGACY -> animationParser
-            TextFormat.MIXED -> miniMessageAnimations.mixedParser
-            TextFormat.MINIMESSAGE -> miniMessageAnimations.parser
-        }
-        return parser.parseAnimation(parsedLine)
+        val mode = format ?: advancedConfiguration.textFormat
+        return if (mode == TextFormat.LEGACY) animationParser.parseAnimation(parsedLine).mapFrames(::HudFrame)
+        else miniMessageAnimations.parse(parsedLine, mode)
     }
 
     /** A live column samples both sides of its row together. Other rows keep their animation cadence. */
@@ -945,7 +951,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             val format = config.textFormat
             val animation = createAnimation(input.source, format)
             val playback by lazy { DisplayPlayback(animation, format, loop = true) }
-            fun render(text: String) = if (format == TextFormat.LEGACY) text.hudText()
+            fun render(text: HudFrame) = if (format == TextFormat.LEGACY) text.source.hudText()
                 else ComponentSerializer.serialize(text.component(format))
             val frames = animation.flow(this, isInfinite = true).map { render(it) }
             val filtered = if (advancedConfiguration.preventDuplicatePackets) frames.distinctUntilChanged() else frames
@@ -953,24 +959,19 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
-    private fun String.component(override: TextFormat?): Component {
+    private fun HudFrame.component(override: TextFormat?): Component {
         val format = override ?: advancedConfiguration.textFormat
-        if (format == TextFormat.LEGACY) return ComponentSerializer.deserialize(hudText())
-        val component = format.parse(this).toComponent(plugin.hudFormatting)
-        if ('%' !in this && LITERAL_PERCENT !in this) return component
-        return component.replaceText { builder ->
-            builder.match(externalTokens).replacement { match, _ ->
-                val token = match.group()
-                Component.text(if (token.first() == LITERAL_PERCENT) "%" else expandExternal(token))
-            }
-        }
+        if (format == TextFormat.LEGACY) return ComponentSerializer.deserialize(source.hudText())
+        return render(format, ::expandExternal).toRichText().toComponent(plugin.hudFormatting)
     }
 
-    private fun String.hudText(): String {
+    private fun String.hudText() = plugin.hudFormatting.adapt(expandLegacy())
+
+    private fun String.expandLegacy(): String {
         val expanded = if (LITERAL_PERCENT in this) {
             split(LITERAL_PERCENT).joinToString("%", transform = ::expandExternal)
         } else expandExternal(this)
-        return plugin.hudFormatting.adapt(expanded.color())
+        return expanded.color()
     }
 
     private fun Timing.toTitleTimes(commandTiming: Timing?): Title.Times {
@@ -1008,7 +1009,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     private inner class DisplayPlayback(
-        animation: Animation<PlayerContext, String>,
+        animation: TimelineAnimation<PlayerContext, HudFrame>,
         private val format: TextFormat?,
         private val loop: Boolean,
         val interval: Long = 0
@@ -1016,28 +1017,28 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         private var start: TimeMark = plugin.elapsedTimeSource.markNow()
         private val timeline by lazy {
             AnimationTimeline.fromTimedItems(
-                (animation as TimelineAnimation).singleIterationRenderers(this@PlayerContext, loop)
+                animation.singleIterationRenderers(this@PlayerContext, loop)
             )
         }
         val lastFrameStart get() = timeline.frames.lastOrNull()?.startMilliseconds ?: 0L
-        private var lastText: String? = null
+        private var lastText: HudFrame? = null
         private var component: Component = Component.empty()
 
         fun restart() {
             start = plugin.elapsedTimeSource.markNow()
         }
 
-        fun currentText(): String {
+        fun currentText(): HudFrame {
             val elapsed = start.elapsedNow().inWholeMilliseconds
             val period = timeline.totalMilliseconds
             val position = if (loop && period != null && period > 0) elapsed % period else elapsed
-            return timeline.latestFrameAtOrBefore(position)?.item?.invoke().orEmpty()
+            return timeline.latestFrameAtOrBefore(position)?.item?.invoke() ?: HudFrame("")
         }
 
         fun current(): Component {
             val text = currentText()
             // PlaceholderAPI substitutions are resolved during component conversion.
-            if (text != lastText || '%' in text) {
+            if (text != lastText || text.hasRequests) {
                 component = text.component(format)
                 lastText = text
             }

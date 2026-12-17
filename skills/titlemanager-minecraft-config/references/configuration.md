@@ -309,6 +309,11 @@ Only timed and persistent messages support `animationMode: loop` or `hold`.
 Send one with `/tm actionbar show Alice reward` or override its duration once with `/tm actionbar bc -message=reward -duration=10s`.
 Use `/tm actionbar list`, `active Alice`, `clear Alice` or `clearall` to inspect and clear foreground messages.
 
+Try the [background and reward](../examples/actionbar/actionbar.yml) with its [animation](../examples/actionbar/animations/status.txt),
+[delayed Welcome](../examples/actionbar/welcome-actionbar.yml) and [schedule](../examples/actionbar/announcer.yml).
+In the Viewer, set Bob’s ping to 33 at tick 30. At tick 46 the reward switches directly to `world · 33 ms`.
+Try **Environment → Suspend Actionbar output**. Deadlines still advance while output is suspended.
+
 ## `boss-bars.yml`
 
 | Key | Type | Unit | Required |

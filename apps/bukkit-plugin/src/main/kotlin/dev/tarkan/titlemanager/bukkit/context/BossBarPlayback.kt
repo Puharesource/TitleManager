@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.context
 
+import dev.tarkan.titlemanager.bukkit.animation.HudFrame
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
 import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
 import dev.tarkan.titlemanager.bukkit.api.BossBarStyle
@@ -50,18 +51,19 @@ internal class BossBarPlayback(
         previous?.style ?: BossBarStyle.SOLID, bar.effects.darkenSky, bar.effects.playMusic, bar.effects.fog
     )
         private set
-    private var lastText: String? = null
+    private var lastText: HudFrame? = null
 
     private inner class Frame(val source: String, format: TextFormat? = TextFormat.LEGACY, numeric: Boolean = false) {
         private val timeline = if (source.dynamic()) context.bossBarAnimation(source, format, numeric) else null
 
-        fun at(elapsed: Long): String {
-            val frames = timeline ?: return source
+        fun frame(elapsed: Long): HudFrame {
+            val frames = timeline ?: return HudFrame(source)
             val period = frames.totalMilliseconds
             val position = if (period != null && period > 0) elapsed % period else elapsed
             return requireNotNull(frames.latestFrameAtOrBefore(position)).item()
         }
 
+        fun at(elapsed: Long) = frame(elapsed).source
         fun number(elapsed: Long) = at(elapsed).toDouble().also { require(it.isFinite()) }
     }
 
@@ -117,8 +119,8 @@ internal class BossBarPlayback(
         val percent = edits.progress ?: progressAt(sample)
         display = display.copy(
             text = resolve("text", display.text) {
-                val frame = text.at(elapsed)
-                if (frame == lastText && '%' !in frame) display.text
+                val frame = text.frame(elapsed)
+                if (frame == lastText && !frame.hasRequests) display.text
                 else context.bossBarText(frame, format).also { lastText = frame }
             },
             color = edits.color ?: resolve("color", display.color) { requireNotNull(bossBarColor(color.at(elapsed))) },

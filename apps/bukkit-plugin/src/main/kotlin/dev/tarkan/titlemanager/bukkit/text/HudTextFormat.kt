@@ -1,12 +1,10 @@
 package dev.tarkan.titlemanager.bukkit.text
 
 import dev.tarkan.titlemanager.bukkit.api.internal.miniMessage
-import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
 import dev.tarkan.titlemanager.bukkit.api.internal.visualTags
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.extensions.color
-import dev.tarkan.titlemanager.text.RichText
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
@@ -17,8 +15,6 @@ import net.kyori.adventure.text.minimessage.ParsingException
 import net.kyori.adventure.text.minimessage.tag.Tag
 import net.kyori.adventure.text.minimessage.tag.resolver.ArgumentQueue
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
-
-internal fun TextFormat.parse(source: String): RichText = parseComponent(source).toRichText()
 
 internal fun TextFormat.parseComponent(source: String): Component = when (this) {
     TextFormat.LEGACY -> ComponentSerializer.deserialize(source.color())
@@ -41,6 +37,16 @@ private val legacyColor = TagResolver.resolver("tm_color") { args, context ->
         style.color(color)
         TextDecoration.values().forEach { style.decoration(it, false) }
     }
+}
+
+internal fun TextFormat.compose(source: String, values: List<Component>): Component {
+    if (values.isEmpty()) return parseComponent(source)
+    val markup = if (this == TextFormat.MIXED) source.color() else source
+    val slots = TagResolver.builder()
+    values.forEachIndexed { index, component ->
+        slots.tag("tm_${index}", Tag.selfClosingInserting(component))
+    }
+    return miniMessage.deserialize(legacyTags(markup), legacyColor, slots.build())
 }
 
 private fun parseVisual(source: String): Component {

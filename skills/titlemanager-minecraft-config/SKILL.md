@@ -37,6 +37,7 @@ Compare expected and actual output in the affected world. Ask the operator for t
 - For an unknown transformation, check the spelling and which plugin registers it. The standalone validator and Viewer only know built-ins. Verify plugin operations on a server with the owning plugin installed. After an owner restarts, reload TitleManager to bind the new registration. A `default` covers runtime failures only.
 - Put transformations after provider arguments. Use `%{tps:1|round:2}` for one-minute TPS, `%{online:lobby|number}` for an English grouped count and `%{balance|round:2|default:N/A}` for an optional Vault value. Rounding accepts 0 through 12 places and removes trailing zeros. Single-quote YAML values containing `\|`, `\:` or `\}` for literal separators.
 - Keep the space in `%{biome|replace:_: |title}` to show `dark_forest` as `Dark Forest`. Use `capitalize` to change only the first letter, or `upper` and `lower` for the whole value. `%{nick|trim|truncate:16|default:Guest}` keeps colours and whole emoji. Add `strip` for plain text.
+- In MiniMessage and mixed mode, put styling in the template or a configured alias. With `aliases: {greeting: '<green>%{name}</green>'}`, the heading `<gold>Hi %{greeting|upper}!</gold>` keeps the exclamation mark gold. Frames inherit the same surrounding style. Tags and requests in player or integration text display literally.
 - For a shared balance style, add `formats: {currency: {pattern: "#,##0.00", prefix: "$"}}` to `placeholder.yml`. Merge into existing formats. Use `%{balance|format:currency}` across displays. The file's `locale` sets separators (default `en-US`). Keep `%{balance}` for the existing Vault display. Use `suffix: "%"` for percentage values.
 - Calculate on raw values before rounding, for example `%{health|multiply:2|clamp:0:100|round:1}`. Use `add`, `subtract`, `multiply`, `divide` (nonzero divisor), `min`, `max` or `clamp:low:high` with decimal literals. Use `floor` or `ceil` for integer bounds, `fixed:3` for trailing zeros, `pad:5` for at least five integer digits and `compact` for amounts such as 1.23M. Append `percent` only to an existing percentage. It adds a sign without scaling.
 - For `Unknown-Variable-Placeholder`, compare `%{...}` against **registered values** and `placeholder.yml` aliases. For literal `%...%` check the PlaceholderAPI expansion.
@@ -88,6 +89,8 @@ Use [welcome-title.yml](examples/welcome-title.yml) as the complete example for 
 ## Background Actionbar
 
 Use `actionbar.yml` for a live display. The background starts disabled. Set `enabled: true` at the root or in a specific world. Worlds inherit omitted `enabled`, `text` and `updateIntervalMilliseconds`. Keep the interval positive. Use `text: "<aqua>%{name}</aqua> <white>%{ping}ms</white>"` in MiniMessage mode. Disabling the background leaves Welcomes and direct messages available.
+
+For a timed notice over a changing background, try the [reward example](examples/actionbar/actionbar.yml) with its [status frames](examples/actionbar/animations/status.txt), [Welcome](examples/actionbar/welcome-actionbar.yml) and [schedule](examples/actionbar/announcer.yml). The latest foreground replaces any earlier message. When it ends, verify that the background shows the current values. With `expiration: fade`, allow three seconds from the last refresh for the background to return.
 
 ## Boss bars
 
