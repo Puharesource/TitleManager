@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.MessageBossBar
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
 import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import kotlin.test.Test
@@ -39,7 +40,7 @@ class AnnouncementDeliveryTest : TitleManagerPluginMockBukkitTestSupport() {
         override fun actionbar(player: Player, bar: MessageActionbar) =
             if (player.name in hidden) null else show(player, bar.text)
 
-        override fun bossBar(audience: AnnouncementAudience, bar: MessageBossBar): AutoCloseable {
+        override fun bossBar(audience: AnnouncementAudience, bar: MessageBossBar, owner: Plugin): AutoCloseable {
             barExpires = tick() + requireNotNull(bar.definition.duration).quantity
             this.bar = audience
             return AutoCloseable { this.bar = null }

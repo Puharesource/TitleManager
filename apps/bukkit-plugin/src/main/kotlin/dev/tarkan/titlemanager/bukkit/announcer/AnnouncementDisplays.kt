@@ -14,6 +14,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import java.lang.ref.WeakReference
 import java.util.UUID
 import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
 
 internal sealed interface AnnouncementAudience {
     data object Server : AnnouncementAudience
@@ -27,10 +28,6 @@ internal sealed interface AnnouncementAudience {
     }
 }
 
-internal fun interface AnnouncementActivation {
-    fun cancel(): Boolean
-}
-
 /**
  * Called at delivery time. Apply current preferences and return null for skipped displays.
  * A handle may only close its own display, even if a newer send replaced it.
@@ -39,7 +36,7 @@ internal fun interface AnnouncementActivation {
 internal interface AnnouncementDisplays {
     fun title(player: Player, message: DisplayMessage): AutoCloseable?
     fun actionbar(player: Player, bar: MessageActionbar): AutoCloseable?
-    fun bossBar(audience: AnnouncementAudience, bar: MessageBossBar): AutoCloseable?
+    fun bossBar(audience: AnnouncementAudience, bar: MessageBossBar, owner: Plugin): AutoCloseable?
     fun chat(player: Player, lines: List<AnnouncementChatLine>)
 }
 
@@ -81,14 +78,14 @@ internal class BukkitAnnouncementDisplays(
         return context.own(session, PlayerContext::cancelActionbarSession)
     }
 
-    override fun bossBar(audience: AnnouncementAudience, bar: MessageBossBar): AutoCloseable? {
+    override fun bossBar(audience: AnnouncementAudience, bar: MessageBossBar, owner: Plugin): AutoCloseable? {
         if (!capabilities.isAvailable(RuntimeCapability.BOSS_BAR)) return null
         val recipients = when (audience) {
             AnnouncementAudience.Server -> Audience.Server
             is AnnouncementAudience.Personal -> Audience.Personal(audience.player)
             is AnnouncementAudience.Targeted -> Audience.Targeted(audience.players)
         }
-        return contexts.bossBars.announce(recipients, bar, format)
+        return contexts.bossBars.announce(recipients, bar, format, owner)
     }
 
     override fun chat(player: Player, lines: List<AnnouncementChatLine>) {

@@ -25,6 +25,9 @@ class DefaultTitleManagerApi internal constructor(
     // Cooperating plugins may keep their service reference across /tm reload.
     private val playerContextManager get() = currentContexts()
 
+    override fun announcements(owner: Plugin): Announcements =
+        playerContextManager.announcer.forOwner(owner)
+
     override fun createCountdown(owner: Plugin, id: String, duration: TitleManagerDuration, playerUniqueId: UUID?) =
         playerContextManager.ownedCountdowns.create(owner, id, duration, playerUniqueId)
 
