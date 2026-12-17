@@ -319,6 +319,32 @@ byId('frame').onclick = () => {
     pause();
     seek(elapsed + 1000 / 60);
 };
+byId('welcome').onclick = () => {
+    if (!session) return;
+    pause();
+    byId('welcomeSeed').value = session.welcomeSeed;
+    byId('welcomeVariant').value = session.welcomeVariant ?? '';
+    byId('welcomeDialog').querySelector('[role=alert]').textContent = '';
+    byId('welcomeDialog').showModal();
+};
+byId('welcomeForm').onsubmit = async event => {
+    event.preventDefault();
+    const settings = {
+        welcomeSeed: byId('welcomeSeed').value.trim(),
+        welcomeVariant: byId('welcomeVariant').value
+    };
+    const dialog = byId('welcomeDialog');
+    dialog.inert = true;
+    dialog.oncancel = event => event.preventDefault();
+    dialog.querySelector('[role=alert]').textContent = 'Replaying Welcomes…';
+    try {
+        if (packageRequest) await submit('edit', { ...packageRequest, ...settings });
+        else await submit('welcome', settings);
+    } finally {
+        dialog.inert = false;
+        dialog.oncancel = null;
+    }
+};
 byId('join').onclick = () => {
     pause();
     byId('joinPlayer').reset();
@@ -360,8 +386,8 @@ window.addEventListener('DOMContentLoaded', () => {
     if (sampleReplays) {
         document.body.classList.add('sample');
         byId('sampleInfo').hidden = false;
-        for (const input of document.querySelectorAll('.settings:not(#importForm) :is(input, select)')) input.disabled = true;
-        for (const close of document.querySelectorAll('.settings:not(#importForm) .cancel')) close.textContent = 'Close';
+        for (const input of document.querySelectorAll('.settings:not(#importForm, #welcomeForm) :is(input, select)')) input.disabled = true;
+        for (const close of document.querySelectorAll('.settings:not(#importForm, #welcomeForm) .cancel')) close.textContent = 'Close';
     }
     submit('start');
 });

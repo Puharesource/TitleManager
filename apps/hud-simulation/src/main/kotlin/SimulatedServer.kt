@@ -43,6 +43,7 @@ abstract class SimulatedServer : ServerMock() {
     override fun getScoreboardManager(): ScoreboardManagerMock = boards
 
     var adapter: String? = null
+    internal var welcome = WelcomePreview()
     var dataDirectory: File? = null
     val timeSource: Clock = ServerClock(ZoneId.of("UTC"))
 

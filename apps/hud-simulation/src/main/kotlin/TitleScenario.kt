@@ -203,7 +203,8 @@ class Scenario internal constructor(
 ) : ServerScenario(server, adapter, roster, plugin) {
     val placeholderRequests get() = server.integrations.placeholderRequests
     val balanceRequests get() = server.integrations.balanceRequests
-    val hudWarning get() = GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning
+    val hudWarning get() = (listOfNotNull(GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning) +
+        plugin.welcomeWarnings).joinToString("\n").ifEmpty { null }
     val bossBars get() = plugin.bossBars
     val countdowns get() = GlobalContext.get().get<CountdownService>()
     val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
@@ -272,6 +273,8 @@ fun serverScenario(version: String, roster: Boolean = false, run: ServerScenario
         scenario.execute { scenario.run() }
     }
 
+data class WelcomePreview(val seed: Long = 0, val variant: String? = null)
+
 @Synchronized
 fun scenario(
     version: String,
@@ -279,6 +282,7 @@ fun scenario(
     adapter: String? = null,
     roster: Boolean = false,
     integrations: IntegrationResponses = IntegrationResponses(),
+    welcome: WelcomePreview = WelcomePreview(),
     run: Scenario.() -> Unit
 ): Trace {
     check(GlobalContext.getOrNull() == null) { "A plugin runtime is already active" }
@@ -286,6 +290,7 @@ fun scenario(
     try {
         return withServer(target, adapter) { server ->
             server.dataDirectory = dataDirectory
+            server.welcome = welcome
             server.integrations.install(integrations)
             // Keep the real commands, aliases and permissions when loading a subclass.
             val plugin = checkNotNull(TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")).use {
