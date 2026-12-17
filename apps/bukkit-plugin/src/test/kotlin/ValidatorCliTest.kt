@@ -29,6 +29,63 @@ class ValidatorCliTest {
     private val examples = Path("../../skills/titlemanager-minecraft-config/examples")
 
     @Test
+    fun `malformed MiniMessage arguments identify the offending file and field`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("advanced.yml").writeText("textFormat: minimessage")
+        val welcome = candidate.resolve("welcome-title.yml")
+        for (invalid in listOf("<color:missing>Hi</color>", "<font:HUD:bad>Hi</font>", "<gradient:red:nope>X</gradient>")) {
+            welcome.writeText("firstJoin:\n  title: '$invalid'")
+            val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
+            assertEquals(1, result.exitCode)
+            val error = result.errors.single()
+            assertContains(error, "welcome-title.yml")
+            assertContains(error, "firstJoin title")
+            assertContains(error, invalid)
+        }
+    }
+
+    @Test
+    fun `MiniMessage warnings locate interrupted spans without flagging shorthand or reset`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("""
+            textFormat: mixed
+            header: '<green>Players'
+            footer: '<red>Alert<reset> normal'
+            worlds:
+              arena:
+                header: |-
+                  &bRound
+                  <gold><bold>Starts</gold>
+                footer: '${'$'}{round}'
+        """.trimIndent())
+        candidate.resolve("animations").createDirectory().resolve("round.txt")
+            .writeText("[0;20;0]<aqua>One\n[0;20;0]<red><italic>Two</red>")
+        val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
+        assertEquals(0, result.exitCode, result.errors.toString())
+        assertEquals(2, result.warnings.size, result.warnings.toString())
+        val header = result.warnings.single { "player-list.yml" in it }
+        assertContains(header, "arena")
+        assertContains(header, "header")
+        assertContains(header, "bold")
+        assertContains(header, "line 2")
+        val frame = result.warnings.single { "animations/round.txt" in it }
+        assertContains(frame, "frame 2")
+        assertContains(frame, "italic")
+    }
+
+    @Test
+    fun `only fresh installations enable MiniMessage automatically`() {
+        fun install(name: String, existing: String? = null): String {
+            val folder = workspace.resolve(name).createDirectory()
+            if (existing != null) folder.resolve("welcome-title.yml").writeText(existing)
+            ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder)
+            return folder.resolve("advanced.yml").readText()
+        }
+        assertContains(install("fresh"), "textFormat: minimessage")
+        assertContains(install("partial", "title: '&eWelcome'"), "textFormat: legacy")
+    }
+
+    @Test
     fun `offline duration checks preserve numeric YAML clocks and flag native Welcome Actionbar delivery`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("welcome-actionbar.yml").writeText("""

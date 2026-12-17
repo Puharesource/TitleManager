@@ -1,6 +1,14 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+
+@Serializable
+enum class TextFormat {
+    @SerialName("legacy") LEGACY,
+    @SerialName("minimessage") MINIMESSAGE,
+    @SerialName("mixed") MIXED
+}
 
 @Serializable
 data class AdvancedConfiguration(
@@ -11,5 +19,6 @@ data class AdvancedConfiguration(
     val usingBungeeCord: Boolean = false,
     val checkForUpdates: Boolean = false,
     val preventDuplicatePackets: Boolean = true,
-    val databaseConnectionString: String = ""
+    val databaseConnectionString: String = "",
+    val textFormat: TextFormat = TextFormat.LEGACY
 )

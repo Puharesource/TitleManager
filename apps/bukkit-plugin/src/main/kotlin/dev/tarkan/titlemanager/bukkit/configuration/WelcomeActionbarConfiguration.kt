@@ -22,6 +22,7 @@ abstract class WelcomeActionbarConfigurationPart(
 
 @Serializable
 data class WelcomeActionbarConfiguration(
+    val textFormat: TextFormat? = null,
     val firstJoin: FirstJoinActionbarConfiguration = FirstJoinActionbarConfiguration(),
     val worlds: Map<String, WorldWelcomeActionbarConfiguration> = mapOf("nether-world" to WorldWelcomeActionbarConfiguration())
 ) : WelcomeActionbarConfigurationPart()

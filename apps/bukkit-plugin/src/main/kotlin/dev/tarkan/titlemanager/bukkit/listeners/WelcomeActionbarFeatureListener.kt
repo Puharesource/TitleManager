@@ -46,6 +46,6 @@ class WelcomeActionbarFeatureListener(plugin: TitleManagerPlugin, coroutineScope
             return
         }
 
-        context.sendActionbar(config.title, delay = config.delayMilliseconds)
+        context.sendActionbar(config.title, delay = config.delayMilliseconds, format = welcomeActionbarConfiguration.textFormat)
     }
 }

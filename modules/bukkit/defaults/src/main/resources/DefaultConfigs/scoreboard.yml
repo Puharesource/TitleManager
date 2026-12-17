@@ -7,20 +7,20 @@ title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
 # Older servers may still display the ordering numbers.
 showScores: false
 rows:
-  - "${cycle:sunset}&m----------------------------------"
-  - text: "&b> &3&lPlayer Name:"
-  - "&b%{name}"
+  - "${cycle:sunset}<strikethrough>----------------------------------</strikethrough>"
+  - text: "<aqua>> </aqua><dark_aqua><bold>Player Name:</bold></dark_aqua>"
+  - "<aqua>%{name}</aqua>"
   - ""
-  - "&b> &3&lOnline:"
-  - "&b%{online} players"
+  - "<aqua>> </aqua><dark_aqua><bold>Online:</bold></dark_aqua>"
+  - "<aqua>%{online} players</aqua>"
   - ""
-  - "&b> &3&lServer Time:"
-  - "&b%{server-time}"
-  - "${cycle:sunset}&m----------------------------------"
+  - "<aqua>> </aqua><dark_aqua><bold>Server Time:</bold></dark_aqua>"
+  - "<aqua>%{server-time}</aqua>"
+  - "${cycle:sunset}<strikethrough>----------------------------------</strikethrough>"
 
 # Worlds inherit the main Sidebar. A new rows list replaces the entire list.
 # worlds:
 #   world_nether:
-#     title: "&cThe Nether"
+#     title: "<red>The Nether</red>"
 #   world_the_end:
 #     enabled: false

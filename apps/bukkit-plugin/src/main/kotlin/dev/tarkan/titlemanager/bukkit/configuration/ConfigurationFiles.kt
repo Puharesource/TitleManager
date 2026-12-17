@@ -48,8 +48,8 @@ internal object ConfigurationFiles {
     }
 }
 
-internal fun ConfigurationResourceProvider.copyDefaultConfiguration(fileName: String, target: Path) {
-    val resourcePath = ConfigurationFiles.defaultResourcePath(fileName)
+internal fun ConfigurationResourceProvider.copyDefaultConfiguration(fileName: String, target: Path, legacy: Boolean) {
+    val resourcePath = if (legacy) "LegacyConfigs/$fileName" else ConfigurationFiles.defaultResourcePath(fileName)
 
     openResource(resourcePath)?.use { defaultConfigStream ->
         target.outputStream().use(defaultConfigStream::transferTo)

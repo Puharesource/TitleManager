@@ -56,7 +56,7 @@ class AnnouncerService(
                 }
 
                 announcement.actionbar.getOrNull(index)?.let { actionbar ->
-                    context.sendActionbar(actionbar)
+                    context.sendActionbar(actionbar, format = configuration.textFormat)
                 }
             }
     }
@@ -67,9 +67,9 @@ class AnnouncerService(
         val subtitlePart = parts.getOrElse(1) { "" }
 
         when {
-            titlePart.isNotEmpty() && subtitlePart.isNotEmpty() -> sendTitleAndSubtitle(titlePart, subtitlePart, timing)
-            titlePart.isNotEmpty() -> sendTitle(titlePart, timing)
-            subtitlePart.isNotEmpty() -> sendSubtitle(subtitlePart, timing)
+            titlePart.isNotEmpty() && subtitlePart.isNotEmpty() -> sendTitleAndSubtitle(titlePart, subtitlePart, timing, format = configuration.textFormat)
+            titlePart.isNotEmpty() -> sendTitle(titlePart, timing, format = configuration.textFormat)
+            subtitlePart.isNotEmpty() -> sendSubtitle(subtitlePart, timing, format = configuration.textFormat)
         }
     }
 

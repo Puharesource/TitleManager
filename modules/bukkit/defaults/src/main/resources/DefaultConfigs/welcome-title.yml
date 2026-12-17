@@ -18,7 +18,7 @@ worlds:
     enabled: true
     delayMilliseconds: 1000
     title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
-    subtitle: "&cHope you enjoy your stay"
+    subtitle: "<red>Hope you enjoy your stay</red>"
     fadeIn: 20
     stay: 40
     fadeOut: 20
@@ -26,8 +26,8 @@ worlds:
   "world_the_end":
     enabled: true
     delayMilliseconds: 1000
-    title: "&5Welcome to the End!"
-    subtitle: "&dHope you enjoy your stay"
+    title: "<dark_purple>Welcome to the End!</dark_purple>"
+    subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
     fadeIn: 20
     stay: 40
     fadeOut: 20

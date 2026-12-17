@@ -1,0 +1,26 @@
+# The Sidebar appears on the right side of the screen.
+enabled: true
+updateIntervalMilliseconds: 50
+title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
+
+# Use up to 15 rows in reading order. An empty string reserves a blank row.
+# Older servers may still display the ordering numbers.
+showScores: false
+rows:
+  - "${cycle:sunset}&m----------------------------------"
+  - text: "&b> &3&lPlayer Name:"
+  - "&b%{name}"
+  - ""
+  - "&b> &3&lOnline:"
+  - "&b%{online} players"
+  - ""
+  - "&b> &3&lServer Time:"
+  - "&b%{server-time}"
+  - "${cycle:sunset}&m----------------------------------"
+
+# Worlds inherit the main Sidebar. A new rows list replaces the entire list.
+# worlds:
+#   world_nether:
+#     title: "&cThe Nether"
+#   world_the_end:
+#     enabled: false
