@@ -158,13 +158,39 @@ delay: 1s
 timings: {fadeIn: 500ms, stay: 3s, fadeOut: 1s}
 title: "<aqua>Welcome back, %{name}!</aqua>"
 subtitle: "<gray>Enjoy your stay</gray>"
+actionbar:
+  text: "<green>Use /help to get started</green>"
+  delay: 5s
+  duration: 5s
 firstJoin:
   title: "<green>Welcome, %{name}!</green>"
 ```
 
-A first visit inherits the subtitle, delay and timings here. Omit `firstJoin` to reuse
-the whole greeting or set `firstJoin: {enabled: false}` to skip it. Use `20t` for
-a delay measured in server ticks and `1s` for elapsed time.
+The Title and subtitle appear together one second after joining. The Actionbar
+appears five seconds after joining and lasts another five seconds. Each delay
+starts at the same join or world change. Each duration starts when that display
+begins. Use `20t` for server ticks and `1s` for elapsed time.
+
+A first visit inherits the subtitle, Actionbar, delay and timings here. Omit
+`firstJoin` to reuse the whole greeting or set `firstJoin: {enabled: false}`
+to skip it. Use `actionbar: Ready` for a native Actionbar with the shared delay.
+
+Enable Boss bars in `boss-bars.yml` to include a personal bar. Use a name from
+that file, such as `bossBar: guide`, or add a definition to the greeting.
+
+```yaml
+bossBar:
+  text: "<green>Explore the server with /help</green>"
+  delay: 2s
+  duration: 15s
+  color: green
+  progress: remaining
+```
+
+A named bar keeps its own text format. Set `reference: guide` inside the block
+to override that bar for this Welcome. Local text uses the Welcome format.
+Disabled or unsupported Boss bars, including on Minecraft 1.8, leave the
+other parts of the chosen variant intact.
 
 Each level accepts either direct content or a map of named `variants`. Move all
 `title`, `subtitle`, `actionbar` and `bossBar` fields into the variants when using a

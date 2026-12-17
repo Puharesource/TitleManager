@@ -2,8 +2,10 @@ package dev.tarkan.titlemanager.bukkit.listeners
 
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.DisplayMessage
+import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeCatalog
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeContext
+import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Audience
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
@@ -21,8 +23,10 @@ internal class WelcomeFeatureListener(
     scopes: CoroutineScopeManager,
     private val welcomes: WelcomeCatalog,
     private val storage: PlayerStorage,
-    private val contexts: PlayerContextManager
+    private val contexts: PlayerContextManager,
+    defaultFormat: TextFormat
 ) : TitleManagerListener(plugin, scopes) {
+    private val format = welcomes.textFormat ?: defaultFormat
     private val pending = mutableSetOf<BukkitTask>()
     private val warned = welcomes.warnings.toMutableSet()
 
@@ -46,6 +50,7 @@ internal class WelcomeFeatureListener(
 
     private fun greet(player: Player, context: WelcomeContext) {
         if (!context.enabled) return
+        val start = plugin.elapsedTimeSource.markNow()
         val uuid = player.uniqueId
         val selector = TitleManagerSelector<DisplayMessage>(context.selection, context.avoidRepeats)
         storage.welcomeHistory(uuid, context.path)?.let { selector.restore(it, context.entries) }
@@ -70,12 +75,16 @@ internal class WelcomeFeatureListener(
             confirm.getAndSet(null)?.invoke()
         }
         val world = player.world
+        val parts = mutableListOf<Pair<TitleManagerDuration, () -> Unit>>()
+        fun after(delay: TitleManagerDuration, send: () -> Unit) {
+            parts += delay to send
+        }
         if (message.title != null || message.subtitle != null) {
             after(message.delay) {
                 if (player.isOnline && player.world == world && storage.get(player).isWelcomeTitleEnabled) {
                     contexts.getContext(player).sendTitleAndSubtitle(
                         message.title.orEmpty(), message.subtitle.orEmpty(), message.timings.clientTiming(),
-                        exactTiming = true, format = welcomes.textFormat, delivered = ::delivered
+                        exactTiming = true, format = format, delivered = ::delivered
                     )
                 }
             }
@@ -83,26 +92,34 @@ internal class WelcomeFeatureListener(
         message.actionbar?.let { bar ->
             after(message.actionbarDelay) {
                 if (player.isOnline && player.world == world && storage.get(player).isWelcomeActionbarEnabled) {
-                    contexts.getContext(player).sendWelcomeActionbar(bar, welcomes.textFormat, ::delivered)
+                    contexts.getContext(player).sendWelcomeActionbar(bar, format, ::delivered)
                 }
             }
         }
-    }
-
-    private fun after(delay: TitleManagerDuration, send: () -> Unit) {
-        if (delay.quantity == 0L) return send()
-        val start = plugin.elapsedTimeSource.markNow()
+        message.bossBar?.let { bar ->
+            after(message.bossBarDelay) {
+                if (player.isOnline && player.world == world &&
+                    plugin.bossBars.canWelcome(player, bar, storage.get(player).isBossBarEnabled)
+                ) {
+                    plugin.bossBars.announce(Audience.Personal(uuid), bar, format)?.onFirstVisible(::delivered)
+                }
+            }
+        }
+        // Run all due parts on the same server tick, in display order.
         var ticks = 0L
         lateinit var task: BukkitTask
         task = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
-            val elapsed = when (delay.clock) {
-                TitleManagerDuration.Clock.TICKS -> ++ticks
-                TitleManagerDuration.Clock.ELAPSED -> start.elapsedNow().inWholeMilliseconds
+            ticks++
+            val elapsed = start.elapsedNow().inWholeMilliseconds
+            parts.removeAll { (delay, send) ->
+                val now = if (delay.clock == TitleManagerDuration.Clock.TICKS) ticks else elapsed
+                if (now < delay.quantity) return@removeAll false
+                send()
+                true
             }
-            if (elapsed >= delay.quantity) {
+            if (parts.isEmpty()) {
                 task.cancel()
                 pending.remove(task)
-                send()
             }
         }, 1L, 1L)
         pending += task

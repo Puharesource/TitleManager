@@ -260,7 +260,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::PlayerContextListener)
                     singleOf(::PlayerListFeatureListener)
                     configurationManager.welcomes?.let { welcomes ->
-                        single { WelcomeFeatureListener(get(), get(), welcomes, get(), get()) }
+                        single { WelcomeFeatureListener(get(), get(), welcomes, get(), get(), configurationManager.advancedConfiguration.textFormat) }
                     }
                     singleOf(::WelcomeTitleFeatureListener)
                     singleOf(::WelcomeActionbarFeatureListener)
