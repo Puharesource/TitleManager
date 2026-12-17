@@ -14,6 +14,62 @@ Use `titlemanager-bukkit-api` when another Bukkit, Spigot, or Paper plugin needs
 
 Generated [JavaDoc and Dokka Kotlin API references](./api-reference) are built into the docs site.
 
+### Send a rich Title
+
+These examples assume a `TitleManagerApi api` and a Bukkit `Player player`. The name is literal, so a player-supplied string cannot add markup or placeholders. The exclamation mark inherits gold and bold from the greeting. Supply the `hud:heading` font in your resource pack or use `minecraft:uniform`.
+
+<Tabs>
+<TabItem value="java" label="Java">
+
+```java
+import dev.tarkan.titlemanager.text.RichText;
+
+var greeting = RichText.builder("Welcome ").color("gold").font("hud:heading").bold(true)
+    .append(RichText.builder(player.getName()).color("green").bold(false).build())
+    .append("!")
+    .build();
+api.showTitle(player, greeting);
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import dev.tarkan.titlemanager.text.richText
+
+val greeting = richText(
+    "Welcome ", color = "gold", font = "hud:heading", bold = true,
+    children = listOf(richText(player.name, color = "green", bold = false), richText("!"))
+)
+api.showTitle(player, greeting)
+```
+
+</TabItem>
+</Tabs>
+
+For a fixed greeting, use `dev.tarkan.titlemanager.bukkit.api.HudText` to parse trusted MiniMessage once and reuse the result. Parsing accepts visual tags independently of the server's formatting mode. Existing string operations retain their legacy formatting and template behaviour.
+
+```java
+var greeting = HudText.parse(
+    "<gold><font:hud:heading><bold>Welcome <green><!bold>Alice</!bold></green>!</bold></font></gold>"
+);
+api.showTitle(player, greeting);
+```
+
+### Exchange Adventure components
+
+Use your own Adventure `GsonComponentSerializer` to pass JSON across the plugin class loader. TitleManager bundles a private copy of Adventure. Only the text, colour, font and decorations travel with the spans. Resolve translations and other non-text components to text first. Click and hover actions are discarded.
+
+```java
+var gson = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson();
+var component = net.kyori.adventure.text.Component.text("Hello");
+var message = HudText.fromAdventureJson(gson.serialize(component));
+api.showTitle(player, message);
+var restored = gson.deserialize(HudText.toAdventureJson(message));
+```
+
+You can build literal greetings with `titlemanager-core` alone. Outside the server, parsing and JSON conversion also need the Bukkit API artifact and Adventure's MiniMessage and Gson serializers. Run `./gradlew :modules:bukkit:api:test` to try the Java and Kotlin examples without a running server.
+
 ## Shared animation core
 
 The `titlemanager-core` module is the runtime-independent animation library. It has no Bukkit, Spigot, Paper, or NMS dependency, and is the source of truth for animation parsing, deterministic timeline generation, legacy color rendering, gradient formatting, and typed title line splitting.

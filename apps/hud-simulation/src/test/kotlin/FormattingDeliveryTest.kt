@@ -1,14 +1,40 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.hud.*
 import dev.tarkan.titlemanager.text.RichStyle
 import dev.tarkan.titlemanager.text.RichText
+import dev.tarkan.titlemanager.text.richText
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.*
 
 class FormattingDeliveryTest {
+    @Test
+    fun `Java Kotlin MiniMessage and Adventure greetings display the same styled Title`() {
+        val parsed = HudText.parse("<gold><font:hud:heading><bold>Welcome <green><!bold>Alice</!bold></green>!</bold></font></gold>")
+        val built = richText("Welcome ", color = "gold", font = "hud:heading", bold = true,
+            children = listOf(richText("Alice", color = "green", bold = false), richText("!")))
+        val imported = HudText.fromAdventureJson(HudText.toAdventureJson(built))
+        val heading = RichStyle("gold", font = "hud:heading", bold = true)
+        val expected = listOf(
+            RichText("Welcome ", heading),
+            RichText("Alice", heading.copy(color = "green", bold = false)),
+            RichText("!", heading)
+        )
+        scenario("1.20.4", adapter = "nms-v1_20_R3") {
+            JavaTitleSender.send(api, join("Java"))
+            api.showTitle(join("Kotlin"), built)
+            api.showTitle(join("Adventure"), imported)
+            api.showTitle(join("MiniMessage"), parsed)
+            advanceTo(2)
+            for (viewer in listOf("Java", "Kotlin", "Adventure", "MiniMessage")) {
+                assertEquals(expected, assertNotNull(client(viewer).richTitle).runs(), viewer)
+            }
+        }
+    }
+
     @Test
     fun `a legacy colour change inside a mixed span clears decorations without consuming its closing tag`() {
         val folder = kotlin.io.path.createTempDirectory().toFile()
@@ -213,9 +239,7 @@ class FormattingDeliveryTest {
     fun `repeated Titles on the Bukkit string path stay readable and report a lost font once`() {
         scenario("1.20.4") {
             val viewers = List(10) { join("Viewer$it") }
-            val greeting = RichText("Hi ", RichStyle("gold", font = "hud:heading"), listOf(
-                RichText("%{player}", RichStyle("green")), RichText("!")
-            ))
+            val greeting = HudText.parse("<gold><font:hud:heading>Hi <green>%{player}</green>!</font></gold>")
             repeat(10) { frame ->
                 for (viewer in viewers) api.showTitle(viewer, greeting)
                 advanceTo(2L * (frame + 1))
