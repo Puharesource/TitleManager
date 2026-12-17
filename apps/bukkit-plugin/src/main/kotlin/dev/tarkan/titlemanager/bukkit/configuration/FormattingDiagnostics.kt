@@ -1,14 +1,36 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
+import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
+import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
 import dev.tarkan.titlemanager.bukkit.text.checkSpans
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParser
+import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
+import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
+import dev.tarkan.titlemanager.time.Timing
 import java.nio.file.Path
 import kotlin.io.path.*
 
 /** A shared animation uses the format of the feature displaying it. */
 internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String> = buildList {
+    val animations = folder.resolve("animations")
+    val files = if (animations.isDirectory()) animations.listDirectoryEntries("*.txt").filter { it.isRegularFile() } else emptyList()
+    val variables by lazy { variablePlaceholders(this@formattingWarnings) }
+    // Check syntax in all assets without requiring services for unused frames.
+    for (file in files) {
+        file.useLines { lines ->
+            lines.forEachIndexed { index, text ->
+                if ("%{" !in text) return@forEachIndexed
+                val nodes = IntermediaryParsedAnimationLine(Timing.default, text).parse()
+                try {
+                    for (node in nodes.filterIsInstance<IntermediaryVariablePlaceholderNode>()) variables.compilePipeline(node)
+                } catch (failure: IllegalArgumentException) {
+                    throw ConfigurationException("animations/${file.name}: frame ${index + 1}: ${failure.message}", failure)
+                }
+            }
+        }
+    }
     if (!advancedConfiguration.usingConfig) return@buildList
     val overrides = mapOf(
         ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME to welcomeTitleConfiguration.textFormat,
@@ -17,17 +39,13 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
         ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME to scoreboardConfiguration.textFormat,
         ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME to announcerConfiguration.textFormat
     )
-    val animations = folder.resolve("animations")
-    val files by lazy {
-        if (animations.isDirectory()) animations.listDirectoryEntries("*.txt").filter { it.isRegularFile() }
-            .associateBy { it.nameWithoutExtension.lowercase() } else emptyMap()
-    }
+    val byName = files.associateBy { it.nameWithoutExtension.lowercase() }
     val checked = mutableSetOf<Path>()
     val parser = IntermediaryParser()
     fun inspect(location: String, source: String) {
         checkSpans(source, location, ::add)
         for (reference in parser.parseLine(source).parse().filterIsInstance<IntermediaryAnimationPlaceholderNode>()) {
-            val file = files[reference.id.lowercase()] ?: continue
+            val file = byName[reference.id.lowercase()] ?: continue
             if (checked.add(file)) {
                 file.readLines().forEachIndexed { index, text ->
                     inspect("animations/${file.name}: frame ${index + 1}", text)

@@ -8,9 +8,22 @@ import dev.tarkan.titlemanager.text.richText
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.io.File
+import org.junit.jupiter.api.io.TempDir
 import kotlin.test.*
 
 class FormattingDeliveryTest {
+    @Test
+    fun `literal replacements and casing preserve legacy styled text`(@TempDir folder: File) {
+        folder.resolve("placeholder.yml").writeText("aliases: {rank: '§aa§lbc'}")
+        scenario("1.20.4", folder) {
+            join("Alice")
+            command("tm msg Alice %{rank|replace:a:z|upper}")
+            advanceTo(2)
+            assertEquals("§aZ§lBC", client("Alice").title)
+        }
+    }
+
     @Test
     fun `Java Kotlin MiniMessage and Adventure greetings display the same styled Title`() {
         val parsed = HudText.parse("<gold><font:hud:heading><bold>Welcome <green><!bold>Alice</!bold></green>!</bold></font></gold>")

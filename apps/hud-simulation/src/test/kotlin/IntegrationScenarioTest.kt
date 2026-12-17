@@ -3,14 +3,167 @@ package dev.tarkan.titlemanager.simulation
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.TitlePacket
-import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import org.junit.jupiter.api.io.TempDir
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class IntegrationScenarioTest {
+    @Test
+    fun `health shorthand and the qualified provider round the same raw points`() {
+        scenario("1.20.4") {
+            join("Alice")
+            updatePlayer("Alice", health = 15.75)
+            command("tm msg Alice %{health:1} %{builtin:health|round:1} %{health}")
+            advanceTo(2)
+            assertEquals("15.8 15.8 15.75", client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `plain text does not expand exponent notation from player names`() {
+        scenario("1.20.4") {
+            join("1e12")
+            command("tm msg 1e12 %{name|round:0|default:N/A}")
+            advanceTo(2)
+            assertEquals("N/A", client("1e12").title)
+        }
+    }
+
+    @Test
+    fun `a busy Player list refreshes separate pipelines from each changed raw balance`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("placeholder.yml").writeText("locale: de-DE")
+        folder.resolve("player-list.yml").writeText("""
+            header: '%{balance} %{balance|round:1} %{balance|round:2|number}'
+            footer: '%{balance|round:12}'
+            updateIntervalMilliseconds: 50
+        """.trimIndent())
+        val names = (1..12).map { "Player$it" }
+        val initial = IntegrationResponses(balances = names.associateWith { 0.0 })
+        scenario("1.20.4", folder, integrations = initial) {
+            for (name in names) join(name)
+            advanceTo(5)
+            integrations(IntegrationResponses(balances = names.associateWith { -1234.565 }))
+            advanceTo(105)
+            for (name in names) {
+                val list = client(name).apply { playerListOpen = true }.playerList!!
+                assertEquals("-1.234,57 -1234.6 -1,234.57", list.header)
+                assertEquals("-1234.565", list.footer)
+            }
+        }
+    }
+
+    @Test
+    fun `a default also applies after a replacement empties the value`() {
+        scenario("1.20.4") {
+            join("Alice")
+            command("tm msg Alice %{name|replace:Alice:|default:Guest} %{ping|default:Unknown}")
+            advanceTo(2)
+            assertEquals("Guest 0", client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `invalid command syntax does not cancel other values`() {
+        scenario("1.20.4") {
+            join("Alice")
+            command("tm msg Alice %{name|round:13} %{online|round:0}")
+            advanceTo(2)
+            assertEquals("Alice 1", client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `legacy gradient text keeps literal pipes even when they resemble operations`() {
+        scenario("1.20.4") {
+            join("Alice")
+            command("""tm msg Alice %{gradient:[#ff0000,#00ff00]A|B|upper}<nl>%{gradient:[#ff0000,#00ff00]A\|B}""")
+            advanceTo(2)
+            val client = client("Alice")
+            assertEquals("A|B|upper", client.richTitle!!.runs().joinToString("") { it.text })
+            assertEquals("A|B", client.richSubtitle!!.runs().joinToString("") { it.text })
+        }
+    }
+
+    @Test
+    fun `a pipeline retains literal separators and spaces between steps`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("placeholder.yml").writeText("aliases: {region: 'dark_forest', guest: ''}")
+        folder.resolve("welcome-title.yml").writeText("""
+            title: '%{region|replace:_: |upper}'
+            subtitle: '%{guest|default:a\|b\:c\}d}'
+            delayMilliseconds: 0
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            advanceTo(2)
+            assertEquals("DARK FOREST", client("Alice").title)
+            assertEquals("a|b:c}d", client("Alice").subtitle)
+        }
+    }
+
+    @Test
+    fun `a default allows an enabled title to use unavailable integrations`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("welcome-title.yml").writeText("""
+            title: '%{balance|default:Unknown} %{group-name|default:Guest}'
+            subtitle: '%{server|default:Local} %{bungeecord-online|default:Offline}'
+            delayMilliseconds: 0
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            advanceTo(2)
+            assertEquals("Unknown Guest", client("Alice").title)
+            assertEquals("Local Offline", client("Alice").subtitle)
+        }
+    }
+
+    @Test
+    fun `a failed transformation preserves the original value or uses an explicit default`() {
+        scenario("1.20.4") {
+            val alice = join("Alice").apply { isOp = true }
+            repeat(3) {
+                command("tm msg Alice %{name|round:1} %{name|number|default:N/A}<nl>%{online|round:0}")
+                advanceTo(environment().tick + 2)
+                assertEquals("Alice N/A", client("Alice").title)
+                assertEquals("1", client("Alice").subtitle)
+            }
+            command("tm diagnostics", alice)
+            advanceTo(8)
+            val reports = generateSequence { alice.nextMessage() }.joinToString()
+            assertEquals(1, Regex("name.*?round").findAll(reports).count(), reports)
+        }
+    }
+
+    @Test
+    fun `a configured title groups a proxy server count after lookup`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingBungeeCord: true\ntextFormat: minimessage")
+        folder.resolve("welcome-title.yml").writeText("""
+            title: '%{online:lobby|number} / %{online:missing|number}'
+            delayMilliseconds: 100
+        """.trimIndent())
+        scenario("1.20.4", folder, integrations = IntegrationResponses(lobbyCount = 1234)) {
+            join("Alice", returning = true)
+            advanceTo(5)
+            assertEquals("1,234 / 0", client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `round uses the raw balance and TPS window alongside their original displays`() {
+        val responses = IntegrationResponses(balances = mapOf("Alice" to 1234.565))
+        scenario("1.20.4", integrations = responses) {
+            join("Alice")
+            command("tm msg Alice %{balance|round:2} %{money|round:3}<nl>%{tps:1|round:2} %{tps:1}")
+            advanceTo(2)
+            assertEquals("1234.57 1234.565", client("Alice").title)
+            assertEquals("20 §a20.0", client("Alice").subtitle)
+        }
+    }
+
     @Test
     fun `a failed reload preserves both the alias and the live built-in`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false")
