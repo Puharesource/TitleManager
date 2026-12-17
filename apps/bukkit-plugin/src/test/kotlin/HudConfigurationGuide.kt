@@ -1,6 +1,7 @@
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.*
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.serializer
@@ -39,7 +40,7 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Compare Alice and Bob before and after conversion. At tick 22, each sees their name in white and a gold exclamation mark on the Actionbar.")
     val files = ConfigurationFiles
     val resources = ConfigurationResourceProvider { ConfigurationFiles::class.java.classLoader.getResourceAsStream(it) }
-    section<AdvancedConfiguration>(files.ADVANCED_CONFIGURATION_FILE_NAME, resources)
+    section(files.ADVANCED_CONFIGURATION_FILE_NAME, resources)
     appendLine()
     appendLine("Use `<font:minecraft:uniform>Online</font>` or a pack font such as `<font:myserver:heading>Online</font>` without registration.")
     appendLine("For a logo in a private-use character, add `fontFallbacks: {myserver:logo: {text: My Server}}` to advanced.yml.")
@@ -68,9 +69,9 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("  heading: {color: '#FFD700', bold: true, font: myserver:heading}")
     appendLine("  server-logo: {font: myserver:logo, fallback: {font: minecraft:default, text: My Server}}")
     appendLine("```")
-    section<PlayerListConfiguration>(files.PLAYER_LIST_CONFIGURATION_FILE_NAME, resources)
-    section<PlaceholderConfiguration>(files.PLACEHOLDER_CONFIGURATION_FILE_NAME, resources)
-    section<WelcomeConfiguration>(files.WELCOME_CONFIGURATION_FILE_NAME, resources)
+    section(files.PLAYER_LIST_CONFIGURATION_FILE_NAME, resources)
+    section(files.PLACEHOLDER_CONFIGURATION_FILE_NAME, resources)
+    section(files.WELCOME_CONFIGURATION_FILE_NAME, resources)
     appendLine()
     appendLine("A fresh installation generates `welcome.yml`. Existing split Welcomes stay active until a non-empty `welcome.yml` takes precedence.")
     appendLine("Preview an explicit conversion with `--welcome=preview` and compare the visits in the Viewer before `--welcome=apply`.")
@@ -96,8 +97,8 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Only configured destinations greet on entry. The [world example](../examples/welcome/world/welcome.yml)")
     appendLine("shares the Nether Title between `onJoin` and `onEnter`. Each overrides the Actionbar.")
     appendLine("Use `enabled: false` to silence a context without fallback.")
-    section<WelcomeTitleConfiguration>(files.WELCOME_TITLE_CONFIGURATION_FILE_NAME, resources)
-    section<ActionbarConfiguration>(files.ACTIONBAR_CONFIGURATION_FILE_NAME, resources)
+    section(files.WELCOME_TITLE_CONFIGURATION_FILE_NAME, resources)
+    section(files.ACTIONBAR_CONFIGURATION_FILE_NAME, resources)
     appendLine()
     appendLine("The Background Actionbar is off by default. Worlds inherit enabled, text and the positive update interval in milliseconds.")
     appendLine("Worlds also inherit `animationMode: loop`. Set `animationMode: hold` to keep the last frame and refresh its placeholders.")
@@ -113,7 +114,7 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("[delayed Welcome](../examples/actionbar/welcome-actionbar.yml) and [schedule](../examples/actionbar/announcer.yml).")
     appendLine("In the Viewer, set Bob’s ping to 33 at tick 30. At tick 46 the reward switches directly to `world · 33 ms`.")
     appendLine("Try **Environment → Suspend Actionbar output**. Deadlines still advance while output is suspended.")
-    section<BossBarsConfiguration>(files.BOSS_BARS_CONFIGURATION_FILE_NAME, resources)
+    section(files.BOSS_BARS_CONFIGURATION_FILE_NAME, resources)
     appendLine()
     appendLine("Boss bars start disabled. Set `enabled: true` to show enabled persistent definitions on join and reload.")
     appendLine("Start the animated capacity meter with `/tm bb bc -bar=server-capacity` and the ten-minute event with `/tm bb bc -bar=double-xp`.")
@@ -138,7 +139,7 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Omit `maxVisibleBars` for no limit. Bars with `mandatory: true` reserve slots and stay visible beyond the limit or when players hide optional bars.")
     appendLine("Use `worlds: {world_nether: {color: red}, world_the_end: {enabled: false}}` on a bar to inherit other settings. Hidden bars keep time and contribute no effects.")
     appendLine("Effects default to off. Minecraft 1.8 skips Boss bars. Fog and music are linked on 1.9 through 1.13.0.")
-    section<WelcomeActionbarConfiguration>(files.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, resources)
+    section(files.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, resources)
     appendLine()
     appendLine("Use positive lifetimes. The validator accepts `duration: 20t` for server ticks or `duration: 1m30s` for elapsed time. Bare whole numbers count ticks.")
     appendLine("At 10 TPS, `/tm actionbar msg -duration=20t Alice Ready` lasts two seconds and `/tm actionbar msg -duration=1s Bob Ready` lasts one.")
@@ -149,7 +150,7 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Set `duration` separately at the root, under `firstJoin` or in a world. Omit it for native expiry.")
     appendLine("With `delayMilliseconds: 2000` and `duration: 5s`, the current Actionbar stays visible for two seconds before the five-second Welcome. The current background then returns.")
     appendLine("Players can toggle Welcomes with `/tm actionbar toggle welcome` or `/tm actionbar toggle` and the background with `/tm actionbar toggle persistent`.")
-    section<ScoreboardFile>(files.SCOREBOARD_CONFIGURATION_FILE_NAME, resources)
+    section(files.SCOREBOARD_CONFIGURATION_FILE_NAME, resources)
     appendLine()
     appendLine("Use at most $MAX_SCOREBOARD_LINES rows, counting repeated and blank entries. Choose one layout per world.")
     appendLine("Write `rows` top first. A string is shorthand for `text`. Scores are hidden by default where supported.")
@@ -157,8 +158,8 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Legacy `content` starts at the bottom, shows scores by default and replaces the whole layout per world.")
     appendLine("Omitting `worlds` keeps the legacy Nether override for `content` only.")
     appendLine("Preview with `--sidebar-rows=preview` before using `--sidebar-rows=apply`. A world can set `inheritScoreStyle: false` to keep native numbers under a styled main layout.")
-    section<GradientsConfiguration>(files.GRADIENTS_CONFIGURATION_FILE_NAME, resources)
-    section<AnnouncerConfiguration>(files.ANNOUNCER_CONFIGURATION_FILE_NAME, resources)
+    section(files.GRADIENTS_CONFIGURATION_FILE_NAME, resources)
+    section(files.ANNOUNCER_CONFIGURATION_FILE_NAME, resources)
     appendLine()
     appendLine("Enable `schedules` with top-level `enabled: true` for automatic Titles, Actionbars and Boss bars. Disable individual schedules with `enabled: false`.")
     appendLine("Each schedule waits one `interval` before starting unless you set `initialDelay`. Use `0s` to start immediately. Intervals run between starts.")
@@ -193,9 +194,9 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine()
     appendLine("For explicit conversion, preview with `--announcements=preview` and compare every pair. Keep `interval: 60` as `60s` and `fadeIn: 20` as `20t`.")
     appendLine("At 10 TPS the legacy minute takes 120 seconds. The converted interval takes 60 seconds, subject to the next update.")
-    fallback<AnnouncerEntryConfiguration>("For each legacy announcement, omitted keys use these values.")
-    section<HooksConfiguration>(files.HOOKS_CONFIGURATION_FILE_NAME, resources)
-    section<CountdownConfiguration>(files.COUNTDOWNS_CONFIGURATION_FILE_NAME, resources)
+    fallback(serializer<AnnouncerEntryConfiguration>(), "For each legacy announcement, omitted keys use these values.")
+    section(files.HOOKS_CONFIGURATION_FILE_NAME, resources)
+    section(files.COUNTDOWNS_CONFIGURATION_FILE_NAME, resources)
     appendLine()
     appendLine("Use one positive `duration` or one `deadline` per Countdown. Bare durations count server ticks.")
     appendLine("Set `milestones` to positive, distinct durations on the same clock, each with a message such as `5s: {actionbar: Soon}`.")
@@ -222,8 +223,31 @@ fun hudConfigurationGuide(version: String): String = buildString {
     dynamicHudGuide()
 }
 
-private inline fun <reified T> StringBuilder.section(file: String, resources: ConfigurationResourceProvider) {
-    val model = serializer<T>()
+internal val configurationModels = with(ConfigurationFiles) {
+    mapOf(
+        ADVANCED_CONFIGURATION_FILE_NAME to serializer<AdvancedConfiguration>(),
+        PLAYER_LIST_CONFIGURATION_FILE_NAME to serializer<PlayerListConfiguration>(),
+        PLACEHOLDER_CONFIGURATION_FILE_NAME to serializer<PlaceholderConfiguration>(),
+        WELCOME_CONFIGURATION_FILE_NAME to serializer<WelcomeConfiguration>(),
+        WELCOME_TITLE_CONFIGURATION_FILE_NAME to serializer<WelcomeTitleConfiguration>(),
+        ACTIONBAR_CONFIGURATION_FILE_NAME to serializer<ActionbarConfiguration>(),
+        BOSS_BARS_CONFIGURATION_FILE_NAME to serializer<BossBarsConfiguration>(),
+        WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME to serializer<WelcomeActionbarConfiguration>(),
+        SCOREBOARD_CONFIGURATION_FILE_NAME to serializer<ScoreboardFile>(),
+        GRADIENTS_CONFIGURATION_FILE_NAME to serializer<GradientsConfiguration>(),
+        ANNOUNCER_CONFIGURATION_FILE_NAME to serializer<AnnouncerConfiguration>(),
+        HOOKS_CONFIGURATION_FILE_NAME to serializer<HooksConfiguration>(),
+        COUNTDOWNS_CONFIGURATION_FILE_NAME to serializer<CountdownConfiguration>(),
+        STYLES_CONFIGURATION_FILE_NAME to serializer<StylesConfiguration>(),
+        ICONS_CONFIGURATION_FILE_NAME to serializer<IconsConfiguration>()
+    )
+}
+
+private fun StringBuilder.section(file: String, resources: ConfigurationResourceProvider) {
+    section(file, resources, configurationModels.getValue(file))
+}
+
+private fun <T> StringBuilder.section(file: String, resources: ConfigurationResourceProvider, model: KSerializer<T>) {
     val yaml = resources.readDefaultConfiguration(file).trimEnd().lines().joinToString("\n") { it.trimEnd() }
     val shipped = Yaml.default.decodeFromString(model, yaml)
     appendLine()
@@ -237,14 +261,13 @@ private inline fun <reified T> StringBuilder.section(file: String, resources: Co
     appendLine(yaml)
     appendLine("```")
     if (shipped !is ScoreboardFile && shipped !is WelcomeConfiguration && (0 until model.descriptor.elementsCount).all(model.descriptor::isElementOptional)) {
-        fallback<T>("When you omit keys from an existing file, the plugin uses these values.", shipped)
+        fallback(model, "When you omit keys from an existing file, the plugin uses these values.", shipped)
     }
 }
 
 private val defaults = Yaml(configuration = YamlConfiguration(encodeDefaults = true))
 
-private inline fun <reified T> StringBuilder.fallback(label: String, shipped: T? = null) {
-    val model = serializer<T>()
+private fun <T> StringBuilder.fallback(model: KSerializer<T>, label: String, shipped: T? = null) {
     val empty = defaults.decodeFromString(model, "{}")
     val values = defaults.encodeToString(model, empty)
     // Kaml can decode the polymorphic message fields but cannot re-encode their YamlNodes.

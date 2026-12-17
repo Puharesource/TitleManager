@@ -417,6 +417,7 @@ dependencies {
     testImplementation(libs.mockbukkit)
     testImplementation(libs.vault.api)
     testImplementation(libs.placeholderapi)
+    testImplementation("com.networknt:json-schema-validator:1.5.6")
 }
 
 kotlin {
@@ -435,6 +436,16 @@ tasks.register<JavaExec>("generateHudConfigurationGuide") {
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass.set("HudConfigurationGuideKt")
     args(project.version.toString(), hudSkill.file("references/configuration.md").asFile)
+}
+
+tasks.register<JavaExec>("generateConfigurationSchemas") {
+    group = "documentation"
+    description = "Generate editor schemas for this release's TitleManager YAML files."
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("ConfigurationSchemasKt")
+    val directory = layout.buildDirectory.dir("schemas")
+    outputs.dir(directory)
+    args(project.version.toString(), directory.get().asFile)
 }
 
 tasks.test {

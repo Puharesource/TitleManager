@@ -24,10 +24,10 @@ import kotlin.io.path.*
 private val styleName = Regex("[a-zA-Z0-9._-]+")
 
 @Serializable
-private class StylesConfiguration(val styles: Map<String, NamedStyle>)
+internal class StylesConfiguration(val styles: Map<String, NamedStyle>)
 
 @Serializable
-private class ShadowSettings(val color: String, val opacity: Double = 0.25)
+internal class ShadowSettings(val color: String, val opacity: Double = 0.25)
 
 private fun YamlNode.toShadow(): TextShadow {
     if (this is YamlScalar) {
@@ -39,7 +39,7 @@ private fun YamlNode.toShadow(): TextShadow {
 }
 
 @Serializable
-private class NamedStyle(
+internal class NamedStyle(
     val color: String? = null,
     val font: String? = null,
     val bold: Boolean? = null,

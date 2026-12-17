@@ -84,10 +84,10 @@ internal class ChatClick(val action: Action, val value: String) {
 }
 
 @Serializable
-private open class EntryFields(val reference: String? = null, val id: String? = null) : AnnouncementMessage()
+internal open class EntryFields(val reference: String? = null, val id: String? = null) : AnnouncementMessage()
 
 @Serializable
-private class ScheduleEntryFields(val weight: Double = 1.0) : EntryFields()
+internal class ScheduleEntryFields(val weight: Double = 1.0) : EntryFields()
 
 @Serializable
 class AnnouncementSchedule(
