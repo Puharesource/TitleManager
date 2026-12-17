@@ -51,10 +51,6 @@ header: '%{tps:1|round:2} TPS'
 footer: 'Lobby %{online:lobby|number}'
 ```
 
-- `round:2` rounds half up and drops trailing zeros. Choose 0 through 12 decimal places. TPS and Vault balances use
-  the underlying number, so `%{balance|round:1}` works even when `%{balance}` includes grouping or a decimal comma.
-  The original placeholders keep their usual formatting and colours.
-- `number` groups thousands with English separators. For example, `%{balance|round:2|number}` can show `1,234.57`.
 - `upper` and `lower` change case. `replace:old:new` makes a literal replacement. Keep the space after the second
   colon in `%{world|replace:_: |upper}` to turn `dark_forest` into `DARK FOREST`.
 - `default:Unknown` supplies text for an empty or unavailable value or a failed operation. Zero remains zero.
@@ -65,6 +61,42 @@ Use single quotes around YAML strings with backslashes. Write `\|` for a literal
 argument and `\}` for a closing brace. For example, `'%{group|default:Guest\|Visitor}'` can display `Guest|Visitor`.
 Provider arguments retain their colons, including time patterns such as `HH:mm:ss`. Legacy `gradient` payloads keep all
 their text, including unescaped pipes.
+
+### Numbers and arithmetic
+
+Start with the underlying number, including for coloured TPS samples and Vault balances. Keep the original placeholder
+to show its usual colours or configured separators. For example, a player with 15.75 health points sees `15.75` and
+`31.5` in this Player list header.
+
+```yaml
+header: '%{health} / %{health|multiply:2|clamp:0:100|round:1}'
+```
+
+Calculations use plain decimal operands, such as `add:1`, `subtract:0.5`, `multiply:-2` and `divide:3`. Use a nonzero
+divisor. `min:20` keeps the smaller value, `max:0` keeps the larger one and `clamp:0:100` keeps the result between the
+two limits, inclusive. Write the lower bound first. The validator rejects expressions, reversed bounds and division by zero.
+
+Calculations carry unrounded values to the next step. The default display uses up to two decimals with a decimal point.
+Choose 0 through 12 places with `round` or `fixed`. Both round half up, so `-15.75` rounds to `-15.8` at one place.
+Put these steps before arithmetic only when the calculation should use the rounded number.
+
+| Step | Input | Display |
+| --- | --- | --- |
+| `round:1` | 15.75 | `15.8` |
+| `floor` | 15.75 | `15` |
+| `ceil` | 15.75 | `16` |
+| `fixed:3` | 15.75 | `15.750` |
+| `number` | 1234567 | `1,234,567` |
+| `compact` | 1230000 | `1.23M` |
+| `percent` | 78.75 | `78.75%` |
+| `pad:5` | 15.75 | `00015.75` |
+
+`number` uses English separators and `compact` uses K, M, B and T for thousands through trillions. `percent` appends
+a sign without scaling. `pad` sets a minimum integer width from 0 to 32767, excluding the sign and fractional part.
+Longer numbers stay intact. To keep trailing zeros, use `fixed` before `pad`, `number` or `percent`.
+
+Use `%{health-percentage}` for plain progress and `%{health-percentage|round:1|percent}` for its label. At 15.75
+points out of 20, these show `78.75` and `78.8%` respectively.
 
 ## Player health
 
