@@ -657,7 +657,7 @@ gradients:
 | `messages.*.delay` | String | ticks or elapsed | no |
 | `messages.*.actionbar` | string or object | — | no |
 | `messages.*.bossBar` | string or object | — | no |
-| `messages.*.chat` | list of String | — | no |
+| `messages.*.chat` | list of string or object | — | no |
 | `schedules` | map of object | — | no |
 | `schedules.*.enabled` | Boolean | — | no |
 | `schedules.*.interval` | String | ticks or elapsed | yes |
