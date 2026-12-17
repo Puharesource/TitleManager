@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.TitlePacket
 import java.io.File
+import java.util.Locale
 import org.bukkit.NamespacedKey
 import org.bukkit.attribute.Attribute
 import org.bukkit.attribute.AttributeModifier
@@ -26,6 +27,94 @@ class IntegrationScenarioTest {
     }
 
     @Test
+    fun `numeric rounding handles negative ties and keeps requested fixed decimals`() {
+        val responses = IntegrationResponses(balances = mapOf("Alice" to -15.75))
+        scenario("1.20.4", integrations = responses) {
+            join("Alice")
+            command("tm msg Alice %{balance|round:1} %{balance|floor} %{balance|ceil}<nl>" +
+                "%{balance|fixed:3} %{balance|fixed:0} %{balance|fixed:12}")
+            advanceTo(2)
+            assertEquals("-15.8 -16 -15", client("Alice").title)
+            assertEquals("-15.750 -16 -15.750000000000", client("Alice").subtitle)
+        }
+    }
+
+    @Test
+    fun `numeric padding counts only integer digits and percent appends a literal sign`() {
+        val responses = IntegrationResponses(balances = mapOf("Alice" to -123456.75))
+        scenario("1.20.4", integrations = responses) {
+            join("Alice")
+            updatePlayer("Alice", health = 15.75)
+            command("tm msg Alice %{health|pad:5} %{balance|pad:5} %{balance|fixed:3|pad:7}<nl>" +
+                "%{health-percentage} %{health-percentage|round:1|percent} %{health-percentage|fixed:3|percent}")
+            advanceTo(2)
+            assertEquals("00015.75 -123456.75 -0123456.750", client("Alice").title)
+            assertEquals("78.75 78.8% 78.750%", client("Alice").subtitle)
+        }
+    }
+
+    @Test
+    fun `numeric grouping and compact amounts use English separators on a German host`() {
+        val responses = IntegrationResponses(balances = mapOf("Alice" to 1230000.0, "Bob" to -1234.565))
+        val locale = Locale.getDefault(Locale.Category.FORMAT)
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY)
+            scenario("1.20.4", integrations = responses) {
+                for (player in listOf("Alice", "Bob")) {
+                    join(player)
+                    command("tm msg $player %{balance|number} %{balance|compact}<nl>%{balance|fixed:4|number}")
+                }
+                advanceTo(2)
+                assertEquals("1,230,000 1.23M", client("Alice").title)
+                assertEquals("-1,234.57 -1.23K", client("Bob").title)
+                assertEquals("-1,234.5650", client("Bob").subtitle)
+            }
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, locale)
+        }
+    }
+
+    @Test
+    fun `numeric arithmetic works left to right with raw inputs until an explicit rounding step`() {
+        val responses = IntegrationResponses(balances = mapOf("Alice" to 1234.565))
+        scenario("1.20.4", integrations = responses) {
+            join("Alice")
+            updatePlayer("Alice", health = 15.75)
+            command("tm msg Alice %{balance|subtract:0.065|multiply:1000|add:67|number} " +
+                "%{health|divide:20|multiply:100|percent} %{tps:1|divide:3}<nl>" +
+                "%{online|divide:3|fixed:12} %{health|round:1|multiply:5} %{tps:1}")
+            advanceTo(2)
+            assertEquals("1,234,567 78.75% 6.67", client("Alice").title)
+            assertEquals("0.333333333333 79 §a20.0", client("Alice").subtitle)
+        }
+    }
+
+    @Test
+    fun `numeric bounds include both endpoints and preserve intermediate values`() {
+        scenario("1.20.4") {
+            join("Alice")
+            updatePlayer("Alice", health = 15.75)
+            command("tm msg Alice %{health|multiply:2|clamp:0:100|round:1} %{health|min:10} %{health|max:25}<nl>" +
+                "%{health|clamp:20:30} %{health|clamp:1:10} %{health|clamp:-1.5:-1.5}")
+            advanceTo(2)
+            assertEquals("31.5 10 25", client("Alice").title)
+            assertEquals("20 10 -1.5", client("Alice").subtitle)
+        }
+    }
+
+    @Test
+    fun `numeric errors in a command use the explicit default or restore the original display`() {
+        scenario("1.20.4") {
+            join("Alice")
+            command("tm msg Alice %{tps:1|add:2|divide:0} %{online|divide:0|default:N/A}<nl>" +
+                "%{online|clamp:5:1|default:Invalid} %{online|add:1}")
+            advanceTo(2)
+            assertEquals("§a20.0 N/A", client("Alice").title)
+            assertEquals("Invalid 2", client("Alice").subtitle)
+        }
+    }
+
+    @Test
     fun `plain text does not expand exponent notation from player names`() {
         scenario("1.20.4") {
             join("1e12")
@@ -41,7 +130,7 @@ class IntegrationScenarioTest {
         folder.resolve("placeholder.yml").writeText("locale: de-DE")
         folder.resolve("player-list.yml").writeText("""
             header: '%{balance} %{balance|round:1} %{balance|round:2|number}'
-            footer: '%{balance|round:12}'
+            footer: '%{balance|round:12} %{balance|multiply:-2|divide:100|fixed:3|percent} %{balance|compact}'
             updateIntervalMilliseconds: 50
         """.trimIndent())
         val names = (1..12).map { "Player$it" }
@@ -54,7 +143,7 @@ class IntegrationScenarioTest {
             for (name in names) {
                 val list = client(name).apply { playerListOpen = true }.playerList!!
                 assertEquals("-1.234,57 -1234.6 -1,234.57", list.header)
-                assertEquals("-1234.565", list.footer)
+                assertEquals("-1234.565 24.691% -1.23K", list.footer)
             }
         }
     }
