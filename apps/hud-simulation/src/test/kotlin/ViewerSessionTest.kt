@@ -18,6 +18,31 @@ import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
     @Test
+    fun `the shipped background is opt in and visible during the Welcome delay`(@TempDir folder: File) {
+        ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
+        fun viewer() = ViewerSession(null, folder, listOf(
+            EnvironmentInput.Join("Alice"), EnvironmentInput.Player("Alice", ping = 33),
+            EnvironmentInput.Join("Bob", world = "world_nether"), EnvironmentInput.Player("Bob", ping = 56),
+            EnvironmentInput.Join("Carol", world = "world_the_end")
+        ), strict = true, playbackTicks = 25)
+
+        fun ViewerSession.view(name: String, tick: Int) = Client("1.20.4").apply {
+            submit(buildJsonObject { put("action", "start"); put("tick", tick) }).packets()
+                .filter { it.recipient == name }.forEach { receive(it) }
+        }.actionbar
+
+        val fresh = viewer()
+        assertEquals("Welcome to My Server", fresh.view("Alice", 25))
+        val file = folder.resolve("actionbar.yml")
+        file.writeText(file.readText().replaceFirst("enabled: false", "enabled: true"))
+        val enabled = viewer()
+        assertEquals("§bAlice§r §7|§r §f33ms", enabled.view("Alice", 5))
+        assertEquals("§cThe Nether§r §7|§r §f56ms", enabled.view("Bob", 5))
+        assertEquals("Welcome to My Server", enabled.view("Carol", 25))
+        assertEquals("Welcome to My Server", enabled.view("Alice", 25))
+    }
+
+    @Test
     fun `a fresh Sidebar can load the two column example and keep it through a failed reload`(@TempDir folder: File) {
         ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
         val file = folder.resolve("scoreboard.yml")

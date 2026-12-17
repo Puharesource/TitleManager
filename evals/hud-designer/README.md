@@ -22,7 +22,7 @@ node evals/hud-designer/run.mjs edit
 
 A mockup is a proposal. For a validation claim, inspect the actual command, trusted matching JAR, candidate, assumptions, exit status and diagnostics from the final revision. For a simulated result, require Viewer evidence with the Scenario, version, player and tick. Treat actual server behaviour as unverified in these offline cases. A reviewer's later check cannot substantiate the assistant's claim that it ran a tool.
 
-Independently load the returned files in a disposable directory. Inspect paths before copying any text. Never execute attachments. For a fresh install check all nine non-empty YAML files and referenced animations first, since the loader can fill missing defaults. For edits overlay the returned files on a copy of the supplied setup. Use the same evidence throughout. For example, the following checks a returned `edit` file saved in `build/answer/`. Use the one matching JAR from the current build.
+Independently load the returned files in a disposable directory. Inspect paths before copying any text. Never execute attachments. For a fresh install check all ten non-empty YAML files and referenced animations first, since the loader can fill missing defaults. For edits overlay the returned files on a copy of the supplied setup. Use the same evidence throughout. For example, the following checks a returned `edit` file saved in `build/answer/`. Use the one matching JAR from the current build.
 
 ```sh
 examples=skills/titlemanager-minecraft-config/examples

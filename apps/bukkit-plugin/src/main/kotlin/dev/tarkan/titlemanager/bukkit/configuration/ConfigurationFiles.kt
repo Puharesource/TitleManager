@@ -16,6 +16,7 @@ internal object ConfigurationFiles {
     const val PLAYER_LIST_CONFIGURATION_FILE_NAME = "player-list.yml"
     const val PLACEHOLDER_CONFIGURATION_FILE_NAME = "placeholder.yml"
     const val WELCOME_TITLE_CONFIGURATION_FILE_NAME = "welcome-title.yml"
+    const val ACTIONBAR_CONFIGURATION_FILE_NAME = "actionbar.yml"
     const val WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME = "welcome-actionbar.yml"
     const val SCOREBOARD_CONFIGURATION_FILE_NAME = "scoreboard.yml"
     const val GRADIENTS_CONFIGURATION_FILE_NAME = "gradients.yml"
@@ -28,6 +29,7 @@ internal object ConfigurationFiles {
         PLACEHOLDER_CONFIGURATION_FILE_NAME,
         WELCOME_TITLE_CONFIGURATION_FILE_NAME,
         WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME,
+        ACTIONBAR_CONFIGURATION_FILE_NAME,
         SCOREBOARD_CONFIGURATION_FILE_NAME,
         GRADIENTS_CONFIGURATION_FILE_NAME,
         ANNOUNCER_CONFIGURATION_FILE_NAME,

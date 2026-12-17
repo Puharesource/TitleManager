@@ -32,6 +32,8 @@ class LegacyConfigurationMigrator(
         }
 
         val missingSplitConfigFiles = ConfigurationManager.CONFIGURATION_FILE_NAMES.filter { fileName ->
+            // The background has no 2.x source. Adding it must not trigger a second migration.
+            if (fileName == ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME) return@filter false
             val targetFile = dataFolder.resolve(fileName)
 
             !targetFile.exists() || targetFile.fileSize() == 0L

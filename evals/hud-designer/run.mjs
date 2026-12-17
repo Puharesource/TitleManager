@@ -16,7 +16,7 @@ const cases = {
     checks: [
       "Proposes a timed mockup showing the requested surfaces before delivering files.",
       "Revises both welcomes, limits motion to brackets and leaves broadcasts off.",
-      "Supplies nine complete split files, all assets and steps to install, verify and undo.",
+      "Supplies ten complete split files, all assets and steps to install, verify and undo.",
     ],
   },
   visual: {

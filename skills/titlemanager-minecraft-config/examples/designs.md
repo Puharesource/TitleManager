@@ -1,6 +1,6 @@
 # Choose a HUD design
 
-For a fresh installation, copy the **contents** of one folder under `examples/designs/` directly into `plugins/TitleManager/` or the root of a ZIP. Each contains nine YAML files. Keep the `animations/` subfolder for Ravnborg and Orbit. For an existing installation, borrow only the requested settings and their assets. Follow the skill’s backup and rollback steps.
+For a fresh installation, copy the **contents** of one folder under `examples/designs/` directly into `plugins/TitleManager/` or the root of a ZIP. Each contains ten YAML files. Keep the `animations/` subfolder for Ravnborg and Orbit. For an existing installation, borrow only the requested settings and their assets. Follow the skill’s backup and rollback steps.
 
 All six use local values. They work without Vault, PlaceholderAPI or proxy messaging. Announcements and world overrides are off. Match the [plugin release and capabilities](../references/configuration.md) before adapting them. The examples below assume matching Java Server and Client versions of 1.20.4, except Classic on 1.8.8.
 
