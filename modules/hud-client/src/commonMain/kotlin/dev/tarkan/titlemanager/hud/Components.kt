@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.hud
 
 import dev.tarkan.titlemanager.text.RichStyle
 import dev.tarkan.titlemanager.text.RichText
+import dev.tarkan.titlemanager.text.TextShadow
 import kotlinx.serialization.json.*
 
 private val colors = listOf(
@@ -46,14 +47,15 @@ private fun JsonObject.richStyle(): RichStyle {
         italic = decoration("italic"),
         underlined = decoration("underlined"),
         strikethrough = decoration("strikethrough"),
-        obfuscated = decoration("obfuscated")
+        obfuscated = decoration("obfuscated"),
+        shadow = get("shadow_color")?.jsonPrimitive?.int?.let(::TextShadow)
     )
 }
 
 // Styled score formats contain the style compound alone, without component text.
 internal fun Payload.scoreStyle(): ScoreFormat.Styled {
     val fields = nbtComponent(byte(), 0)
-    require(fields is JsonObject && fields.keys.all { it == "color" || it == "font" || it in styles }) { "Expected a score style" }
+    require(fields is JsonObject && fields.keys.all { it == "color" || it == "font" || it == "shadow_color" || it in styles }) { "Expected a score style" }
     val rich = fields.richStyle()
     val style = Style().child(rich)
     return ScoreFormat.Styled(style.color + style.decorations.joinToString("") { "§$it" }).apply {
@@ -72,6 +74,7 @@ private fun Payload.nbtComponent(type: Int, depth: Int): JsonElement {
                 if (field == 0) break
                 val name = nbtString()
                 when {
+                    field == 3 && name == "shadow_color" -> put(name, int())
                     field == 1 && name in styles -> put(name, byte().also { require(it in 0..1) } == 1)
                     field == 8 && (name == "text" || name == "color" || name == "font" || name.isEmpty()) -> put(name.ifEmpty { "text" }, nbtString())
                     field == 10 && name == "clickEvent" -> readLink()

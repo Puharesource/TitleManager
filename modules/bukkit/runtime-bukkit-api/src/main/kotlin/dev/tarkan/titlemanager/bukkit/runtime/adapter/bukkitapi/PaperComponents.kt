@@ -13,6 +13,7 @@ import java.time.Duration
  * Adventure classes, so only JSON and JDK values may cross this boundary. */
 class PaperComponents private constructor(private val player: Class<*>) {
     val type = player.getMethod("displayName").returnType
+    val supportsShadows by lazy { type.methods.any { it.name == "shadowColor" && it.parameterCount == 0 } }
     private val adventure = type.packageName.removeSuffix(".text")
     fun adventureType(name: String): Class<*> = player.classLoader.loadClass("$adventure.$name")
     private val gson = adventureType("text.serializer.gson.GsonComponentSerializer")
@@ -69,10 +70,15 @@ class PaperComponents private constructor(private val player: Class<*>) {
     }
 }
 
+// Spigot can send components for Actionbar and chat even without Paper's Adventure API.
+val spigotSupportsShadows by lazy {
+    net.md_5.bungee.api.chat.BaseComponent::class.java.methods.any { it.name == "getShadowColorRaw" }
+}
+
 fun Component.hasFont(): Boolean = font() != null || children().any { it.hasFont() }
 
 private val decorations = TextDecoration.values()
 
-/** Legacy formatting cannot express a font or explicitly disable inherited decoration. */
-fun Component.requiresComponent(): Boolean = this is ObjectComponent || font() != null ||
+/** Legacy formatting cannot express a font, a shadow or explicitly disabled decoration. */
+fun Component.requiresComponent(): Boolean = this is ObjectComponent || font() != null || shadowColor() != null ||
     decorations.any { decoration(it) == TextDecoration.State.FALSE } || children().any { it.requiresComponent() }

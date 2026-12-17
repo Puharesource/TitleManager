@@ -130,6 +130,40 @@ class ViewerSessionTest {
     }
 
     @Test
+    fun `Viewer replays a weighted rotation through a private preview and paused reload`(@TempDir folder: File) {
+        File(System.getProperty("hudExamples"), "announcements").copyRecursively(folder)
+        val viewer = ViewerSession(null, folder, listOf(
+            EnvironmentInput.Join("Alice", returning = true), EnvironmentInput.Player("Alice", op = true),
+            EnvironmentInput.Join("Bob", returning = true)
+        ), strict = true, playbackTicks = 60)
+        fun run(tick: Int, line: String) = viewer.send(
+            """{"action":"run","tick":$tick,"command":"/tm ann $line","sender":"Alice"}"""
+        )
+        fun bars(tick: Int): List<String?> {
+            val packets = viewer.send("""{"action":"start","tick":$tick}""").packets()
+            return listOf("Alice", "Bob").map { name ->
+                val client = Client("1.20.4")
+                packets.filter { it.recipient == name }.forEach(client::receive)
+                client.advanceTo(tick.toLong())
+                client.actionbar
+            }
+        }
+        run(1, "pause quests")
+        run(2, "next news")
+        run(4, "pause news")
+        assertEquals(listOf("Map for Alice", "Map for Bob"), bars(5))
+        run(6, "preview -schedule=news lobby")
+        assertEquals(listOf("Lobby guide for Alice", "Map for Bob"), bars(8))
+        viewer.send("""{"action":"reload","tick":10}""")
+        assertContains(run(11, "schedules").getValue("commandFeedback").jsonPrimitive.content, "news (paused, 38t remaining)")
+        run(12, "resume news")
+        assertEquals(listOf("Lobby", "Lobby"), bars(49))
+        assertEquals(listOf("Lobby guide for Alice", "Lobby guide for Bob"), bars(51))
+        val result = viewer.send("""{"action":"start","tick":51}""")
+        assertEquals(result, viewer.send("""{"action":"replay"}"""))
+    }
+
+    @Test
     fun `Viewer retains silent Announcement controls and private previews with no immediate HUD packet`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("welcome-actionbar.yml").writeText("enabled: false")

@@ -1,9 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import io.netty.buffer.ByteBufUtil
-import io.netty.buffer.Unpooled
 import net.minecraft.ChatFormatting
-import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.world.scores.PlayerTeam
 import net.minecraft.world.scores.Team
 
@@ -15,7 +13,7 @@ object TeamWriter {
         require(mode == 0 || mode == 2)
         require(team.nameTagVisibility == Team.Visibility.ALWAYS && team.collisionRule == Team.CollisionRule.ALWAYS)
         require(team.color == ChatFormatting.RESET)
-        val buffer = FriendlyByteBuf(Unpooled.buffer())
+        val buffer = networkBuffer()
         try {
             buffer.writeUtf(team.name)
             buffer.writeByte(mode)

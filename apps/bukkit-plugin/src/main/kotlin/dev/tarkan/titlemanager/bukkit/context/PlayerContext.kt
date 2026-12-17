@@ -38,6 +38,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
 import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarText
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.hasFont
+import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.spigotSupportsShadows
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
@@ -660,7 +661,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         val text = column(line.text)
         if (right != null) {
-            val values = column(right).map { it.component }
+            val values = sidebarText(right, config, "Sidebar value").map { it.component }
             return text.combine(values) { label, component ->
                 when {
                     !custom -> RenderedRow(inlineRow(label, component), SidebarScore.Native)
@@ -674,7 +675,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val score = when {
             !(line.showScore ?: config.showScores) -> SidebarScore.Blank
             style == null -> SidebarScore.Native
-            custom -> SidebarScore.Styled(style)
+            custom -> SidebarScore.Styled(
+                delivery(Component.text("0", style), "Sidebar score", sidebar?.supportsFonts == true).style()
+            )
             else -> {
                 plugin.hudFormatting.nativeScores()
                 SidebarScore.Native
@@ -858,8 +861,25 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private val portrait = RecipientPortrait(player)
 
+    // Protocol and server API are stable for a connection. Read only on the first override.
+    private val shadowLimitation = lazy {
+        val paper = plugin.paperComponents
+        val protocol = try {
+            player.protocolVersion
+        } catch (_: LinkageError) {
+            null // Spigot does not expose Paper's client protocol.
+        } catch (_: RuntimeException) {
+            null // Some API implementations expose no handshake information.
+        }
+        when {
+            protocol != null && protocol in 1..768 -> "Client protocol $protocol"
+            !(paper?.supportsShadows ?: spigotSupportsShadows) -> "This server's component API"
+            else -> null
+        }
+    }
+
     private fun delivery(text: Component, surface: String, fonts: Boolean) =
-        plugin.hudFormatting.delivery(text, surface, fonts, advancedConfiguration.fontFallbacks, loadedPacks.value, portrait)
+        plugin.hudFormatting.delivery(text, surface, fonts, advancedConfiguration.fontFallbacks, loadedPacks.value, portrait, shadowLimitation)
 
     internal fun bossBarText(frame: HudFrame, format: TextFormat?) =
         delivery(frame.component(format), "Boss bar", plugin.paperComponents != null)
