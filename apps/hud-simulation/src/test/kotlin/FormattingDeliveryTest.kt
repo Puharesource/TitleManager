@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.api.HudText
+import dev.tarkan.titlemanager.bukkit.configuration.convertTextOffline
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.hud.*
 import dev.tarkan.titlemanager.text.InlineObject
@@ -23,6 +24,65 @@ import org.koin.core.context.GlobalContext
 import kotlin.test.*
 
 class FormattingDeliveryTest {
+    @Test
+    fun `converted colour reset matches captured Hello packets`(@TempDir temp: File) {
+        for (version in listOf("1.15.2", "1.20.4", "1.21.5")) {
+            val folder = temp.resolve(version).apply { mkdir() }
+            folder.resolve("advanced.yml").writeText("usingConfig: true")
+            folder.resolve("welcome.yml").writeText("textFormat: legacy\ntitle: '&e&l&rHello'")
+            folder.resolve("scoreboard.yml").writeText("enabled: false")
+            folder.resolve("player-list.yml").writeText("enabled: false")
+            val conversion = convertTextOffline(folder.toPath(), apply = true)
+            assertNotNull(conversion.textConversion, conversion.errors.toString())
+            scenario(version, folder) {
+                join("Alice")
+                advanceTo(4)
+                val reference = helloReferences.single { it.version == version && it.adapter == adapter }
+                val packet = packets("Alice")[1]
+                assertEquals(reference.packets[1], packet.id.toString(16) + packet.payload.toHexString())
+                assertEquals("Hello", client("Alice").title)
+            }
+        }
+    }
+
+    @Test
+    fun `converted designer greeting and animation preserve client output and refresh cost`(@TempDir temp: File) {
+        val example = File(System.getProperty("hudExamples"), "rich-text")
+        for (version in listOf("1.15.2", "1.20.4")) {
+            fun measure(convert: Boolean): List<List<String>> {
+                val folder = temp.resolve("$version-$convert")
+                example.copyRecursively(folder)
+                if (convert) {
+                    val result = convertTextOffline(folder.toPath(), apply = true)
+                    assertEquals(0, result.exitCode, result.errors.toString())
+                    assertEquals(setOf("welcome.yml", "player-list.yml"), result.textConversion?.proposed?.keys)
+                }
+                val samples = mutableListOf<List<String>>()
+                scenario(version, folder) {
+                    val names = (1..16).map { "Viewer$it" }
+                    names.forEach { join(it) }
+                    advanceTo(5)
+                    for (name in names) {
+                        val client = client(name)
+                        assertEquals("§b§lWelcome §f$name", client.title)
+                        assertEquals("§6Lobby §r<1>", client.subtitle)
+                        assertEquals("§6Hi §a$name§6!", client.actionbar)
+                    }
+                    advanceTo(65)
+                    for (name in names) {
+                        val updates = decoded(name).filterIsInstance<PlayerListPacket.HeaderFooter>()
+                        assertTrue(updates.size in 6..12)
+                        assertTrue(updates.any { it.header == "§eTeam §aReady" })
+                        assertTrue(updates.any { it.header == "§eTeam §bSet" })
+                        samples += updates.map { it.header + "|" + it.footer }
+                    }
+                }
+                return samples
+            }
+            assertEquals(measure(false), measure(true), version)
+        }
+    }
+
     @Test
     fun `older Title routes retain neighbouring text and a readable name while legacy strings keep inline syntax`() {
         for (version in listOf("1.15.2", "1.20.4", "1.21.5")) scenario(version) {

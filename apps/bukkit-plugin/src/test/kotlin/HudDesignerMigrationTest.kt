@@ -1,19 +1,173 @@
 import com.charleskorn.kaml.YamlMap
 import com.charleskorn.kaml.YamlScalar
-import dev.tarkan.titlemanager.bukkit.configuration.convertAnnouncementsOffline
-import dev.tarkan.titlemanager.bukkit.configuration.convertWelcomeOffline
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
-import org.junit.jupiter.api.io.TempDir
+import dev.tarkan.titlemanager.bukkit.configuration.convertAnnouncementsOffline
+import dev.tarkan.titlemanager.bukkit.configuration.convertSidebarOffline
+import dev.tarkan.titlemanager.bukkit.configuration.convertTextOffline
+import dev.tarkan.titlemanager.bukkit.configuration.convertWelcomeOffline
 import java.nio.file.Path
 import kotlin.io.path.*
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import org.junit.jupiter.api.io.TempDir
 
 class HudDesignerMigrationTest {
     private val resources = ConfigurationResourceProvider { javaClass.classLoader.getResourceAsStream(it) }
     private val examples = Path.of("../../skills/titlemanager-minecraft-config/examples")
+
+    @Test
+    fun `text conversion selects MiniMessage when no shared legacy display settings remain`(@TempDir folder: Path) {
+        folder.resolve("scoreboard.yml").writeText("title: '&eTeam'\nrows: [{text: '&cRank', value: '&61', fallback: '&aOne'}]")
+        folder.resolve("player-list.yml").writeText("header: '&bTeam'\nfooter: '&e%{online}'\nworlds: {}")
+        val report = convertTextOffline(folder)
+        assertEquals(0, report.exitCode, report.errors.toString())
+        val proposed = requireNotNull(report.textConversion).proposed
+        assertEquals(2, proposed.size)
+        for (yaml in proposed.values) assertContains(yaml, "textFormat: minimessage")
+        val board = proposed.getValue("scoreboard.yml")
+        for (detail in listOf("<red>Rank</red>", "<gold>1</gold>", "<green>One</green>")) assertContains(board, detail)
+    }
+
+    @Test
+    fun `text conversion preserves Announcement actions and selection while converting visible chat`(@TempDir folder: Path) {
+        val file = folder.resolve("announcer.yml")
+        file.writeText("""
+            enabled: true
+            messages:
+              intro:
+                chat:
+                  - '&aOne'
+                  - text: '&bCopy'
+                    hover: '&6Here'
+                    click: {action: copy_to_clipboard, value: '&bCode'}
+            schedules:
+              launch:
+                selection: shuffle
+                interval: 3m
+                messages:
+                  - intro
+                  - {title: '&eLocal', actionbar: {text: '&cReady', duration: 7t}}
+        """.trimIndent())
+        val result = convertTextOffline(folder, apply = true)
+        assertEquals(0, result.exitCode, result.errors.toString())
+        val converted = file.readText()
+        for (detail in listOf("<green>One</green>", "<aqua>Copy</aqua>", "<gold>Here</gold>", "&bCode",
+            "selection: shuffle", "3m", "7t", "<yellow>Local</yellow>", "<red>Ready</red>")) assertContains(converted, detail)
+    }
+
+    @Test
+    fun `text conversion preserves literal tags from shared assets and flags partial RGB by location`(@TempDir folder: Path) {
+        val title = folder.resolve("welcome-title.yml")
+        title.writeText("title: '&eTeam \${rank}'\nsubtitle: '&a%{prefix}'")
+        val file = folder.resolve("animations").createDirectory().resolve("rank.txt")
+        file.writeText("[20]&aPlayer\n[20]<red>Rank</red>")
+        folder.resolve("placeholder.yml").writeText("aliases: {prefix: '<green>New'}")
+        val actionbar = folder.resolve("actionbar.yml")
+        actionbar.writeText("text: '&x&1&2&3Invalid'")
+        val report = convertTextOffline(folder, apply = true)
+        assertEquals(0, report.exitCode, report.errors.toString())
+        assertEquals(null, report.textConversion)
+        for (detail in listOf("animations/rank.txt: frame 2", "placeholder.yml: aliases.prefix", "actionbar.yml: text")) {
+            assertContains(report.warnings.joinToString(), detail)
+        }
+    }
+
+    @Test
+    fun `text conversion keeps shared animation sources and explicit Welcome overrides in the designer example`(@TempDir folder: Path) {
+        examples.resolve("rich-text").toFile().copyRecursively(folder.toFile())
+        val report = convertTextOffline(folder, apply = true)
+        assertEquals(0, report.exitCode, report.errors.toString())
+        val proposals = requireNotNull(report.textConversion).proposed
+        assertEquals(setOf("welcome.yml", "player-list.yml"), proposals.keys)
+        val welcome = proposals.getValue("welcome.yml")
+        assertContains(welcome, "<white>%{player}</white>")
+        assertContains(welcome, "<gold>Hi <green>%{player}</green>!</gold>")
+        val list = proposals.getValue("player-list.yml")
+        assertContains(list, "textFormat: mixed")
+        assertContains(list, "<yellow>Team \${status}</yellow>")
+        assertContains(list, "<gray>\${text_delete:&bGood luck}</gray>")
+        assertEquals(null, convertTextOffline(folder, apply = true).textConversion)
+    }
+
+    @Test
+    fun `text and structural conversions preserve worlds selection rows and clocks in both orders`(@TempDir temp: Path) {
+        for (textFirst in listOf(true, false)) {
+            val folder = temp.resolve(textFirst.toString()).createDirectory()
+            folder.resolve("scoreboard.yml").writeText("""
+                title: '&eHeading'
+                content: |-
+                  &bLast
+
+                  &eFirst
+                worlds:
+                  cave: {title: '&eCave', content: '&6Gold', updateIntervalMilliseconds: 70}
+            """.trimIndent())
+            folder.resolve("welcome-title.yml").writeText("title: '&bHello'\nfadeIn: 4\ndelayMilliseconds: 150\nworlds: {}")
+            folder.resolve("welcome-actionbar.yml").writeText("title: '&eBar'\nduration: 12t\nworlds: {}")
+            folder.resolve("announcer.yml").writeText("""
+                announcements:
+                  news:
+                    interval: 70
+                    timings: {stay: 13}
+                    titles: ['&aHi<nl>&6There', '&aHi<nl>&6There']
+                    actionbar: ['&bPair']
+            """.trimIndent())
+            fun convert() {
+                val result = convertTextOffline(folder, apply = true)
+                assertEquals(0, result.exitCode, result.errors.toString())
+            }
+            if (textFirst) convert()
+            val reports = listOf(convertSidebarOffline(folder, apply = true), convertWelcomeOffline(folder, apply = true),
+                convertAnnouncementsOffline(folder, apply = true))
+            reports.forEach { assertEquals(0, it.exitCode, it.errors.toString()) }
+            if (!textFirst) convert()
+            val before = contents(folder)
+            convert()
+            assertEquals(before, contents(folder))
+            val welcome = before.getValue("welcome.yml")
+            for (fragment in listOf("<aqua>Hello</aqua>", "<yellow>Bar</yellow>", "4t", "150ms", "12t")) assertContains(welcome, fragment)
+            val announcements = before.getValue("announcer.yml")
+            for (fragment in listOf("<green>Hi</green>", "<gold>There</gold>", "<aqua>Pair</aqua>", "70s", "13t")) {
+                assertContains(announcements, fragment)
+            }
+            val config = ConfigurationManager(resources, folder)
+            assertEquals(2, config.announcerConfiguration.schedules.getValue("news").messages.size)
+            val board = config.scoreboardConfiguration
+            assertEquals(listOf("<yellow>First</yellow>", "", "<aqua>Last</aqua>"), board.rows!!.map { it.text })
+            val cave = board.worlds.getValue("cave")
+            assertEquals(70, cave.updateIntervalMilliseconds)
+            assertEquals("<gold>Gold</gold>", cave.rows!!.single().text)
+        }
+    }
+
+    @Test
+    fun `text conversion preserves codes and expressions while isolating ambiguous fields by feature`(@TempDir folder: Path) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        val welcome = folder.resolve("welcome-title.yml")
+        welcome.writeText("""
+            textFormat: legacy
+            title: '&a&lA&cB&rC <team>'
+            subtitle: '§x§1§2§3§4§5§6§oHi %{player}'
+            firstJoin: {title: '&e${'$'}{text_write:Hello %{name}}'}
+        """.trimIndent())
+        val list = folder.resolve("player-list.yml")
+        list.writeText("textFormat: legacy\nheader: '&eHi'\nworlds: {lobby: {footer: '&a<red>Both</red>'}}")
+        val mixed = folder.resolve("actionbar.yml")
+        mixed.writeText("textFormat: mixed\ntext: '&cA <blue>B</blue>'")
+        folder.resolve("welcome-actionbar.yml").writeText("title: '&6Literal'")
+        val before = contents(folder)
+        val report = convertTextOffline(folder, apply = true)
+        assertEquals(0, report.exitCode, report.errors.joinToString())
+        assertContains(report.warnings.joinToString(), "player-list.yml: worlds.lobby.footer")
+        assertContains(report.warnings.joinToString(), "actionbar.yml: text")
+        assertEquals(before - welcome.name, contents(folder) - welcome.name)
+        val result = ConfigurationManager(resources, folder).welcomeTitleConfiguration
+        assertEquals("<green><bold>A</bold></green><red>B</red>C \\<team>", result.title)
+        assertEquals("<#123456><italic>Hi %{player}</italic></#123456>", result.subtitle)
+        assertEquals("<yellow>\${text_write:Hello %{name}}</yellow>", result.firstJoin.title)
+    }
 
     @Test
     fun `conversion never promotes generated defaults or staged 2x migration to an installation`(@TempDir temp: Path) {

@@ -6,6 +6,21 @@ Fresh installs use `textFormat: minimessage` in `advanced.yml`. Omit the key on 
 Override `textFormat` in an individual feature file. Use `mixed` while moving from ampersand codes to paired tags.
 For example, write `title: '<gold><bold>Welcome</bold> %{player}!</gold>'`. Keep animation arguments unchanged.
 
+## Preview legacy text conversion
+
+After any 2.x migration, back up the 3.x folder. Run `java -jar TitleManager.jar ./candidate --text-format=preview` on a copy.
+Stop here to cancel. Review each proposed file and warning. After approval, repeat with `--text-format=apply`.
+The greeting `&b&lWelcome &f%{player}` becomes `<aqua><bold>Welcome </bold></aqua><white>%{player}</white>`.
+A colour change ends bold. Keep player and integration values inside placeholders. Treat their returned text as data.
+Keep ambiguous features intact and review the reported paths. Convert one feature by copying just its proposed edits.
+Check shared animation frames and aliases before moving a mixed feature to minimessage. YAML highlighting cannot validate tags.
+
+Replay the example as a fresh ZIP with [settings](../examples/rich-text/advanced.yml), [Welcome](../examples/rich-text/welcome.yml),
+[Player list](../examples/rich-text/player-list.yml), [Sidebar](../examples/rich-text/scoreboard.yml), [Boss bars](../examples/rich-text/boss-bars.yml)
+and [styles](../examples/rich-text/styles.yml). Include [status](../examples/rich-text/animations/status.txt),
+[rank](../examples/rich-text/animations/rank.txt) and [event](../examples/rich-text/animations/event.txt) under `animations/`.
+Compare Alice and Bob before and after conversion. At tick 22, each sees their name in white and a gold exclamation mark on the Actionbar.
+
 ## `advanced.yml`
 
 | Key | Type | Unit | Required |
