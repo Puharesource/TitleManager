@@ -93,6 +93,12 @@ For Ravenhold, show a gold Sidebar heading with the player's name, one blank row
 - Include [player-list.yml](examples/ravenhold/player-list.yml) and [animations/ravenhold.txt](examples/ravenhold/animations/ravenhold.txt). A reference like `${ravenhold}` uses the filename without `.txt`. Use a unique name. Deliver every custom file and any required `gradients.yml` entries. For a static header use `"&6Ravenhold"` and omit the animation file.
 - Show the mockup top to bottom. The `|-` style drops the final newline so it adds no row. Count repeated rows and exclude the heading. If a design needs 16, offer to move the least important row to the Player list footer or remove a spacer. Check each world separately.
 
+### Convert a multiline Sidebar on request
+
+Use the trusted validator below on a private candidate. Run `java -jar TitleManager.jar ./candidate --json --sidebar-rows=preview` with the same evidence. Use `sidebarConversion.comparisons` and `sidebarConversion.proposed` to show the old and new designs top first for each world, including the implicit `world_nether` when `worlds` was omitted. Check disabled worlds, blank slots, repeats, scores, styles and expressions. Only after approval run the same command with `--sidebar-rows=apply` instead. Check the result against the preview and revalidate. With no proposal, leave the file alone. Keep formatting migration separate.
+
+Without the CLI, reverse only legacy `content` once. For the local Ravenhold example the result is `rows: ["&f%{name}", "", "&7Online: &f%{online}"]`, `showScores: true` and `worlds: {}`. Keep title and refresh settings. For each legacy replacement, preserve its own effective defaults explicitly, including `inheritScoreStyle: false` to clear inherited styling. Ask for the missing settings or a local preview if defaults are uncertain.
+
 ### Confirm values and effects
 
 Mark each required service confirmed, unavailable or unknown from redacted diagnostics, startup evidence or a working token on that server. A plugin name alone cannot establish service availability. Require Vault economy for `%{balance}`, Vault permissions with group support for `%{group}`, working proxy messaging and `usingBungeeCord` for network counts and verified expansions for PlaceholderAPI. Otherwise explain and offer local `%{online}` or `%{name}` with accurate labels. Disable unsupported surfaces including world overrides. Use legacy colours on older or mixed clients.

@@ -21,6 +21,7 @@ internal fun variablePlaceholders(
     clock: Clock = Clock.systemUTC(),
     isVaultEconomyAvailable: Boolean = false,
     isVaultPermissionGroupsAvailable: Boolean = false,
+    onWarning: (String) -> Unit = {},
     services: () -> Koin = { error("Live services unavailable offline") }
 ): VariablePlaceholderRegistry<PlayerContext> = VariablePlaceholderRegistry.build {
     addWithContextNoData("max-players", "max") {
@@ -111,8 +112,24 @@ internal fun variablePlaceholders(
         TitleManagerCoreApi.formatLegacyGradient(data)
     }
 
-    configurationManager.placeholderConfiguration.aliases.forEach { (alias, value) ->
+    val aliases = configurationManager.placeholderConfiguration.aliases
+    val aliasNames = aliases.keys.associateBy { it.lowercase() }
+    for (variable in playerPlaceholders) {
+        val alias = aliasNames[variable.id]
+        val qualified = "builtin:${variable.id}"
+        if (alias == null) {
+            add(variable.id, placeholder = variable)
+        } else {
+            onWarning("placeholder.yml: Alias '$alias' keeps its value. Use %{$qualified} for the built-in player value.")
+        }
+        add(qualified, placeholder = variable)
+    }
+
+    aliases.forEach { (alias, value) ->
         try {
+            check(!alias.startsWith("builtin:", ignoreCase = true)) {
+                "Alias '$alias' uses the reserved builtin: prefix"
+            }
             addSimple(alias) { value }
         } catch (failure: IllegalStateException) {
             throw ConfigurationLoadException(ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME, failure)

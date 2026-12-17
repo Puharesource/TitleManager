@@ -2,6 +2,8 @@ package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.animation.Animation
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
+import dev.tarkan.titlemanager.bukkit.api.Sidebar
+import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
@@ -9,8 +11,8 @@ import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.text.parse
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfigurationPart
-import dev.tarkan.titlemanager.bukkit.configuration.SidebarRow
+import dev.tarkan.titlemanager.bukkit.configuration.SidebarLayout
+import dev.tarkan.titlemanager.bukkit.configuration.prepare
 import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
@@ -37,6 +39,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -356,15 +359,18 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         content: List<String>,
         updateIntervalMilliseconds: Long = scoreboardConfiguration.updateIntervalMilliseconds
     ): Long {
-        return startSidebar(title, content.map { SidebarRow(it) }, updateIntervalMilliseconds, config = null)
+        val layout = SidebarLayout(Sidebar.Formatted(title), content.map { Sidebar.Row(Sidebar.Formatted(it)) },
+            TextFormat.LEGACY, showScores = true)
+        return startSidebar(layout, updateIntervalMilliseconds)
     }
 
-    private fun startSidebar(
-        title: String,
-        content: List<SidebarRow>,
-        updateIntervalMilliseconds: Long,
-        config: ScoreboardConfigurationPart?
-    ): Long {
+    fun setScoreboard(layout: Sidebar): Long {
+        val settings = layout.prepare(scoreboardConfiguration.textFormat, plugin.hudFormatting, plugin.logger::warning)
+        return startSidebar(settings, scoreboardConfiguration.updateIntervalMilliseconds)
+    }
+
+    private fun startSidebar(config: SidebarLayout, updateIntervalMilliseconds: Long): Long {
+        val content = config.lines
         requireSidebarCapability()
         require(content.size <= MAX_SCOREBOARD_LINES) {
             "Sidebars support at most $MAX_SCOREBOARD_LINES lines. Lines provided: ${content.size}"
@@ -389,10 +395,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 }
             }
 
-            val titleAnimation = createAnimation(title, config?.textFormat ?: TextFormat.LEGACY)
             var firstValue = true
 
-            titleAnimation.flow(this@PlayerContext, isInfinite = true)
+            sidebarText(config.title, config)
                 .debounce {
                     if (firstValue) {
                         firstValue = false
@@ -402,29 +407,30 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { titleText ->
-                    setScoreboardTitleAsync(titleText.sidebarText(config))
+                    setScoreboardTitleAsync(titleText)
                 }
         }
 
         return sessionId
     }
 
-    private fun sidebarRows(line: SidebarRow, config: ScoreboardConfigurationPart?): Flow<RenderedRow> {
-        fun column(input: String): Flow<String> {
-            val frames = createAnimation(input, config?.textFormat ?: TextFormat.LEGACY).flow(this, isInfinite = true).map { it.sidebarText(config) }
-            return if (advancedConfiguration.preventDuplicatePackets) frames.distinctUntilChanged() else frames
-        }
+    private fun sidebarRows(line: Sidebar.Row, config: SidebarLayout): Flow<RenderedRow> {
+        fun column(input: Sidebar.Content) = sidebarText(input, config)
 
         val custom = sidebar?.supportsCustomScores == true
-        if (line.value != null && !custom) {
+        val right = line.value
+        if (right != null && !custom) {
             plugin.hudFormatting.inlineValues()
             line.fallback?.let { return column(it).map { text -> RenderedRow(text, SidebarScore.Native) } }
         }
 
-        val text = column(line.text.orEmpty())
-        if (line.value != null) {
-            return text.combine(column(line.value)) { label, value ->
-                val component = ComponentSerializer.deserialize(value)
+        val text = column(line.text)
+        if (right != null) {
+            val values = when (right) {
+                is Sidebar.Formatted -> column(right).map(ComponentSerializer::deserialize)
+                is Sidebar.Literal -> flowOf(config.literals.getValue(right))
+            }
+            return text.combine(values) { label, component ->
                 when {
                     !custom -> RenderedRow(inlineRow(label, component), SidebarScore.Native)
                     component == Component.empty() -> RenderedRow(label, SidebarScore.Blank)
@@ -433,9 +439,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             }
         }
 
-        val style = config?.rowStyles?.get(line.scoreStyle) ?: config?.parsedScoreStyle
+        val style = config.style(line)
         val score = when {
-            !(line.showScore ?: config?.showScores ?: true) -> SidebarScore.Blank
+            !(line.showScore ?: config.showScores) -> SidebarScore.Blank
             style == null -> SidebarScore.Native
             custom -> SidebarScore.Styled(style)
             else -> {
@@ -564,8 +570,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             return
         }
 
-        val lines = config.rows?.asReversed() ?: config.content.lines().map { SidebarRow(it) }
-        startSidebar(config.title, lines, config.updateIntervalMilliseconds, config)
+        startSidebar(config.layout, config.updateIntervalMilliseconds)
     }
 
     fun setConfigPlayerList() {
@@ -591,9 +596,16 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return parser.parseAnimation(parsedLine)
     }
 
-    private fun String.sidebarText(config: ScoreboardConfigurationPart?): String =
-        if (config == null || config.textFormat == TextFormat.LEGACY) hudText()
-        else ComponentSerializer.serialize(component(config.textFormat))
+    private fun sidebarText(input: Sidebar.Content, config: SidebarLayout): Flow<String> = when (input) {
+        is Sidebar.Literal -> flowOf(ComponentSerializer.serialize(config.literals.getValue(input)))
+        is Sidebar.Formatted -> {
+            val format = config.textFormat
+            val frames = createAnimation(input.source, format).flow(this, isInfinite = true).map {
+                if (format == TextFormat.LEGACY) it.hudText() else ComponentSerializer.serialize(it.component(format))
+            }
+            if (advancedConfiguration.preventDuplicatePackets) frames.distinctUntilChanged() else frames
+        }
+    }
 
     private fun String.component(override: TextFormat?): Component {
         val format = override ?: advancedConfiguration.textFormat
@@ -609,10 +621,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private fun String.hudText(): String =
         plugin.hudFormatting.adapt(externalPlaceholderIntegration.replace(player, this).color())
-
-    private companion object {
-        const val MAX_SCOREBOARD_LINES = 15
-    }
 
     private fun Timing.toTitleTimes(commandTiming: Timing?): Title.Times {
         // Keep the existing one-second overlap for static animation frames.

@@ -339,6 +339,7 @@ This build still uses native expiry for Welcome Actionbars. Omit `duration` in l
 | `worlds.*.rows[].fallback` | String | — | no |
 | `worlds.*.showScores` | Boolean | — | no |
 | `worlds.*.scoreStyle` | String | — | no |
+| `worlds.*.inheritScoreStyle` | Boolean | — | no |
 
 ```yaml
 # The Sidebar appears on the right side of the screen.
@@ -374,6 +375,7 @@ Write `rows` top first. A string is shorthand for `text`. Scores are hidden by d
 Set `showScore` on a row to override `showScores`. Worlds inherit settings and replace whole row lists.
 Legacy `content` starts at the bottom, shows scores by default and replaces the whole layout per world.
 Omitting `worlds` keeps the legacy Nether override for `content` only.
+Preview with `--sidebar-rows=preview` before using `--sidebar-rows=apply`. A world can set `inheritScoreStyle: false` to keep native numbers under a styled main layout.
 
 ## `gradients.yml`
 
@@ -530,6 +532,7 @@ combatLogX: true
 ## Registered values
 
 Each row lists equivalent spellings. Custom aliases in `placeholder.yml` add literal values.
+Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `%{builtin:health}` to read the player's health.
 
 | Syntax | Value and requirements |
 | --- | --- |
@@ -553,6 +556,7 @@ Each row lists equivalent spellings. Custom aliases in `placeholder.yml` add lit
 | `%{tps}` | Paper TPS. Use `%{tps:1}`, `%{tps:5}` or `%{tps:15}` for minutes and `%{tps:short}` for all three. |
 | `%{color:#ffaa00}`, `%{colour:#ffaa00}`, `%{c:#ffaa00}` | RGB colour for following text |
 | `%{gradient:[#ffaa00,#ffff55]Ravenhold}` | Static RGB gradient over the supplied text |
+| `%{health}`, `%{builtin:health}` | Current health in points, excluding absorption. Displays up to two decimal places. |
 
 ## Registered animations
 

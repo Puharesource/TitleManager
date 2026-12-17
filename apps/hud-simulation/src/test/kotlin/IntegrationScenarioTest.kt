@@ -1,12 +1,27 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
+import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.TitlePacket
 import java.io.File
 import org.junit.jupiter.api.io.TempDir
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class IntegrationScenarioTest {
+    @Test
+    fun `health shorthand and the qualified provider round the same raw points`() {
+        scenario("1.20.4") {
+            join("Alice")
+            updatePlayer("Alice", health = 15.75)
+            command("tm msg Alice %{health:1} %{builtin:health|round:1} %{health}")
+            advanceTo(2)
+            assertEquals("15.8 15.8 15.75", client("Alice").title)
+        }
+    }
+
     @Test
     fun `plain text does not expand exponent notation from player names`() {
         scenario("1.20.4") {
@@ -146,6 +161,74 @@ class IntegrationScenarioTest {
             advanceTo(2)
             assertEquals("1234.57 1234.565", client("Alice").title)
             assertEquals("20 §a20.0", client("Alice").subtitle)
+        }
+    }
+
+    @Test
+    fun `a failed reload preserves both the alias and the live built-in`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false")
+        folder.resolve("placeholder.yml").writeText("aliases: {Health: Vitality}")
+        scenario("1.20.4", folder) {
+            join("Alice")
+            val failure = assertFailsWith<ConfigurationException> {
+                reload(mapOf(
+                    "placeholder.yml" to "aliases: {Health: Changed, NaMe: Hero}",
+                    "advanced.yml" to "usingConfig: false"
+                ))
+            }
+            assertContains(failure.message.orEmpty(), "NaMe")
+            val unknown = assertFailsWith<ConfigurationException> {
+                reload(mapOf(
+                    "placeholder.yml" to "aliases: {Health: Changed}",
+                    "player-list.yml" to "header: '%{builtin:heath}'",
+                    "advanced.yml" to "usingConfig: true"
+                ))
+            }
+            assertContains(unknown.message.orEmpty(), "builtin:heath")
+            updatePlayer("Alice", health = 11.5)
+            command("tm msg Alice %{health} %{builtin:health}")
+            advanceTo(2)
+            assertEquals("Vitality 11.5", client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `health without a collision refreshes a Sidebar only when the text changes`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
+        folder.resolve("scoreboard.yml").writeText("title: Stats\nrows: ['%{HEALTH} / %{builtin:health}']")
+        for (version in listOf("1.8.8", "1.20.4")) scenario(version, folder) {
+            join("Alice")
+            advanceTo(5)
+            assertEquals("20 / 20", client("Alice").sidebar!!.rows.single().text)
+            val initial = decoded("Alice").filterIsInstance<SidebarPacket>()
+            advanceTo(45)
+            assertEquals(initial, decoded("Alice").filterIsInstance<SidebarPacket>())
+            updatePlayer("Alice", health = 15.375)
+            advanceTo(70)
+            assertEquals("15.38 / 15.38", client("Alice").sidebar!!.rows.single().text)
+        }
+    }
+
+    @Test
+    fun `a mixed case alias wins while explicit health follows each recipient`() {
+        val folder = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            folder.resolve("advanced.yml").writeText("usingConfig: false\nusingBungeeCord: true")
+            folder.resolve("placeholder.yml").writeText("aliases:\n  HeAlTh: Vitality\n  unit: points")
+            scenario("1.20.4", folder, integrations = IntegrationResponses(lobbyCount = 37)) {
+                join("Alice")
+                join("Bob")
+                updatePlayer("Alice", health = 8.5)
+                for (player in listOf("Alice", "Bob")) {
+                    command("tm msg $player %{HEALTH} %{BuIlTiN:hEaLtH} %{Unit}<nl>%{online:lobby}")
+                }
+                advanceTo(2)
+                assertEquals("Vitality 8.5 points", client("Alice").title)
+                assertEquals("Vitality 20 points", client("Bob").title)
+                assertEquals("37", client("Alice").subtitle)
+            }
+        } finally {
+            folder.deleteRecursively()
         }
     }
 

@@ -66,6 +66,12 @@ argument and `\}` for a closing brace. For example, `'%{group|default:Guest\|Vis
 Provider arguments retain their colons, including time patterns such as `HH:mm:ss`. Legacy `gradient` payloads keep all
 their text, including unescaped pipes.
 
+## Player health
+
+`%{health}` shows the receiving player's current health in points, excluding absorption. For example, a player with
+15.375 points sees `15.38`. Whole numbers appear without a decimal point. Use `%{health:1}` as shorthand for
+`%{health|round:1}`. Both show `15.8` for 15.75 points. Existing arguments such as `%{tps:1}` retain their meaning.
+
 ## Integration Availability
 
 Vault placeholders require matching Vault services to be registered at startup. `%{balance}` and `%{money}` require an
@@ -81,7 +87,19 @@ online-player count, matching legacy TitleManager behavior.
 ## Custom Placeholder Aliases
 
 `placeholder.yml` can define simple custom aliases. Each key becomes a `%{key}` placeholder and renders the configured
-string value.
+string value. Names ignore case.
+
+If you already use `health` as an alias, TitleManager keeps its meaning and warns you on startup and during
+offline validation. You can show the alias alongside the player's current health. For example, in `placeholder.yml` use
+
+```yaml
+aliases:
+  HeAlTh: Vitality
+```
+
+With this alias, `%{health} %{builtin:health}` shows `Vitality 15.38` for the same player.
+The `builtin:` prefix is reserved for built-in player values. A misspelled name such as `%{builtin:heath}` fails validation.
+Aliases that duplicate older registered names such as `name` still fail validation.
 
 ## Tips for Using Placeholders
 

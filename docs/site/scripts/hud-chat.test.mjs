@@ -108,6 +108,16 @@ test("installed and offline guides take a proposal through the downloadable View
   }
 });
 
+test("HUD Designer previews Sidebar conversion per world before opting in", () => {
+  const zip = unzipSync(readFileSync(join(assets, "titlemanager-minecraft-config.zip")));
+  const installed = strFromU8(zip["titlemanager-minecraft-config/SKILL.md"]);
+  for (const guide of [installed, artifact("prompt.txt"), artifact("reference.md")]) {
+    for (const step of ["--sidebar-rows=preview", "sidebarConversion", "world_nether", "--sidebar-rows=apply"]) {
+      assert.ok(guide.includes(step), step);
+    }
+  }
+});
+
 test("the browsing prompt offers a local Viewer handoff and a fallback without consent", () => {
   const prompt = artifact("browse.txt");
   assert.match(prompt, /local Viewer/);

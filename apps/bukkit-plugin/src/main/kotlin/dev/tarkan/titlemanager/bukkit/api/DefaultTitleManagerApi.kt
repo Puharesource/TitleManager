@@ -54,6 +54,14 @@ class DefaultTitleManagerApi(
         }
     }
 
+    override fun setSidebar(player: Player, sidebar: Sidebar): TitleManagerSession {
+        val context = playerContextManager.getContext(player)
+        val sessionId = context.setScoreboard(sidebar)
+        return DefaultTitleManagerSession(player.uniqueId, TitleManagerSessionType.SIDEBAR) {
+            context.cancelScoreboardSession(sessionId)
+        }
+    }
+
     override fun clearTitle(player: Player) {
         val context = playerContextManager.getContext(player)
 
