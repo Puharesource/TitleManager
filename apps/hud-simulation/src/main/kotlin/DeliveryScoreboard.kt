@@ -65,18 +65,23 @@ internal class DeliveryScoreboard(private val version: String) : ScoreboardMock(
         override fun getScore(entry: String): ScoreMock = entries.getOrPut(entry) {
             object : ScoreMock(this, entry) {
                 private var previous: Int? = null
-                private var blank = false
+                private var currentFormat: NumberFormat? = null
+
+                override fun numberFormat(): NumberFormat? {
+                    if (!packets.scoreFormats) throw NoSuchMethodError("Score.numberFormat")
+                    return currentFormat
+                }
 
                 override fun numberFormat(format: NumberFormat?) {
                     if (!packets.scoreFormats) throw NoSuchMethodError("Score.numberFormat")
-                    require(format == null || format == NumberFormat.blank())
-                    blank = format != null
-                    packets.score(name, entry, previous ?: 0, previous == null, blank)
+                    currentFormat = format
+                    packets.score(name, entry, previous ?: 0, previous == null, format)
+                    previous = previous ?: 0
                 }
 
                 override fun setScore(value: Int) {
                     if (value == previous) return
-                    packets.score(name, entry, value, previous == null, blank)
+                    packets.score(name, entry, value, previous == null, currentFormat)
                     previous = value
                 }
             }
