@@ -71,6 +71,45 @@ visibility. Tick durations use `t` and elapsed time uses `ms`. Native time estim
 the last packet. `clear` and `clearall` remove current foreground messages and restore each eligible
 background. They leave Welcome and background preferences unchanged.
 
+## Countdowns
+
+Use `/tm countdown` or `/tm cd` with [Countdown definitions](./configuration#countdownsyml).
+Place `-player=<name or UUID>` and `-silent` before the id. Silent mode suppresses
+the command reply. Errors and scheduled player messages still appear.
+
+```text
+/tm cd list
+/tm cd start restart
+/tm cd pause restart
+/tm cd add restart 5m
+/tm cd resume restart
+/tm cd status restart
+/tm cd setdeadline christmas 2027-12-24T18:30:00+01:00
+```
+
+- `start <id>` rejects an active timer. Use `restart <id>` to reset and start it again.
+- `start <id> <duration>` creates an ad hoc timer. Choose a name outside the saved definitions.
+  For example, `/tm cd start race 400t` runs for 400 server ticks. Ad hoc runs survive a
+  configuration reload and expire after `adHocRetention` following completion or cancellation.
+- `pause`, `resume`, `add` and `subtract` apply to relative timers. Use a positive
+  [duration](./configuration#check-a-duration-offline) with the same clock. A bare integer
+  counts ticks. Subtracting the remaining time or more completes the timer immediately.
+- `setdeadline <id> <timestamp>` changes a running absolute timer. Include a UTC offset or `Z`.
+- `reset <id>` returns to idle. `cancel <id>` ends the run and triggers any cancellation message.
+- `status <id>` reports the state and remaining time in ticks (`t`) or milliseconds (`ms`).
+  `list` shows available names in the selected scope.
+
+Commands target server-wide timers by default. For a personal timer, give an exact online
+name or a UUID. An offline UUID can only address an existing timer for that player.
+If the target cannot be resolved, the command fails.
+
+```text
+/tm cd list -player=Alice
+/tm cd start -player=Alice teleport 10s
+/tm cd subtract -silent -player=Alice teleport 2s
+/tm cd status -player=Alice teleport
+```
+
 ## Boss bars
 
 On Minecraft 1.9 or later, [enable Boss bars](./configuration#boss-barsyml).
