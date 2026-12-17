@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.hud.ActionbarPacket
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.time.TitleManagerDuration
@@ -14,6 +15,183 @@ import kotlin.test.assertEquals
 import kotlin.test.assertContains
 
 class ActionbarDeliveryTest {
+    @Test
+    fun `a foreground keeps its live values through reload until the destination Welcome is due`(@TempDir folder: File) {
+        folder.configureBackground("enabled: true\ntext: Lobby\nworlds: {arena: {text: Arena}}")
+        folder.resolve("welcome-actionbar.yml").writeText("""
+            enabled: false
+            worlds:
+              arena: {enabled: true, title: Welcome, delayMilliseconds: 500, duration: 5t}
+        """.trimIndent())
+        fun balance(value: Double) = IntegrationResponses(balances = mapOf("Alice" to value))
+        scenario("1.20.4", folder, integrations = balance(10.0)) {
+            val alice = join("Alice", returning = true)
+            api.showPersistentActionbar(alice, "Balance %{balance|fixed:0}")
+            advanceTo(1)
+            assertEquals("Balance 10", client("Alice").actionbar)
+            changeWorld("Alice", "arena")
+            advanceTo(4)
+            command("tm reload")
+            integrations(balance(20.0))
+            advanceTo(11)
+            assertEquals("Balance 20", client("Alice").actionbar)
+            advanceTo(12)
+            assertEquals("Welcome", client("Alice").actionbar)
+            advanceTo(17)
+            assertEquals("Arena", client("Alice").actionbar)
+            assertEquals(listOf(1L, 5L, 12L, 17L), packets("Alice").map { it.tick })
+        }
+    }
+
+    @Test
+    fun `reload during elapsed display and fade preserves the last packet deadline`(@TempDir folder: File) {
+        folder.configureBackground("enabled: false")
+        for ((version, adapter, _, hello, styled) in references) {
+            val trace = scenario(version, folder, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
+                timing(tps = 10)
+                join("Alice")
+                command("tm amsg -duration=2s -expiration=fade Alice Hello")
+                advanceTo(6)
+                command("tm reload")
+                advanceTo(36)
+                assertEquals(0.5, client("Alice").actionbarOpacity)
+                reload(ViewerFiles(folder).read() + ("actionbar.yml" to "enabled: true\ntext: '&a&lHello'"))
+                advanceTo(40)
+                assertEquals("Hello", client("Alice").actionbar)
+                advanceTo(41)
+                assertEquals("§a§lHello", client("Alice").actionbar)
+            }
+            trace.assertMatches(Trace(version, adapter, listOf(
+                packet(1, hello), packet(11, hello), packet(41, styled)
+            ), 41, tickDurations = mapOf(0L to 100L)))
+        }
+    }
+
+    @Test
+    fun `disconnect after reload discards delayed Welcomes handles and suspension before the same UUID rejoins`(@TempDir folder: File) {
+        folder.configureBackground("enabled: true\ntext: Lobby\nworlds: {arena: {text: Arena}}")
+        folder.resolve("welcome-actionbar.yml").writeText("""
+            title: Returning
+            delayMilliseconds: 500
+            duration: 5t
+            worlds:
+              arena: {title: Old, delayMilliseconds: 250, duration: 5t}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            val guide = MockBukkit.createMockPlugin("Guide")
+            val alice = join("Alice", returning = true, world = "arena")
+            val stale = api.suspendActionbar(guide, alice)
+            val old = api.showPersistentActionbar(alice, "First")
+            advanceTo(1)
+            command("tm reload")
+            disconnect("Alice")
+            val again = join("Alice")
+            assertEquals(alice.uniqueId, again.uniqueId)
+            advanceTo(2)
+            assertEquals("Lobby", client("Alice").actionbar)
+            api.showPersistentActionbar(again, "Current")
+            advanceTo(3)
+            stale.close()
+            old.text = "Late"
+            old.close()
+            again.server.pluginManager.disablePlugin(guide)
+            advanceTo(11)
+            assertEquals("Current", client("Alice").actionbar)
+            advanceTo(12)
+            assertEquals("Returning", client("Alice").actionbar)
+            advanceTo(17)
+            assertEquals("Lobby", client("Alice").actionbar)
+            assertEquals(listOf(2L, 3L, 12L, 17L), packets("Alice").map { it.tick })
+        }
+    }
+
+    @Test
+    fun `a rejected reload keeps the timed message and its hidden destination background`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: true
+            text: Lobby
+            worlds:
+              arena: {text: Arena}
+        """)
+        scenario("1.20.4", folder) {
+            timing(tps = 10)
+            val alice = join("Alice")
+            api.sendActionbar(alice, "Reward", 2.seconds)
+            advanceTo(4)
+            changeWorld("Alice", "arena")
+            val files = ViewerFiles(folder).read()
+            val failure = assertFailsWith<ConfigurationException> {
+                reload(files + ("actionbar.yml" to "enabled: true\ntext: '%{balance}'"))
+            }
+            assertContains(failure.message.orEmpty(), "actionbar.yml")
+            assertContains(failure.message.orEmpty(), "Vault")
+            advanceTo(11)
+            assertEquals("Reward", client("Alice").actionbar)
+            assertEquals(listOf(1L, 11L), packets("Alice").map { it.tick })
+            advanceTo(21)
+            assertEquals("Arena", client("Alice").actionbar)
+        }
+    }
+
+    @Test
+    fun `reload keeps owner suspensions and existing API references on the same connection`(@TempDir folder: File) {
+        folder.configureBackground("enabled: true\ntext: Lobby")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            val original = api
+            val guide = MockBukkit.createMockPlugin("Guide")
+            val shop = MockBukkit.createMockPlugin("Shop")
+            val stale = original.suspendActionbar(guide, alice)
+            val second = original.suspendActionbar(shop, alice)
+            val old = original.showPersistentActionbar(alice, "First")
+            advanceTo(4)
+            reload(ViewerFiles(folder).read() + ("actionbar.yml" to "enabled: true\ntext: New"))
+            alice.server.pluginManager.disablePlugin(guide)
+            old.text = "Edit"
+            val current = original.showPersistentActionbar(alice, "Replacement")
+            advanceTo(40)
+            assertEquals(emptyList(), packets("Alice"))
+            second.close()
+            assertEquals("Replacement", client("Alice").actionbar)
+            stale.close()
+            old.close()
+            command("tm reload")
+            advanceTo(60)
+            assertEquals("Replacement", client("Alice").actionbar)
+            current.text = "Updated"
+            assertEquals("Updated", client("Alice").actionbar)
+            current.close()
+            assertEquals("New", client("Alice").actionbar)
+            assertEquals(listOf(40L, 60L, 60L, 60L), packets("Alice").map { it.tick })
+        }
+    }
+
+    @Test
+    fun `reload applies the new background during delay and preserves both Welcome deadlines`(@TempDir folder: File) {
+        folder.configureBackground("enabled: true\ntext: Lobby")
+        folder.resolve("welcome-actionbar.yml").writeText("title: Hello\ndelayMilliseconds: 500\nduration: 10t")
+        scenario("1.20.4", folder) {
+            val files = ViewerFiles(folder).read()
+            join("Alice", returning = true)
+            advanceTo(5)
+            reload(files + mapOf(
+                "actionbar.yml" to "enabled: true\ntext: Plaza",
+                "welcome-actionbar.yml" to "title: Later\ndelayMilliseconds: 2000\nduration: 5s"
+            ))
+            advanceTo(10)
+            assertEquals("Plaza", client("Alice").actionbar)
+            advanceTo(11)
+            assertEquals("Hello", client("Alice").actionbar)
+            advanceTo(15)
+            reload(files)
+            advanceTo(20)
+            assertEquals("Hello", client("Alice").actionbar)
+            advanceTo(21)
+            assertEquals("Lobby", client("Alice").actionbar)
+            assertEquals(listOf(1L, 6L, 11L, 21L), packets("Alice").map { it.tick })
+        }
+    }
+
     @Test
     fun `API release immediately after a text edit sends only the replacement once`() {
         val trace = scenario("1.20.4") {
