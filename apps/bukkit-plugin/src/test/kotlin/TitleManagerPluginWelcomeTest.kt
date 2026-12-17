@@ -81,6 +81,35 @@ import kotlin.test.assertTrue
 class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() {
 
     @Test
+    fun `a first visit in a configured world gets the introduction before any world greeting`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.toPath().resolve("welcome.yml").writeText("""
+                title: Welcome back
+                firstJoin:
+                  title: Welcome to the server
+                  actionbar: Use /help
+                worlds:
+                  world_nether:
+                    title: The Nether
+                    onJoin: {actionbar: Welcome back}
+                    onEnter: {actionbar: Watch your step}
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val player = CapturingPlayerMock(server, "Alice")
+            player.setLocation(server.addSimpleWorld("world_nether").spawnLocation)
+            server.addPlayer(player)
+
+            assertEquals("world_nether", player.world.name)
+            assertEquals("Welcome to the server", awaitNextTitle(player).title)
+            assertEquals("Use /help", awaitNextActionBar(player))
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `a first visit inherits the unified greeting when firstJoin is omitted`() {
         val server = MockBukkit.mock()
         try {

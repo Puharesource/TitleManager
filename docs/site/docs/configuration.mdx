@@ -172,11 +172,34 @@ map. Shared `delay`, `timings`, `selection` and `avoidRepeats` can stay alongsid
 A variant can override individual phases, set `enabled: false` or specify a positive
 `weight`. World settings under `worlds.<name>` are shared by `onJoin` and `onEnter`.
 
-The validator accepts an Actionbar string or a mapping with `text`, `delay` and
-`duration`. A Boss bar can name a definition in `boss-bars.yml` or provide its
-settings inline. This initial join support displays the Title and subtitle from
-the first enabled variant. Keep using the split files for live Actionbar and
-world-change greetings.
+A first visit always uses `firstJoin` or the root greeting, even in a configured
+world. A returning player gets the exact world's `onJoin` greeting, or the root
+greeting if the world is absent. Changing worlds triggers `onEnter` only for a
+listed destination. Set `enabled: false` on a context to silence that visit without
+falling back to the root. Reloading does not repeat the greeting.
+
+In this example, both visits show the same Title with a different Actionbar.
+The arena shows only an Actionbar on entry and stays silent on reconnect.
+
+```yaml
+worlds:
+  world_nether:
+    title: The Nether
+    onJoin: {actionbar: Welcome back!}
+    onEnter: {actionbar: Watch your step!}
+  arena:
+    actionbar: Ready
+    onJoin: {enabled: false}
+```
+
+Use an Actionbar string or a mapping with `text`, `delay` and `duration`.
+The first enabled variant supplies the Title, subtitle and Actionbar.
+The validator also accepts a Boss bar definition from `boss-bars.yml` or inline settings.
+
+The split files resolve each display independently. With the bundled split files,
+a returning join in `world_nether` shows the Nether Title and the default Actionbar.
+Entering from another world shows only the Nether Title because
+`welcome-actionbar.yml` has no Nether entry.
 
 ## `welcome-title.yml`
 

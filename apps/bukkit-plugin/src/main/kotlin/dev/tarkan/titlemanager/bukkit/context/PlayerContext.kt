@@ -23,6 +23,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementChatLine
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ChatClick
+import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
@@ -877,6 +878,16 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
 
         startSidebar(config.layout, config.updateIntervalMilliseconds)
+    }
+
+    internal fun sendWelcomeActionbar(bar: MessageActionbar, format: TextFormat?) {
+        welcomeSessionId = sendActionbar(
+            bar.text,
+            format = if (bar.reference == null) format else bar.namedFormat,
+            lifetime = bar.definition.lifetime,
+            animationMode = bar.definition.animationMode ?: ActionbarAnimationMode.LOOP,
+            messageId = bar.reference
+        )
     }
 
     internal fun sendWelcomeActionbar(config: WelcomeActionbarConfigurationPart, format: TextFormat?) {
