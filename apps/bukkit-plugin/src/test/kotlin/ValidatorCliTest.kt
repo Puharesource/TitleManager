@@ -57,6 +57,29 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `PlaceholderAPI requests require checking the expansion on the server`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("header: '%{papi:vault_eco_balance|compact|default:N/A}'")
+        val checks = report(candidate, 0).getValue("runtimeChecks").jsonArray
+        val check = checks.single { "PlaceholderAPI" in it.jsonPrimitive.content }.jsonPrimitive.content
+        assertContains(check, "player-list.yml")
+        assertContains(check, "header")
+        assertContains(check, "%vault_eco_balance%")
+    }
+
+    @Test
+    fun `PlaceholderAPI requires one request with an identifier and no percent signs`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for (request in listOf("papi:", "papi:%hud_rank%", "papi:bad name_rank", "papi:rank", "papi:_rank")) {
+            candidate.resolve("player-list.yml").writeText("header: '%{$request|default:N/A}'")
+            val error = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate).errors.single()
+            assertContains(error, "player-list.yml")
+            assertContains(error, "header")
+            assertContains(error, "papi:identifier_parameters")
+        }
+    }
+
+    @Test
     fun `unknown named format references identify the display and missing definition even with a fallback`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("player-list.yml").writeText("header: '%{balance|format:currency|default:N/A}'")
@@ -397,6 +420,18 @@ class ValidatorCliTest {
         assertContains(report(candidate, 0).getValue("runtimeChecks").toString(), "animations/cash.txt")
         header.writeText("enabled: false\nheader: '\${banner}'")
         report(candidate, 0, *missing)
+    }
+
+    @Test
+    fun `the complete player status example validates offline with one alias warning`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val example = Path("../../skills/titlemanager-minecraft-config/examples/player-status")
+        for (file in listOf("placeholder.yml", "player-list.yml")) {
+            example.resolve(file).copyTo(candidate.resolve(file))
+        }
+        val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "Health")
+        assertContains(warning, "%{builtin:health}")
     }
 
     @Test

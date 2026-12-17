@@ -23,6 +23,20 @@ import kotlin.test.assertFailsWith
 
 class IntegrationScenarioTest {
     @Test
+    fun `a later join cannot reuse a simulated identity while its player is online`() {
+        scenario("1.20.4") {
+            join("Bob")
+            // Alice's deterministic offline UUID.
+            at(2, EnvironmentInput.Player("Bob", uuid = "10920508-d5d8-3eed-93d2-92f193afe7d7"))
+            val failure = assertFailsWith<IllegalArgumentException> { join("Alice") }
+            assertContains(failure.message.orEmpty(), "UUID")
+            command("tm msg Bob %{uuid}")
+            advanceTo(5)
+            assertEquals("10920508-d5d8-3eed-93d2-92f193afe7d7", client("Bob").title)
+        }
+    }
+
+    @Test
     fun `location and biome reads are shared across displays only when referenced`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         fun reads(text: String, expectedBiomes: Int): List<Int> {
@@ -417,6 +431,49 @@ class IntegrationScenarioTest {
             checkPercentage(2, 0, "30 1.5 0")
             checkPercentage(4, -1, "30 1.5 0")
             checkPercentage(6, 20, "30 1.5 100")
+        }
+    }
+
+    @Test
+    fun `rapid air changes share one reading per refresh and send only visible changes`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("title: Air\nrows: ['%{air-percentage:0}%']")
+        folder.resolve("player-list.yml").writeText("header: '%{builtin:air-percentage:0}'\nfooter: ''")
+        // Header and empty footer, encoded as JSON strings on 1.8.8 and anonymous NBT strings on 1.20.4.
+        for ((version, reference) in listOf(
+            "1.8.8" to listOf("47052231303022022222", "470422383022022222", "470422323022022222"),
+            "1.20.4" to listOf("6a080003313030080000", "6a0800023830080000", "6a0800023230080000")
+        )) scenario(version, folder) {
+            val alice = join("Alice") as SimulatedPlayer
+            val bob = join("Bob") as SimulatedPlayer
+            val players = listOf(alice, bob)
+            fun unused() = players.map {
+                listOf(it.foodReads, it.healthReads, it.maximumHealthReads, it.absorptionReads,
+                    it.levelCostReads, it.progressReads, it.totalExperienceReads, it.localeReads, it.sprintReads)
+            }
+            fun headers(name: String) = packets(name).filter { it.id == if (version == "1.8.8") 0x47 else 0x6a }
+                .map { it.id.toString(16) + it.payload.toHexString() }
+            fun sidebar(name: String) = decoded(name).filterIsInstance<SidebarPacket>()
+            advanceTo(5)
+            val baseline = unused()
+            val air = players.map { it.airReads to it.maximumAirReads }
+            val idle = sidebar("Bob")
+            val initial = sidebar("Alice").size
+            // 239 and 240 ticks both display as 80%. The third refresh drops to 20%.
+            for (tick in 6L..65L) {
+                alice.remainingAir = (if (tick <= 45) 240 else 60) - (tick % 2).toInt()
+                advanceTo(tick)
+            }
+            assertEquals(baseline, unused())
+            for ((player, start) in players.zip(air)) {
+                assertEquals(start.first + 3, player.airReads)
+                assertEquals(start.second + 3, player.maximumAirReads)
+            }
+            assertEquals(reference, headers("Alice"))
+            assertEquals(reference.take(1), headers("Bob"))
+            assertEquals(idle, sidebar("Bob"))
+            assertEquals(2, sidebar("Alice").size - initial)
+            assertEquals("20%", client("Alice").sidebar!!.rows.single().text)
         }
     }
 
@@ -1018,6 +1075,126 @@ class IntegrationScenarioTest {
             }
         } finally {
             folder.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `PlaceholderAPI transforms each recipient's balance and rank`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("player-list.yml").writeText("""
+            header: '%{papi:hud_balance|compact} / %{papi:hud_balance|round:2}'
+            footer: '%hud_rank% / %{papi:hud_rank|replace:_: |title}'
+        """.trimIndent())
+        val responses = IntegrationResponses(
+            balances = mapOf("Alice" to 1230000.0, "Bob" to 12.345),
+            ranks = mapOf("Alice" to "guide", "Bob" to "senior_builder")
+        )
+        scenario("1.20.4", folder, integrations = responses) {
+            join("Alice")
+            join("Bob")
+            advanceTo(5)
+            fun list(name: String) = client(name).apply { playerListOpen = true }.playerList!!
+            assertEquals("1.23M / 1230000", list("Alice").header)
+            assertEquals("guide / Guide", list("Alice").footer)
+            assertEquals("12.35 / 12.35", list("Bob").header)
+            assertEquals("senior_builder / Senior Builder", list("Bob").footer)
+        }
+    }
+
+    @Test
+    fun `PlaceholderAPI uses defaults for absent integrations or unresolved requests`() {
+        val installed = IntegrationResponses(ranks = mapOf("Bob" to "guide"))
+        for (providers in listOf(IntegrationResponses(), installed)) scenario("1.20.4", integrations = providers) {
+            join("Alice")
+            command("tm msg Alice %{papi:hud_rank|upper|default:N/A} %{papi:missing_rank|default:N/A}<nl>%hud_rank% %{name}")
+            advanceTo(2)
+            assertEquals("N/A N/A", client("Alice").title)
+            assertEquals("%hud_rank% Alice", client("Alice").subtitle)
+            assertEquals(null, hudWarning)
+        }
+    }
+
+    @Test
+    fun `PlaceholderAPI results remain data even alongside ordinary requests`(@TempDir folder: File) {
+        val rank = "%hud_balance% %{name} <red>G</red>|upper"
+        val responses = IntegrationResponses(mapOf("Alice" to 10.0), mapOf("Alice" to rank))
+        folder.resolve("player-list.yml").writeText("""
+            header: '%{papi:hud_rank|trim} %hud_balance%'
+            footer: '%hud_rank% %{papi:hud_balance|fixed:2}'
+        """.trimIndent())
+        for (format in listOf("legacy", "minimessage", "mixed")) {
+            folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: $format")
+            scenario("1.20.4", folder, integrations = responses) {
+                join("Alice")
+                advanceTo(5)
+                val list = client("Alice").apply { playerListOpen = true }.playerList!!
+                assertEquals("$rank 10.0", list.header, format)
+                assertEquals("$rank 10.00", list.footer, format)
+            }
+        }
+    }
+
+    @Test
+    fun `PlaceholderAPI recovers original data and limits diagnostics by request and step`() {
+        val responses = IntegrationResponses(ranks = mapOf("Alice" to "guide"))
+        scenario("1.20.4", integrations = responses) {
+            join("Alice")
+            repeat(3) {
+                command("tm msg Alice %{papi:hud_rank|upper|round:2} %{papi:hud_rank|round:2|default:N/A}<nl>%{papi:hud_missing} %{name}")
+                advanceTo(environment().tick + 2)
+                assertEquals("guide N/A", client("Alice").title)
+                assertEquals("%hud_missing% Alice", client("Alice").subtitle)
+            }
+            val warnings = hudWarning.orEmpty()
+            assertEquals(1, Regex("papi:hud_rank.*?round").findAll(warnings).count(), warnings)
+            assertEquals(1, Regex("papi:hud_missing.*?lookup").findAll(warnings).count(), warnings)
+        }
+    }
+
+    @Test
+    fun `PlaceholderAPI literal percent signs occupy one visible character in gradients`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
+        folder.resolve("player-list.yml").writeText("header: '<gradient:red:blue>%{papi:hud_rank}</gradient>'")
+        scenario("1.20.4", folder, integrations = IntegrationResponses(ranks = mapOf("Alice" to "A%"))) {
+            join("Alice")
+            advanceTo(5)
+            assertEquals("§cA§9%", client("Alice").apply { playerListOpen = true }.playerList!!.header)
+        }
+    }
+
+    @Test
+    fun `PlaceholderAPI shares each explicit lookup for the refresh and updates changed values`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: legacy")
+        folder.resolve("player-list.yml").writeText("""
+            header: '%{papi:hud_rank|upper} / %{papi:hud_rank|title}'
+            footer: '%{papi:hud_rank|lower}'
+        """.trimIndent())
+        val initial = IntegrationResponses(ranks = mapOf("Alice" to "guide", "Bob" to "builder"))
+        scenario("1.20.4", folder, integrations = initial) {
+            join("Alice")
+            join("Bob")
+            advanceTo(5)
+            val before = placeholderRequests
+            val bob = decoded("Bob").filterIsInstance<PlayerListPacket.HeaderFooter>()
+            at(9, initial.copy(ranks = initial.ranks + ("Alice" to "admin")))
+            advanceTo(45)
+            assertEquals(4, placeholderRequests - before)
+            assertEquals(bob, decoded("Bob").filterIsInstance<PlayerListPacket.HeaderFooter>())
+            val list = client("Alice").apply { playerListOpen = true }.playerList!!
+            assertEquals("ADMIN / Admin", list.header)
+            assertEquals("admin", list.footer)
+        }
+    }
+
+    @Test
+    fun `PlaceholderAPI access leaves a preexisting papi alias available`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false")
+        folder.resolve("placeholder.yml").writeText("aliases: {PaPi: Welcome}")
+        scenario("1.20.4", folder, integrations = IntegrationResponses(ranks = mapOf("Alice" to "guide"))) {
+            join("Alice")
+            command("tm msg Alice %{papi} %{PAPI|upper} %{papi:hud_rank|title}")
+            advanceTo(2)
+            assertEquals("Welcome WELCOME Guide", client("Alice").title)
         }
     }
 

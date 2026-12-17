@@ -1,0 +1,12 @@
+header: |-
+  %{health} %{builtin:health:1}/%{max-health} (%{health-percentage}%) +%{absorption} absorption
+  Hearts %{hearts}/%{max-hearts}
+  Lv. %{level} · %{xp}/%{xp-required} XP (%{xp-percentage}%) · %{xp-remaining} left · Total %{total-xp}
+  Food %{food} (%{food-percentage}%) · Saturation %{saturation} · Exhaustion %{exhaustion}
+  Air %{air}/%{max-air} ticks (%{air-percentage}%) · %{air-seconds}s
+footer: |-
+  %{gamemode:upper} · %{locale} · OP %{is-op}
+  Flying %{is-flying} · Sneaking %{is-sneaking} · Sprinting %{is-sprinting} · Swimming %{is-swimming|default:Unknown}
+  %{dimension:title} · %{biome:lower} · %{direction} · Yaw %{yaw}° · Pitch %{pitch}°
+  Block %{coordinates} · Position %{x:1}, %{y:1}, %{z:1}
+  %{uuid}

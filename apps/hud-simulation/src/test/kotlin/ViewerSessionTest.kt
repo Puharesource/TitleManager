@@ -18,6 +18,177 @@ import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
     @Test
+    fun `simulated identity reconnects with a fresh client and keeps the chosen UUID`(@TempDir folder: File) {
+        val viewer = viewer(folder, "%{uuid} %{health} %{is-flying}")
+        val id = "11111111-2222-4333-8444-555555555555"
+        viewer.send("""{"action":"environment","tick":5,"changes":[
+            {"type":"player","name":"Alice","uuid":"$id","health":5.5,"flying":true}]}""")
+        viewer.send("""{"action":"environment","tick":32,"changes":[{"type":"disconnect","name":"Alice"}]}""")
+        viewer.send("""{"action":"join","tick":35,"name":"Alice"}""")
+        for (version in listOf("1.8", "1.20.4")) {
+            val result = viewer.send("""{"action":"version","version":"$version","tick":65}""")
+            assertEquals("$id 20 false", result.header("Alice"))
+            assertEquals("$id 5.5 true", viewer.send("""{"action":"start","tick":30}""").header("Alice"))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            viewer.send("""{"action":"environment","tick":66,"changes":[{"type":"player","name":"Bob","uuid":"$id"}]}""")
+        }
+    }
+
+    @Test
+    fun `simulated position and biome follow the destination across world changes`(@TempDir folder: File) {
+        val viewer = viewer(folder, "%{world} %{dimension} %{biome} %{x} %{y} %{z} %{coordinates} %{x:1} %{yaw} %{pitch} %{direction}")
+        viewer.send("""{"action":"environment","tick":0,"changes":[
+            {"type":"player","name":"Alice","x":-0.2,"y":64.2,"z":1.5,"yaw":90,"pitch":-25.5,"biome":"dark_forest"}]}""")
+        viewer.send("""{"action":"environment","tick":30,"changes":[
+            {"type":"player","name":"Alice","world":"caves","dimension":"nether","biome":"nether_wastes","x":7.5,"y":31,"z":-3.1,"yaw":0,"pitch":20}]}""")
+        for (version in listOf("1.20.4", "1.19.3")) {
+            val result = viewer.send("""{"action":"version","version":"$version","tick":60}""")
+            assertEquals("caves Nether Nether Wastes 7 31 -4 7, 31, -4 7.5 0 20 South", result.header("Alice"))
+            assertEquals("world Overworld Dark Forest -1 64 1 -1, 64, 1 -0.2 90 -25.5 West",
+                viewer.send("""{"action":"start","tick":25}""").header("Alice"))
+        }
+    }
+
+    @Test
+    fun `simulated movement and game mode change without changing the other player`(@TempDir folder: File) {
+        val viewer = viewer(folder, "%{gamemode} %{locale} %{is-flying} %{is-sneaking} %{is-sprinting} %{is-swimming} %{is-op}")
+        viewer.send("""{"action":"environment","tick":0,"changes":[
+            {"type":"player","name":"Alice","gamemode":"creative","locale":"da_dk","flying":true,"sneaking":true,"op":true},
+            {"type":"player","name":"Bob","gamemode":"adventure","locale":"de_de"}]}""")
+        viewer.send("""{"action":"environment","tick":30,"changes":[
+            {"type":"player","name":"Alice","gamemode":"survival","locale":"en_us","flying":false,"sneaking":false,"sprinting":true,"swimming":true,"op":false}]}""")
+        for (version in listOf("1.20.4", "1.19.3")) {
+            val result = viewer.send("""{"action":"version","version":"$version","tick":60}""")
+            assertEquals("Survival en_us false false true true false", result.header("Alice"))
+            assertEquals("Adventure de_de false false false false false", result.header("Bob"))
+            assertEquals("Creative da_dk true true false false true", viewer.send("""{"action":"start","tick":25}""").header("Alice"))
+        }
+    }
+
+    @Test
+    fun `simulated hunger and submersion replay together`(@TempDir folder: File) {
+        val viewer = viewer(folder, "%{food} %{food-percentage}% %{saturation} %{exhaustion} %{air}/%{max-air} %{air-percentage}% %{air-seconds}s")
+        viewer.send("""{"action":"environment","tick":0,"changes":[
+            {"type":"player","name":"Alice","food":16,"saturation":3.5,"exhaustion":1.25,"air":240,"maxAir":400}]}""")
+        viewer.send("""{"action":"environment","tick":30,"changes":[{"type":"player","name":"Alice","food":8,"air":-9}]}""")
+        for (version in listOf("1.8", "1.20.4")) {
+            val result = viewer.send("""{"action":"version","version":"$version","tick":60}""")
+            assertEquals("8 40% 3.5 1.25 0/400 0% 0s", result.header("Alice"))
+            assertEquals("16 80% 3.5 1.25 240/400 60% 12s", viewer.send("""{"action":"start","tick":25}""").header("Alice"))
+        }
+    }
+
+    @Test
+    fun `simulated level transitions preserve total XP until explicitly changed`(@TempDir folder: File) {
+        val viewer = viewer(folder, "%{level} %{xp}/%{xp-required} %{xp-remaining} %{xp-percentage}% %{total-xp}")
+        viewer.send("""{"action":"environment","tick":0,"changes":[{"type":"player","name":"Alice","level":30,"xpProgress":0.25,"totalXp":900}]}""")
+        viewer.send("""{"action":"environment","tick":30,"changes":[{"type":"player","name":"Alice","level":31,"xpProgress":0}]}""")
+        for (version in listOf("1.8", "1.20.4")) {
+            assertEquals("31 0/121 121 0% 900", viewer.send("""{"action":"version","version":"$version","tick":60}""").header("Alice"))
+            assertEquals("30 28/112 84 25% 900", viewer.send("""{"action":"start","tick":25}""").header("Alice"))
+        }
+    }
+
+    private fun ViewerSession.send(json: String) = submit(Json.parseToJsonElement(json).jsonObject)
+
+    @Test
+    fun `the full player status example replays a level change and a dive for only Alice`(@TempDir folder: File) {
+        File(System.getProperty("hudExamples"), "player-status").copyRecursively(folder)
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        val viewer = ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob")),
+            strict = true, playbackTicks = 80)
+        viewer.send("""{"action":"environment","tick":0,"changes":[
+            {"type":"player","name":"Alice","health":24.75,"maxHealth":32,"absorption":4,"level":30,"xpProgress":0.25,"totalXp":900,
+             "food":16,"saturation":3.5,"exhaustion":1.25,"air":240,"maxAir":400,"gamemode":"creative","locale":"da_dk","flying":true,
+             "op":true,"x":-0.2,"y":64.2,"z":1.5,"yaw":90,"pitch":-25.5,"biome":"forest"},
+            {"type":"player","name":"Bob","health":20,"maxHealth":20,"absorption":1,"level":1,"xpProgress":0,"totalXp":7,
+             "food":20,"saturation":5,"exhaustion":0,"air":300,"maxAir":300,"gamemode":"adventure","locale":"de_de","sneaking":true,
+             "world":"caves","dimension":"nether","x":2.5,"y":30,"z":-3.5,"yaw":180,"pitch":10,"biome":"desert"}]}""")
+        viewer.send("""{"action":"environment","tick":30,"changes":[
+            {"type":"player","name":"Alice","health":8,"level":31,"xpProgress":0,"food":8,"air":-9,"gamemode":"survival",
+             "flying":false,"sprinting":true,"swimming":true,"x":-1.2,"y":60,"biome":"ocean"}]}""")
+
+        for (version in listOf("1.8.8", "1.20.4")) {
+            val after = viewer.send("""{"action":"version","version":"$version","tick":60}""")
+            val before = viewer.send("""{"action":"start","tick":25}""")
+            val idle = if (version == "1.8.8") "Unknown" else "false"
+            val diving = if (version == "1.8.8") "Unknown" else "true"
+            fun checkDisplay(result: JsonObject, name: String, header: String, footer: String) {
+                val list = result.playerList(name)
+                assertEquals(header.trimIndent(), list.header, "$name $version")
+                assertEquals(footer.trimIndent(), list.footer, "$name $version")
+            }
+            checkDisplay(before, "Alice", """
+                HP 24.8/32 (77.34%) +4 absorption
+                Hearts 12.38/16
+                Lv. 30 · 28/112 XP (25%) · 84 left · Total 900
+                Food 16 (80%) · Saturation 3.5 · Exhaustion 1.25
+                Air 240/400 ticks (60%) · 12s
+            """, """
+                CREATIVE · da_dk · OP true
+                Flying true · Sneaking false · Sprinting false · Swimming $idle
+                Overworld · forest · West · Yaw 90° · Pitch -25.5°
+                Block -1, 64, 1 · Position -0.2, 64.2, 1.5
+                10920508-d5d8-3eed-93d2-92f193afe7d7
+            """)
+            checkDisplay(after, "Alice", """
+                HP 8/32 (25%) +4 absorption
+                Hearts 4/16
+                Lv. 31 · 0/121 XP (0%) · 121 left · Total 900
+                Food 8 (40%) · Saturation 3.5 · Exhaustion 1.25
+                Air 0/400 ticks (0%) · 0s
+            """, """
+                SURVIVAL · da_dk · OP true
+                Flying false · Sneaking false · Sprinting true · Swimming $diving
+                Overworld · ocean · West · Yaw 90° · Pitch -25.5°
+                Block -2, 60, 1 · Position -1.2, 60, 1.5
+                10920508-d5d8-3eed-93d2-92f193afe7d7
+            """)
+            for (result in listOf(before, after)) checkDisplay(result, "Bob", """
+                HP 20/20 (100%) +1 absorption
+                Hearts 10/10
+                Lv. 1 · 0/9 XP (0%) · 9 left · Total 7
+                Food 20 (100%) · Saturation 5 · Exhaustion 0
+                Air 300/300 ticks (100%) · 15s
+            """, """
+                ADVENTURE · de_de · OP false
+                Flying false · Sneaking true · Sprinting false · Swimming $idle
+                Nether · desert · North · Yaw 180° · Pitch 10°
+                Block 2, 30, -4 · Position 2.5, 30, -3.5
+                faa5dca3-c3d4-354b-ae1b-dde9e5a14b3b
+            """)
+        }
+    }
+
+    private fun JsonObject.header(name: String) = playerList(name).header
+
+    private fun JsonObject.playerList(name: String) = Client(getValue("version").jsonPrimitive.content).apply {
+        playerListOpen = true
+        packets().filter { it.recipient == name }.forEach { receive(it) }
+    }.playerList!!
+
+    private fun viewer(folder: File, header: String): ViewerSession {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("player-list.yml").writeText("header: '$header'\nupdateIntervalMilliseconds: 50")
+        return ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob")),
+            strict = true, playbackTicks = 80)
+    }
+
+    @Test
+    fun `simulated damage and maximum health replay independently for each player`(@TempDir folder: File) {
+        val viewer = viewer(folder, "%{health}/%{max-health} %{hearts}/%{max-hearts} %{health-percentage}% +%{absorption}")
+        viewer.send("""{"action":"environment","tick":0,"changes":[{"type":"player","name":"Alice","health":24.5,"maxHealth":35,"absorption":4.5}]}""")
+        viewer.send("""{"action":"environment","tick":30,"changes":[{"type":"player","name":"Alice","health":8.75}]}""")
+        for (version in listOf("1.20.4", "1.19.3")) {
+            val result = viewer.send("""{"action":"version","version":"$version","tick":60}""")
+            assertEquals("8.75/35 4.38/17.5 25% +4.5", result.header("Alice"))
+            assertEquals("20/20 10/10 100% +0", result.header("Bob"))
+            assertEquals("24.5/35 12.25/17.5 70% +4.5", viewer.send("""{"action":"start","tick":25}""").header("Alice"))
+        }
+    }
+
+    @Test
     fun `the shipped background is opt in and visible during the Welcome delay`(@TempDir folder: File) {
         ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
         fun viewer() = ViewerSession(null, folder, listOf(

@@ -200,6 +200,24 @@ async function verify(page) {
     await page.fill('#worldTime', '18000');
     await page.fill('#ping', '42');
     await page.fill('#permissions', 'hud.vip');
+    assert.equal(await page.locator('#maxHealth').count(), 1);
+    await page.fill('#maxHealth', '32');
+    await page.fill('#health', '24.5');
+    await page.click('#experience summary');
+    await page.fill('#level', '30');
+    await page.fill('#xpProgress', '0.25');
+    await page.fill('#totalXp', '9182');
+    await page.click('#survival summary');
+    await page.fill('#food', '15');
+    await page.fill('#air', '-3');
+    await page.click('#movement summary');
+    await page.selectOption('#gamemode', 'creative');
+    await page.check('#flying');
+    await page.fill('#locale', 'da_dk');
+    await page.click('#location summary');
+    await page.fill('#x', '-0.2');
+    await page.fill('#biome', 'dark_forest');
+    await page.selectOption('#dimension', 'nether');
     await page.click('#conditions .primary');
     await ready();
     assert.equal(await page.isVisible('#environmentDialog'), false, await page.textContent('#status'));
@@ -211,12 +229,20 @@ async function verify(page) {
     assert.equal(await page.inputValue('#worldTime'), '18000');
     assert.equal(await page.inputValue('#ping'), '42');
     assert.equal(await page.inputValue('#permissions'), 'hud.vip');
+    for (const [field, expected] of Object.entries({
+        health: '24.5', maxHealth: '32', level: '30', xpProgress: '0.25', totalXp: '9182',
+        food: '15', air: '-3', gamemode: 'creative', locale: 'da_dk', x: '-0.2',
+        biome: 'dark_forest', dimension: 'nether'
+    })) assert.equal(await page.inputValue('#' + field), expected, field);
+    assert.ok(await page.isChecked('#flying'));
     await page.click('#conditions .cancel');
     await page.press('#seek', 'End');
     assert.match(await page.textContent('#sidebar'), /Ravnborg/);
     await page.press('#seek', 'Home');
     await page.click('#environment');
     assert.equal(await page.inputValue('#world'), 'world');
+    assert.equal(await page.inputValue('#health'), '20');
+    assert.equal(await page.isChecked('#flying'), false);
     await page.click('#conditions .cancel');
     const download = page.waitForEvent('download');
     await page.click('#downloadZip');

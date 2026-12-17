@@ -29,6 +29,8 @@ data class IntegrationResponses(
 }
 
 internal class SimulatedIntegrations(private val server: SimulatedServer) {
+    var placeholderRequests = 0
+        private set
     var balanceRequests = 0
         private set
     var responses = IntegrationResponses()
@@ -36,7 +38,7 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
     private val vault by lazy { MockBukkit.createMockPlugin("Vault") }
 
     fun install(values: IntegrationResponses): Boolean {
-        if (values.ranks.isNotEmpty() && !server.pluginManager.isPluginEnabled("PlaceholderAPI")) {
+        if ((values.ranks.isNotEmpty() || values.balances != null) && !server.pluginManager.isPluginEnabled("PlaceholderAPI")) {
             MockBukkit.createMockPlugin("PlaceholderAPI")
         }
         val toggleVault = (values.balances == null) != (responses.balances == null)
@@ -57,12 +59,19 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
         override fun getIdentifier() = "hud"
         override fun getAuthor() = "TitleManager"
         override fun getVersion() = "1"
-        override fun onRequest(player: OfflinePlayer?, params: String) =
-            if (params == "rank") responses.ranks[player?.name] else null
+        override fun onRequest(player: OfflinePlayer?, params: String): String? {
+            return when (params) {
+                "rank" -> responses.ranks[player?.name]
+                "balance" -> responses.balances?.get(player?.name)?.toBigDecimal()?.toPlainString()
+                else -> null
+            }
+        }
     }
 
-    fun expand(player: Player, text: String): String =
-        replacer.apply(text, player) { id -> hud.takeIf { id == it.identifier } }
+    fun expand(player: Player, text: String): String {
+        placeholderRequests++
+        return replacer.apply(text, player) { id -> hud.takeIf { id == it.identifier } }
+    }
 
     fun sendLobbyCount() {
         val player = server.onlinePlayers.firstOrNull() ?: return
