@@ -122,7 +122,8 @@ internal class BossBarPresentation(val path: String, val bar: BossBarDefinition,
             node?.id?.substringBefore('|')?.lowercase() in setOf("online", "online-players", "max", "max-players")
         }
     }
-    val dynamic = progress.value == "remaining" || progress.value == "elapsed" || sources.values.any { it.dynamic() }
+    val dynamicProgress = progress.value == "remaining" || progress.value == "elapsed" ||
+        listOfNotNull(progress.value, progress.current, progress.max).any { it.dynamic() }
 
     // Only a whole-property reference has a known frame type. A fragment such
     // as the number in segmented-${count} is checked after composition.
