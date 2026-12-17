@@ -281,6 +281,19 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `survival names validate offline and an air alias reports explicit access`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {Air: Breeze}")
+        candidate.resolve("player-list.yml").writeText("""
+            header: '%{food} %{food-percentage}% %{saturation} %{exhaustion:3}'
+            footer: '%{air} %{builtin:air}/%{max-air} %{air-percentage|percent} %{air-seconds}s'
+        """.trimIndent())
+        val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "Air")
+        assertContains(warning, "%{builtin:air}")
+    }
+
+    @Test
     fun `XP names validate offline and a level alias keeps its meaning`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("aliases: {Level: Veteran}")
