@@ -22,6 +22,7 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
     PlayerMock(server, name, (server as SimulatedServer).playerId(name)) {
     // A scheduled send on an old connection must never reach a later session with the same UUID.
     protected val deliver: (Packet) -> Unit = { packet -> if (isOnline) send(packet) }
+    internal fun deliverBossBar(id: Int, bytes: ByteArray) = deliver(Packet(server.scheduler.currentTick, name, id, bytes))
     var healthReads = 0
         private set
     var maximumHealthReads = 0

@@ -29,7 +29,7 @@ class RuntimeCapabilityRegistry private constructor(
         return RuntimeCapabilities(
             versionModule = versionModule.displayName,
             versionModuleThreading = versionModule.threadingPolicy.render(),
-            capabilities = versionModule.capabilities + CommandPlatformCapabilities.detect(server).diagnostics
+            capabilities = versionModule.capabilities + BossBarSupport(server).diagnostics + CommandPlatformCapabilities.detect(server).diagnostics
         )
     }
 

@@ -44,6 +44,10 @@ class Client(private val version: String) {
     var playerListOpen = false
     val playerList get() = if (playerListOpen) roster.overlay() else null
 
+    private val bars = BossBars()
+    val bossBars get() = bars.visible
+    val bossBarEffects get() = bars.effects
+
     private val scoreboard = Scoreboard()
     val sidebar get() = scoreboard.sidebar
 
@@ -105,6 +109,7 @@ class Client(private val version: String) {
                 currentActionbar = decoded.takeIf { it.text.isNotEmpty() }
                 actionbarExpires = tick + 60
             }
+            is BossBarPacket -> bars.apply(decoded)
             is SidebarPacket -> scoreboard.apply(decoded)
             is TitlePacket.Title -> {
                 currentTitle = decoded
@@ -126,6 +131,7 @@ class Client(private val version: String) {
 
     internal fun decode(packet: Packet): HudPacket {
         val input = Payload(packet.payload)
+        input.bossBarPacket(version, packet.id)?.let { return it }
         input.playerListPacket(version, packet.id)?.let { return it }
         input.sidebarPacket(version, packet.id)?.let { return it }
         legacyHud(version)?.let { return it.decode(input, packet.id) }

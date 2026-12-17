@@ -1,11 +1,21 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.hud.Packet
+import org.bukkit.boss.BarColor
+import org.bukkit.boss.BarFlag
+import org.bukkit.boss.BarStyle
+import org.bukkit.boss.BossBar
 import java.io.File
 import java.net.URLClassLoader
 import java.util.function.BiConsumer
 
 abstract class SpigotServer : SimulatedServer() {
+    override fun createBossBar(title: String?, color: BarColor, style: BarStyle, vararg flags: BarFlag): BossBar {
+        val craft = Class.forName("${javaClass.packageName}.boss.CraftBossBar")
+        return craft.getConstructor(String::class.java, BarColor::class.java, BarStyle::class.java, Array<BarFlag>::class.java)
+            .newInstance(title, color, style, flags) as BossBar
+    }
+
     abstract fun player(name: String, send: (Packet) -> Unit): SimulatedPlayer
 }
 
