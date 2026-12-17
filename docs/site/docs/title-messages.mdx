@@ -61,11 +61,32 @@ Omit a property to inherit it. `greeting.runs()` returns the visible spans
 with inheritance resolved on both JVM and Kotlin/JS. Text in these spans
 is literal, including placeholder expressions and markup.
 
-Direct Title delivery on Paper 1.20.2 and 1.20.4 preserves font keys.
-The default Bukkit string adapter uses the default font and reports the
-change in HUD diagnostics. A custom font such as `myserver:heading`
-requires a matching resource pack on the client. A font key alone cannot
-confirm which glyphs the player can see.
+## Where fonts travel
+
+The same MiniMessage greeting can appear in each of these fields.
+In `minimessage` mode, try the following in `welcome-title.yml`.
+
+```yaml
+title: '<gold><font:hud:heading><bold>Hi <green><!bold>%{name}</!bold></green>!</bold></font></gold>'
+subtitle: '<font:minecraft:uniform>Enjoy your stay</font>'
+```
+
+| Surface | Paper with Adventure | Spigot |
+|---|---|---|
+| Title and subtitle | Both retain font keys, including direct sends on 1.20.2 and 1.20.4 | Default font on the string API |
+| Actionbar | Retains font keys | Bungee components retain fonts from 1.16 |
+| Boss bar | Configured modern labels retain fonts as the bar updates | Bukkit accepts a string label |
+| Player list header and footer | Both retain font keys | Direct 1.16.1 packets retain fonts. The string API uses the default font |
+| Sidebar heading and rows | Retain fonts, including values shown inline or in a separate column | Default font with version-specific heading and row limits |
+| Announcement chat | Retains font keys in the first frame | Bungee components retain fonts from 1.16 |
+
+HUD diagnostics identify each affected field. Limited paths keep readable text,
+colours and decorations, use the default font and reject private-use glyphs
+that have no readable fallback. Before 1.16, RGB colours use the nearest
+legacy colour. Legacy Sidebar limits still apply after conversion.
+
+A custom font such as `hud:heading` requires a matching resource pack on
+the client. A font key alone cannot confirm which glyphs the player can see.
 
 ## Clearing titles
 

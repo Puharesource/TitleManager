@@ -50,6 +50,11 @@ internal class DeliveryScoreboard(private val version: String) : ScoreboardMock(
         ObjectiveMock(this@DeliveryScoreboard, name, Component.text(title), Criteria.DUMMY, RenderType.INTEGER) {
         val entries = mutableMapOf<String, ScoreMock>()
 
+        override fun displayName(displayName: Component?) {
+            packets.component(name, requireNotNull(displayName), heading = true)
+            if (displayed === this) packets.objective(name, 2)
+        }
+
         override fun setDisplayName(title: String) {
             packets.title(name, title)
             if (displayed === this) packets.objective(name, 2)
@@ -109,6 +114,7 @@ internal class DeliveryScoreboard(private val version: String) : ScoreboardMock(
     }
 
     private inner class BoardTeam(name: String) : TeamMock(name, this@DeliveryScoreboard) {
+        override fun prefix(prefix: Component?) = packets.component(name, requireNotNull(prefix), heading = false)
         override fun setPrefix(prefix: String) = packets.modifyTeam(name, "setPrefix", prefix)
         override fun setSuffix(suffix: String) = packets.modifyTeam(name, "setSuffix", suffix)
         override fun addEntry(entry: String) = packets.member(name, entry)

@@ -56,6 +56,56 @@ var greeting = HudText.parse(
 api.showTitle(player, greeting);
 ```
 
+### Own a Countdown from a plugin
+
+Use your enabled plugin as `owner` on the Bukkit main thread. A new [Countdown](#run-a-countdown-in-core) starts idle. Pass a positive elapsed or tick duration. Include a player UUID as the fourth argument to create a personal timer that continues across disconnects.
+
+<Tabs>
+<TabItem value="java" label="Java">
+
+```java
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerCountdown;
+import dev.tarkan.titlemanager.time.TitleManagerDuration;
+
+TitleManagerCountdown timer = api.createCountdown(owner, "double-xp", TitleManagerDuration.hours(2));
+timer.onMilestone(TitleManagerDuration.minutes(5), warning -> {
+    if (!warning.getMissed()) owner.getLogger().info("Five minutes left");
+});
+timer.onComplete(event -> owner.getLogger().info("Double XP ended"));
+timer.start();
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import dev.tarkan.titlemanager.time.units.hours
+import dev.tarkan.titlemanager.time.units.minutes
+
+val timer = api.createCountdown(owner = owner, id = "double-xp", duration = 2.hours)
+timer.onMilestone(5.minutes) { if (!it.missed) owner.logger.info("Five minutes left") }
+timer.onComplete { owner.logger.info("Double XP ended") }
+timer.start()
+```
+
+</TabItem>
+</Tabs>
+
+Use `snapshot()` to read state, remaining time, elapsed time, total and the fraction remaining together. Adjust with `add` or `subtract` on the original clock. You can pause, resume, cancel, reset or restart the same handle. Cancellation triggers `onCancel`. Exhausting the balance triggers `onComplete`. Each crossing triggers `onMilestone`, including missed warnings. Close a subscription to remove just that callback.
+
+Each owner, identifier and optional player UUID identifies a separate timer. Creating another with the same three values closes the old handle. Handles and callbacks survive `/tm reload` and stay in memory only. Closing a handle or disabling either plugin releases it and its callbacks silently. Check `isClosed` before reusing a handle. Reading or controlling a closed timer throws `IllegalStateException`.
+
+Use `observe` for all transitions on a handle. To watch other timers, register a Bukkit listener for the concrete classes in `dev.tarkan.titlemanager.bukkit.api`. Events expose the owner, identifier, optional player UUID and immutable snapshot. Configured and command-created timers belong to TitleManager. Events run synchronously after a change and cannot be cancelled.
+
+| Event | When it fires |
+| --- | --- |
+| `CountdownStartEvent` | A new run starts. |
+| `CountdownPauseEvent`, `CountdownResumeEvent` | A relative timer freezes or continues. |
+| `CountdownAdjustEvent` | The balance or deadline changes through a control. |
+| `CountdownMilestoneEvent` | Remaining time crosses `threshold`. A later crossing or completion in the same update sets `missed` to true. |
+| `CountdownCompleteEvent`, `CountdownCancelEvent` | The timer reaches zero or an active run is cancelled. |
+| `CountdownResetEvent` | The timer returns to idle. A restart also emits a subsequent start. |
+
 ### Manage Boss bars from a plugin
 
 [Enable Boss bars and define `double-xp`](./configuration#boss-barsyml) before trying the examples. Call these methods on the Bukkit main thread with your enabled plugin as `owner`. Use a named timed or controlled definition such as `double-xp`, or supply `BossBarOptions` to create a bar in code. The identifier must be nonempty and contain no spaces. Two plugins can both use `progress`.

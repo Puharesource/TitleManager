@@ -90,6 +90,8 @@ internal class BukkitAnnouncementDisplays(
         return contexts.bossBars.announce(recipients, bar, format)
     }
 
-    // Interactive chat delivery is tracked by #688.
-    override fun chat(player: Player, lines: List<String>) = Unit
+    override fun chat(player: Player, lines: List<String>) {
+        val context = contexts.getContext(player)
+        for (line in lines) context.sendChatFrame(line, format)
+    }
 }

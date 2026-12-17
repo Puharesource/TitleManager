@@ -7,6 +7,11 @@ import dev.tarkan.titlemanager.simulation.playerWriter
 import dev.tarkan.titlemanager.simulation.PlayerInfo
 import dev.tarkan.titlemanager.simulation.SimulatedPlayer
 import dev.tarkan.titlemanager.simulation.SimulatedServer
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
+import net.kyori.adventure.title.Title
+import net.kyori.adventure.bossbar.BossBar
+import dev.tarkan.titlemanager.simulation.DeliveryBossBar
 import java.io.File
 import java.net.URLClassLoader
 import org.mockbukkit.mockbukkit.ServerMock
@@ -19,6 +24,29 @@ open class ModernPlayer(private val simulation: ServerMock, name: String, send: 
     private val version = simulation.bukkitVersion.substringBefore('-')
     private val wire = paperProtocols.getValue(version)
     private val runtime = if (wire.nbt) PaperRuntime else JsonPaperRuntime
+
+    private val bars = mutableMapOf<BossBar, DeliveryBossBar>()
+
+    override fun showBossBar(bar: BossBar) {
+        val native = DeliveryBossBar.from(version, bar)
+        bars[bar] = native
+        bar.addListener(native)
+        native.addPlayer(this)
+    }
+
+    override fun hideBossBar(bar: BossBar) {
+        val native = bars.remove(bar) ?: return
+        bar.removeListener(native)
+        native.removePlayer(this)
+    }
+
+    override fun showTitle(title: Title) {
+        val times = requireNotNull(title.times())
+        val gson = GsonComponentSerializer.gson()
+        runtime.richTitle.invoke(null, gson.serialize(title.title()), gson.serialize(title.subtitle()),
+            (times.fadeIn().toMillis() / 50).toInt(), (times.stay().toMillis() / 50).toInt(),
+            (times.fadeOut().toMillis() / 50).toInt(), receiver)
+    }
 
     override fun sendTitle(title: String?, subtitle: String?, fadeIn: Int, stay: Int, fadeOut: Int) {
         runtime.convert.invoke(null, title, subtitle, fadeIn, stay, fadeOut, receiver)
@@ -37,6 +65,15 @@ open class ModernPlayer(private val simulation: ServerMock, name: String, send: 
 
     override fun setPlayerListHeaderFooter(header: String?, footer: String?) {
         runtime.headerFooter.invoke(null, header, footer, receiver)
+    }
+
+    override fun sendPlayerListHeaderAndFooter(header: Component, footer: Component) {
+        val gson = GsonComponentSerializer.gson()
+        runtime.richList.invoke(null, gson.serialize(header), gson.serialize(footer), receiver)
+    }
+
+    override fun sendActionBar(message: Component) {
+        runtime.richActionbar.invoke(null, GsonComponentSerializer.gson().serialize(message), receiver)
     }
 
     override fun sendActionBar(message: String) {
@@ -69,6 +106,10 @@ internal open class PaperBridge(property: String, revision: String) {
     private val bridge = Class.forName("dev.tarkan.titlemanager.simulation.Paper", true, paper)
     val headerFooter = bridge.methods.single { it.name == "headerFooter" }
     val info = bridge.methods.single { it.name == "playerInfo" }
+    val richActionbar = bridge.methods.single { it.name == "richActionbar" }
+    val richList = bridge.methods.single { it.name == "richList" }
+    val rich = bridge.methods.single { it.name == "rich" }
+    val richTitle = bridge.methods.single { it.name == "richTitle" }
     val convert = bridge.methods.single { it.name == "sendTitle" }
     val actionbar = bridge.methods.single { it.name == "sendActionBar" }
     val serialize = bridge.methods.single { it.name == "send" }
