@@ -344,12 +344,14 @@ function resizeHud() {
     scale.value = String(Math.min(Number(scale.value), max));
     const viewport = byId('viewport');
     renderBossBars(Math.ceil(height / Number(scale.value)));
-    showFontWarning();
-    scrambleText();
     viewport.style.aspectRatio = width + ' / ' + height;
     viewport.style.setProperty('--gui-font', (800 * Number(scale.value) / width) + 'cqw');
 }
-byId('resolution').onchange = byId('scale').onchange = resizeHud;
+byId('resolution').onchange = byId('scale').onchange = () => {
+    resizeHud();
+    showFontWarning();
+    scrambleText();
+};
 byId('console').onsubmit = event => {
     event.preventDefault();
     submit('run', { command: command.value, sender: byId('sender').value || null });

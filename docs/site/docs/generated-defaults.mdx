@@ -137,10 +137,25 @@ enabled: false
 bars:
   server-info:
     type: persistent
+    order: 30
     text: "<aqua>Welcome to My Server,</aqua> <white>%{name}</white>"
     color: blue
     style: solid
     progress: 100
+  server-capacity:
+    type: controlled
+    order: 40
+    text: "${left-to-right} %{online}/%{max} online"
+    color: green
+    style: segmented-10
+    progress: { current: "%{online}", max: "%{max}" }
+  double-xp:
+    type: timed
+    order: 20
+    duration: 10m
+    text: "<yellow><bold>Double XP</bold></yellow>"
+    color: yellow
+    progress: remaining
 ```
 
 ## `DefaultConfigs/welcome-actionbar.yml`

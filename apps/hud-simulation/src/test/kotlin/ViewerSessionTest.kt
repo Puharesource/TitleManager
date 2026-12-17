@@ -19,6 +19,37 @@ import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
     @Test
+    fun `Viewer preserves a plugin bar while an operator interrupts a scheduled Boss bar`(@TempDir folder: File) {
+        File(System.getProperty("hudExamples"), "boss-bars").copyRecursively(folder)
+        val session = ViewerSession(null, folder, strict = true, playbackTicks = 100)
+        session.send("""{"action":"environment","tick":1,"changes":[{"type":"player","name":"Alice","pluginBossBar":true}]}""")
+        session.send("""{"action":"run","tick":12,"command":"tm bb show Alice stop"}""")
+        session.send("""{"action":"run","tick":42,"command":"tm bb hide Alice stop"}""")
+        session.send("""{"action":"environment","tick":50,"changes":[{"type":"player","name":"Alice","pluginBossBar":false}]}""")
+        fun at(version: String, tick: Int): Client {
+            val result = session.send("""{"action":"version","version":"$version","tick":$tick}""")
+            val client = Client(version)
+            result.packets().filter { it.recipient == "Alice" }.forEach(client::receive)
+            client.advanceTo(tick.toLong())
+            return client
+        }
+        for (version in listOf("1.9", "1.20.4")) {
+            val stopped = at(version, 20)
+            assertEquals(listOf("Quest", "Stop"), stopped.bossBars.map { it.text })
+            assertEquals(true, stopped.bossBarEffects.darkenSky)
+            val resumed = at(version, 42)
+            assertEquals(listOf("Quest", "Race"), resumed.bossBars.map { it.text })
+            assertEquals(0.5f, resumed.bossBars.last().progress)
+            assertEquals(false, resumed.bossBarEffects.darkenSky)
+            assertEquals("Race", at(version, 50).bossBars.single().text)
+            assertEquals(emptyList(), at(version, 82).bossBars)
+        }
+        val legacy = at("1.8.8", 20)
+        assertEquals(emptyList(), legacy.bossBars)
+        assertEquals("Race", legacy.title)
+    }
+
+    @Test
     fun `Viewer replays a shared Countdown beside personal timelines started on different ticks`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("countdowns.yml").writeText("""

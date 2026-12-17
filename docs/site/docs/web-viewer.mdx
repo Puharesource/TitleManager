@@ -75,6 +75,18 @@ Use UTF-8 files up to 64 KiB each. Each ZIP can contain 64 entries, up to 256 Ki
 512 KiB expanded. Use letters A–Z, digits, underscores or hyphens for animation names. A simulation
 stops after 45 seconds of processing. Try a shorter playback window if the request times out.
 
+### Replay competing Boss bars
+
+Zip the contents of the [race example](https://github.com/Puharesource/TitleManager/tree/main/skills/titlemanager-minecraft-config/examples/boss-bars)
+and import it as **Fresh**. On Minecraft 1.20.4, the race starts at tick 2. At tick 22 the green bar
+has 75% left and fog appears. Choose **Environment → Show plugin Boss bar** for Alice. The purple
+Quest bar belongs to a simulated external plugin. It stays at 50% when Race ends at tick 82.
+Switch to Bob to check that only Alice sees Quest, or change **GUI scale** to inspect the segments.
+
+The Viewer shows the combined effects below the scene. The sky and fog are approximations, and
+Music indicates the active flag without playing audio. On 1.9 through 1.13.0, fog and music share
+a flag. Switch to 1.8.8 to see the Title without either bar.
+
 ### Replay an Actionbar handoff
 
 Zip the contents of the [Actionbar example](https://github.com/Puharesource/TitleManager/tree/main/skills/titlemanager-minecraft-config/examples/actionbar)
