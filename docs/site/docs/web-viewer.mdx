@@ -212,6 +212,25 @@ Check the spelling and the definition in `gradients.yml`. Incomplete expressions
 dynamic stops and MiniMessage gradients with a phase may have no preview.
 These read-only indicators stay out of copied text and exported files.
 
+### Change one colour
+
+Click a colour in the source or move the caret onto it with the arrow keys. Choose
+**Edit colour** below the text, or press Tab and Enter. Legacy codes such as `&6` and
+`§e`, named styles and named MiniMessage colours offer the 16 Minecraft colours.
+For six-digit RGB values, type a hex colour such as `#DECAFF` or use the colour
+picker. Expanded legacy RGB codes keep their `&x` or `§x` notation.
+
+Try changing `#123456` in the first frame above. **Apply colour** updates the source
+and its swatches, leaving the other stops in place. Changing an opening tag such as
+`<gold>` also updates its matching `</gold>` in the same frame or YAML value.
+Press Escape to cancel, or Ctrl+Z (⌘Z on macOS) in the source to undo an edit
+before switching files. Choose **Apply and replay** to update the running HUD and
+the downloadable ZIP.
+
+The picker is available on individual colour swatches. To change a shared gradient
+or style, open `gradients.yml` or `styles.yml` and edit the definition directly.
+References, gradient overview strips and unrecognised values have no picker.
+
 ### Read an animation while it plays
 
 Choose **Play**, then **Edit files** and open an animation. The current preview keeps running
