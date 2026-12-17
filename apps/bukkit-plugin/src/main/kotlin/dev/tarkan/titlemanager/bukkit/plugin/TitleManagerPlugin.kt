@@ -50,6 +50,7 @@ import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.storage.SqlitePlayerStorage
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
+import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.PaperComponents
 import dev.tarkan.titlemanager.bukkit.update.GitHubReleaseUpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
@@ -134,7 +135,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         val clock = serverClock()
         configurationManager.placeholderConfiguration.simpleDateFormat.timeZone = TimeZone.getTimeZone(clock.zone)
         val versionModuleSelector = createVersionModuleSelector()
-        val runtimeVersionModule = versionModuleSelector.select(server)
+        val runtimeVersionModule = versionModuleSelector.select(server, RuntimeServerVersion.from(server), paperComponents)
         val runtimeCapabilityRegistry = RuntimeCapabilityRegistry(runtimeVersionModule)
         val runtimeCapabilities = runtimeCapabilityRegistry.normalRuntime(server)
         configurationFailureRuntimeCapabilities = runtimeCapabilities
@@ -384,6 +385,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     protected open fun serverApiClassLoader(): ClassLoader = org.bukkit.Server::class.java.classLoader
 
+    internal val paperComponents by lazy { PaperComponents.detect(serverApi) }
     internal val serverApi by lazy { serverApiClassLoader() }
     internal val playerState by lazy { PlayerStateReader(serverApi, hudFormatting) }
     internal val absorption by lazy { AbsorptionReader(serverApi, hudFormatting) }

@@ -19,6 +19,198 @@ import org.koin.core.context.GlobalContext
 import kotlin.test.*
 
 class FormattingDeliveryTest {
+    private val greeting = "<gold><font:hud:heading><bold>Hi <green><!bold>A</!bold></green>!</bold></font></gold>"
+    private val heading = RichStyle("gold", font = "hud:heading", bold = true)
+    private val expected = listOf(
+        RichText("Hi ", heading),
+        RichText("A", heading.copy(color = "green", bold = false)),
+        RichText("!", heading)
+    )
+
+    private fun Scenario.assertReference(version: String, index: Int) {
+        if (adapter != "bukkit-api" || version !in listOf("1.20.2", "1.20.4")) return
+        val reference = checkNotNull(javaClass.getResource("/formatting/greeting-$version.hex")).readText().lines()[index]
+        val packet = packets("Alice").single { it.id == reference.take(2).toInt(16) }
+        assertEquals(reference, packet.id.toString(16) + packet.payload.toHexString())
+    }
+
+    @Test
+    fun `Paper and direct Title packets preserve the nested greeting on both lines`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("welcome-title.yml").writeText("title: '$greeting'\nsubtitle: '$greeting'\ndelayMilliseconds: 0")
+        for (version in listOf("1.20.2", "1.20.4")) for (path in titleTarget(version).adapters) {
+            scenario(version, folder, adapter = path) {
+                join("Alice", returning = true)
+                advanceTo(3)
+                assertReference(version, 0)
+                assertReference(version, 1)
+                assertEquals(expected, client("Alice").richTitle?.runs(), path)
+                assertEquals(expected, client("Alice").richSubtitle?.runs(), path)
+                assertNull(hudWarning)
+            }
+        }
+    }
+
+    @Test
+    fun `the greeting keeps its font through Paper and Spigot Actionbars`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("welcome-actionbar.yml").writeText("title: '$greeting'\ndelayMilliseconds: 0")
+        for (version in listOf("1.16.1", "1.16.5", "1.17.1", "1.20.2", "1.20.4")) for (path in titleTarget(version).adapters) {
+            scenario(version, folder, adapter = path) {
+                join("Alice", returning = true)
+                advanceTo(3)
+                assertReference(version, 2)
+                assertEquals(expected, client("Alice").richActionbar?.runs(), path)
+            }
+        }
+    }
+
+    @Test
+    fun `the greeting keeps its font in both Player list fields on component transports`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("player-list.yml").writeText("header: '$greeting'\nfooter: '$greeting'")
+        for (version in listOf("1.16.1", "1.20.2", "1.20.4")) for (path in titleTarget(version).adapters) {
+            scenario(version, folder, adapter = path) {
+                join("Alice")
+                advanceTo(3)
+                val list = client("Alice").apply { playerListOpen = true }.playerList
+                assertReference(version, 3)
+                assertEquals(expected, list?.richHeader?.runs(), path)
+                assertEquals(expected, list?.richFooter?.runs(), path)
+            }
+        }
+    }
+
+    @Test
+    fun `the greeting keeps its font in Sidebar headings labels and values`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("scoreboard.yml").writeText("""
+            title: '$greeting'
+            rows:
+              - {text: '$greeting', showScore: true}
+              - {text: 'Value', value: '$greeting'}
+        """.trimIndent())
+        for (version in listOf("1.20.2", "1.20.4")) for (path in titleTarget(version).adapters) {
+            scenario(version, folder, adapter = path) {
+                join("Alice")
+                advanceTo(3)
+                val board = assertNotNull(client("Alice").sidebar)
+                assertEquals(expected, board.richTitle?.runs(), path)
+                assertEquals(expected, board.rows.first().richText?.runs(), path)
+                val value = board.rows.last()
+                if (version == "1.20.4") assertEquals(expected, value.richValue?.runs(), path)
+                else assertEquals(expected, value.richText?.runs()?.takeLast(3), path)
+            }
+        }
+    }
+
+    @Test
+    fun `a live Boss bar sends the greeting once and updates the same bar on Paper`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("boss-bars.yml").writeText("""
+            enabled: true
+            bars:
+              roles: {text: '$greeting %{online}'}
+        """.trimIndent())
+        for (version in listOf("1.20.2", "1.20.4")) scenario(version, folder) {
+            join("Alice")
+            advanceTo(4)
+            val bar = client("Alice").bossBars.single()
+            assertTrue(packets("Alice").any { "hud:heading" in it.payload.decodeToString() })
+            join("Bob")
+            advanceTo(25)
+            val next = client("Alice").bossBars.single()
+            assertEquals(bar.id, next.id)
+            assertEquals(expected, next.richText?.runs()?.take(3))
+            assertEquals(2, packets("Alice").count { "hud:heading" in it.payload.decodeToString() })
+            assertTrue(next.text.endsWith(" 2"), next.text)
+        }
+    }
+
+    @Test
+    fun `an Announcement delivers the nested greeting to chat on Spigot and Paper`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("announcer.yml").writeText("""
+            enabled: true
+            textFormat: minimessage
+            messages:
+              welcome: {chat: ['$greeting']}
+            schedules:
+              greet: {initialDelay: 2t, interval: 1m, messages: [welcome]}
+        """.trimIndent())
+        for (version in listOf("1.16.5", "1.17.1", "1.20.4")) scenario(version, folder) {
+            val alice = join("Alice", returning = true)
+            advanceTo(4)
+            val received = assertNotNull(alice.nextComponentMessage())
+            val json = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(received)
+            assertEquals(expected, HudText.fromAdventureJson(json).runs())
+        }
+    }
+
+    @Test
+    fun `string transports retain greeting colours and explain each limited surface`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("welcome-title.yml").writeText("title: '$greeting'\nsubtitle: '$greeting'\ndelayMilliseconds: 0")
+        folder.resolve("welcome-actionbar.yml").writeText("title: '$greeting'\ndelayMilliseconds: 0")
+        folder.resolve("player-list.yml").writeText("header: '$greeting'\nfooter: '$greeting'")
+        folder.resolve("scoreboard.yml").writeText("title: '$greeting'\nrows: [{text: '$greeting', showScore: true}]")
+        folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {roles: {text: '$greeting'}}")
+        folder.resolve("announcer.yml").writeText("""
+            enabled: true
+            schedules:
+              greet: {initialDelay: 2t, interval: 1m, messages: [{chat: ['$greeting']}]}
+        """.trimIndent())
+        scenario("1.15.2", folder) {
+            val alice = join("Alice", returning = true)
+            advanceTo(5)
+            val client = client("Alice").apply { playerListOpen = true }
+            val legacy = "§6§lHi §aA§6§l!"
+            assertEquals(legacy, client.title)
+            assertEquals(legacy, client.subtitle)
+            assertEquals(legacy, client.actionbar)
+            assertEquals(legacy, client.playerList?.header)
+            assertEquals(legacy, client.playerList?.footer)
+            assertEquals(legacy, client.sidebar?.title)
+            assertEquals(legacy, client.sidebar?.rows?.single()?.text)
+            assertEquals(legacy, client.bossBars.single().text)
+            assertEquals(legacy, alice.nextMessage())
+            val warning = assertNotNull(hudWarning)
+            for (surface in listOf("Title", "subtitle", "Actionbar", "Player list header", "Player list footer",
+                "Sidebar heading", "Sidebar row", "Boss bar", "Announcement chat")) assertContains(warning, surface)
+        }
+    }
+
+    @Test
+    fun `a limited Title rejects private glyphs without losing the readable greeting`() {
+        scenario("1.17.1") {
+            val alice = join("Alice")
+            val title = HudText.parse("<gold>Hi <font:hud:logo><bold>\uE000</bold></font>Alice!</gold>")
+            api.showTitle(alice, title)
+            advanceTo(3)
+            assertEquals("§6Hi Alice!", client("Alice").title)
+            assertContains(assertNotNull(hudWarning), "fallback text")
+        }
+    }
+
+    @Test
+    fun `a greeting can disable inherited bold without requesting a font`(@TempDir folder: File) {
+        val plain = "<bold>Hi <!bold>A</!bold>!</bold>"
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("welcome-title.yml").writeText("title: '$plain'\ndelayMilliseconds: 0")
+        folder.resolve("welcome-actionbar.yml").writeText("title: '$plain'\ndelayMilliseconds: 0")
+        folder.resolve("player-list.yml").writeText("header: '$plain'\nfooter: '$plain'")
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            advanceTo(3)
+            val client = client("Alice").apply { playerListOpen = true }
+            val list = assertNotNull(client.playerList)
+            for (field in listOf(client.richTitle, client.richActionbar, list.richHeader, list.richFooter)) {
+                assertEquals(listOf(true, false, true), field?.runs()?.map { it.style.bold })
+            }
+        }
+    }
+
     @Test
     fun `a chat preview keeps named gradient RGB until the delivery path is chosen`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
@@ -40,7 +232,7 @@ class FormattingDeliveryTest {
             enabled: true
             textFormat: minimessage
             bars:
-              roles: {text: '<gold>%{papi:hud_rank}!</gold>'}
+              roles: {text: '<gold><font:hud:rank>%{papi:hud_rank}!</font></gold>'}
         """.trimIndent())
         val ranks = IntegrationResponses(ranks = (1..10).associate { "Viewer$it" to "§aGuide$it" })
         scenario("1.20.4", folder, integrations = ranks) {
@@ -51,6 +243,7 @@ class FormattingDeliveryTest {
             for ((name, rank) in ranks.ranks) {
                 assertEquals(initial[name], client(name).bossBars.single())
                 assertEquals("${rank}§6!", client(name).bossBars.single().text)
+                assertEquals(1, packets(name).count { "hud:rank" in it.payload.decodeToString() })
             }
         }
     }
@@ -524,7 +717,7 @@ class FormattingDeliveryTest {
 
     @Test
     fun `repeated Titles on the Bukkit string path stay readable and report a lost font once`() {
-        scenario("1.20.4") {
+        scenario("1.17.1") {
             val viewers = List(10) { join("Viewer$it") }
             val greeting = HudText.parse("<gold><font:hud:heading>Hi <green>%{player}</green>!</font></gold>")
             repeat(10) { frame ->

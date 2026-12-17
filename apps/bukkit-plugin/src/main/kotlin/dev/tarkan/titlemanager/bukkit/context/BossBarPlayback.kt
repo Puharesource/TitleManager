@@ -2,7 +2,7 @@ package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.bukkit.animation.HudFrame
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
-import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
+import net.kyori.adventure.text.Component
 import dev.tarkan.titlemanager.bukkit.api.BossBarStyle
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarPresentation
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
@@ -27,7 +27,7 @@ internal class BossBarPlayback(
     private val context: PlayerContext,
     val presentation: BossBarPresentation,
     private val format: TextFormat?,
-    previous: BossBarDisplay? = null
+    previous: BossFrame? = null
 ) {
     private var edits = BossBarEdits()
     val dynamic get() = text.source.dynamic() || bar.style.dynamic() ||
@@ -46,8 +46,8 @@ internal class BossBarPlayback(
     private val style = Frame(bar.style)
     private val current = Frame(progress.current ?: checkNotNull(progress.value), numeric = true)
     private val maximum = progress.max?.let { Frame(it, numeric = true) }
-    var display = BossBarDisplay(
-        previous?.text.orEmpty(), previous?.progress ?: 0.0, previous?.color ?: BossBarColor.WHITE,
+    var display = BossFrame(
+        previous?.text ?: Component.empty(), previous?.progress ?: 0.0, previous?.color ?: BossBarColor.WHITE,
         previous?.style ?: BossBarStyle.SOLID, bar.effects.darkenSky, bar.effects.playMusic, bar.effects.fog
     )
         private set
@@ -111,7 +111,7 @@ internal class BossBarPlayback(
         if (progress.inverted) 100 - percent else percent
     }
 
-    fun render(sample: BossBarSample): BossBarDisplay {
+    fun render(sample: BossBarSample): BossFrame {
         val elapsed = sample.elapsed
         val percent = edits.progress ?: progressAt(sample)
         display = display.copy(

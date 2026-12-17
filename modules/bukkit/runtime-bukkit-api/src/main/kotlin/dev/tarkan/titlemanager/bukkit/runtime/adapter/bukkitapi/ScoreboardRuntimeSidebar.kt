@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi
 
 import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarText
 import org.bukkit.Server
 import org.bukkit.entity.Player
 import org.bukkit.scoreboard.Objective
@@ -21,6 +22,9 @@ internal abstract class ScoreboardRuntimeSidebarHandler {
 
     abstract fun set(index: Int, value: String)
 
+    open val supportsFonts = false
+    open fun heading(text: SidebarText) { title = text.legacy }
+    open fun set(index: Int, text: SidebarText, score: SidebarScore) = set(index, text.legacy, score)
     open val supportsCustomScores = false
 
     open fun set(index: Int, text: String, score: SidebarScore): Boolean {
@@ -84,6 +88,9 @@ internal class ScoreboardRuntimeSidebar(
         handler.set(index, value)
     }
 
+    override val supportsFonts get() = handler.supportsFonts
+    override fun heading(text: SidebarText) = handler.heading(text)
+    override fun set(index: Int, text: SidebarText, score: SidebarScore) = handler.set(index, text, score)
     override val supportsCustomScores get() = handler.supportsCustomScores
 
     override fun set(index: Int, value: String, showScore: Boolean) =

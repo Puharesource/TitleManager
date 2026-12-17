@@ -1,9 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
-import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
 import dev.tarkan.titlemanager.bukkit.api.BossBarHandle
-import dev.tarkan.titlemanager.bukkit.api.BossBarSession
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarDefinition
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarDisplays
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarPresentation
@@ -234,7 +232,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         config = null
     }
 
-    private data class View(val session: BossBarSession, val playback: BossBarPlayback)
+    private data class View(val session: RenderedBossBar, val playback: BossBarPlayback)
 
     inner class Activation internal constructor(
         internal val key: Key,
@@ -250,7 +248,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         private val views = mutableMapOf<UUID, View>()
         private val dynamicViews = mutableSetOf<View>()
         private val hidden = mutableSetOf<UUID>()
-        internal val lastDisplays = mutableMapOf<UUID, BossBarDisplay>()
+        internal val lastDisplays = mutableMapOf<UUID, BossFrame>()
 
         // Replacing an overlapping broadcast updates priority without moving the owner's slot.
         internal fun outranks(other: Activation) =
@@ -323,19 +321,19 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             views[player]?.playback?.presentation === display
 
         internal fun attach(
-            context: PlayerContext, definition: BossBarPresentation, sample: BossBarSample, existing: BossBarSession?
+            context: PlayerContext, definition: BossBarPresentation, sample: BossBarSample, existing: RenderedBossBar?
         ) {
             val playback = BossBarPlayback(context, definition, config?.textFormat, lastDisplays.remove(context.player.uniqueId))
             playback.applyEdits(edits)
             val display = playback.render(sample)
-            val session = existing?.also { it.update(display) } ?: context.showBossBar(display)
+            val session = existing?.also { it.update(display) } ?: context.showBar(display, context.modernBar(config?.textFormat))
             val view = View(session, playback)
             views[context.player.uniqueId] = view
             if (playback.dynamic) dynamicViews.add(view)
             schedule()
         }
 
-        internal fun detach(player: UUID): BossBarSession? {
+        internal fun detach(player: UUID): RenderedBossBar? {
             val view = views.remove(player) ?: return null
             dynamicViews.remove(view)
             if (isActive) lastDisplays[player] = view.playback.display

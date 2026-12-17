@@ -1,7 +1,9 @@
 package dev.tarkan.titlemanager.bukkit.text
 
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
-import dev.tarkan.titlemanager.text.RichText
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.TextComponent
+import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.hasFont
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
 import java.util.concurrent.ConcurrentHashMap
@@ -44,15 +46,27 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         report(field, "Minecraft ${version.minecraftVersion} truncated a sidebar $field to fit the $limit UTF-16 unit limit.")
     }
 
-    fun titleFontFallback(title: RichText) {
-        if (warnings.containsKey("titleFont")) return
-        val font = title.style.font
-        if (font != null && font != "minecraft:default") {
-            report("titleFont", "This Title adapter cannot send $font. Using the default font.")
-        } else {
-            title.children.forEach(::titleFontFallback)
+    fun delivery(text: Component, surface: String, fonts: Boolean): Component {
+        if (fonts || !text.hasFont()) return text
+        fun fallback(part: Component, inherited: String?): Component {
+            val font = part.font()?.asString() ?: inherited
+            var result = part
+            if (font != null && font != "minecraft:default" && part is TextComponent) {
+                val readable = privateGlyph.replace(part.content(), "")
+                if (readable != part.content()) {
+                    report("glyph:$surface", "$surface rejected private-use glyphs in $font. Supply readable fallback text.")
+                    result = part.content(readable)
+                }
+                if (readable.isNotEmpty()) {
+                    report("font:$surface", "This $surface adapter cannot send $font. Using the default font.")
+                }
+            }
+            return result.font(null).children(part.children().map { fallback(it, font) })
         }
+        return fallback(text, null).compact()
     }
+
+    val modernColors get() = !legacy
 
     private val legacy = usesLegacyColors(version.minecraftVersion)
 
@@ -80,6 +94,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
     }
 
     private companion object {
+        val privateGlyph = Regex("""\p{Co}""")
         val rgb = Regex("§x(?:§[0-9a-f]){6}", RegexOption.IGNORE_CASE)
         val palette = listOf(
             NamedTextColor.BLACK, NamedTextColor.DARK_BLUE, NamedTextColor.DARK_GREEN, NamedTextColor.DARK_AQUA,

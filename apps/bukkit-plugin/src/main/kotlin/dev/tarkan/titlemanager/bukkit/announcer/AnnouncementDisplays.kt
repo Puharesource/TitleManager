@@ -79,7 +79,10 @@ internal class BukkitAnnouncementDisplays(
         return context.own(session, PlayerContext::cancelActionbarSession)
     }
 
-    // Live Boss bar and interactive chat adapters are tracked by #642 and #688.
+    // Live Boss bar adapter is tracked by #642.
     override fun bossBar(audience: AnnouncementAudience, bar: MessageBossBar): AutoCloseable? = null
-    override fun chat(player: Player, lines: List<String>) = Unit
+    override fun chat(player: Player, lines: List<String>) {
+        val context = contexts.getContext(player)
+        for (line in lines) context.sendChatFrame(line, format)
+    }
 }

@@ -9,6 +9,10 @@ import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
+import org.bukkit.Server
+import org.bukkit.entity.Player
+import org.mockbukkit.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.File
 import java.net.URLClassLoader
 import java.util.function.Supplier
@@ -47,6 +51,31 @@ class RichTextInteropTest {
         loadPlugin(consumer).use {
             val plugin = it.loadClass(consumer.name).getConstructor().newInstance() as Supplier<*>
             assertEquals("Alice", plugin.get())
+        }
+    }
+
+    @Test
+    fun `packaged Actionbar crosses from relocated Adventure to the Paper player`() {
+        val server = MockBukkit.mock()
+        try {
+            var received: Component? = null
+            val player = object : PlayerMock(server, "Alice") {
+                override fun sendActionBar(message: Component) { received = message }
+            }
+            val greeting = Component.text("Welcome ", NamedTextColor.GOLD, TextDecoration.BOLD)
+                .font(Key.key("hud:heading")).append(Component.text("Alice", NamedTextColor.GREEN)
+                    .decoration(TextDecoration.BOLD, false))
+            loadPlugin(AdventureConsumer::class.java).use { loader ->
+                val type = loader.loadClass("dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.BukkitApiRuntimeAdapter")
+                val adapter = type.getConstructor(Server::class.java).newInstance(server)
+                val gson = loader.loadClass("dev.tarkan.titlemanager.shaded.net.kyori.adventure.text.serializer.gson.GsonComponentSerializer")
+                val json = GsonComponentSerializer.gson().serialize(greeting)
+                val text = gson.getMethod("deserialize", Any::class.java).invoke(gson.getMethod("gson").invoke(null), json)
+                type.methods.single { it.name == "sendActionBar" }.invoke(adapter, player, text)
+                assertEquals(greeting, received)
+            }
+        } finally {
+            MockBukkit.unmock()
         }
     }
 

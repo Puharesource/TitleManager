@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarText
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeCapabilityDetail
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
 import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
@@ -25,9 +26,10 @@ import org.bukkit.scoreboard.Team
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-class BukkitApiRuntimeAdapter(
+class BukkitApiRuntimeAdapter @JvmOverloads constructor(
     private val server: Server,
-    private val serverVersion: RuntimeServerVersion = RuntimeServerVersion.from(server)
+    private val serverVersion: RuntimeServerVersion = RuntimeServerVersion.from(server),
+    private val paper: PaperComponents? = PaperComponents.detect()
 ) : RuntimeVersionModule {
     override val id = "bukkit-api"
     override val displayName = "$id (${serverVersion.displayVersion})"
@@ -45,18 +47,20 @@ class BukkitApiRuntimeAdapter(
 
     private val titleTimes = ConcurrentHashMap<UUID, BukkitApiTitleTicks>()
 
+    override fun supportsTitleFonts(player: Player) = paper != null
+
     override fun sendTitleTimes(player: Player, times: Title.Times) {
         titleTimes[player.uniqueId] = BukkitApiTitleTicks.from(times)
     }
 
     override fun sendTitle(player: Player, title: Component) {
         val times = titleTimes.current(player)
-        player.sendTitle(title.toLegacyText(), "", times.fadeIn, times.stay, times.fadeOut)
+        send(player, title, Component.empty(), times)
     }
 
     override fun sendSubtitle(player: Player, subtitle: Component) {
         val times = titleTimes.current(player)
-        player.sendTitle("", subtitle.toLegacyText(), times.fadeIn, times.stay, times.fadeOut)
+        send(player, Component.empty(), subtitle, times)
     }
 
     override val sendsBothTitleLines: Boolean get() = true
@@ -64,13 +68,25 @@ class BukkitApiRuntimeAdapter(
 
     override fun showTitle(player: Player, title: Title) {
         val times = BukkitApiTitleTicks.from(title.times() ?: DEFAULT_TITLE_TIMES)
-        player.sendTitle(title.title().toLegacyText(), title.subtitle().toLegacyText(), times.fadeIn, times.stay, times.fadeOut)
+        send(player, title.title(), title.subtitle(), times)
+    }
+
+    private fun send(player: Player, title: Component, subtitle: Component, times: BukkitApiTitleTicks) {
+        if (paper != null && (title.requiresComponent() || subtitle.requiresComponent())) {
+            paper.showTitle(player, title, subtitle, times.fadeIn, times.stay, times.fadeOut)
+        } else {
+            player.sendTitle(title.toLegacyText(), subtitle.toLegacyText(), times.fadeIn, times.stay, times.fadeOut)
+        }
     }
 
     private var paperActionbar = true
 
     @Suppress("DEPRECATION")
     override fun sendActionBar(player: Player, actionBar: Component) {
+        if (actionBar.requiresComponent()) {
+            if (paper == null) player.sendSpigotActionbar(actionBar) else paper.sendActionbar(player, actionBar)
+            return
+        }
         val text = actionBar.toLegacyText()
         if (paperActionbar) {
             try {
@@ -86,7 +102,11 @@ class BukkitApiRuntimeAdapter(
     }
 
     override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component) {
-        player.setPlayerListHeaderFooter(header.toLegacyText(), footer.toLegacyText())
+        if (paper != null && (header.requiresComponent() || footer.requiresComponent())) {
+            paper.playerList(player, header, footer)
+        } else {
+            player.setPlayerListHeaderFooter(header.toLegacyText(), footer.toLegacyText())
+        }
     }
 
     override fun close() {
@@ -105,7 +125,7 @@ class BukkitApiRuntimeAdapter(
         player.scoreboard = scoreboard
 
         return ScoreboardRuntimeSidebar(server, player, BukkitApiScoreboardHandler(
-            scoreboard, serverVersion.matchesNmsVersion("v1_17_R1"), scoreFormats
+            scoreboard, serverVersion.matchesNmsVersion("v1_17_R1"), scoreFormats, paper
         ))
     }
 
@@ -157,21 +177,26 @@ private class BukkitApiScoreboardHandler(
     override val scoreboard: Scoreboard,
     private val limitedTeamFields: Boolean,
     private val scoreFormats: PaperScoreFormats?,
+    private val paper: PaperComponents?,
     title: String = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE
 ) : ScoreboardRuntimeSidebarHandler() {
-    private data class Line(val text: String, val score: SidebarScore)
+    private data class Line(val text: SidebarText, val score: SidebarScore)
     private val lines = ConcurrentHashMap<Int, Line>()
     override val supportsCustomScores get() = scoreFormats != null
     private var objective: Objective
 
-    override var title: String = ""
-        set(value) {
-            if (field == value) {
-                return
-            }
-            field = value
-            objective.setDisplayName(value.heading(128))
-        }
+    override val supportsFonts get() = paper != null
+    private var heading: SidebarText = SidebarText.Legacy("")
+    override var title: String
+        get() = heading.legacy
+        set(value) = heading(SidebarText.Legacy(value))
+
+    override fun heading(text: SidebarText) {
+        if (heading == text) return
+        heading = text
+        if (paper != null && text is SidebarText.Styled) paper.heading(objective, text.component)
+        else objective.setDisplayName(text.legacy.heading(128))
+    }
 
     init {
         this.objective = getOrCreateObjective(title.sidebarPart(128))
@@ -179,18 +204,21 @@ private class BukkitApiScoreboardHandler(
         this.objective.displaySlot = DisplaySlot.SIDEBAR
     }
 
-    override fun get(index: Int) = lines[index]?.text
+    override fun get(index: Int) = lines[index]?.text?.legacy
 
     override fun set(index: Int, value: String) {
         set(index, value, SidebarScore.Native)
     }
 
-    override fun set(index: Int, text: String, score: SidebarScore): Boolean {
+    override fun set(index: Int, text: String, score: SidebarScore) = set(index, SidebarText.Legacy(text), score)
+
+    override fun set(index: Int, text: SidebarText, score: SidebarScore): Boolean {
         val previous = lines[index]
         if (previous?.text != text) {
             val team = getOrCreateTeam(index)
-            if (limitedTeamFields) team.setRow(text, 64, stripColors = true)
-            else team.setPrefix(text)
+            if (paper != null && text is SidebarText.Styled) paper.prefix(team, text.component)
+            else if (limitedTeamFields) team.setRow(text.legacy, 64, stripColors = true)
+            else team.setPrefix(text.legacy)
         }
         if (previous?.score != score) {
             val entry = objective.getScore(getTeamName(index))
