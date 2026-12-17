@@ -54,6 +54,36 @@ The HUD displays the shared client’s formatted title, subtitle and opacity.
 The backdrop is a local illustration. The bundled fonts may differ from
 particular game releases.
 
+## Replay a Welcome
+
+Point `-PviewerConfig` at a copy of your configuration with `advanced.yml` set to
+`usingConfig: true`. For example, put this in `welcome.yml`.
+
+```yaml
+delay: 1s
+variants:
+  explore: {title: Explore, actionbar: Visit the map}
+  community:
+    title: Community
+    actionbar: {text: Join the chat, delay: 3s}
+```
+
+Open **Welcome**, enter `community` as the variant ID and select **Apply and replay**.
+Seek to tick 22 to see the Title and tick 62 for the Actionbar. Switch versions
+while paused to compare their packets. A forced ID applies to every eligible
+visit in the Scenario. A context without that ID skips the greeting. Split
+Welcome files keep their original behaviour.
+
+Clear the ID and enter a seed such as `42` to use the configured selection strategy.
+The seed defaults to `0`. Reopen **Welcome** to copy it. The same seed, player UUID,
+context and ordered eligible variants reproduce the same draws. Another player's
+joins do not change them. A reload keeps earlier deliveries in the replay. Use
+**Environment** to disconnect, then **+ Join** to check the next greeting.
+The simulation leaves the server's player database untouched.
+
+The equivalent Kotlin Scenario input is `welcome = WelcomePreview(seed = 42, variant = "community")`.
+Omit `variant` for seeded selection.
+
 ## Replay a scheduled Announcement and a personal Countdown
 
 Copy the [Quest example](../../skills/titlemanager-minecraft-config/examples/announcements)

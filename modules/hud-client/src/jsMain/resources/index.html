@@ -22,6 +22,7 @@
       <label class="local-only">Adapter <select id="adapter"></select></label>
       <button class="push" id="environment">Environment</button>
       <button id="integrations">Integrations</button>
+      <button class="local-only" id="welcome">Welcome</button>
       <button id="importZip" class="primary" hidden>Import ZIP</button>
       <button class="local-only" id="configuration">Configuration</button>
       <button class="local-only" id="reload" title="Reload from disk">
@@ -162,6 +163,20 @@
       <button class="push cancel">Cancel</button>
       <button class="primary" id="save">Save and reload</button>
     </div>
+  </dialog>
+  <dialog id="welcomeDialog" aria-labelledby="welcomeTitle">
+    <form id="welcomeForm" class="settings">
+      <h2 id="welcomeTitle">Replay a Welcome</h2>
+      <label>Seed<input id="welcomeSeed" required spellcheck="false" autocomplete="off"></label>
+      <label>Variant ID in welcome.yml (optional)
+        <input id="welcomeVariant" placeholder="Use configured selection" spellcheck="false" autocomplete="off">
+      </label>
+      <small>Leave the ID blank to replay seeded choices. An ID limits every visit to that variant.
+        A visit without an eligible match skips the greeting.</small>
+      <div role="alert"></div>
+      <div class="bar"><button type="button" class="push cancel">Cancel</button>
+        <button class="primary">Apply and replay</button></div>
+    </form>
   </dialog>
   <dialog id="joinDialog" aria-label="Join a player">
     <form id="joinPlayer" class="settings">

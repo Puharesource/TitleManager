@@ -22,6 +22,7 @@ async function packageResponse(action, args) {
 
 function showPackage(request, result) {
     packageRequest = request;
+    byId('welcome').classList.remove('local-only');
     for (const input of document.querySelectorAll('#playerSettings :is(input, select), #responses input')) input.disabled = false;
     for (const form of [byId('conditions'), byId('responses')]) {
         form.querySelector('.primary').classList.remove('local-only');
