@@ -109,6 +109,13 @@ private fun validateCopy(candidate: Path, report: ValidationReport, sidebarActio
         rejectLegacyScriptsDirectory(candidate)
         val version = report.assumptions.getValue("server-version")
         if (config.advancedConfiguration.usingConfig) {
+            if (config.bossBarsConfiguration.enabled) {
+                if (version == "1.8" || version.startsWith("1.8.")) {
+                    report.warnings += "boss-bars.yml: Minecraft $version skips Boss bars. Native Boss bars require Minecraft 1.9+."
+                } else {
+                    report.runtimeChecks += "boss-bars.yml: Check for boss-bar=available in /tm diagnostics."
+                }
+            }
             when {
                 version == UNKNOWN -> report.runtimeChecks += "Confirm the Server version and its RGB color support."
                 usesLegacyColors(version) -> report.warnings += "Minecraft $version lacks RGB colors. TitleManager maps RGB text and gradients to the nearest legacy colors."
