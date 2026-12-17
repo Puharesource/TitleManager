@@ -179,7 +179,7 @@
   <dialog id="environmentDialog" aria-labelledby="environmentTitle">
     <form id="conditions" class="settings">
       <div class="bar"><h2 id="environmentTitle">Environment</h2><code class="push" id="editTick"></code></div>
-      <p id="scenarioHint" hidden>Apply changes at this tick. This replaces any later player changes.
+      <p class="scenarioHint" hidden>Apply changes at this tick. This replaces any later player and integration changes.
         Replay keeps these settings across versions. Downloads exclude them.</p>
       <fieldset id="playerSettings">
         <legend id="editingPlayer"></legend>
@@ -281,6 +281,8 @@
   <dialog id="integrationDialog" aria-labelledby="integrationTitle">
     <form id="responses" class="settings">
       <div class="bar"><h2 id="integrationTitle">Integrations</h2><code class="push" id="responseTick"></code></div>
+      <p class="scenarioHint" hidden>Apply simulated responses at this tick. This replaces later player and integration changes.
+        Replay keeps these responses across versions. Downloads exclude them.</p>
       <fieldset id="playerResponses">
         <legend id="responsePlayer"></legend>
         <label>PlaceholderAPI · %hud_rank%<input id="hudRank" placeholder="Unresolved" maxlength="64"></label>

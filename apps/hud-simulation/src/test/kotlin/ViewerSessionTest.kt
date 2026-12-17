@@ -18,6 +18,23 @@ import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
     @Test
+    fun `account example replays a changed rank and balance for only one player`(@TempDir folder: File) {
+        AccountExample.install(folder)
+        val viewer = ViewerSession(null, folder,
+            listOf(EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob"), AccountExample.alice),
+            integrations = AccountExample.initial, strict = true, playbackTicks = 80)
+        viewer.send("""{"action":"environment","tick":30,"changes":[
+            {"type":"integrations","balances":{"Alice":1234.565,"Bob":7},"ranks":{"Alice":"senior_builder","Bob":"new_guide"}}]}""")
+        for (version in listOf("1.8.8", "1.20.4")) {
+            val after = viewer.send("""{"action":"version","version":"$version","tick":60}""")
+            val before = viewer.send("""{"action":"start","tick":25}""")
+            AccountExample.check(before.playerList("Alice"), before.playerList("Bob"))
+            assertEquals("§aNew Guide · $7,00", after.header("Bob"))
+            assertEquals(before.header("Alice"), after.header("Alice"))
+        }
+    }
+
+    @Test
     fun `simulated identity reconnects with a fresh client and keeps the chosen UUID`(@TempDir folder: File) {
         val viewer = viewer(folder, "%{uuid} %{health} %{is-flying}")
         val id = "11111111-2222-4333-8444-555555555555"

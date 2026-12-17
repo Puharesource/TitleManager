@@ -59,6 +59,12 @@ private val directions = listOf("South", "Southwest", "West", "Northwest", "Nort
 
 // Displays refreshing in the same tick share readings without polling unreferenced properties.
 internal class PlayerSnapshot(val tick: Int, context: PlayerContext) {
+    private var balance: PlaceholderValue? = null
+
+    @Synchronized
+    fun balance(resolve: () -> PlaceholderValue): PlaceholderValue =
+        balance ?: resolve().also { balance = it }
+
     private val externalValues by lazy { mutableMapOf<String, PlaceholderValue>() }
 
     @Synchronized

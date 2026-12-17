@@ -50,11 +50,13 @@ This can take several minutes. You need no checkout, Node.js or Minecraft instal
 4. Choose a world for Alice’s first visit and Bob’s return. Allow 10–120 seconds of playback to see timed events.
    Confirm local processing, then choose **Preview**. A failed import keeps your previous preview available.
 5. Seek to a tick and select Alice or Bob. In **Environment**, edit health, experience, food, air,
-   game mode, movement or location. **Apply** records the changes at that tick and replaces later player edits.
-   **Replay** and version switches keep these changes. They stay out of the installation ZIP.
-6. **Integrations** shows simulated Vault balances, PlaceholderAPI ranks and the BungeeCord lobby count.
-   Try `%{papi:hud_balance|compact|default:N/A}` and `%{papi:hud_rank|title|default:Guest}` with the simulated values.
-   Check your actual providers and client rendering in game.
+   game mode, movement or location.
+6. In **Integrations**, set the player's simulated Vault balance and PlaceholderAPI rank or change the shared
+   BungeeCord lobby count. Try [a formatted balance and rank](./placeholders#replay-a-balance-and-rank).
+   Clear both players' balances to remove the economy provider. Check your actual providers and client rendering in game.
+
+In either dialog, **Apply** records the changes at that tick and replaces later player and integration edits.
+**Replay** and version switches keep these changes. They stay out of the installation ZIP.
 
 To preview a level change, display `%{xp}/%{xp-required}` and `%{total-xp}`.
 Under **Experience**, choose level 30 and progress 0.25 for `28/112`.

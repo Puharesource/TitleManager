@@ -62,7 +62,7 @@ byId('conditions').onsubmit = event => {
         }
         player.world = player.world.trim();
     }
-    if (packageRequest) return applyPlayerEdit(player);
+    if (packageRequest) return applyScenarioEdit(byId('environmentDialog'), { player });
     const changes = [{
         type: 'server', capacity: byId('capacity').valueAsNumber, tps: byId('tps').valueAsNumber,
         lagMillis: byId('lagMillis').valueAsNumber, serverTime: byId('serverTime').valueAsNumber
@@ -102,10 +102,11 @@ byId('responses').onsubmit = event => {
         return entries.size ? Object.fromEntries(entries) : undefined;
     }
     const balance = byId('balance');
-    submit('environment', { changes: [{
-        type: 'integrations',
+    const integrations = {
         ranks: update(current.ranks, byId('hudRank').value.trim()),
         balances: update(current.balances, balance.value === '' ? '' : balance.valueAsNumber),
         lobbyCount: byId('lobbyCount').valueAsNumber
-    }] });
+    };
+    if (packageRequest) return applyScenarioEdit(byId('integrationDialog'), { integrations });
+    submit('environment', { changes: [{ type: 'integrations', ...integrations }] });
 };

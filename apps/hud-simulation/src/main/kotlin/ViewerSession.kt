@@ -5,7 +5,17 @@ import kotlinx.serialization.json.*
 import java.io.File
 
 @Serializable
-data class TimedPlayerEdit(val tick: Long, val player: EnvironmentInput.Player)
+data class TimedPlayerEdit(
+    val tick: Long,
+    val player: EnvironmentInput.Player? = null,
+    val integrations: IntegrationResponses? = null
+) {
+    init {
+        require((player == null) != (integrations == null)) { "Edit a player or the integration responses at each step." }
+    }
+
+    val change: EnvironmentInput get() = player ?: requireNotNull(integrations)
+}
 
 /** A single local session. HttpServer serializes requests on its default executor. */
 class ViewerSession(
@@ -30,7 +40,7 @@ class ViewerSession(
     private var inputs = buildList {
         add(TimedInput(0, Change(initialEnvironment)))
         if (title != null) add(TimedInput(0, Command("/tm title msg Alice $title")))
-        for ((tick, player) in playerEdits) add(TimedInput(tick, Change(listOf(player))))
+        for (edit in playerEdits) add(TimedInput(edit.tick, Change(listOf(edit.change))))
     }
     private var forced: String? = null
     private var position = 2L

@@ -24,6 +24,24 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `account example defers rank verification and accepts missing Vault but rejects invalid precision`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val example = Path("../../skills/titlemanager-minecraft-config/examples/account")
+        for (file in listOf("placeholder.yml", "player-list.yml")) {
+            example.resolve(file).copyTo(candidate.resolve(file))
+        }
+        fun check(code: Int) = report(candidate, code, "--vault-economy=unavailable")
+        assertContains(check(0).getValue("runtimeChecks").toString(), "%hud_rank%")
+
+        val aliases = candidate.resolve("placeholder.yml")
+        aliases.writeText(aliases.readText().replace("round:1", "round:13"))
+        val error = check(1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "placeholder.yml")
+        assertContains(error, "aliases.health-label")
+        assertContains(error, "0 to 12")
+    }
+
+    @Test
     fun `named Actionbars require delivery support even when the background is disabled`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("welcome-actionbar.yml").writeText("enabled: false\nfirstJoin: {enabled: false}\nworlds: {}")

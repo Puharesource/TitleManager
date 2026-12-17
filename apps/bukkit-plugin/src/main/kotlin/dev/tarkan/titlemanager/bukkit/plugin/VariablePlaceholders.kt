@@ -49,8 +49,9 @@ internal fun variablePlaceholders(
     }
 
     add("balance", "money", placeholder = PlayerVariable("balance") { _, context ->
-        if (isVaultEconomyAvailable) services().get<VaultIntegration>().balanceValue(context.player)
-        else PlaceholderValue("no-econ", available = false)
+        if (isVaultEconomyAvailable) context.playerSnapshot().balance {
+            services().get<VaultIntegration>().balanceValue(context.player)
+        } else PlaceholderValue("no-econ", available = false)
     })
 
     add("group", "group-name", placeholder = PlayerVariable("group") { _, context ->

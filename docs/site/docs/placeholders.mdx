@@ -172,6 +172,45 @@ Quote the pattern. Write `0` for a required digit, `#` for an optional digit, `,
 and `.` before up to 12 fractional digits in every locale. Prefixes and suffixes are literal text.
 Run `/tm reload` to update all displays that use the format.
 
+## Replay a balance and rank
+
+Use a test folder called `candidate`. Save these aliases and the named format in `placeholder.yml`.
+The space after the second colon in `replace:_: ` becomes the space between rank words.
+
+```yaml
+locale: de-DE
+formats:
+  currency:
+    pattern: '#,##0.00'
+    prefix: '$'
+aliases:
+  rank: '%{papi:hud_rank|replace:_: |title|default:Guest}'
+  funds: '%{balance|format:currency|default:N/A}'
+  account: '%{rank} · %{funds}'
+  health-label: '%{health-percentage|round:1|percent}'
+```
+
+Save this green header and two views of the same health percentage in `player-list.yml`.
+
+```yaml
+textFormat: legacy
+header: '&a%{account}'
+footer: 'Health %{health-percentage} / %{health-label}'
+```
+
+1. Run `java -jar TitleManager.jar ./candidate --json --vault-economy=unavailable`. The fallback covers missing
+   Vault. The validator lists `%hud_rank%` under `runtimeChecks` because only a running provider can verify the response.
+   Try changing `round:1` to `round:13`. The error points to `aliases.health-label`. Restore `round:1` before previewing.
+2. Zip both files at the archive root and [preview a fresh installation](./web-viewer#preview-your-own-package).
+   Open **Player list**. In **Environment**, set Alice's health to 15.75
+   out of 20. Under **Integrations**, supply rank `senior_builder` and balance `1234.565`. After the next refresh,
+   expect `Senior Builder · $1.234,57` and `Health 78.75 / 78.8%`. Only the currency uses German separators.
+3. Give Bob a balance of `-15.75` and clear his rank. Expect `Guest · $-15,75`. At a later tick, change his rank to
+   `new_guide` and balance to `7`. Replay across the edit to see `New Guide · $7,00` while Alice's header stays the same.
+4. On a server, replace `hud_rank` with the identifier and parameters of an installed PlaceholderAPI expansion.
+   Compare the Player list using the same inputs. Without a rank or economy the header shows `Guest · N/A`.
+   Check `/tm diagnostics` if a provider is missing.
+
 ## Try all 37 player values
 
 Use this Player list in a test configuration. Each player sees their own status. For a live HUD, keep the lines
