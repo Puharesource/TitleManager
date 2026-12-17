@@ -46,7 +46,7 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
     val aliases = placeholderConfiguration.aliases.entries.associateBy { it.key.lowercase() }
     val checkedAliases = mutableSetOf<String>()
     val parser = IntermediaryParser()
-    bossBarsConfiguration.allDisplays.forEach { it.validateFrames(byName, parser) }
+    allBossBarDisplays.forEach { it.validateFrames(byName, parser) }
     fun inspect(location: String, source: String, alias: Boolean = false) {
         checkSpans(source, location, ::add)
         val line = parser.parseLine(source)

@@ -1,5 +1,6 @@
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import java.nio.file.Path
+import kotlin.io.path.createDirectory
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -7,6 +8,69 @@ import kotlin.test.assertEquals
 import org.junit.jupiter.api.io.TempDir
 
 class AnnouncementValidationTest {
+    @Test
+    fun `a scheduled bar reports disabled and unsupported delivery without blocking the Title`(@TempDir folder: Path) {
+        folder.resolve("announcer.yml").writeText("""
+            enabled: true
+            schedules:
+              events:
+                interval: 1h
+                messages: [{title: Ready, bossBar: {text: Clock, duration: 10t}}]
+        """.trimIndent())
+        val disabled = validateOffline(folder)
+        assertEquals(0, disabled.exitCode)
+        assertContains(disabled.warnings.joinToString(), "announcer.yml")
+        assertContains(disabled.warnings.joinToString(), "boss-bars.yml")
+        folder.resolve("boss-bars.yml").writeText("enabled: true")
+        val legacy = validateOffline(folder, mapOf("server-version" to "1.8.8"))
+        assertEquals(0, legacy.exitCode)
+        assertContains(legacy.warnings.joinToString(), "Minecraft 1.8.8 skips Boss bars")
+    }
+
+    @Test
+    fun `invalid inline and overridden frames identify the Announcement source`(@TempDir folder: Path) {
+        folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {notice: {type: controlled, text: Hi}}")
+        val file = folder.resolve("announcer.yml")
+        val animation = folder.resolve("animations").createDirectory()
+        animation.resolve("bad.txt").writeText("[1]green\n[1]orange")
+        file.writeText("messages: {event: {bossBar: {reference: notice, color: '\${bad}'}}}")
+        val error = validateOffline(folder).errors.single()
+        assertContains(error, "announcer.yml: messages.event.bossBar.color")
+        assertContains(error, "animations/bad.txt: frame 2")
+        file.writeText("messages: {event: {bossBar: {text: Clock, progress: '%{balance|format:missing}'}}}")
+        assertContains(validateOffline(folder).errors.single(), "announcer.yml: messages.event.bossBar.progress")
+    }
+
+    @Test
+    fun `the effective Boss bar validates Countdown lifetimes and names before activation`(@TempDir folder: Path) {
+        folder.resolve("countdowns.yml").writeText("countdowns: {event: {duration: 20t}}")
+        folder.resolve("boss-bars.yml").writeText("""
+            bars:
+              clock: {text: Clock, type: controlled, progress: {countdown: event, follow: true}}
+              sale: {text: Sale, type: timed, duration: 10m}
+        """.trimIndent())
+        fun check(fields: String) = run {
+            folder.resolve("announcer.yml").writeText("""
+                messages: {event: {bossBar: clock}}
+                schedules:
+                  news:
+                    interval: 1h
+                    messages: [{reference: event, bossBar: {$fields}}]
+            """.trimIndent())
+            validateOffline(folder)
+        }
+        for (fields in listOf(
+            "duration: 30s",
+            "reference: sale, progress: {countdown: event, follow: true}",
+            "progress: {countdown: missing}"
+        )) {
+            val error = check(fields).errors.single()
+            assertContains(error, "announcer.yml")
+            assertContains(error, "schedules.news.messages[0].bossBar.progress")
+        }
+        assertEquals(0, check("progress: remaining, duration: 30s").exitCode)
+    }
+
     @Test
     fun `a reused Actionbar reports invalid text only at its source`(@TempDir folder: Path) {
         folder.resolve("actionbar.yml").writeText("messages: {reward: {text: '%{balance|format:missing}'}}")

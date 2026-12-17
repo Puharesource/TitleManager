@@ -12,6 +12,7 @@ import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.command.SafeModeReloadResult
 import dev.tarkan.titlemanager.bukkit.command.SafeModeTitleManagerCommand
+import dev.tarkan.titlemanager.bukkit.command.CountdownSubCommand
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarBroadcastSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarMessageSubCommand
@@ -131,7 +132,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     private fun enablePlugin() {
         configurationFailureRuntimeCapabilities = null
         val configurationManager = ConfigurationManager(this, dataFolder.toPath())
-        configurationManager.formattingWarnings.forEach(logger::warning)
+        configurationManager.warnings.forEach(logger::warning)
         val clock = serverClock()
         configurationManager.placeholderConfiguration.simpleDateFormat.timeZone = TimeZone.getTimeZone(clock.zone)
         val versionModuleSelector = createVersionModuleSelector()
@@ -218,6 +219,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::TitleSubCommand)
                     singleOf(::ActionbarSubCommand)
                     singleOf(::BossBarSubCommand)
+                    single { CountdownSubCommand(get(), getOrNull()) }
                     singleOf(::SidebarSubCommand)
                     singleOf(::PlayerListSubCommand)
                     singleOf(::TitleBroadcastSubCommand)
@@ -237,7 +239,9 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single { createExternalPlaceholderIntegration() }
                     single { BungeeCordService(this@TitleManagerPlugin) }
                     single {
-                        val displays = BukkitAnnouncementDisplays(get(), configurationManager.announcerConfiguration.textFormat, runtimeCapabilities)
+                        val format = configurationManager.announcerConfiguration.textFormat
+                            ?: configurationManager.advancedConfiguration.textFormat
+                        val displays = BukkitAnnouncementDisplays(get(), format, runtimeCapabilities)
                         AnnouncerService(get(), get(), get(), displays)
                     }
                     if (configurationManager.advancedConfiguration.usingConfig) {
@@ -290,7 +294,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         val playerStorage = koin.koin.get<PlayerStorage>()
         val playerContextManager = koin.koin.get<PlayerContextManager>()
 
-        bossBars.configure(configuredBars.takeIf { showBars }, playerContextManager)
+        bossBars.configure(configuredBars.takeIf { showBars }, playerContextManager, koin.koin.getOrNull<CountdownService>())
         runBlocking {
             for (player in server.onlinePlayers) {
                 val playerInfo = playerStorage.load(player.uniqueId)

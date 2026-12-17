@@ -335,6 +335,8 @@ Try **Environment → Suspend Actionbar output**. Deadlines still advance while 
 | `bars.*.progress.value` | String | — | no |
 | `bars.*.progress.current` | String | — | no |
 | `bars.*.progress.max` | String | — | no |
+| `bars.*.progress.countdown` | String | — | no |
+| `bars.*.progress.follow` | Boolean | — | no |
 | `bars.*.progress.inverted` | Boolean | — | no |
 | `bars.*.progress.transition` | TitleManagerDuration | ticks or elapsed | no |
 | `bars.*.effects` | object | — | no |
@@ -352,6 +354,8 @@ Try **Environment → Suspend Actionbar output**. Deadlines still advance while 
 | `bars.*.worlds.*.progress.value` | String | — | no |
 | `bars.*.worlds.*.progress.current` | String | — | no |
 | `bars.*.worlds.*.progress.max` | String | — | no |
+| `bars.*.worlds.*.progress.countdown` | String | — | no |
+| `bars.*.worlds.*.progress.follow` | Boolean | — | no |
 | `bars.*.worlds.*.progress.inverted` | Boolean | — | no |
 | `bars.*.worlds.*.progress.transition` | TitleManagerDuration | ticks or elapsed | no |
 | `bars.*.worlds.*.effects` | object | — | no |
@@ -382,9 +386,11 @@ bars: {}
 
 Boss bars start disabled. Set `enabled: true` to show enabled persistent definitions on join and reload.
 Use `type: persistent` (default), plain or formatted text and a percentage from 0 to 100. Only timed bars take a positive duration.
-Timed and controlled bars wait for activation. Use `type: timed` with `duration: 10m` and `progress: remaining` for a draining bar.
+By default, timed and controlled bars wait for activation. Use `type: timed` with `duration: 10m` and `progress: remaining` for a draining bar.
 Use `20t` for server ticks or `1s` for elapsed time. Omit duration for `type: controlled` to keep the bar until stopped.
 Reconnection and reload preserve deadlines. A restart discards temporary bars.
+For a named Countdown in `countdowns.yml`, use `text: "Time left %{countdown:event}"` and `progress: {countdown: event}` to read its remaining percentage. Add `inverted: true` for elapsed percentage.
+Only `type: controlled` with no duration can use `progress: {countdown: event, follow: true}` to appear on start, freeze on pause and disappear on cancellation, reset or completion.
 Set `progress: '%{xp-percentage}'` for a live percentage or `progress: {current: '%{online}', max: '%{max}'}` for capacity.
 For health use `progress: {current: '%{health}', max: '%{max-health}', transition: 300ms}`. Supply raw numbers without a percent sign.
 Use `elapsed` to fill over a timed bar's lifetime. Reverse any source with `inverted: true`, for example `progress: {value: 75, inverted: true}`.
@@ -690,7 +696,7 @@ messages: {}
 schedules: {}
 ```
 
-Enable `schedules` with top-level `enabled: true` for automatic Titles and Actionbars. Disable individual schedules with `enabled: false`.
+Enable `schedules` with top-level `enabled: true` for automatic Titles, Actionbars and Boss bars. Disable individual schedules with `enabled: false`.
 Each schedule waits one `interval` before starting unless you set `initialDelay`. Use `0s` to start immediately. Intervals run between starts.
 On an empty server the timer continues without selecting an entry. Simultaneous schedules run in file order.
 Run `/tm announce preview event` or `/tm ann preview -schedule=promotions event`, even with scheduling off.
@@ -698,8 +704,11 @@ A schedule entry can be a name, an inline message or an object with `reference` 
 Use `actionbar: {reference: reward, duration: 5s}` for a named message from `actionbar.yml` with a local duration. `actionbar: reward` displays the literal text.
 Inline and named Actionbars accept the same lifetime, expiration and animation settings. Replacing an Actionbar leaves the Title running.
 Inherit `defaults`, then the message, then local overrides. Use `20t` or `1s` for durations. Bare numbers count ticks in the new fields.
-Use a short Actionbar string or `{text: Hi, delay: 2s, duration: 5s}`. A Boss bar can use `{text: Hi, duration: 5s}` or `{reference: event}`.
-The validator also checks Countdown milestone, completion and cancellation messages. Private previews show Titles, subtitles and Actionbars with their configured delays.
+Use a short Actionbar string or `{text: Hi, delay: 2s, duration: 5s}`.
+Enable Boss bars in `boss-bars.yml`. Use `bossBar: double-xp`, `bossBar: {text: Hi, duration: 5s}` or `bossBar: {reference: double-xp, duration: 30s}`.
+Override `text`, `color`, `style`, `progress` and `duration` locally. Omit duration for a controlled bar. A bar with `follow: true` requires an active Countdown and cannot have a duration.
+Global bars include late arrivals at current progress. Scoped sends keep their original audience. Minecraft 1.8 skips the bar and keeps supported displays.
+The validator also checks Countdown milestone, completion and cancellation messages. Private previews show Titles, subtitles, Actionbars and Boss bars with their configured delays.
 
 For each legacy announcement, omitted keys use these values.
 

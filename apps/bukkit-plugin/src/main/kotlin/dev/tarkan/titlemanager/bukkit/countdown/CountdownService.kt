@@ -74,6 +74,7 @@ class CountdownService(
     }
 
     private fun bind(id: String, timer: Countdown, playerId: UUID? = null) {
+        onBind?.invoke(id, timer, playerId)
         val entries = messages.getValue(id)
         if (entries.milestones.isEmpty() && entries.onComplete == null && entries.onCancel == null) return
         timer.milestones = entries.thresholds
@@ -118,6 +119,19 @@ class CountdownService(
 
     // One clock sample per visible timeline and tick, even across many viewers and fields.
     private val readings = mutableMapOf<Countdown, CountdownSnapshot>()
+    private var onBind: ((String, Countdown, UUID?) -> Unit)? = null
+    private var onTick: (() -> Unit)? = null
+
+    /** Include future personal instances without creating idle timers for players who never use them. */
+    internal fun trackTimers(afterTick: () -> Unit, listener: (String, Countdown, UUID?) -> Unit) {
+        onTick = afterTick
+        onBind = listener
+        for ((id, timer) in globals) listener(id, timer, null)
+        for ((playerId, timelines) in players) {
+            for ((id, timer) in timelines) listener(id, timer, playerId)
+        }
+    }
+
     private val needsTicks = configuration.definitions.isNotEmpty()
     private var task: BukkitTask? = null
 
@@ -131,6 +145,7 @@ class CountdownService(
             clock.serverTicks++
             readings.clear()
             for (timer in subscriptions.keys) readings[timer] = timer.snapshot()
+            onTick?.invoke()
             if (adHoc.isEmpty()) return@Runnable
             adHoc.values.removeAll { it.hasEndedFor(configuration.retention) }
             if (!needsTicks && adHoc.isEmpty()) {
@@ -143,9 +158,12 @@ class CountdownService(
     fun startAdHoc(id: String, duration: TitleManagerDuration, playerId: UUID? = null): Countdown {
         require(validCountdownId(id) && id !in configuration.definitions) { "Expected an unused Countdown name" }
         require(duration.quantity > 0) { "Countdown duration must be positive" }
-        require(playerId == null || server.getPlayer(playerId) != null) { "Expected an online player" }
         val key = AdHocKey(id, playerId)
-        check(adHoc[key]?.snapshot()?.active != true) { "Countdown is already active" }
+        val existing = adHoc[key]
+        require(playerId == null || existing != null || server.getPlayer(playerId) != null) {
+            "Expected an online player or an existing offline Countdown '$id'."
+        }
+        check(existing?.snapshot()?.active != true) { "Countdown is already active. Use restart to start over." }
         startTicking()
         return Countdown.relative(duration, clock).also {
             it.start()
@@ -157,19 +175,38 @@ class CountdownService(
 
     /** Server-thread display reading. Observing a manual Countdown never activates it. */
     fun snapshot(id: String, playerId: UUID): CountdownSnapshot? {
-        val timer = globals[id] ?: players[playerId]?.get(id)
+        val timer = existing(id, playerId)
             ?: adHoc[AdHocKey(id, playerId)] ?: adHoc[AdHocKey(id, null)] ?: return null
-        return readings.getOrPut(timer) { timer.snapshot() }
+        return snapshot(timer)
     }
+
+    /** Names accessible without creating personal timelines or sampling their clocks. */
+    internal fun names(playerId: UUID?): List<String> = buildList {
+        when {
+            playerId == null -> addAll(globals.keys)
+            server.getPlayer(playerId) != null -> addAll(personalDefinitions.keys)
+            else -> addAll(players[playerId].orEmpty().keys)
+        }
+        for (key in adHoc.keys) if (key.playerId == playerId) add(key.id)
+        sort()
+    }
+
+    internal fun existing(id: String, playerId: UUID?): Countdown? = globals[id] ?: players[playerId]?.get(id)
+
+    internal fun snapshot(timer: Countdown) = readings.getOrPut(timer) { timer.snapshot() }
 
     fun global(id: String): Countdown? = globals[id] ?: adHoc[AdHocKey(id, null)]
 
     /** Create manual timers on demand. An offline UUID can only address an existing timeline. */
-    fun personal(id: String, playerId: UUID): Countdown? {
+    fun personal(id: String, playerId: UUID): Countdown? = personal(id, playerId, create = true)
+
+    internal fun personal(id: String, playerId: UUID, create: Boolean): Countdown? {
         players[playerId]?.get(id)?.let { return it }
         val definition = personalDefinitions[id] ?: return adHoc[AdHocKey(id, playerId)]
         if (server.getPlayer(playerId) == null) return null
         val timer = definition.timing.create(clock)
+        // Inspecting a manual definition must not make it targetable after disconnect.
+        if (!create) return timer
         players.getOrPut(playerId) { mutableMapOf() }[id] = timer
         bind(id, timer, playerId)
         return timer
@@ -183,6 +220,8 @@ class CountdownService(
             timer.milestones = null
         }
         subscriptions.clear()
+        onTick = null
+        onBind = null
         HandlerList.unregisterAll(this)
         task?.cancel()
     }

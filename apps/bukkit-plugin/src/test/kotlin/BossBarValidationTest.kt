@@ -9,6 +9,30 @@ import org.junit.jupiter.api.io.TempDir
 
 class BossBarValidationTest {
     @Test
+    fun `only a controlled bar can delegate its lifetime to one named Countdown`(@TempDir folder: Path) {
+        folder.resolve("countdowns.yml").writeText("countdowns: {event: {duration: 20t}}")
+        val file = folder.resolve("boss-bars.yml")
+        val linked = "progress: {countdown: event, follow: true}"
+        val valid = "type: controlled, $linked"
+        file.writeText("bars: {time: {text: Hi, $valid}}")
+        assertEquals(0, validateOffline(folder).exitCode)
+        for (fields in listOf(
+            linked,
+            "type: timed, duration: 5s, $linked",
+            "type: controlled, progress: {value: 50, follow: true}",
+            "type: controlled, progress: {countdown: event, value: 50}",
+            valid.replace("event", "missing"),
+            "$valid, worlds: {arena: {progress: {countdown: event, follow: false}}}"
+        )) {
+            file.writeText("bars: {time: {text: Hi, $fields}}")
+            val error = validateOffline(folder).errors.single()
+            assertContains(error, "boss-bars.yml")
+            assertContains(error, "bars.time")
+            assertContains(error, "progress")
+        }
+    }
+
+    @Test
     fun `invalid named definitions report their file and setting even before activation`(@TempDir folder: Path) {
         for ((entry, setting) in mapOf(
             "color: orange" to "color",
