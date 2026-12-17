@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.animation.AnimationTimeline
 import dev.tarkan.titlemanager.animation.PlaybackClock
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.animation.VariableReader
+import dev.tarkan.titlemanager.animation.VariableUpdates
 import dev.tarkan.titlemanager.animation.firstFrame
 import dev.tarkan.titlemanager.animation.mapFrames
 import dev.tarkan.titlemanager.animation.snapshotVariables
@@ -391,6 +392,13 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return sessionId
     }
 
+    // A Bukkit callback cannot read a coroutine context from a synchronous frame renderer.
+    // Scope the binding to that callback, including nested dispatch and cancellation.
+    private var sampling: BuiltInPlaceholders.Inputs? = null
+
+    internal fun currentInput(id: String, data: String?): String? =
+        if (Bukkit.isPrimaryThread()) sampling?.current(id, data) else null
+
     // Read live timelines only on the server thread. A job owns its task through replacement and reload.
     private suspend fun onDisplayTicks(interval: Long = 0, immediate: Boolean = false, update: (Long) -> Boolean) =
         suspendCancellableCoroutine<Unit> { continuation ->
@@ -409,6 +417,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     val elapsed = origin.elapsedNow().inWholeMilliseconds
                     if (elapsed - last < interval) return
                     last = elapsed
+                    val previous = sampling
+                    sampling = continuation.context[VariableUpdates] as? BuiltInPlaceholders.Inputs
                     try {
                         val observer = plugin.hudObserver
                         if (observer == null) {
@@ -419,6 +429,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     } catch (failure: Throwable) {
                         cancel()
                         continuation.resumeWith(Result.failure(failure))
+                    } finally {
+                        sampling = previous
                     }
                 }
             }.runTaskTimer(plugin, 1L, 1L)

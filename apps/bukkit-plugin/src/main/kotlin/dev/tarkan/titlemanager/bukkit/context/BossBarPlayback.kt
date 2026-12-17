@@ -1,18 +1,18 @@
 package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.bukkit.animation.HudFrame
-import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
-import net.kyori.adventure.text.Component
 import dev.tarkan.titlemanager.bukkit.api.BossBarStyle
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarPresentation
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.configuration.bossBarColor
 import dev.tarkan.titlemanager.bukkit.configuration.bossBarStyle
 import dev.tarkan.titlemanager.bukkit.configuration.dynamic
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlin.coroutines.cancellation.CancellationException
+import net.kyori.adventure.text.Component
 
 /** Shared for one activation update. Each viewer keeps their own transition and last good frame. */
 internal class BossBarSample(val elapsed: Long, val ticks: Long, val remaining: Double?) {

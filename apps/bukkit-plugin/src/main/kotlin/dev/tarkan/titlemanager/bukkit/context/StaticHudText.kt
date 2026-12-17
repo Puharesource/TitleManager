@@ -1,15 +1,15 @@
 package dev.tarkan.titlemanager.bukkit.context
 
-import dev.tarkan.titlemanager.bukkit.api.Sidebar
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.bukkit.animation.HudFrame
-import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
-import net.kyori.adventure.text.Component
+import dev.tarkan.titlemanager.bukkit.api.Sidebar
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import java.util.concurrent.ConcurrentHashMap
+import net.kyori.adventure.text.Component
 
 /** One instance per active configuration. Never retain arbitrary API text or player data. */
 internal class StaticHudText(
@@ -49,7 +49,6 @@ internal class StaticHudText(
         if (source !in configured || frame.hasRequests || ('%' in source && "\${" !in source)) return render()
         return synchronized(frames) { frames.getOrPut(format to frame, render) }
     }
-
 
     fun render(source: String, text: String): String {
         if (source !in configured) return format(text)

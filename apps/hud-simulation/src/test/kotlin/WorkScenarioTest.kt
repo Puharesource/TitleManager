@@ -8,6 +8,23 @@ import kotlin.test.assertEquals
 
 class WorkScenarioTest {
     @Test
+    fun `shipped animation work tracks actual changes`() {
+        val trace = BenchmarkWorkload("shipped", 2).run { files ->
+            reload(files)
+            advanceTo(85)
+        }
+        val list = trace.work(26L..85L, display = Display.PLAYER_LIST)
+        val sidebar = trace.work(26L..85L, display = Display.SIDEBAR)
+        assertEquals(72, list.packets)
+        assertEquals(270, sidebar.packets)
+        assertEquals(0, list.lookups)
+        assertEquals(0, sidebar.lookups)
+        assertEquals(list.renders, list.conversions)
+        assertEquals(sidebar.renders, sidebar.conversions)
+        assertEquals(48, sidebar.renders)
+    }
+
+    @Test
     fun `two viewers share equal rich animation frames and static footer conversions`() {
         val inputs = mapOf(
             "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",

@@ -10,6 +10,11 @@ import org.bukkit.scoreboard.Objective
 import org.bukkit.scoreboard.Team
 import java.time.Duration
 
+/** Immutable adapter conversions only. Each player keeps independent delivery state. */
+internal class ConvertedFrames<T : Any> : LinkedHashMap<Component, T>(64, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Component, T>?) = size > 128
+}
+
 /** Resolve Paper's own Adventure types once. The packaged plugin relocates its
  * Adventure classes, so only JSON and JDK values may cross this boundary. */
 class PaperComponents private constructor(private val player: Class<*>) {
@@ -41,9 +46,7 @@ class PaperComponents private constructor(private val player: Class<*>) {
     private var converted: MutableMap<Component, Any>? = null
 
     private fun sidebarComponent(value: Component): Any {
-        val frames = converted ?: object : LinkedHashMap<Component, Any>(64, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Component, Any>?) = size > 128
-        }.also { converted = it }
+        val frames = converted ?: ConvertedFrames<Any>().also { converted = it }
         return frames.getOrPut(value) {
             // CraftBukkit can deliver simple text directly. Keep long, interactive,
             // multiline and specially styled frames on the component transport.
