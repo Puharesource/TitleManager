@@ -39,29 +39,24 @@ internal fun variablePlaceholders(
         it.plugin.server.onlinePlayers.count { onlinePlayer -> it.player.canSee(onlinePlayer) }.toString()
     }
 
-    addWithContextNoData("bungeecord-online", "bungeecord-online-players", cacheTime = 5u) {
-        services().get<BungeeCordService>().onlinePlayers.toString()
-    }
+    add("bungeecord-online", "bungeecord-online-players", placeholder = PlayerVariable("bungeecord-online", cacheTime = 5u) { _, _ ->
+        PlaceholderValue(services().get<BungeeCordService>().onlinePlayers.toString(),
+            available = configurationManager.advancedConfiguration.usingBungeeCord)
+    })
 
     addWithContextNoData("server", "server-name") {
         services().get<BungeeCordService>().currentServer.orEmpty()
     }
 
-    addWithContextNoData("balance", "money") {
-        if (isVaultEconomyAvailable) {
-            services().get<VaultIntegration>().balance(it.player)
-        } else {
-            "no-econ"
-        }
-    }
+    add("balance", "money", placeholder = PlayerVariable("balance") { _, context ->
+        if (isVaultEconomyAvailable) services().get<VaultIntegration>().balanceValue(context.player)
+        else PlaceholderValue("no-econ", available = false)
+    })
 
-    addWithContextNoData("group", "group-name") {
-        if (isVaultPermissionGroupsAvailable) {
-            services().get<VaultIntegration>().group(it.player)
-        } else {
-            "no-perms"
-        }
-    }
+    add("group", "group-name", placeholder = PlayerVariable("group") { _, context ->
+        if (isVaultPermissionGroupsAvailable) services().get<VaultIntegration>().groupValue(context.player)
+        else PlaceholderValue("no-perms", available = false)
+    })
 
     addWithContextNoData("world-online", "world-players") {
         it.player.world.playerCount.toString()
@@ -103,9 +98,9 @@ internal fun variablePlaceholders(
         it.player.ping.toString()
     }
 
-    addWithContext("tps", cacheTime = 30u) { data, context ->
+    add("tps", placeholder = PlayerVariable("tps", cacheTime = 30u) { data, context ->
         context.plugin.server.tps.formatTps(data)
-    }
+    })
 
     addSimple("color", "colour", "c") { data ->
         require(!data.isNullOrBlank()) { "No legacy color value found" }
@@ -147,20 +142,22 @@ private const val LEGACY_GREEN = "§a"
 private const val LEGACY_YELLOW = "§e"
 private const val LEGACY_RED = "§c"
 
-private fun DoubleArray.formatTps(data: String?): String {
+private fun DoubleArray.formatTps(data: String?): PlaceholderValue {
     val oneMinute = getOrElse(0) { 20.0 }
     val fiveMinute = getOrElse(1) { oneMinute }
     val fifteenMinute = getOrElse(2) { fiveMinute }
     val requestedMinutes = data?.toIntOrNull()
 
     return when {
-        data == null || requestedMinutes == 1 -> oneMinute.formatTpsNumber()
-        requestedMinutes == 5 -> fiveMinute.formatTpsNumber()
-        requestedMinutes == 15 -> fifteenMinute.formatTpsNumber()
-        requestedMinutes != null || data.equals("short", ignoreCase = true) -> formatTpsList(oneMinute, fiveMinute, fifteenMinute)
-        else -> "$LEGACY_GOLD TPS from last 1m, 5m, 15m: ${formatTpsList(oneMinute, fiveMinute, fifteenMinute)}"
+        data == null || requestedMinutes == 1 -> oneMinute.tpsValue()
+        requestedMinutes == 5 -> fiveMinute.tpsValue()
+        requestedMinutes == 15 -> fifteenMinute.tpsValue()
+        requestedMinutes != null || data.equals("short", ignoreCase = true) -> PlaceholderValue(formatTpsList(oneMinute, fiveMinute, fifteenMinute))
+        else -> PlaceholderValue("$LEGACY_GOLD TPS from last 1m, 5m, 15m: ${formatTpsList(oneMinute, fiveMinute, fifteenMinute)}")
     }
 }
+
+private fun Double.tpsValue() = PlaceholderValue(formatTpsNumber(), toBigDecimal())
 
 private fun formatTpsList(oneMinute: Double, fiveMinute: Double, fifteenMinute: Double): String {
     return "${oneMinute.formatTpsNumber(withStar = true)}, ${fiveMinute.formatTpsNumber(withStar = true)}, ${fifteenMinute.formatTpsNumber(withStar = true)}"

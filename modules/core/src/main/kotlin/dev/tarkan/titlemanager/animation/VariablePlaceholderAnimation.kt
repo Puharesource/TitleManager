@@ -11,13 +11,16 @@ import dev.tarkan.titlemanager.time.Timing
  * @param TContext The type of context required for evaluating the variable placeholder.
  * @property placeholder The placeholder used to dynamically generate content.
  * @property timing The timing configuration for the animation when not running infinitely.
- * @property unprocessedData Optional data to be processed and passed to the placeholder.
+ * @property replace Compiled replacement, evaluated for each frame.
  */
 class VariablePlaceholderAnimation<TContext>(
     private val placeholder: VariablePlaceholder<TContext, String>,
     private val timing: Timing,
-    private val unprocessedData: String?
+    private val replace: (TContext) -> String
 ) : TimelineAnimation<TContext, String> {
+    constructor(placeholder: VariablePlaceholder<TContext, String>, timing: Timing, unprocessedData: String?) :
+        this(placeholder, timing, placeholder.compile(unprocessedData)::replace)
+
     /**
      * Generates a flow that emits a dynamically generated string based on the placeholder
      * and context, along with the timing configuration.
@@ -29,7 +32,6 @@ class VariablePlaceholderAnimation<TContext>(
      *         and its associated timing configuration.
      */
     override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<String>> {
-        val compiledVariablePlaceholder = placeholder.compile(unprocessedData)
         val currentTiming: Timing = if (isInfinite) {
             Timing.createWithDurationUnit(0u, placeholder.cacheTime, 0u, placeholder.durationUnit)
         } else {
@@ -37,7 +39,7 @@ class VariablePlaceholderAnimation<TContext>(
         }
 
 
-        return listOf(TimedItem(currentTiming, compiledVariablePlaceholder.replace(context)))
+        return listOf(TimedItem(currentTiming, replace(context)))
     }
 
     override fun singleIterationTimeline(context: TContext, isInfinite: Boolean): AnimationTimeline<String> =

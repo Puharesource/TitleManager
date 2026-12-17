@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.animation
 
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import dev.tarkan.titlemanager.bukkit.plugin.playerAnimationParser
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
@@ -57,17 +58,8 @@ internal class MiniMessageAnimations(
     files: List<Path>,
     lines: IntermediaryParser
 ) {
-    private val escaped = VariablePlaceholderRegistry.build<PlayerContext> {
-        for (key in variables.keys) {
-            val variable = requireNotNull(variables[key])
-            addWithContext(key, cacheTime = variable.cacheTime, durationUnit = variable.durationUnit) { data, context ->
-                variable.compile(data).replace(context).replace("\\", "\\\\").replace("<", "\\<")
-            }
-        }
-    }
-
     val parser: AnimationParser<PlayerContext> by lazy {
         val registry = animationPlaceholders(gradients, files, lines, String::color) { parser }
-        AnimationParser(escaped, registry)
+        playerAnimationParser(variables, registry) { it.replace("\\", "\\\\").replace("<", "\\<") }
     }
 }
