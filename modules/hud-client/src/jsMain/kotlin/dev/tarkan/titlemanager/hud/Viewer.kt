@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.hud
 
+import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.RichText
 import kotlin.js.json
 import kotlinx.serialization.json.Json
@@ -18,8 +19,13 @@ private fun ScoreFormat.inspect() = when (this) {
     is ScoreFormat.Styled -> json("type" to "styled", "style" to style)
 }
 
-private fun RichText?.browserRuns(): dynamic = this?.runs()?.map { (text, style) ->
+private fun RichText?.browserRuns(): dynamic = this?.runs()?.map { (text, style, _, image) ->
     json(
+        "image" to when (image) {
+            is InlineObject.Sprite -> json("sprite" to image.source, "atlas" to image.atlas)
+            is InlineObject.PlayerHead -> json("player" to image.source, "hat" to image.hat)
+            else -> null
+        },
         "text" to text, "color" to style.color, "font" to style.font, "shadow" to style.shadow?.argb,
         "bold" to style.bold, "italic" to style.italic, "underlined" to style.underlined,
         "strikethrough" to style.strikethrough, "obfuscated" to style.obfuscated

@@ -47,6 +47,15 @@ title: '<shadow:#33669980>L<font:hud:icons><!shadow>★</!shadow></font>R</shado
 subtitle: '<shadow:#000000FF><gradient:red:gold>Go</gradient><st><!shadow>--</!shadow></st></shadow>'
 YAML
 (cd "$staging/shadows" && zip -q "$staging/shadows.zip" welcome-title.yml)
+mkdir -p "$staging/objects"
+cat > "$staging/objects/scoreboard.yml" <<'YAML'
+textFormat: minimessage
+title: Inventory
+rows:
+  - {text: 'L<bold><sprite:item/diamond></bold>R', value: '<!shadow><head:%{player}></!shadow>'}
+  - {text: '<sprite:block/stone><sprite:item/emerald>', value: '<head:%{player}:false>'}
+YAML
+(cd "$staging/objects" && zip -q "$staging/objects.zip" scoreboard.yml)
 mkdir -p "$staging/welcome"
 cat > "$staging/welcome/welcome.yml" <<'YAML'
 selection: sequential

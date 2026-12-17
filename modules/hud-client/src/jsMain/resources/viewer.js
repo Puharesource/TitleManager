@@ -185,10 +185,11 @@ function draw(client) {
     byId('hotbar').hidden = !recipient.value;
     const actionbar = byId('actionbar');
     actionbar.replaceChildren(formattedText(client.actionbar ?? '', client.actionbarRuns));
-    showFontWarning();
+    showPreviewWarnings();
 }
 
-function showFontWarning() {
+function showPreviewWarnings() {
+    showObjectWarning();
     const fonts = new Set();
     for (const span of byId('viewport').querySelectorAll('[data-preview-font]')) {
         fonts.add(span.dataset.previewFont);
@@ -379,7 +380,7 @@ function resizeHud() {
 }
 byId('resolution').onchange = byId('scale').onchange = () => {
     resizeHud();
-    showFontWarning();
+    showPreviewWarnings();
     scrambleText();
 };
 byId('console').onsubmit = event => {

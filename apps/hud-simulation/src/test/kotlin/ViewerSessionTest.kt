@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.hud.Sidebar
 import dev.tarkan.titlemanager.hud.SidebarRow
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.hud.TitlePacket
+import dev.tarkan.titlemanager.text.InlineObject
 import kotlinx.serialization.json.*
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -19,6 +20,34 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 
 class ViewerSessionTest {
+    @Test
+    fun `Sidebar preview follows object and atlas support across version switches`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
+        folder.resolve("scoreboard.yml").writeText("""
+            rows:
+              - {text: 'L<head:%{player}:false>R', value: '<sprite:item/diamond>'}
+        """.trimIndent())
+        val viewer = ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice")),
+            strict = true, playbackTicks = 10)
+        fun row(version: String): SidebarRow {
+            val replay = viewer.send("""{"action":"version","version":"$version","tick":5}""")
+            val client = Client(version)
+            replay.packets().forEach(client::receive)
+            client.advanceTo(5)
+            return client.sidebar!!.rows.single()
+        }
+        for ((version, atlas) in mapOf("1.21.9" to "minecraft:blocks", "1.21.11" to "minecraft:items")) {
+            val row = row(version)
+            assertEquals("L\uFFFCR", row.text)
+            assertEquals(InlineObject.PlayerHead("Alice", hat = false), row.richText!!.runs()[1].inlineObject)
+            assertEquals(InlineObject.Sprite("minecraft:item/diamond", atlas), row.richValue!!.runs().single().inlineObject)
+        }
+        val older = row("1.21.5")
+        assertEquals("LAliceR", older.text)
+        assertEquals("Diamond", older.value)
+        assertEquals("LAliceR Diamond", row("1.8.8").text)
+    }
+
     @Test
     fun `Welcome preview reports unavailable overrides without silently selecting another greeting`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
