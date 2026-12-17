@@ -180,7 +180,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::ActionbarBroadcastSubCommand)
                     singleOf(::ListAnimationsSubCommand)
                     singleOf(::ListScriptsSubCommand)
-                    singleOf(::ActionbarMessageSubCommand)
+                    single { ActionbarMessageSubCommand(get(), get(), get()) }
                     singleOf(::DiagnosticsSubCommand)
                     singleOf(::ReloadSubCommand)
                     singleOf(::VersionSubCommand)

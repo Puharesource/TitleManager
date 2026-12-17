@@ -73,6 +73,7 @@ class RuntimeConfigurationValidator(
             actionbar.background != null || actionbar.worldBackgrounds.values.any { it != null },
             "actionbar.yml: Background Actionbar"
         )
+        requireCapability(RuntimeCapability.ACTIONBAR, actionbar.messages.isNotEmpty(), "actionbar.yml: Named Actionbar messages")
         requireCapability(
             RuntimeCapability.PLAYER_LIST,
             isPlayerListConfigured(configurationManager.playerListConfiguration),
@@ -203,6 +204,9 @@ class RuntimeConfigurationValidator(
         }
 
         val actionbar = configurationManager.actionbarConfiguration
+        actionbar.messages.forEach { (id, message) ->
+            values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "messages.$id.text", message.text)
+        }
         actionbar.background?.let {
             values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "text", it.text)
         }

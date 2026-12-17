@@ -267,6 +267,12 @@ worlds:
 | `worlds.*.text` | String | — | no |
 | `worlds.*.animationMode` | ActionbarAnimationMode | — | no |
 | `animationMode` | ActionbarAnimationMode | — | no |
+| `messages` | map of object | — | no |
+| `messages.*.text` | String | — | yes |
+| `messages.*.duration` | TitleManagerDuration | ticks or elapsed | no |
+| `messages.*.persistent` | Boolean | — | no |
+| `messages.*.expiration` | Expiration | — | no |
+| `messages.*.animationMode` | ActionbarAnimationMode | — | no |
 
 ```yaml
 # The background is independent of Welcome messages, commands and API sends.
@@ -290,12 +296,18 @@ updateIntervalMilliseconds: 50
 text: "%{name} | %{ping}ms"
 worlds: {}
 animationMode: "loop"
+messages: {}
 ```
 
 The Background Actionbar is off by default. Worlds inherit enabled, text and the positive update interval in milliseconds.
 Worlds also inherit `animationMode: loop`. Set `animationMode: hold` to keep the last frame and refresh its placeholders.
 A hidden background advances without sending frames. It returns with the current frame and fresh values.
 Set enabled to true in just one world to show it there. Commands, Welcomes and API sends work independently.
+Define named foreground messages under `messages`. For example, `reward: {text: 'Thanks %{name}!', duration: 3s}`.
+Set a positive `duration` with optional `expiration: clear` or `fade`, or use `persistent: true`. Omit both for native expiry.
+Only timed and persistent messages support `animationMode: loop` or `hold`.
+Send one with `/tm actionbar show Alice reward` or override its duration once with `/tm actionbar bc -message=reward -duration=10s`.
+Use `/tm actionbar list`, `active Alice`, `clear Alice` or `clearall` to inspect and clear foreground messages.
 
 ## `welcome-actionbar.yml`
 
@@ -590,6 +602,11 @@ Under `aliases`, set `Health: Vitality`, `reading: '%{builtin:health|fixed:2}'` 
 Aliases may reference one another in any order. If validation reports a cycle, break the chain at the named key and reload.
 Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `%{builtin:health}` to read the player's health.
 
+The [Player list example](../examples/player-status/player-list.yml) shows all 37 values for the recipient.
+Its [alias](../examples/player-status/placeholder.yml) supplies a label. `%{builtin:health:1}` rounds the actual points to one decimal place.
+With 25% progress at level 30, `%{xp}/%{xp-required}` gives `28/112`. The server can still report 900 accumulated points in `%{total-xp}`.
+Check `/tm diagnostics` for fallback readings and missing APIs. Use `%{is-swimming|default:Unknown}` to distinguish missing support from `false`.
+
 | Syntax | Value and requirements |
 | --- | --- |
 | `%{max-players}`, `%{max}` | Local capacity |
@@ -632,7 +649,7 @@ Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `
 | `%{air}`, `%{builtin:air}` | Remaining air in ticks, with a minimum of zero. |
 | `%{max-air}`, `%{builtin:max-air}` | Player's maximum air in ticks, including changes made by plugins. |
 | `%{air-percentage}`, `%{builtin:air-percentage}` | Remaining air as a percentage of maximum air, from 0 to 100. A zero or negative maximum gives 0. |
-| `%{air-seconds}`, `%{builtin:air-seconds}` | Remaining air divided by 20. At 240 ticks this is 12. |
+| `%{air-seconds}`, `%{builtin:air-seconds}` | Remaining air in nominal seconds (20 ticks per second). At 240 ticks this is 12. |
 | `%{gamemode}`, `%{builtin:gamemode}` | Current game mode, such as Survival. Use `%{gamemode:upper}` for SURVIVAL. The `lower` and `title` shorthands also work. |
 | `%{uuid}`, `%{builtin:uuid}` | Player UUID with hyphens. |
 | `%{locale}`, `%{builtin:locale}` | Current client locale, such as en_us. Older servers use the legacy Spigot API and report this in diagnostics. |
