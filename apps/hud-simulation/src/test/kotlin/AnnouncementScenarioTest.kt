@@ -130,6 +130,71 @@ class AnnouncementScenarioTest {
         resolve("announcer.yml").writeText("enabled: true\n" + yaml.trimIndent())
     }
 
+    private fun File.inputs() = listFiles()!!.filter { it.extension == "yml" }.associate { it.name to it.readText() }
+
+    @Test
+    fun `a large edited shuffle visits new IDs once and switching strategy retains repeat avoidance`(@TempDir folder: File) {
+        fun configure(strategy: String, ids: List<String>) = folder.schedule("""
+            schedules:
+              news:
+                interval: 1t
+                selection: $strategy
+                avoidRepeats: true
+                messages: [${ids.joinToString { "{id: $it, chat: [$it]}" }}]
+        """)
+        configure("shuffle", listOf("seen"))
+        scenario("1.20.4", folder) {
+            val alice = join("Alice", returning = true)
+            advanceTo(1)
+            assertEquals("seen", alice.nextMessage())
+            val additions = (1..256).map { "tip-$it" }
+            configure("shuffle", additions + "seen")
+            reload(folder.inputs())
+            val cycle = additions.indices.map { index ->
+                advanceTo(2L + index)
+                checkNotNull(alice.nextMessage())
+            }
+            assertEquals(additions.toSet(), cycle.toSet())
+            configure("sequential", listOf(cycle.last(), "second", "third"))
+            reload(folder.inputs())
+            advanceTo(258)
+            assertEquals("second", alice.nextMessage())
+        }
+    }
+
+    @Test
+    fun `reload follows surviving IDs through edits and keeps duplicate content distinct`(@TempDir folder: File) {
+        fun configure(messages: String) = folder.schedule("""
+            messages:
+              shop: {chat: [Shop]}
+              tip: {chat: [Tip]}
+            schedules:
+              news: {interval: 10t, messages: [$messages]}
+        """)
+        configure("tip, {reference: shop, id: morning}, {reference: shop, id: evening}")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice", returning = true)
+            advanceTo(10)
+            assertEquals("Tip", alice.nextMessage())
+            configure("{reference: shop, id: evening}, tip, {reference: shop, id: morning}")
+            reload(folder.inputs())
+            advanceTo(20)
+            assertEquals("Shop", alice.nextMessage())
+            configure("{reference: shop, id: morning}, {id: extra, chat: [New]}, {reference: shop, id: evening}")
+            reload(folder.inputs())
+            advanceTo(30)
+            assertEquals("New", alice.nextMessage())
+            configure("{chat: [One]}, {chat: [Two]}, {chat: [Three]}")
+            reload(folder.inputs())
+            advanceTo(40)
+            assertEquals("One", alice.nextMessage())
+            configure("{chat: [Three]}, {chat: [Two]}, {chat: [One]}")
+            reload(folder.inputs())
+            advanceTo(50)
+            assertEquals("Two", alice.nextMessage())
+        }
+    }
+
     @Test
     fun `disconnect during a delay commits the choice and optional displays still respect preferences`(@TempDir folder: File) {
         folder.resolve("boss-bars.yml").writeText("enabled: true")

@@ -9,6 +9,64 @@ import org.junit.jupiter.api.io.TempDir
 
 class AnnouncementValidationTest {
     @Test
+    fun `only persisted anonymous entries warn about reordering`(@TempDir folder: Path) {
+        folder.resolve("announcer.yml").writeText("""
+            messages: {shop: {title: Offer}}
+            schedules:
+              news:
+                interval: 1h
+                persistSelection: true
+                messages: [shop, {title: Tip}, {id: extra, title: Tip}]
+              other: {interval: 1h, messages: [{title: Tip}]}
+        """.trimIndent())
+        val result = validateOffline(folder)
+        assertEquals(0, result.exitCode)
+        val warning = result.warnings.single { "reorder" in it }
+        assertContains(warning, "announcer.yml: schedules.news.messages[1]")
+        assertContains(warning, "id")
+    }
+
+    @Test
+    fun `persisted schedules require an explicit ID for every repeated reference`(@TempDir folder: Path) {
+        for (second in listOf("shop", "{reference: shop, id: evening}")) {
+            folder.resolve("announcer.yml").writeText("""
+                messages: {shop: {title: Offer}}
+                schedules:
+                  news:
+                    interval: 1h
+                    persistSelection: true
+                    messages: [shop, $second]
+            """.trimIndent())
+            val error = validateOffline(folder).errors.single()
+            assertContains(error, "schedules.news.messages[0]")
+            assertContains(error, "shop")
+            assertContains(error, "persistSelection")
+            assertContains(error, "id")
+        }
+    }
+
+    @Test
+    fun `entry IDs must be unique within a schedule including default reference IDs`(@TempDir folder: Path) {
+        for (first in listOf("shop", "{id: shop, title: First}")) {
+            folder.resolve("announcer.yml").writeText("""
+                messages: {shop: {title: Offer}}
+                schedules:
+                  news:
+                    interval: 1h
+                    messages: [$first, {id: shop, title: Second}]
+            """.trimIndent())
+            val result = validateOffline(folder)
+            assertEquals(1, result.exitCode)
+            val error = result.errors.single()
+            assertContains(error, "announcer.yml")
+            assertContains(error, "schedules.news.messages[1]")
+            assertContains(error, "shop")
+            assertContains(error, "messages[0]")
+            assertContains(error, "unique")
+        }
+    }
+
+    @Test
     fun `only forced alternation warns about ineffective weights`(@TempDir folder: Path) {
         folder.resolve("announcer.yml").writeText("""
             enabled: true
