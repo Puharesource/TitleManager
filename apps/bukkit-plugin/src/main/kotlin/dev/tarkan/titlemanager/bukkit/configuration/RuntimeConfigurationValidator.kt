@@ -75,6 +75,9 @@ class RuntimeConfigurationValidator(
             isWelcomeActionbarConfigured(configurationManager.welcomeActionbarConfiguration),
             "welcome-actionbar.yml: Configuration for welcome actionbars"
         )
+        val welcomes = configurationManager.welcomes?.enabledMessages.orEmpty()
+        requireCapability(RuntimeCapability.TITLES, welcomes.any { it.title != null || it.subtitle != null }, "welcome.yml: Welcome Titles")
+        requireCapability(RuntimeCapability.ACTIONBAR, welcomes.any { it.actionbar != null }, "welcome.yml: Welcome Actionbars")
         val actionbar = configurationManager.actionbarConfiguration
         requireCapability(
             RuntimeCapability.ACTIONBAR,
@@ -215,6 +218,7 @@ class RuntimeConfigurationValidator(
             }
         }
 
+        values += configurationManager.welcomes?.text.orEmpty()
         val welcomeTitle = configurationManager.welcomeTitleConfiguration
         addWelcomeTitle("welcome-title", welcomeTitle)
         addWelcomeTitle("welcome-title firstJoin", welcomeTitle.firstJoin)
