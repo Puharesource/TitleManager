@@ -108,7 +108,7 @@ Use `observe` for all transitions on a handle. To watch other timers, register a
 
 ### Manage Boss bars from a plugin
 
-[Enable Boss bars and define `double-xp`](./configuration#boss-barsyml) before trying the examples. Call these methods on the Bukkit main thread with your enabled plugin as `owner`. Use a named timed or controlled definition such as `double-xp`, or supply `BossBarOptions` to create a bar in code. The identifier must be nonempty and contain no spaces. Two plugins can both use `progress`.
+[Enable the bundled Boss bars](./configuration#boss-barsyml) before trying the examples. Call these methods on the Bukkit main thread with your enabled plugin as `owner`. Use a named timed or controlled definition such as `double-xp`, or supply `BossBarOptions` to create a bar in code. The identifier must be nonempty and contain no spaces. Two plugins can both use `progress`.
 
 <Tabs>
 <TabItem value="java" label="Java">
@@ -119,6 +119,7 @@ import dev.tarkan.titlemanager.bukkit.api.BossBarOptions;
 import dev.tarkan.titlemanager.time.TitleManagerDuration;
 
 var event = api.broadcastBossBar(owner, "double-xp");
+var capacity = api.broadcastBossBar(owner, "server-capacity");
 var quest = api.showBossBar(owner, player, "progress",
     new BossBarOptions("Quest", TitleManagerDuration.seconds(30)));
 quest.setText("Find the tower");
@@ -128,6 +129,7 @@ if (event.isActive() && event.isVisible(player)) {
     // This player can currently see the event.
 }
 quest.close();
+capacity.close();
 ```
 
 </TabItem>
@@ -138,6 +140,7 @@ import dev.tarkan.titlemanager.bukkit.api.BossBarColor
 import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
 
 val event = api.showBossBar(owner, player, "double-xp")
+val capacity = api.broadcastBossBar(owner, "server-capacity")
 val quest = api.broadcastBossBar(owner, "progress", BossBarOptions("Quest", color = BossBarColor.GREEN))
 quest.setText("Find the tower")
 quest.setProgress(50.0)
@@ -145,6 +148,7 @@ if (event.isActive && !event.isVisible(player)) {
     // The timer keeps running while hidden.
 }
 quest.close()
+capacity.close()
 ```
 
 </TabItem>

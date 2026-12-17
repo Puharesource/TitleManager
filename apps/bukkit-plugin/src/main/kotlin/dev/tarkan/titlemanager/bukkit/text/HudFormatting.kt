@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.text
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
+import net.kyori.adventure.text.event.ClickEvent
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.hasFont
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
@@ -28,6 +29,20 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
 
     fun bossBarFrame(path: String) {
         report("boss-bar.$path", "boss-bars.yml: $path produced an invalid frame. Keeping the last valid value or its default.")
+    }
+
+    fun invalidChatLink() {
+        report("chat-link", "Announcement chat skipped open_url because its resolved value is not an http or https URL.")
+    }
+
+    private val inlineClipboard = version.minecraftVersion?.let {
+        it.startsWith("1.") && it.substringAfter('.').substringBefore('.').toIntOrNull() in 8..14
+    } == true
+
+    fun copyChatValue(message: Component, value: String): Component {
+        if (!inlineClipboard) return message.clickEvent(ClickEvent.copyToClipboard(value))
+        report("chat-copy", "Minecraft ${version.minecraftVersion} lacks copy_to_clipboard. Showing the value in Announcement chat.")
+        return message.append(Component.text(" ($value)"))
     }
 
     fun inlineValues() {

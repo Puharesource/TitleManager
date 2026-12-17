@@ -9,6 +9,9 @@ import org.bukkit.Location
 import org.bukkit.NamespacedKey
 import org.bukkit.Registry
 import org.bukkit.World
+import org.bukkit.boss.BarColor
+import org.bukkit.boss.BarStyle
+import org.bukkit.boss.BossBar
 import org.bukkit.permissions.PermissionAttachment
 import org.bukkit.plugin.Plugin
 import org.bukkit.scoreboard.Scoreboard
@@ -93,12 +96,29 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
     internal var returning = false
     internal var actionbarSuspension: ActionbarSuspension? = null
 
+    // A native bar from another plugin stays outside TitleManager's visibility limit.
+    private var quest: BossBar? = null
+
+    internal fun showPluginBossBar(enabled: Boolean) {
+        if (enabled == (quest != null)) return
+        if (!enabled) {
+            quest?.removePlayer(this)
+            quest = null
+        } else if (titleTarget(server.bukkitVersion.substringBefore('-')).release.protocol >= 107) {
+            quest = server.createBossBar("Quest", BarColor.PURPLE, BarStyle.SEGMENTED_6).also {
+                it.progress = 0.5
+                it.addPlayer(this)
+            }
+        }
+    }
+
     private var connected = true
 
     override fun isOnline() = connected && super.isOnline()
 
     override fun disconnect(): Boolean {
         connected = false
+        showPluginBossBar(false)
         return super.disconnect()
     }
 
@@ -116,7 +136,7 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
         food = foodLevel, saturation = saturation, exhaustion = exhaustion, air = remainingAir, maxAir = maximumAir,
         gamemode = gameMode.name.lowercase(), locale = locale().toString().lowercase(),
         flying = isFlying, sneaking = isSneaking, sprinting = isSprinting, swimming = isSwimming, op = isOp,
-        actionbarSuspended = actionbarSuspension != null,
+        actionbarSuspended = actionbarSuspension != null, pluginBossBar = quest != null,
         world = world.name, x = at.x, y = at.y, z = at.z, yaw = at.yaw, pitch = at.pitch,
         biome = world.getBiome(at.blockX, biomeY(at), at.blockZ).key.key,
         dimension = when (world.environment) {

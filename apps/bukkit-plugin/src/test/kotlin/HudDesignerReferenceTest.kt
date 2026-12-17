@@ -32,6 +32,16 @@ class HudDesignerReferenceTest {
     }
 
     @Test
+    fun `the guide connects the bundled bars to the scheduled race replay`() {
+        assertContains(reference, "/tm bb bc -bar=server-capacity")
+        assertContains(reference, "/tm bb bc -bar=double-xp")
+        for (file in listOf("advanced.yml", "boss-bars.yml", "announcer.yml", "welcome-title.yml")) {
+            assertContains(reference, "(../examples/boss-bars/$file)")
+        }
+        assertContains(reference, "Show plugin Boss bar")
+    }
+
+    @Test
     fun `the guide links every file for replaying an Actionbar handoff`() {
         for (file in listOf("actionbar.yml", "welcome-actionbar.yml", "announcer.yml", "animations/status.txt")) {
             assertContains(reference, "(../examples/actionbar/$file)")

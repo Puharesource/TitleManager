@@ -1,0 +1,8 @@
+enabled: true
+schedules:
+  games:
+    interval: 5m
+    initialDelay: 2t
+    messages:
+      - title: Race
+        bossBar: race

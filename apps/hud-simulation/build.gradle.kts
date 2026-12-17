@@ -156,6 +156,7 @@ tasks.test {
     inputs.dir(examples.dir("countdowns"))
     inputs.dir(examples.dir("account"))
     inputs.dir(examples.dir("actionbar"))
+    inputs.dir(examples.dir("boss-bars"))
     inputs.dir(examples.dir("designs"))
     inputs.dir(examples.dir("player-status"))
     inputs.dir(examples.dir("ravenhold"))

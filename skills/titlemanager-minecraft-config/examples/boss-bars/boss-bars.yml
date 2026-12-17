@@ -1,0 +1,17 @@
+enabled: true
+maxVisibleBars: 1
+bars:
+  race:
+    type: timed
+    text: Race
+    duration: 80t
+    color: green
+    style: segmented-10
+    progress: remaining
+    effects: { fog: true }
+  stop:
+    type: controlled
+    text: Stop
+    mandatory: true
+    color: red
+    effects: { darkenSky: true }

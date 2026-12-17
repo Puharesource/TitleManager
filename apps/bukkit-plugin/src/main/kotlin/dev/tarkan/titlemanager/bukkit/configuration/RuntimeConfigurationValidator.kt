@@ -14,7 +14,14 @@ import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.time.Timing
 
-internal data class ConfiguredText(val file: String, val setting: String, val value: String)
+internal data class ConfiguredText(
+    val file: String,
+    val setting: String,
+    val value: String,
+    val usage: Usage = Usage.DISPLAY
+) {
+    enum class Usage { DISPLAY, CHAT, CLICK_VALUE }
+}
 
 internal const val MAX_SCOREBOARD_LINES = Sidebar.MAX_ROWS
 

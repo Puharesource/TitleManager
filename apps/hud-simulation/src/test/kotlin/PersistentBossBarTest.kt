@@ -1,12 +1,14 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
+import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.hud.BossBarEffects
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 import org.junit.jupiter.api.io.TempDir
 
 class PersistentBossBarTest {
@@ -40,6 +42,46 @@ class PersistentBossBarTest {
                 assertEquals(1f, bar.progress)
                 assertEquals(BossBarEffects(), bar.effects)
             }
+        }
+    }
+
+    @Test
+    fun `bundled capacity animation and timed event validate offline and run together`(@TempDir folder: File) {
+        ViewerFiles(folder).initialize(inputs)
+        scenario("1.20.4", folder) { join("Alice") }
+        val file = folder.resolve("boss-bars.yml")
+        file.writeText(file.readText().replaceFirst("enabled: false", "enabled: true"))
+        val report = validateOffline(folder.toPath())
+        assertEquals(emptyList(), report.errors)
+        assertContains(report.runtimeChecks.joinToString(), "boss-bars.yml")
+        scenario("1.20.4", folder) {
+            capacity(4)
+            join("Alice")
+            command("tm bb bc -bar=server-capacity")
+            command("tm bb bc -bar=double-xp")
+            advanceTo(2)
+            val (event, _, capacity) = client("Alice").bossBars
+            assertContains(event.text, "Double XP")
+            assertEquals("SEGMENTED_10", capacity.style)
+            assertContains(capacity.text, "1/4")
+            assertEquals(0.25f, capacity.progress)
+            advanceTo(8)
+            assertNotEquals(capacity.text, client("Alice").bossBars.last().text)
+            timing(tps = 1)
+            advanceTo(308)
+            join("Bob")
+            advanceTo(309)
+            for (name in listOf("Alice", "Bob")) {
+                val bars = client(name).bossBars
+                assertEquals(0.5f, bars.first().progress, 0.005f)
+                assertEquals(0.5f, bars.last().progress)
+                assertContains(bars.last().text, "2/4")
+            }
+            advanceTo(609)
+            assertEquals(2, client("Alice").bossBars.size)
+            command("tm bb remove server-capacity")
+            advanceTo(611)
+            assertContains(client("Alice").bossBars.single().text, "Welcome")
         }
     }
 

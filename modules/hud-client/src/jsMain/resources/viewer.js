@@ -144,6 +144,39 @@ function inspectStream(serverVersion) {
     return target;
 }
 
+function renderBossBars(guiHeight) {
+    const {darkenSky, playMusic, fog} = client.bossBarEffects;
+    const effects = byId('bossEffects');
+    effects.textContent = [darkenSky && 'Dark sky', playMusic && 'Music', fog && 'Fog'].filter(Boolean).join(' · ');
+    effects.hidden = !effects.textContent;
+    byId('viewport').classList.toggle('dark-sky', darkenSky);
+    byId('viewport').classList.toggle('fog', fog);
+    const stack = byId('bossBars');
+    stack.replaceChildren();
+    // The client stops drawing at one third of the screen. The other
+    // bars remain active, including their effects, when changing scale.
+    for (const bar of client.bossBars) {
+        if (12 + 19 * stack.childElementCount >= Math.floor(guiHeight / 3)) break;
+        const row = element('div', '');
+        row.append(formattedText(bar.text, bar.runs));
+        const track = element('div', '');
+        track.setAttribute('role', 'progressbar');
+        track.setAttribute('aria-label', row.textContent);
+        track.setAttribute('aria-valuenow', String(bar.progress * 100));
+        track.dataset.color = bar.color;
+        const fill = element('div', '');
+        fill.style.width = bar.progress * 100 + '%';
+        track.append(fill);
+        for (let i = 1; i < bar.segments; i++) {
+            const divider = element('span', '');
+            divider.style.left = i * 100 / bar.segments + '%';
+            track.append(divider);
+        }
+        row.append(track);
+        stack.append(row);
+    }
+}
+
 function draw(client) {
     renderSidebar(client.sidebar);
     byId('title').replaceChildren(formattedText(client.title ?? '', client.titleRuns));
@@ -310,10 +343,15 @@ function resizeHud() {
     for (const option of scale.options) option.disabled = Number(option.value) > max;
     scale.value = String(Math.min(Number(scale.value), max));
     const viewport = byId('viewport');
+    renderBossBars(Math.ceil(height / Number(scale.value)));
     viewport.style.aspectRatio = width + ' / ' + height;
     viewport.style.setProperty('--gui-font', (800 * Number(scale.value) / width) + 'cqw');
 }
-byId('resolution').onchange = byId('scale').onchange = resizeHud;
+byId('resolution').onchange = byId('scale').onchange = () => {
+    resizeHud();
+    showFontWarning();
+    scrambleText();
+};
 byId('console').onsubmit = event => {
     event.preventDefault();
     submit('run', { command: command.value, sender: byId('sender').value || null });

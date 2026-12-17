@@ -43,6 +43,15 @@ class BrowserClient(version: String, clock: BrowserClock, recipient: String, fir
         }
     }
 
+    val bossBarEffects: dynamic get() = client.bossBarEffects.let {
+        json("darkenSky" to it.darkenSky, "playMusic" to it.playMusic, "fog" to it.fog)
+    }
+
+    val bossBars: dynamic get() = client.bossBars.map {
+        json("text" to it.text, "runs" to it.richText.browserRuns(), "progress" to it.progress,
+            "color" to it.color, "segments" to it.style.substringAfter('_').toIntOrNull())
+    }.toTypedArray()
+
     val sidebar: dynamic get() = client.sidebar?.let { sidebar ->
         json("title" to sidebar.title, "titleRuns" to sidebar.richTitle.browserRuns(), "rows" to sidebar.rows.map {
             json("text" to it.text, "score" to it.score, "value" to it.value,
