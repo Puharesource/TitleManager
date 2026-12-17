@@ -520,7 +520,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             val candidate = ConfigurationManager(this, dataFolder.toPath())
             // Check registrations even when displays are disabled. Reject unavailable
             // capabilities and providers before tearing down the running displays.
-            variablePlaceholders(candidate)
+            candidate.validatePlayback(dataFolder.toPath())
             RuntimeConfigurationValidator(
                 vaultEconomyAvailable = isServicePresent(VAULT_ECONOMY_CLASS),
                 vaultPermissionGroupsAvailable = hasVaultPermissionGroupSupport()

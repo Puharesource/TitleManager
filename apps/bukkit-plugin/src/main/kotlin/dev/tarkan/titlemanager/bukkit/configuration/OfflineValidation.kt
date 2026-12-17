@@ -141,7 +141,8 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
         if (sidebar != null) structural[boardFile] = sidebar.proposed
         if (split != null) {
             structural[welcomeFile] = convertWelcome(config)
-            report.warnings += "welcome.yml: In the bundled Nether example at 20 TPS, the Title and Actionbar " +
+            report.warnings += "welcome.yml: Conversion preserves each configured delay. " +
+                "In the bundled Nether example at 20 TPS, the Title and Actionbar " +
                 "start on tick 20 both before and after conversion. Entering from another world shows only the Title. " +
                 "With both fades at zero, a static Title loses the split renderer's extra 20 ticks of stay."
         }

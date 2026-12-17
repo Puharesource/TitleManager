@@ -76,14 +76,6 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
             }
         }
     }
-    // Compile reachable expressions while the previous runtime still owns its displays.
-    // Unknown names retain their runtime fallback. Offline validation also checks unused assets.
-    lateinit var legacy: AnimationParser<PlayerContext>
-    val registry = animationPlaceholders(gradientsConfiguration, files, sources.parser) { legacy }
-    legacy = AnimationParser(variables, registry)
-    val rich by lazy {
-        MiniMessageAnimations(variables, placeholderConfiguration, gradientsConfiguration, files, sources.parser, namedStyles)
-    }
     for ((file, setting, text, usage) in RuntimeConfigurationValidator().configuredTextValues(this@formattingWarnings)) {
         if (usage != ConfiguredText.Usage.DISPLAY) {
             if (sources.parser.parseLine(text).parse().any { it is IntermediaryAnimationPlaceholderNode }) {
@@ -91,19 +83,47 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
             }
             if (usage == ConfiguredText.Usage.CLICK_VALUE) continue
         }
-        val format = if (file == ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME && setting.endsWith(".actionbar.text")) {
-            welcomes?.actionbarTextFormat
-        } else overrides[file]
-        val mode = format ?: advancedConfiguration.textFormat
-        if ("\${" in text) checkAnimation("$file: $setting") {
-            val line = sources.parser.parseLine(text)
-            if (mode == TextFormat.LEGACY) legacy.parseAnimation(line) else rich.parse(line, mode)
+        val mode = displayFormat(overrides, file, setting)
+        if (mode == TextFormat.LEGACY) legacy.parseAnimation(line) else rich.parse(line, mode)
         }
         if (mode == TextFormat.LEGACY) continue
         if (file == ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME && " title " in setting) {
             text.splitTypedLineBreak(2).forEach { inspect("$file: $setting", it) }
         } else inspect("$file: $setting", text)
     }
+}
+
+/** Validate executable expressions separately from structural schema and offline asset checks. */
+internal fun ConfigurationManager.validatePlayback(folder: Path) {
+    val variables = variablePlaceholders(this)
+    if (!advancedConfiguration.usingConfig) return
+    val animations = folder.resolve("animations")
+    val files = if (animations.isDirectory()) animations.listDirectoryEntries("*.txt").filter { it.isRegularFile() } else emptyList()
+    val parser = IntermediaryParser(50u)
+    val overrides = featureFormats()
+    // Compile reachable expressions while the previous runtime still owns its displays.
+    // Unknown names retain their runtime fallback. Offline validation also checks unused assets.
+    lateinit var legacy: AnimationParser<PlayerContext>
+    val registry = animationPlaceholders(gradientsConfiguration, files, parser) { legacy }
+    legacy = AnimationParser(variables, registry)
+    val rich by lazy {
+        MiniMessageAnimations(variables, placeholderConfiguration, gradientsConfiguration, files, parser, namedStyles)
+    }
+    for ((file, setting, text, usage) in RuntimeConfigurationValidator().configuredTextValues(this)) {
+        if (usage == ConfiguredText.Usage.CLICK_VALUE || "\${" !in text) continue
+        val mode = displayFormat(overrides, file, setting)
+        checkAnimation("$file: $setting") {
+            val line = parser.parseLine(text)
+            if (mode == TextFormat.LEGACY) legacy.parseAnimation(line) else rich.parse(line, mode)
+        }
+    }
+}
+
+private fun ConfigurationManager.displayFormat(overrides: Map<String, TextFormat?>, file: String, setting: String): TextFormat {
+    val format = if (file == ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME && setting.endsWith(".actionbar.text")) {
+        welcomes?.actionbarTextFormat
+    } else overrides[file]
+    return format ?: advancedConfiguration.textFormat
 }
 
 internal fun ConfigurationManager.featureFormats() = mapOf(
