@@ -1,3 +1,4 @@
+textFormat: minimessage
 threadPoolSize: 4
 debug: false
 usingConfig: true

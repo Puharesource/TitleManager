@@ -14,6 +14,88 @@ import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
     @Test
+    fun `a duration replacement can supersede an expiry on the same tick`(@TempDir folder: File) {
+        val viewer = ViewerSession(null, folder)
+        fun show(tick: Int, message: String) = viewer.submit(buildJsonObject {
+            put("action", "run")
+            put("tick", tick)
+            put("command", "tm amsg -duration=5t Alice $message")
+        })
+        show(0, "First")
+        val replacement = show(5, "Second")
+        val client = Client("1.20.4")
+        replacement.packets().forEach { client.receive(it) }
+        assertEquals("Second", client.actionbar)
+    }
+
+    @Test
+    fun `the Viewer replays both duration clocks at the same instant across versions`(@TempDir folder: File) {
+        folder.resolve("welcome-actionbar.yml").writeText("""
+            duration: 20
+            firstJoin:
+              duration: "20"
+            worlds:
+              lobby:
+                duration: 1s
+        """.trimIndent())
+        val viewer = ViewerSession(null, folder, listOf(
+            EnvironmentInput.Server(20, 10, 0, 0),
+            EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob")
+        ))
+        for (command in listOf("tm amsg -duration=20 Alice Ticks", "tm actionbar msg -duration=1s Bob Elapsed")) {
+            viewer.submit(buildJsonObject {
+                put("action", "run")
+                put("command", command)
+                put("tick", 0)
+            })
+        }
+        fun replay(version: String) = viewer.submit(buildJsonObject {
+            put("action", "version")
+            put("version", version)
+            put("tick", 11)
+        })
+        val modern = replay("1.20.4")
+        for (response in listOf(modern, replay("1.8.8"))) {
+            assertEquals(null, response["warning"])
+            assertEquals(100L, response.getValue("tickDurations").jsonObject.getValue("0").jsonPrimitive.long)
+            fun visible(name: String) = Client(response.getValue("version").jsonPrimitive.content).apply {
+                response.packets().filter { it.recipient == name }.forEach { receive(it) }
+            }.actionbar
+            assertEquals("Ticks", visible("Alice"))
+            assertEquals(null, visible("Bob"))
+        }
+        assertEquals(modern, replay("1.20.4"))
+    }
+
+    @Test
+    fun `the Viewer reports the same duration errors on reload and command submission`(@TempDir folder: File) {
+        val viewer = ViewerSession(null, folder)
+        val file = folder.resolve("welcome-actionbar.yml")
+        val original = file.readText()
+        for ((input, reason) in mapOf("1s10t" to "ticks or elapsed", "1month" to "w, d, h, m, s or ms", "0" to "positive")) {
+            val reload = assertFailsWith<IllegalStateException> {
+                viewer.submit(buildJsonObject {
+                    put("action", "reload")
+                    put("name", file.name)
+                    put("original", original)
+                    put("text", "firstJoin:\n  duration: $input")
+                })
+            }
+            assertContains(reload.message.orEmpty(), "firstJoin.duration")
+            assertContains(reload.message.orEmpty(), reason)
+            assertEquals(original, file.readText())
+            val command = assertFailsWith<IllegalArgumentException> {
+                viewer.submit(buildJsonObject {
+                    put("action", "run")
+                    put("command", "tm actionbar msg -duration=$input Alice Test")
+                })
+            }
+            assertContains(command.message.orEmpty(), "-duration=$input")
+            assertContains(command.message.orEmpty(), reason)
+        }
+    }
+
+    @Test
     fun `restoring only the missing Ravenhold animation repairs the Player list header`(@TempDir folder: File) {
         val example = File(System.getProperty("hudExamples"), "ravenhold")
         example.resolve("player-list.yml").copyTo(folder.resolve("player-list.yml"))

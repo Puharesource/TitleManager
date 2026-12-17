@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.plugin
 
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
+import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.api.DefaultTitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
@@ -96,6 +97,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     private fun enablePlugin() {
         configurationFailureRuntimeCapabilities = null
         val configurationManager = ConfigurationManager(this, dataFolder.toPath())
+        configurationManager.formattingWarnings.forEach(logger::warning)
         val clock = serverClock()
         configurationManager.placeholderConfiguration.simpleDateFormat.timeZone = TimeZone.getTimeZone(clock.zone)
         val versionModuleSelector = createVersionModuleSelector()
@@ -111,7 +113,8 @@ open class TitleManagerPlugin : JavaPlugin() {
             vaultPermissionGroupsAvailable = isVaultPermissionGroupsAvailable
         ).validate(configurationManager, runtimeCapabilities)
 
-        val animationsFolder = DefaultAnimationFiles.copyMissingTo(dataFolder.toPath(), ::getResource)
+        val animationsFolder = DefaultAnimationFiles.copyMissingTo(dataFolder.toPath(), ::getResource,
+            configurationManager.advancedConfiguration.textFormat == TextFormat.LEGACY)
 
         val animationFiles = animationsFolder
             .listDirectoryEntries("*.txt")
@@ -154,6 +157,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     }
 
                     single<AnimationParser<PlayerContext>>(createdAtStart = true) { AnimationParser(get(), get()) }
+                    single { MiniMessageAnimations(get(), get(), animationFiles, get()) }
                     single { RuntimeAnimationDiagnostics(animationFiles.size) }
                     single<VersionModuleSelector> { versionModuleSelector }
                     single<RuntimeVersionModule> { runtimeVersionModule }
@@ -295,6 +299,8 @@ open class TitleManagerPlugin : JavaPlugin() {
     fun reload() {
         createReloader().reload()
     }
+
+    open val elapsedTimeSource: kotlin.time.TimeSource get() = kotlin.time.TimeSource.Monotonic
 
     protected open fun serverClock(): Clock = Clock.systemDefaultZone()
 

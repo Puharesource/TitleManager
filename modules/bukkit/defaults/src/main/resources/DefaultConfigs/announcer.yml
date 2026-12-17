@@ -21,8 +21,8 @@ announcements:
       stay: 40
       fadeOut: 20
     titles:
-      - "&aThis is the 1st title announcement<nl>&aThis is the subtitle"
-      - "&bThis is the 2nd title announcement<nl>&bThis is the subtitle"
+      - "<green>This is the 1st title announcement</green><nl><green>This is the subtitle</green>"
+      - "<aqua>This is the 2nd title announcement</aqua><nl><aqua>This is the subtitle</aqua>"
     actionbar:
-      - "&aThis is the 1st actionbar announcement"
-      - "&bThis is the 2nd actionbar announcement"
+      - "<green>This is the 1st actionbar announcement</green>"
+      - "<aqua>This is the 2nd actionbar announcement</aqua>"

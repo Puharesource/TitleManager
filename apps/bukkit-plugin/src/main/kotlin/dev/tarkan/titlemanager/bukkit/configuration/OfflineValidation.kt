@@ -91,6 +91,7 @@ private fun validateCopy(candidate: Path, report: ValidationReport) {
         }
         val resources = ConfigurationResourceProvider { ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }
         val config = ConfigurationManager(resources, copy)
+        report.warnings += config.formattingWarnings
         val welcome = config.welcomeActionbarConfiguration
         if (welcome.duration != null || welcome.firstJoin.duration != null || welcome.worlds.values.any { it.duration != null }) {
             report.warnings += "welcome-actionbar.yml: duration passed validation. Welcome Actionbars still use native expiry in this build."
@@ -113,7 +114,7 @@ private fun validateCopy(candidate: Path, report: ValidationReport) {
         report.errors += validator.inspect(config, report.runtimeChecks::add) { name ->
             report.assumptions.getValue(name).takeUnless { it == UNKNOWN }?.let { DiagnosticsStatus(name, it, "supplied") }
         }
-        val folder = DefaultAnimationFiles.copyMissingTo(copy, resources::openResource)
+        val folder = DefaultAnimationFiles.copyMissingTo(copy, resources::openResource, config.advancedConfiguration.textFormat == TextFormat.LEGACY)
         val frames = validateAnimations(config, folder.listDirectoryEntries("*.txt"), validator.configuredTextValues(config))
         report.errors += validator.inspectPlaceholders(config, frames, report.runtimeChecks::add)
     } finally {

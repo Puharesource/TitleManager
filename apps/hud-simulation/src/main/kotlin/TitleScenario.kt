@@ -16,6 +16,7 @@ import org.bukkit.craftbukkit.v1_17_R1.Spigot17Player
 import org.bukkit.craftbukkit.v1_20_R3.modernPlayer
 import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.command.MessageTarget
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.File
 
@@ -202,6 +203,15 @@ class Scenario internal constructor(
 
     fun command(line: String, sender: CommandSender = server.consoleSender) {
         check(server.dispatchCommand(sender, line.removePrefix("/"))) { "Unknown command: $line" }
+    }
+
+    internal fun commandWithFeedback(line: String, senderName: String?): String? {
+        val sender = senderName?.let(::player) ?: server.consoleSender
+        val messages = sender as MessageTarget
+        // Discard earlier replies so a failed submission only reports its own diagnostic.
+        while (messages.nextMessage() != null) Unit
+        command(line, sender)
+        return messages.nextMessage()
     }
 
     internal fun reload(inputs: Map<String, String>) {

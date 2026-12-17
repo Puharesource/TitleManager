@@ -1,11 +1,14 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
+import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.animation.serialization.StringAnimationDataSerializer
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.animation.addCoreAnimationPlaceholders
+import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import java.nio.file.Path
 import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readText
@@ -30,9 +33,10 @@ internal fun <TContext> animationPlaceholders(
     gradients: GradientsConfiguration,
     animationFiles: Iterable<Path>,
     intermediaryParser: IntermediaryParser,
+    shineColor: (String) -> String = { it },
     animationParser: () -> AnimationParser<TContext>
 ) = AnimationPlaceholderRegistry.build<TContext> {
-    addCoreAnimationPlaceholders()
+    addCoreAnimationPlaceholders(shineColor)
     addSimple("cycle", dataSerializer = ColorCycleAnimation.DataSerializer(gradients)) {
         ColorCycleAnimation(it?.timing, it!!.gradient)
     }
@@ -43,4 +47,27 @@ internal fun <TContext> animationPlaceholders(
         ClampedColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text)
     }
     addAnimationFilePlaceholders(animationFiles, intermediaryParser, animationParser)
+}
+
+/** Escape values at the variable boundary, including those in nested animation files.
+ * Only the administrator's own frames supply MiniMessage tags. */
+internal class MiniMessageAnimations(
+    variables: VariablePlaceholderRegistry<PlayerContext>,
+    gradients: GradientsConfiguration,
+    files: List<Path>,
+    lines: IntermediaryParser
+) {
+    private val escaped = VariablePlaceholderRegistry.build<PlayerContext> {
+        for (key in variables.keys) {
+            val variable = requireNotNull(variables[key])
+            addWithContext(key, cacheTime = variable.cacheTime, durationUnit = variable.durationUnit) { data, context ->
+                variable.compile(data).replace(context).replace("\\", "\\\\").replace("<", "\\<")
+            }
+        }
+    }
+
+    val parser: AnimationParser<PlayerContext> by lazy {
+        val registry = animationPlaceholders(gradients, files, lines, String::color) { parser }
+        AnimationParser(escaped, registry)
+    }
 }
