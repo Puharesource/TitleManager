@@ -12,7 +12,7 @@ internal class LegacyHud(
 ) {
     fun decode(input: Payload, id: Int): HudPacket {
         if (id == chat) {
-            val text = input.jsonComponent(styledChat)
+            val text = input.readText(styled = styledChat)
             val position = input.byte()
             require(position == 2) { "Expected actionbar chat position 2, got $position" }
             if (sender) repeat(16) { input.byte() }
@@ -21,10 +21,10 @@ internal class LegacyHud(
         }
         require(id == title) { "Expected a combined title packet" }
         return when (val action = input.varInt()) {
-            0 -> TitlePacket.Title(input.jsonString())
-            1 -> TitlePacket.Subtitle(input.jsonString())
+            0 -> TitlePacket.Title(input.message())
+            1 -> TitlePacket.Subtitle(input.message())
             timing -> input.timings()
-            2 -> ActionbarPacket(input.jsonString(), null)
+            2 -> ActionbarPacket(input.message(), null)
             timing + 1, timing + 2 -> TitlePacket.Clear(action == timing + 2).also { input.requireEnd() }
             else -> throw IllegalArgumentException("Unsupported title action $action")
         }

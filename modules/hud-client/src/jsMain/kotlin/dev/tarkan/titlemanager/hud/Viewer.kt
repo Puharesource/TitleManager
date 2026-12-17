@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.hud
 
+import dev.tarkan.titlemanager.text.RichText
 import kotlin.js.json
 import kotlinx.serialization.json.Json
 
@@ -17,6 +18,14 @@ private fun ScoreFormat.inspect() = when (this) {
     is ScoreFormat.Styled -> json("type" to "styled", "style" to style)
 }
 
+private fun RichText?.browserRuns(): dynamic = this?.runs()?.map { (text, style) ->
+    json(
+        "text" to text, "color" to style.color, "font" to style.font,
+        "bold" to style.bold, "italic" to style.italic, "underlined" to style.underlined,
+        "strikethrough" to style.strikethrough, "obfuscated" to style.obfuscated
+    )
+}?.toTypedArray()
+
 /** Keep the packet parser and state machine in commonMain, including in the viewer. */
 @OptIn(ExperimentalJsExport::class)
 @JsExport
@@ -26,27 +35,26 @@ class BrowserClient(version: String, clock: BrowserClock, recipient: String, fir
     fun playerList(open: Boolean): dynamic {
         client.playerListOpen = open
         return client.playerList?.let { list ->
-            json("header" to list.header, "footer" to list.footer, "columns" to list.columns.map { column ->
-                column.map { json("name" to it.name, "ping" to it.ping) }.toTypedArray()
-            }.toTypedArray())
+            json("header" to list.header, "footer" to list.footer,
+                "headerRuns" to list.richHeader.browserRuns(), "footerRuns" to list.richFooter.browserRuns(),
+                "columns" to list.columns.map { column ->
+                    column.map { json("name" to it.name, "ping" to it.ping) }.toTypedArray()
+                }.toTypedArray())
         }
     }
 
     val sidebar: dynamic get() = client.sidebar?.let { sidebar ->
-        json("title" to sidebar.title, "rows" to sidebar.rows.map {
-            json("text" to it.text, "score" to it.score, "value" to it.value)
+        json("title" to sidebar.title, "titleRuns" to sidebar.richTitle.browserRuns(), "rows" to sidebar.rows.map {
+            json("text" to it.text, "score" to it.score, "value" to it.value,
+                "textRuns" to it.richText.browserRuns(), "valueRuns" to it.richValue.browserRuns())
         }.toTypedArray())
     }
     val actionbar get() = client.actionbar
     val actionbarOpacity get() = client.actionbarOpacity
     val title get() = client.title
-    val titleRuns: dynamic get() = client.richTitle?.runs()?.map { (text, style) ->
-        json(
-            "text" to text, "color" to style.color, "font" to style.font,
-            "bold" to style.bold, "italic" to style.italic, "underlined" to style.underlined,
-            "strikethrough" to style.strikethrough, "obfuscated" to style.obfuscated
-        )
-    }?.toTypedArray()
+    val titleRuns: dynamic get() = client.richTitle.browserRuns()
+    val subtitleRuns: dynamic get() = client.richSubtitle.browserRuns()
+    val actionbarRuns: dynamic get() = client.richActionbar.browserRuns()
     val subtitle get() = client.subtitle
     val opacity get() = client.opacity
 
