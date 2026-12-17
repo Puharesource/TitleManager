@@ -1,5 +1,9 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
+import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
+import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
@@ -72,6 +76,14 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
             }
         }
     }
+    // Compile reachable expressions while the previous runtime still owns its displays.
+    // Unknown names retain their runtime fallback. Offline validation also checks unused assets.
+    lateinit var legacy: AnimationParser<PlayerContext>
+    val registry = animationPlaceholders(gradientsConfiguration, files, sources.parser) { legacy }
+    legacy = AnimationParser(variables, registry)
+    val rich by lazy {
+        MiniMessageAnimations(variables, placeholderConfiguration, gradientsConfiguration, files, sources.parser, namedStyles)
+    }
     for ((file, setting, text, usage) in RuntimeConfigurationValidator().configuredTextValues(this@formattingWarnings)) {
         if (usage != ConfiguredText.Usage.DISPLAY) {
             if (sources.parser.parseLine(text).parse().any { it is IntermediaryAnimationPlaceholderNode }) {
@@ -82,7 +94,12 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
         val format = if (file == ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME && setting.endsWith(".actionbar.text")) {
             welcomes?.actionbarTextFormat
         } else overrides[file]
-        if ((format ?: advancedConfiguration.textFormat) == TextFormat.LEGACY) continue
+        val mode = format ?: advancedConfiguration.textFormat
+        if ("\${" in text) checkAnimation("$file: $setting") {
+            val line = sources.parser.parseLine(text)
+            if (mode == TextFormat.LEGACY) legacy.parseAnimation(line) else rich.parse(line, mode)
+        }
+        if (mode == TextFormat.LEGACY) continue
         if (file == ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME && " title " in setting) {
             text.splitTypedLineBreak(2).forEach { inspect("$file: $setting", it) }
         } else inspect("$file: $setting", text)

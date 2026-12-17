@@ -295,7 +295,7 @@ private fun validateAnimations(
     return frames
 }
 
-private fun <T> checkAnimation(location: String, compile: () -> T): T = try {
+internal fun <T> checkAnimation(location: String, compile: () -> T): T = try {
     compile()
 } catch (failure: StackOverflowError) {
     throw ConfigurationException("$location: check for circular animation references.", failure)
