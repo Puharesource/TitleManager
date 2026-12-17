@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.configuration
 import com.charleskorn.kaml.YamlMap
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
+import dev.tarkan.titlemanager.bukkit.api.Announcement
 import dev.tarkan.titlemanager.selection.SelectionStrategy
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import java.net.URI
@@ -100,7 +101,7 @@ internal class AnnouncementEntry(
     val message: DisplayMessage,
     val chat: List<AnnouncementChatLine>,
     path: String,
-    fields: AnnouncementMessage
+    fields: AnnouncementMessage? = null
 ) {
     init {
         require(!message.title.isNullOrBlank() || !message.subtitle.isNullOrBlank() ||
@@ -109,7 +110,7 @@ internal class AnnouncementEntry(
         }
     }
 
-    val text = fields.configuredText(path, message, if (fields.chat != null) chat else emptyList())
+    val text = fields?.configuredText(path, message, if (fields.chat != null) chat else emptyList()).orEmpty()
 }
 
 // Diagnose text at the source, even if a definition is referenced by many schedules.
@@ -180,6 +181,24 @@ internal class AnnouncementCatalog(
             defaults.bossBar,
             schedule.messages.mapIndexed { index, node -> resolve(node, "$path.messages[$index]", defaults) }
         )
+    }
+
+    fun resolve(input: Announcement): AnnouncementEntry {
+        val source = input.reference?.let { requireNotNull(messages[it]) { "Unknown Announcement '$it'" } }
+        val base = source?.message ?: DisplayMessage()
+        val action = input.actionbar?.let {
+            val definition = ActionbarMessageConfiguration(it)
+            definition.validate("Announcement.actionbar")
+            MessageActionbar(definition, input.actionbarDelay ?: base.actionbar?.delay, null, null)
+        } ?: base.actionbar?.let { MessageActionbar(it.definition, input.actionbarDelay ?: it.delay, it.reference, it.namedFormat) }
+        val boss = input.bossBar?.let {
+            BarFields(reference = it).resolve("Announcement.bossBar", bars, base.bossBar)
+        } ?: base.bossBar
+        val message = DisplayMessage(
+            input.title ?: base.title, input.subtitle ?: base.subtitle, base.timings, input.delay ?: base.delay,
+            action, boss?.let { MessageBossBar(it.id, it.definition, it.displays, input.bossBarDelay ?: it.delay, it.reference, it.localText) }
+        )
+        return AnnouncementEntry(input.reference, message, input.chat?.map(::AnnouncementChatLine) ?: source?.chat.orEmpty(), "Announcement")
     }
 
     fun resolve(node: YamlNode, path: String, defaults: DisplayMessage = DisplayMessage()): AnnouncementEntry {

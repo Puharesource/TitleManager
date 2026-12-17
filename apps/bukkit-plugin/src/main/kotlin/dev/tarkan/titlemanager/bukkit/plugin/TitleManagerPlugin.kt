@@ -94,6 +94,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     private lateinit var koin: KoinApplication
     private var koinStarted = false
     private var reloading: PlayerContextManager? = null
+    private var reloadingAnnouncer: AnnouncerService? = null
     private var reloadingCountdowns: CountdownService? = null
     private var actionbarScope: CoroutineScopeManager? = null
     internal val actionbarJobs: CoroutineScopeManager
@@ -244,7 +245,8 @@ open class TitleManagerPlugin : JavaPlugin() {
                         val format = configurationManager.announcerConfiguration.textFormat
                             ?: configurationManager.advancedConfiguration.textFormat
                         val displays = BukkitAnnouncementDisplays(get(), format, runtimeCapabilities)
-                        AnnouncerService(get(), get(), get(), displays)
+                        reloadingAnnouncer?.also { it.attach(configurationManager, get(), displays) }
+                            ?: AnnouncerService(get(), get(), get(), displays)
                     }
                     if (configurationManager.advancedConfiguration.usingConfig) {
                         single(createdAtStart = true) {
@@ -464,6 +466,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             if (koinStarted) {
                 reloading = koin.koin.get<PlayerContextManager>()
                 reloadingCountdowns = koin.koin.getOrNull<CountdownService>()
+                reloadingAnnouncer = koin.koin.get<AnnouncerService>()
             }
             stopRuntime()
         },
@@ -475,6 +478,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                 reloading?.close()
                 reloading = null
                 reloadingCountdowns = null
+                reloadingAnnouncer = null
             }
         }
     )
@@ -482,7 +486,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     private fun closeRuntimeResources() {
         val advancedConfiguration = koin.koin.get<AdvancedConfiguration>()
 
-        koin.koin.get<AnnouncerService>().close()
+        reloadingAnnouncer?.detach() ?: koin.koin.get<AnnouncerService>().close()
         koin.koin.get<PlayerContextListener>().close()
         koin.koin.get<UpdateNotificationListener>().close()
 

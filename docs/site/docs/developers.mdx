@@ -56,6 +56,62 @@ var greeting = HudText.parse(
 api.showTitle(player, greeting);
 ```
 
+### Send and schedule Announcements
+
+Use `api.announcements(owner)` on the Bukkit main thread with your enabled plugin as `owner`. Named messages come from `announcer.yml`. Direct sends and plugin schedules work even when automatic scheduling in that file is disabled. Pass a player or collection to `send`, or use `broadcast` for the whole server. Delayed parts keep the original audience. A server-wide Boss bar also shows late joiners its remaining duration.
+
+<Tabs>
+<TabItem value="java" label="Java">
+
+```java
+import dev.tarkan.titlemanager.bukkit.api.Announcement;
+import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions;
+import dev.tarkan.titlemanager.selection.SelectionEntry;
+import dev.tarkan.titlemanager.time.TitleManagerDuration;
+import java.util.List;
+
+var notices = api.announcements(owner);
+var delivery = notices.send(player, "community");
+var sale = new Announcement("Sale", "Today", "Use /shop", null, List.of("Welcome %{name}"));
+var offers = notices.register("offers", new AnnouncementScheduleOptions(
+    TitleManagerDuration.minutes(5), List.of(
+        new SelectionEntry<>("shop", sale),
+        new SelectionEntry<>("news", Announcement.named("community"))
+    )));
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import dev.tarkan.titlemanager.bukkit.api.Announcement
+import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions
+import dev.tarkan.titlemanager.selection.SelectionEntry
+import dev.tarkan.titlemanager.time.TitleManagerDuration
+
+val notices = api.announcements(owner)
+val delivery = notices.send(player, "community")
+val sale = Announcement(title = "Sale", subtitle = "Today", actionbar = "Use /shop", chat = listOf("Welcome %{name}"))
+val offers = notices.register("offers", AnnouncementScheduleOptions(
+    interval = TitleManagerDuration.minutes(5),
+    messages = listOf(
+        SelectionEntry("shop", sale),
+        SelectionEntry("news", Announcement.named("community"))
+    )
+))
+```
+
+</TabItem>
+</Tabs>
+
+Use `delivery.cancel()` to stop pending parts and clear displays that still belong to that activation. Repeated cancellation is safe. Delivered chat stays visible. Supply a named `reference` to override individual message fields. The `bossBar` field names a configured Boss bar. Delays count from activation.
+
+Use unique entry IDs and a positive interval. The first delay defaults to one interval. Set `initialDelay` to zero for an immediate start. Each schedule selects one message for everyone. Sequential order is the default. Choose random, shuffle or weighted selection with `selection`, optionally setting `avoidRepeats` and a replay `seed`. Empty intervals and direct sends leave the rotation unchanged.
+
+Inspect `notices.getSchedules()` in Java or `notices.schedules` in Kotlin. Each owner has its own names. Use `offers.pause()` and `offers.resume()` to preserve the remaining wait. Calling `offers.next()` restarts the interval and leaves paused schedules paused. Calling `offers.close()` or replacing the same registration stops future starts and pending parts. Existing displays follow their normal lifetimes.
+
+Reload keeps plugin schedules and applies revised definitions on the next activation. A missing reference removes the affected registration with a warning. Disabling the owner releases its schedules, pending sends and displays.
+
 ### Own a Countdown from a plugin
 
 Use your enabled plugin as `owner` on the Bukkit main thread. A new [Countdown](#run-a-countdown-in-core) starts idle. Pass a positive elapsed or tick duration. Include a player UUID as the fourth argument to create a personal timer that continues across disconnects.

@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.context
 
+import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
@@ -10,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap
 class PlayerContextManager : Closeable {
     private val plugin: TitleManagerPlugin by inject(TitleManagerPlugin::class.java)
 
+    internal val announcer: AnnouncerService by inject(AnnouncerService::class.java)
     internal val ownedCountdowns get() = plugin.ownedCountdowns
     internal val bossBars get() = plugin.bossBars
 

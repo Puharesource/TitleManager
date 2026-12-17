@@ -80,7 +80,7 @@ private class ActionFields(
 }
 
 @Serializable
-private class BarFields(
+internal class BarFields(
     val reference: String? = null,
     val text: String? = null,
     @TimeUnit("ticks or elapsed") val delay: String? = null,

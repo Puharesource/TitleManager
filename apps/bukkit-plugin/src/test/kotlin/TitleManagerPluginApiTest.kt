@@ -1,6 +1,10 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
+import dev.tarkan.titlemanager.bukkit.api.Announcement
+import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions
+import dev.tarkan.titlemanager.selection.SelectionEntry
+import dev.tarkan.titlemanager.time.units.ticks
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
@@ -319,6 +323,26 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
         }
     }
 
+
+    @Test
+    fun `TitleManager disable retires pending activations and rejects stale plugin registrations`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            val owner = MockBukkit.createMockPlugin("Shop")
+            val notices = TitleManagerServices.require(owner).announcements(owner)
+            val message = Announcement(title = "Sale", delay = 3.ticks)
+            val options = AnnouncementScheduleOptions(5.ticks, listOf(SelectionEntry("sale", message)))
+            val handle = notices.register("offers", options)
+            val pending = notices.send(server.addPlayer("Alice"), message)
+            server.pluginManager.disablePlugin(plugin)
+            assertTrue(handle.isClosed)
+            assertFalse(pending.cancel())
+            assertFailsWith<IllegalStateException> { notices.register("offers", options) }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
 
     @Test
     fun `plugin unregisters Bukkit API service on disable`() {
