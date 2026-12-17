@@ -1,0 +1,8 @@
+enabled: false
+bars:
+  server-info:
+    type: persistent
+    text: "&bWelcome to My Server, &f%{name}"
+    color: blue
+    style: solid
+    progress: 100

@@ -5,6 +5,8 @@ import dev.tarkan.titlemanager.animation.AnimationTimeline
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.api.Sidebar
+import dev.tarkan.titlemanager.bukkit.configuration.BossBarType
+import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
 import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
 import dev.tarkan.titlemanager.bukkit.api.BossBarSession
 import dev.tarkan.titlemanager.bukkit.diagnostics.BossBarSupport
@@ -638,6 +640,16 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     fun cancelScoreboardSession(sessionId: Long) {
         if (scoreboardSessionId == sessionId) {
             cancelScoreboardJob()
+        }
+    }
+
+    internal fun setConfigBossBars(config: BossBarsConfiguration) {
+        for ((id, definition) in config.bars) {
+            if (!definition.enabled || definition.type != BossBarType.PERSISTENT) continue
+            val animation = createAnimation(definition.text, config.textFormat) as TimelineAnimation
+            val frame = animation.singleIterationRenderers(this, false).firstOrNull()?.item?.invoke().orEmpty()
+            val text = ComponentSerializer.serialize(frame.component(config.textFormat))
+            showBossBar(config.displays.getValue(id).copy(text = text))
         }
     }
 
