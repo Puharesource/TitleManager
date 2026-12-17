@@ -5,7 +5,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.DisplayMessage
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeCatalog
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeContext
-import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Audience
+import dev.tarkan.titlemanager.bukkit.context.Audience
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage

@@ -1,15 +1,16 @@
 package dev.tarkan.titlemanager.bukkit.command.bossbar
 
+import dev.tarkan.titlemanager.bukkit.configuration.configString
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandError
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerSubCommand
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
-import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Audience
+import dev.tarkan.titlemanager.bukkit.context.Audience
+import dev.tarkan.titlemanager.bukkit.context.BossBarActivations
 import dev.tarkan.titlemanager.bukkit.extensions.toComponent
 import dev.tarkan.titlemanager.bukkit.localization.BossBarCommandMessages as Messages
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
-import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.bukkit.command.CommandSender
 
 internal fun CommandParameters.validateControl(plugin: TitleManagerPlugin) {
@@ -43,12 +44,12 @@ internal class ActiveBars(private val plugin: TitleManagerPlugin) : TitleManager
         val status = plugin.bossBars.managed(player).joinToString { activation ->
             val scope = when (val audience = activation.key.audience) {
                 Audience.Server -> "server"
-                Audience.Persistent -> "configured"
+                BossBarActivations.Persistent -> "configured"
                 is Audience.Targeted -> "targeted"
                 is Audience.Personal -> plugin.server.getPlayer(audience.player)?.name ?: audience.player.toString()
             }
             val time = activation.remaining?.let {
-                "${it.quantity}" + if (it.clock == TitleManagerDuration.Clock.TICKS) "t" else "ms"
+                it.configString()
             } ?: activation.type.name.lowercase()
             "${activation.key.id} ($scope, $time)"
         }.ifEmpty { "none" }

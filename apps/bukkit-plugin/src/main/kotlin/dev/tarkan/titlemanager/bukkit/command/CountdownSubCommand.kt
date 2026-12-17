@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.command
 
+import dev.tarkan.titlemanager.bukkit.configuration.configString
 import de.comahe.i18n4k.messages.MessageBundleLocalizedString
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.countdownInstant
@@ -8,7 +9,6 @@ import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.extensions.toComponent
 import dev.tarkan.titlemanager.bukkit.localization.CountdownCommandMessages as Messages
 import dev.tarkan.titlemanager.time.Countdown
-import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.bukkit.Server
 import org.bukkit.command.CommandSender
 import java.util.UUID
@@ -70,7 +70,7 @@ private class CountdownOperation(
         }
         val reading = timer.snapshot()
         val remaining = reading.remaining
-        val time = "${remaining.quantity}" + if (remaining.clock == TitleManagerDuration.Clock.TICKS) "t" else "ms"
+        val time = remaining.configString()
         sender.sendIfNotSilent(flags, Messages.reading.toComponent(id, reading.state.name.lowercase(), time, context.locale))
         onSuccess()
     }
@@ -123,21 +123,13 @@ private class CountdownOperation(
     }
 
     private fun parse(parameters: CommandParameters, args: List<String>): Pair<CommandParameters, List<String>> {
-        val options = args.takeWhile { it.startsWith('-') }.map {
-            CommandParameter(it.drop(1).substringBefore('='), if ('=' in it) it.substringAfter('=') else null)
-        }
-        val flags = parameters + CommandParameters(options)
-        val used = mutableSetOf<String>()
-        for ((key, value) in flags.entries) {
-            val option = key.lowercase()
-            if (!used.add(option)) throw CommandError("Use -$option only once.")
+        val (flags, rest) = parameters.leadingOptions(args) { option, value ->
             when (option) {
                 "player" -> if (value.isNullOrBlank()) throw CommandError("Use -player=<name or UUID>.")
                 "silent" -> if (value != null) throw CommandError("Use -silent without a value.")
-                else -> throw CommandError("Unknown option -$key. Use -player=<name or UUID> or -silent.")
+                else -> throw CommandError("Unknown option -$option. Use -player=<name or UUID> or -silent.")
             }
         }
-        val rest = args.drop(options.size)
         if (rest.any { it.startsWith('-') }) throw CommandError("Place -player and -silent before the Countdown id.")
         return flags to rest
     }

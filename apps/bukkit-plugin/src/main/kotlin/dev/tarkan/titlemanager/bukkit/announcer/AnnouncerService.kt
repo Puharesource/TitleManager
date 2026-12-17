@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.announcer
 
+import dev.tarkan.titlemanager.bukkit.context.Audience
 import dev.tarkan.titlemanager.bukkit.api.Announcement
 import dev.tarkan.titlemanager.bukkit.api.AnnouncementActivation
 import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleHandle
@@ -124,10 +125,10 @@ class AnnouncerService internal constructor(
 
         fun send(entry: AnnouncementEntry, playerId: UUID?) {
             val activation = if (playerId == null) {
-                deliver(moment(), online(), AnnouncementAudience.Server, entry)
+                deliver(moment(), online(), Audience.Server, entry)
             } else {
                 if (plugin.server.getPlayer(playerId)?.isOnline != true) return
-                deliver(moment(), listOf(playerId), AnnouncementAudience.Personal(playerId), entry)
+                deliver(moment(), listOf(playerId), Audience.Personal(playerId), entry)
             }
             if (activation.hasPending) pending += activation
         }
@@ -239,25 +240,25 @@ class AnnouncerService internal constructor(
     }
 
     internal fun broadcast(entry: AnnouncementEntry, owner: Plugin = plugin) =
-        activate(entry, AnnouncementAudience.Server, online(), owner)
+        activate(entry, Audience.Server, online(), owner)
 
     internal fun broadcast(entry: AnnouncementEntry, players: Collection<Player>, owner: Plugin = plugin): AnnouncementActivation {
         val ids = players.asSequence().filter { it.isOnline }.map { it.uniqueId }.toSet()
-        return activate(entry, AnnouncementAudience.Targeted(ids), ids, owner)
+        return activate(entry, Audience.Targeted(ids), ids, owner)
     }
 
     internal fun send(entry: AnnouncementEntry, player: Player, owner: Plugin = plugin): AnnouncementActivation {
         val ids = if (player.isOnline) listOf(player.uniqueId) else emptyList()
-        return activate(entry, AnnouncementAudience.Personal(player.uniqueId), ids, owner)
+        return activate(entry, Audience.Personal(player.uniqueId), ids, owner)
     }
 
     private fun activate(
         entry: AnnouncementEntry,
-        audience: AnnouncementAudience,
+        audience: Audience,
         recipients: Collection<UUID>,
         owner: Plugin
     ): AnnouncementActivation {
-        if (recipients.isEmpty() && audience != AnnouncementAudience.Server) return AnnouncementActivation { false }
+        if (recipients.isEmpty() && audience != Audience.Server) return AnnouncementActivation { false }
         val activation = deliver(now(), recipients, audience, entry, owner)
         if (activation.hasPending) {
             direct += activation
@@ -430,7 +431,7 @@ class AnnouncerService internal constructor(
             if (plugin.server.onlinePlayers.isEmpty()) return
             val audience = online()
             if (audience.isEmpty()) return
-            val activation = deliver(now, audience, AnnouncementAudience.Server, select(), owner)
+            val activation = deliver(now, audience, Audience.Server, select(), owner)
             latest = activation
             if (activation.hasPending) pending += activation
         }
@@ -449,7 +450,7 @@ class AnnouncerService internal constructor(
     private fun deliver(
         now: Moment,
         recipients: Collection<UUID>,
-        audience: AnnouncementAudience,
+        audience: Audience,
         entry: AnnouncementEntry,
         owner: Plugin = plugin
     ): Activation {

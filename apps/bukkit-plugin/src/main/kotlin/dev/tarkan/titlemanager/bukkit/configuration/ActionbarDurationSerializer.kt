@@ -28,10 +28,11 @@ internal object ActionbarDurationSerializer : KSerializer<TitleManagerDuration> 
     }
 
     override fun serialize(encoder: Encoder, value: TitleManagerDuration) {
-        val unit = when (value.clock) {
-            TitleManagerDuration.Clock.TICKS -> "t"
-            TitleManagerDuration.Clock.ELAPSED -> "ms"
-        }
-        encoder.encodeString("${value.quantity}$unit")
+        encoder.encodeString(value.configString())
     }
+}
+
+internal fun TitleManagerDuration.configString(): String = when (clock) {
+    TitleManagerDuration.Clock.TICKS -> "${quantity}t"
+    TitleManagerDuration.Clock.ELAPSED -> "${quantity}ms"
 }

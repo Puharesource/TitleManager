@@ -1,6 +1,5 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.Serializable
 import org.snakeyaml.engine.v2.common.FlowStyle
 import org.snakeyaml.engine.v2.common.ScalarStyle
@@ -96,8 +95,7 @@ private fun MappingNode.greeting(title: WelcomeTitleConfigurationPart?, bar: Wel
         put("text", quotedText(bar.title))
         put("delay", duration("${bar.delayMilliseconds}ms"))
         bar.duration?.let {
-            val unit = if (it.clock == TitleManagerDuration.Clock.TICKS) "t" else "ms"
-            put("duration", duration("${it.quantity}$unit"))
+            put("duration", duration(it.configString()))
         }
     }
 }

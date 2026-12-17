@@ -6,27 +6,14 @@ import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.MessageBossBar
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
-import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Audience
+import dev.tarkan.titlemanager.bukkit.context.Audience
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import java.lang.ref.WeakReference
-import java.util.UUID
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
-
-internal sealed interface AnnouncementAudience {
-    data object Server : AnnouncementAudience
-    data class Personal(val player: UUID) : AnnouncementAudience
-    data class Targeted(val players: Set<UUID>) : AnnouncementAudience
-
-    operator fun contains(id: UUID): Boolean = when (this) {
-        Server -> true
-        is Personal -> id == player
-        is Targeted -> id in players
-    }
-}
 
 /**
  * Called at delivery time. Apply current preferences and return null for skipped displays.
@@ -36,7 +23,7 @@ internal sealed interface AnnouncementAudience {
 internal interface AnnouncementDisplays {
     fun title(player: Player, message: DisplayMessage): AutoCloseable?
     fun actionbar(player: Player, bar: MessageActionbar): AutoCloseable?
-    fun bossBar(audience: AnnouncementAudience, bar: MessageBossBar, owner: Plugin): AutoCloseable?
+    fun bossBar(audience: Audience, bar: MessageBossBar, owner: Plugin): AutoCloseable?
     fun chat(player: Player, lines: List<AnnouncementChatLine>)
 }
 
@@ -78,14 +65,9 @@ internal class BukkitAnnouncementDisplays(
         return context.own(session, PlayerContext::cancelActionbarSession)
     }
 
-    override fun bossBar(audience: AnnouncementAudience, bar: MessageBossBar, owner: Plugin): AutoCloseable? {
+    override fun bossBar(audience: Audience, bar: MessageBossBar, owner: Plugin): AutoCloseable? {
         if (!capabilities.isAvailable(RuntimeCapability.BOSS_BAR)) return null
-        val recipients = when (audience) {
-            AnnouncementAudience.Server -> Audience.Server
-            is AnnouncementAudience.Personal -> Audience.Personal(audience.player)
-            is AnnouncementAudience.Targeted -> Audience.Targeted(audience.players)
-        }
-        return contexts.bossBars.announce(recipients, bar, format, owner)
+        return contexts.bossBars.announce(audience, bar, format, owner)
     }
 
     override fun chat(player: Player, lines: List<AnnouncementChatLine>) {

@@ -4,10 +4,9 @@ import dev.tarkan.titlemanager.selection.SelectionHistory
 import dev.tarkan.titlemanager.selection.SelectionStrategy
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.util.logging.Logger
 import kotlin.io.path.readText
-import kotlin.io.path.writeText
+import dev.tarkan.titlemanager.bukkit.storage.replaceTextAtomically
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -46,13 +45,7 @@ internal class AnnouncementHistoryStore(folder: Path, private val logger: Logger
                 Files.deleteIfExists(file)
                 return
             }
-            val temp = Files.createTempFile(file.parent, "announcement-history-", ".tmp")
-            try {
-                temp.writeText(Json.encodeToString(histories.mapValues { Saved(it.value) }))
-                Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-            } finally {
-                Files.deleteIfExists(temp)
-            }
+            file.replaceTextAtomically(Json.encodeToString(histories.mapValues { Saved(it.value) }))
         } catch (error: Exception) {
             logger.warning("Cannot save ${file.fileName}: ${error.message}")
         }
