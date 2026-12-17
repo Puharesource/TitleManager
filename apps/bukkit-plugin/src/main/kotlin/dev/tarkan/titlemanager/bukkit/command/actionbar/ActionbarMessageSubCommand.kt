@@ -33,10 +33,11 @@ class ActionbarMessageSubCommand(
         }
 
         val lifetime = parameters.actionbarLifetime
+        val animationMode = parameters.actionbarAnimationMode
         val message = args.joinedMessage(startIndex = 1)
         val playerContext = playerContextManager.getContext(player)
 
-        playerContext.sendActionbar(message, lifetime = lifetime)
+        playerContext.sendActionbar(message, lifetime = lifetime, animationMode = animationMode)
         sender.sendIfNotSilent(parameters, ActionbarMessageCommandMessages.sent.toComponent(message, player.name, context.locale))
     }
 

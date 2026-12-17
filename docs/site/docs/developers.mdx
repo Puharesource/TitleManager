@@ -138,6 +138,88 @@ The web viewer uses these APIs directly for its frame list, live preview, previe
 
 Always use the safety-limited timeline API for untrusted input. Large or accidentally infinite animations should return structured errors through `TitleManagerTimelineResult.errors` instead of hanging a server thread or browser tab.
 
+## Select a complete message
+
+Use `TitleManagerSelector<T>` from `titlemanager-core` to choose one complete value before rendering its parts. Give each `SelectionEntry` a unique, stable ID. Two entries can display the same text. Duplicate IDs raise `IllegalArgumentException`.
+
+| `SelectionStrategy` | How the selector chooses |
+| --- | --- |
+| `SEQUENTIAL` | Follow list order, skip unavailable entries and wrap after the last one. |
+| `RANDOM` | Give every eligible entry an equal chance. |
+| `SHUFFLE` | Visit each entry at most once per cycle. Start a new cycle when no unvisited entry is eligible. |
+| `WEIGHTED` | Choose in proportion to each eligible entry's weight. |
+
+Weights default to `1.0`. Use positive, finite numbers such as `2.5` or `0.1`. Zero, negative numbers, infinity and NaN raise `IllegalArgumentException`. Pass the complete ordered list to `select` and use the eligibility predicate to disable entries temporarily. A skipped entry can return during the current shuffle cycle. If nothing is eligible, `select` returns `null` without changing history or consuming randomness.
+
+By default, consecutive selections may repeat. Set `avoidRepeats` to exclude the last confirmed ID when another choice exists, including across shuffle cycles. One eligible entry can still repeat. Filtering happens before weighting. With weights of 90 and 10, the first draw favours the heavier entry. Strict avoidance then forces alternation. Check `choice.warning` (`getWarning()` in Java) for `SelectionWarning.INEFFECTIVE_WEIGHTS` when two eligible weights differ.
+
+### Confirm or discard a choice
+
+Keep one selector per independent history, for example per player and Welcome context or per Announcement schedule. Resolve each pending choice before selecting again or restoring. Call `commit()` when the choice counts, immediately for a rotation that advances on schedule or after the first successful delivery for a Welcome. Call `discard()` on cancellation. Only the first call takes effect.
+
+These standalone examples count printing as delivery. They need no Minecraft server.
+
+<Tabs>
+<TabItem value="java" label="Java">
+
+```java
+import dev.tarkan.titlemanager.selection.*;
+import java.util.List;
+
+public class SelectionExample {
+    public static void main(String[] args) {
+        var entries = List.of(
+            new SelectionEntry<>("welcome", "Welcome!"),
+            new SelectionEntry<>("event", "Event starting soon!"),
+            new SelectionEntry<>("community", "Join the community!")
+        );
+        var selector = new TitleManagerSelector<String>(SelectionStrategy.SHUFFLE, true, 42L);
+        var choice = selector.select(entries, entry -> !entry.getId().equals("event"));
+        if (choice != null) {
+            System.out.println(choice.getValue());
+            choice.commit();
+        }
+        var resumed = new TitleManagerSelector<String>(SelectionStrategy.SHUFFLE, true, 42L);
+        resumed.restore(selector.snapshot(), entries);
+    }
+}
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import dev.tarkan.titlemanager.selection.*
+
+fun main() {
+    val entries = listOf(
+        SelectionEntry("welcome", "Welcome!"),
+        SelectionEntry("event", "Event starting soon!"),
+        SelectionEntry("community", "Join the community!")
+    )
+    val selector = TitleManagerSelector<String>(SelectionStrategy.SHUFFLE, avoidRepeats = true, seed = 42)
+    selector.select(entries) { it.id != "event" }?.let { choice ->
+        println(choice.value)
+        choice.commit()
+    }
+    val resumed = TitleManagerSelector<String>(SelectionStrategy.SHUFFLE, avoidRepeats = true, seed = 42)
+    resumed.restore(selector.snapshot(), entries)
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Save and replay
+
+Save the fields of `snapshot()` with the history owner. Keep the seed and repeat policy alongside them. The snapshot contains confirmed progress only. A seeded draw advances on confirmation, so discarding and trying again with identical inputs reproduces the choice. A caller-supplied random generator manages its own state.
+
+To resume on the JVM or in Kotlin/JS, use the same core version, seed, strategy and repeat policy. Restore the snapshot with the complete current list. Preserve 64-bit seeds and `seededDraws` exactly when transferring them, for example as decimal strings in JSON. Reproduce the same list order, IDs, weights, edits, eligibility and operations to replay the same choices.
+
+Restoration forgets deleted IDs. Sequential selection resumes after the last confirmed ID in the edited order, or from the beginning if that ID was removed. Shuffle retains visited IDs that still exist and makes new IDs available immediately. Switching strategy starts a fresh sequence, shuffle cycle and seeded draw count while preserving the previous ID for repeat avoidance if it survives.
+
+Run `./gradlew :modules:core:allTests` to compare JVM and Kotlin/JS replays and measure repeated selections with 8 and 1,024 entries. The load test reports elapsed time and checks that saved visits stay within the current pool.
+
 ## Shared durations
 
 Use `dev.tarkan.titlemanager.time.TitleManagerDuration` from `titlemanager-core` without starting a server. Its `clock` tells you whether `quantity` counts server ticks or elapsed milliseconds. Pass the value directly to a consumer whether you built it from numbers, composed it or parsed it.

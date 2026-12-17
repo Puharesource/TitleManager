@@ -200,6 +200,7 @@ open class ServerScenario internal constructor(
 class Scenario internal constructor(
     server: SimulatedServer, adapter: String, roster: Boolean, private val plugin: SimulatedPlugin
 ) : ServerScenario(server, adapter, roster, plugin) {
+    val balanceRequests get() = server.integrations.balanceRequests
     val hudWarning get() = GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning
     val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
 

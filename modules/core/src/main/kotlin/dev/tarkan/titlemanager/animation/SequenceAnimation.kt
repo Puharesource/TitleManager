@@ -46,6 +46,9 @@ class SequenceAnimation<TContext>(private val animations: List<Animation<TContex
         return items
     }
 
+    override fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> String>> =
+        animations.flatMap { it.asTimelineAnimation().singleIterationRenderers(context, loop) }
+
     @Suppress("UNCHECKED_CAST")
     private fun Animation<TContext, String>.asTimelineAnimation(): TimelineAnimation<TContext, String> =
         this as? TimelineAnimation<TContext, String>
