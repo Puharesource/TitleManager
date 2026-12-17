@@ -82,9 +82,15 @@ must provide that sprite.
 You can also use these tags in `mixed` mode. Escape the opening bracket
 with `\<` to show a tag as text. Legacy fields keep the tags literally.
 A placeholder supplies only its identifier or part of it. Invalid resolved
-identifiers leave the surrounding text intact. Older Title routes use
-available player names and readable vanilla sprite names. Include a text
-label for custom artwork that players might not see.
+identifiers leave the surrounding text intact.
+
+The same tags work in Actionbars, Boss bars, Player list headers and footers,
+Sidebar headings, rows and values, and Announcement chat. Native graphics
+require a Paper component adapter with object support. Older servers, known
+older clients and adapters without object support use the icon's alternative,
+an available player name or a readable vanilla sprite name. Use a named icon
+with a text alternative for custom artwork. Check `/tm diagnostics` to see
+which display needed a replacement.
 
 ### Choose a portrait
 

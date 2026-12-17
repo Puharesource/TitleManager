@@ -195,7 +195,7 @@ Run the [HUD Designer conversation evaluations](evals/hud-designer/README.md) se
 
 Run `./gradlew runViewer` to open a local HUD viewer. Join players, send
 commands and inspect titles, actionbars, the player list and sidebars on
-[31 matching server and client targets](apps/hud-simulation/MATRIX.md)
+[32 matching server and client targets](apps/hud-simulation/MATRIX.md)
 from 1.8 through 26.3. The [HUD simulation guide](apps/hud-simulation/README.md)
 covers the Kotlin DSL, offline checks and reproducing a packet mismatch.
 

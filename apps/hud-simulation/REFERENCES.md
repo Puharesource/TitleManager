@@ -480,3 +480,39 @@ const text = nbt.comp({
 })
 console.log(codec.createPacketBuffer({name: "set_title_text", params: {text}}).toString("hex"))
 ```
+
+## Inline graphics
+
+Use the same PrismarineJS packages as the shadow reference. The
+[1.21.9 object format](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-9)
+allows omitting the default blocks atlas. The
+[1.21.11 change](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-11)
+moves vanilla items to the items atlas. These fixtures use the compact
+profile form for Alice, four big-endian words for the UUID and the explicit
+texture key for Steve. The final reference adds a shadow to Alice's head.
+Compare its component bytes after the Title packet ID with each surface
+independently of generated Boss bar and Sidebar identifiers.
+
+```js
+const { createSerializer } = require("minecraft-protocol")
+const nbt = require("prismarine-nbt")
+for (const version of ["1.21.9", "1.21.11"]) {
+  const codec = createSerializer({state: "play", isServer: true, version})
+  const text = nbt.comp({
+    extra: nbt.list(nbt.comp([
+      { ...(version === "1.21.11" ? {atlas: nbt.string("minecraft:items")} : {}), sprite: nbt.string("minecraft:item/diamond") },
+      {atlas: nbt.string("hud:art"), sprite: nbt.string("hud:item/ruby")},
+      {hat: nbt.byte(0), player: nbt.string("Alice")},
+      {hat: nbt.byte(1), player: nbt.comp({id: nbt.intArray([0x12345678,0x12341234,0x12341234,0x56789abc])})},
+      {hat: nbt.byte(1), player: nbt.comp({texture: nbt.string("minecraft:entity/player/wide/steve")})}
+    ])),
+    text: nbt.string("A")
+  })
+  const hex = codec.createPacketBuffer({name:"set_title_text",params:{text}}).toString("hex")
+  console.log(version, hex)
+}
+const codec = createSerializer({state: "play", isServer: true, version: "1.21.9"})
+const text = nbt.comp({hat: nbt.byte(0),shadow_color: nbt.int(0x951267ab|0),player: nbt.string("Alice")})
+const hex = codec.createPacketBuffer({name:"set_title_text",params:{text}}).toString("hex")
+console.log("1.21.9 head", hex)
+```

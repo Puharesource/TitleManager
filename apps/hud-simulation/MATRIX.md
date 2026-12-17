@@ -8,10 +8,10 @@ claim that the plugin can start on each server.
 
 [TitleTargets.kt](src/main/kotlin/TitleTargets.kt) lists the matching server
 and client pairs used in the viewer and Kotlin scenarios. The independent
-[required list](src/test/kotlin/MatrixTargetTest.kt) checks all 31 targets,
+[required list](src/test/kotlin/MatrixTargetTest.kt) checks all 32 targets,
 their adapter references and coverage of all packaged NMS factories.
 The [mixed scenario](src/test/kotlin/MixedHudTest.kt) exercises all four HUD
-surfaces on 31 automatic and 33 forced routes. Other combinations remain
+surfaces on 32 automatic and 34 forced routes. Other combinations remain
 **unverified**. The [modern matrix](MODERN.md) distinguishes native writers
 from shared conversions. Run the [title case](src/test/kotlin/TargetTest.kt)
 and mixed scenario after [setup](README.md#verify-the-simulation).
@@ -41,7 +41,7 @@ and mixed scenario after [setup](README.md#verify-the-simulation).
 | [Shared Paper JSON cases](MODERN.md) | `bukkit-api` | Same | 758–761 and 763, split JSON |
 | Paper 1.20.2 | `bukkit-api` | Same and `nms-v1_20_R2` | 764, split JSON |
 | Paper 1.20.4 | `bukkit-api` | Same and `nms-v1_20_R3` | 765, separate packets with network NBT |
-| [Shared Paper NBT cases](MODERN.md) | `bukkit-api` | Same | 767–770 and 774–777, split NBT |
+| [Shared Paper NBT cases](MODERN.md) | `bukkit-api` | Same | 767–770 and 773–777, split NBT |
 
 ```kotlin
 val automatic = runTitle("1.20.4", "Hello")
