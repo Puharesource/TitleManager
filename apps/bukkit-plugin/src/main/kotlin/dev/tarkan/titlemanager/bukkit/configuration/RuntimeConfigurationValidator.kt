@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.bukkit.api.Sidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
@@ -10,7 +11,7 @@ import dev.tarkan.titlemanager.time.Timing
 
 internal data class ConfiguredText(val file: String, val setting: String, val value: String)
 
-internal const val MAX_SCOREBOARD_LINES = 15
+internal const val MAX_SCOREBOARD_LINES = Sidebar.MAX_ROWS
 
 class RuntimeConfigurationValidator(
     private val vaultEconomyAvailable: Boolean? = false,

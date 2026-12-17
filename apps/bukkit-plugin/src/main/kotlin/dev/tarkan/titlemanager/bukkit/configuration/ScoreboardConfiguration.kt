@@ -4,9 +4,14 @@ import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
 import dev.tarkan.titlemanager.api.TitleManagerCoreApi
+import dev.tarkan.titlemanager.bukkit.api.Sidebar
+import dev.tarkan.titlemanager.bukkit.text.HudFormatting
+import dev.tarkan.titlemanager.bukkit.text.checkSpans
 import dev.tarkan.titlemanager.bukkit.text.parseComponent
+import dev.tarkan.titlemanager.bukkit.text.toComponent
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.format.Style
 
@@ -20,6 +25,50 @@ private fun TextFormat.parseScoreStyle(style: String): Style {
         "Sidebar scoreStyle '$style' must contain only formatting. Use value for visible text."
     }
     return sample.style()
+}
+
+/** All delivery paths use score order (bottom first) and validate styles before activation. */
+internal class SidebarLayout(
+    val title: Sidebar.Content,
+    val lines: List<Sidebar.Row>,
+    val textFormat: TextFormat,
+    val showScores: Boolean,
+    scoreStyle: String? = null,
+    val literals: Map<Sidebar.Literal, Component> = emptyMap()
+) {
+    private val defaultStyle = scoreStyle?.let(textFormat::parseScoreStyle)
+    private val styles = lines.mapNotNull { it.scoreStyle }.distinct().associateWith(textFormat::parseScoreStyle)
+
+    fun style(row: Sidebar.Row) = styles[row.scoreStyle] ?: defaultStyle
+}
+
+/** Validate even inactive fallbacks before replacing a live session. */
+internal fun Sidebar.prepare(textFormat: TextFormat, formatting: HudFormatting, warn: (String) -> Unit): SidebarLayout {
+    val literals = mutableMapOf<Sidebar.Literal, Component>()
+    fun prepareField(field: String, input: Sidebar.Content) {
+        when (input) {
+            is Sidebar.Literal -> try {
+                literals[input] = input.text.toComponent(formatting).compact()
+            } catch (error: IllegalArgumentException) {
+                throw IllegalArgumentException("Sidebar $field: ${error.message}", error)
+            }
+            is Sidebar.Formatted -> if (textFormat != TextFormat.LEGACY) {
+                try {
+                    checkSpans(input.source, "Sidebar $field", warn)
+                } catch (error: ConfigurationException) {
+                    throw IllegalArgumentException(error.message, error)
+                }
+            }
+        }
+    }
+
+    prepareField("title", title)
+    rows.forEachIndexed { index, row ->
+        prepareField("rows[$index].text", row.text)
+        row.value?.let { prepareField("rows[$index].value", it) }
+        row.fallback?.let { prepareField("rows[$index].fallback", it) }
+    }
+    return SidebarLayout(title, rows.asReversed(), textFormat, showScores, scoreStyle, literals)
 }
 
 @Serializable
@@ -76,10 +125,6 @@ open class ScoreboardConfigurationPart internal constructor(settings: SidebarSet
     val showScores: Boolean = settings.showScores ?: parent?.showScores ?: (rows == null)
 
     val scoreStyle: String? = settings.scoreStyle ?: parent?.scoreStyle
-    internal val parsedScoreStyle = scoreStyle?.let(textFormat::parseScoreStyle)
-    internal val rowStyles = rows.orEmpty().mapNotNull { it.scoreStyle }.distinct()
-        .associateWith(textFormat::parseScoreStyle)
-
     val content = settings.content ?: """
         &b&m----------------------------------
         &b> &3&lPlayer Name:
@@ -92,6 +137,15 @@ open class ScoreboardConfigurationPart internal constructor(settings: SidebarSet
         &b%{server-time}
         &b&m----------------------------------&r
     """.trimIndent()
+
+    internal val layout = SidebarLayout(
+        Sidebar.Formatted(title),
+        rows?.asReversed()?.map {
+            Sidebar.Row(Sidebar.Formatted(it.text.orEmpty()), it.value?.let(Sidebar::Formatted),
+                it.showScore, it.scoreStyle, it.fallback?.let(Sidebar::Formatted))
+        } ?: content.lines().map { Sidebar.Row(Sidebar.Formatted(it)) },
+        textFormat, showScores, scoreStyle
+    )
 }
 
 class ScoreboardConfiguration internal constructor(file: ScoreboardFile, global: TextFormat) :
