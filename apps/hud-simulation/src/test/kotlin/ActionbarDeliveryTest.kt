@@ -208,6 +208,103 @@ class ActionbarDeliveryTest {
         }
     }
 
+    private fun File.configureBackground(yaml: String) {
+        resolve("advanced.yml").writeText("usingConfig: true")
+        resolve("welcome-title.yml").writeText("enabled: false\nfirstJoin: {enabled: false}\nworlds: {}")
+        resolve("welcome-actionbar.yml").writeText("enabled: false\nfirstJoin: {enabled: false}\nworlds: {}")
+        resolve("player-list.yml").writeText("enabled: false\nworlds: {}")
+        resolve("scoreboard.yml").writeText("enabled: false\nworlds: {}")
+        resolve("actionbar.yml").writeText(yaml.trimIndent())
+    }
+
+    @Test
+    fun `a world can enable the inherited background on join and leaving clears it`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: false
+            textFormat: minimessage
+            text: <green><bold>Hello</bold></green>
+            worlds:
+              arena:
+                enabled: true
+        """)
+        for ((version, adapter, _, _, styled, clear) in references) {
+            val trace = scenario(version, folder, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
+                join("Alice", world = "arena")
+                join("Bob")
+                advanceTo(64)
+                assertEquals("§a§lHello", client("Alice").actionbar)
+                assertEquals(null, client("Bob").actionbar)
+                changeWorld("Alice", "world")
+                advanceTo(65)
+                assertEquals(null, client("Alice").actionbar)
+            }
+            val refreshes = listOf(1L, 21L, 41L, 61L).map { packet(it, styled) }
+            trace.assertMatches(Trace(version, adapter, refreshes + packet(64, clear), 65))
+        }
+    }
+
+    @Test
+    fun `worlds inherit or override the live update interval and can opt out`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: true
+            updateIntervalMilliseconds: 2000
+            text: "&b%{name} %{ping}"
+            worlds:
+              arena:
+                text: "&aArena %{ping}"
+              fast:
+                updateIntervalMilliseconds: 50
+              quiet:
+                enabled: false
+        """)
+        scenario("1.20.4", folder) {
+            join("Alice", world = "arena")
+            join("Bob", world = "fast")
+            join("Carol", world = "quiet")
+            advanceTo(3)
+            assertEquals("§aArena 0", client("Alice").actionbar)
+            updatePlayer("Alice", ping = 70)
+            updatePlayer("Bob", ping = 80)
+            advanceTo(28)
+            assertEquals("§aArena 0", client("Alice").actionbar)
+            assertEquals("§bBob 80", client("Bob").actionbar)
+            advanceTo(45)
+            assertEquals("§aArena 70", client("Alice").actionbar)
+            assertEquals(emptyList(), packets("Carol"))
+        }
+    }
+
+    @Test
+    fun `native messages remain available with the background disabled and world animations still play`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: false
+            worlds:
+              arena:
+                enabled: true
+                text: '${'$'}{arena}'
+        """)
+        folder.resolve("animations").mkdirs()
+        folder.resolve("animations/arena.txt").writeText("[0;5;0]&aReady\n[0;5;0]&bGo")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            join("Bob")
+            advanceTo(1)
+            assertEquals(emptyList(), packets("Alice"))
+            api.sendActionbar(alice, "&aLegacy")
+            advanceTo(2)
+            assertEquals("§aLegacy", client("Alice").actionbar)
+            command("tm amsg Alice &bCommand")
+            changeWorld("Bob", "arena")
+            advanceTo(4)
+            assertEquals("§bCommand", client("Alice").actionbar)
+            assertEquals("§aReady", client("Bob").actionbar)
+            advanceTo(9)
+            assertEquals("§bGo", client("Bob").actionbar)
+            advanceTo(64)
+            assertEquals(null, client("Alice").actionbar)
+        }
+    }
+
     private data class Reference(
         val version: String, val adapter: String, val build: String,
         val hello: String, val styled: String, val clear: String
