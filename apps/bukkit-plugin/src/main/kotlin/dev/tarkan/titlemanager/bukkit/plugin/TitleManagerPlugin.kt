@@ -309,6 +309,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     protected open fun serverApiClassLoader(): ClassLoader = org.bukkit.Server::class.java.classLoader
 
     internal val serverApi by lazy { serverApiClassLoader() }
+    internal val playerState by lazy { PlayerStateReader(serverApi, hudFormatting) }
     internal val absorption by lazy { AbsorptionReader(serverApi, hudFormatting) }
 
     protected open fun serverClock(): Clock = Clock.systemDefaultZone()

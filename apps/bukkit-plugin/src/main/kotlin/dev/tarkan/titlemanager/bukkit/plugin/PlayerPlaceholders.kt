@@ -26,11 +26,27 @@ internal val playerPlaceholders = listOf(
     playerNumber("air") { air },
     playerNumber("max-air") { maximumAir },
     playerNumber("air-percentage") { percentage(air, maximumAir) },
-    playerNumber("air-seconds") { air.divide(20.toBigDecimal()) }
+    playerNumber("air-seconds") { air.divide(20.toBigDecimal()) },
+    playerText("gamemode") { gameMode },
+    PlayerVariable("uuid", shorthand = Shorthand.CASE) { _, context -> PlaceholderValue(context.uuid) },
+    playerText("locale") { locale },
+    playerText("is-flying") { flying },
+    playerText("is-sneaking") { sneaking },
+    playerText("is-sprinting") { sprinting },
+    playerText("is-swimming") { swimming },
+    playerText("is-op") { operator }
 )
 
 // Displays refreshing in the same tick share readings without polling unreferenced properties.
 internal class PlayerSnapshot(val tick: Int, context: PlayerContext) {
+    val locale by lazy { context.plugin.playerState.locale(context.player) }
+    val gameMode by lazy { context.player.gameMode.name.lowercase().replaceFirstChar(Char::titlecase) }
+    val flying by lazy { context.player.isFlying.toString() }
+    val sneaking by lazy { context.player.isSneaking.toString() }
+    val sprinting by lazy { context.player.isSprinting.toString() }
+    val swimming by lazy { context.plugin.playerState.swimming(context.player)?.toString() }
+    val operator by lazy { context.player.isOp.toString() }
+
     val health by lazy { context.player.health.toBigDecimal() }
     @Suppress("DEPRECATION") // getMaxHealth() includes modifiers and predates Bukkit's attribute API.
     val maximumHealth by lazy { context.player.maxHealth.takeIf(Double::isFinite)?.toBigDecimal() ?: BigDecimal.ZERO }
@@ -53,6 +69,12 @@ internal class PlayerSnapshot(val tick: Int, context: PlayerContext) {
 private fun percentage(value: BigDecimal, maximum: BigDecimal): BigDecimal =
     if (maximum.signum() <= 0) BigDecimal.ZERO
     else value.coerceIn(BigDecimal.ZERO, maximum).movePointRight(2).divide(maximum, MathContext.DECIMAL128)
+
+private fun playerText(id: String, read: PlayerSnapshot.() -> String?) =
+    PlayerVariable(id, shorthand = Shorthand.CASE) { _, context ->
+        val text = context.playerSnapshot().read() ?: return@PlayerVariable PlaceholderValue("unavailable", available = false)
+        PlaceholderValue(text)
+    }
 
 private fun playerNumber(id: String, read: PlayerSnapshot.() -> BigDecimal?) =
     PlayerVariable(id, shorthand = Shorthand.PRECISION) { _, context ->
