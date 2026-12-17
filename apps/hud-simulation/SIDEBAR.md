@@ -60,6 +60,37 @@ a long row at high scales. Advance beyond the title to inspect the sidebar alone
 To test removal, grant Alice `titlemanager.command.sidebar.toggle` and run
 `/tm sidebar toggle` as Alice.
 
+## Compare old and new designs
+
+[ViewerSessionTest](src/test/kotlin/ViewerSessionTest.kt) runs the shipped MiniMessage
+defaults, reloads the [two-column example](../../skills/titlemanager-minecraft-config/examples/columns/scoreboard.yml)
+in the Nether and rejects a bad style without replacing the displayed design.
+It also starts with a 2.x file, migrates it, then compares the result with both
+the offline conversion and HUD Designer's manual Ravenhold conversion. The
+disabled End and the blank separator should survive every step.
+
+To reproduce the checks alongside the packet tests above, run these tests.
+
+```sh
+./gradlew --offline :apps:bukkit-plugin:test --tests '*HudDesignerSidebarTest' \
+  --tests '*ValidatorCliTest' --tests '*HudDesignerReferenceTest'
+```
+
+[SidebarValueDeliveryTest](src/test/kotlin/SidebarValueDeliveryTest.kt) counts
+Sidebar packets per player from tick 5 to tick 105, after creating all 15
+positions. Fourteen repeat a gradient on each side. The middle row shows a
+static value or alternates between 10 and 20 every ten ticks.
+
+| During 100 ticks | Paper 1.20.4 | Paper 1.20.2 |
+| --- | --- | --- |
+| Static layout | 0 | 0 |
+| Animated value with a static inline fallback | 10 score updates | 0 |
+| After toggling the Sidebar off and allowing removal to finish | 0 | 0 |
+
+This measures network updates. It excludes setup, removal, unrelated HUD
+packets and server CPU time. On 1.20.4 the ten updates target score 7.
+On 1.20.2 the player continues to see the same inline text.
+
 ## Reference provenance
 
 Each line is the hexadecimal clientbound PLAY packet ID and payload, in send

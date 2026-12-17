@@ -108,6 +108,15 @@ test("installed and offline guides take a proposal through the downloadable View
   }
 });
 
+test("the documented Sidebar matches the offline two-column example", () => {
+  const example = read(join(skill, "examples/columns/scoreboard.yml")).trimEnd();
+  assert.ok(read(join(site, "docs/scoreboard.mdx")).includes(example));
+  assert.ok(artifact("reference.md").includes(example));
+  for (const guide of [artifact("prompt.txt"), artifact("reference.md")]) {
+    for (const field of ["value", "scoreStyle", "fallback"]) assert.ok(guide.includes("`" + field + "`"), field);
+  }
+});
+
 test("HUD Designer previews Sidebar conversion per world before opting in", () => {
   const zip = unzipSync(readFileSync(join(assets, "titlemanager-minecraft-config.zip")));
   const installed = strFromU8(zip["titlemanager-minecraft-config/SKILL.md"]);

@@ -1,6 +1,10 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
+import dev.tarkan.titlemanager.bukkit.configuration.convertSidebarOffline
 import dev.tarkan.titlemanager.hud.Client
+import dev.tarkan.titlemanager.hud.Sidebar
+import dev.tarkan.titlemanager.hud.SidebarRow
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.hud.TitlePacket
 import kotlinx.serialization.json.*
@@ -13,6 +17,105 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
+    @Test
+    fun `a fresh Sidebar can load the two column example and keep it through a failed reload`(@TempDir folder: File) {
+        ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
+        val file = folder.resolve("scoreboard.yml")
+        val viewer = ViewerSession(null, folder, listOf(
+            EnvironmentInput.Join("Alice", world = "world_nether"), EnvironmentInput.Player("Alice", ping = 24)
+        ), strict = true)
+        fun view(version: String, tick: Int) = Client(version).apply {
+            viewer.submit(buildJsonObject {
+                put("action", "version")
+                put("version", version)
+                put("tick", tick)
+            }).packets().forEach { receive(it) }
+        }.sidebar!!
+        val fresh = view("1.20.4", 5)
+        assertEquals("§bAlice", fresh.rows[2].text)
+        assertEquals(null, fresh.rows[2].score)
+
+        fun edit(text: String, tick: Int) = viewer.submit(buildJsonObject {
+            put("action", "reload")
+            put("tick", tick)
+            put("name", file.name)
+            put("original", file.readText())
+            put("text", text)
+        })
+        val design = File(System.getProperty("hudExamples"), "columns/scoreboard.yml").readText()
+        edit(design, 5)
+        val modern = Sidebar("§cThe Nether", listOf(
+            SidebarRow("§7Player", 3, "§bAlice"), SidebarRow("§7Ping", 2, "§a24ms"),
+            SidebarRow("", null), SidebarRow("", 0, "§eplay.example.com")
+        ))
+        assertEquals(modern, view("1.20.4", 10))
+        val bad = design.replace("world_nether:", "world_nether:\n    scoreStyle: points")
+        val failure = assertFailsWith<IllegalStateException> { edit(bad, 10) }
+        assertContains(failure.message.orEmpty(), "worlds.world_nether.scoreStyle")
+        assertEquals(design, file.readText())
+        assertEquals(modern, view("1.20.4", 15))
+        assertEquals(Sidebar("§cThe Nether", listOf(
+            SidebarRow("§7Player§r §bAlice", 3), SidebarRow("§7Latency§r §a24ms", 2),
+            SidebarRow("", 1), SidebarRow("§eplay.example.com", 0)
+        )), view("1.20.2", 15))
+    }
+
+    @Test
+    fun `the Viewer preserves the migrated Sidebar through preview and both conversion workflows`(@TempDir folder: File) {
+        val legacy = folder.resolve("config.yml")
+        legacy.writeText("""
+            config-version: 7
+            scoreboard:
+              title: "&6Ravenhold"
+              lines: ["&7Online: &f%{online}", "", "&f%{name}"]
+              disabled-worlds: [world_the_end]
+        """.trimIndent())
+        ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
+        val file = folder.resolve("scoreboard.yml")
+        val migrated = file.readText()
+        assertContains(migrated, "content:")
+        assertEquals(legacy.readText(), folder.resolve("config.yml.legacy-backup").readText())
+
+        fun checkViews() {
+            val viewer = ViewerSession(null, folder, listOf(
+                EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob", world = "world_the_end")
+            ), strict = true, playbackTicks = 5)
+            for (version in listOf("1.20.2", "1.20.4")) {
+                val packets = viewer.submit(buildJsonObject {
+                    put("action", "version")
+                    put("version", version)
+                    put("tick", 5)
+                }).packets()
+                fun sidebar(name: String) = Client(version).apply {
+                    packets.filter { it.recipient == name }.forEach { receive(it) }
+                }.sidebar
+                assertEquals(Sidebar("§6Ravenhold", listOf(
+                    SidebarRow("§fAlice", 2), SidebarRow("", 1), SidebarRow("§7Online: §f2", 0)
+                )), sidebar("Alice"))
+                assertEquals(null, sidebar("Bob"))
+            }
+        }
+
+        checkViews()
+        val preview = convertSidebarOffline(folder.toPath())
+        assertEquals(migrated, file.readText())
+        val applied = convertSidebarOffline(folder.toPath(), apply = true)
+        assertEquals(0, applied.exitCode, applied.errors.toString())
+        assertEquals(preview.sidebarConversion?.proposed, file.readText())
+        checkViews()
+
+        // HUD Designer's manual Ravenhold conversion, retaining the disabled world.
+        file.writeText("""
+            title: "&6Ravenhold"
+            rows: ["&f%{name}", "", "&7Online: &f%{online}"]
+            showScores: true
+            worlds:
+              world_the_end:
+                enabled: false
+        """.trimIndent())
+        checkViews()
+    }
+
     @Test
     fun `a duration replacement can supersede an expiry on the same tick`(@TempDir folder: File) {
         val viewer = ViewerSession(null, folder)
