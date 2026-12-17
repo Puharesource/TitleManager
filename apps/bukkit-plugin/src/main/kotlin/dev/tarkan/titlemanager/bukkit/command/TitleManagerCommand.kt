@@ -83,6 +83,8 @@ private class AliasedSubCommand(
     permission = delegate.permission,
     playerOnly = delegate.playerOnly
 ) {
+    override val acceptsDuration get() = delegate.acceptsDuration
+
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
         delegate.executeCommand(sender, args, parameters, context)
     }

@@ -9,13 +9,18 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
-internal object DurationSerializer : KSerializer<TitleManagerDuration> {
+internal fun parseActionbarDuration(input: String): TitleManagerDuration =
+    TitleManagerDuration.parse(input).also {
+        require(it.quantity > 0) { "Use a positive lifetime such as 20t or 1s" }
+    }
+
+internal object ActionbarDurationSerializer : KSerializer<TitleManagerDuration> {
     override val descriptor = PrimitiveSerialDescriptor("TitleManagerDuration", PrimitiveKind.STRING)
 
     override fun deserialize(decoder: Decoder): TitleManagerDuration {
         val input = decoder.decodeString()
         return try {
-            TitleManagerDuration.parse(input)
+            parseActionbarDuration(input)
         } catch (failure: IllegalArgumentException) {
             val setting = (decoder as? YamlInput)?.getCurrentPath()?.toHumanReadableString() ?: "duration"
             throw SerializationException("Invalid $setting '$input'. ${failure.message}", failure)

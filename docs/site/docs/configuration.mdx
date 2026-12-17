@@ -155,7 +155,7 @@ worlds:
 ### Check a duration offline
 
 The [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline) accepts an optional `duration` at the root of `welcome-actionbar.yml`, under `firstJoin` or in a world override.
-This build still lets Minecraft expire Welcome Actionbars. Omit `duration` in live designs.
+A lifetime must be positive. The validator warns that Minecraft still expires Welcome Actionbars in this build. Omit `duration` in live designs. To try a timed message, use an [Actionbar command](./commands#timed-actionbars).
 
 ```yaml
 duration: 20t
@@ -262,6 +262,8 @@ announcements:
 ```
 
 Announcements are disabled by default so fresh installs do not broadcast example messages unexpectedly.
+
+Keep `interval` as a positive whole number of seconds. Each second schedules 20 server ticks, including after migration and reload. At 10 TPS, `interval: 60` takes two minutes. An elapsed duration of `60s` would take one minute. Keep the existing numeric syntax here. Title phases remain tick counts, and each tick in an animation file still represents 50 milliseconds.
 
 ## `hooks.yml`
 

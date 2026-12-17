@@ -11,6 +11,20 @@ All TitleManager commands start with `/tm` or `/titlemanager`.
 - `[argument]`: optional argument.
 - `[parameters]`: optional flags such as `-silent`, `-world`, or timing values.
 
+## Timed Actionbars
+
+Put `-duration` before the player or broadcast message. The lifetime starts with the first displayed frame. A timed Actionbar refreshes while visible and clears at expiry. Without this flag Minecraft fades the final frame.
+
+```text
+/tm actionbar msg -duration=20t Alice Ready
+/tm actionbar msg -duration=1s Bob Ready
+/tm actionbar bc -duration=1m30s Double XP
+```
+
+At 20 TPS, Alice and Bob each see one second. At 10 TPS, Alice sees two seconds and Bob sees one. After a stall the server checks elapsed expiry on its next update. A tick lifetime advances one tick per update.
+
+Use a positive [duration](./configuration#check-a-duration-offline) in a single argument. `20` means `20t`. Combine elapsed units without spaces, as in `1m30s`. For `1s10t`, choose one clock and rewrite the whole value. Title flags `-fadein`, `-stay` and `-fadeout` still take whole tick counts.
+
 ## Text syntax
 
 - `%{placeholder}` or `%{placeholder:argument}` inserts a placeholder.

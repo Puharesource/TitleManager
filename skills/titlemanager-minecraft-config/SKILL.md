@@ -63,6 +63,12 @@ Confirm a fresh install. Ask one or two questions at a time about theme, priorit
 
 Offer [six working designs](examples/designs.md) for medieval survival, modern Skyblock, competitive PvP, minimalist vanilla, colourful minigames and retro Minecraft. Borrow a technique or adapt one complete folder to the admin’s brief.
 
+## Timed Actionbar commands
+
+For a gameplay delay use `/tm actionbar msg -duration=20t Alice Ready`. For one elapsed second use `/tm actionbar bc -duration=1s Ready`. At 10 TPS those messages last two seconds and one second respectively. Omit the flag for native expiry. Keep elapsed units together in one argument. Use a positive lifetime.
+
+Try the [duration validator example](examples/durations/welcome-actionbar.yml) offline. Expect a warning because Welcome Actionbars still expire natively. Omit `duration` from live Welcome designs. Keep existing delay fields in milliseconds. Each numeric Announcer second schedules 20 server ticks.
+
 ## Welcome Title and Actionbar
 
 Use nonnegative whole milliseconds for delay and ticks for Title fades and stay (20/s). First visits use `firstJoin` even in listed worlds. Returns use the exact `worlds` entry or top level. World changes trigger only matching destinations. Specify each block fully. Omitted fields use model defaults without inheriting parent edits. Disabled blocks suppress that welcome without fallback. Quote YAML text. Static Actionbars can appear immediately despite delays.

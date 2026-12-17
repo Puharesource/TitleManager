@@ -23,7 +23,9 @@ class ViewerSession(
     private data class Command(val line: String, val sender: String? = null) : Input
     private data class Reload(val files: Map<String, String>) : Input
     private data class TimedInput(val tick: Long, val input: Input)
-    private data class Timeline(val trace: Trace, val snapshots: Map<Long, Environment>, val hudWarning: String?)
+    private data class Timeline(
+        val trace: Trace, val snapshots: Map<Long, Environment>, val hudWarning: String?, val commandFeedback: String?
+    )
 
     private var inputs = buildList {
         add(TimedInput(0, Change(initialEnvironment)))
@@ -131,8 +133,16 @@ class ViewerSession(
             // Exclude commands discarded by a rewind from the comparison too.
             val baseline = if (retained.size == inputs.size && next <= timeline.trace.tick) timeline
             else withViewerFiles(initialFiles) { run(timeline.trace.version, retained, it, forced, next) }
-            require(candidate.trace.packets.count { it.tick <= next } > baseline.trace.packets.count { it.tick <= next }) {
-                "No new HUD packets. Check command syntax, recipient and sender permissions."
+            // Replacing a timed Actionbar can swap its pending clear for a new frame.
+            val original = baseline.trace.packets
+            val changed = candidate.trace.packets.withIndex().any { (index, packet) ->
+                if (packet.tick !in tick..next) return@any false
+                val old = original.getOrNull(index)
+                old == null || packet.tick != old.tick || packet.recipient != old.recipient ||
+                    packet.id != old.id || !packet.payload.contentEquals(old.payload)
+            }
+            require(changed) {
+                candidate.commandFeedback ?: "No new HUD packets. Check command syntax, recipient and sender permissions."
             }
         }
         commit()
@@ -158,6 +168,7 @@ class ViewerSession(
     ): Timeline {
         val snapshots = linkedMapOf<Long, Environment>()
         var warning: String? = null
+        var commandFeedback: String? = null
         val trace = scenario(version, dataDirectory = directory, adapter = adapter, roster = true, integrations = integrations) {
             for ((tick, input) in inputs) {
                 advanceTo(tick)
@@ -166,14 +177,14 @@ class ViewerSession(
                         input.edits.forEach { it.applyTo(this) }
                         snapshots[tick] = environment()
                     }
-                    is Command -> if (input.sender == null) command(input.line) else command(input.line, player(input.sender))
+                    is Command -> commandFeedback = commandWithFeedback(input.line, input.sender)
                     is Reload -> reload(input.files)
                 }
             }
             advanceTo(endTick)
             warning = hudWarning
         }
-        return Timeline(trace, snapshots, warning)
+        return Timeline(trace, snapshots, warning, commandFeedback)
     }
 
     private fun JsonObject.string(key: String) = getValue(key).jsonPrimitive.content

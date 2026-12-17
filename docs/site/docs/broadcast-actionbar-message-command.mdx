@@ -8,6 +8,7 @@ Sends an actionbar message to all players on the server.
 ## Syntax
 
 ```
+/tm actionbar bc [parameters] <message>
 /tm abc [parameters] <message>
 /tm abroadcast [parameters] <message>
 ```
@@ -22,3 +23,4 @@ Sends an actionbar message to all players on the server.
 - **`-silent`**: Suppresses any response text from the command.
 - **`-world`, `-world=WorldName`**: Restricts the broadcast to a specific world. `-world` uses the sender's current world when the sender is a player. `-world=world_nether` targets that named world.
 - **`-radius=distance`**: Restricts the broadcast to players within a radius in blocks of the sender. Decimal distances are supported. Example: `-radius=10.5`.
+- `-duration=20t` or `-duration=1s` sets a positive [Actionbar lifetime](./commands#timed-actionbars). Without it Minecraft expires the final frame.

@@ -74,6 +74,7 @@ abstract class SimulatedServer : ServerMock() {
     }
 
     private val clock = TestCoroutineScheduler()
+    val elapsedTimeSource get() = clock.timeSource
     val dispatcher = StandardTestDispatcher(clock)
     private var runningAsync = false
 
