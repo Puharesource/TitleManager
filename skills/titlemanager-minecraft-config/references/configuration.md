@@ -366,7 +366,27 @@ worlds:
 A fresh installation generates `welcome.yml`. Existing split Welcomes stay active until a non-empty `welcome.yml` takes precedence.
 Preview an explicit conversion with `--welcome=preview` and compare the visits in the Viewer before `--welcome=apply`.
 Each converted display waits for its delay from the event. Legacy animations and native Actionbars can start early.
+A static Title with zero fades loses the split renderer's extra 20 ticks of stay. Check its end time too.
 Use `actionbarTextFormat` to keep a different text format for the inline Actionbar.
+
+Use [one greeting](../examples/welcome/single/welcome.yml) or [named variants](../examples/welcome/variants/welcome.yml).
+Keep direct content and `variants` at separate levels. Each enabled variant inherits omitted settings.
+Defaults are no delay, Title phases of 20t, 40t and 20t, native Actionbar expiry, weight 1 and `selection: random`.
+Choose `sequential` for file order, `shuffle` for one visit per eligible ID per cycle or `weighted` for positive relative weights.
+The default `avoidRepeats: true` removes the last choice when another is eligible. Two unequal weights then alternate
+and trigger a warning. Set `avoidRepeats: false` for proportional draws. One eligible ID can always repeat.
+
+For the variants example include [Boss bars](../examples/welcome/variants/boss-bars.yml) alongside `welcome.yml`.
+A first visit shows the introduction after 1s. Minecraft 1.8 skips the Boss bar. In the Viewer force `greeting`
+for the returning player to check the Title at 1s and the Actionbar from 5s to 10s. Clear the ID and replay
+with a fixed seed to compare all visits. An unavailable override suppresses the greeting for that context.
+Disconnecting, changing worlds or reloading cancels pending parts. Only the first delivery advances history,
+once per player UUID and effective context. Keep stable IDs when editing. Strategy changes reset cycle progress.
+
+A first visit uses `firstJoin` or the root greeting. A return uses the exact world or the root.
+Only configured destinations greet on entry. The [world example](../examples/welcome/world/welcome.yml)
+shares the Nether Title between `onJoin` and `onEnter`. Each overrides the Actionbar.
+Use `enabled: false` to silence a context without fallback.
 
 ## `welcome-title.yml`
 

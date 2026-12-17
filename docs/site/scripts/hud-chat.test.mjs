@@ -231,3 +231,23 @@ test("the Quest replay ships with its complete configuration and declared-unit c
     }
   }
 });
+
+test("offline Welcome guidance includes the three designs and replay instructions", () => {
+  const zip = unzipSync(readFileSync(join(assets, "titlemanager-minecraft-config.zip")));
+  const reference = artifact("reference.md");
+  for (const design of ["single", "variants", "world"]) {
+    for (const file of readdirSync(join(skill, "examples/welcome", design))) {
+      const path = `examples/welcome/${design}/${file}`;
+      const content = read(join(skill, path));
+      assert.ok(reference.includes(path), path);
+      assert.ok(reference.includes(content.trimEnd()), path);
+      assert.equal(strFromU8(zip[`titlemanager-minecraft-config/${path}`]), content);
+    }
+  }
+  for (const guide of [reference, artifact("prompt.txt")]) {
+    for (const hint of ["selection: random", "sequential", "shuffle", "weighted", "avoidRepeats: false",
+      "onJoin", "onEnter", "seed", "--welcome=preview", "20 ticks"]) {
+      assert.ok(guide.includes(hint), hint);
+    }
+  }
+});

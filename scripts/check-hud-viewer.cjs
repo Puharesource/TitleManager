@@ -243,6 +243,146 @@ async function verifySidebarReplay(page) {
     near(await check(['24ms', '1']), start);
 }
 
+// Read the actual colours of authored text, independent of the editor's token and element structure.
+async function editorColours(page, ...samples) {
+    const source = await page.getByLabel('File contents').inputValue();
+    return page.getByRole('dialog', { name: 'Configuration' }).evaluate((dialog, { source, samples }) => {
+        const walker = document.createTreeWalker(dialog, NodeFilter.SHOW_TEXT);
+        let visible = '';
+        const colours = [];
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if (!node.parentElement.checkVisibility()) continue;
+            const colour = getComputedStyle(node.parentElement).color;
+            visible += node.data;
+            for (let i = 0; i < node.length; i++) colours.push(colour);
+        }
+        const start = visible.indexOf(source);
+        if (start < 0) throw new Error('Highlighted text must reproduce the file exactly');
+        return samples.map(sample => {
+            const offset = source.indexOf(sample);
+            if (offset < 0) throw new Error('Missing example ' + sample);
+            return colours[start + offset];
+        });
+    }, { source, samples });
+}
+
+async function verifyAnimationEditor(page) {
+    await page.click('#editPackage');
+    await page.selectOption('#filename', 'animations/rank.txt');
+    const colours = await editorColours(page, '20', '&a', 'Rank', 'bold');
+    assert.equal(new Set(colours).size, 4, 'Timing, legacy colour, literal and MiniMessage in mixed mode');
+    const input = page.getByLabel('File contents');
+    await input.fill('[3]🪐 Café ${shine:[0;2;0][&3;&b]Hi %{papi:hud_rank|trim|default:Guest}}');
+    await input.press('End');
+    await input.pressSequentially(' ${text_write:<gold>%{player');
+    const nested = await editorColours(page, '[3]', '[0;', 'shine', 'text_write', 'Hi', 'papi', 'player',
+        'hud_rank', 'trim', 'Guest', 'gold');
+    assert.equal(nested[0], nested[1], 'Short frame and nested full timing');
+    assert.equal(nested[2], nested[3], 'Both animation names');
+    assert.equal(nested[5], nested[6], 'Incomplete placeholder remains highlighted');
+    assert.equal(nested[7], nested[9], 'Provider and transformation arguments');
+    assert.equal(new Set(nested).size, 7, 'Timing, animation, literal, placeholder, argument, step and tag');
+    await input.fill('[3]%{gradient:[#ff0000,#00ff00]A|B|upper} %{player|lower}');
+    const [payload, pipeText, step] = await editorColours(page, 'A|B', 'upper', 'lower');
+    assert.equal(pipeText, payload, 'Pipes belong to the legacy gradient payload');
+    assert.notEqual(step, payload);
+    await page.selectOption('#filename', 'animations/event.txt');
+    const objects = '[0;20;0]&bRace <style:heading><sprite:"hud:icons":"hud:item/ruby"> ' +
+        '<head:%{player}:false> <head:%{player}> <icon:currency></style> \\<red> <unknown>';
+    await input.fill(objects);
+    await input.press('End');
+    await input.pressSequentially(' <sprite:items:"hud:item');
+    const [literal, amp, tag, style, sprite, atlas, ruby, head, name, outer, icon, key, close, escaped, unknown, partial] =
+        await editorColours(page, 'Race', '&b', 'style', 'heading', 'sprite', 'hud:icons', 'hud:item/ruby',
+            'head:', 'player', 'false', 'icon:', 'currency', '/style', 'red', 'unknown', 'items:');
+    assert.deepEqual([amp, escaped, unknown], [literal, literal, literal], 'MiniMessage feature overrides legacy');
+    assert.deepEqual([sprite, head, icon, close], [tag, tag, tag, tag]);
+    assert.deepEqual([atlas, ruby, outer, key, partial], [style, style, style, style, style]);
+    assert.equal(new Set([literal, tag, style, name]).size, 4, 'Arguments and nested placeholder inside tags');
+
+    await page.selectOption('#filename', 'animations/status.txt');
+    await input.fill(objects);
+    const [plain, legacy, angle, variable] = await editorColours(page, 'Race', '&b', 'sprite', 'player');
+    assert.equal(plain, angle, 'Tags stay literal in a legacy feature');
+    assert.equal(new Set([plain, legacy, variable]).size, 3);
+    await page.selectOption('#filename', 'player-list.yml');
+    await input.fill(`textFormat: mixed
+header: |-
+  🪐 # <sprite:"hud:icons":"hud:item/ruby"> <head:%{player}>
+  <icon:currency> &b\${shine:[0;2;0][&3;&b]Hi} %{name|default:Guest\\|Visitor}
+footer: 'It''s \\<red> # <style:heading>Team</style>' # <bold> &c \${event}
+worlds: {lobby: {header: "<head:%{name}:false>"}}`);
+    const [yamlKey, text, blockTag, blockArg, person, named, code, effect, visitor, red, quoted, comment, ignored, flow] =
+        await editorColours(page, 'header', '🪐', 'sprite', 'hud:icons', 'player', 'icon:', '&b', 'shine', 'Visitor',
+            'red', 'style', 'bold', '&c', 'false');
+    assert.deepEqual([named, quoted], [blockTag, blockTag]);
+    assert.deepEqual([visitor, flow], [blockArg, blockArg]);
+    assert.equal(red, text);
+    assert.equal(comment, ignored);
+    assert.equal(new Set([yamlKey, text, blockTag, blockArg, person, code, effect, comment]).size, 8);
+    // The feature references the file through another animation. Comments are never callers.
+    await input.fill('textFormat: minimessage\nheader: "${rank}"');
+    await page.selectOption('#filename', 'scoreboard.yml');
+    await input.fill('title: Stats # ${status}');
+    await page.selectOption('#filename', 'animations/rank.txt');
+    await input.fill('[3]${status}');
+    await page.selectOption('#filename', 'animations/status.txt');
+    const [normal, ampersand, tagName] = await editorColours(page, 'Race', '&b', 'sprite');
+    assert.equal(normal, ampersand);
+    assert.notEqual(normal, tagName);
+    await page.click('#editor .cancel');
+
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.click('#play');
+    await page.click('#editPackage');
+    await page.selectOption('#filename', 'animations/status.txt');
+    const before = await page.textContent('#position');
+    const frames = '[0;8;0]&bCafé 🪐 %{player|upper} ${text_write:Hello}\n'.repeat(1000);
+    await page.evaluate(value => navigator.clipboard.writeText(value), frames);
+    await input.press('ControlOrMeta+a');
+    await input.press('ControlOrMeta+v');
+    await input.pressSequentially('[3]&aReady');
+    assert.equal(await input.inputValue(), frames + '[3]&aReady');
+    assert.notEqual(await page.textContent('#position'), before, 'Playback advances while editing a large file');
+    const lastFrameVisible = await input.evaluate(async field => {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        const viewport = field.getBoundingClientRect();
+        const walker = document.createTreeWalker(field.closest('dialog'), NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            if (!walker.currentNode.data.includes('Ready')) continue;
+            const range = new Range();
+            range.selectNodeContents(walker.currentNode);
+            const frame = range.getBoundingClientRect();
+            if (frame.top >= viewport.top && frame.bottom <= viewport.bottom) return true;
+        }
+        return false;
+    });
+    assert.ok(lastFrameVisible, 'The highlighted frame follows the caret past the first screen');
+
+    // Keep an incomplete expression in a real running animation across undo, copy and export.
+    const draft = '[0;10;0]&aReady 🪐\n[0;10;0]&bSet ${text_write:';
+    await page.evaluate(value => navigator.clipboard.writeText(value), draft);
+    await input.press('ControlOrMeta+a');
+    await input.press('ControlOrMeta+v');
+    await input.pressSequentially('}');
+    await input.press('ControlOrMeta+z');
+    assert.equal(await input.inputValue(), draft);
+    await input.press('Shift+ArrowLeft');
+    await input.press('ControlOrMeta+c');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), ':');
+    await input.press('ControlOrMeta+a');
+    await input.press('ControlOrMeta+c');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), draft);
+    await page.click('#save');
+    await page.waitForSelector('#editor:not([inert])', { state: 'attached' });
+    assert.equal(await page.isVisible('#editor'), false, await page.textContent('#editor [role=alert]'));
+    const downloaded = page.waitForEvent('download');
+    await page.click('#downloadZip');
+    const path = await (await downloaded).path();
+    assert.equal(execFileSync('unzip', ['-p', path, 'animations/status.txt'], {encoding: 'utf8'}), draft);
+}
+
 async function verify(page) {
     page.setDefaultTimeout(60000);
     await page.goto(url);
@@ -260,6 +400,8 @@ async function verify(page) {
     await ready();
     assert.ok(await page.isVisible('#sampleInfo'));
     assert.equal(await page.isVisible('#welcome'), false);
+    await importDesign('rich-text', 30);
+    await verifyAnimationEditor(page);
     await importDesign('welcome', 10);
     assert.ok(await page.isVisible('#welcome'));
     await page.click('#welcome');

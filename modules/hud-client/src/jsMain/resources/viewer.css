@@ -180,7 +180,28 @@ dialog::backdrop { background: #070811bf; }
 #editor { width: min(94%, 760px); }
 #directory { color: var(--muted); font: var(--mono); overflow-wrap: anywhere; }
 #filename { max-width: 100%; }
-#text { width: 100%; height: 45vh; resize: vertical; font: var(--mono); padding: 14px; background: var(--base); border: 1px solid var(--line); border-radius: 8px; margin-top: 12px; }
+.source { position: relative; margin-top: 12px; background: var(--base); border-radius: 8px; }
+#highlight, #text {
+    display: block; width: 100%; margin: 0; padding: 14px; font: var(--mono);
+    white-space: pre-wrap; overflow-wrap: break-word; scrollbar-gutter: stable; border: 1px solid var(--line); border-radius: 8px;
+}
+#text { position: relative; height: 45vh; resize: vertical; background: transparent; color: inherit; }
+#highlight { position: absolute; inset: 0; height: 100%; overflow: hidden; pointer-events: none; user-select: none; }
+#highlight::after { content: '\200b'; }
+#highlight .timing { color: #ffb389; }
+#highlight .legacy { color: #f7dd79; }
+#highlight .tag { color: #7dd8ff; }
+#highlight .animation { color: #ff9fca; }
+#highlight .placeholder { color: #6de6c1; }
+#highlight .argument { color: #e4c49e; }
+#highlight .step { color: #cdabff; }
+#highlight .key { color: #a3bdff; }
+#highlight .comment { color: var(--muted); }
+@media (forced-colors: none) {
+    #highlight:not(:empty) + #text { color: transparent; caret-color: white; }
+    #text::selection { background: #537bba88; }
+}
+@media (forced-colors: active) { #highlight { display: none; } }
 #editor .bar { margin-top: 16px; }
 @media (max-width: 540px) {
     .toolbar { gap: 8px; padding: 14px 0; }
