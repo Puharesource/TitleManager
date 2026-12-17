@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.animation.Animation
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.api.Sidebar
 import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
+import dev.tarkan.titlemanager.bukkit.plugin.HealthSnapshot
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
@@ -65,6 +66,14 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val runtimeVersionModule: RuntimeVersionModule by inject(RuntimeVersionModule::class.java)
     private val externalPlaceholderIntegration: ExternalPlaceholderIntegration by inject(ExternalPlaceholderIntegration::class.java)
 
+    private var health: HealthSnapshot? = null
+
+    @Synchronized
+    internal fun healthSnapshot(): HealthSnapshot {
+        val tick = player.ticksLived
+        return health?.takeIf { it.tick == tick } ?: HealthSnapshot(tick, this).also { health = it }
+    }
+
     private var sidebar: RuntimeSidebar? = null
     private var playerListSessionId = 0L
     private var scoreboardSessionId = 0L
@@ -92,7 +101,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private var titleJob: Job? = null
     private var subtitleJob: Job? = null
-    private var actionbarTimer: TimedActionbar? = null
+    @Volatile private var actionbarTimer: ActionbarTimer? = null
     private var actionbarJob: Job? = null
 
     fun hasScoreboard(): Boolean {
@@ -281,7 +290,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         message: String,
         delay: Long = 0,
         format: TextFormat? = TextFormat.LEGACY,
-        duration: TitleManagerDuration? = null
+        lifetime: ActionbarLifetime = ActionbarLifetime.Native
     ): Long {
         requireRuntimeCapability(RuntimeCapability.ACTIONBAR)
 
@@ -303,7 +312,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect {
-                    sendActionBar(it.component(format), duration, sessionId)
+                    sendActionBar(it.component(format), lifetime, sessionId)
                 }
         }
 
@@ -656,48 +665,60 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
-    private suspend fun sendActionBar(actionBar: Component, duration: TitleManagerDuration?, sessionId: Long) {
+    private suspend fun sendActionBar(actionBar: Component, lifetime: ActionbarLifetime, sessionId: Long) {
+        // The timer delivers the latest frame on the Bukkit thread. Coalesce a change
+        // and a refresh due on the same tick into a single packet.
+        val timer = actionbarTimer
+        if (timer != null && timer.sessionId == sessionId) {
+            timer.latest = actionBar
+            return
+        }
         callRuntime(runtimeVersionModule.threadingPolicy.actionbar) {
             if (sessionId != actionbarSessionId) return@callRuntime
             runtimeVersionModule.sendActionBar(player, actionBar)
-            if (duration != null) {
-                val timer = actionbarTimer
-                if (timer == null) actionbarTimer = TimedActionbar(duration, sessionId, actionBar)
-                else timer.updated(actionBar)
+            if (lifetime != ActionbarLifetime.Native) {
+                actionbarTimer = ActionbarTimer(lifetime as? ActionbarLifetime.Timed, sessionId, actionBar)
             }
         }
     }
 
     // Start on the first delivered frame. Check both clocks on the Bukkit thread so
     // a stalled server catches up once, without replaying missed refreshes.
-    private inner class TimedActionbar(
-        private val duration: TitleManagerDuration,
-        private val sessionId: Long,
-        private var frame: Component
+    private inner class ActionbarTimer(
+        private val timed: ActionbarLifetime.Timed?,
+        val sessionId: Long,
+        private var lastSent: Component
     ) : Runnable {
+        @Volatile var latest = lastSent
         private val start = plugin.elapsedTimeSource.markNow()
         private var lastUpdate = 0L
         private var ticks = 0L
         val task = plugin.server.scheduler.runTaskTimer(plugin, this, 1L, 1L)
 
-        fun updated(value: Component) {
-            frame = value
-            lastUpdate = start.elapsedNow().inWholeMilliseconds
-        }
-
         override fun run() {
-            if (sessionId != actionbarSessionId) return
+            if (actionbarTimer !== this || sessionId != actionbarSessionId) return
+            val current = latest
             val elapsed = start.elapsedNow().inWholeMilliseconds
-            val passed = when (duration.clock) {
-                TitleManagerDuration.Clock.TICKS -> ++ticks
-                TitleManagerDuration.Clock.ELAPSED -> elapsed
-            }
-            if (passed >= duration.quantity) {
-                cancelActionbarSession(sessionId)
-            } else if (elapsed - lastUpdate >= 1000) {
-                runtimeVersionModule.sendActionBar(player, frame)
+            ticks++
+            if (timed != null && expired(timed.duration, elapsed)) {
+                when (timed.expiration) {
+                    ActionbarLifetime.Expiration.CLEAR -> cancelActionbarSession(sessionId)
+                    ActionbarLifetime.Expiration.FADE -> {
+                        // Allow an explicit clear during the client's 60-tick lifetime.
+                        actionbarJob?.takeIf { it.isActive }?.cancel()
+                        if (elapsed - lastUpdate >= 3000) stopActionbar()
+                    }
+                }
+            } else if (current != lastSent || elapsed - lastUpdate >= 1000) {
+                runtimeVersionModule.sendActionBar(player, current)
+                lastSent = current
                 lastUpdate = elapsed
             }
+        }
+
+        private fun expired(duration: TitleManagerDuration, elapsed: Long) = when (duration.clock) {
+            TitleManagerDuration.Clock.TICKS -> ticks >= duration.quantity
+            TitleManagerDuration.Clock.ELAPSED -> elapsed >= duration.quantity
         }
     }
 

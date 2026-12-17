@@ -306,6 +306,8 @@ worlds:
 
 Use positive lifetimes. The validator accepts `duration: 20t` for server ticks or `duration: 1m30s` for elapsed time. Bare whole numbers count ticks.
 At 10 TPS, `/tm actionbar msg -duration=20t Alice Ready` lasts two seconds and `/tm actionbar msg -duration=1s Bob Ready` lasts one.
+Timed Actionbars clear by default. Add `-expiration=fade` to let Minecraft remove the message three seconds after its last refresh.
+Use `/tm actionbar bc -persistent Maintenance` to keep a message visible until cleared or replaced. Omit lifetime flags for native expiry.
 Keep legacy units. `delayMilliseconds: 20` means 20 milliseconds. Announcer `interval: 1` schedules 20 server ticks, even at 10 TPS.
 This build still uses native expiry for Welcome Actionbars. Omit `duration` in live designs.
 
@@ -557,6 +559,11 @@ Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `
 | `%{color:#ffaa00}`, `%{colour:#ffaa00}`, `%{c:#ffaa00}` | RGB colour for following text |
 | `%{gradient:[#ffaa00,#ffff55]Ravenhold}` | Static RGB gradient over the supplied text |
 | `%{health}`, `%{builtin:health}` | Current health in points, excluding absorption. Displays up to two decimal places. |
+| `%{max-health}`, `%{builtin:max-health}` | Effective maximum points, including modifiers. Client health scaling leaves this unchanged. |
+| `%{health-percentage}`, `%{builtin:health-percentage}` | Current points as a percentage of maximum, from 0 to 100. Write `%{health-percentage}%` to include the sign. |
+| `%{hearts}`, `%{builtin:hearts}` | Current points divided by two, including fractional hearts. |
+| `%{max-hearts}`, `%{builtin:max-hearts}` | Effective maximum points divided by two. |
+| `%{absorption}`, `%{builtin:absorption}` | Extra absorption points. Older servers use the player handle and report this in diagnostics. |
 
 ## Registered animations
 
