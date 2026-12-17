@@ -53,7 +53,6 @@ import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh.Frame
 import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.plugin.PlayerSnapshot
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
-import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.hasFont
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.sendLegacySpigotChat
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.sendSpigotChat
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.spigotSupportsShadows
@@ -181,11 +180,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private var titleSessionId = 0L
     private var subtitleSessionId = 0L
     private var actionbarSessionId = 0L
-    private var lastPlayerListHeaderAndFooter: Pair<Component, Component>? = null
-    private var lastScoreboardTitle: SidebarText? = null
-    private data class RenderedRow(val text: SidebarText, val score: SidebarScore)
-    private val lastScoreboardValues = mutableMapOf<Int, RenderedRow>()
-
+    private var playerListSession: PlayerListSession? = null
     private var playerListJob: Job? = null
     private var scoreboardJob: Job? = null
     private var titleJob: Job? = null
@@ -225,8 +220,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     fun removeScoreboard() {
         scoreboardJob?.cancel()
         scoreboardJob = null
-        lastScoreboardTitle = null
-        lastScoreboardValues.clear()
         val activeSidebar = sidebar ?: return
         if (player.isOnline) {
             callRuntimeBlocking(runtimeVersionModule.threadingPolicy.sidebar) {
@@ -728,6 +721,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val sessionId = nextPlayerListSessionId()
 
         playerListJob?.cancel()
+        playerListSession = null
         val inputs = if ("%{" in header || "%{" in footer) {
             callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, listOf(header, footer), configured) }
         } else null
@@ -904,8 +898,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             return startLegacyPlayerList(configured, header, footer, updateIntervalMilliseconds)
         }
         playerListJob?.cancel()
-        lastPlayerListHeaderAndFooter = null
         requirePlayerListCapability()
+        val output = PlayerListSession(
+            { text, field -> delivery(text, field, runtimeVersionModule.supportsPlayerListFonts(player)) },
+            { top, bottom -> runtimeVersionModule.sendPlayerListHeaderAndFooter(player, top, bottom) }
+        )
+        playerListSession = output
 
         val sessionId = nextPlayerListSessionId()
 
@@ -918,11 +916,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 val top by lazy { DisplayPlayback(headerAnimation, format, loop = true, requests = requests) }
                 val bottom by lazy { DisplayPlayback(footerAnimation, format, loop = true, requests = requests) }
                 onDisplayTicks(updateIntervalMilliseconds) {
-                    val current = top.current() to bottom.current()
-                    if (current != lastPlayerListHeaderAndFooter) {
-                        lastPlayerListHeaderAndFooter = current
-                        deliverPlayerList(current.first, current.second)
-                    }
+                    output.update(top.current() to bottom.current())
                     true
                 }
                 return@launchDisplay
@@ -943,9 +937,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 .collect { (headerText, footerText) ->
                     deliver(headerText.hasRequests || footerText.hasRequests) {
                         val state = headerText.component(format) to footerText.component(format)
-                        if (state != lastPlayerListHeaderAndFooter) {
-                            lastPlayerListHeaderAndFooter = state
-                            sendPlayerListHeaderAndFooter(state.first, state.second)
+                        callRuntime(runtimeVersionModule.threadingPolicy.playerList) {
+                            if (output === playerListSession) output.update(state)
                         }
                     }
                 }
@@ -993,6 +986,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         cancelScoreboardJob()
         giveScoreboard()
 
+        val output = SidebarSession(checkNotNull(sidebar), plugin.hudFormatting::visibleScores)
         val fields = (content.flatMap { listOfNotNull(it.text, it.value, it.fallback) } + title)
             .filterIsInstance<Sidebar.Formatted>().map { it.source }
         scoreboardJob = launchDisplay(RuntimeCapability.SIDEBAR, fields) {
@@ -1002,32 +996,19 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 ensureActive()
                 val rows = sidebarRows(line, config)
                 if (rows.live) {
-                    var previous: RenderedRow? = null
-                    updates += {
-                        val row = rows.current()
-                        if (row != previous) {
-                            if (sidebar?.set(index + 1, row.text, row.score) == false) plugin.hudFormatting.visibleScores()
-                            previous = row
-                        }
-                    }
+                    updates += { output.row(index + 1, rows.current()) }
                 } else launch {
                     // A continuously changing column may never leave a quiet interval.
                     // Keep the latest frame while the previous update is on screen.
                     rows.frames.conflate().collect { row ->
-                        setScoreboardValueAsync(index + 1, row)
+                        callRuntime(runtimeVersionModule.threadingPolicy.sidebar) { output.row(index + 1, row) }
                         delay(updateIntervalMilliseconds)
                     }
                 }
             }
 
             val heading = sidebarText(config.title, config, "Sidebar heading")
-            if (heading.live) updates += {
-                val text = heading.current()
-                if (text != lastScoreboardTitle) {
-                    sidebar?.heading(text)
-                    lastScoreboardTitle = text
-                }
-            }
+            if (heading.live) updates += { output.heading(heading.current()) }
             if (updates.isNotEmpty()) launch {
                 onDisplayTicks(updateIntervalMilliseconds) {
                     updates.forEach { it() }
@@ -1046,7 +1027,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { titleText ->
-                    setScoreboardTitleAsync(titleText)
+                    callRuntime(runtimeVersionModule.threadingPolicy.sidebar) { output.heading(titleText) }
                 }
         }
 
@@ -1108,7 +1089,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
         if (playerListJob === job) {
             playerListJob = null
-            lastPlayerListHeaderAndFooter = null
+            playerListSession = null
         }
     }
 
@@ -1270,10 +1251,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         loadedPacks.value = if (loaded == null) previous - id else previous + (id to loaded)
         // Only a switch to or from known absence changes what the player sees.
         if (previous[id] != false && loaded != false) return
-        lastPlayerListHeaderAndFooter?.let { (header, footer) ->
-            if (header.hasFont() || footer.hasFont()) callRuntimeBlocking(runtimeVersionModule.threadingPolicy.playerList) {
-                deliverPlayerList(header, footer)
-            }
+        playerListSession?.let { output ->
+            callRuntimeBlocking(runtimeVersionModule.threadingPolicy.playerList) { output.refreshFonts() }
         }
         plugin.bossBars.refreshFonts(player.uniqueId)
     }
@@ -1811,44 +1790,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         private fun expired(duration: TitleManagerDuration, elapsed: Long) = when (duration.clock) {
             TitleManagerDuration.Clock.TICKS -> ticks >= duration.quantity
             TitleManagerDuration.Clock.ELAPSED -> elapsed >= duration.quantity
-        }
-    }
-
-    private fun deliverPlayerList(header: Component, footer: Component) {
-        val fonts = runtimeVersionModule.supportsPlayerListFonts(player)
-        runtimeVersionModule.sendPlayerListHeaderAndFooter(player,
-            delivery(header, "Player list header", fonts),
-            delivery(footer, "Player list footer", fonts)
-        )
-    }
-
-    private suspend fun sendPlayerListHeaderAndFooter(header: Component, footer: Component) {
-        callRuntime(runtimeVersionModule.threadingPolicy.playerList) {
-            deliverPlayerList(header, footer)
-        }
-    }
-
-    private suspend fun setScoreboardTitleAsync(title: SidebarText) {
-        if (title == lastScoreboardTitle) {
-            return
-        }
-        lastScoreboardTitle = title
-
-        callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
-            sidebar?.heading(title)
-        }
-    }
-
-    private suspend fun setScoreboardValueAsync(index: Int, value: RenderedRow) {
-        requireScoreboardIndex(index)
-
-        if (lastScoreboardValues[index] == value) {
-            return
-        }
-        lastScoreboardValues[index] = value
-
-        callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
-            if (sidebar?.set(index, value.text, value.score) == false) plugin.hudFormatting.visibleScores()
         }
     }
 

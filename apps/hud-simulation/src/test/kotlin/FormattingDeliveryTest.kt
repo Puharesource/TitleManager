@@ -28,6 +28,23 @@ import kotlin.test.*
 
 class FormattingDeliveryTest {
     @Test
+    fun `unsupported Player list shadows send one effective pair per session`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
+        folder.resolve("player-list.yml").writeText("header: '\${shade}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50")
+        folder.resolve("animations").mkdirs()
+        folder.resolve("animations/shade.txt").writeText("[1]<shadow:#123456>Home</shadow>\n[1]<shadow:#654321>Home</shadow>")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            advanceTo(6)
+            fun sends() = decoded("Alice").filterIsInstance<PlayerListPacket.HeaderFooter>()
+            assertEquals(1, sends().size)
+            api.setPlayerListHeaderAndFooter(alice, "Home", "Lobby")
+            advanceTo(9)
+            assertEquals(2, sends().size)
+        }
+    }
+
+    @Test
     fun `API icons resolve like configured icons for each recipient without expanding adjacent literals`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
         folder.resolve("icons.yml").writeText("""
