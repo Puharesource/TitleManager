@@ -155,8 +155,19 @@ Write these packets directly, without the Bukkit broadcast loop.
 5. Reset `a` for `obj`, remove the objective and replay the initial objective
    and display packets. The board should have no rows.
 
-The extra blank score sample in `SidebarReferenceTest` uses the same writer
-with owner `row`, objective `obj`, score 42, null display and `BlankFormat.INSTANCE`.
+The `SidebarReferenceTest` sequence uses the owner `row`, objective `obj`,
+score 42 and null display from the original capture. Combine that header
+with the captured formats in order, starting with no format, then fixed
+green `24ms`, bold gold, blank and finally no format. The simulation routes
+these through Paper 499’s `PaperScoreboardFormat.asVanilla` and packet writer.
+
+[SidebarValueDeliveryTest](src/test/kotlin/SidebarValueDeliveryTest.kt)
+compares automatic delivery on Paper 1.20.2 and 1.20.4. Paper sends an
+update on each setter. For new custom rows, the automatic adapter sets the
+format first so the client never receives an unformatted ordering number.
+An initial formatted zero can precede the assigned ordering score. Later
+value updates keep that score and send only the changed format. On older
+servers, changes clipped out of both team fields send no further row packets.
 
 The browser exposes each row's left text and right value as formatted strings.
 An empty value occupies no space on the right. The score packet retains the

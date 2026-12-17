@@ -7,10 +7,10 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeCapabilityDetail
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
 import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
-import io.papermc.paper.scoreboard.numbers.NumberFormat
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.title.Title
 import java.time.Duration
@@ -24,7 +24,6 @@ import org.bukkit.scoreboard.Scoreboard
 import org.bukkit.scoreboard.Team
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
 
 class BukkitApiRuntimeAdapter(
     private val server: Server,
@@ -98,12 +97,16 @@ class BukkitApiRuntimeAdapter(
         return get(player.uniqueId) ?: DEFAULT_TITLE_TICKS
     }
 
+    private val scoreFormats by lazy { PaperScoreFormats.detect(server) }
+
     override fun createSidebar(player: Player): RuntimeSidebar {
         val scoreboard = server.scoreboardManager.newScoreboard
 
         player.scoreboard = scoreboard
 
-        return ScoreboardRuntimeSidebar(server, player, BukkitApiScoreboardHandler(scoreboard, serverVersion.matchesNmsVersion("v1_17_R1")))
+        return ScoreboardRuntimeSidebar(server, player, BukkitApiScoreboardHandler(
+            scoreboard, serverVersion.matchesNmsVersion("v1_17_R1"), scoreFormats
+        ))
     }
 
     companion object {
@@ -153,11 +156,13 @@ private data class BukkitApiTitleTicks(
 private class BukkitApiScoreboardHandler(
     override val scoreboard: Scoreboard,
     private val limitedTeamFields: Boolean,
-    title: String = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE,
-    private val lines: MutableMap<Int, String> = ConcurrentHashMap()
+    private val scoreFormats: PaperScoreFormats?,
+    title: String = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE
 ) : ScoreboardRuntimeSidebarHandler() {
+    private data class Line(val text: String, val score: SidebarScore)
+    private val lines = ConcurrentHashMap<Int, Line>()
+    override val supportsCustomScores get() = scoreFormats != null
     private var objective: Objective
-    private val isUpdatePending = AtomicBoolean(false)
 
     override var title: String = ""
         set(value) {
@@ -166,7 +171,6 @@ private class BukkitApiScoreboardHandler(
             }
             field = value
             objective.setDisplayName(value.heading(128))
-            isUpdatePending.set(true)
         }
 
     init {
@@ -175,49 +179,32 @@ private class BukkitApiScoreboardHandler(
         this.objective.displaySlot = DisplaySlot.SIDEBAR
     }
 
-    override fun get(index: Int) = lines[index]
+    override fun get(index: Int) = lines[index]?.text
 
-    override fun set(index: Int, text: String) {
-        val isNew = lines[index] != text
-        lines[index] = text
-        val team = getOrCreateTeam(index)
-        if (limitedTeamFields) team.setRow(text, 64, stripColors = true, onTruncation)
-        else team.setPrefix(text)
-        objective.getScore(getTeamName(index)).score = RuntimeTextConstants.sidebarScore(index)
-
-        if (isNew) {
-            isUpdatePending.set(true)
-        }
+    override fun set(index: Int, value: String) {
+        set(index, value, SidebarScore.Native)
     }
 
-    private var scoreFormats = true
-
-    override fun hideScore(index: Int): Boolean {
-        if (!scoreFormats) return false
-        val score = objective.getScore(getTeamName(index))
-        scoreFormats = try {
-            score.numberFormat(NumberFormat.blank())
-            true
-        } catch (_: NoClassDefFoundError) {
-            false
-        } catch (_: NoSuchMethodError) {
-            false
-        } catch (_: RuntimeException) {
-            // Some implementations expose the Paper signature but reject the operation.
-            false
+    override fun set(index: Int, text: String, score: SidebarScore): Boolean {
+        val previous = lines[index]
+        if (previous?.text != text) {
+            val team = getOrCreateTeam(index)
+            if (limitedTeamFields) team.setRow(text, 64, stripColors = true)
+            else team.setPrefix(text)
         }
-        return scoreFormats
+        if (previous?.score != score) {
+            val entry = objective.getScore(getTeamName(index))
+            // Paper immediately sends each setter. Install the format before
+            // the first ordering score so an empty value never flashes red.
+            if (score != SidebarScore.Native || previous != null) scoreFormats?.apply(entry, score)
+            if (previous == null) entry.score = RuntimeTextConstants.sidebarScore(index)
+        }
+        lines[index] = Line(text, score)
+        return supportsCustomScores || score == SidebarScore.Native
     }
 
     override fun remove(index: Int) {
-        val existed = lines.remove(index) != null
-
-        if (existed) {
-            val teamName = getTeamName(index)
-            scoreboard.resetScores(teamName)
-            scoreboard.getTeam(teamName)?.unregister()
-            isUpdatePending.set(true)
-        }
+        if (lines.remove(index) != null) resetEntry(getTeamName(index))
     }
 
     private fun getTeamName(index: Int): String = RuntimeTextConstants.scoreboardEntry(index)

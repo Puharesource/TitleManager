@@ -235,18 +235,12 @@ private class LegacySpigotScoreboardHandler(
         lines[index] = text
 
         val team = getOrCreateTeam(index)
-        team.setRow(text, teamLimit, stripColors = minor == 16, onTruncation)
+        team.setRow(text, teamLimit, stripColors = minor == 16)
         objective.getScore(getTeamName(index)).score = RuntimeTextConstants.sidebarScore(index)
     }
 
     override fun remove(index: Int) {
-        val existed = lines.remove(index) != null
-
-        if (existed) {
-            val teamName = getTeamName(index)
-            scoreboard.resetScores(teamName)
-            scoreboard.getTeam(teamName)?.unregister()
-        }
+        if (lines.remove(index) != null) resetEntry(getTeamName(index))
     }
 
 
