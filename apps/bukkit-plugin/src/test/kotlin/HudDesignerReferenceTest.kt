@@ -58,6 +58,16 @@ class HudDesignerReferenceTest {
         assertContains(reference, "20 server ticks")
     }
 
+    @Test
+    fun `the guide pairs named Countdown examples with the separate animation syntax`() {
+        for (file in listOf("countdowns.yml", "player-list.yml")) {
+            assertContains(reference, "(../examples/countdowns/$file)")
+        }
+        assertContains(reference, "%{countdown:event:HH:mm:ss}")
+        assertContains(reference, "\${countdown:10}")
+        assertContains(reference, "playerinfo.sqlite")
+    }
+
     private val reference = Path.of("../../skills/titlemanager-minecraft-config/references/configuration.md").readText()
 
     @Test

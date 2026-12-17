@@ -35,7 +35,7 @@ class ViewerSession(
     private data class TimedInput(val tick: Long, val input: Input)
     private data class Timeline(
         val trace: Trace, val snapshots: Map<Long, Environment>, val hudWarning: String?, val commandFeedback: String?,
-        val suspendedActionbarChanged: Boolean
+        val acceptedWithoutPackets: Boolean, val countdownFeedback: Map<TimedInput, String>
     )
 
     private var inputs = buildList {
@@ -118,6 +118,7 @@ class ViewerSession(
             put("tickDurations", Json.encodeToJsonElement(trace.tickDurations))
             val lastCommand = inputs.lastOrNull { it.tick <= position && it.input is Command }
             put("command", (lastCommand?.input as? Command)?.line.orEmpty())
+            timeline.countdownFeedback[lastCommand]?.let { put("commandFeedback", it) }
             val packets = trace.packets.map { packet ->
                 buildJsonObject {
                     put("tick", packet.tick)
@@ -152,7 +153,7 @@ class ViewerSession(
                 old == null || packet.tick != old.tick || packet.recipient != old.recipient ||
                     packet.id != old.id || !packet.payload.contentEquals(old.payload)
             }
-            require(changed || candidate.suspendedActionbarChanged) {
+            require(changed || candidate.acceptedWithoutPackets) {
                 candidate.commandFeedback ?: "No new HUD packets. Check command syntax, recipient and sender permissions."
             }
         }
@@ -180,9 +181,11 @@ class ViewerSession(
         val snapshots = linkedMapOf<Long, Environment>()
         var warning: String? = null
         var commandFeedback: String? = null
-        var suspendedActionbarChanged = false
+        var acceptedWithoutPackets = false
+        val feedback = mutableMapOf<TimedInput, String>()
         val trace = scenario(version, dataDirectory = directory, adapter = adapter, roster = true, integrations = integrations) {
-            for ((tick, input) in inputs) {
+            for (step in inputs) {
+                val (tick, input) = step
                 advanceTo(tick)
                 when (input) {
                     is Change -> {
@@ -195,8 +198,13 @@ class ViewerSession(
                         val suspended = snapshots.values.last().online.filter { it.actionbarSuspended }
                         fun status() = suspended.map { commandWithFeedback("tm actionbar active ${it.name}", null) }
                         val before = status()
-                        commandFeedback = commandWithFeedback(input.line, input.sender)
-                        suspendedActionbarChanged = before != status()
+                        val result = commandWithFeedback(input.line, input.sender)
+                        commandFeedback = result.message
+                        if (result.countdownAccepted && result.message != null) {
+                            val plain = result.message.replace(Regex("(?i)§[0-9a-fk-orx]"), "")
+                            feedback[step] = "Tick $tick · $plain"
+                        }
+                        acceptedWithoutPackets = result.countdownAccepted || before != status()
                     }
                     is Reload -> reload(input.files)
                 }
@@ -204,7 +212,7 @@ class ViewerSession(
             advanceTo(endTick)
             warning = hudWarning
         }
-        return Timeline(trace, snapshots, warning, commandFeedback, suspendedActionbarChanged)
+        return Timeline(trace, snapshots, warning, commandFeedback, acceptedWithoutPackets, feedback)
     }
 
     private fun JsonObject.string(key: String) = getValue(key).jsonPrimitive.content

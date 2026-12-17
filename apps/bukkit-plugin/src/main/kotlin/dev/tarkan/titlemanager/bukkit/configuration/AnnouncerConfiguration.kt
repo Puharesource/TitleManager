@@ -5,6 +5,9 @@ import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
 import dev.tarkan.titlemanager.selection.SelectionStrategy
 import dev.tarkan.titlemanager.time.TitleManagerDuration
+import java.net.URI
+import java.net.URISyntaxException
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -42,7 +45,41 @@ data class AnnouncerTimingConfiguration(
 }
 
 @Serializable
-open class AnnouncementMessage(val chat: List<String>? = null) : MessageFields()
+open class AnnouncementMessage(val chat: List<YamlNode>? = null) : MessageFields() {
+    internal fun chatLines(path: String) = chat?.mapIndexed { index, node ->
+        if (node is YamlScalar) AnnouncementChatLine(node.content)
+        else node.decodeAt<AnnouncementChatLine>("$path.chat[$index]")
+    }
+}
+
+@Serializable
+internal class AnnouncementChatLine(val text: String, val hover: String? = null, val click: ChatClick? = null)
+
+@Serializable
+internal class ChatClick(val action: Action, val value: String) {
+    init {
+        require(value.isNotBlank()) { "click.value must not be blank" }
+        if (action == Action.OPEN_URL && '%' !in value && "\${" !in value) {
+            require(isWebLink(value)) { "click.value requires an http or https URL" }
+        }
+    }
+
+    companion object {
+        fun isWebLink(value: String): Boolean = try {
+            val url = URI(value)
+            url.host != null && (url.scheme.equals("http", true) || url.scheme.equals("https", true))
+        } catch (_: URISyntaxException) {
+            false
+        }
+    }
+
+    @Serializable
+    enum class Action {
+        @SerialName("open_url") OPEN_URL,
+        @SerialName("suggest_command") SUGGEST_COMMAND,
+        @SerialName("copy_to_clipboard") COPY_TO_CLIPBOARD
+    }
+}
 
 @Serializable
 private class EntryFields(val reference: String? = null, val id: String? = null) : AnnouncementMessage()
@@ -61,29 +98,31 @@ class AnnouncementSchedule(
 internal class AnnouncementEntry(
     val id: String?,
     val message: DisplayMessage,
-    val chat: List<String>,
+    val chat: List<AnnouncementChatLine>,
     path: String,
     fields: AnnouncementMessage
 ) {
     init {
         require(!message.title.isNullOrBlank() || !message.subtitle.isNullOrBlank() ||
-            message.actionbar != null || message.bossBar != null || chat.any(String::isNotBlank)) {
+            message.actionbar != null || message.bossBar != null || chat.any { it.text.isNotBlank() }) {
             "$path needs a Title, subtitle, Actionbar, Boss bar or chat"
         }
     }
 
-    val text = fields.configuredText(path, message)
+    val text = fields.configuredText(path, message, if (fields.chat != null) chat else emptyList())
 }
 
 // Diagnose text at the source, even if a definition is referenced by many schedules.
-internal fun MessageFields.configuredText(path: String, message: DisplayMessage) = buildList {
+internal fun MessageFields.configuredText(
+    path: String, message: DisplayMessage, chat: List<AnnouncementChatLine> = emptyList()
+) = buildList {
     val file = when {
         path.startsWith("welcome") -> ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME
         path.startsWith("countdowns.") -> ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME
         else -> ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME
     }
-    fun addText(key: String, value: String?) {
-        if (value != null) add(ConfiguredText(file, "$path.$key", value))
+    fun addText(key: String, value: String?, usage: ConfiguredText.Usage = ConfiguredText.Usage.DISPLAY) {
+        if (value != null) add(ConfiguredText(file, "$path.$key", value, usage))
     }
     addText("title", title)
     addText("subtitle", subtitle)
@@ -93,7 +132,11 @@ internal fun MessageFields.configuredText(path: String, message: DisplayMessage)
             if (bossBar.get<YamlNode>(key.substringBefore('.')) != null) addText("bossBar.$key", source)
         }
     }
-    if (this@configuredText is AnnouncementMessage) chat?.forEachIndexed { index, line -> addText("chat[$index]", line) }
+    chat.forEachIndexed { index, line ->
+        addText("chat[$index].text", line.text, ConfiguredText.Usage.CHAT)
+        addText("chat[$index].hover", line.hover, ConfiguredText.Usage.CHAT)
+        addText("chat[$index].click.value", line.click?.value, ConfiguredText.Usage.CLICK_VALUE)
+    }
 }
 
 internal class ResolvedSchedule(
@@ -116,7 +159,7 @@ internal class AnnouncementCatalog(
     val messages = file.messages.mapValues { (id, fields) ->
         val path = "messages.$id"
         requireId(id, path)
-        AnnouncementEntry(id, fields.resolve(path, bars, actionbars), fields.chat.orEmpty(), path, fields)
+        AnnouncementEntry(id, fields.resolve(path, bars, actionbars), fields.chatLines(path).orEmpty(), path, fields)
     }
 
     val schedules = file.schedules.mapValues { (id, schedule) ->
@@ -148,7 +191,7 @@ internal class AnnouncementCatalog(
         }
         val base = source?.resolve("messages.${fields.reference}", bars, actionbars, defaults) ?: defaults
         val message = fields.resolve(path, bars, actionbars, base)
-        return AnnouncementEntry(fields.id ?: fields.reference, message, fields.chat ?: source?.chat.orEmpty(), path, fields)
+        return AnnouncementEntry(fields.id ?: fields.reference, message, fields.chatLines(path) ?: messages[fields.reference]?.chat.orEmpty(), path, fields)
     }
 
     private fun requireId(id: String, path: String) {

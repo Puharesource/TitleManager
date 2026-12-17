@@ -19,6 +19,20 @@ import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
     @Test
+    fun `Viewer retains silent Countdown changes and reports status even without HUD packets`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 80)
+        fun run(tick: Int, line: String) = viewer.send("""{"action":"run","tick":$tick,"command":"$line"}""")
+        run(2, "/tm countdown start -silent race 40t")
+        run(12, "/tm cd pause race")
+        val result = run(20, "/tm cd status race")
+        assertContains(result.getValue("commandFeedback").jsonPrimitive.content, "race is paused with 30t")
+        assertEquals(result, viewer.send("""{"action":"replay"}"""))
+        assertContains(assertFailsWith<IllegalArgumentException> { run(25, "/tm cd pause race") }.message.orEmpty(), "running")
+        assertContains(run(30, "/tm cd list").getValue("commandFeedback").jsonPrimitive.content, "race")
+    }
+
+    @Test
     fun `Viewer preserves a plugin bar while an operator interrupts a scheduled Boss bar`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "boss-bars").copyRecursively(folder)
         val session = ViewerSession(null, folder, strict = true, playbackTicks = 100)
@@ -64,6 +78,39 @@ class ViewerSessionTest {
             val result = viewer.send("""{"action":"version","version":"$version","tick":42}""")
             assertEquals("00:02 00:02", result.header("Alice"))
             assertEquals("00:02 00:03", result.header("Bob"))
+        }
+    }
+
+    @Test
+    fun `Viewer restores personal ticks while elapsed and absolute clocks diverge after edits`(@TempDir folder: File) {
+        File(System.getProperty("hudExamples"), "countdowns").copyRecursively(folder)
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 150)
+        fun run(tick: Int, line: String) = viewer.send("""{"action":"run","tick":$tick,"command":"/tm cd $line"}""")
+        viewer.send("""{"action":"environment","tick":0,"changes":[
+            {"type":"server","capacity":20,"tps":20,"lagMillis":50,"serverTime":0}]}""")
+        viewer.send("""{"action":"join","tick":20,"name":"Bob"}""")
+        viewer.send("""{"action":"environment","tick":22,"changes":[{"type":"disconnect","name":"Alice"}]}""")
+        run(25, "pause event")
+        run(30, "add event 2s")
+        val definitions = folder.resolve("countdowns.yml")
+        definitions.writeText(definitions.readText().replace("duration: 10s", "duration: 30s\n    format: s.SSS"))
+        viewer.send("""{"action":"reload","tick":35}""")
+        run(40, "resume event")
+        viewer.send("""{"action":"join","name":"Alice","tick":62}""")
+        run(82, "status event")
+        for (version in listOf("1.8.8", "1.20.4")) {
+            val current = viewer.send("""{"action":"version","version":"$version","tick":82}""")
+            assertEquals("Event 5.300 | Doors 00:02", current.header("Alice"))
+            assertEquals(current.header("Alice"), current.header("Bob"))
+            assertEquals("Round 00:08", current.playerList("Alice").footer)
+            assertEquals("Round 00:07", current.playerList("Bob").footer)
+            assertEquals("Tick 82 · Countdown event is running with 5300ms remaining.", current.getValue("commandFeedback").jsonPrimitive.content)
+            assertEquals(current, viewer.send("""{"action":"replay"}"""))
+            val expired = viewer.send("""{"action":"start","tick":138}""")
+            assertEquals("Event 0.000 | Doors 00:00", expired.header("Alice"))
+            assertEquals("Round 00:06", expired.playerList("Alice").footer)
+            assertEquals("Round 00:05", expired.playerList("Bob").footer)
         }
     }
 

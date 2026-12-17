@@ -6,6 +6,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.plugin.ComputedAlias
+import dev.tarkan.titlemanager.bukkit.plugin.CountdownPlaceholder
 import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderPipeline
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
@@ -13,7 +14,14 @@ import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.time.Timing
 
-internal data class ConfiguredText(val file: String, val setting: String, val value: String)
+internal data class ConfiguredText(
+    val file: String,
+    val setting: String,
+    val value: String,
+    val usage: Usage = Usage.DISPLAY
+) {
+    enum class Usage { DISPLAY, CHAT, CLICK_VALUE }
+}
 
 internal const val MAX_SCOREBOARD_LINES = Sidebar.MAX_ROWS
 
@@ -134,6 +142,10 @@ class RuntimeConfigurationValidator(
                     if (!visited.add(alias to inherited)) return
                     for (reference in alias.references) inspect(reference, reference.variable.id, inherited)
                     return
+                }
+                val timer = pipeline.variable as? CountdownPlaceholder
+                if (timer != null && timer.name !in configurationManager.countdownsConfiguration.definitions) {
+                    onUnchecked("$file: $label uses Countdown '${timer.name}' without a definition in countdowns.yml. Check the name or start it ad hoc.")
                 }
                 pipeline.externalRequest?.let {
                     onUnchecked("$file: Configured $label uses '%$it%'. Verify PlaceholderAPI and its expansion on the server.")

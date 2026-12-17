@@ -1,0 +1,2 @@
+header: 'Event %{countdown:event} | Doors %{countdown:doors}'
+footer: 'Round %{countdown:round}'
