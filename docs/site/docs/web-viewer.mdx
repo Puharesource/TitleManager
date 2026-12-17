@@ -151,6 +151,24 @@ simulated players, worlds, provider responses and playback details. Your own com
 in the files, so review any redactions before installation. Back up your current configuration, then
 extract into the TitleManager plugin folder. Test on a staging server and restore the backup if needed.
 
+### Read an animation while it plays
+
+Choose **Play**, then **Edit files** and open an animation. The current preview keeps running
+as you type. **Apply and replay** loads your changes. For example, try these frames with a
+[feature set to mixed mode](./configuration#choose-a-text-format).
+
+```text
+[0;20;0]&bCafé 🪐 %{player|upper}
+[0;20;0]<gold>Online</gold> <aqua>%{online|number}</aqua>
+[0;20;0]${text_write:<gold>Hi %{player}!</gold>}
+```
+
+Look for the timing in brackets, the animation name, and the placeholder and its transformation.
+Highlighting follows the feature that references the file. If features use different formats for
+the same animation, the editor highlights both syntaxes. Unreferenced files use the setting
+in `advanced.yml`. Highlighting leaves incomplete tags and expressions in the source.
+Use **Apply and replay** to check whether the plugin accepts the draft.
+
 ## Review an AI proposal
 
 Ask [TitleManager HUD Designer](./configure-with-ai) for a timed text mockup.
