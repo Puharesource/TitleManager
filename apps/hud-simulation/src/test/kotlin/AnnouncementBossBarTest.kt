@@ -1,7 +1,10 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
+import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
+import dev.tarkan.titlemanager.hud.BossBarEffects
 import dev.tarkan.titlemanager.time.TitleManagerDuration
+import org.mockbukkit.mockbukkit.MockBukkit
 import org.koin.core.context.GlobalContext
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -17,6 +20,48 @@ class AnnouncementBossBarTest {
         "boss-bars.yml" to "enabled: true\n" + bars.trimIndent(),
         "announcer.yml" to "enabled: true\n" + announcements.trimIndent()
     )
+
+    @Test
+    fun `a mandatory operator override hides the scheduled event and preserves plugin effects`() {
+        withViewerFiles(settings("""
+            schedules:
+              race:
+                interval: 1h
+                initialDelay: 2t
+                messages: [{bossBar: event}]
+        """, """
+            maxVisibleBars: 2
+            bars:
+              event: {type: timed, text: Race, order: 20, duration: 40t, progress: remaining, effects: {playMusic: true}}
+              stop: {type: controlled, text: Stop, order: 10, mandatory: true, effects: {darkenSky: true}}
+        """)) { folder ->
+            for (version in listOf("1.9", "1.20.4")) scenario(version, folder) {
+                val alice = join("Alice", returning = true)
+                val guide = MockBukkit.createMockPlugin("Guide")
+                api.broadcastBossBar(guide, "event", BossBarOptions("Quest", fog = true))
+                advanceTo(3)
+                val initial = client("Alice").bossBars
+                assertEquals(listOf("Quest", "Race"), initial.map { it.text })
+                assertEquals(BossBarEffects(playMusic = true, fog = true), client("Alice").bossBarEffects)
+                command("tm bb bc -bar=stop")
+                advanceTo(22)
+                val stopped = client("Alice")
+                assertEquals(listOf("Quest", "Stop"), stopped.bossBars.map { it.text })
+                assertEquals(initial.first(), stopped.bossBars.first())
+                assertEquals(BossBarEffects(true, version == "1.9", true), stopped.bossBarEffects)
+                command("tm bb remove stop")
+                val resumed = client("Alice")
+                assertEquals(listOf("Quest", "Race"), resumed.bossBars.map { it.text })
+                assertEquals(0.5f, resumed.bossBars.last().progress)
+                alice.server.pluginManager.disablePlugin(guide)
+                assertEquals("Race", client("Alice").bossBars.single().text)
+                assertEquals(BossBarEffects(false, true, version == "1.9"), client("Alice").bossBarEffects)
+                advanceTo(42)
+                assertEquals(emptyList(), client("Alice").bossBars)
+                assertEquals(BossBarEffects(), client("Alice").bossBarEffects)
+            }
+        }
+    }
 
     @Test
     fun `a local override shares the scheduled start and deadline without changing the library`() {

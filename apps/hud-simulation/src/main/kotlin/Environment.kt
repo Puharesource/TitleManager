@@ -37,7 +37,8 @@ data class PlayerState(
     val biome: String,
     val dimension: String,
     val uuid: String,
-    val actionbarSuspended: Boolean
+    val actionbarSuspended: Boolean,
+    val pluginBossBar: Boolean
 )
 
 @Serializable
@@ -109,7 +110,8 @@ sealed interface EnvironmentInput {
         val biome: String? = null,
         val dimension: String? = null,
         val uuid: String? = null,
-        val actionbarSuspended: Boolean? = null
+        val actionbarSuspended: Boolean? = null,
+        val pluginBossBar: Boolean? = null
     ) : EnvironmentInput {
         override fun applyTo(scenario: Scenario) {
             scenario.updatePlayer(this)
@@ -118,6 +120,7 @@ sealed interface EnvironmentInput {
             val destination = world?.let(scenario::world) ?: player.world
             if (actionbarSuspended == true) scenario.suspendActionbar(player)
             player.move(this, destination)
+            pluginBossBar?.let(player::showPluginBossBar)
             if (actionbarSuspended == false) {
                 player.actionbarSuspension?.close()
                 player.actionbarSuspension = null
