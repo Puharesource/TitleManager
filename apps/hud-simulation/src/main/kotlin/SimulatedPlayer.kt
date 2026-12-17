@@ -39,6 +39,17 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
     override fun getExpToLevel() = super.getExpToLevel().also { levelCostReads++ }
     override fun getTotalExperience() = super.getTotalExperience().also { totalExperienceReads++ }
 
+    var foodReads = 0
+        private set
+    var airReads = 0
+        private set
+    var maximumAirReads = 0
+        private set
+
+    override fun getFoodLevel() = super.getFoodLevel().also { foodReads++ }
+    override fun getRemainingAir() = super.getRemainingAir().also { airReads++ }
+    override fun getMaximumAir() = super.getMaximumAir().also { maximumAirReads++ }
+
     private var latency = 0
     private var grants: PermissionAttachment? = null
 

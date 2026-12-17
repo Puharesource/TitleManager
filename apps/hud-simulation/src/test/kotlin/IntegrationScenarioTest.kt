@@ -30,6 +30,104 @@ class IntegrationScenarioTest {
     }
 
     @Test
+    fun `survival shows each player's hunger saturation and exhaustion independently`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("player-list.yml").writeText("""
+            header: '%{food} %{food-percentage}% %{saturation} %{exhaustion} %{builtin:exhaustion:3}'
+        """.trimIndent())
+        for (version in listOf("1.8", "1.20.4")) scenario(version, folder) {
+            val alice = join("Alice")
+            val bob = join("Bob")
+            bob.foodLevel = 16
+            bob.saturation = 3.5f
+            bob.exhaustion = 1.125f
+            fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
+            fun checkHunger(tick: Long, expected: String) {
+                advanceTo(tick)
+                assertEquals(expected, header("Alice"))
+                assertEquals("16 80% 3.5 1.13 1.125", header("Bob"))
+            }
+            alice.foodLevel = 8
+            alice.saturation = 0f
+            alice.exhaustion = 0f
+            checkHunger(5, "8 40% 0 0 0")
+            alice.foodLevel = 20
+            alice.saturation = 7.25f
+            checkHunger(25, "20 100% 7.25 0 0")
+            alice.exhaustion = 2.5f
+            checkHunger(45, "20 100% 7.25 2.5 2.5")
+        }
+    }
+
+    @Test
+    fun `survival follows each player's air supply through submersion and replenishment`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("player-list.yml").writeText("""
+            header: '%{air}/%{max-air} %{air-percentage}% %{air-seconds}s'
+        """.trimIndent())
+        for (version in listOf("1.8", "1.20.4")) scenario(version, folder) {
+            val alice = join("Alice")
+            val bob = join("Bob")
+            bob.maximumAir = 600
+            bob.remainingAir = 241
+            fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
+            fun checkAir(tick: Long, remaining: Int, expected: String) {
+                alice.remainingAir = remaining
+                advanceTo(tick)
+                assertEquals(expected, header("Alice"))
+                assertEquals("241/600 40.17% 12.05s", header("Bob"))
+            }
+            alice.maximumAir = 300
+            checkAir(5, 240, "240/300 80% 12s")
+            checkAir(25, 1, "1/300 0.33% 0.05s")
+            checkAir(45, -8, "0/300 0% 0s")
+            checkAir(65, 300, "300/300 100% 15s")
+            alice.maximumAir = 400
+            checkAir(85, 300, "300/400 75% 15s")
+        }
+    }
+
+    @Test
+    fun `survival keeps percentages bounded when maximum air is invalid or exceeded`() {
+        for (version in listOf("1.8", "1.20.4")) scenario(version) {
+            val alice = join("Alice")
+            alice.remainingAir = 30
+            fun checkPercentage(tick: Long, maximum: Int, expected: String) {
+                alice.maximumAir = maximum
+                command("tm msg Alice %{air} %{air-seconds} %{builtin:air-percentage}")
+                advanceTo(tick)
+                assertEquals(expected, client("Alice").title)
+            }
+            checkPercentage(2, 0, "30 1.5 0")
+            checkPercentage(4, -1, "30 1.5 0")
+            checkPercentage(6, 20, "30 1.5 100")
+        }
+    }
+
+    @Test
+    fun `survival reads only displayed inputs once per player per refresh`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("title: Survival\nrows: ['%{food} food', '%{air} ticks']")
+        folder.resolve("player-list.yml").writeText("header: '%{food-percentage}% %{air-seconds}s'\nfooter: Survival")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice") as SimulatedPlayer
+            val bob = join("Bob") as SimulatedPlayer
+            fun reads() = listOf(alice, bob).map { listOf(it.foodReads, it.airReads, it.maximumAirReads) }
+            fun updates() = decoded("Bob").filter { it is SidebarPacket || it is PlayerListPacket.HeaderFooter }
+            advanceTo(5)
+            val initial = reads()
+            val delivered = updates()
+            alice.foodLevel = 16
+            alice.remainingAir = 240
+            advanceTo(45)
+            assertEquals(initial.map { (food, air, maximum) -> listOf(food + 2, air + 2, maximum) }, reads())
+            assertEquals(delivered, updates())
+            assertEquals(listOf("16 food", "240 ticks"), client("Alice").sidebar!!.rows.map { it.text })
+            assertEquals("80% 12s", client("Alice").apply { playerListOpen = true }.playerList!!.header)
+        }
+    }
+
+    @Test
     fun `XP shares one reading across displays and skips unchanged packets and unused inputs`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("title: XP\nrows: ['%{xp}/%{xp-required}', '%{xp-remaining} left']")
