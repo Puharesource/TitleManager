@@ -171,10 +171,12 @@ test("the release ZIP contains exactly one skill and its complete offline refere
       linked.add(path);
     }
   }
+  // Check the generated guide's file list against the defaults shipped in the plugin.
+  const defaults = readdirSync(join(site, "../../modules/bukkit/defaults/src/main/resources/DefaultConfigs"))
+    .filter(file => file.endsWith(".yml"));
   for (const design of ["cirrus", "clash", "classic", "grove", "orbit", "ravnborg"]) {
-    for (const file of ["actionbar", "advanced", "announcer", "gradients", "hooks", "placeholder",
-      "player-list", "scoreboard", "welcome-actionbar", "welcome-title"]) {
-      const path = `examples/designs/${design}/${file}.yml`;
+    for (const file of defaults) {
+      const path = `examples/designs/${design}/${file}`;
       linked.add(`${name}/${path}`);
     }
   }
