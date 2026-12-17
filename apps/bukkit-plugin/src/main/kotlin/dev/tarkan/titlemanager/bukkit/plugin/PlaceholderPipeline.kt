@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.plugin
 
 import dev.tarkan.titlemanager.animation.VariablePlaceholderAnimation
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
@@ -12,6 +13,7 @@ import kotlin.coroutines.cancellation.CancellationException
 internal fun playerAnimationParser(
     variables: VariablePlaceholderRegistry<PlayerContext>,
     animations: AnimationPlaceholderRegistry<PlayerContext>,
+    legacyColors: Boolean = true,
     escape: (String) -> String = { it }
 ) = AnimationParser(animations) { node, timing ->
     val pipeline = try {
@@ -22,7 +24,7 @@ internal fun playerAnimationParser(
         val data = node.data?.takeUnless { '|' in node.id }?.splitLiteral('|')?.first()
         PlaceholderPipeline(variable, data, emptyList(), invalid = true)
     } ?: return@AnimationParser null
-    VariablePlaceholderAnimation(pipeline.variable, timing) { context -> escape(pipeline.render(context)) }
+    VariablePlaceholderAnimation(pipeline.variable, timing) { context -> escape(pipeline.render(context, legacyColors)) }
 }
 
 internal class Transformation(
@@ -39,7 +41,7 @@ internal class PlaceholderPipeline(
 ) {
     val fallback = operations.firstNotNullOfOrNull { it.fallback }
 
-    fun render(context: PlayerContext): String {
+    fun render(context: PlayerContext, legacyColors: Boolean = true): String {
         if (invalid) context.plugin.hudFormatting.transformation(variable.id, "syntax")
         var original = ""
         var step = "lookup"
@@ -48,11 +50,19 @@ internal class PlaceholderPipeline(
             var value = if (variable is PlayerVariable) variable.value(data, context)
                 else PlaceholderValue(variable.processReplace(data, context))
             original = value.display
+            var first = 0
             if (!value.available || original.isEmpty()) {
-                if (fallback == null) context.plugin.hudFormatting.transformation(variable.id, step)
-                return fallback ?: original
+                if (fallback == null) {
+                    context.plugin.hudFormatting.transformation(variable.id, step)
+                    return original
+                }
+                first = operations.indexOfFirst { it.fallback != null } + 1
+                value = PlaceholderValue(fallback)
+            } else if (legacyColors && '&' in original) {
+                value = value.copy(display = original.color())
             }
-            for (operation in operations) {
+            for (index in first until operations.size) {
+                val operation = operations[index]
                 step = operation.name
                 value = operation.apply(value)
             }
@@ -132,7 +142,7 @@ private fun String.splitLiteral(separator: Char): List<String> {
     return result
 }
 
-private val arity = mapOf("default" to 1, "upper" to 0, "lower" to 0, "replace" to 2) + numericArity
+private val arity = textArity + numericArity
 
 private fun operation(source: String): Transformation {
     val parts = source.splitLiteral(':')
@@ -140,22 +150,5 @@ private fun operation(source: String): Transformation {
     require(name.isNotEmpty()) { "Remove the empty transformation after '|'." }
     val count = requireNotNull(arity[name]) { "Unknown transformation '$name'. Use ${arity.keys.joinToString()}." }
     require(parts.size == count + 1) { "'$name' expects $count argument${if (count == 1) "" else "s"}." }
-    return when (name) {
-        "default" -> Transformation(name, parts[1]) { if (it.display.isEmpty()) PlaceholderValue(parts[1]) else it }
-        "upper" -> editText(name) { it.uppercase() }
-        "lower" -> editText(name) { it.lowercase() }
-        "replace" -> {
-            require(parts[1].isNotEmpty()) { "'replace' expects nonempty search text." }
-            editText(name) { it.replace(parts[1], parts[2]) }
-        }
-        else -> numericOperation(name, parts)
-    }
-}
-
-private val legacyRuns = Regex("""§[0-9a-fk-orx]|[^§]+|§""", RegexOption.IGNORE_CASE)
-
-private fun editText(name: String, edit: (String) -> String) = Transformation(name) { value ->
-    PlaceholderValue(legacyRuns.replace(value.display) { run ->
-        if (run.value.startsWith('§')) run.value else edit(run.value)
-    })
+    return if (name in textArity) textOperation(name, parts) else numericOperation(name, parts)
 }

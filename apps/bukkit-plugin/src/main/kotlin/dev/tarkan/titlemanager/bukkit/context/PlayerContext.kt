@@ -600,7 +600,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         val parser = when (format ?: advancedConfiguration.textFormat) {
             TextFormat.LEGACY -> animationParser
-            else -> miniMessageAnimations.parser
+            TextFormat.MIXED -> miniMessageAnimations.mixedParser
+            TextFormat.MINIMESSAGE -> miniMessageAnimations.parser
         }
         return parser.parseAnimation(parsedLine)
     }
