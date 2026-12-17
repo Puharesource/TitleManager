@@ -87,6 +87,7 @@ import kotlin.io.path.*
 /** Optional observations of HUD work. Only the simulator installs an observer. */
 interface HudObserver {
     fun session(player: String, capability: String): kotlin.coroutines.CoroutineContext
+    fun <T> inSession(context: kotlin.coroutines.CoroutineContext, work: () -> T): T = work()
     fun lookup()
     fun pendingHandoffs(count: Int) {}
     fun sample() {}

@@ -417,7 +417,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     if (elapsed - last < interval) return
                     last = elapsed
                     try {
-                        if (update(elapsed)) return
+                        val observer = plugin.hudObserver
+                        if (observer == null) {
+                            if (update(elapsed)) return
+                        } else if (observer.inSession(continuation.context) { update(elapsed) }) return
                         cancel()
                         continuation.resumeWith(Result.success(Unit))
                     } catch (failure: Throwable) {
@@ -881,6 +884,16 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         format: TextFormat? = TextFormat.LEGACY
     ): Long = startPlayerList(header, footer, updateIntervalMilliseconds, format, configured = false)
 
+    private fun launchDisplay(
+        capability: String, fields: List<String>, start: suspend kotlinx.coroutines.CoroutineScope.() -> Unit
+    ): Job {
+        val inputs = if (fields.any { "%{" in it }) {
+            callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, fields) }
+        } else null
+        return coroutineScopeManager.scope.launch(session(capability) + (inputs ?: EmptyCoroutineContext), block = start)
+            .also { job -> if (inputs != null) job.invokeOnCompletion { inputs.close() } }
+    }
+
     private fun startPlayerList(
         header: String, footer: String, updateIntervalMilliseconds: Long, format: TextFormat?, configured: Boolean
     ): Long {
@@ -894,7 +907,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         val sessionId = nextPlayerListSessionId()
 
-        playerListJob = coroutineScopeManager.scope.launch {
+        playerListJob = launchDisplay(RuntimeCapability.PLAYER_LIST, listOf(header, footer)) {
             val headerAnimation = createAnimation(header, format)
             val footerAnimation = createAnimation(footer, format)
             if (headerAnimation.refreshWhileVisible || footerAnimation.refreshWhileVisible ||
@@ -909,7 +922,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                     true
                 }
-                return@launch
+                return@launchDisplay
             }
 
             var firstValue = true
@@ -977,7 +990,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         cancelScoreboardJob()
         giveScoreboard()
 
-        scoreboardJob = coroutineScopeManager.scope.launch {
+        val fields = (content.flatMap { listOfNotNull(it.text, it.value, it.fallback) } + title)
+            .filterIsInstance<Sidebar.Formatted>().map { it.source }
+        scoreboardJob = launchDisplay(RuntimeCapability.SIDEBAR, fields) {
             // Sample all live columns together, without queuing a previous tick's text for delivery.
             val updates = mutableListOf<() -> Unit>()
             for ((index, line) in content.withIndex()) {
@@ -1016,7 +1031,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     true
                 }
             }
-            if (heading.live) return@launch
+            if (heading.live) return@launchDisplay
             var firstValue = true
             heading.frames
                 .debounce {
@@ -1546,7 +1561,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private fun HudFrame.component(override: TextFormat?): Component {
         val format = override ?: advancedConfiguration.textFormat
         if (format == TextFormat.LEGACY) return component(source.hudText())
-        return render(format, this@PlayerContext).toRichText().toComponent(plugin.hudFormatting)
+        plugin.hudObserver?.render()
+        val rich = render(format, this@PlayerContext).toRichText()
+        plugin.hudObserver?.conversion()
+        return rich.toComponent(plugin.hudFormatting)
     }
 
     private fun String.hudText(): String {

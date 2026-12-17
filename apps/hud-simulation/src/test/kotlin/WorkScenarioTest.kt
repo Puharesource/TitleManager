@@ -8,6 +8,35 @@ import kotlin.test.assertEquals
 
 class WorkScenarioTest {
     @Test
+    fun `fixed rich aliases deliver once then stay idle until roster changes`() {
+        val inputs = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
+            "placeholder.yml" to "aliases: {brand: '<green>Lobby</green>'}",
+            "player-list.yml" to "header: '%{brand}'\nfooter: '%{name}'",
+            "scoreboard.yml" to "title: '%{brand}'\nrows: [{text: '%{name}', value: '%{online}'}]"
+        )
+        val trace = withViewerFiles(inputs) { folder ->
+            scenario("1.20.4", folder) {
+                join("Alice")
+                advanceTo(50)
+                assertEquals("§aLobby", client("Alice").sidebar!!.title)
+                join("Bob")
+                advanceTo(53)
+                assertEquals("Bob", client("Bob").sidebar!!.rows.single().text)
+                disconnect("Bob")
+                advanceTo(56)
+            }
+        }
+        for (display in listOf(Display.PLAYER_LIST, Display.SIDEBAR)) {
+            val first = trace.work(0L..4, "Alice", display)
+            assertEquals(if (display == Display.PLAYER_LIST) 2 else 3, first.renders)
+            assertEquals(first.renders, first.conversions)
+            assertEquals(HudWork(), trace.work(5L..49, "Alice", display))
+        }
+        assertEquals(2, trace.work(50L..56, "Alice", Display.SIDEBAR).renders)
+    }
+
+    @Test
     fun `hidden legacy scores share static fields across viewers`() {
         val files = mapOf(
             "advanced.yml" to "usingConfig: true\ntextFormat: legacy",

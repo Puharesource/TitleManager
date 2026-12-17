@@ -94,6 +94,16 @@ internal class WorkRecorder(private val server: SimulatedServer) : HudObserver {
     override fun session(player: String, capability: String): CoroutineContext =
         Session(player, Display.entries.single { it.capability == capability })
 
+    override fun <T> inSession(context: CoroutineContext, work: () -> T): T {
+        val session = context[SessionKey] ?: return work()
+        val previous = session.updateThreadContext(context)
+        return try {
+            work()
+        } finally {
+            session.restoreThreadContext(context, previous)
+        }
+    }
+
     private fun record(kind: HudOperation.Kind) {
         val session = current ?: return
         operations += HudOperation(server.workTick, session.player, session.display, kind)
