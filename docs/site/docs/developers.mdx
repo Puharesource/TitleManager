@@ -58,6 +58,8 @@ api.showTitle(player, greeting);
 
 ### Send and schedule Announcements
 
+The examples use the [community definition](./configuration#interactive-announcement-chat) in `announcer.yml`.
+
 Use `api.announcements(owner)` on the Bukkit main thread with your enabled plugin as `owner`. Named messages come from `announcer.yml`. Direct sends and plugin schedules work even when automatic scheduling in that file is disabled. Pass a player or collection to `send`, or use `broadcast` for the whole server. Delayed parts keep the original audience. A server-wide Boss bar also shows late joiners its remaining duration.
 
 <Tabs>

@@ -54,6 +54,36 @@ The HUD displays the shared client’s formatted title, subtitle and opacity.
 The backdrop is a local illustration. The bundled fonts may differ from
 particular game releases.
 
+## Replay a scheduled Announcement and a personal Countdown
+
+Copy the [Quest example](../../skills/titlemanager-minecraft-config/examples/announcements)
+into a temporary folder. Run `./gradlew runViewer -PviewerConfig=/absolute/path/to/that/folder`.
+Join Bob before tick 10. Pause and seek before each command. Use the console as sender.
+
+| Tick | Action or expected result |
+| --- | --- |
+| 10 | The Quest Boss bar starts. Join Late after this tick to see the bar without the earlier chat, Title or delayed Actionbar. |
+| 11 | Alice and Bob see Quest and Chapter One. |
+| 16 | Ready replaces Lobby. Run `/tm cd start -player=Alice challenge`. |
+| 23 | Only Alice sees Your turn and Go Alice. Run `/tm ann cancel quests`. Bob returns to Lobby and Alice keeps her personal displays. |
+| 35 | Lobby has returned for Alice too. Reload the same configuration. |
+| 110 | The next Quest starts on its original schedule. Late joins this delivery. |
+| 137 | The Actionbar has returned to Lobby. The Title and Boss bar remain. |
+| 151 | The bar has ended. The Title remains until tick 181. |
+
+Switch to 1.8.8 and replay to check the same sequence without the Boss bar.
+Try `/tm ann pause -silent quests`, then `/tm ann schedules` to see the remaining time.
+Select Alice as sender and add `titlemanager.command.announce.preview` under **Environment → Permissions**.
+Run `/tm ann preview -schedule=quests chapter` to see her two chat lines in the command
+feedback and her delayed Actionbar. The Viewer shows immediate replies to the sender.
+[AnnouncementScenarioTest](src/test/kotlin/AnnouncementScenarioTest.kt) also checks
+each recipient’s chat, the Paper packet bytes and the timing across reload.
+
+The same suite measures 500 empty ticks, 12 simultaneous schedules with 100 players,
+and 100 ticks after cancellation and removal. The 1,200 delivered chat lines need
+100 rank lookups. Both idle windows need zero. Wall times appear in the test report
+for comparison on the same machine.
+
 ## Replay a Countdown through lag and reconnects
 
 Copy the [Countdown example](../../skills/titlemanager-minecraft-config/examples/countdowns)

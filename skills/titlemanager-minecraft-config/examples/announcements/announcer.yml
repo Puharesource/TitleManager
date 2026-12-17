@@ -1,0 +1,16 @@
+enabled: true
+messages:
+  chapter:
+    title: Quest
+    subtitle: Chapter One
+    timings: {fadeIn: 0t, stay: 70t, fadeOut: 0t}
+    bossBar: quest
+    actionbar: {text: Ready, delay: 5t, duration: 20t}
+    chat:
+      - "Ready, %{name}?"
+      - Meet at spawn
+schedules:
+  quests:
+    initialDelay: 10t
+    interval: 100t
+    messages: [chapter]

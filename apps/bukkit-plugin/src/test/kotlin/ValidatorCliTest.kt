@@ -25,6 +25,19 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `Quest replay validates offline and identifies a broken personal Announcement reference`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        examples.resolve("announcements").toFile().copyRecursively(candidate.toFile())
+        report(candidate, 0, "--server-version=1.20.4")
+        val legacy = report(candidate, 0, "--server-version=1.8.8")
+        assertContains(legacy.getValue("warnings").toString(), "Minecraft 1.8.8 skips Boss bars")
+        val countdown = candidate.resolve("countdowns.yml")
+        countdown.writeText(countdown.readText().replace("reference: chapter", "reference: missing"))
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        for (detail in listOf("countdowns.yml", "challenge.milestones.5t.reference", "missing")) assertContains(error, detail)
+    }
+
+    @Test
     fun `malformed inline graphics identify the source Title and leave legacy and escaped text alone`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val file = candidate.resolve("welcome-title.yml")

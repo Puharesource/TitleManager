@@ -212,3 +212,20 @@ test("documentation links in the released guide resolve in the built site", {
     if (hash) assert.ok(html.includes(`id="${hash.slice(1)}"`), `Missing anchor: ${target}`);
   }
 });
+
+test("the Quest replay ships with its complete configuration and declared-unit conversion advice", () => {
+  const zip = unzipSync(readFileSync(join(assets, "titlemanager-minecraft-config.zip")));
+  const reference = artifact("reference.md");
+  for (const file of readdirSync(join(skill, "examples/announcements"))) {
+    const path = `examples/announcements/${file}`;
+    const content = read(join(skill, path));
+    assert.ok(reference.includes(path), path);
+    assert.ok(reference.includes(content.trimEnd()), path);
+    assert.equal(strFromU8(zip[`titlemanager-minecraft-config/${path}`]), content);
+  }
+  for (const guide of [reference, artifact("prompt.txt")]) {
+    for (const hint of ["--announcements=preview", "interval: 60s", "10 TPS", "120 seconds"]) {
+      assert.ok(guide.includes(hint), hint);
+    }
+  }
+});
