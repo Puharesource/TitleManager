@@ -74,7 +74,7 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 | `advanced.yml`          | Global settings, update checks, duplicate-packet prevention, and storage. |
 | `player-list.yml`       | Player-list header and footer shown while holding <kbd>TAB</kbd>.         |
 | `welcome-title.yml`     | Join title and subtitle messages.                                         |
-| `actionbar.yml`         | Optional Background Actionbar with world overrides.                       |
+| `actionbar.yml`         | Background Actionbar, world overrides and named messages.                       |
 | `welcome-actionbar.yml` | Join actionbar messages.                                                  |
 | `scoreboard.yml`        | Sidebar title and content.                                                |
 | `gradients.yml`         | Named RGB gradients used by gradient animations.                          |
@@ -212,6 +212,30 @@ frame and update its placeholders. Worlds inherit this setting. While a notice h
 the animation clock keeps running. The background returns on the current frame with fresh values.
 
 The switch affects only the background. Welcomes, commands, Announcements and API messages work independently.
+
+### Named Actionbars
+
+Add `messages` at the root of `actionbar.yml`. These messages work with `enabled: false`.
+Use a unique, case-sensitive name without spaces and provide nonblank `text`. Named messages
+follow the file's `textFormat` and resolve placeholders for each recipient.
+
+```yaml
+messages:
+  welcome:
+    text: "<green>Welcome back, %{name}!</green>"
+  reward:
+    text: "<yellow>You received a reward!</yellow>"
+    duration: 3s
+    expiration: clear
+  maintenance:
+    text: "<red>Maintenance in progress</red>"
+    persistent: true
+```
+
+With no lifetime, Minecraft fades the final frame. Choose a positive `duration` for a timed
+message or `persistent: true` to keep it until cleared or replaced. Only timed messages accept
+`expiration` (`clear` by default, or `fade`). Timed and persistent animations accept
+`animationMode` (`loop` by default, or `hold`). See [Actionbar commands](./commands#named-actionbars).
 
 ## `welcome-actionbar.yml`
 

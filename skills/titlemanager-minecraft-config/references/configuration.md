@@ -267,6 +267,12 @@ worlds:
 | `worlds.*.text` | String | — | no |
 | `worlds.*.animationMode` | ActionbarAnimationMode | — | no |
 | `animationMode` | ActionbarAnimationMode | — | no |
+| `messages` | map of object | — | no |
+| `messages.*.text` | String | — | yes |
+| `messages.*.duration` | TitleManagerDuration | ticks or elapsed | no |
+| `messages.*.persistent` | Boolean | — | no |
+| `messages.*.expiration` | Expiration | — | no |
+| `messages.*.animationMode` | ActionbarAnimationMode | — | no |
 
 ```yaml
 # The background is independent of Welcome messages, commands and API sends.
@@ -290,12 +296,18 @@ updateIntervalMilliseconds: 50
 text: "%{name} | %{ping}ms"
 worlds: {}
 animationMode: "loop"
+messages: {}
 ```
 
 The Background Actionbar is off by default. Worlds inherit enabled, text and the positive update interval in milliseconds.
 Worlds also inherit `animationMode: loop`. Set `animationMode: hold` to keep the last frame and refresh its placeholders.
 A hidden background advances without sending frames. It returns with the current frame and fresh values.
 Set enabled to true in just one world to show it there. Commands, Welcomes and API sends work independently.
+Define named foreground messages under `messages`. For example, `reward: {text: 'Thanks %{name}!', duration: 3s}`.
+Set a positive `duration` with optional `expiration: clear` or `fade`, or use `persistent: true`. Omit both for native expiry.
+Only timed and persistent messages support `animationMode: loop` or `hold`.
+Send one with `/tm actionbar show Alice reward` or override its duration once with `/tm actionbar bc -message=reward -duration=10s`.
+Use `/tm actionbar list`, `active Alice`, `clear Alice` or `clearall` to inspect and clear foreground messages.
 
 ## `welcome-actionbar.yml`
 

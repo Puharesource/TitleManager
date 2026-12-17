@@ -62,12 +62,12 @@ class TitleManagerCommandDispatcher(
         }
 
         val subCommandArgs = args.drop(1).toTypedArray()
-        val parameterCompletions = completeParameterSuggestions(subCommandArgs)
-        if (parameterCompletions.isNotEmpty()) {
-            return parameterCompletions
+        if (!subCommand.acceptsDuration) {
+            val parameterCompletions = completeParameterSuggestions(subCommandArgs)
+            if (parameterCompletions.isNotEmpty()) return parameterCompletions
         }
 
-        val parameters = CommandParameters.fromArguments(subCommandArgs.toList(), subCommand.acceptsDuration)
+        val parameters = CommandParameters.forCompletion(subCommandArgs, subCommand.acceptsDuration)
 
         return subCommand.suggest(sender, subCommandArgs.drop(parameters.consumedArgumentCount).toTypedArray(), parameters, context)
     }

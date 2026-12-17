@@ -302,7 +302,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         delay: Long = 0,
         format: TextFormat? = TextFormat.LEGACY,
         lifetime: ActionbarLifetime = ActionbarLifetime.Native,
-        animationMode: ActionbarAnimationMode = ActionbarAnimationMode.LOOP
+        animationMode: ActionbarAnimationMode = ActionbarAnimationMode.LOOP,
+        messageId: String? = null
     ): Long {
         requireRuntimeCapability(RuntimeCapability.ACTIONBAR)
 
@@ -311,7 +312,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val playback = if (lifetime == ActionbarLifetime.Native) null else {
             ActionbarPlayback(animation, format, animationMode, actionbarConfiguration.updateIntervalMilliseconds)
         }
-        val display = ActionbarDisplay(lifetime, playback)
+        val display = ActionbarDisplay(lifetime, playback, messageId)
         foreground = display
         visibleActionbar = display
         display.job = coroutineScopeManager.scope.launch {
@@ -787,7 +788,29 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
-    private inner class ActionbarDisplay(val lifetime: ActionbarLifetime, val playback: ActionbarPlayback?) {
+    internal data class ActionbarStatus(
+        val id: String?,
+        val frame: Component?,
+        val lifetime: ActionbarLifetime?,
+        val remaining: TitleManagerDuration?,
+        val backgroundVisible: Boolean
+    )
+
+    internal fun actionbarStatus(): ActionbarStatus {
+        val current = foreground
+        val timer = current?.timer
+        val visible = visibleActionbar
+        return ActionbarStatus(
+            current?.messageId, timer?.lastSent, current?.lifetime, timer?.remaining(),
+            visible !== current && visible?.timer != null
+        )
+    }
+
+    private inner class ActionbarDisplay(
+        val lifetime: ActionbarLifetime,
+        val playback: ActionbarPlayback?,
+        val messageId: String? = null
+    ) {
         val sessionId = nextActionbarSessionId()
         var job: Job? = null
         @Volatile var timer: ActionbarTimer? = null
@@ -819,13 +842,26 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     // a stalled server catches up once, without replaying missed refreshes.
     private inner class ActionbarTimer(
         private val display: ActionbarDisplay,
-        private var lastSent: Component
+        var lastSent: Component
     ) : Runnable {
         private var lastSample = 0L
         private val start = plugin.elapsedTimeSource.markNow()
         private var lastUpdate = 0L
         private var ticks = 0L
         val task = plugin.server.scheduler.runTaskTimer(plugin, this, 1L, 1L)
+
+        fun remaining(): TitleManagerDuration? = when (val lifetime = display.lifetime) {
+            ActionbarLifetime.Native -> TitleManagerDuration.milliseconds(
+                (3000 - (start.elapsedNow().inWholeMilliseconds - lastUpdate)).coerceAtLeast(0)
+            )
+            ActionbarLifetime.Persistent -> null
+            is ActionbarLifetime.Timed -> when (lifetime.duration.clock) {
+                TitleManagerDuration.Clock.TICKS -> TitleManagerDuration.ticks((lifetime.duration.quantity - ticks).coerceAtLeast(0))
+                TitleManagerDuration.Clock.ELAPSED -> TitleManagerDuration.milliseconds(
+                    (lifetime.duration.quantity - start.elapsedNow().inWholeMilliseconds).coerceAtLeast(0)
+                )
+            }
+        }
 
         fun packetDelivered(frame: Component) {
             lastSent = frame

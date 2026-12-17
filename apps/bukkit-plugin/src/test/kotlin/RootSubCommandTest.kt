@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.bukkit.command.CommandParameters
 import dev.tarkan.titlemanager.bukkit.command.RootSubCommand
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarBroadcastSubCommand
+import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarMessageSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.WelcomeActionbarToggleSubCommand
@@ -238,9 +239,10 @@ class RootSubCommandTest {
         )
         val actionbar = ActionbarSubCommand(
             coroutineScopeManager,
-            ActionbarBroadcastSubCommand(plugin, playerContextManager),
-            ActionbarMessageSubCommand(plugin, playerContextManager),
-            WelcomeActionbarToggleSubCommand(playerStorage, playerContextManager)
+            ActionbarBroadcastSubCommand(plugin, playerContextManager, ActionbarConfiguration()),
+            ActionbarMessageSubCommand(plugin, playerContextManager, ActionbarConfiguration()),
+            WelcomeActionbarToggleSubCommand(playerStorage, playerContextManager),
+            plugin, playerContextManager, ActionbarConfiguration()
         )
         val sidebar = SidebarSubCommand(
             coroutineScopeManager,
@@ -257,7 +259,7 @@ class RootSubCommandTest {
 
         assertEquals("actionbar", actionbar.name)
         assertEquals(listOf("a"), actionbar.aliases.toList())
-        assertEquals(listOf("bc", "msg", "toggle"), actionbar.subCommands.map { it.name })
+        assertEquals(listOf("bc", "msg", "toggle", "show", "clear", "clearall", "list", "active"), actionbar.subCommands.map { it.name })
 
         assertEquals("sidebar", sidebar.name)
         assertEquals(listOf("sb", "scoreboard"), sidebar.aliases.toList())
