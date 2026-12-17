@@ -18,6 +18,24 @@ import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
     @Test
+    fun `Viewer replays a shared Countdown beside personal timelines started on different ticks`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("countdowns.yml").writeText("""
+            countdowns:
+              shared: {duration: 80t, start: automatic}
+              local: {duration: 80t, start: automatic, scope: player}
+        """.trimIndent())
+        folder.resolve("player-list.yml").writeText("header: '%{countdown:shared} %{countdown:local}'")
+        val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 80)
+        viewer.send("""{"action":"join","tick":15,"name":"Bob"}""")
+        for (version in listOf("1.8.8", "1.20.4")) {
+            val result = viewer.send("""{"action":"version","version":"$version","tick":42}""")
+            assertEquals("00:02 00:02", result.header("Alice"))
+            assertEquals("00:02 00:03", result.header("Bob"))
+        }
+    }
+
+    @Test
     fun `account example replays a changed rank and balance for only one player`(@TempDir folder: File) {
         AccountExample.install(folder)
         val viewer = ViewerSession(null, folder,

@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
@@ -204,6 +205,7 @@ class Scenario internal constructor(
     val balanceRequests get() = server.integrations.balanceRequests
     val hudWarning get() = GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning
     val bossBars get() = plugin.bossBars
+    val countdowns get() = GlobalContext.get().get<CountdownService>()
     val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
 
     fun at(tick: Long, change: EnvironmentInput) {

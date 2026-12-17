@@ -6,7 +6,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.validCountdownId
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.time.Countdown
 import dev.tarkan.titlemanager.time.CountdownClock
-import dev.tarkan.titlemanager.time.CountdownTiming
+import dev.tarkan.titlemanager.time.CountdownSnapshot
 import dev.tarkan.titlemanager.time.DisconnectPolicy
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.bukkit.event.EventHandler
@@ -89,13 +89,9 @@ class CountdownService(
         }
     }
 
-    // One counter for all tick durations. Reading a timeline never scans the others.
-    private val needsTicks = configuration.definitions.values.any {
-        (it.timing as? CountdownTiming.Relative)?.duration?.clock == TitleManagerDuration.Clock.TICKS
-    } || globals.values.any { it.durationClock == TitleManagerDuration.Clock.TICKS } || players.values.any { timelines ->
-        // Reload can change the configured clock while an existing run still needs ticks.
-        timelines.values.any { it.durationClock == TitleManagerDuration.Clock.TICKS }
-    }
+    // One clock sample per visible timeline and tick, even across many viewers and fields.
+    private val readings = mutableMapOf<Countdown, CountdownSnapshot>()
+    private val needsTicks = configuration.definitions.isNotEmpty()
     private var task: BukkitTask? = null
 
     init {
@@ -106,6 +102,7 @@ class CountdownService(
         if (task != null) return
         task = server.scheduler.runTaskTimer(plugin, Runnable {
             clock.serverTicks++
+            readings.clear()
             if (adHoc.isEmpty()) return@Runnable
             adHoc.values.removeAll { it.hasEndedFor(configuration.retention) }
             if (!needsTicks && adHoc.isEmpty()) {
@@ -126,6 +123,15 @@ class CountdownService(
             it.start()
             adHoc[key] = it
         }
+    }
+
+    internal fun definition(id: String) = configuration.definitions[id]
+
+    /** Server-thread display reading. Observing a manual Countdown never activates it. */
+    fun snapshot(id: String, playerId: UUID): CountdownSnapshot? {
+        val timer = globals[id] ?: players[playerId]?.get(id)
+            ?: adHoc[AdHocKey(id, playerId)] ?: adHoc[AdHocKey(id, null)] ?: return null
+        return readings.getOrPut(timer) { timer.snapshot() }
     }
 
     fun global(id: String): Countdown? = globals[id] ?: adHoc[AdHocKey(id, null)]

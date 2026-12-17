@@ -132,6 +132,9 @@ internal fun variablePlaceholders(
             check(!alias.startsWith("builtin:", ignoreCase = true)) {
                 "Alias '$alias' uses the reserved builtin: prefix"
             }
+            check(!alias.startsWith("countdown:", ignoreCase = true)) {
+                "Alias '$alias' uses the reserved countdown: prefix. Use a bare alias such as countdown."
+            }
             if ("%{" in value) {
                 val expression = ComputedAlias(alias, value)
                 add(alias, placeholder = expression)
