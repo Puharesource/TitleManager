@@ -43,7 +43,13 @@ private val legacyColor = TagResolver.resolver("tm_color") { args, context ->
 private val inlineTag = Regex("""(?<!\\)<(?:head|sprite):(?:[^<>]++|<tm_\d+>)*>""", RegexOption.IGNORE_CASE)
 private val slot = Regex("""<(tm_\d+)>""")
 
-internal fun TextFormat.compose(source: String, values: List<Component>, styles: NamedStyles): Component {
+internal fun TextFormat.compose(
+    source: String,
+    values: List<Component>,
+    styles: NamedStyles,
+    unavailable: Set<Int> = emptySet(),
+    formatting: HudFormatting? = null
+): Component {
     if (values.isEmpty()) return parseComponent(source, styles)
     val markup = if (this == TextFormat.MIXED) source.color() else source
     val slots = TagResolver.builder()
@@ -55,7 +61,7 @@ internal fun TextFormat.compose(source: String, values: List<Component>, styles:
     val protected = inlineTag.replace(markup) { tag ->
         slot.replace(tag.value) { "%{" + it.groupValues[1] + "}" }
     }
-    if (protected != markup) slots.resolver(inlineTags(values))
+    if (protected != markup) slots.resolver(inlineTags(values, unavailable) { formatting?.spriteIssue(it) })
     return styles.parser.deserialize(legacyTags(protected), legacyColor, slots.build())
 }
 

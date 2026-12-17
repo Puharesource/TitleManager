@@ -24,6 +24,39 @@ import kotlin.test.*
 
 class FormattingDeliveryTest {
     @Test
+    fun `sprite keys resolve once per viewer and missing or unsafe substitutions hide only the object`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
+        val ranks = IntegrationResponses(ranks = mapOf(
+            "Alice" to "item/diamond", "Bob" to "hud:item/ruby",
+            "Eve" to "items:item/diamond><click:run_command:/bad><head:Mallory", "Alex" to ""
+        ))
+        scenario("1.21.11", folder, integrations = ranks) {
+            val people = ranks.ranks.keys.associateWith { GlobalContext.get().get<PlayerContextManager>().getContext(join(it)) }
+            val source = "<gold>A<sprite:%{papi:hud_rank}><sprite:item/%{missing-provider}>" +
+                "<sprite:%{papi:hud_rank}/badge><sprite:items:item/%{player|lower}>B</gold>"
+            val requests = placeholderRequests
+            repeat(8) {
+                for ((name, context) in people) {
+                    val runs = context.renderChatFrame(source).runs()
+                    assertEquals("AB", runs.joinToString("") { it.text }, name)
+                    assertTrue(runs.all { it.style.color == "gold" })
+                    val expected = buildList {
+                        if (name == "Alice" || name == "Bob") {
+                            add(InlineObject.Sprite(ranks.ranks.getValue(name)))
+                            add(InlineObject.Sprite(ranks.ranks.getValue(name) + "/badge"))
+                        }
+                        add(InlineObject.Sprite("item/" + name.lowercase(), "items"))
+                    }
+                    assertEquals(expected, runs.mapNotNull { it.inlineObject }, name)
+                }
+            }
+            assertEquals(people.size, placeholderRequests - requests)
+            assertContains(assertNotNull(hudWarning), "unavailable")
+            assertContains(assertNotNull(hudWarning), "Invalid sprite")
+        }
+    }
+
+    @Test
     fun `older Title routes retain neighbouring text and a readable name while legacy strings keep inline syntax`() {
         for (version in listOf("1.15.2", "1.20.4", "1.21.5")) scenario(version) {
             val alice = join("Alice")

@@ -23,6 +23,27 @@ import kotlin.test.assertFailsWith
 
 class IntegrationScenarioTest {
     @Test
+    fun `a Welcome on an older client reads the recipient's sprite name without exposing injected tags`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
+        folder.resolve("welcome-title.yml").writeText("""
+            title: 'A<sprite:items:item/%{papi:hud_rank}>B'
+            subtitle: '<sprite:%{papi:hud_rank}>!'
+            delayMilliseconds: 0
+        """.trimIndent())
+        val ranks = IntegrationResponses(ranks = mapOf(
+            "Alice" to "diamond", "Bob" to "experience_bottle", "Eve" to "bad><red>Oops"
+        ))
+        scenario("1.21.5", folder, integrations = ranks) {
+            for (name in ranks.ranks.keys) join(name, returning = true)
+            advanceTo(5)
+            assertEquals("ADiamondB", client("Alice").title)
+            assertEquals("AExperience bottleB", client("Bob").title)
+            assertEquals("AB", client("Eve").title)
+            assertEquals("!", client("Eve").subtitle)
+        }
+    }
+
+    @Test
     fun `account refresh reads each provider once per viewer even with repeated and distinct pipelines`(@TempDir folder: File) {
         AccountExample.install(folder)
         val names = (1..16).map { "Player$it" }

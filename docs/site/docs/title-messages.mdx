@@ -86,6 +86,26 @@ identifiers leave the surrounding text intact. Older Title routes use
 available player names and readable vanilla sprite names. Include a text
 label for custom artwork that players might not see.
 
+### Choose a sprite atlas
+
+Leave the atlas out for vanilla items. With `<sprite:item/diamond>`,
+TitleManager selects `minecraft:blocks` on 1.21.9 and 1.21.10 and
+`minecraft:items` from 1.21.11. Vanilla block sprites such as
+`<sprite:block/stone>` stay on `minecraft:blocks`.
+
+An explicit atlas always wins. For example, `<sprite:blocks:item/diamond>`
+keeps the blocks atlas even on 1.21.11. HUD diagnostics warn when that
+choice differs from vanilla. For `<sprite:"hud:icons":"hud:item/ruby">`,
+check the player's resource pack. The server cannot verify its contents.
+Custom keys without an atlas use `minecraft:blocks`.
+
+If a provider returns a complete key such as `hud:item/ruby`, use
+`<sprite:"hud:icons":%{rank-icon}>`. If it returns just `diamond`, use
+`<sprite:item/%{held-item}>`. These examples require your own providers
+or aliases. Each value is resolved for the recipient and checked as part of
+the key. A missing, empty or invalid value skips that sprite and produces
+a diagnostic. A replacement cannot introduce another tag or atlas argument.
+
 ## Reuse a heading and logo
 
 Create an optional `styles.yml` alongside `advanced.yml`.
