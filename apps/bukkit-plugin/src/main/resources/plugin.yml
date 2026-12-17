@@ -58,6 +58,33 @@ permissions:
   titlemanager.command.announce.preview:
     description: 'Allows private Announcement previews.'
     default: op
+  titlemanager.command.announce.send:
+    description: 'Send a named Announcement to one player.'
+    default: op
+  titlemanager.command.announce.broadcast:
+    description: 'Broadcast a named Announcement.'
+    default: op
+  titlemanager.command.announce.list:
+    description: 'List named Announcements.'
+    default: op
+  titlemanager.command.announce.schedules:
+    description: 'Inspect Announcement schedules and their next starts.'
+    default: op
+  titlemanager.command.announce.pause:
+    description: 'Pause future starts of an Announcement schedule.'
+    default: op
+  titlemanager.command.announce.resume:
+    description: 'Resume an Announcement schedule.'
+    default: op
+  titlemanager.command.announce.next:
+    description: 'Advance an Announcement schedule now.'
+    default: op
+  titlemanager.command.announce.reset:
+    description: 'Reset timing and selection history for an Announcement schedule.'
+    default: op
+  titlemanager.command.announce.cancel:
+    description: 'Cancel the latest activation of an Announcement schedule.'
+    default: op
   titlemanager.command.bossbar.show:
     description: "Show a named Boss bar to one player."
     default: op

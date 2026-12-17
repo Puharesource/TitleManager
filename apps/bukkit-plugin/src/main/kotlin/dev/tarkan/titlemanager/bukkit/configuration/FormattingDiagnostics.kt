@@ -33,6 +33,7 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
     }
     if (!advancedConfiguration.usingConfig) return@buildList
     val overrides = mapOf(
+        ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME to welcomes?.textFormat,
         ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME to welcomeTitleConfiguration.textFormat,
         ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME to actionbarConfiguration.textFormat,
         ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME to bossBarsConfiguration.textFormat,

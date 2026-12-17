@@ -132,6 +132,13 @@ class AnnouncerService internal constructor(
 
     private fun online() = plugin.server.onlinePlayers.asSequence().filter { it.isOnline }.map { it.uniqueId }.toList()
 
+    internal class ScheduleReading(val paused: Boolean, val remaining: TitleManagerDuration)
+
+    internal fun scheduleReadings(): Map<String, ScheduleReading> {
+        val now = now()
+        return active.mapValues { it.value.reading(now) }
+    }
+
     /** Target the latest selection. Earlier activations and future starts remain independent. */
     fun cancel(name: String): Boolean = active[name]?.latest?.cancel() ?: false
 
@@ -203,9 +210,20 @@ class AnnouncerService internal constructor(
             private set
         private var index = 0
 
+        private fun remainingAt(now: Moment) =
+            if (paused) remaining else (remaining - (now.read(wait) - started.read(wait))).coerceAtLeast(0)
+
+        fun reading(now: Moment): ScheduleReading {
+            val left = remainingAt(now)
+            return ScheduleReading(paused, when (wait.clock) {
+                TitleManagerDuration.Clock.TICKS -> TitleManagerDuration.ticks(left)
+                TitleManagerDuration.Clock.ELAPSED -> TitleManagerDuration.milliseconds(left)
+            })
+        }
+
         fun pause(now: Moment): Boolean {
             if (paused) return false
-            remaining = (remaining - (now.read(wait) - started.read(wait))).coerceAtLeast(0)
+            remaining = remainingAt(now)
             paused = true
             return true
         }
