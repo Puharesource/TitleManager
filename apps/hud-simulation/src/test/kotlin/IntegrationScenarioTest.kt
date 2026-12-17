@@ -24,6 +24,31 @@ import kotlin.test.assertFalse
 
 class IntegrationScenarioTest {
     @Test
+    fun `animated icons change between native Player list frames without leaking recipient data`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("animations/badge.txt").apply {
+            parentFile.mkdirs()
+            writeText("[0;10;0]<shadow:#1267AB95><head:%{player}:false></shadow>\n[0;10;0]<sprite:item/diamond>")
+        }
+        folder.resolve("player-list.yml").writeText("header: '\${badge}'\nfooter: 'Online'")
+        scenario("1.21.9", folder) {
+            val names = listOf("Alice", "Bob")
+            names.forEach { join(it) }
+            advanceTo(24)
+            val alice = checkNotNull(javaClass.getResource("/formatting/1.21.9-head.hex")).readText().trim().drop(2)
+            for (name in names) {
+                val headers = packets(name).filter { it.id == 0x78 }.map { it.payload }
+                assertEquals(3, headers.size)
+                assertContains(headers.first().decodeToString(), name)
+                if (name == "Alice") assertContains(headers.first().toHexString(), alice)
+                assertContains(headers[1].decodeToString(), "minecraft:item/diamond")
+                assertFalse(name in headers[1].decodeToString())
+                assertEquals(headers.first().toHexString(), headers.last().toHexString())
+            }
+        }
+    }
+
+    @Test
     fun `live inline graphics update one Sidebar row without changing its score or other viewers`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         folder.resolve("icons.yml").writeText("""

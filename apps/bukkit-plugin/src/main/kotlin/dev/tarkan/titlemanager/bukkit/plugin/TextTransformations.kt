@@ -1,8 +1,11 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
+import dev.tarkan.titlemanager.bukkit.animation.characters
+import dev.tarkan.titlemanager.bukkit.animation.window
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
+import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import net.kyori.adventure.text.format.Style
 
 internal val textArity = mapOf(
     "default" to 1, "upper" to 0, "lower" to 0, "title" to 0, "capitalize" to 0, "replace" to 2, "truncate" to 1, "trim" to 0, "strip" to 0
@@ -14,7 +17,7 @@ internal fun textOperation(name: String, parts: List<String>): Transformation =
         "title", "capitalize" -> editText(name) { capitalize(firstOnly = name == "capitalize") }
         "upper" -> editText(name) { mapRuns { text, _ -> text.uppercase() } }
         "lower" -> editText(name) { mapRuns { text, _ -> text.lowercase() } }
-        "strip" -> editText(name) { PlaceholderValue(plain) }
+        "strip" -> editText(name) { strip() }
         "trim" -> editText(name) { trim() }
         "truncate" -> {
             val count = parts[1].toIntOrNull()
@@ -37,20 +40,33 @@ private val word = Regex("""\p{L}[\p{L}\p{M}]*""")
 /** Locate edits on visible text, then apply them at the original offsets in the component tree. */
 private class VisibleText(private val value: PlaceholderValue) {
     private val component = value.component ?: value.display.takeIf { '§' in it }?.let(ComponentSerializer::deserialize)
-    val plain get() = component?.let { PlainTextComponentSerializer.plainText().serialize(it) } ?: value.display
+    private fun Component.visibleText() = (this as? TextComponent)?.content() ?: OBJECT_CHARACTER
+    val plain get() = if (component == null) value.display else buildString {
+        fun visit(span: Component) {
+            append(span.visibleText())
+            span.children().forEach(::visit)
+        }
+        visit(component)
+    }
+
+    fun strip(): PlaceholderValue {
+        if (component == null || component.isTextTree()) return PlaceholderValue(plain)
+        fun visit(span: Component): Component = span.style(Style.empty()).children(span.children().map(::visit))
+        return PlaceholderValue.authored(visit(component))
+    }
 
     fun mapRuns(edit: (String, Int) -> String): PlaceholderValue {
         if (component == null) return PlaceholderValue(edit(value.display, 0))
 
         var offset = 0
-        fun visit(span: TextComponent): TextComponent {
-            val text = span.content()
+        fun visit(span: Component): Component {
+            val text = span.visibleText()
             val edited = edit(text, offset)
             offset += text.length
-            return span.content(edited).children(span.children().map { visit(it as TextComponent) })
+            val result = if (edited == text) span else Component.text(edited, span.style())
+            return result.children(span.children().map(::visit))
         }
-        val result = visit(component)
-        return PlaceholderValue(ComponentSerializer.serialize(result), component = result)
+        return PlaceholderValue.authored(visit(component))
     }
 
     fun trim(): PlaceholderValue {
@@ -65,6 +81,10 @@ private class VisibleText(private val value: PlaceholderValue) {
     }
 
     fun truncate(count: Int): PlaceholderValue {
+        if (component != null && !component.isTextTree()) {
+            val units = component.characters()
+            return if (count >= units.size) value else PlaceholderValue.authored(units.window(0, count))
+        }
         val text = plain
         if (count >= text.length) return value
         val matcher = grapheme.toPattern().matcher(text)

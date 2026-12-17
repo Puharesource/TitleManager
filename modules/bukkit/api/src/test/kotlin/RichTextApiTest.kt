@@ -10,6 +10,51 @@ import kotlin.test.assertFailsWith
 
 class RichTextApiTest {
     @Test
+    fun `invalid inline arguments identify the offending slot without rendering markup`() {
+        assertContains(assertFailsWith<IllegalArgumentException> { HudText.head("Alice><red>") }.message.orEmpty(), "head")
+        assertContains(assertFailsWith<IllegalArgumentException> { HudText.sprite("item/Bad") }.message.orEmpty(), "sprite")
+        assertContains(assertFailsWith<IllegalArgumentException> {
+            HudText.sprite("item/diamond", atlas = "items><red>")
+        }.message.orEmpty(), "atlas")
+        assertContains(assertFailsWith<IllegalArgumentException> {
+            HudText.toAdventureJson(HudText.icon("rank"))
+        }.message.orEmpty(), "icons.yml")
+    }
+
+    @Test
+    fun `Java and Kotlin distinguish named references and explicit alternatives`() {
+        val built = richText("", children = listOf(
+            HudText.icon("rank"),
+            HudText.head("%{player}", hat = false, fallback = ""),
+            HudText.sprite("hud:item/ruby", atlas = "items", fallback = "Ruby")
+        ))
+        assertEquals(built.runs(), JavaGreeting.badges().runs())
+        assertEquals(listOf(
+            HudText.parse("<icon:rank>").inlineObject,
+            InlineObject.PlayerHead("%{player}", false, ""),
+            InlineObject.Sprite("hud:item/ruby", "items", "Ruby")
+        ), built.runs().map { it.inlineObject })
+    }
+
+    @Test
+    fun `Java and Kotlin preserve the parsed atlas choice and head identity under a shared shadow`() {
+        val player = java.util.UUID.fromString("12345678-1234-1234-1234-123456789abc")
+        val parsed = HudText.parse(
+            """<!shadow>A<sprite:item/diamond><sprite:blocks:item/diamond><head:Alice><head:$player:false><head:"hud:skin/alex":false>!</!shadow>"""
+        )
+        val built = richText("A", shadow = TextShadow.disabled(), children = listOf(
+            HudText.sprite("item/diamond"),
+            HudText.sprite("item/diamond", atlas = "blocks"),
+            HudText.head("Alice"),
+            HudText.head(player, hat = false),
+            HudText.head("hud:skin/alex", hat = false),
+            richText("!")
+        ))
+        assertEquals(parsed.runs(), built.runs())
+        assertEquals(parsed.runs(), JavaGreeting.icons(player).runs())
+    }
+
+    @Test
     fun `existing Java callers can copy a style without losing the shadow`() {
         val style = HudText.parse("<shadow:gold>Hi</shadow>").runs().single().style
         assertEquals(style.copy(bold = true), JavaGreeting.bold(style))

@@ -14,27 +14,40 @@ import kotlinx.coroutines.flow.flow
 internal fun Component.characters(): List<Component> {
     val text = StringBuilder()
     val styles = mutableListOf<Style>()
+    val result = mutableListOf<Component>()
+    fun flushText() {
+        if (text.isEmpty()) return
+        var start = 0
+        for (end in graphemeEnds(text.toString())) {
+            val character = Component.text()
+            while (start < end) {
+                val style = styles[start]
+                var next = start + 1
+                while (next < end && styles[next] == style) next++
+                character.append(Component.text(text.substring(start, next), style))
+                start = next
+            }
+            result.add(character.build().compact())
+        }
+        text.clear()
+        styles.clear()
+    }
     fun visit(node: Component, parent: Style) {
         val style = parent.merge(node.style())
         if (node is TextComponent) {
             text.append(node.content())
             repeat(node.content().length) { styles.add(style) }
+        } else {
+            // Inline objects break grapheme clusters. Their arguments and fallback
+            // belong to the same unit, while any following children remain separate.
+            flushText()
+            result.add(node.style(style).children(emptyList<Component>()))
         }
         node.children().forEach { visit(it, style) }
     }
     visit(this, Style.empty())
-    var start = 0
-    return graphemeEnds(text.toString()).map { end ->
-        val character = Component.text()
-        while (start < end) {
-            val style = styles[start]
-            var next = start + 1
-            while (next < end && styles[next] == style) next++
-            character.append(Component.text(text.substring(start, next), style))
-            start = next
-        }
-        character.build().compact()
-    }
+    flushText()
+    return result
 }
 
 internal fun List<Component>.window(start: Int, width: Int): Component {

@@ -14,6 +14,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
 
 // Native Adventure sprites always have an atlas. Carry the original arguments through
 // MiniMessage's style processing, then convert to RichText before choosing a target.
+private const val ICON = "titlemanager.named_icon"
 private const val SPRITE = "titlemanager.sprite"
 private const val HEAD = "titlemanager.head"
 
@@ -105,6 +106,7 @@ fun inlineTags(
 /** @suppress */
 @JvmSynthetic
 fun InlineObject.inlineMarker(): TranslatableComponent = when (this) {
+    is InlineObject.NamedIcon -> Component.translatable(ICON, Component.text(name))
     is InlineObject.PlayerHead -> Component.translatable(HEAD, Component.text(source), Component.text(hat))
     is InlineObject.Sprite -> Component.translatable(SPRITE, listOfNotNull(atlas, source).map { Component.text(it) })
 }.fallback(fallback)
@@ -112,6 +114,7 @@ fun InlineObject.inlineMarker(): TranslatableComponent = when (this) {
 internal fun TranslatableComponent.inlineObject(): InlineObject {
     val args = arguments().map { (it.value() as TextComponent).content() }
     return when (key()) {
+        ICON -> InlineObject.NamedIcon(args.single())
         HEAD -> InlineObject.PlayerHead(args.first(), args.last().toBooleanStrict(), fallback())
         SPRITE -> InlineObject.Sprite(args.last(), args.first().takeIf { args.size == 2 }, fallback())
         else -> error("Unknown inline object")
@@ -119,6 +122,7 @@ internal fun TranslatableComponent.inlineObject(): InlineObject {
 }
 
 internal fun InlineObject.contents(spriteAtlas: (Key, Key?) -> Key?): ObjectContents? = when (this) {
+    is InlineObject.NamedIcon -> throw IllegalArgumentException("Resolve icon '$name' with the server's icons.yml before export.")
     is InlineObject.Sprite -> {
         val explicit = atlas
         if (!key.matches(source) || (explicit != null && !key.matches(explicit))) null
