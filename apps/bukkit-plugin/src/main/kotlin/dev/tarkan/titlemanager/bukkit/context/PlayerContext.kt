@@ -72,6 +72,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val runtimeVersionModule: RuntimeVersionModule by inject(RuntimeVersionModule::class.java)
     private val externalPlaceholderIntegration: ExternalPlaceholderIntegration by inject(ExternalPlaceholderIntegration::class.java)
 
+    internal val uuid by lazy { player.uniqueId.toString() }
     private var snapshot: PlayerSnapshot? = null
 
     @Synchronized

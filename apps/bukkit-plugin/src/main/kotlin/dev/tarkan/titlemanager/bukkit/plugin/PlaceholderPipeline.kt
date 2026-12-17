@@ -106,7 +106,7 @@ internal fun VariablePlaceholderRegistry<PlayerContext>.compilePipeline(
         operations += when (variable.shorthand) {
             Shorthand.PRECISION -> placeholders.operation("round:$data")
             Shorthand.CASE -> {
-                require(data == "upper" || data == "lower") { "'$id' expects upper or lower." }
+                require(data == "upper" || data == "lower" || data == "title") { "'$id' expects upper, lower or title." }
                 placeholders.operation(data)
             }
         }

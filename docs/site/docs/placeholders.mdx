@@ -62,7 +62,8 @@ their text, including unescaped pipes.
 
 ### Editing visible text
 
-With a biome named `dark_forest`, this Welcome shows **Dark Forest** above **Dark forest**. Keep the space
+With a `biome` alias set to `dark_forest` in `placeholder.yml`, this Welcome shows **Dark Forest** above **Dark forest**.
+The built-in `%{builtin:biome}` already shows a readable name. Keep the space
 after the second colon in each replacement.
 
 ```yaml
@@ -210,6 +211,54 @@ header: 'Food %{food-percentage}% · Air %{air-seconds}s (%{air-percentage}%)'
 
 Both percentages stay between 0 and 100. Increasing maximum air to 600 ticks changes the same player's air reading to
 `12s (40%)`. When the server reports negative remaining air, the player sees `0s (0%)`.
+
+## Player identity and movement
+
+A player in Survival with a US English client sees `SURVIVAL · en_us` in this Player list header.
+
+```yaml
+header: '%{gamemode:upper} · %{locale}'
+footer: 'Flying %{is-flying} · Swimming %{is-swimming|default:Unknown}'
+```
+
+| Placeholder | Meaning |
+| --- | --- |
+| `%{gamemode}` | Current game mode, such as Survival or Creative |
+| `%{uuid}` | The player's UUID with hyphens |
+| `%{locale}` | Current client language and region, such as `en_us` or `de_de` |
+| `%{is-flying}` | Whether the player is flying. Permission to fly alone gives `false` |
+| `%{is-sneaking}` | Whether the player is sneaking |
+| `%{is-sprinting}` | Whether the player is sprinting |
+| `%{is-swimming}` | Whether the player is swimming. Standing in water gives `false` |
+| `%{is-op}` | Whether the player is a server operator |
+
+The flags display `true` or `false`. On servers without a swimming API, including Minecraft versions before 1.13,
+`%{is-swimming}` displays `unavailable`. The footer above substitutes `Unknown`.
+Check `/tm diagnostics` for unavailable values and use of the legacy Spigot locale getter.
+
+Use `%{gamemode:upper}` as shorthand for `%{gamemode|upper}`. The same syntax works with `lower` and `title`
+on all eight values.
+
+## Player location
+
+At `-0.2, 64.125, -2.0001`, a player facing west sees `-1, 64, -3 · West` in this Player list header.
+
+```yaml
+header: '%{coordinates} · %{direction}'
+footer: '%{world} · %{dimension} · %{biome}'
+```
+
+| Placeholder | Value |
+| --- | --- |
+| `%{x}`, `%{y}`, `%{z}` | Block positions rounded down. Use `%{x:1}` to show `-0.2` or `%{y\|fixed:3}` to show `64.125` |
+| `%{coordinates}` | All three block positions in X, Y, Z order |
+| `%{yaw}`, `%{pitch}` | Horizontal and vertical rotation in degrees. Positive pitch points down |
+| `%{direction}` | Nearest of eight compass directions. Yaw starts at South and increases toward West. At 22.5 degrees the label changes to Southwest |
+| `%{biome}` | Readable biome name at the player's feet, such as Dark Forest |
+| `%{dimension}` | Overworld, Nether, The End or Custom. For a Nether world named `caves`, `%{world}` shows `caves` and `%{dimension}` shows `Nether` |
+
+Calculations use the precise position. For example, `%{x|multiply:10}` gives `-2` in the example above.
+On servers that report one biome per column, TitleManager uses X and Z and reports the limitation in diagnostics.
 
 ## Integration Availability
 

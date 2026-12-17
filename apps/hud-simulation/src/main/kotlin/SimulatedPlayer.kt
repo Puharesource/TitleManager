@@ -50,6 +50,22 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
     override fun getRemainingAir() = super.getRemainingAir().also { airReads++ }
     override fun getMaximumAir() = super.getMaximumAir().also { maximumAirReads++ }
 
+    var uuidReads = 0
+        private set
+    var localeReads = 0
+        private set
+    var sprintReads = 0
+        private set
+
+    override fun getUniqueId() = super.getUniqueId().also { uuidReads++ }
+    override fun locale() = super.locale().also { localeReads++ }
+    override fun isSprinting() = super.isSprinting().also { sprintReads++ }
+
+    var locationReads = 0
+        private set
+
+    override fun getLocation() = super.getLocation().also { locationReads++ }
+
     private var latency = 0
     private var grants: PermissionAttachment? = null
 

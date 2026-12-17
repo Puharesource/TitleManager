@@ -6,16 +6,270 @@ import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.TitlePacket
 import java.io.File
 import java.util.Locale
+import org.bukkit.GameMode
+import org.bukkit.Location
 import org.bukkit.NamespacedKey
+import org.bukkit.World.Environment
 import org.bukkit.attribute.Attribute
 import org.bukkit.attribute.AttributeModifier
+import org.bukkit.block.Biome
 import org.junit.jupiter.api.io.TempDir
+import org.mockbukkit.mockbukkit.block.BiomeMock
+import org.mockbukkit.mockbukkit.world.WorldMock
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class IntegrationScenarioTest {
+    @Test
+    fun `location and biome reads are shared across displays only when referenced`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        fun reads(text: String, expectedBiomes: Int): List<Int> {
+            folder.resolve("scoreboard.yml").writeText("title: '$text'\nrows: ['%{locale}']")
+            folder.resolve("player-list.yml").writeText("header: '$text'\nfooter: '%{locale}'")
+            val reads = mutableListOf<Int>()
+            scenario("1.20.4", folder) {
+                val alice = join("Alice") as SimulatedPlayer
+                val bob = join("Bob") as SimulatedPlayer
+                val server = alice.server as SimulatedServer
+                advanceTo(5)
+                fun updates() = decoded("Bob").filter { it is SidebarPacket || it is PlayerListPacket.HeaderFooter }
+                val packetsBefore = updates()
+                val start = listOf(alice.locationReads, bob.locationReads, server.biomeReads)
+                alice.setLocation(Location(alice.world, -1.5, 65.0, 7.0))
+                advanceTo(45)
+                reads += alice.locationReads - start[0]
+                reads += bob.locationReads - start[1]
+                assertEquals(expectedBiomes, server.biomeReads - start[2])
+                assertEquals(packetsBefore, updates())
+            }
+            return reads
+        }
+        val baseline = reads("Here", 0)
+        val active = baseline.map { it + 2 }
+        assertEquals(active, reads("%{coordinates} %{direction} %{x} %{yaw} %{dimension}", 0))
+        assertEquals(active, reads("%{coordinates} %{biome}", 4))
+    }
+
+    @Test
+    fun `location distinguishes dimension from world name across teleports`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("player-list.yml").writeText("header: '%{world} %{dimension} %{builtin:dimension:upper} %{coordinates}'")
+        for (version in listOf("1.8", "1.20.4")) scenario(version, folder) {
+            val alice = join("Alice", world = "haven")
+            val caves = join("Bob", world = "caves").world as WorldMock
+            caves.environment = Environment.NETHER
+            val islands = join("Eve", world = "islands").world as WorldMock
+            islands.environment = Environment.THE_END
+            fun check(tick: Long, expected: String) {
+                advanceTo(tick)
+                val header = client("Alice").apply { playerListOpen = true }.playerList!!.header
+                assertEquals(expected, header, version)
+            }
+            alice.setLocation(Location(alice.world, 4.0, 68.5, 2.0))
+            check(5, "haven Overworld OVERWORLD 4, 68, 2")
+            check(alice.teleport(Location(caves, -0.5, 37.0, 0.0)))
+            check(25, "caves Nether NETHER -1, 37, 0")
+            check(alice.teleport(Location(islands, 12.0, 51.0, 1.0)))
+            check(45, "islands The End THE END 12, 51, 1")
+        }
+    }
+
+    @Test
+    fun `location resolves the biome at player height or reports a legacy column lookup`() {
+        for (version in listOf("1.8", "1.14.4", "1.15.2", "1.20.4")) scenario(version) {
+            val alice = join("Alice")
+            val column = version == "1.8" || version == "1.14.4"
+            val forest = if (version == "1.8") {
+                val biome = spigot(version).loadClass("org.bukkit.block.Biome").getField("ROOFED_FOREST").get(null) as Enum<*>
+                BiomeMock(biome.name, biome.ordinal, NamespacedKey.minecraft("dark_forest"))
+            } else Biome.DARK_FOREST
+            alice.world.setBiome(-1, 0, -4, forest)
+            alice.world.setBiome(-1, 70, -4, Biome.BIRCH_FOREST)
+            fun checkBiome(height: Double, tick: Long, expected: String) {
+                alice.setLocation(Location(alice.world, -0.2, height, -3.1))
+                command("tm msg Alice %{biome} %{builtin:biome:lower}")
+                advanceTo(tick)
+                assertEquals(expected, client("Alice").title, version)
+            }
+            val base = if (version == "1.8") "Roofed Forest roofed forest" else "Dark Forest dark forest"
+            checkBiome(0.0, 2, base)
+            checkBiome(70.8, 4, if (column) base else "Birch Forest birch forest")
+            assertEquals(column, "%{biome}" in hudWarning.orEmpty(), version)
+        }
+    }
+
+    @Test
+    fun `location follows rotation through compass boundaries without normalizing the displayed yaw`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("player-list.yml").writeText("header: '%{yaw} %{pitch:1} %{direction} %{builtin:direction:upper}'")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            val rotations = listOf(
+                -450f to "East", -135f to "Northeast", -45f to "Southeast", -22.5f to "South",
+                22.49f to "South", 22.5f to "Southwest", 67.5f to "West", 135f to "Northwest", 540f to "North"
+            )
+            for ((index, rotation) in rotations.withIndex()) {
+                val (yaw, direction) = rotation
+                alice.setLocation(alice.location.apply { this.yaw = yaw; pitch = -12.56f })
+                advanceTo(5L + index * 20)
+                val header = client("Alice").apply { playerListOpen = true }.playerList!!.header
+                assertEquals("${yaw.toString().removeSuffix(".0")} -12.6 $direction ${direction.uppercase()}", header)
+            }
+        }
+    }
+
+    @Test
+    fun `location floors block coordinates but uses precise positions for numeric operations`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("player-list.yml").writeText("""
+            header: '%{x} %{y} %{z} / %{coordinates}'
+            footer: '%{builtin:x:1} %{y|fixed:3} %{z|multiply:10000}'
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            val bob = join("Bob")
+            alice.setLocation(Location(alice.world, -0.2, 64.125, -2.0001))
+            bob.setLocation(Location(bob.world, 1.75, -1.5, 0.0))
+            fun check(name: String, blocks: String, precise: String) {
+                val list = client(name).apply { playerListOpen = true }.playerList!!
+                assertEquals(blocks, list.header)
+                assertEquals(precise, list.footer)
+            }
+            advanceTo(5)
+            check("Alice", "-1 64 -3 / -1, 64, -3", "-0.2 64.125 -20001")
+            check("Bob", "1 -2 0 / 1, -2, 0", "1.8 -1.500 0")
+            alice.setLocation(alice.location.subtract(1.0, 0.0, 0.0))
+            advanceTo(25)
+            check("Alice", "-2 64 -3 / -2, 64, -3", "-1.2 64.125 -20001")
+        }
+    }
+
+    @Test
+    fun `identity reuses UUID and reads only displayed player state once per refresh`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        // The server reads UUIDs during ordinary ticks too. Measure that baseline with a literal.
+        fun uuidReads(label: String): List<Int> {
+            folder.resolve("scoreboard.yml").writeText("title: '%{locale}'\nrows: ['$label']")
+            folder.resolve("player-list.yml").writeText("header: '$label %{locale}'\nfooter: Identity")
+            val reads = mutableListOf<Int>()
+            scenario("1.20.4", folder) {
+                val alice = join("Alice") as SimulatedPlayer
+                val bob = join("Bob") as SimulatedPlayer
+                val players = listOf(alice, bob)
+                fun updates() = decoded("Bob").filter { it is SidebarPacket || it is PlayerListPacket.HeaderFooter }
+                advanceTo(5)
+                val initial = players.map { Triple(it.uuidReads, it.localeReads, it.sprintReads) }
+                val delivered = updates()
+                alice.setLocale(Locale.GERMANY)
+                advanceTo(45)
+                players.zip(initial).forEach { (player, start) ->
+                    val (uuid, locale, sprint) = start
+                    reads += player.uuidReads - uuid
+                    assertEquals(locale + 2, player.localeReads)
+                    assertEquals(sprint, player.sprintReads)
+                }
+                assertEquals(delivered, updates())
+                assertEquals("de_de", client("Alice").sidebar!!.title)
+            }
+            return reads
+        }
+        assertEquals(uuidReads("Player"), uuidReads("%{uuid}"))
+    }
+
+    @Test
+    fun `identity uses actual swimming state and reports when it is unavailable`() {
+        for (version in listOf("1.8", "1.12.2", "1.13", "1.17.1", "1.20.4")) scenario(version) {
+            val alice = join("Alice")
+            alice.isInWater = true
+            val supported = version !in listOf("1.8", "1.12.2")
+            command("tm msg Alice %{is-swimming} %{builtin:is-swimming|default:Unknown}")
+            advanceTo(2)
+            assertEquals(if (supported) "false false" else "unavailable Unknown", client("Alice").title)
+            assertEquals(!supported, "%{is-swimming}" in hudWarning.orEmpty())
+            alice.isSwimming = true
+            command("tm msg Alice %{is-swimming}")
+            advanceTo(4)
+            assertEquals(if (supported) "true" else "unavailable", client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `identity follows each player's movement and operator status`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("player-list.yml").writeText("""
+            header: '%{is-flying} %{is-sneaking} %{is-sprinting} %{is-op}'
+        """.trimIndent())
+        for (version in listOf("1.8", "1.20.4")) scenario(version, folder) {
+            val alice = join("Alice")
+            val bob = join("Bob")
+            alice.allowFlight = true
+            bob.isSprinting = true
+            bob.isOp = true
+            fun checkFlags(tick: Long, expected: String) {
+                advanceTo(tick)
+                fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
+                assertEquals(expected, header("Alice"))
+                assertEquals("false false true true", header("Bob"))
+            }
+            checkFlags(5, "false false false false")
+            alice.isFlying = true
+            checkFlags(25, "true false false false")
+            alice.isFlying = false
+            alice.isSneaking = true
+            alice.isOp = true
+            checkFlags(45, "false true false true")
+            alice.isSneaking = false
+            alice.isSprinting = true
+            alice.isOp = false
+            checkFlags(65, "false false true false")
+        }
+    }
+
+    @Test
+    fun `identity shows each UUID and follows locale changes on Spigot and Bukkit`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("player-list.yml").writeText("header: '%{uuid} %{locale}'")
+        for (version in listOf("1.8", "1.11.2", "1.12.2", "1.20.4")) scenario(version, folder) {
+            val alice = join("Alice")
+            val bob = join("Bob")
+            alice.setLocale(Locale.US)
+            bob.setLocale(Locale.GERMANY)
+            fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
+            advanceTo(5)
+            assertEquals("${alice.uniqueId} en_us", header("Alice"))
+            assertEquals("${bob.uniqueId} de_de", header("Bob"))
+            alice.setLocale(Locale.UK)
+            advanceTo(25)
+            assertEquals("${alice.uniqueId} en_gb", header("Alice"))
+            assertEquals("${bob.uniqueId} de_de", header("Bob"))
+            assertEquals(version in listOf("1.8", "1.11.2"), "Spigot" in hudWarning.orEmpty())
+        }
+    }
+
+    @Test
+    fun `identity follows game mode changes independently of the Player list`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("""
+            title: '%{gamemode}'
+            rows: ['%{gamemode:lower}', '%{builtin:gamemode:upper}', '%{gamemode:title}']
+        """.trimIndent())
+        for (version in listOf("1.8", "1.20.4")) scenario(version, folder) {
+            val alice = join("Alice")
+            val bob = join("Bob")
+            alice.gameMode = GameMode.SURVIVAL
+            bob.gameMode = GameMode.CREATIVE
+            advanceTo(5)
+            assertEquals("Survival", client("Alice").sidebar!!.title)
+            assertEquals(listOf("creative", "CREATIVE", "Creative"), client("Bob").sidebar!!.rows.map { it.text })
+            alice.gameMode = GameMode.SPECTATOR
+            advanceTo(25)
+            assertEquals("Spectator", client("Alice").sidebar!!.title)
+            assertEquals("Creative", client("Bob").sidebar!!.title)
+        }
+    }
+
     @Test
     fun `named formats default to US separators and reload across displays`(@TempDir folder: File) {
         val files = mapOf(
