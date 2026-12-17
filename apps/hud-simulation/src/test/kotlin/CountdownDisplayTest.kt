@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.time.CountdownNotification
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.hud.TitlePacket
 import dev.tarkan.titlemanager.hud.PlayerListPacket
@@ -9,6 +10,76 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class CountdownDisplayTest {
+    @Test
+    fun `personal warnings and endings stay with their owner and reset sends nothing`(@TempDir folder: File) {
+        folder.configure("""
+            home:
+              scope: player
+              duration: 10t
+              milestones: {5: {title: Soon}}
+              onComplete: {title: Done}
+              onCancel: {title: Stopped}
+        """.trimIndent())
+        for (version in listOf("1.8.8", "1.20.4")) scenario(version, folder) {
+            val alice = join("Alice", returning = true)
+            join("Bob", returning = true)
+            val timer = checkNotNull(countdowns.personal("home", alice.uniqueId))
+            timer.start()
+            advanceTo(7)
+            assertEquals("Soon", client("Alice").title)
+            timer.cancel()
+            advanceTo(10)
+            timer.start()
+            timer.reset()
+            timer.start()
+            timer.subtract(TitleManagerDuration.ticks(100))
+            advanceTo(15)
+            timer.start()
+            advanceTo(30)
+            assertEquals(listOf("Soon", "Stopped", "Done", "Soon", "Done"),
+                decoded("Alice").filterIsInstance<TitlePacket.Title>().map { it.text }.filter(String::isNotEmpty))
+            assertEquals(0, packets("Bob").size)
+        }
+    }
+
+    @Test
+    fun `lag delivers only the latest warning to each player even with schedules disabled`(@TempDir folder: File) {
+        folder.configure("""
+            event:
+              duration: 12s
+              start: automatic
+              milestones:
+                5s:
+                  title: Hello
+                  subtitle: One
+                  timings: {fadeIn: 0t, stay: 70t, fadeOut: 0t}
+                  actionbar: {text: Ready, delay: 2t}
+                10s: {title: Obsolete}
+        """.trimIndent())
+        folder.resolve("announcer.yml").writeText("enabled: false")
+        scenario("1.20.4", folder) {
+            val warnings = mutableListOf<Pair<TitleManagerDuration, Boolean>>()
+            checkNotNull(countdowns.global("event")).observe {
+                if (it is CountdownNotification.Milestone) warnings += it.threshold to it.missed
+            }
+            join("Alice", returning = true)
+            join("Bob", returning = true)
+            timing(lagMillis = 8950)
+            advanceTo(1)
+            assertEquals(listOf(TitleManagerDuration.seconds(10) to true, TitleManagerDuration.seconds(5) to false), warnings)
+            timing(lagMillis = 0)
+            advanceTo(5)
+            val reference = checkNotNull(javaClass.getResource("/paper/1.20.4-api.hex")).readText()
+                .lineSequence().take(4).map { it.substringAfter(' ') }.toList()
+            for (name in listOf("Alice", "Bob")) {
+                assertEquals("Hello", client(name).title)
+                assertEquals("One", client(name).subtitle)
+                assertEquals("Ready", client(name).actionbar)
+                assertEquals(reference, packets(name).map { it.id.toString(16) + it.payload.toHexString() })
+            }
+        }
+    }
+
     @Test
     fun `a late joiner reads every field at the shared deadline without shadowing a bare alias`(@TempDir folder: File) {
         folder.configure("Restart: {duration: 10m, start: automatic}")

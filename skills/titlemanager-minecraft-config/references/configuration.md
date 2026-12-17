@@ -750,6 +750,9 @@ countdowns: {}
 ```
 
 Use one positive `duration` or one `deadline` per Countdown. Bare durations count server ticks.
+Set `milestones` to positive, distinct durations on the same clock, each with a message such as `5s: {actionbar: Soon}`.
+Only the latest crossed warning appears. Extending above its threshold arms it again. Offline warnings are skipped.
+Use `onComplete` at zero and `onCancel` for early cancellation. Reset sends neither. Countdowns cannot run commands.
 Server-wide timers use `scope: global`. Durations default to `start: manual` and deadlines to `start: automatic`.
 Give each timestamp an offset or set `timezone`. Use `startsAt` before the deadline to measure progress from a fixed origin.
 Automatic personal timers start on join unless the player already has a running or paused instance. Reload keeps existing runs.

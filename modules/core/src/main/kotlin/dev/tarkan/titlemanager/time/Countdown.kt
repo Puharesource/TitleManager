@@ -41,6 +41,32 @@ data class CountdownSnapshot(
     }
 }
 
+sealed interface CountdownNotification {
+    data object Complete : CountdownNotification
+    data object Cancel : CountdownNotification
+
+    /** A later threshold or completion supersedes a missed warning in this update. */
+    data class Milestone(val threshold: TitleManagerDuration, val missed: Boolean) : CountdownNotification
+}
+
+/** One sorted threshold list can serve every personal instance of a definition. */
+class CountdownMilestones(thresholds: Collection<TitleManagerDuration>) {
+    private val ordered = thresholds.distinct().sorted()
+
+    internal fun crossings(before: TitleManagerDuration, after: TitleManagerDuration, publish: (CountdownNotification) -> Unit) {
+        // A reload can change the configured clock while an existing run retains its own.
+        if (ordered.firstOrNull()?.clock != before.clock || after >= before) return
+        // Walk only thresholds in [after, before), newest last.
+        val index = ordered.binarySearch(before)
+        var i = (if (index < 0) index.inv() else index) - 1
+        while (i >= 0 && ordered[i] >= after) {
+            val missed = after.quantity == 0L || (i > 0 && ordered[i - 1] >= after)
+            publish(CountdownNotification.Milestone(ordered[i], missed))
+            i--
+        }
+    }
+}
+
 /** Store the wall-clock sample and balance together so elapsed deadlines cannot overflow. */
 data class CountdownCheckpoint(
     val reading: CountdownSnapshot,
@@ -77,6 +103,19 @@ class Countdown private constructor(
             startsAtMillis: Long? = null,
             onComplete: () -> Unit = {}
         ) = Countdown(CountdownTiming.Absolute(deadlineMillis, startsAtMillis), clock, onComplete)
+    }
+
+    var milestones: CountdownMilestones? = null
+    private var observers = emptyList<(CountdownNotification) -> Unit>()
+
+    /** Observe future crossings and endings synchronously until the returned subscription closes. */
+    fun observe(listener: (CountdownNotification) -> Unit): AutoCloseable {
+        observers += listener
+        return AutoCloseable { observers -= listener }
+    }
+
+    private fun publish(notification: CountdownNotification) {
+        observers.forEach { it(notification) }
     }
 
     val isAbsolute get() = deadline != null
@@ -160,6 +199,7 @@ class Countdown private constructor(
     private fun cancelIfActive(): Boolean {
         if (!snapshot().active) return false
         end(reading.copy(state = CountdownState.CANCELLED))
+        publish(CountdownNotification.Cancel)
         return true
     }
 
@@ -260,11 +300,18 @@ class Countdown private constructor(
     }
 
     private fun update(next: CountdownSnapshot) {
+        val previous = reading
         if (next.remaining.quantity == 0L) {
             end(next.copy(state = CountdownState.COMPLETED))
-            onComplete()
         } else {
             reading = next
+        }
+        if (previous.active && observers.isNotEmpty()) {
+            milestones?.crossings(previous.remaining, next.remaining, ::publish)
+        }
+        if (next.remaining.quantity == 0L) {
+            publish(CountdownNotification.Complete)
+            onComplete()
         }
     }
 
