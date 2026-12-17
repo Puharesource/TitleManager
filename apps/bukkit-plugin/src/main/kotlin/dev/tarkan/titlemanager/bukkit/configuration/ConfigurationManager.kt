@@ -127,6 +127,7 @@ class ConfigurationManager private constructor(
         warnings = buildList {
             addAll(formattingWarnings(dataFolder))
             if (welcomes != null) {
+                addAll(welcomes.warnings)
                 for (file in listOf(WELCOME_TITLE_CONFIGURATION_FILE_NAME, WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)) {
                     if (dataFolder.resolve(file).exists()) add("welcome.yml: Ignoring $file while the unified Welcome is present.")
                 }
