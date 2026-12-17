@@ -125,3 +125,40 @@ val restored = elapsed.toTitleManagerDuration()
 Addition, subtraction and comparison require the same clock. Multiplication and division by a scalar must give an exact whole number of ticks or milliseconds. Invalid operations, negative durations and overflow throw `IllegalArgumentException`.
 
 Java and Kotlin platform durations measure elapsed time. To convert ticks, choose a fixed number of milliseconds per tick with `toElapsed`. At 20 ticks per second use 50, and at 10 ticks per second use 100. Converting back gives an elapsed duration. The conversions reject fractional milliseconds, infinity and values outside the destination type’s range.
+
+### Format a duration for players
+
+Reuse a `dev.tarkan.titlemanager.time.DurationFormatter` across HUD updates. For 5,425 seconds, the presets and factories give these results.
+
+| Formatter | Display |
+| --- | --- |
+| `DurationFormatter.COMPACT` | `1h 30m 25s` |
+| `DurationFormatter.automatic()` | `1h 30m` |
+| `DurationFormatter.CLOCK` | `01:30:25` |
+| `DurationFormatter.SHORT_CLOCK` | `1:30:25` |
+| `DurationFormatter.SECONDS` | `5425` |
+| `DurationFormatter.VERBOSE` | `1 hour, 30 minutes, 25 seconds` |
+| `DurationFormatter.pattern("H'h · 'm'm · 's's remaining'")` | `1h · 30m · 25s remaining` |
+
+`formatRemaining` rounds up and `formatElapsed` rounds down. Pass `DurationFormatter.Rounding.UP` or `.DOWN` as the second argument to override either default. Rounding affects only the display. For example, at 10 TPS, 100 ticks still last ten seconds. `CLOCK` displays `00:00:05` at a nominal 20 TPS and `RAW_TICKS` shows `100t`. Raw ticks require a tick duration.
+
+```java
+var duration = TitleManagerDuration.milliseconds(59999);
+var clock = DurationFormatter.pattern("mm:ss");
+clock.formatRemaining(duration); // 01:00
+clock.formatElapsed(duration);   // 00:59
+```
+
+Use `w`, `d`, `H`, `m`, `s` and `S` for weeks, days, hours, minutes, seconds and milliseconds. Repeat a letter for zero padding. The smallest unit sets precision and the largest includes any omitted larger units. For example, `mm:ss` shows `1h5m9s` as `65:09`. Enclose literal words in single quotes and double a single quote to display it.
+
+Automatic formatting rounds to seconds and shows the two largest nonzero components by default, or `0s` at zero. Choose the component count and precision when creating the formatter. Verbose formatting accepts singular and plural labels, with English defaults for any units you omit.
+
+```kotlin
+val compact = DurationFormatter.automatic(3, DurationFormatter.Unit.MILLISECOND)
+val verbose = DurationFormatter.verbose(
+    mapOf(DurationFormatter.Unit.SECOND to DurationFormatter.Label("sekund", "sekunder"))
+)
+val duration = TitleManagerDuration.parse("1.2s")
+compact.formatElapsed(duration)   // 1s 200ms
+verbose.formatRemaining(duration) // 2 sekunder
+```
