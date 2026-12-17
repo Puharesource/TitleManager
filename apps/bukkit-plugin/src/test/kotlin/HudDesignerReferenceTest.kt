@@ -13,6 +13,17 @@ import kotlin.test.assertFailsWith
 
 class HudDesignerReferenceTest {
     @Test
+    fun `the conversion guide packages every rich text fixture for offline comparison`() {
+        val example = Path.of("../../skills/titlemanager-minecraft-config/examples/rich-text")
+        for (file in example.toFile().walk().filter { it.isFile }) {
+            assertContains(reference, "(../examples/rich-text/${file.relativeTo(example.toFile()).invariantSeparatorsPath})")
+        }
+        assertContains(reference, "--text-format=preview")
+        assertContains(reference, "--text-format=apply")
+        assertContains(reference, "<aqua><bold>Welcome </bold></aqua><white>%{player}</white>")
+    }
+
+    @Test
     fun `each player value has both registered spellings and the status example explains how to use them`() {
         val section = hudConfigurationGuide(System.getProperty("titleManagerVersion"))
             .substringAfter("## Registered values").substringBefore("## Registered animations")

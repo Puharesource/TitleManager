@@ -32,51 +32,25 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
         }
     }
     if (!advancedConfiguration.usingConfig) return@buildList
-    val overrides = mapOf(
-        ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME to welcomes?.textFormat,
-        ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME to welcomeTitleConfiguration.textFormat,
-        ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME to actionbarConfiguration.textFormat,
-        ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME to bossBarsConfiguration.textFormat,
-        ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME to welcomeActionbarConfiguration.textFormat,
-        ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME to playerListConfiguration.textFormat,
-        ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME to scoreboardConfiguration.textFormat,
-        ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME to announcerConfiguration.textFormat
-    )
-    val byName = files.associateBy { it.nameWithoutExtension.lowercase() }
-    val checked = mutableSetOf<Path>()
-    val aliases = placeholderConfiguration.aliases.entries.associateBy { it.key.lowercase() }
-    val checkedAliases = mutableSetOf<String>()
-    val parser = IntermediaryParser()
-    allBossBarDisplays.forEach { it.validateFrames(byName, parser) }
-    fun inspect(location: String, source: String, alias: Boolean = false) {
-        checkSpans(source, location, ::add, namedStyles.validation)
-        val line = parser.parseLine(source)
-        val nodes = if (alias) line.parseVariables() else line.parse()
-        // An effect may contain its own variables. Check them in the same format as the display.
-        for (node in line.parseVariables().filterIsInstance<IntermediaryVariablePlaceholderNode>()) {
-            if (node !in nodes) {
+    val overrides = featureFormats()
+    val sources = FormattingSources(files, placeholderConfiguration)
+    allBossBarDisplays.forEach { it.validateFrames(sources.byName, sources.parser) }
+    fun inspect(location: String, source: String) {
+        sources.visit(location, source) { path, text, nested ->
+            checkSpans(text, path, ::add, namedStyles.validation)
+            // An effect may contain its own variables. Check them in the same format as the display.
+            for (node in nested) {
                 try {
                     variables.compilePipeline(node, placeholderConfiguration)
                 } catch (failure: IllegalArgumentException) {
-                    throw ConfigurationException("$location: ${failure.message}", failure)
-                }
-            }
-            val id = node.id.lowercase()
-            val entry = aliases[id] ?: aliases[id.substringBefore('|')] ?: continue
-            if (checkedAliases.add(entry.key)) inspect("placeholder.yml: aliases.${entry.key}", entry.value, alias = true)
-        }
-        for (reference in nodes.filterIsInstance<IntermediaryAnimationPlaceholderNode>()) {
-            val file = byName[reference.id.lowercase()] ?: continue
-            if (checked.add(file)) {
-                file.readLines().forEachIndexed { index, text ->
-                    inspect("animations/${file.name}: frame ${index + 1}", text)
+                    throw ConfigurationException("$path: ${failure.message}", failure)
                 }
             }
         }
     }
     for ((file, setting, text, usage) in RuntimeConfigurationValidator().configuredTextValues(this@formattingWarnings)) {
         if (usage != ConfiguredText.Usage.DISPLAY) {
-            if (parser.parseLine(text).parse().any { it is IntermediaryAnimationPlaceholderNode }) {
+            if (sources.parser.parseLine(text).parse().any { it is IntermediaryAnimationPlaceholderNode }) {
                 add("$file: $setting: chat cannot animate in place. Only the first frame is sent.")
             }
             if (usage == ConfiguredText.Usage.CLICK_VALUE) continue
@@ -88,5 +62,50 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
         if (file == ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME && " title " in setting) {
             text.splitTypedLineBreak(2).forEach { inspect("$file: $setting", it) }
         } else inspect("$file: $setting", text)
+    }
+}
+
+internal fun ConfigurationManager.featureFormats() = mapOf(
+    ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME to welcomes?.textFormat,
+    ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME to welcomeTitleConfiguration.textFormat,
+    ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME to actionbarConfiguration.textFormat,
+    ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME to bossBarsConfiguration.textFormat,
+    ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME to welcomeActionbarConfiguration.textFormat,
+    ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME to playerListConfiguration.textFormat,
+    ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME to scoreboardConfiguration.textFormat,
+    ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME to announcerConfiguration.textFormat
+)
+
+/** Follow the same animation and alias references for diagnostics and conversion. */
+internal class FormattingSources(files: List<Path>, placeholders: PlaceholderConfiguration) {
+    val byName = files.associateBy { it.nameWithoutExtension.lowercase() }
+    val parser = IntermediaryParser()
+    private val checked = mutableSetOf<Path>()
+    private val aliases = placeholders.aliases.entries.associateBy { it.key.lowercase() }
+    private val checkedAliases = mutableSetOf<String>()
+
+    fun visit(
+        location: String,
+        source: String,
+        alias: Boolean = false,
+        check: (String, String, List<IntermediaryVariablePlaceholderNode>) -> Unit
+    ) {
+        val line = parser.parseLine(source)
+        val variables = line.parseVariables().filterIsInstance<IntermediaryVariablePlaceholderNode>()
+        val nodes = if (alias) variables else line.parse()
+        check(location, source, variables.filterNot { it in nodes })
+        for (node in variables) {
+            val id = node.id.lowercase()
+            val entry = aliases[id] ?: aliases[id.substringBefore('|')] ?: continue
+            if (checkedAliases.add(entry.key)) visit("placeholder.yml: aliases.${entry.key}", entry.value, true, check)
+        }
+        for (reference in nodes.filterIsInstance<IntermediaryAnimationPlaceholderNode>()) {
+            val file = byName[reference.id.lowercase()] ?: continue
+            if (checked.add(file)) {
+                file.readLines().forEachIndexed { index, text ->
+                    visit("animations/${file.name}: frame ${index + 1}", text, false, check)
+                }
+            }
+        }
     }
 }
