@@ -10,6 +10,22 @@ import kotlin.test.assertFailsWith
 // captured independently with git-Spigot-e4d4710-e1ebe52 and git-Paper-499.
 class ClientTest {
     @Test
+    fun onlyCapableClientsApplyShadowOverridesInTheSameTitlePacket() {
+        // PrismarineJS reference from hud-simulation/REFERENCES.md, protocol 769.
+        // 1.21.3 uses the same Title ID and NBT layout but ignores shadow_color.
+        val payload = "0a09000565787472610a0000000203000c736861646f775f636f6c6f72951267ab0800047465787400014200" +
+            "03000c736861646f775f636f6c6f720000000008000474657874000143000800047465787400014100"
+        fun shadows(version: String): List<Int?> {
+            val client = Client(version)
+            client.receive(Packet(0, "Alex", 0x6c, payload.hexToByteArray()))
+            assertEquals("ABC", client.title)
+            return client.richTitle!!.runs().map { it.style.shadow?.argb }
+        }
+        assertEquals(listOf(null, 0x951267AB.toInt(), 0), shadows("1.21.4"))
+        assertEquals(listOf(null, null, null), shadows("1.21.3"))
+    }
+
+    @Test
     fun titleSiblingsInheritTheGreetingStyleIndependently() {
         val client = Client("1.20.2")
         // Hand-authored JSON component with a single-byte VarInt length.
