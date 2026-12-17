@@ -25,6 +25,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ChatClick
 import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
+import dev.tarkan.titlemanager.bukkit.api.internal.toComponent
 import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
@@ -239,9 +240,16 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
+    private fun literal(text: RichText): Component {
+        val formatting = plugin.hudFormatting
+        return text.toComponent(formatting::titleColor, formatting::spriteAtlas, keepFallback = true) {
+            miniMessageAnimations.resolve(it, this)
+        }
+    }
+
     fun sendTitle(title: RichText, timing: Timing): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
-        val message = Title.title(title.toComponent(plugin.hudFormatting), Component.empty(), timing.toTitleTimes(null))
+        val message = Title.title(literal(title), Component.empty(), timing.toTitleTimes(null))
         val sessionId = nextTitleSessionId()
         subtitleSessionId = sessionId
         cancelTitleJob()
@@ -575,7 +583,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     fun setScoreboard(layout: Sidebar): Long {
-        val settings = layout.prepare(scoreboardConfiguration, plugin.hudFormatting, plugin.logger::warning)
+        val settings = layout.prepare(scoreboardConfiguration, ::literal, plugin.logger::warning)
         return startSidebar(settings, scoreboardConfiguration.updateIntervalMilliseconds)
     }
 

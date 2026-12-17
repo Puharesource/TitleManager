@@ -10,6 +10,7 @@ inline fun sidebar(configure: Sidebar.Builder.() -> Unit): Sidebar = Sidebar.bui
  * A reusable layout. Rows are listed from top to bottom and scores are hidden by default.
  * Strings follow the server's Sidebar formatting mode, including placeholders and animations.
  * [RichText] supplies literal spans without markup, placeholder or animation expansion.
+ * Inline icon sources and alternatives resolve once for the player when this layout is applied.
  */
 class Sidebar private constructor(
     val title: Content,

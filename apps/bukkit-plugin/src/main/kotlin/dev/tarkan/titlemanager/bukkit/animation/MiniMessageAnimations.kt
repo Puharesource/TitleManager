@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
 import dev.tarkan.titlemanager.animation.*
+import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
+import dev.tarkan.titlemanager.bukkit.configuration.NamedIcon
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.NamedStyles
 import dev.tarkan.titlemanager.bukkit.configuration.iconTag
@@ -15,6 +17,8 @@ import net.kyori.adventure.text.Component
 import dev.tarkan.titlemanager.parser.*
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
+import dev.tarkan.titlemanager.text.InlineObject
+import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
 import java.nio.file.Path
@@ -35,6 +39,26 @@ internal class MiniMessageAnimations(
     private val iconReference = Regex("""(?<!\\)<icon:['"]?([^:'">]+)['"]?>""", RegexOption.IGNORE_CASE)
     private val icons = namedStyles.icons.mapValues { (name, icon) -> icon.compile(name, variables, placeholders) }
     fun icons(context: PlayerContext) = iconTag { name -> icons[name]?.invoke(context) }
+
+    /** Resolve explicit icon slots only. Literal API text never enters the markup parser. */
+    fun resolve(image: InlineObject, context: PlayerContext): RichText? {
+        val template = when (image) {
+            is InlineObject.NamedIcon -> {
+                val definition = requireNotNull(icons[image.name]) { "Unknown icon '${image.name}'. Check icons.yml." }
+                return definition(context).toRichText()
+            }
+            is InlineObject.PlayerHead -> {
+                if ('%' !in image.source && '%' !in image.fallback.orEmpty()) return null
+                NamedIcon(head = image.source, fallback = image.fallback)
+            }
+            is InlineObject.Sprite -> {
+                if ('%' !in image.source && '%' !in image.fallback.orEmpty()) return null
+                NamedIcon(sprite = image.source, atlas = image.atlas, fallback = image.fallback)
+            }
+        }
+        val hat = (image as? InlineObject.PlayerHead)?.hat ?: true
+        return template.compile(null, variables, placeholders, hat)(context).toRichText()
+    }
 
     private val animations = AnimationPlaceholderRegistry.build<PlayerContext> {
         addBuiltinAnimations(gradients, String::color)
@@ -100,7 +124,7 @@ internal class MiniMessageAnimations(
             source: String,
             frames: (List<Component>, Boolean) -> List<TimedItem<() -> HudFrame>>
         ): CharacterAnimation {
-            if ('%' !in source) {
+            if ('%' !in source && !iconReference.containsMatchIn(source)) {
                 val text = format.parseComponent(source, namedStyles).characters()
                 return CharacterAnimation { _, loop -> frames(text, loop) }
             }
