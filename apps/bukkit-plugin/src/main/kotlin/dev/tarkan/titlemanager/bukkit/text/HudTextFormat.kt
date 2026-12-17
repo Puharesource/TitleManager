@@ -1,12 +1,13 @@
 package dev.tarkan.titlemanager.bukkit.text
 
+import dev.tarkan.titlemanager.bukkit.api.internal.miniMessage
+import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
+import dev.tarkan.titlemanager.bukkit.api.internal.visualTags
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.extensions.color
-import dev.tarkan.titlemanager.text.RichStyle
 import dev.tarkan.titlemanager.text.RichText
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.format.TextDecoration
@@ -16,14 +17,6 @@ import net.kyori.adventure.text.minimessage.ParsingException
 import net.kyori.adventure.text.minimessage.tag.Tag
 import net.kyori.adventure.text.minimessage.tag.resolver.ArgumentQueue
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
-import net.kyori.adventure.text.minimessage.tag.standard.StandardTags
-
-// HUD text never grants access to chat actions, data lookups or interactive events.
-private val visualTags = TagResolver.resolver(
-    StandardTags.color(), StandardTags.decorations(), StandardTags.font(),
-    StandardTags.gradient(), StandardTags.rainbow(), StandardTags.reset()
-)
-private val miniMessage = MiniMessage.builder().tags(visualTags).build()
 
 internal fun TextFormat.parse(source: String): RichText = parseComponent(source).toRichText()
 
@@ -63,24 +56,6 @@ private fun legacyTags(input: String) = codes.replace(input) {
         val index = "0123456789abcdefklmnor".indexOf(code)
         if (index < 16) "<tm_color:${tags[index]}>" else "<${tags[index]}>"
     }
-}
-
-private fun Component.toRichText(): RichText {
-    fun state(key: TextDecoration) = when (decoration(key)) {
-        TextDecoration.State.NOT_SET -> null
-        TextDecoration.State.TRUE -> true
-        TextDecoration.State.FALSE -> false
-    }
-    val style = RichStyle(
-        color = color()?.let { if (it is NamedTextColor) it.toString() else it.asHexString() },
-        font = font()?.asString(),
-        bold = state(TextDecoration.BOLD),
-        italic = state(TextDecoration.ITALIC),
-        underlined = state(TextDecoration.UNDERLINED),
-        strikethrough = state(TextDecoration.STRIKETHROUGH),
-        obfuscated = state(TextDecoration.OBFUSCATED)
-    )
-    return RichText((this as TextComponent).content(), style, children().map { it.toRichText() })
 }
 
 // Strict parsing is only a lint pass. The renderer accepts resets and shorthand.
