@@ -564,6 +564,12 @@ Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `
 | `%{hearts}`, `%{builtin:hearts}` | Current points divided by two, including fractional hearts. |
 | `%{max-hearts}`, `%{builtin:max-hearts}` | Effective maximum points divided by two. |
 | `%{absorption}`, `%{builtin:absorption}` | Extra absorption points. Older servers use the player handle and report this in diagnostics. |
+| `%{level}`, `%{builtin:level}` | Current experience level. |
+| `%{xp}`, `%{builtin:xp}` | Points earned in the current level. At level 30 with 25% progress this is 28. |
+| `%{xp-required}`, `%{builtin:xp-required}` | Full cost of advancing one level, such as 112 at level 30. |
+| `%{xp-remaining}`, `%{builtin:xp-remaining}` | Points still needed for the next level. At level 30 with 25% progress this is 84. |
+| `%{xp-percentage}`, `%{builtin:xp-percentage}` | Level progress from 0 to 100. Write `%{xp-percentage}%` to include the sign. |
+| `%{total-xp}`, `%{builtin:total-xp}` | Server's accumulated XP counter. A direct level change can leave this unchanged. |
 
 ## Registered animations
 
