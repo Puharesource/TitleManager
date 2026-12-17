@@ -286,6 +286,37 @@ class ViewerSessionTest {
     }
 
     @Test
+    fun `first and destination Welcomes replace intervening messages only when due`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("actionbar.yml").writeText("enabled: false")
+        folder.resolve("welcome-actionbar.yml").writeText("""
+            firstJoin: {title: First, delayMilliseconds: 200, duration: 5t}
+            worlds:
+              world: {title: Returning, delayMilliseconds: 0}
+              arena: {title: Arena, delayMilliseconds: 200, duration: 1s}
+        """.trimIndent())
+        val viewer = ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice")), strict = true, playbackTicks = 40)
+        fun submit(json: String) = viewer.submit(Json.parseToJsonElement(json).jsonObject)
+        submit("""{"action":"run","tick":1,"command":"tm amsg -persistent Alice Loading"}""")
+        submit("""{"action":"run","tick":11,"command":"tm amsg -persistent Alice Reward"}""")
+        submit("""{"action":"environment","tick":12,"changes":[{"type":"player","name":"Alice","world":"arena"}]}""")
+        for (version in listOf("1.8.8", "1.20.4")) {
+            val packets = submit("""{"action":"version","version":"$version","tick":37}""").packets()
+            fun at(tick: Long) = Client(version).apply {
+                packets.filter { it.recipient == "Alice" && it.tick <= tick }.forEach { receive(it) }
+                advanceTo(tick)
+            }.actionbar
+            assertEquals("Loading", at(4))
+            assertEquals("First", at(5))
+            assertEquals(null, at(10))
+            assertEquals("Reward", at(16))
+            assertEquals("Arena", at(17))
+            assertEquals("Arena", at(36))
+            assertEquals(null, at(37))
+        }
+    }
+
+    @Test
     fun `the Viewer replays both duration clocks at the same instant across versions`(@TempDir folder: File) {
         folder.resolve("welcome-actionbar.yml").writeText("""
             duration: 20

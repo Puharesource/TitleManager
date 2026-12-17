@@ -299,13 +299,12 @@ class ValidatorCliTest {
     }
 
     @Test
-    fun `offline duration checks preserve numeric YAML clocks and flag native Welcome Actionbar delivery`() {
+    fun `offline duration checks preserve numeric YAML clocks and accept timed Welcome Actionbars`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val file = candidate.resolve("welcome-actionbar.yml")
         examples.resolve("durations/welcome-actionbar.yml").copyTo(file)
         val warnings = report(candidate, 0).getValue("warnings").toString()
-        assertContains(warnings, "welcome-actionbar.yml")
-        assertContains(warnings, "native")
+        assertTrue("welcome-actionbar.yml" !in warnings, warnings)
 
         file.writeText(file.readText().replaceFirst("duration: 20t", "duration: 20")
             .replaceFirst("duration: 1s", "duration: \"20\""))

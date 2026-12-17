@@ -49,7 +49,7 @@ permissions:
     description: 'Allows sending TitleManager actionbars to players.'
     default: op
   titlemanager.command.actionbar.toggle:
-    description: 'Allows toggling your TitleManager welcome actionbar.'
+    description: 'Allows toggling your Welcome and background Actionbars separately.'
     default: op
   titlemanager.update.notify:
     description: 'Allows receiving TitleManager update notifications.'

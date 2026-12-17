@@ -230,16 +230,37 @@ worlds:
     title: "${shine:[0;2;0][&5;&d]Welcome to My Server}"
 ```
 
-### Check a duration offline
+A new player gets `firstJoin` even in a world with its own Welcome. Returning players get the world's
+Welcome when defined, otherwise the root Welcome. Changing worlds triggers only the destination's
+configured Welcome.
 
-The [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline) accepts an optional `duration` at the root of `welcome-actionbar.yml`, under `firstJoin` or in a world override.
-A lifetime must be positive. The validator warns that Minecraft still expires Welcome Actionbars in this build. Omit `duration` in live designs. To try a timed message, use an [Actionbar command](./commands#timed-actionbars).
+Give each Welcome an optional positive `duration`. The current Actionbar stays visible during the delay.
+In this example, returning players in the default world wait two seconds and then see the greeting for
+five seconds. At expiry the current background returns, or the Actionbar clears if no background is
+enabled. Omit `duration` to let Minecraft fade the final frame.
 
 ```yaml
-duration: 20t
+title: "Welcome back!"
+delayMilliseconds: 2000
+duration: 5s
 firstJoin:
-  duration: 1m30s
+  title: "Visit the guide at spawn."
+  delayMilliseconds: 0
+  duration: 100t
+worlds:
+  arena:
+    title: "Welcome to the arena!"
+    delayMilliseconds: 500
+    duration: 3s
 ```
+
+Players can use `/tm actionbar toggle` or `/tm actionbar toggle welcome` for greetings and
+`/tm actionbar toggle persistent` for the configured background. Both choices survive reconnects.
+Turning off Welcomes cancels a pending or visible greeting. Both settings leave messages from commands and plugins alone.
+
+### Check a duration offline
+
+Use the [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline) to check these same fields before reloading.
 
 - `20t`, `20` and `"20"` mean 20 server ticks. At 10 ticks per second they take two seconds. Existing `delayMilliseconds: 20` still means 20 milliseconds.
 - For elapsed time, use each unit once in descending order, from weeks to milliseconds (`w`, `d`, `h`, `m`, `s`, `ms`). Case and spaces between components are optional.

@@ -7,5 +7,6 @@ data class PlayerInfo(
     val isSidebarEnabled: Boolean = true,
     val isPlayerListEnabled: Boolean = true,
     val isWelcomeTitleEnabled: Boolean = true,
-    val isWelcomeActionbarEnabled: Boolean = true
+    val isWelcomeActionbarEnabled: Boolean = true,
+    val isBackgroundActionbarEnabled: Boolean = true
 )
