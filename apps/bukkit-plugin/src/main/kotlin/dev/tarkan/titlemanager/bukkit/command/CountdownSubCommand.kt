@@ -13,14 +13,17 @@ import org.bukkit.Server
 import org.bukkit.command.CommandSender
 import java.util.UUID
 
-class CountdownSubCommand(
-    scopes: CoroutineScopeManager, service: CountdownService?, onSuccess: () -> Unit = {}
+class CountdownSubCommand internal constructor(
+    scopes: CoroutineScopeManager, service: () -> CountdownService?, onSuccess: () -> Unit
 ) : RootSubCommand(
     "countdown", "cd",
     description = Messages.description,
     runCommand = { type, body -> scopes.run(type, body) },
     subCommands = Operation.entries.map { CountdownOperation(it, service, onSuccess) }
-)
+) {
+    constructor(scopes: CoroutineScopeManager, service: CountdownService?, onSuccess: () -> Unit = {}) :
+        this(scopes, { service }, onSuccess)
+}
 
 private enum class Operation(
     val description: MessageBundleLocalizedString,
@@ -41,14 +44,14 @@ private enum class Operation(
 }
 
 private class CountdownOperation(
-    private val operation: Operation, private val service: CountdownService?, private val onSuccess: () -> Unit
+    private val operation: Operation, private val service: () -> CountdownService?, private val onSuccess: () -> Unit
 ) :
     TitleManagerSubCommand(
         operation.name.lowercase(), description = operation.description,
         permission = "titlemanager.command.countdown.${operation.name.lowercase()}"
     ) {
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
-        val timers = service ?: throw CommandError("Enable usingConfig in advanced.yml to manage Countdowns.")
+        val timers = service() ?: throw CommandError("Enable usingConfig in advanced.yml to manage Countdowns.")
         val (flags, rest) = parse(parameters, args.toList())
         val playerId = flags.getValue("player")?.let { sender.server.resolvePlayer(it) }
         if (rest.size !in operation.arity) throw CommandError("Use /tm cd $name ${operation.syntax}.")
@@ -76,7 +79,7 @@ private class CountdownOperation(
     }
 
     override fun tabComplete(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<String> {
-        val timers = service ?: return emptyList()
+        val timers = service() ?: return emptyList()
         val prefix = args.lastOrNull().orEmpty()
         return try {
             val (flags, rest) = parse(parameters, args.dropLast(1))

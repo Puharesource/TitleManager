@@ -226,6 +226,26 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
     }
 
     @Test
+    fun `empty Countdown settings require no player listeners and the first ad hoc command survives reload`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            fun subscriptions() = org.bukkit.event.HandlerList.getRegisteredListeners(plugin)
+                .count { it.listener is CountdownService }
+            assertEquals(0, subscriptions())
+            server.executeConsole("titlemanager", "cd", "start", "ad-hoc", "40t")
+            server.scheduler.performTicks(2)
+            plugin.reload()
+            server.scheduler.performTicks(3)
+            val timer = GlobalContext.get().get<CountdownService>().global("ad-hoc")
+            assertEquals(35L, assertNotNull(timer).snapshot().remaining.quantity)
+            assertEquals(0, subscriptions())
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `Countdown cleanup retires only ended ad hoc runs after retention even across a reload`() {
         val server = MockBukkit.mock()
         try {
