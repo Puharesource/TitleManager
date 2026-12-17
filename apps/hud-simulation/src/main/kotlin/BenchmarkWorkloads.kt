@@ -1,7 +1,9 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.PlayerListPacket
+import kotlinx.serialization.json.Json
 
 internal const val benchmarkVersion = "1.20.4"
 
@@ -11,14 +13,18 @@ internal fun benchmarkWorkloads(players: Int): List<BenchmarkWorkload> {
         "player-list.yml" to "enabled: true\nheader: '$header'\nfooter: '$footer'\n",
         "scoreboard.yml" to "enabled: true\ntitle: '$header'\ncontent: |-\n  ${rows.joinToString("\n  ")}\n"
     )
+    // Use the same input files at startup and activation, even if the plugin now generates more files.
+    val fixture = Json.decodeFromString<Map<String, String>>(
+        checkNotNull(BenchmarkWorkload::class.java.getResource("/benchmark-4c4dcaaa.json")).readText()
+    )
     val frame = "\${pulse}"
     return listOf(
-        BenchmarkWorkload("idle", 0),
-        BenchmarkWorkload("static", players, displays("Welcome", "Lobby", listOf("News", "Rules"))),
-        BenchmarkWorkload("default", players),
-        BenchmarkWorkload("heavy", players, displays(frame, frame, List(15) { "Row $it $frame" }) +
+        BenchmarkWorkload("idle", 0, fixture),
+        BenchmarkWorkload("static", players, fixture + displays("Welcome", "Lobby", listOf("News", "Rules"))),
+        BenchmarkWorkload("default", players, fixture),
+        BenchmarkWorkload("heavy", players, fixture + displays(frame, frame, List(15) { "Row $it $frame" }) +
             ("animations/pulse.txt" to "[0;1;0]Blue\n[0;1;0]Gold\n")),
-        BenchmarkWorkload("placeholders", players, displays(
+        BenchmarkWorkload("placeholders", players, fixture + displays(
             "%{name} %hud_rank%", "%{online} online %{server-time}", listOf("%{name}", "%hud_rank%", "%{server-time}")
         ))
     )
@@ -44,6 +50,16 @@ internal class BenchmarkWorkload(
 
     fun run(block: Scenario.(Map<String, String>) -> Unit) =
         withViewerFiles(overrides) { directory ->
+            val files = ViewerFiles(directory)
+            val advanced = if (name == "shipped") {
+                // Populate a fresh installation before the simulator creates a legacy advanced.yml.
+                ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, directory.toPath())
+                files.read().getValue("advanced.yml").also {
+                    val disabled = it.replace("usingConfig: true", "usingConfig: false")
+                    check(it != disabled)
+                    files.save("advanced.yml", disabled)
+                }
+            } else "usingConfig: true\n"
             scenario(benchmarkVersion, directory, integrations = integrations) {
                 capacity(maxOf(1, players))
                 names.forEach { join(it) }
@@ -52,8 +68,8 @@ internal class BenchmarkWorkload(
                 }
                 advanceTo(5)
                 // Enable the HUD on existing players to avoid measuring welcome messages.
-                val inputs = ViewerFiles(directory).read() + ("advanced.yml" to "usingConfig: true\n")
-                block(inputs)
+                val inputs = if (name == "shipped" || name == "visibility") files.read() else overrides
+                block(inputs + ("advanced.yml" to advanced))
             }
         }
 
@@ -74,9 +90,9 @@ internal class BenchmarkWorkload(
             val valid = when (name) {
                 "static" -> header == "Welcome" && footer == "Lobby" &&
                     sidebar.title == header && rows == listOf("Rules", "News")
-                "default" -> frames.size > 1 && "My Server" in header.plain() &&
+                "default", "shipped" -> frames.size > 1 && "My Server" in header.plain() &&
                     "Online Players" in footer.plain() && "My Server" in sidebar.title.plain() &&
-                    rows.any { it.plain() == player }
+                    rows.any { it.plain() == player } && sidebar.rows.all { (it.score == null) == (name == "shipped") }
                 "heavy" -> frames.map { it.header }.toSet() == setOf("Blue", "Gold") &&
                     frames.map { it.footer }.toSet() == setOf("Blue", "Gold") &&
                     sidebar.title in setOf("Blue", "Gold") && rows.size == 15 &&

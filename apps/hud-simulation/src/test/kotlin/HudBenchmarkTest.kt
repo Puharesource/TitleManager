@@ -8,6 +8,38 @@ import kotlin.test.assertTrue
 
 class HudBenchmarkTest {
     @Test
+    fun `the shipped workload activates fresh defaults including MiniMessage animations`() {
+        BenchmarkWorkload("shipped", 1).run { inputs ->
+            fun shipped(path: String) = checkNotNull(javaClass.getResource("/$path")).readText()
+            for (file in listOf("advanced.yml", "scoreboard.yml", "player-list.yml", "welcome.yml", "boss-bars.yml")) {
+                assertEquals(shipped("DefaultConfigs/$file"), inputs[file])
+            }
+            assertEquals(shipped("DefaultAnimations/left-to-right.txt"), inputs["animations/left-to-right.txt"])
+        }
+    }
+
+    @Test
+    fun `comparison workload activation files match the original target reports`() {
+        // Raw hudBenchmark SHA-256 values recorded on 4c4dcaaa.
+        val expected = mapOf(
+            "idle" to "ca478e1a0ea848b8d7bc24ceda9ad6aab9d5bf1e5c843da24b1f9aeaf196c9cb",
+            "static" to "e37d730aba9181de1d604e5824f21838d63007b8c58ff0b0271c8ed54b7f8c75",
+            "default" to "ca478e1a0ea848b8d7bc24ceda9ad6aab9d5bf1e5c843da24b1f9aeaf196c9cb",
+            "heavy" to "60627905285383f95d5af2744e0094e319e9555e2323caa2bccc5a57d0be8b1a",
+            "placeholders" to "30a3622db1b4817e9261588f7077069fe3c94e36cce63200fa1f1ff758066359"
+        )
+        val report = Json.parseToJsonElement(runBenchmark("test", benchmarkWorkloads(1), 1, 2)).jsonObject
+        val shipped = report.getValue("shipped").jsonObject
+        assertEquals("shipped", shipped.getValue("name").jsonPrimitive.content)
+        assertEquals(1, shipped.getValue("players").jsonPrimitive.int)
+        assertEquals(2, shipped.getValue("samples").jsonArray.size)
+        assertTrue(shipped.getValue("configuration").jsonPrimitive.content !in expected.values)
+        assertEquals(expected, report.getValue("workloads").jsonArray.associate {
+            it.jsonObject.getValue("name").jsonPrimitive.content to it.jsonObject.getValue("configuration").jsonPrimitive.content
+        })
+    }
+
+    @Test
     fun `benchmark validates idle and configured HUDs before sampling with the selected player count`() {
         val workloads = benchmarkWorkloads(2)
         assertEquals(

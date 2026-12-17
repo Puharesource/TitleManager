@@ -114,7 +114,7 @@ jobs:
         run: |
           mkdir reports
           roles=(candidate)
-          options=()
+          options=(--require-shipped)
           # Check history so removing the task cannot silently switch off the baseline.
           history=$(git -C target log -1 --format=%H -- .github/hud-limits.json \
             apps/hud-simulation/src/main/kotlin/HudBenchmark.kt)
