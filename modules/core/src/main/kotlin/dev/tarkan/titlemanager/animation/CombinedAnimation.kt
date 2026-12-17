@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.debounce
  */
 class CombinedAnimation<TContext>(private val animations: List<Animation<TContext, String>>) :
     TimelineAnimation<TContext, String> {
+    override val refreshWhileVisible = animations.any { it.refreshWhileVisible }
+
     @OptIn(FlowPreview::class)
     override fun singleIterationFlowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<String>> {
         var firstValueShowed = false

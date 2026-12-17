@@ -28,7 +28,8 @@ internal fun playerAnimationParser(
         PlaceholderPipeline(variable, data, emptyList(), invalid = true)
     } ?: return@AnimationParser null
     VariablePlaceholderAnimation(pipeline.variable, timing) { context ->
-        escape(pipeline.resolve(context, legacyColors).display)
+        val value = pipeline.resolve(context, legacyColors)
+        if (value.configuredText) value.display else escape(value.display)
     }
 }
 
@@ -64,11 +65,13 @@ internal class PlaceholderPipeline(
         try {
             original = when (variable) {
                 is PlayerVariable -> variable.value(data, context)
+                is CountdownPlaceholder -> variable.value(context)
                 is ComputedAlias -> variable.value(context, legacyColors, hasOuterDefault || fallback != null)
                 else -> PlaceholderValue(variable.processReplace(data, context))
             }
             if (operations.isEmpty() && externalRequest == null) return original
-            var value = original
+            // Only untouched text from configuration may supply MiniMessage tags.
+            var value = if (original.configuredText) original.copy(configuredText = false) else original
             var first = 0
             if (!value.available || original.display.isEmpty()) {
                 if (fallback == null) {
@@ -109,17 +112,21 @@ internal fun VariablePlaceholderRegistry<PlayerContext>.compilePipeline(
         }
     }
     val id = node.id.substringBefore('|')
-    // A pre-existing papi alias still owns %{papi}, but an explicit request uses the integration.
-    val variable = if (node.id.equals("papi", ignoreCase = true) && node.data != null) externalPlaceholder else get(id)
     val payload = node.id.removePrefix(id) + (node.data?.let { ":$it" } ?: "")
+    val parts = payload.splitLiteral('|')
+    var data = parts.first().takeIf { it.startsWith(':') }?.drop(1)
+    // Bare aliases retain their meaning. Explicit requests select the provider.
+    val variable = when {
+        node.id.equals("papi", ignoreCase = true) && data != null -> externalPlaceholder
+        node.id.equals("countdown", ignoreCase = true) && data != null -> CountdownPlaceholder(data)
+        else -> get(id)
+    }
     if (variable == null) {
         require('|' !in payload && !id.startsWith("builtin:", ignoreCase = true)) {
             "Unknown placeholder '$id' in %{$id$payload}."
         }
         return null
     }
-    val parts = payload.splitLiteral('|')
-    var data = parts.first().takeIf { it.startsWith(':') }?.drop(1)
     if (variable === externalPlaceholder) {
         require(data != null && data.indexOf('_') > 0 && '%' !in data && data.substringBefore('_').none(Char::isWhitespace)) {
             "Use %{papi:identifier_parameters} with one PlaceholderAPI request and no surrounding percent signs."

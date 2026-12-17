@@ -18,6 +18,8 @@ class VariablePlaceholderAnimation<TContext>(
     private val timing: Timing,
     private val replace: (TContext) -> String
 ) : TimelineAnimation<TContext, String> {
+    override val refreshWhileVisible = placeholder.refreshWhileVisible
+
     constructor(placeholder: VariablePlaceholder<TContext, String>, timing: Timing, unprocessedData: String?) :
         this(placeholder, timing, placeholder.compile(unprocessedData)::replace)
 

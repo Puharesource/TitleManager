@@ -42,6 +42,37 @@ The following placeholders are natively supported by TitleManager:
 | <p><code>%\{c:#ff0000}</code></p><p><code>%\{color:#ff0000}</code></p><p><code>%\{colour:#ff0000}</code></p>                                                          | Inserts a legacy RGB color code for the following text on modern servers.                                                                                                                  |
 | <p><code>%\{gradient:[#ff0000,#00ff00]Text}</code></p>                                                                                                                | Inserts old-style RGB gradient color codes across the supplied text. Optional flags include <code>bold</code>, <code>strikethrough</code>, <code>underline</code>, and <code>magic</code>. |
 
+## Live Countdowns
+
+Use the name from `countdowns.yml` in a Title, Actionbar, Sidebar row or Player list.
+A shared Countdown shows the same time to late joiners. A personal Countdown shows
+each player their own time. Updating the text leaves the display's expiry unchanged.
+
+For a ten-minute `restart` with 272 seconds left and `format: "mm:ss"`, the fields read as follows.
+
+| Placeholder | Result |
+| --- | --- |
+| `%{countdown:restart}` or `%{countdown:restart:remaining}` | `04:32` |
+| `%{countdown:restart:elapsed}` | `05:28` |
+| `%{countdown:restart:percentage}` | `45.33` |
+| `%{countdown:restart:seconds}` | `272` |
+| `%{countdown:restart:state}` | `running` |
+| `%{countdown:restart:HH:mm:ss}` | `00:04:32` |
+
+Keep the case of the name and pattern. Use `H` for hours and `S` for milliseconds.
+Remaining time rounds up and elapsed time rounds down. To round the percentage
+to one decimal place, use `%{countdown:restart:percentage|fixed:1}%`.
+
+A paused Countdown holds its values. Idle and cancelled Countdowns show
+`inactiveText` (empty by default). Completed Countdowns show `completedText`
+(formatted zero by default). In these three states `seconds` and `percentage`
+return zero. The state field always reports `idle`, `running`, `paused`, `completed`
+or `cancelled`.
+
+An existing `%{countdown}` alias still works. Reserve the `countdown:` prefix
+for named timers. The separate `${countdown:10}` animation counts from 10 to 1
+in one-second steps.
+
 ## Transforming values
 
 Write the provider and all its arguments first. Each step after a pipe receives the previous result. For example, in

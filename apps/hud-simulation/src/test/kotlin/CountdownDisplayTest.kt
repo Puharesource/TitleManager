@@ -1,0 +1,154 @@
+package dev.tarkan.titlemanager.simulation
+
+import dev.tarkan.titlemanager.time.TitleManagerDuration
+import dev.tarkan.titlemanager.hud.TitlePacket
+import dev.tarkan.titlemanager.hud.PlayerListPacket
+import java.io.File
+import org.junit.jupiter.api.io.TempDir
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class CountdownDisplayTest {
+    @Test
+    fun `a late joiner reads every field at the shared deadline without shadowing a bare alias`(@TempDir folder: File) {
+        folder.configure("Restart: {duration: 10m, start: automatic}")
+        folder.resolve("placeholder.yml").writeText("aliases: {countdown: Lobby}")
+        scenario("1.20.4", folder) {
+            timing(lagMillis = 40950)
+            advanceTo(7)
+            val alice = join("Alice")
+            api.showPersistentActionbar(alice, "%{countdown} %{countdown:Restart} %{countdown:Restart:remaining} " +
+                "%{countdown:Restart:elapsed} %{countdown:Restart:percentage} %{countdown:Restart:seconds} " +
+                "%{countdown:Restart:state} %{countdown:Restart:HH:mm:ss}")
+            advanceTo(8)
+            assertEquals("Lobby 04:32 04:32 05:28 45.33 272 running 00:04:32", client("Alice").actionbar)
+        }
+    }
+
+    @Test
+    fun `a visible message tracks controls and uses terminal text with zero numeric values`(@TempDir folder: File) {
+        folder.configure("event: {duration: 10s, inactiveText: Waiting, completedText: Done}")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            val event = checkNotNull(countdowns.global("event"))
+            api.showPersistentActionbar(alice, "%{countdown:event:state} %{countdown:event} %{countdown:event:HH:mm:ss} " +
+                "%{countdown:event:seconds} %{countdown:event:percentage}")
+            fun checkAt(tick: Long, expected: String) {
+                advanceTo(tick)
+                assertEquals(expected, client("Alice").actionbar)
+            }
+            checkAt(1, "idle Waiting Waiting 0 0")
+            event.start()
+            advanceTo(101)
+            event.pause()
+            checkAt(105, "paused 00:05 00:00:05 5 50")
+            event.add(TitleManagerDuration.seconds(5))
+            checkAt(110, "paused 00:10 00:00:10 10 66.67")
+            event.cancel()
+            checkAt(115, "cancelled Waiting Waiting 0 0")
+            event.start()
+            checkAt(315, "completed Done Done 0 0")
+        }
+    }
+
+    @Test
+    fun `all displays refresh together and packet updates preserve the original expiry`(@TempDir folder: File) {
+        folder.configure("event: {duration: 4s, start: automatic}")
+        folder.resolve("scoreboard.yml").writeText("title: Time\nrows: ['%{countdown:event}']")
+        folder.resolve("player-list.yml").writeText("header: '%{countdown:event}'\nfooter: '%{countdown:event:state}'")
+        for (version in listOf("1.8.8", "1.20.4")) scenario(version, folder) {
+            fun watch(name: String) {
+                join(name, returning = true)
+                command("tm msg -fadein=0 -stay=50 -fadeout=0 $name %{countdown:event}<nl>%{countdown:event:seconds}")
+                command("tm amsg -duration=50t $name %{countdown:event}")
+            }
+            watch("Alice")
+            watch("Bob")
+            advanceTo(25)
+            watch("Late")
+            advanceTo(35)
+            for (name in listOf("Alice", "Bob", "Late")) {
+                val screen = client(name).apply { playerListOpen = true }
+                assertEquals("00:03", screen.actionbar)
+                assertEquals("00:03", screen.sidebar!!.rows.single().text)
+                assertEquals("00:03", screen.playerList!!.header)
+                assertEquals("00:03", screen.title)
+                assertEquals("3", screen.subtitle)
+            }
+            advanceTo(51)
+            assertEquals(null, client("Alice").title)
+            assertEquals(null, client("Alice").actionbar)
+            assertEquals("00:02", client("Late").title)
+            advanceTo(100)
+            assertEquals(listOf("00:04", "00:03", "00:02"),
+                decoded("Alice").filterIsInstance<TitlePacket.Title>().map { it.text })
+            assertEquals(listOf("00:04", "00:03", "00:02", "00:01", "00:00"),
+                decoded("Alice").filterIsInstance<PlayerListPacket.HeaderFooter>().map { it.header })
+        }
+    }
+
+    @Test
+    fun `a personal adjustment refreshes a Sidebar row without sending packets to the other player`(@TempDir folder: File) {
+        folder.configure("home: {scope: player, duration: 10s, start: automatic}")
+        folder.resolve("scoreboard.yml").writeText("title: Home\nrows: ['%{countdown:home}']")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice", returning = true)
+            join("Bob", returning = true)
+            advanceTo(5)
+            val before = packets("Bob").size
+            checkNotNull(countdowns.personal("home", alice.uniqueId)).subtract(TitleManagerDuration.seconds(5))
+            advanceTo(8)
+            assertEquals("00:05", client("Alice").sidebar!!.rows.single().text)
+            assertEquals("00:10", client("Bob").sidebar!!.rows.single().text)
+            assertEquals(before, packets("Bob").size)
+        }
+    }
+
+    @Test
+    fun `native messages refresh until their initial expiry while the legacy animation counts in seconds`(@TempDir folder: File) {
+        folder.configure("event: {duration: 500t, start: automatic}")
+        scenario("1.20.4", folder) {
+            timing(tps = 10)
+            join("Alice", returning = true)
+            join("Bob", returning = true)
+            command("tm amsg Alice %{countdown:event:seconds}")
+            command("tm amsg Bob \${countdown:10}")
+            advanceTo(21)
+            assertEquals("24", client("Alice").actionbar)
+            assertEquals("8", client("Bob").actionbar)
+            advanceTo(31)
+            assertEquals(null, client("Alice").actionbar)
+            advanceTo(91)
+            assertEquals("1", client("Bob").actionbar)
+            assertEquals((1L..91 step 10).toList(), packets("Bob").map { it.tick })
+        }
+    }
+
+    @Test
+    fun `a subsecond display reports the same reading in each slot at the end of a server tick`(@TempDir folder: File) {
+        folder.configure("event: {duration: 40t, start: automatic}")
+        folder.resolve("placeholder.yml").writeText("aliases: {left: '%{countdown:event:s.SSS}'}")
+        folder.resolve("scoreboard.yml").writeText("title: '%{left}'\nrows: ['%{left}']")
+        folder.resolve("player-list.yml").writeText("header: '%{left}'")
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            command("tm msg Alice %{left}")
+            command("tm amsg Alice %{left}")
+            advanceTo(12)
+            val client = client("Alice").apply { playerListOpen = true }
+            assertEquals("1.400", client.title)
+            assertEquals(client.title, client.actionbar)
+            assertEquals(client.title, client.playerList!!.header)
+            assertEquals(client.title, client.sidebar!!.rows.single().text)
+            assertEquals(client.title, client.sidebar!!.title)
+        }
+    }
+
+    private fun File.configure(definitions: String) {
+        resolve("advanced.yml").writeText("usingConfig: true")
+        for (feature in listOf("player-list", "scoreboard", "welcome-title", "welcome-actionbar", "actionbar")) {
+            resolve("$feature.yml").writeText("enabled: false")
+        }
+        resolve("countdowns.yml").writeText("countdowns:\n" + definitions.prependIndent("  "))
+    }
+}

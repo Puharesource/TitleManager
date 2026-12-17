@@ -12,7 +12,8 @@ internal data class PlaceholderValue(
     val number: BigDecimal? = null,
     val available: Boolean = true,
     val formattedNumber: Boolean = false,
-    val component: TextComponent? = null
+    val component: TextComponent? = null,
+    val configuredText: Boolean = false
 )
 
 internal class PlayerVariable(
