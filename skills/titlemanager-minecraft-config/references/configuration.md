@@ -56,6 +56,21 @@ Set `packId` beside `text` to the required resource pack UUID. Distribute the pa
 A limited adapter or known pack failure uses the default font and substitutes the literal text for each private-use character.
 With unknown pack status, capable adapters keep the font. Check glyphs in game even after a successful download.
 
+### Named styles
+
+Optionally add `styles.yml` beside `advanced.yml`. In MiniMessage or mixed mode use the same style in several displays.
+For example, set `title: '<style:heading>Online</style>'` in scoreboard.yml and `header: '<style:heading>Hi <green>%{name}</green>!</style>'` in player-list.yml.
+Change the heading color and run `/tm reload` to update both displays. Legacy fields stay unchanged.
+Use case-sensitive names with letters, digits, dots, underscores or hyphens. Omitted properties inherit.
+Set `bold`, `italic`, `underlined`, `strikethrough` or `obfuscated` to false to disable a decoration.
+For a logo, write `footer: "<style:server-logo>\uE000</style>"`. A fallback applies to the whole font and must agree with advanced.yml.
+
+```yaml
+styles:
+  heading: {color: '#FFD700', bold: true, font: myserver:heading}
+  server-logo: {font: myserver:logo, fallback: {font: minecraft:default, text: My Server}}
+```
+
 ## `player-list.yml`
 
 | Key | Type | Unit | Required |

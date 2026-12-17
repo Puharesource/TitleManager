@@ -61,6 +61,46 @@ Omit a property to inherit it. `greeting.runs()` returns the visible spans
 with inheritance resolved on both JVM and Kotlin/JS. Text in these spans
 is literal, including placeholder expressions and markup.
 
+## Reuse a heading and logo
+
+Create an optional `styles.yml` alongside `advanced.yml`.
+
+```yaml
+styles:
+  heading:
+    color: "#FFD700"
+    bold: true
+    font: "myserver:heading"
+  server-logo:
+    font: "myserver:logo"
+    fallback:
+      font: "minecraft:default"
+      text: "My Server"
+```
+
+Set `textFormat: minimessage` or `mixed` globally or on the features you
+want to change. Legacy fields keep their old syntax. Try the following
+in `player-list.yml`.
+
+```yaml
+header: '<white><style:heading>Welcome <green><!bold>%{name}</!bold></green>!</style> · Online</white>'
+footer: "<style:server-logo>\uE000</style>"
+```
+
+In `scoreboard.yml`, set `title: '<style:heading>Online</style>'`. Change
+`heading.color` in `styles.yml` and run `/tm reload` to update both displays.
+The player's name stays green without bold, the exclamation mark uses
+the heading again and the separator returns to white.
+
+Style names are case-sensitive. Use letters, numbers, dots, underscores or
+hyphens. Omit a property to inherit it. Set `bold`, `italic`, `underlined`,
+`strikethrough` or `obfuscated` to `false` to turn it off inside the span.
+For a Sidebar score, use just the opening tag in `scoreStyle`.
+
+A style's `fallback` applies to every use of its font. You can specify
+`packId` here or under `fontFallbacks` in `advanced.yml`. If both files
+set the same field for a font, the values must agree.
+
 ## Where fonts travel
 
 The same MiniMessage greeting can appear in each of these fields.

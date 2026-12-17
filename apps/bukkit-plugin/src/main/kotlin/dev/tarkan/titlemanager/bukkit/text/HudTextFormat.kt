@@ -1,8 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.text
 
-import dev.tarkan.titlemanager.bukkit.api.internal.miniMessage
 import dev.tarkan.titlemanager.bukkit.api.internal.visualTags
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
+import dev.tarkan.titlemanager.bukkit.configuration.NamedStyles
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import net.kyori.adventure.text.Component
@@ -16,10 +16,10 @@ import net.kyori.adventure.text.minimessage.tag.Tag
 import net.kyori.adventure.text.minimessage.tag.resolver.ArgumentQueue
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
 
-internal fun TextFormat.parseComponent(source: String): Component = when (this) {
+internal fun TextFormat.parseComponent(source: String, styles: NamedStyles): Component = when (this) {
     TextFormat.LEGACY -> ComponentSerializer.deserialize(source.color())
-    TextFormat.MINIMESSAGE -> parseVisual(source)
-    TextFormat.MIXED -> parseVisual(source.color())
+    TextFormat.MINIMESSAGE -> parseVisual(source, styles)
+    TextFormat.MIXED -> parseVisual(source.color(), styles)
 }
 
 private val codes = Regex("§x(?:§[0-9a-f]){6}|§[0-9a-fklmnor]", RegexOption.IGNORE_CASE)
@@ -39,20 +39,20 @@ private val legacyColor = TagResolver.resolver("tm_color") { args, context ->
     }
 }
 
-internal fun TextFormat.compose(source: String, values: List<Component>): Component {
-    if (values.isEmpty()) return parseComponent(source)
+internal fun TextFormat.compose(source: String, values: List<Component>, styles: NamedStyles): Component {
+    if (values.isEmpty()) return parseComponent(source, styles)
     val markup = if (this == TextFormat.MIXED) source.color() else source
     val slots = TagResolver.builder()
     values.forEachIndexed { index, component ->
         slots.tag("tm_${index}", Tag.selfClosingInserting(component))
     }
-    return miniMessage.deserialize(legacyTags(markup), legacyColor, slots.build())
+    return styles.parser.deserialize(legacyTags(markup), legacyColor, slots.build())
 }
 
-private fun parseVisual(source: String): Component {
-    if ('§' !in source) return miniMessage.deserialize(source)
+private fun parseVisual(source: String, styles: NamedStyles): Component {
+    if ('§' !in source) return styles.parser.deserialize(source)
     if ('<' !in source) return ComponentSerializer.deserialize(source)
-    return miniMessage.deserialize(legacyTags(source), legacyColor)
+    return styles.parser.deserialize(legacyTags(source), legacyColor)
 }
 
 private fun legacyTags(input: String) = codes.replace(input) {
@@ -67,10 +67,10 @@ private fun legacyTags(input: String) = codes.replace(input) {
 // Strict parsing is only a lint pass. The renderer accepts resets and shorthand.
 // MiniMessage normally renders malformed tag arguments literally. Distinguish
 // those failures from lenient closing tags while the source location is known.
-private val validatedTags = object : TagResolver by visualTags {
+private class ValidatedTags(private val tags: TagResolver) : TagResolver by tags {
     override fun resolve(name: String, arguments: ArgumentQueue, context: Context): Tag? {
         // MiniMessage also probes the resolver for closing tags such as </font>.
-        if (!arguments.hasNext()) return visualTags.resolve(name, arguments, context)
+        if (!arguments.hasNext()) return tags.resolve(name, arguments, context)
         return try {
             // Adventure accepts empty parts and silently discards a third argument.
             if (name == "font") {
@@ -81,17 +81,24 @@ private val validatedTags = object : TagResolver by visualTags {
                 }
                 arguments.reset()
             }
-            visualTags.resolve(name, arguments, context)
+            tags.resolve(name, arguments, context)
         } catch (error: ParsingException) {
             throw IllegalArgumentException(error.detailMessage(), error)
         }
     }
 }
-private val lint = MiniMessage.builder().tags(validatedTags).strict(true).build()
+
+internal fun createLint(styles: TagResolver) =
+    MiniMessage.builder().tags(ValidatedTags(TagResolver.resolver(visualTags, styles))).strict(true).build()
+
+private val emptyStyle = Regex("""(?<!\\)<style:?>""", RegexOption.IGNORE_CASE)
 private val reset = Regex("""(?<!\\)<reset>""", RegexOption.IGNORE_CASE)
 
-internal fun checkSpans(source: String, location: String, warn: (String) -> Unit) {
+internal fun checkSpans(source: String, location: String, warn: (String) -> Unit, lint: MiniMessage) {
     if ('<' !in source) return
+    if (emptyStyle.containsMatchIn(source)) {
+        throw ConfigurationException("$location: Missing style name in $source. Use <style:name> from styles.yml.")
+    }
     var line = 1
     for (part in reset.split(source)) {
         try {
