@@ -249,6 +249,8 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
                 enabled: false
                 messages:
                   event:
+                    delay: 20t
+                    actionbar: {text: Bonus, delay: 1t}
                     title: "Hi %{name}!"
                     subtitle: "Double XP"
                 """.trimIndent()
@@ -260,6 +262,10 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
             server.addPlayer(other)
             player.addAttachment(plugin, "titlemanager.command.announce.preview", true)
             server.execute("titlemanager", player, "announce", "preview", "event")
+            performMockBukkitTicks(10)
+            assertNoTitleWithin(player)
+            performMockBukkitTicks(9)
+            assertNoTitleWithin(player)
             awaitNextTitle(player, "Hi Alice!", "Double XP")
             assertNoTitleWithin(other, unexpectedTitle = "Hi Bob!")
         } finally {
@@ -293,6 +299,7 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
                         subtitle: Ending soon
                         timings: {fadeOut: 0s}
                       - {title: Inline, subtitle: Notice}
+                      - {id: finale, reference: event, subtitle: Final minute}
                   promotions:
                     interval: 15m
                     messages: [event]
@@ -314,6 +321,7 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
             val inline = preview("-schedule=reminders", "#2", title = "Inline", subtitle = "Notice")
             assertEquals(1000L, inline.stay().toMillis())
             assertEquals(500L, inline.fadeOut().toMillis())
+            preview("-schedule=reminders", "finale", title = "Double XP", subtitle = "Final minute")
             val shared = preview("-schedule=promotions", "event", title = "Double XP", subtitle = "Weekend")
             assertEquals(1000L, shared.fadeIn().toMillis())
             assertEquals(1000L, shared.fadeOut().toMillis())

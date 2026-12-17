@@ -62,6 +62,7 @@ class ConfigurationManager private constructor(
     internal val announcements: AnnouncementCatalog
     val hooksConfiguration: HooksConfiguration
     val countdownsConfiguration: CountdownConfiguration
+    internal val countdownMessages: Map<String, CountdownMessages>
     internal val formattingWarnings: List<String>
 
     init {
@@ -89,12 +90,17 @@ class ConfigurationManager private constructor(
         gradientsConfiguration = readConfiguration(GRADIENTS_CONFIGURATION_FILE_NAME)
         announcerConfiguration = readConfiguration(ANNOUNCER_CONFIGURATION_FILE_NAME, legacy)
         announcements = try {
-            AnnouncementCatalog(announcerConfiguration)
+            AnnouncementCatalog(announcerConfiguration, bossBarsConfiguration)
         } catch (error: Exception) {
             throw ConfigurationLoadException(ANNOUNCER_CONFIGURATION_FILE_NAME, error)
         }
         hooksConfiguration = readConfiguration(HOOKS_CONFIGURATION_FILE_NAME)
         countdownsConfiguration = readConfiguration(ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME)
+        countdownMessages = try {
+            countdownsConfiguration.resolveMessages(announcements)
+        } catch (error: Exception) {
+            throw ConfigurationLoadException(ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME, error)
+        }
         formattingWarnings = formattingWarnings(dataFolder)
     }
 

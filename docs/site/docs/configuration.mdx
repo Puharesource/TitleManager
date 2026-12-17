@@ -427,6 +427,61 @@ Gradient names are used by `${cycle:name}`, `${gradient:[name]text}`, and `${cgr
 
 ## `announcer.yml`
 
+### Reusable Announcement previews
+
+Keep automatic scheduling off while preparing a notice. A player with
+`titlemanager.command.announce.preview` can use `/tm announce preview event` to
+see the Title and subtitle with their own placeholders and the configured delay.
+
+```yaml
+enabled: false
+messages:
+  event:
+    title: "Double XP"
+    subtitle: "Welcome, %{name}!"
+    delay: 1s
+    timings: {fadeIn: 500ms, stay: 3s, fadeOut: 1s}
+    actionbar: {text: "Use /event", delay: 5s, duration: 10s}
+    bossBar: {text: "Double XP", duration: 30s, color: green, progress: remaining}
+    chat:
+      - "Invite your friends!"
+schedules:
+  promotions:
+    interval: 5m
+    messages:
+      - event
+      - {id: help, title: "Try /help", actionbar: "Ask a moderator"}
+  reminders:
+    enabled: false
+    interval: 15m
+    defaults:
+      timings: {fadeIn: 2t, stay: 2s}
+    messages:
+      - reference: event
+        subtitle: "Ending soon"
+        timings: {fadeOut: 0s}
+```
+
+Preview the shorter fade with `/tm ann preview -schedule=reminders event`.
+Each setting inherits from the schedule's `defaults`, then the named message,
+then the local entry. The original message and other schedules keep their values.
+Use `/tm ann preview -schedule=promotions help` for the inline entry, or use
+`#2` in place of its ID to select the second position.
+
+In the new fields, use `20t` for server ticks and `1s` for elapsed time. Bare whole
+numbers count ticks. The client displays Title phases at a nominal 20 ticks per second.
+Durations and intervals must be positive. Delays and Title phases can be zero.
+Each display's delay starts when the message activates. An Actionbar can use a
+single string. Replace the inline Boss bar with `bossBar: {reference: bonus, duration: 30s}`
+to use `bars.bonus` from `boss-bars.yml`.
+
+This preview shows only the Title and subtitle. The validator also checks
+Actionbars, Boss bars, chat lines, and references in Countdown `milestones`,
+`onComplete` and `onCancel`. New schedules and Countdown messages are available
+for configuration checks only. Automatic delivery still uses the legacy lists below.
+
+### Legacy lists
+
 ```yaml
 enabled: false
 

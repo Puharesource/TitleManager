@@ -1,0 +1,105 @@
+import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
+import java.nio.file.Path
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import org.junit.jupiter.api.io.TempDir
+
+class AnnouncementValidationTest {
+    @Test
+    fun `previewable messages accept all displays and resolve Boss bar definitions offline`(@TempDir folder: Path) {
+        folder.resolve("announcer.yml").writeText(
+            """
+            enabled: false
+            textFormat: minimessage
+            messages:
+              double-xp:
+                title: "<yellow>Double XP Weekend!</yellow>"
+                subtitle: "<white>Earn twice the experience</white>"
+                delay: 1s
+                timings: {fadeIn: 500ms, stay: 3s, fadeOut: 1s}
+                actionbar: {text: "<gray>Use /event for details</gray>", delay: 5s, duration: 10s}
+                bossBar: {reference: double-xp, duration: 30s}
+              community:
+                title: "<aqua>Join our community!</aqua>"
+                chat:
+                  - "<gray>Welcome, %{name}!</gray>"
+                  - "<aqua>Use /discord to join.</aqua>"
+            schedules:
+              promotions:
+                enabled: true
+                initialDelay: 30s
+                interval: 5m
+                selection: shuffle
+                avoidRepeats: true
+                messages:
+                  - double-xp
+                  - community
+                  - actionbar: "<gray>Use /help to get started</gray>"
+                    bossBar: {text: Help, delay: 1t, duration: 5s, color: green}
+              reminders:
+                interval: 15m
+                messages:
+                  - reference: double-xp
+                    subtitle: "<white>Only two hours remaining!</white>"
+                    actionbar: {duration: 15s}
+            """.trimIndent()
+        )
+        val missing = validateOffline(folder).errors.single()
+        assertContains(missing, "announcer.yml")
+        assertContains(missing, "messages.double-xp.bossBar.reference")
+        folder.resolve("boss-bars.yml").writeText("bars: {double-xp: {text: Double XP, color: green}}")
+        val report = validateOffline(folder)
+        assertEquals(0, report.exitCode, report.errors.joinToString())
+    }
+
+    @Test
+    fun `personal Countdown references resolve with no schedules or automatic startup`(@TempDir folder: Path) {
+        folder.resolve("announcer.yml").writeText("enabled: false\nmessages: {event: {title: Go}}")
+        val countdowns = folder.resolve("countdowns.yml")
+        fun check(fields: String) = run {
+            countdowns.writeText("countdowns: {teleport: {scope: player, duration: 5s, $fields}}")
+            validateOffline(folder)
+        }
+        for ((entry, path) in mapOf(
+            "milestones: {2s: missing}" to "milestones.2s.reference",
+            "onComplete: {reference: missing}" to "onComplete.reference",
+            "onCancel: {bossBar: missing}" to "onCancel.bossBar.reference",
+            "onComplete: {actionbar: {text: Hi, duration: 0s}}" to "onComplete.actionbar.duration"
+        )) {
+            val error = check(entry).errors.single()
+            assertContains(error, "countdowns.yml")
+            assertContains(error, "countdowns.teleport.$path")
+        }
+        val result = check("milestones: {2s: event}, onComplete: {reference: event, subtitle: Ready}, onCancel: {title: Stop}")
+        assertEquals(0, result.exitCode, result.errors.joinToString())
+    }
+
+    @Test
+    fun `invalid messages and local settings identify their source even when disabled`(@TempDir folder: Path) {
+        for ((entry, path) in mapOf(
+            "messages: {event: {title: Hi, delay: -1s}}" to "messages.event.delay",
+            "messages: {event: {title: Hi, timings: {stay: 999999999t}}}" to "messages.event.timings.stay",
+            "messages: {event: {actionbar: {text: Hi, duration: 0s}}}" to "messages.event.actionbar.duration",
+            "messages: {event: {bossBar: {text: Hi, duration: 0t}}}" to "messages.event.bossBar.duration",
+            "messages: {event: {bossBar: {text: Hi, color: orange}}}" to "messages.event.bossBar.color",
+            "schedules: {news: {interval: 0s, messages: [event]}}" to "schedules.news.interval",
+            "schedules: {news: {interval: 1m, initialDelay: -1t, messages: [event]}}" to "schedules.news.initialDelay",
+            "schedules: {news: {interval: 1m, enabled: false, messages: [missing]}}" to "schedules.news.messages[0].reference",
+            "schedules: {news: {interval: 1m, messages: [{title: Hi, timings: {fadeIn: bad}}]}}" to "schedules.news.messages[0].timings.fadeIn",
+            "messages: {event: {title: '%{balance|format:missing}'}}" to "messages.event.title",
+            "schedules: {news: {interval: 1m, messages: [{actionbar: '%{balance|format:missing}'}]}}" to "schedules.news.messages[0].actionbar.text",
+            "schedules: {news: {interval: 1m, defaults: {title: '%{balance|format:missing}'}, messages: [{subtitle: Hi}]}}" to "schedules.news.defaults.title",
+            "schedules: {news: {interval: 1m, messages: [{actionbar: {text: Hi, typo: bad}}]}}" to "schedules.news.messages[0].actionbar",
+            "messages: {event: {}}" to "messages.event"
+        )) {
+            folder.resolve("announcer.yml").writeText("enabled: false\n$entry")
+            val result = validateOffline(folder)
+            assertEquals(1, result.exitCode, entry)
+            val error = result.errors.single()
+            assertContains(error, "announcer.yml")
+            assertContains(error, path)
+        }
+    }
+}

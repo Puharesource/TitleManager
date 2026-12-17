@@ -18,26 +18,7 @@ class BossBarsConfiguration(
     internal val displays = bars.mapValues { (id, bar) ->
         val path = "bars.$id"
         require(id.isNotBlank() && id.none(Char::isWhitespace)) { "$path needs a name without spaces" }
-        require(bar.text.isNotBlank()) { "$path.text must not be blank" }
-        require((bar.type == BossBarType.TIMED) == (bar.duration != null)) {
-            "$path.duration is required for timed bars and must be omitted for other types"
-        }
-        val progress = when (bar.progress) {
-            "remaining" -> {
-                require(bar.type == BossBarType.TIMED) { "$path.progress requires a timed bar for remaining" }
-                100.0
-            }
-            else -> requireNotNull(bar.progress.toDoubleOrNull()?.takeIf { it in 0.0..100.0 }) {
-                "$path.progress must be between 0 and 100"
-            }
-        }
-        val color = requireNotNull(BossBarColor.entries.find { it.name.equals(bar.color, ignoreCase = true) }) {
-            "$path.color must be one of ${BossBarColor.entries.joinToString { it.name.lowercase() }}"
-        }
-        val style = requireNotNull(BossBarStyle.entries.find { it.name.equals(bar.style.replace('-', '_'), ignoreCase = true) }) {
-            "$path.style must be one of ${BossBarStyle.entries.joinToString { it.name.lowercase().replace('_', '-') }}"
-        }
-        BossBarDisplay(bar.text, progress, color, style, bar.effects.darkenSky, bar.effects.playMusic, bar.effects.fog)
+        bar.display(path)
     }
 
     @Transient
@@ -66,7 +47,31 @@ class BossBarDefinition(
     val style: String = "solid",
     val progress: String = "100",
     val effects: BossBarEffects = BossBarEffects()
-)
+) {
+    internal fun display(path: String): BossBarDisplay {
+        val bar = this
+        require(bar.text.isNotBlank()) { "$path.text must not be blank" }
+        require((bar.type == BossBarType.TIMED) == (bar.duration != null)) {
+            "$path.duration is required for timed bars and must be omitted for other types"
+        }
+        val progress = when (bar.progress) {
+            "remaining" -> {
+                require(bar.type == BossBarType.TIMED) { "$path.progress requires a timed bar for remaining" }
+                100.0
+            }
+            else -> requireNotNull(bar.progress.toDoubleOrNull()?.takeIf { it in 0.0..100.0 }) {
+                "$path.progress must be between 0 and 100"
+            }
+        }
+        val color = requireNotNull(BossBarColor.entries.find { it.name.equals(bar.color, ignoreCase = true) }) {
+            "$path.color must be one of ${BossBarColor.entries.joinToString { it.name.lowercase() }}"
+        }
+        val style = requireNotNull(BossBarStyle.entries.find { it.name.equals(bar.style.replace('-', '_'), ignoreCase = true) }) {
+            "$path.style must be one of ${BossBarStyle.entries.joinToString { it.name.lowercase().replace('_', '-') }}"
+        }
+        return BossBarDisplay(bar.text, progress, color, style, bar.effects.darkenSky, bar.effects.playMusic, bar.effects.fog)
+    }
+}
 
 @Serializable
 class BossBarEffects(

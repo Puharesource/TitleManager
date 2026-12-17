@@ -1,8 +1,9 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
+import dev.tarkan.titlemanager.selection.SelectionStrategy
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -40,32 +41,104 @@ data class AnnouncerTimingConfiguration(
 }
 
 @Serializable
-class AnnouncementMessage(val reference: String? = null) : MessageFields()
+open class AnnouncementMessage(val chat: List<String>? = null) : MessageFields()
+
+@Serializable
+private class EntryFields(val reference: String? = null, val id: String? = null) : AnnouncementMessage()
 
 @Serializable
 class AnnouncementSchedule(
     val enabled: Boolean = true,
-    val interval: String,
+    @TimeUnit("ticks or elapsed") val interval: String,
+    @TimeUnit("ticks or elapsed") val initialDelay: String? = null,
+    val selection: String = "sequential",
+    val avoidRepeats: Boolean = false,
     val defaults: MessageFields = MessageFields(),
     val messages: List<YamlNode>
 )
 
-internal class AnnouncementEntry(val reference: String?, val message: DisplayMessage)
+internal class AnnouncementEntry(
+    val id: String?,
+    val message: DisplayMessage,
+    val chat: List<String>,
+    path: String,
+    fields: AnnouncementMessage
+) {
+    init {
+        require(!message.title.isNullOrBlank() || !message.subtitle.isNullOrBlank() ||
+            message.actionbar != null || message.bossBar != null || chat.any(String::isNotBlank)) {
+            "$path needs a Title, subtitle, Actionbar, Boss bar or chat"
+        }
+    }
 
-internal class AnnouncementCatalog(private val file: AnnouncerConfiguration) {
-    val messages = file.messages.mapValues { (id, fields) -> fields.resolve("messages.$id") }
+    val text = fields.configuredText(path, message)
+}
+
+// Diagnose text at the source, even if a definition is referenced by many schedules.
+private fun MessageFields.configuredText(path: String, message: DisplayMessage) = buildList {
+    val file = if (path.startsWith("countdowns.")) ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME
+        else ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME
+    fun addText(key: String, value: String?) {
+        if (value != null) add(ConfiguredText(file, "$path.$key", value))
+    }
+    addText("title", title)
+    addText("subtitle", subtitle)
+    if (actionbar != null) addText("actionbar.text", message.actionbar?.text)
+    if (bossBar != null) addText("bossBar.text", message.bossBar?.definition?.text)
+    if (this@configuredText is AnnouncementMessage) chat?.forEachIndexed { index, line -> addText("chat[$index]", line) }
+}
+
+internal class ResolvedSchedule(
+    val enabled: Boolean,
+    val interval: TitleManagerDuration,
+    val initialDelay: TitleManagerDuration,
+    val selection: SelectionStrategy,
+    val avoidRepeats: Boolean,
+    val defaultText: List<ConfiguredText>,
+    val messages: List<AnnouncementEntry>
+)
+
+/** Load definitions and previewable entries independently of automatic scheduling. */
+internal class AnnouncementCatalog(private val file: AnnouncerConfiguration, private val bars: BossBarsConfiguration) {
+    val messages = file.messages.mapValues { (id, fields) ->
+        val path = "messages.$id"
+        requireId(id, path)
+        AnnouncementEntry(id, fields.resolve(path, bars), fields.chat.orEmpty(), path, fields)
+    }
+
     val schedules = file.schedules.mapValues { (id, schedule) ->
         val path = "schedules.$id"
-        val defaults = schedule.defaults.resolve("$path.defaults")
-        schedule.messages.mapIndexed { index, node ->
-            val entry = if (node is YamlScalar) AnnouncementMessage(node.content)
-                else Yaml.default.decodeFromYamlNode<AnnouncementMessage>(node)
-            val setting = "$path.messages[$index]"
-            val base = entry.reference?.let { name ->
-                requireNotNull(file.messages[name]) { "$setting.reference: unknown Announcement '$name'" }
-                    .resolve("messages.$name", defaults)
-            } ?: defaults
-            AnnouncementEntry(entry.reference, entry.resolve(setting, base))
+        requireId(id, path)
+        val defaults = schedule.defaults.resolve("$path.defaults", bars)
+        val interval = schedule.interval.durationAt("$path.interval", positive = true)
+        val strategy = requireNotNull(SelectionStrategy.entries.find { it.name.equals(schedule.selection, ignoreCase = true) }) {
+            "$path.selection has unknown strategy '${schedule.selection}'"
+        }
+        ResolvedSchedule(
+            schedule.enabled,
+            interval,
+            schedule.initialDelay?.durationAt("$path.initialDelay") ?: interval,
+            strategy,
+            schedule.avoidRepeats,
+            schedule.defaults.configuredText("$path.defaults", defaults),
+            schedule.messages.mapIndexed { index, node -> resolve(node, "$path.messages[$index]", defaults) }
+        )
+    }
+
+    fun resolve(node: YamlNode, path: String, defaults: DisplayMessage = DisplayMessage()): AnnouncementEntry {
+        val fields = if (node is YamlScalar) EntryFields(node.content)
+            else node.decodeAt<EntryFields>(path)
+        fields.id?.let { requireId(it, "$path.id") }
+        val source = fields.reference?.let { name ->
+            requireNotNull(file.messages[name]) { "$path.reference: unknown Announcement '$name'" }
+        }
+        val base = source?.resolve("messages.${fields.reference}", bars, defaults) ?: defaults
+        return AnnouncementEntry(fields.id ?: fields.reference, fields.resolve(path, bars, base), fields.chat ?: source?.chat.orEmpty(), path, fields)
+    }
+
+    private fun requireId(id: String, path: String) {
+        require(id.isNotBlank() && id.none(Char::isWhitespace) && !id.startsWith('#') && !id.startsWith('-')) {
+            "$path needs a name without spaces or a leading '#' or '-'"
         }
     }
 }
