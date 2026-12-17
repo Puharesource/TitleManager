@@ -5,6 +5,9 @@ import dev.tarkan.titlemanager.time.Timing
 import org.bukkit.entity.Player
 
 interface TitleManagerApi {
+    /** Shows a personal native Boss bar. Throws UnsupportedOperationException on Minecraft 1.8. */
+    fun showBossBar(player: Player, display: BossBarDisplay): BossBarSession
+
     fun showTitle(player: Player, title: String, subtitle: String, timing: Timing = Timing.default): TitleManagerSession
 
     /** Shows a literal, static Title. No placeholder, animation or markup expansion is applied. */

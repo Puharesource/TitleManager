@@ -5,6 +5,9 @@ import dev.tarkan.titlemanager.animation.AnimationTimeline
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.api.Sidebar
+import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
+import dev.tarkan.titlemanager.bukkit.api.BossBarSession
+import dev.tarkan.titlemanager.bukkit.diagnostics.BossBarSupport
 import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.plugin.PlayerSnapshot
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
@@ -596,7 +599,18 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
+    private val bossBars = mutableSetOf<BossBarSession>()
+    private fun onMainThread(action: () -> Unit) = callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD, action)
+
+    fun showBossBar(display: BossBarDisplay): BossBarSession = callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) {
+        val support = BossBarSupport(player.server)
+        if (!support.available) throw UnsupportedOperationException(support.diagnostics.render())
+        NativeBossBar(player, display, support.linkedEffects, ::onMainThread, bossBars::remove)
+            .also(bossBars::add)
+    }
+
     override fun close() {
+        bossBars.toList().forEach(BossBarSession::close)
         pendingWelcome?.cancel()
         cancelPlayerListJob()
         cancelTitleJob()

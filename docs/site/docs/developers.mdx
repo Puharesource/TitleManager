@@ -10,7 +10,7 @@ The **Developers** section provides documentation and examples for integrating T
 
 ## Bukkit plugin API
 
-Use `titlemanager-bukkit-api` when another Bukkit, Spigot, or Paper plugin needs to send managed titles, actionbars, player-list text, or sidebars. See [Getting started](./getting-started) for dependency and service lookup examples.
+Use `titlemanager-bukkit-api` when another Bukkit, Spigot, or Paper plugin needs to send managed titles, actionbars, Boss bars, player-list text, or sidebars. See [Getting started](./getting-started) for dependency and service lookup examples.
 
 Generated [JavaDoc and Dokka Kotlin API references](./api-reference) are built into the docs site.
 
@@ -55,6 +55,29 @@ var greeting = HudText.parse(
 );
 api.showTitle(player, greeting);
 ```
+
+### Show a native Boss bar
+
+On Minecraft 1.9 and later, call `showBossBar` once for each bar a player should see. Keep the returned session to change or remove just that bar. For example, show an event and update its progress later.
+
+```kotlin
+import dev.tarkan.titlemanager.bukkit.api.BossBarColor
+import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
+import dev.tarkan.titlemanager.bukkit.api.BossBarStyle
+
+val event = BossBarDisplay("Double XP", color = BossBarColor.YELLOW, style = BossBarStyle.SEGMENTED_10)
+val session = api.showBossBar(player, event)
+
+// When half the event remains
+session.update(event.copy(progress = 50.0))
+
+// When the event ends
+session.close()
+```
+
+Text accepts Minecraft section-sign formatting. Progress ranges from 0 to 100 and defaults to 100. The default bar is white and solid. Set `darkenSky`, `playMusic` or `fog` to opt into effects. From 1.9 through 1.13, the client combines music and fog. Either option activates both until both are cleared. From 1.13.1 they work independently.
+
+Closing a session or disconnecting removes that bar and its effects. Other bars keep their effects. Use `/tm diagnostics` to check `boss-bar` support. On Minecraft 1.8, `showBossBar` throws `UnsupportedOperationException` and other displays remain available.
 
 ### Exchange Adventure components
 

@@ -76,6 +76,7 @@ class BrowserClient(version: String, clock: BrowserClock, recipient: String, fir
                 json("uuid" to id, "ping" to ping)
             }.toTypedArray())
             is PlayerListPacket.Remove -> json("type" to "Remove players", "ids" to decoded.ids.toTypedArray())
+            is BossBarPacket -> json("type" to "Boss bar", "id" to decoded.id, "change" to decoded.toString())
             is SidebarPacket.Display -> json("type" to "Display objective", "slot" to decoded.slot, "name" to decoded.name)
             is SidebarPacket.Objective -> json(
                 "type" to "Objective", "mode" to decoded.mode, "name" to decoded.name,
