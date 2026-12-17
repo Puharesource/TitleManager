@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.command.bossbar
 import com.charleskorn.kaml.YamlPath
 import com.charleskorn.kaml.YamlScalar
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
+import dev.tarkan.titlemanager.bukkit.command.targets
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandError
 import dev.tarkan.titlemanager.bukkit.command.CommandParameter
@@ -22,9 +23,7 @@ import dev.tarkan.titlemanager.bukkit.localization.BossBarCommandMessages as Mes
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import java.util.UUID
-import org.bukkit.command.BlockCommandSender
 import org.bukkit.command.CommandSender
-import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 
 class BossBarSubCommand(plugin: TitleManagerPlugin, scopes: CoroutineScopeManager, storage: PlayerStorage, config: BossBarsConfiguration) : RootSubCommand(
@@ -171,27 +170,6 @@ private fun parseFlags(parameters: CommandParameters, args: Array<out String>): 
         }
     }
     return flags to args.drop(extra.size)
-}
-
-private fun CommandParameters.targets(sender: CommandSender): Collection<Player>? {
-    val world = getValue("world")
-    val radius = getValue("radius")
-    if (world == null && radius == null) return null
-    if (world != null && radius != null) throw CommandError("Choose -world or -radius.")
-    val targets = if (world != null) {
-        sender.server.getWorld(world)?.players ?: throw CommandError("Unknown world '$world'.")
-    } else {
-        val range = radius?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
-            ?: throw CommandError("Use a positive radius in blocks.")
-        val origin = when (sender) {
-            is Entity -> sender.location
-            is BlockCommandSender -> sender.block.location
-            else -> throw CommandError("A radius requires a sender with a location.")
-        }
-        origin.world.players.filter { it.location.distance(origin) <= range }
-    }
-    if (targets.isEmpty()) throw CommandError("No online players in the selected area.")
-    return targets
 }
 
 private class ToggleBars(private val plugin: TitleManagerPlugin, private val storage: PlayerStorage) :
