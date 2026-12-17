@@ -147,7 +147,10 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single<IntermediaryParser>(createdAtStart = true) { IntermediaryParser(50u) }
 
                     single<VariablePlaceholderRegistry<PlayerContext>>(createdAtStart = true) {
-                        variablePlaceholders(configurationManager, clock, isVaultEconomyAvailable, isVaultPermissionGroupsAvailable) { koin }
+                        variablePlaceholders(
+                            configurationManager, clock, isVaultEconomyAvailable, isVaultPermissionGroupsAvailable,
+                            onWarning = this@TitleManagerPlugin.logger::warning
+                        ) { koin }
                     }
 
                     single<AnimationPlaceholderRegistry<PlayerContext>>(createdAtStart = true) {
@@ -348,7 +351,14 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     private fun createReloader() = TransactionalTitleManagerReloader(
         isRuntimeStarted = { koinStarted },
-        validateConfiguration = { ConfigurationManager(this, dataFolder.toPath()) },
+        validateConfiguration = {
+            val candidate = ConfigurationManager(this, dataFolder.toPath())
+            // Check registrations even when displays are disabled, then check enabled references
+            // without looking up live providers. Keep the current displays running on failure.
+            variablePlaceholders(candidate)
+            RuntimeConfigurationValidator(vaultEconomyAvailable = null, vaultPermissionGroupsAvailable = null)
+                .validate(candidate, runtimeCapabilities = null)
+        },
         disableRuntime = { onDisable() },
         enableRuntime = { onEnable() }
     )

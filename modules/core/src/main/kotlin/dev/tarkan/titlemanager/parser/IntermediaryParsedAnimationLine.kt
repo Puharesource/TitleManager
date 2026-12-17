@@ -17,10 +17,10 @@ data class IntermediaryParsedAnimationLine(val timing: Timing, val text: String)
             """\$\{([^}:]+)(?::((?:[^}\\]|\\.)*))?\}""".toRegex()
 
         /**
-         * Regex to match variable placeholders in the format `%{variableName:optionalData}`.
+         * The optional `builtin:` namespace belongs to the ID. A following colon still starts the data.
          */
         private val VARIABLE_PLACEHOLDER_REGEX: Regex =
-            """%\{([^}:]+)(?::((?:[^}\\]|\\.)*))?\}""".toRegex()
+            """%\{((?i:builtin:)?[^}:]+)(?::((?:[^}\\]|\\.)*))?\}""".toRegex()
     }
 
     /**

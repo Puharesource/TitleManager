@@ -128,7 +128,7 @@ private fun validateCopy(candidate: Path, report: ValidationReport, sidebarActio
             report.assumptions.getValue(name).takeUnless { it == UNKNOWN }?.let { DiagnosticsStatus(name, it, "supplied") }
         }
         val folder = DefaultAnimationFiles.copyMissingTo(copy, resources::openResource, config.advancedConfiguration.textFormat == TextFormat.LEGACY)
-        val frames = validateAnimations(config, folder.listDirectoryEntries("*.txt"), validator.configuredTextValues(config))
+        val frames = validateAnimations(config, folder.listDirectoryEntries("*.txt"), validator.configuredTextValues(config), report.warnings::add)
         report.errors += validator.inspectPlaceholders(config, frames, report.runtimeChecks::add)
         if (report.errors.isEmpty() && originalSidebar != null) {
             report.sidebarConversion = convertSidebar(candidate.resolve(file.name), originalSidebar,
@@ -148,14 +148,15 @@ private fun copyInput(file: Path, destination: Path) {
 private fun validateAnimations(
     config: ConfigurationManager,
     files: List<Path>,
-    enabledText: List<ConfiguredText>
+    enabledText: List<ConfiguredText>,
+    onWarning: (String) -> Unit
 ): List<ConfiguredText> {
     val lines = IntermediaryParser(50u)
     lateinit var parser: AnimationParser<PlayerContext>
     val registry = checkAnimation("animations/") {
         animationPlaceholders(config.gradientsConfiguration, files, lines) { parser }
     }
-    parser = AnimationParser(variablePlaceholders(config), registry)
+    parser = AnimationParser(variablePlaceholders(config, onWarning = onWarning), registry)
     // The runtime substitutes a fallback string for an unregistered animation.
     fun checkReferences(line: IntermediaryParsedAnimationLine) {
         for (reference in line.parse().filterIsInstance<IntermediaryAnimationPlaceholderNode>()) {
