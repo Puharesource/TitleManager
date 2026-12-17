@@ -681,6 +681,12 @@ async function verifyYamlEditor(page) {
     const [welcome, code, mini, player] = await editorColours(page, 'Welcome', '&b', 'gold', 'player');
     assert.equal(new Set([welcome, code, mini, player]).size, 4,
         'The rich-text example uses legacy titles and a MiniMessage Actionbar');
+    for (const fields of ['duration: 5s, text: "<red>Hello</red>"', 'text: "<red>Hello</red>", duration: 5s']) {
+        await input.fill(`textFormat: legacy
+actionbarTextFormat: minimessage
+variants: {abc: {actionbar: {${fields}}, title: "<green>Next</green>"}}`);
+        assert.deepEqual(await editorColours(page, 'red', 'green'), [mini, welcome]);
+    }
     await input.fill(`textFormat: minimessage
 actionbarTextFormat: 'legacy'
 variants:
