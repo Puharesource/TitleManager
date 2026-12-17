@@ -98,9 +98,8 @@ class RuntimeConfigurationValidator(
         requireCapability(
             RuntimeCapability.TITLES,
             isAnnouncerTitleConfigured(configurationManager.announcerConfiguration) ||
-                configurationManager.announcements.messages.values.any { it.message.title != null || it.message.subtitle != null } ||
-                configurationManager.announcements.schedules.values.any { schedule ->
-                    schedule.messages.any { it.message.title != null || it.message.subtitle != null }
+                configurationManager.announcerConfiguration.enabled && configurationManager.announcements.schedules.values.any { schedule ->
+                    schedule.enabled && schedule.messages.any { it.message.title != null || it.message.subtitle != null }
                 },
             "announcer.yml: Configuration for announcer titles"
         )

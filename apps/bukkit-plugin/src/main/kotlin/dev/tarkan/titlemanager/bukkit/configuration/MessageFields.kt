@@ -30,7 +30,8 @@ open class MessageFields(
         path: String,
         bars: BossBarsConfiguration,
         actionbars: ActionbarConfiguration,
-        base: DisplayMessage = DisplayMessage()
+        base: DisplayMessage = DisplayMessage(),
+        rotationSlot: Boolean = false
     ): DisplayMessage {
         val action = when (actionbar) {
             null -> null
@@ -43,11 +44,11 @@ open class MessageFields(
             else -> bossBar.decodeAt<BarFields>("$path.bossBar")
         }
         return DisplayMessage(
-            title ?: base.title,
-            subtitle ?: base.subtitle,
+            (title ?: base.title)?.takeUnless { rotationSlot && it.isEmpty() },
+            (subtitle ?: base.subtitle)?.takeUnless { rotationSlot && it.isEmpty() },
             timings?.resolve("$path.timings", base.timings) ?: base.timings,
             delay?.durationAt("$path.delay") ?: base.delay,
-            action?.resolve("$path.actionbar", actionbars, base.actionbar) ?: base.actionbar,
+            action?.resolve("$path.actionbar", actionbars, base.actionbar, rotationSlot && actionbar is YamlScalar) ?: base.actionbar,
             boss?.resolve("$path.bossBar", bars, base.bossBar) ?: base.bossBar
         )
     }
@@ -63,7 +64,7 @@ private class ActionFields(
     val expiration: ActionbarLifetime.Expiration? = null,
     val animationMode: ActionbarAnimationMode? = null
 ) {
-    fun resolve(path: String, actionbars: ActionbarConfiguration, base: MessageActionbar?): MessageActionbar {
+    fun resolve(path: String, actionbars: ActionbarConfiguration, base: MessageActionbar?, allowBlank: Boolean): MessageActionbar {
         val source = if (reference == null) base?.definition
             else requireNotNull(actionbars.messages[reference]) { "$path.reference: unknown Actionbar '$reference'" }
         val definition = ActionbarMessageConfiguration(
@@ -73,7 +74,7 @@ private class ActionFields(
             expiration = expiration ?: source?.expiration.takeUnless { persistent == true },
             animationMode = animationMode ?: source?.animationMode
         )
-        definition.validate(path)
+        definition.validate(path, allowBlank)
         val id = if (text == null) reference ?: base?.reference else null
         return MessageActionbar(definition, delay?.durationAt("$path.delay") ?: base?.delay, id, actionbars.textFormat)
     }

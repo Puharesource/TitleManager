@@ -101,10 +101,13 @@ internal class AnnouncementEntry(
     val message: DisplayMessage,
     val chat: List<AnnouncementChatLine>,
     path: String,
-    fields: AnnouncementMessage? = null
+    fields: AnnouncementMessage? = null,
+    rotationSlot: Boolean = false
 ) {
     init {
-        require(!message.title.isNullOrBlank() || !message.subtitle.isNullOrBlank() ||
+        // Blank Title slots consume their position without replacing the current Title.
+        require((rotationSlot && (fields?.title != null || fields?.subtitle != null)) ||
+            !message.title.isNullOrBlank() || !message.subtitle.isNullOrBlank() ||
             message.actionbar != null || message.bossBar != null || chat.any { it.text.isNotBlank() }) {
             "$path needs a Title, subtitle, Actionbar, Boss bar or chat"
         }
@@ -179,7 +182,7 @@ internal class AnnouncementCatalog(
             schedule.avoidRepeats,
             schedule.defaults.configuredText("$path.defaults", defaults),
             defaults.bossBar,
-            schedule.messages.mapIndexed { index, node -> resolve(node, "$path.messages[$index]", defaults) }
+            schedule.messages.mapIndexed { index, node -> resolve(node, "$path.messages[$index]", defaults, rotationSlot = true) }
         )
     }
 
@@ -201,7 +204,7 @@ internal class AnnouncementCatalog(
         return AnnouncementEntry(input.reference, message, input.chat?.map(::AnnouncementChatLine) ?: source?.chat.orEmpty(), "Announcement")
     }
 
-    fun resolve(node: YamlNode, path: String, defaults: DisplayMessage = DisplayMessage()): AnnouncementEntry {
+    fun resolve(node: YamlNode, path: String, defaults: DisplayMessage = DisplayMessage(), rotationSlot: Boolean = false): AnnouncementEntry {
         val fields = if (node is YamlScalar) EntryFields(node.content)
             else node.decodeAt<EntryFields>(path)
         fields.id?.let { requireId(it, "$path.id") }
@@ -209,8 +212,8 @@ internal class AnnouncementCatalog(
             requireNotNull(file.messages[name]) { "$path.reference: unknown Announcement '$name'" }
         }
         val base = source?.resolve("messages.${fields.reference}", bars, actionbars, defaults) ?: defaults
-        val message = fields.resolve(path, bars, actionbars, base)
-        return AnnouncementEntry(fields.id ?: fields.reference, message, fields.chatLines(path) ?: messages[fields.reference]?.chat.orEmpty(), path, fields)
+        val message = fields.resolve(path, bars, actionbars, base, rotationSlot)
+        return AnnouncementEntry(fields.id ?: fields.reference, message, fields.chatLines(path) ?: messages[fields.reference]?.chat.orEmpty(), path, fields, rotationSlot)
     }
 
     private fun requireId(id: String, path: String) {

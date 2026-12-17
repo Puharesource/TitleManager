@@ -14,7 +14,7 @@ fun main(args: Array<String>) {
     if ("--json" in args) {
         println(json.encodeToString(report))
     } else {
-        report.printReadable(args.any { it.startsWith("--sidebar-rows=") })
+        report.printReadable(args)
     }
     exitProcess(report.exitCode)
 }
@@ -31,6 +31,15 @@ private fun validateArguments(args: Array<String>): ValidationReport {
             return invocationError("Duplicate option --$key.")
         }
     }
+    val announcements = evidence.remove("announcements")
+    if (announcements != null) {
+        if ("sidebar-rows" in evidence) return invocationError("Choose one conversion at a time.")
+        return when (announcements) {
+            "preview" -> convertAnnouncementsOffline(Path(argument), evidence)
+            "apply" -> convertAnnouncementsOffline(Path(argument), evidence, apply = true)
+            else -> invocationError("Use --announcements=preview or --announcements=apply.")
+        }
+    }
     return when (evidence.remove("sidebar-rows")) {
         null -> validateOffline(Path(argument), evidence)
         "preview" -> convertSidebarOffline(Path(argument), evidence)
@@ -39,11 +48,11 @@ private fun validateArguments(args: Array<String>): ValidationReport {
     }
 }
 
-private fun ValidationReport.printReadable(sidebarRequested: Boolean) {
+private fun ValidationReport.printReadable(args: Array<String>) {
     when (exitCode) {
         0 -> println("Offline checks passed. Loaded configuration with bundled defaults, checked enabled settings and compiled animation files.")
         1 -> System.err.println("Invalid configuration. Correct the reported settings and validate again.")
-        2 -> System.err.println("Usage: java -jar TitleManager-<version>.jar <configuration-directory> [--json] [--sidebar-rows=preview|apply] [--server-version=1.21.4] [--titles=available ...]")
+        2 -> System.err.println("Usage: java -jar TitleManager-<version>.jar <configuration-directory> [--json] [--sidebar-rows=preview|apply] [--announcements=preview|apply] [--server-version=1.21.4] [--titles=available ...]")
     }
     if (assumptions.isNotEmpty()) println("Server and Vault assumptions: ${assumptions.entries.joinToString()}")
     sidebarConversion?.let {
@@ -51,7 +60,14 @@ private fun ValidationReport.printReadable(sidebarRequested: Boolean) {
         it.comparisons.forEach(::println)
         println(it.proposed)
     }
-    if (exitCode == 0 && sidebarRequested && sidebarConversion == null) println("No multiline Sidebar to convert.")
+    if (exitCode == 0 && args.any { it.startsWith("--sidebar-rows=") } && sidebarConversion == null) println("No multiline Sidebar to convert.")
+    announcementConversion?.let {
+        println(if (it.applied) "Applied announcer.yml" else "Proposed announcer.yml (preview only)")
+        println(it.proposed)
+    }
+    if (exitCode == 0 && args.any { it.startsWith("--announcements=") } && announcementConversion == null) {
+        println("No legacy Announcements to convert.")
+    }
     errors.forEach { System.err.println("Error: $it") }
     warnings.forEach { println("Warning: $it") }
     runtimeChecks.forEach { println("Runtime check: $it") }

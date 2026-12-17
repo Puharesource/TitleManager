@@ -1,0 +1,56 @@
+package dev.tarkan.titlemanager.bukkit.configuration
+
+import org.snakeyaml.engine.v2.api.Dump
+import org.snakeyaml.engine.v2.api.DumpSettings
+import org.snakeyaml.engine.v2.api.LoadSettings
+import org.snakeyaml.engine.v2.api.StreamDataWriter
+import org.snakeyaml.engine.v2.api.lowlevel.Compose
+import org.snakeyaml.engine.v2.common.FlowStyle
+import org.snakeyaml.engine.v2.common.ScalarStyle
+import org.snakeyaml.engine.v2.nodes.*
+import java.io.StringWriter
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption.*
+import kotlin.io.path.*
+
+internal fun parseMapping(source: String) =
+    Compose(LoadSettings.builder().setParseComments(true).build()).composeString(source).get() as MappingNode
+
+internal fun MappingNode.renderYaml(): String {
+    val settings = DumpSettings.builder().setDumpComments(true).setSplitLines(false)
+        .setIndentWithIndicator(true).setIndicatorIndent(2).build()
+    val writer = object : StringWriter(), StreamDataWriter {
+        override fun flush() = super<StringWriter>.flush()
+    }
+    Dump(settings).dumpNode(this, writer)
+    return writer.toString()
+}
+
+internal fun quotedText(value: String) = ScalarNode(Tag.STR, value, ScalarStyle.DOUBLE_QUOTED)
+
+internal fun MappingNode.mapping(name: String) =
+    put(name, MappingNode(Tag.MAP, mutableListOf(), FlowStyle.BLOCK)) as MappingNode
+
+internal fun MappingNode.put(name: String, node: Node): Node {
+    val existing = value.firstOrNull { (it.keyNode as ScalarNode).value == name }
+    if (existing != null) {
+        if (existing.valueNode.tag != Tag.NULL) return existing.valueNode
+        value.remove(existing)
+    }
+    value.add(NodeTuple(ScalarNode(Tag.STR, name, ScalarStyle.PLAIN), node))
+    return node
+}
+
+internal fun Path.replaceValidated(source: String, proposed: String) {
+    val file = this
+    val staged = Files.createTempFile(file.parent, ".${file.name}-", ".tmp")
+    try {
+        Files.copy(file, staged, REPLACE_EXISTING, COPY_ATTRIBUTES)
+        staged.writeText(proposed)
+        require(!file.isSymbolicLink() && file.readText() == source) { "File changed during validation. Preview again." }
+        Files.move(staged, file, ATOMIC_MOVE, REPLACE_EXISTING)
+    } finally {
+        staged.deleteIfExists()
+    }
+}
