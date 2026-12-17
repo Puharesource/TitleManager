@@ -68,7 +68,7 @@ internal class DeliveryBossBar(
     }
 
     private fun setName(text: Component) {
-        val component = requireNotNull(paper).rich.invoke(null, GsonComponentSerializer.gson().serialize(text))
+        val component = requireNotNull(paper).rich.invoke(null, GsonComponentSerializer.gson().serialize(text.forPaperWriter()))
         handle.javaClass.getMethod("setName", loader.loadClass("net.minecraft.network.chat.Component")).invoke(handle, component)
         send("UpdateName")
     }

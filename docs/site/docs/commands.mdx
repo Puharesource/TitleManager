@@ -36,7 +36,21 @@ Supply at most one audience option on a broadcast. A radius must be positive and
 Scoped broadcasts keep the audience selected when the command runs. Invalid targets stop delivery.
 
 Previews, sends and broadcasts work with automatic scheduling disabled. They leave the clock and rotation untouched.
+Messages sent by a plugin or a personal Countdown also leave the rotation alone.
 Each [operation has its own permission](./permissions.mdx).
+
+### Step through a paused rotation
+
+With the [saved reminders example](./configuration.mdx#keeping-a-rotation-across-edits-and-restarts)
+freshly loaded, keep a player online and run these commands in order.
+
+1. Run `/tm ann pause reminders` and `/tm ann next reminders`. Everyone sees the morning shop message. The clock holds a fresh five minutes.
+2. As a player, run `/tm ann preview -schedule=reminders evening`. Only you see the evening copy, including any local changes.
+3. Run `/tm ann schedules` to check the remaining time. Even after a reload with the same interval, `/tm ann resume reminders` waits those five minutes before sending the tip.
+4. To start over, run `/tm ann reset reminders`. If paused, resume it when ready. The morning message comes first again.
+
+On a running schedule, `next` also starts a fresh interval. With nobody online it skips the choice.
+Once a player is online at activation, cancelling a delayed message still counts that choice.
 
 ## Timed Actionbars
 

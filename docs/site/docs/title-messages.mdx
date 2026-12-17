@@ -175,6 +175,17 @@ or `<shadow:#00000000>☆</shadow>` to remove a symbol's shadow.
 Omitting the tag inherits the surrounding shadow. At the root, Minecraft
 uses its normal rendering.
 
+Custom shadows require Minecraft Java 1.21.4 or newer on both ends and a
+server API that carries shadow colours. Paper's component path covers the
+Title, subtitle, Actionbar, Boss bar, Player list, Sidebar and Announcement
+chat. The same rules apply to Sidebar values and styled scores.
+
+If the adapter only accepts strings, the server is too old or the reported
+client protocol predates 1.21.4, TitleManager leaves the shadow to Minecraft.
+The text appears once with its other supported formatting. Check
+`/tm diagnostics` for the affected surface. If the server cannot report the
+client protocol, TitleManager uses the server and adapter capabilities.
+
 ## Reuse a heading and logo
 
 Create an optional `styles.yml` alongside `advanced.yml`.

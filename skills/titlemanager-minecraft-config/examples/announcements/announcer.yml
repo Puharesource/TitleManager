@@ -9,8 +9,34 @@ messages:
     chat:
       - "Ready, %{name}?"
       - Meet at spawn
+  guide:
+    actionbar: {text: "Guide for %{name}", duration: 12t}
+  map:
+    actionbar: {text: "Map for %{name}", duration: 12t}
 schedules:
   quests:
     initialDelay: 10t
     interval: 100t
     messages: [chapter]
+  news:
+    initialDelay: 5m
+    interval: 40t
+    selection: weighted
+    messages:
+      - id: lobby
+        reference: guide
+        weight: 5
+        actionbar: {text: "Lobby guide for %{name}", duration: 12t}
+      - {reference: map, weight: 2}
+  tours:
+    initialDelay: 301s
+    interval: 40t
+    persistSelection: true
+    messages:
+      - id: entrance
+        reference: guide
+        actionbar: {text: "Gate for %{name}", duration: 12t}
+      - map
+      - id: exit
+        reference: guide
+        actionbar: {text: "Trail for %{name}", duration: 12t}

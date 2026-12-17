@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.hud.paperProtocols
+import net.kyori.adventure.text.Component
 import java.util.function.BiConsumer
 
 // Shared API profiles have no compatible packaged NMS override.
@@ -32,4 +33,13 @@ internal fun playerWriter(version: String, output: BiConsumer<Int, ByteArray>): 
         } else payload
         output.accept(target, bytes)
     }
+}
+
+// The isolated 1.20.4 Adventure library predates shadow_color. Carry its exact
+// per-node value through a style field unused in HUD text so the server still
+// performs its own component conversion, including compact string children.
+internal fun Component.forPaperWriter(): Component {
+    val result = shadowColor()?.let { insertion("titlemanager:shadow:${it.value()}").shadowColor(null) } ?: this
+    if (children().isEmpty()) return result
+    return result.children(children().map { it.forPaperWriter() })
 }
