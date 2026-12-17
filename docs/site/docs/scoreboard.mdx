@@ -13,19 +13,25 @@ The scoreboard is the sidebar shown on the right side of the player's screen. Bu
 Use `rows` in `scoreboard.yml` to write a Sidebar from top to bottom. A string is shorthand for an object with a `text` field. Repeated rows and blank strings each use one of the 15 positions.
 
 ```yaml
-title: "&bMy Server"
+textFormat: minimessage
+title: "<aqua>My Server</aqua>"
+showScores: false
 rows:
-  - text: "&7Player &f%{name}"
+  - text: "<gray>Player</gray>"
+    value: "<aqua>%{name}</aqua>"
+  - text: "<gray>Ping</gray>"
+    value: "<green>%{ping}ms</green>"
+    fallback: "<gray>Latency</gray> <green>%{ping}ms</green>"
   - ""
-  - "&7Online &f%{online}"
+  - value: "<yellow>play.example.com</yellow>"
 worlds:
   world_nether:
-    title: "&cThe Nether"
+    title: "<red>The Nether</red>"
   world_the_end:
     enabled: false
 ```
 
-The Nether changes only the heading. The End disables the Sidebar. Worlds inherit omitted settings, including the refresh interval and score visibility. Supplying `rows` in a world replaces the whole list. Omit `worlds` to use the main layout everywhere.
+This example uses the MiniMessage syntax installed on new servers. The Nether changes only the heading. The End disables the Sidebar. Worlds inherit omitted settings, including the refresh interval and score visibility. Supplying `rows` in a world replaces the whole list. Omit `worlds` to use the main layout everywhere.
 
 TitleManager uses numeric scores to keep rows in place. Structured layouts hide these numbers by default. Set `showScores: true` to display them or set `showScore` on an individual row to override the layout. On servers without score formatting, the numbers stay visible and `/tm diagnostics` reports the limitation.
 
@@ -34,6 +40,7 @@ TitleManager uses numeric scores to keep rows in place. Structured layouts hide 
 Use `value` for text on the right, even when scores are hidden. Both sides accept formatting, placeholders and animations independently. Updating a value keeps its row in place. An empty value, including a placeholder that returns an empty string, leaves the right side blank. Omit `text` for a value-only row.
 
 ```yaml
+textFormat: legacy
 title: "&bStatistics"
 showScores: true
 scoreStyle: "&8"
@@ -47,11 +54,24 @@ rows:
   - value: "play.example.com"
 ```
 
-For rows without a `value`, `showScore` overrides `showScores`. Visible numbers use the row's `scoreStyle`, then the layout's `scoreStyle`, then Minecraft's default red. Use only colours and decorations in a score style, such as `&6&l` for bold gold or `%{color:#fe5555}&o` for italic RGB text. Use `value` for words or units.
+For rows without a `value`, `showScore` overrides `showScores`. Visible numbers use the row's `scoreStyle`, then the layout's `scoreStyle`, then Minecraft's default red. Use only colours and decorations in a score style. In MiniMessage, use `scoreStyle: "<gold><bold>"` for bold gold. The legacy example above accepts `&6&l` for bold gold or `%{color:#fe5555}&o` for italic RGB text. Use `value` for words or units.
 
 Minecraft 1.20.3 introduced score formatting. TitleManager checks whether the running server supports per-score formatting. On Paper 1.20.4, for example, the Ping row above shows a green value on the right. On Paper 1.20.2 it shows the inline text `Latency 24ms` for a ping of 24 ms, with the ordering number still visible.
 
 When the server cannot display a custom value, `fallback` replaces the entire row. Without a fallback, TitleManager joins the two nonempty sides with one space. A value alone gets no leading space. Keep the whole inline row short enough for the server’s text limit. On 1.12.2 it fits at most 32 UTF-16 units including colour codes. Check `/tm diagnostics` for formatting limitations.
+
+### Compare the two columns in the Viewer
+
+Load the first example, set Alice’s ping to 24 and switch between the two matching server and client versions. Look for these four positions in order.
+
+| Position | Paper 1.20.4 label | Right value | Paper 1.20.2 inline text | Score |
+| --- | --- | --- | --- | --- |
+| 1 | Player | Alice | Player Alice | 3 |
+| 2 | Ping | 24ms | Latency 24ms | 2 |
+| 3 | (blank) | | (blank) | 1 |
+| 4 | | play.example.com | play.example.com | 0 |
+
+Change the ping to 120 and check that only its value changes on 1.20.4. Try a second GUI scale and check that the address stays flush with the right edge. Preview with the actual resource pack in game if it changes font widths.
 
 ### Existing layouts
 

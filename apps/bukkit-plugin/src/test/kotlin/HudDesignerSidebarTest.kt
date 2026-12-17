@@ -7,12 +7,53 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.configuration.convertSidebarOffline
+import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.*
 import kotlin.test.*
 
 class HudDesignerSidebarTest {
+    @Test
+    fun `the two column example uses documented row fields and validates without integrations`(@TempDir folder: Path) {
+        val reference = examples.parent.resolve("references/configuration.md").readText()
+        for (prefix in listOf("rows[]", "worlds.*.rows[]")) {
+            for (field in listOf("text", "value", "fallback", "scoreStyle")) {
+                assertContains(reference, "`$prefix.$field` | String")
+            }
+            assertContains(reference, "`$prefix.showScore` | Boolean")
+        }
+        val example = examples.resolve("columns/scoreboard.yml")
+        val file = example.copyTo(folder.resolve("scoreboard.yml"))
+        val report = validateOffline(folder, mapOf("vault-economy" to "unavailable", "vault-groups" to "unavailable"))
+        assertEquals(0, report.exitCode, report.errors.toString())
+        file.writeText(file.readText().replace("%{ping}", "%{balance}"))
+        val errors = validateOffline(folder, mapOf("vault-economy" to "unavailable")).errors
+        for (field in listOf("value", "fallback")) {
+            assertTrue(errors.any { "scoreboard.yml" in it && "row 2 $field" in it }, errors.toString())
+        }
+    }
+
+    @Test
+    fun `a score style error identifies the source row before reversing it for delivery`(@TempDir folder: Path) {
+        val file = folder.resolve("scoreboard.yml")
+        file.writeText("""
+            textFormat: minimessage
+            rows: [Home]
+            worlds:
+              arena:
+                rows:
+                  - { text: First, scoreStyle: "<gold>points" }
+                  - Second
+        """.trimIndent())
+        val report = validateOffline(folder)
+        assertEquals(1, report.exitCode)
+        val message = report.errors.single()
+        assertContains(message, "scoreboard.yml")
+        assertContains(message, "worlds.arena.rows[0].scoreStyle")
+        assertContains(message, "value")
+    }
+
     @Test
     fun `a structured parent keeps explicit score styles and only its multiline world changes order`(@TempDir folder: Path) {
         val file = folder.resolve("scoreboard.yml")

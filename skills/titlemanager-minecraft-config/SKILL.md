@@ -92,6 +92,12 @@ For Ravenhold, show a gold Sidebar heading with the player's name, one blank row
 - Include [player-list.yml](examples/ravenhold/player-list.yml) and [animations/ravenhold.txt](examples/ravenhold/animations/ravenhold.txt). A reference like `${ravenhold}` uses the filename without `.txt`. Use a unique name. Deliver every custom file and any required `gradients.yml` entries. For a static header use `"&6Ravenhold"` and omit the animation file.
 - Show the mockup top to bottom. The `|-` style drops the final newline so it adds no row. Count repeated rows and exclude the heading. If a design needs 16, offer to move the least important row to the Player list footer or remove a spacer. Check each world separately.
 
+### Right-aligned Sidebar values
+
+Use `value` to replace the score, even when empty. Omit `text` for a right-aligned value alone. Format each side independently. To style a visible number, use only formatting in `scoreStyle`, such as `<gold><bold>` in MiniMessage or `&6&l` in legacy mode. Row styles override the layout style. Where score formatting is unavailable, the number remains visible. Supply a complete inline `fallback` or allow TitleManager to join both sides with one space.
+
+Preview [the two-column example](examples/columns/scoreboard.yml) on 1.20.4 and 1.20.2. Check long rows for clipping. Avoid padding for alignment.
+
 ### Convert a multiline Sidebar on request
 
 Use the trusted validator below on a private candidate. Run `java -jar TitleManager.jar ./candidate --json --sidebar-rows=preview` with the same evidence. Use `sidebarConversion.comparisons` and `sidebarConversion.proposed` to show the old and new designs top first for each world, including the implicit `world_nether` when `worlds` was omitted. Check disabled worlds, blank slots, repeats, scores, styles and expressions. Only after approval run the same command with `--sidebar-rows=apply` instead. Check the result against the preview and revalidate. With no proposal, leave the file alone. Keep formatting migration separate.
