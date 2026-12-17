@@ -28,6 +28,38 @@ import kotlin.test.*
 
 class FormattingDeliveryTest {
     @Test
+    fun `animated Sidebar rules preserve RGB decorations fonts and explicit nested resets`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
+        folder.resolve("scoreboard.yml").writeText("title: '\${rule}'\nrows: ['\${rule}']")
+        folder.resolve("animations").mkdirs()
+        folder.resolve("animations/rule.txt").writeText("""
+            [4]<#ac6131><st>-----</st></#ac6131>
+            [4]<font:hud:rule><bold>A<!bold>B</!bold>C</bold></font>
+        """.trimIndent())
+        for (version in listOf("1.20.4", "1.21.4")) scenario(version, folder) {
+            join("Alice")
+            for (tick in listOf(3L, 7L, 11L)) {
+                advanceTo(tick)
+                val board = assertNotNull(client("Alice").sidebar)
+                val title = assertNotNull(board.richTitle).runs()
+                assertEquals(title, board.rows.single().richText?.runs())
+                if (tick == 7L) {
+                    assertEquals("ABC", title.joinToString("") { it.text })
+                    assertEquals(listOf(true, false, true), title.map { it.style.bold })
+                    assertTrue(title.all { it.style.font == "hud:rule" })
+                } else {
+                    val rule = title.single()
+                    assertEquals("-----", rule.text)
+                    assertEquals("#ac6131", rule.style.color?.lowercase())
+                    assertEquals(true, rule.style.strikethrough)
+                    assertNull(rule.style.font)
+                }
+            }
+        }
+    }
+
+
+    @Test
     fun `unsupported Player list shadows send one effective pair per session`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
         folder.resolve("player-list.yml").writeText("header: '\${shade}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50")

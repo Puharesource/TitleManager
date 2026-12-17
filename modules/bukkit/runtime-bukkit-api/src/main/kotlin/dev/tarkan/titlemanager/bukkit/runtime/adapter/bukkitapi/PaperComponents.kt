@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi
 
+import dev.tarkan.titlemanager.bukkit.runtime.hudTextSerializer
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.ObjectComponent
 import net.kyori.adventure.text.format.TextDecoration
@@ -43,7 +44,27 @@ class PaperComponents private constructor(private val player: Class<*>) {
         val frames = converted ?: object : LinkedHashMap<Component, Any>(64, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Component, Any>?) = size > 128
         }.also { converted = it }
-        return frames.getOrPut(value) { component(value) }
+        return frames.getOrPut(value) {
+            // CraftBukkit can deliver simple text directly. Keep long, interactive,
+            // multiline and specially styled frames on the component transport.
+            val compact = value.compact().withoutRootResets()
+            val plain = if (compact.requiresComponent()) null else compact.toLegacyText()
+            if (plain != null && plain.length <= 64 && '\n' !in plain && '\r' !in plain && '.' !in plain &&
+                hudTextSerializer.deserialize(plain).compact() == compact) plain else component(value)
+        }
+    }
+
+    // A standalone coloured team prefix or heading has no parent decorations.
+    // In a nested span a disabled decoration can cancel an inherited one.
+    private fun Component.withoutRootResets(): Component {
+        if (children().isNotEmpty() || color() == null) return this
+        var root = this
+        for (decoration in decorations) {
+            if (this.decoration(decoration) == TextDecoration.State.FALSE) {
+                root = root.decoration(decoration, TextDecoration.State.NOT_SET)
+            }
+        }
+        return root
     }
 
     internal fun clearSidebarFrames() {
@@ -51,11 +72,13 @@ class PaperComponents private constructor(private val player: Class<*>) {
     }
 
     fun heading(objective: Objective, text: Component) {
-        heading.invoke(objective, sidebarComponent(text))
+        val frame = sidebarComponent(text)
+        if (frame is String) objective.displayName = frame else heading.invoke(objective, frame)
     }
 
     fun prefix(team: Team, text: Component) {
-        prefix.invoke(team, sidebarComponent(text))
+        val frame = sidebarComponent(text)
+        if (frame is String) team.setPrefix(frame) else prefix.invoke(team, frame)
     }
 
     fun playerList(player: Player, header: Component, footer: Component) {
