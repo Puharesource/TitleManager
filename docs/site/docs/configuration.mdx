@@ -477,8 +477,25 @@ to use `bars.bonus` from `boss-bars.yml`.
 
 This preview shows only the Title and subtitle. The validator also checks
 Actionbars, Boss bars, chat lines, and references in Countdown `milestones`,
-`onComplete` and `onCancel`. New schedules and Countdown messages are available
-for configuration checks only. Automatic delivery still uses the legacy lists below.
+`onComplete` and `onCancel`.
+
+### Automatic schedules
+
+Set the top-level `enabled: true` to schedule Titles and Actionbars. Each schedule
+runs unless you set its own `enabled: false`. In the example, `promotions` starts
+after five minutes and `reminders` stays off. Set `initialDelay: 30s` beside
+`interval` to start after 30 seconds, or use `initialDelay: 0s` to start immediately.
+
+The interval runs from one start to the next, even while a previous display is
+visible. In `event` the Title starts one second after activation. The Actionbar
+starts five seconds after the same activation and lasts ten seconds from when
+it appears. If schedules target the same display together, the later schedule
+in the file takes precedence.
+
+Entries rotate in order. Each activation chooses one entry for everyone online.
+An empty server skips the choice and keeps the timer running. At 10 TPS, `20t`
+takes two seconds and `1s` takes one. After a stall an overdue schedule starts
+once on the next server update and counts the next interval from that start.
 
 ### Legacy lists
 

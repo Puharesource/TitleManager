@@ -649,7 +649,9 @@ messages: {}
 schedules: {}
 ```
 
-Use `messages` and `schedules` for private Title previews. Automatic delivery still uses legacy `announcements`.
+Enable `schedules` with top-level `enabled: true` for automatic Titles and Actionbars. Disable individual schedules with `enabled: false`.
+Each schedule waits one `interval` before starting unless you set `initialDelay`. Use `0s` to start immediately. Intervals run between starts.
+On an empty server the timer continues without selecting an entry. Simultaneous schedules run in file order.
 Run `/tm announce preview event` or `/tm ann preview -schedule=promotions event`, even with scheduling off.
 A schedule entry can be a name, an inline message or an object with `reference` and overrides. Give inline entries an `id` or preview by position, such as `#2`.
 Inherit `defaults`, then the message, then local overrides. Use `20t` or `1s` for durations. Bare numbers count ticks in the new fields.

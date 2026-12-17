@@ -95,7 +95,10 @@ class RuntimeConfigurationValidator(
         )
         requireCapability(
             RuntimeCapability.ACTIONBAR,
-            isAnnouncerActionbarConfigured(configurationManager.announcerConfiguration),
+            isAnnouncerActionbarConfigured(configurationManager.announcerConfiguration) ||
+                configurationManager.announcerConfiguration.enabled && configurationManager.announcements.schedules.values.any { schedule ->
+                    schedule.enabled && schedule.messages.any { it.message.actionbar != null }
+                },
             "announcer.yml: Configuration for announcer actionbars"
         )
 
