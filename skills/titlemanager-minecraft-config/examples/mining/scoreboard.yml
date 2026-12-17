@@ -1,0 +1,5 @@
+textFormat: minimessage
+title: 'Mining targets'
+rows:
+  - {text: '<icon:portrait>%{player}', value: '${target}'}
+  - {text: '<head:Alex:false>', value: '<sprite:block/stone>'}

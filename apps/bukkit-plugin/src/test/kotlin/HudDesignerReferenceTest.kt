@@ -13,6 +13,19 @@ import kotlin.test.assertFailsWith
 
 class HudDesignerReferenceTest {
     @Test
+    fun `the portable mining Sidebar uses the same files in the docs and HUD Designer`() {
+        val example = Path.of("../../skills/titlemanager-minecraft-config/examples/mining")
+        val page = Path.of("../../docs/site/docs/title-messages.mdx").readText()
+        for (file in listOf("scoreboard.yml", "icons.yml", "animations/target.txt")) {
+            assertContains(reference, "(../examples/mining/$file)")
+            assertContains(page, example.resolve(file).readText().trimEnd())
+        }
+        for (detail in listOf("1.21.9", "1.21.11", "<head:%{player}:false>", "minecraft:items", "fallback")) {
+            assertContains(reference.substringAfter("### Animated icons", "").substringBefore("###"), detail)
+        }
+    }
+
+    @Test
     fun `the conversion guide packages every rich text fixture for offline comparison`() {
         val example = Path.of("../../skills/titlemanager-minecraft-config/examples/rich-text")
         for (file in example.toFile().walk().filter { it.isFile }) {

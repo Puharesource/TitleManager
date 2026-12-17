@@ -14,6 +14,25 @@ import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
 import java.util.concurrent.ConcurrentHashMap
 
+/** Shared by live component conversion and offline checks with a supplied Server version. */
+internal class ComponentSupport(version: String?) {
+    private val release = version?.split('.')?.mapNotNull(String::toIntOrNull).orEmpty()
+    private fun since121(patch: Int) = (release.firstOrNull() ?: 0) >= 26 ||
+        release.getOrNull(1) == 21 && (release.getOrNull(2) ?: 0) >= patch
+    val nativeShadows = since121(4)
+    val nativeObjects = since121(9)
+    val blocks = Key.key("blocks")
+    val items = Key.key("items")
+    private val itemAtlas = if (since121(11)) items else blocks
+
+    fun vanillaAtlas(sprite: Key): Key? = when {
+        sprite.namespace() != "minecraft" -> null
+        sprite.value().startsWith("item/") -> itemAtlas
+        sprite.value().startsWith("block/") -> blocks
+        else -> null
+    }
+}
+
 /** Convert before component parsing and sidebar splitting so all HUD surfaces
  * see the same colors and duplicate suppression compares what can be sent. */
 internal class HudFormatting(private val version: RuntimeServerVersion, private val warn: (String) -> Unit) {
@@ -66,28 +85,16 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         report(field, "Minecraft ${version.minecraftVersion} truncated a sidebar $field to fit the $limit UTF-16 unit limit.")
     }
 
-    private val release = version.minecraftVersion?.split('.')?.mapNotNull(String::toIntOrNull).orEmpty()
-    private fun since121(patch: Int) = (release.firstOrNull() ?: 0) >= 26 ||
-        release.getOrNull(1) == 21 && (release.getOrNull(2) ?: 0) >= patch
-    private val nativeShadows = since121(4)
-    private val nativeObjects = since121(9)
-    private val blocks = Key.key("blocks")
-    private val items = Key.key("items")
-    private val itemAtlas = if (since121(11)) items else blocks
+    private val support = ComponentSupport(version.minecraftVersion)
 
     fun inlineIssue(message: String) = report("inline:$message", message)
 
     fun spriteAtlas(sprite: Key, explicit: Key?): Key {
-        val vanilla = when {
-            sprite.namespace() != "minecraft" -> null
-            sprite.value().startsWith("item/") -> itemAtlas
-            sprite.value().startsWith("block/") -> blocks
-            else -> null
-        }
-        val selected = explicit ?: vanilla ?: blocks
-        if (!nativeObjects) return selected
+        val vanilla = support.vanillaAtlas(sprite)
+        val selected = explicit ?: vanilla ?: support.blocks
+        if (!support.nativeObjects) return selected
         // Bound diagnostics by category even when a provider returns a new key every frame.
-        if (vanilla == null || selected != blocks && selected != items) {
+        if (vanilla == null || selected != support.blocks && selected != support.items) {
             report("sprite:pack", "Cannot verify $sprite in $selected. Check the player's resource pack.")
         } else if (selected != vanilla) {
             report("sprite:atlas:$vanilla", "Vanilla $sprite uses $vanilla on Minecraft ${version.minecraftVersion}. " +
@@ -147,12 +154,12 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
             val image = if (icon == null) part as? ObjectComponent else
                 (icon.arguments().single().value() as ObjectComponent).style(part.style()).children(part.children())
             var result = if (image == null) part else {
-                val limitation = limitation(nativeObjects, objectLimitation)
+                val limitation = limitation(support.nativeObjects, objectLimitation)
                 if (limitation == null) image.native(portrait)
                 else image.asText(surface, limitation, icon?.fallback(), portrait)
             }
             if (part.shadowColor() != null) {
-                val limitation = limitation(nativeShadows, shadowLimitation)
+                val limitation = limitation(support.nativeShadows, shadowLimitation)
                 if (limitation != null) {
                     report("shadow:$surface", "$limitation cannot apply the shadow override to $surface. " +
                         "Using normal rendering. Custom shading requires a component adapter and Minecraft 1.21.4 or newer.")

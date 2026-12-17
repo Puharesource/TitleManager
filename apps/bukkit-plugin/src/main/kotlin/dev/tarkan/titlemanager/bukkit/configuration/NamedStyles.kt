@@ -5,14 +5,15 @@ import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
 import com.charleskorn.kaml.decodeFromStream
 import dev.tarkan.titlemanager.bukkit.api.HudText
+import dev.tarkan.titlemanager.bukkit.api.internal.inlineMarker
 import dev.tarkan.titlemanager.bukkit.api.internal.miniMessage
 import dev.tarkan.titlemanager.bukkit.api.internal.toComponent
 import dev.tarkan.titlemanager.bukkit.api.internal.visualTags
 import dev.tarkan.titlemanager.bukkit.text.createLint
+import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.TextShadow
 import dev.tarkan.titlemanager.text.richText
 import kotlinx.serialization.Serializable
-import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.minimessage.MiniMessage
@@ -83,7 +84,8 @@ internal class NamedStyle(
 internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration) {
     val icons = loadIcons(folder)
     val parser: MiniMessage
-    val validation: MiniMessage
+    val validationTags: TagResolver
+    val validation by lazy { createLint(validationTags) }
     val fallbacks: Map<String, FontFallback>
 
     init {
@@ -110,8 +112,8 @@ internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration) {
                 tags[name] ?: throw context.newException("Unknown style '$name'. Define styles.$name in styles.yml.")
             }
             parser = if (tags.isEmpty()) miniMessage else MiniMessage.builder().tags(TagResolver.resolver(visualTags, styleTag)).build()
-            val icon = iconTag { name -> if (name in icons) Component.empty() else null }
-            validation = createLint(TagResolver.resolver(styleTag, icon))
+            val icon = iconTag { name -> if (name in icons) InlineObject.NamedIcon(name).inlineMarker() else null }
+            validationTags = TagResolver.resolver(styleTag, icon)
         } catch (error: Exception) {
             throw ConfigurationLoadException(file.name, error)
         }
