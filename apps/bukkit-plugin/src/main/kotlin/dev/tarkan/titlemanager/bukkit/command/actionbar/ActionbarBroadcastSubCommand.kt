@@ -22,13 +22,13 @@ class ActionbarBroadcastSubCommand(
             return
         }
 
-        val duration = parameters.duration
+        val lifetime = parameters.actionbarLifetime
         val message = args.joinedMessage()
 
         for (player in getRecipients(sender, parameters)) {
             val playerContext = playerContextManager.getContext(player)
 
-            playerContext.sendActionbar(message, duration = duration)
+            playerContext.sendActionbar(message, lifetime = lifetime)
         }
 
         sender.sendIfNotSilent(parameters, ActionbarBroadcastCommandMessages.sent.toComponent(message, locale = context.locale))

@@ -11,6 +11,7 @@ internal data class PlaceholderValue(
     val display: String,
     val number: BigDecimal? = null,
     val available: Boolean = true,
+    val formattedNumber: Boolean = false,
     val component: TextComponent? = null
 )
 

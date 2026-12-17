@@ -8,10 +8,6 @@ import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholder
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
-import java.math.BigDecimal
-import java.math.RoundingMode
-import java.text.NumberFormat
-import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
 
 internal fun playerAnimationParser(
@@ -21,7 +17,7 @@ internal fun playerAnimationParser(
     escape: (String) -> String = { it }
 ) = AnimationParser(animations) { node, timing ->
     val pipeline = try {
-        variables.compilePipeline(node)
+        variables.compilePipeline(node, recoverInvalidSteps = true)
     } catch (_: IllegalArgumentException) {
         // Commands may bypass configuration validation. Recover just this one expression.
         val variable = variables[node.id.substringBefore('|')] ?: return@AnimationParser null
@@ -82,7 +78,8 @@ internal class PlaceholderPipeline(
 }
 
 internal fun VariablePlaceholderRegistry<PlayerContext>.compilePipeline(
-    node: IntermediaryVariablePlaceholderNode
+    node: IntermediaryVariablePlaceholderNode,
+    recoverInvalidSteps: Boolean = false
 ): PlaceholderPipeline? {
     // A registered alias may itself contain a pipe. The gradient payload is free-form legacy text.
     get(node.id)?.let { exact ->
@@ -112,7 +109,15 @@ internal fun VariablePlaceholderRegistry<PlayerContext>.compilePipeline(
         }
         data = null
     }
-    for (source in parts.drop(1)) operations += operation(source)
+    for (source in parts.drop(1)) {
+        operations += try {
+            operation(source)
+        } catch (error: IllegalArgumentException) {
+            if (!recoverInvalidSteps) throw error
+            // Keep parsing the command so even a later default can recover this step.
+            Transformation(source.substringBefore(':')) { throw error }
+        }
+    }
     return PlaceholderPipeline(variable, data, operations)
 }
 
@@ -137,14 +142,7 @@ private fun String.splitLiteral(separator: Char): List<String> {
     return result
 }
 
-private fun PlaceholderValue.numeric(): BigDecimal {
-    number?.let { return it }
-    // A player's name can look like an exponent. Only expand plain decimal text.
-    require(!display.contains('e', ignoreCase = true))
-    return display.toBigDecimal()
-}
-
-private val arity = mapOf("number" to 0, "round" to 1) + textArity
+private val arity = textArity + numericArity
 
 private fun operation(source: String): Transformation {
     val parts = source.splitLiteral(':')
@@ -152,20 +150,5 @@ private fun operation(source: String): Transformation {
     require(name.isNotEmpty()) { "Remove the empty transformation after '|'." }
     val count = requireNotNull(arity[name]) { "Unknown transformation '$name'. Use ${arity.keys.joinToString()}." }
     require(parts.size == count + 1) { "'$name' expects $count argument${if (count == 1) "" else "s"}." }
-    return when (name) {
-        "number" -> Transformation(name) { value ->
-            val number = value.numeric()
-            val format = NumberFormat.getNumberInstance(Locale.US).apply { maximumFractionDigits = number.scale().coerceAtLeast(0) }
-            PlaceholderValue(format.format(number), number)
-        }
-        "round" -> {
-            val precision = parts[1].toIntOrNull()
-            require(precision != null && precision in 0..12) { "'round' expects a precision from 0 to 12, got '${parts[1]}'." }
-            Transformation(name) { value ->
-                val number = value.numeric().setScale(precision, RoundingMode.HALF_UP)
-                PlaceholderValue(number.stripTrailingZeros().toPlainString(), number)
-            }
-        }
-        else -> textOperation(name, parts)
-    }
+    return if (name in textArity) textOperation(name, parts) else numericOperation(name, parts)
 }
