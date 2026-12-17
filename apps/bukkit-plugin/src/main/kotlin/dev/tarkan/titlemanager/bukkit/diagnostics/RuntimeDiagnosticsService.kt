@@ -21,6 +21,7 @@ class RuntimeDiagnosticsService(
     private val updateService: UpdateService,
     private val metricsService: MetricsService
 ) {
+    internal val externalCosts = ExternalLookupCosts()
     val hudWarning get() = plugin.hudFormatting.warning
 
     fun snapshot(): DiagnosticsSnapshot {
@@ -47,7 +48,7 @@ class RuntimeDiagnosticsService(
             latestVersion = updateService.latestVersion,
             updateAvailable = updateService.isUpdateAvailable,
             metricsEnabled = metricsService.enabled
-        ).copy(hudWarning = hudWarning)
+        ).copy(hudWarning = hudWarning, externalLookups = externalCosts.slowest())
     }
 
     companion object {

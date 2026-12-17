@@ -1,0 +1,60 @@
+---
+id: gradient-colors
+title: Gradient colors
+---
+
+import GradientComparison from "@site/src/components/GradientComparison";
+
+A **color stop** is a color your gradient passes through. Write each stop in hexadecimal or OKLCH.
+The **interpolation color space** determines how TitleManager fills in the colors between stops.
+For example, you can keep a pair of hex colors and choose OKLCH for a more vivid transition.
+An [inline gradient](./placeholders#inline-gradients) with two `oklch(...)` stops still blends in RGB by default.
+
+## Compare the transitions
+
+Choose a palette to change all four rows. Each row uses the same text and stops. The first and last
+letters show the endpoints, with the other letters evenly spaced between them.
+This isolates the effect of interpolation. In game, the original inline RGB gradient stops one step
+short of the final color.
+
+<GradientComparison />
+
+Look at the middle letters of **Pink to mint**.
+
+- **RGB** blends the red, green and blue channels separately. Here the middle turns almost gray.
+- **HSL** follows a hue circle through purple. Even at constant HSL lightness, some hues look darker than others.
+- **OKLCH** takes the shorter route around a different hue circle, through gold. Choose it to keep
+  colors vivid and make changes in perceived lightness more even.
+- **OKLCH Long** takes the longer route, through violet and blue.
+
+## Tune an OKLCH stop
+
+In `oklch(74% .18 20)`, change one value at a time.
+
+- **Lightness** (`74%`) sets how light the color looks. Move toward `0%` for black or `100%` for white.
+- **Chroma** (`.18`) sets the intensity. Reduce it to zero for gray. Increase it for stronger color.
+- **Hue** (`20`) is an angle in degrees. A full turn brings you back to the same hue.
+
+See [Text colors](./placeholders#text-colors) for other units and the supported syntax.
+
+## Choose a hue path
+
+Try **Across zero** to see how nearby hues behave. From 350° to 10°, OKLCH travels just 20°
+through zero. OKLCH Long travels 340° in the opposite direction. At exactly 180° both modes
+follow the same path.
+
+With **Full turn**, both stops have the same hue. OKLCH Long takes a complete trip around the circle,
+which makes a rainbow from two identical colors. With **Fade to gray**, both OKLCH modes hold the
+colored stop's hue as the color fades. Two neutral stops stay grayscale.
+
+See [configuration](./configuration#gradientsyml) to set the color space of a named gradient.
+
+## What players see
+
+Minecraft text uses sRGB. Some OKLCH colors are too intense to display. TitleManager reduces
+chroma until the color fits, keeping lightness and hue fixed. For an OKLCH gradient it does this
+after calculating each sample from the original stops. RGB and HSL gradients convert the stops
+to sRGB first.
+
+Minecraft 1.8 through 1.15 use the nearest of 16 legacy colors. Several letters may end up the
+same color, so the transition can look less smooth than the preview.

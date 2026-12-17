@@ -90,7 +90,14 @@ interface RuntimeVersionModule {
 
     fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component)
 
+    /** Created once per session. Only send() may touch the player or server. */
+    fun createPlayerList(parse: (String) -> Component): RuntimePlayerList<*> =
+        RuntimePlayerList(parse, ::sendPlayerListHeaderAndFooter)
+
     fun createSidebar(player: Player): RuntimeSidebar
+
+    /** Forget connection-local state without writing to the client. */
+    fun release(player: Player) = Unit
 
     fun close() = Unit
 }

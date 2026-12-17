@@ -128,26 +128,41 @@ function scanYaml(source, path, fallback = 'legacy') {
     return {format, lines};
 }
 
+function editorColors() {
+    return window['TitleManager.modules:hud-client'].dev.tarkan.titlemanager.hud;
+}
+
 function sourceColor(value) {
+    if (/^oklch\(/i.test(value)) return editorColors().previewColor(value);
     if (/^#[\da-f]{6}$/i.test(value)) return value;
     const name = value.toLowerCase().replace(/^(dark_)?grey$/, '$1gray');
     return Object.hasOwn(palette, name) ? palette[name] : null;
 }
 
-// MiniMessage uses colon-separated colours. Legacy placeholders use RGB and optional decoration flags.
+// Keep each OKLCH argument intact, including whitespace within the parentheses.
 function inlineGradient(tail, legacy) {
     const match = legacy ? /^:\[([^\]{}]+)](?=[^}])/.exec(tail) : /^:([^<>]+)(?=>)/.exec(tail);
     if (!match) return;
-    const stops = [];
-    const parts = match[1].split(legacy ? /([,\s]+)/ : /(:)/);
+    const stops = [], authored = [];
+    let mode;
+    const parts = match[1].split(legacy ? /(\s*,\s*)/ : /(:)/);
     for (let i = 0; i < parts.length; i += 2) {
         const value = parts[i];
         if (legacy && /^(bold|strikethrough|underline|magic)$/i.test(value)) continue;
+        if (legacy && /^oklch( long)?$/i.test(value)) {
+            if (mode && mode !== value.toLowerCase()) return;
+            mode = value.toLowerCase();
+            continue;
+        }
+        if (legacy ? !/^(?:#|oklch\()/i.test(value) : /^oklch\(/i.test(value)) return;
         const color = sourceColor(value);
-        if (!color || (legacy && !value.startsWith('#'))) return;
+        if (!color) return;
+        authored.push(value);
         stops.push(color);
     }
-    if (stops.length >= 2) return {parts, stops, length: match[0].length};
+    if (stops.length < 2) return;
+    const samples = mode && editorColors().previewGradient(authored, mode, 64);
+    return {parts, stops, samples, length: match[0].length};
 }
 
 // Reuse the YAML editor's quoted values and comment boundaries. Resolve again on file
@@ -163,7 +178,7 @@ function namedGradients(source) {
         if (fields.length) fields.at(-1).raw += '\n';
     }
     if (fields[0]?.key !== 'gradients') return gradients;
-    const {gradientPreview} = window['TitleManager.modules:hud-client'].dev.tarkan.titlemanager.hud;
+    const {previewGradient} = editorColors();
     for (let i = 1; i < fields.length; i++) {
         const name = fields[i].key.toLowerCase();
         const definition = {};
@@ -172,13 +187,14 @@ function namedGradients(source) {
             definition[key] = raw.trim().replace(/[\s,}]+$/, '').replace(/^(['"])(.*)\1$/, '$2');
         }
         const {colorSpace, colors, precision} = definition;
-        if (!/^hsl( long)?$/i.test(colorSpace) || !/^\d+$/.test(precision) || precision < 1 || precision > 2147483647) continue;
+        if (!/^(?:hsl|oklch)( long)?$/i.test(colorSpace) || !/^\d+$/.test(precision) || precision < 1 || precision > 2147483647) continue;
         const values = colors?.startsWith('[') && colors.endsWith(']')
-            ? colors.slice(1, -1).split(',') : colors?.split('-').slice(1);
+            ? colors.slice(1, -1).split(',') : colors?.split(/^\s*-\s+/m).slice(1);
         if (!values || values.length < 2) continue;
-        const stops = values.map(value => value.trim().match(/^(['"])(#[\da-f]{6})\1$/i)?.[2]);
+        const authored = values.map(value => value.trim().replace(/^(['"])(.*)\1$/, '$2'));
+        const stops = authored.map(value => /^(?:#|oklch\()/i.test(value) && sourceColor(value));
         if (stops.some(stop => !stop)) continue;
-        const samples = gradientPreview(stops, colorSpace.toLowerCase() === 'hsl long', Number(precision));
+        const samples = previewGradient(authored, colorSpace, Number(precision));
         gradients.set(name, {stops, samples});
     }
     return gradients;
@@ -187,9 +203,9 @@ function namedGradients(source) {
 // Scan one frame at a time so an unfinished expression never consumes the next line.
 function highlightFrame(line, append, mode, quote, gradients) {
     if (mode === 'color' || mode === 'stop') {
-        const match = /^\s*(#[\da-f]{6}|\w+)(?=["']?[\s,}]*$)/i.exec(line);
+        const match = /^\s*(#[\da-f]{6}|oklch\([^()]*\)|\w+)(?=["']?[\s,}]*$)/i.exec(line);
         const color = match && sourceColor(match[1]);
-        if (!color || (quote && !line.endsWith(quote)) || (mode === 'stop' && !match[1].startsWith('#'))) {
+        if (!color || (quote && !line.endsWith(quote)) || (mode === 'stop' ? !/^(?:#|oklch\()/i.test(match[1]) : /^oklch\(/i.test(match[1]))) {
             return append(line);
         }
         const start = match[0].length - match[1].length;
@@ -311,6 +327,7 @@ function hexLabel(value) {
 }
 
 function colourReplacement(value, select, hex) {
+    if (/^oklch\(/i.test(value)) return editorColors().oklchReplacement(hex);
     if (value.startsWith('#')) return /[a-f]/.test(value) ? hex.toLowerCase() : hex.toUpperCase();
     if (/^[&§]/.test(value)) {
         if (value.length === 2) {

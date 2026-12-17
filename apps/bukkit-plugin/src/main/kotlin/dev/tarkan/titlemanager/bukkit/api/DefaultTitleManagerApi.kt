@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.BossBarType
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
 import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
+import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.TitleManagerDuration
@@ -15,6 +16,7 @@ import dev.tarkan.titlemanager.time.Timing
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import java.util.UUID
+import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicBoolean
 
 class DefaultTitleManagerApi internal constructor(
@@ -65,26 +67,20 @@ class DefaultTitleManagerApi internal constructor(
         val context = playerContextManager.getContext(player)
         val sessionId = context.sendTitleAndSubtitle(title, subtitle, timing)
 
-        return DefaultTitleManagerSession(player.uniqueId, TitleManagerSessionType.TITLE) {
-            context.cancelTitleSession(sessionId)
-        }
+        return DefaultTitleManagerSession(context, TitleManagerSessionType.TITLE, sessionId)
     }
 
     override fun showTitle(player: Player, title: RichText, timing: Timing): TitleManagerSession {
         val context = playerContextManager.getContext(player)
         val sessionId = context.sendTitle(title, timing)
-        return DefaultTitleManagerSession(player.uniqueId, TitleManagerSessionType.TITLE) {
-            context.cancelTitleSession(sessionId)
-        }
+        return DefaultTitleManagerSession(context, TitleManagerSessionType.TITLE, sessionId)
     }
 
     override fun sendActionbar(player: Player, message: String): TitleManagerSession {
         val context = playerContextManager.getContext(player)
-        val sessionId = context.sendActionbar(message)
+        val sessionId = context.sendNativeActionbar(message)
 
-        return DefaultTitleManagerSession(player.uniqueId, TitleManagerSessionType.ACTIONBAR) {
-            context.cancelActionbarSession(sessionId)
-        }
+        return DefaultTitleManagerSession(context, TitleManagerSessionType.ACTIONBAR, sessionId)
     }
 
     override fun suspendActionbar(owner: Plugin, player: Player): ActionbarSuspension =
@@ -114,12 +110,10 @@ class DefaultTitleManagerApi internal constructor(
     ): ActionbarSession {
         val context = playerContextManager.getContext(player)
         val sessionId = context.sendActionbar(message, format = format, lifetime = lifetime, animationMode = mode, messageId = id)
-        return object : DefaultTitleManagerSession(player.uniqueId, TitleManagerSessionType.ACTIONBAR, {
-            context.cancelActionbarSession(sessionId)
-        }), ActionbarSession {
+        return object : DefaultTitleManagerSession(context, TitleManagerSessionType.ACTIONBAR, sessionId), ActionbarSession {
             override var text = message
                 set(value) {
-                    if (!isClosed && field != value && context.updateActionbarSession(sessionId, value)) field = value
+                    if (!isClosed && field != value && owner.get()?.updateActionbarSession(sessionId, value) == true) field = value
                 }
         }
     }
@@ -128,26 +122,20 @@ class DefaultTitleManagerApi internal constructor(
         val context = playerContextManager.getContext(player)
         val sessionId = context.setPlayerListHeaderAndFooter(header, footer)
 
-        return DefaultTitleManagerSession(player.uniqueId, TitleManagerSessionType.PLAYER_LIST) {
-            context.cancelPlayerListSession(sessionId)
-        }
+        return DefaultTitleManagerSession(context, TitleManagerSessionType.PLAYER_LIST, sessionId)
     }
 
     override fun setSidebar(player: Player, title: String, lines: List<String>): TitleManagerSession {
         val context = playerContextManager.getContext(player)
         val sessionId = context.setScoreboard(title, lines)
 
-        return DefaultTitleManagerSession(player.uniqueId, TitleManagerSessionType.SIDEBAR) {
-            context.cancelScoreboardSession(sessionId)
-        }
+        return DefaultTitleManagerSession(context, TitleManagerSessionType.SIDEBAR, sessionId)
     }
 
     override fun setSidebar(player: Player, sidebar: Sidebar): TitleManagerSession {
         val context = playerContextManager.getContext(player)
         val sessionId = context.setScoreboard(sidebar)
-        return DefaultTitleManagerSession(player.uniqueId, TitleManagerSessionType.SIDEBAR) {
-            context.cancelScoreboardSession(sessionId)
-        }
+        return DefaultTitleManagerSession(context, TitleManagerSessionType.SIDEBAR, sessionId)
     }
 
     override fun clearTitle(player: Player) {
@@ -170,17 +158,25 @@ class DefaultTitleManagerApi internal constructor(
     }
 
     private open class DefaultTitleManagerSession(
-        override val playerUniqueId: UUID,
+        context: PlayerContext,
         override val type: TitleManagerSessionType,
-        private val closeSession: () -> Unit
+        private val sessionId: Long
     ) : TitleManagerSession {
+        override val playerUniqueId = context.player.uniqueId
+        // A retained handle must not keep the player alive after disconnect.
+        protected val owner = WeakReference(context)
         private val closed = AtomicBoolean(false)
         override val isClosed: Boolean
             get() = closed.get()
 
         override fun close() {
             if (closed.compareAndSet(false, true)) {
-                closeSession()
+                try {
+                    owner.get()?.cancelSession(type, sessionId)
+                } catch (failure: Throwable) {
+                    closed.set(false)
+                    throw failure
+                }
             }
         }
     }

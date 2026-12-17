@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -20,8 +21,20 @@ data class PlaceholderConfiguration(
     val numberFormat: NumberFormatConfiguration = NumberFormatConfiguration(),
     val dateFormat: String = "EEE, dd MMM yyyy HH:mm:ss z",
     val aliases: Map<String, String> = mapOf(),
-    val formats: Map<String, NamedNumberFormatConfiguration> = emptyMap()
+    val formats: Map<String, NamedNumberFormatConfiguration> = emptyMap(),
+    val refreshIntervalsMilliseconds: Map<String, Long> = emptyMap()
 ) {
+    init {
+        for ((key, interval) in refreshIntervalsMilliseconds) {
+            require(ExternalRefresh.token.matches(key)) {
+                "Expected a PlaceholderAPI token, %{balance} or %{group} in refreshIntervalsMilliseconds, got '$key'"
+            }
+            require(interval in 100..86_400_000) {
+                "Refresh interval for '$key' must be between 100 and 86400000 milliseconds"
+            }
+        }
+    }
+
     @Transient
     internal var transformations: CustomTransformations? = null
 

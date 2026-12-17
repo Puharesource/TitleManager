@@ -1,0 +1,40 @@
+{
+  "metadata": {
+    "probes": ["dev/tarkan/titlemanager/bukkit/command/TitleManagerCommandDispatcher.onCommand","dev/tarkan/titlemanager/shaded/kotlinx/coroutines/DispatchedTask.run","net/minecraft/server/MinecraftServer.processPacketsAndTick","org/bukkit/craftbukkit/scheduler/CraftFuture.run","org/bukkit/craftbukkit/scheduler/CraftTask.run","org/bukkit/plugin/RegisteredListener.callEvent"],
+    "revision": "10e1bd611b956d02eac7d8589bafa0c5276913dc",
+    "dirty": false,
+    "pluginSha256": "603c6533e6970bddc815fb3a2c9e5817c9a24a407758d7a2d5241681cc3b42a5",
+    "paperSha256": "2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1",
+    "bootstrap": ["Running Java 25 (OpenJDK 64-Bit Server VM 25.0.5.1+2-LTS; Eclipse Adoptium Temurin-25.0.5.1+2) on Mac OS X 27.2.1 (aarch64)","Loading Paper 1.21.11-133-ver/1.21.11@55000b1 (2026-12-12T19:24:53Z) for Minecraft 1.21.11"],
+    "hostSha256": "22158e931cc94bb040a4139f28682bf7ef17c82be61787d62bbc446215b65090",
+    "physicalMemoryBytes": 51539607552,
+    "workload": {"run.py":"cad5408f788e16f6c5076844db12a5b067dda72a950d3c50e4e0b731c6a97d0c","metrics.py":"046e021b30a279d8fced6e96a2fcd155b7dfd1afae0a2209d0f2b0a145b732f9","standard.py":"8d989f76383121d6f62168700c356b2f185983065d391700e688d35c3f32a36c","build.gradle.kts":"741fd0618a384bd90ebcddf20aa6f853578d501e537ae90bf69e1a7f35b4b611","src/main/kotlin/Connection.kt":"dabf4e1727cd63e1a7df99e476fe99a9600753d0cc2602d5641de204a38a6f77","src/main/kotlin/Quick.kt":"6b24265c21a4981cea07e2b9b912ca767d539fd5060dbf5cb833d5994c72cc84","src/main/kotlin/QuickHud.kt":"e94647e7252909ee82aceb958c9c96f374200b1caf39ace16ec175c7da272039","src/main/kotlin/Standard.kt":"cf3ca7666ebc25585c87429e58e6ca1c367850d148221730e915e5f2c2da52ad","probe/Agent.java":"63b4a6bde3b8e9f3f5cc6ca33fdc95665a0d182da09939135fa306a8a8d86050","probe/Probe.java":"9740abe606c4da898fe19fb93b871f83c2c8a06da14dddcc2ddbe31d7e74d6f6","probe/Resources.java":"ed381f94304e27d7ba000aede8357285d9b8e7f49783b09dfbd09670333e7e3f"},
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "cpu": "Apple M5 Pro",
+    "logicalCpus": 18,
+    "launcherSha256": "609841e9f269d2da837f1b00c43ef455e2e5749a9b22aab64366788f0c499f58",
+    "serverSettingsSha256": "c23d12e25d5678887c5f2e8042a97c90faa64ad3730017204fc89e9c52974e9f",
+    "config": {"advanced.yml":"9be7a8894375784a9b50dbf0e7b90b72e5c6c9495e76905f8d01fb8cdf1d4673","animations/left-to-right.txt":"6708ba36e0b4f36e5ed6904bff826bfd7880eafa269cd5b2f3567424aa028896","animations/right-to-left.txt":"316686dc5373aad824496bb4308e52ba66930bf4e6c6ca6069dde21fced93866","announcer.yml":"9d33ddd7647d05cc3c2a82254cdd2c528ac1205a50695bf2659fa20dda8db77b","gradients.yml":"ff2820ec5957ff2f80d6bc11ba9677a38b605b69bc091745345aaa57bd16b285","hooks.yml":"c3ff39f0964f6ecf4a6c3b229a0b35ae0de7baac62ba25e352f24bcf2de6361c","placeholder.yml":"f23c23f89e870da032c91cde6b5945156ee6a1aa41c971d6eb3036406068b0f6","player-list.yml":"ad2e6d2e9ef6ab6ddc7dcc8ba0946dd5942ddfad74c334eabdf7f1e8820322c6","scoreboard.yml":"7e68f8ae4616bb6a602bf519bdd14fbafe1927c7b8a4de91f63e445533122b9b","welcome-actionbar.yml":"e0eb31cc771412f59e018cb3006c22b798c9e1fa9bb91bdd23fbd1849c01b7cc","welcome-title.yml":"f067be2183e92070ebe815edfb020d966b3b286a764f979bc7c36235200f012e"},
+    "fixtures": {"animated/player-list.yml":"799100e5cfe2009012a53f63df0885cfc3aa2a21eba4f24d41468a34a189b3b3","animated/scoreboard.yml":"785c6b0a91617842e93ce3b4b954914779f7351862b25dc8ff2ade125d5f1d98","static/player-list.yml":"9faba220db8d2e4c6b13920dcc51fa234997eb40a2f46960e614f854de1f3477","static/scoreboard.yml":"2561b61e6869902cb388092d608ff4b39531c14243097dac4ad3b4bb88508aa3","upgrade/advanced.yml":"9be7a8894375784a9b50dbf0e7b90b72e5c6c9495e76905f8d01fb8cdf1d4673"},
+    "profile": "stress",
+    "players": 500
+  },
+  "clients": {
+    "hudPackets": 261904,
+    "hudBytes": 67932439,
+    "cpuMs": 17097.644,
+    "allocatedBytes": 7315624680,
+    "heapBytes": 53249464,
+    "maxLagMs": 5,
+    "saturated": false,
+    "verifiedSessions": 500
+  },
+  "phases": {
+    "setup": {"ticks":88,"durationMs":20266,"maxPlayers":0,"finalPlayers":0,"server":{"tickMeanMs":1.5821363295454547,"tickP99Ms":43.132291,"cpuMs":40507.923,"allocatedBytes":7671051208,"gcPauses":30,"gcPauseMs":116.833,"gcPauseMaxMs":13.173,"retainedBytes":null},"plugin":{"mainMeanMs":0.39617850000000004,"mainP99Ms":34.863708,"mainCalls":1,"mainCpuMs":34.024,"mainAllocatedBytes":16990496,"asyncMs":0.0,"asyncCalls":0,"pendingMax":0,"pendingFinal":0}},
+    "idle": {"ticks":120,"durationMs":6000,"maxPlayers":0,"finalPlayers":0,"server":{"tickMeanMs":0.2744100583333333,"tickP99Ms":0.566667,"cpuMs":221.11,"allocatedBytes":1659496,"gcPauses":0,"gcPauseMs":0,"gcPauseMaxMs":0,"retainedBytes":228933168},"plugin":{"mainMeanMs":0.0,"mainP99Ms":0.0,"mainCalls":0,"mainCpuMs":0.0,"mainAllocatedBytes":0,"asyncMs":0.0,"asyncCalls":0,"pendingMax":0,"pendingFinal":0}},
+    "join": {"ticks":314,"durationMs":16280,"maxPlayers":500,"finalPlayers":500,"server":{"tickMeanMs":26.93187672611465,"tickP99Ms":148.211583,"cpuMs":90291.873,"allocatedBytes":13631640136,"gcPauses":51,"gcPauseMs":272.949,"gcPauseMaxMs":14.525,"retainedBytes":null},"plugin":{"mainMeanMs":6.4257193917197455,"mainP99Ms":36.957668,"mainCalls":129872,"mainCpuMs":1861.265,"mainAllocatedBytes":538061520,"asyncMs":40933.337351,"asyncCalls":3014724,"pendingMax":645,"pendingFinal":335},"verifiedPlayers":500},
+    "warmup": {"ticks":40,"durationMs":1988,"maxPlayers":500,"finalPlayers":500,"server":{"tickMeanMs":23.46837085,"tickP99Ms":47.241375,"cpuMs":12038.435,"allocatedBytes":1965468624,"gcPauses":7,"gcPauseMs":20.238,"gcPauseMaxMs":5.451,"retainedBytes":null},"plugin":{"mainMeanMs":9.6957476,"mainP99Ms":22.085151,"mainCalls":27990,"mainCpuMs":390.864,"mainAllocatedBytes":117210320,"asyncMs":4489.345334,"asyncCalls":682850,"pendingMax":405,"pendingFinal":116}},
+    "steady": {"ticks":123,"durationMs":6163,"maxPlayers":500,"finalPlayers":500,"server":{"tickMeanMs":23.826582292682925,"tickP99Ms":41.631375,"cpuMs":34194.384,"allocatedBytes":6110170672,"gcPauses":17,"gcPauseMs":57.011,"gcPauseMaxMs":9.759,"retainedBytes":825002544},"plugin":{"mainMeanMs":9.606097821138212,"mainP99Ms":19.311644,"mainCalls":87820,"mainCpuMs":1167.476,"mainAllocatedBytes":367947536,"asyncMs":17014.857721,"asyncCalls":2109675,"pendingMax":636,"pendingFinal":225},"verifiedPlayers":500,"hudPackets":86993,"hudBytes":24585065},
+    "disconnect": {"ticks":3,"durationMs":2733,"maxPlayers":500,"finalPlayers":0,"server":{"tickMeanMs":902.7858473333333,"tickP99Ms":2685.111292,"cpuMs":8544.915,"allocatedBytes":480299728,"gcPauses":0,"gcPauseMs":0,"gcPauseMaxMs":0,"retainedBytes":574379176},"plugin":{"mainMeanMs":69.39435533333334,"mainP99Ms":207.262155,"mainCalls":2574,"mainCpuMs":191.79,"mainAllocatedBytes":35805952,"asyncMs":1548.127782,"asyncCalls":267841,"pendingMax":2758,"pendingFinal":2758}}
+  }
+}

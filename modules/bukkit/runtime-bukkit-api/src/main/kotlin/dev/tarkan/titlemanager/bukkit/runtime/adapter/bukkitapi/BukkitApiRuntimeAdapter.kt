@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimePlayerList
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
@@ -22,7 +23,6 @@ import org.bukkit.entity.Player
 import org.bukkit.scoreboard.DisplaySlot
 import org.bukkit.scoreboard.Objective
 import org.bukkit.scoreboard.Scoreboard
-import org.bukkit.scoreboard.Team
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -101,12 +101,19 @@ class BukkitApiRuntimeAdapter @JvmOverloads constructor(
         player.spigot().sendMessage(ChatMessageType.ACTION_BAR, *TextComponent.fromLegacyText(text))
     }
 
+    override fun createPlayerList(parse: (String) -> Component): RuntimePlayerList<*> =
+        RuntimePlayerList({ parse(it).toLegacyText() }, Player::setPlayerListHeaderFooter)
+
     override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component) {
         if (paper != null && (header.requiresComponent() || footer.requiresComponent())) {
             paper.playerList(player, header, footer)
         } else {
             player.setPlayerListHeaderFooter(header.toLegacyText(), footer.toLegacyText())
         }
+    }
+
+    override fun release(player: Player) {
+        titleTimes.remove(player.uniqueId)
     }
 
     override fun close() {
@@ -176,87 +183,28 @@ private data class BukkitApiTitleTicks(
 private class BukkitApiScoreboardHandler(
     override val scoreboard: Scoreboard,
     private val limitedTeamFields: Boolean,
-    private val scoreFormats: PaperScoreFormats?,
-    private val paper: PaperComponents?,
+    override val scoreFormats: PaperScoreFormats?,
+    override val paper: PaperComponents?,
     title: String = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE
 ) : ScoreboardRuntimeSidebarHandler() {
-    private data class Line(val text: SidebarText, val score: SidebarScore)
-    private val lines = ConcurrentHashMap<Int, Line>()
-    override val supportsCustomScores get() = scoreFormats != null
-    private var objective: Objective
-
-    override val supportsFonts get() = paper != null
-    private var heading: SidebarText = SidebarText.Legacy("")
-    override var title: String
-        get() = heading.legacy
-        set(value) = heading(SidebarText.Legacy(value))
-
-    override fun heading(text: SidebarText) {
-        if (heading == text) return
-        heading = text
-        if (paper != null && text is SidebarText.Styled) paper.heading(objective, text.component)
-        else objective.setDisplayName(text.legacy.heading(128))
-    }
+    override val objective: Objective
+    override val colors = if (limitedTeamFields) SidebarColors.SPIGOT else SidebarColors.PAPER
+    override val titleLimit = 128
+    override val teamLimit = if (limitedTeamFields) 64 else null
+    override val stripColors = true
 
     init {
-        this.objective = getOrCreateObjective(title.sidebarPart(128))
-        this.title = title
+        this.objective = getOrCreateObjective()
+        // Paper registers a literal label. Use the same CraftChatMessage conversion as later headings.
+        this.objective.displayName = title
         this.objective.displaySlot = DisplaySlot.SIDEBAR
     }
 
-    override fun get(index: Int) = lines[index]?.text?.legacy
-
-    override fun set(index: Int, value: String) {
-        set(index, value, SidebarScore.Native)
-    }
-
-    override fun set(index: Int, text: String, score: SidebarScore) = set(index, SidebarText.Legacy(text), score)
-
-    override fun set(index: Int, text: SidebarText, score: SidebarScore): Boolean {
-        val previous = lines[index]
-        if (previous?.text != text) {
-            val team = getOrCreateTeam(index)
-            if (paper != null && text is SidebarText.Styled) paper.prefix(team, text.component)
-            else if (limitedTeamFields) team.setRow(text.legacy, 64, stripColors = true)
-            else team.setPrefix(text.legacy)
-        }
-        if (previous?.score != score) {
-            val entry = objective.getScore(getTeamName(index))
-            // Paper immediately sends each setter. Install the format before
-            // the first ordering score so an empty value never flashes red.
-            if (score != SidebarScore.Native || previous != null) scoreFormats?.apply(entry, score)
-            if (previous == null) entry.score = RuntimeTextConstants.sidebarScore(index)
-        }
-        lines[index] = Line(text, score)
-        return supportsCustomScores || score == SidebarScore.Native
-    }
-
-    override fun remove(index: Int) {
-        if (lines.remove(index) != null) resetEntry(getTeamName(index))
-    }
-
-    private fun getTeamName(index: Int): String = RuntimeTextConstants.scoreboardEntry(index)
-
     // The string overload is available before Bukkit introduced Criteria.
     @Suppress("DEPRECATION")
-    private fun getOrCreateObjective(title: String = this.title): Objective {
+    private fun getOrCreateObjective(): Objective {
         val name = SidebarObjectiveNames.next()
 
-        return scoreboard.getObjective(name) ?: scoreboard.registerNewObjective(name, "dummy", title)
+        return scoreboard.getObjective(name) ?: scoreboard.registerNewObjective(name, RuntimeTextConstants.SCOREBOARD_OBJECTIVE_CRITERIA, title)
     }
-
-    private fun getOrCreateTeam(index: Int): Team {
-        val name = getTeamName(index)
-        var team = scoreboard.getTeam(name)
-
-        if (team != null) {
-            return team
-        }
-
-        team = scoreboard.registerNewTeam(name)
-        team.addEntry(name)
-
-        return team
-    }
-
 }

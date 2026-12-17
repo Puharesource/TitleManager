@@ -4,15 +4,14 @@ import dev.tarkan.titlemanager.animation.LegacyCharacters
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
-import kotlinx.coroutines.delay
+import dev.tarkan.titlemanager.animation.RepeatingFrames
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 
 abstract class GradientAnimation<TContext>(
     timing: Timing?,
     private val separator: String = "",
-    text: String? = null
-) : TimelineAnimation<TContext, String> {
+    private val text: String? = null
+) : TimelineAnimation<TContext, String>, RepeatingFrames {
     protected val characters = text?.let(::LegacyCharacters)
     private val frameTiming = timing ?: Timing.createStatic(50u)
 
@@ -37,12 +36,21 @@ abstract class GradientAnimation<TContext>(
     override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean) =
         singleIterationRenderers(context, isInfinite).map { TimedItem(it.timing, it.item()) }
 
-    // Existing native flows report a 50 ms frame even when the delay is customized.
-    override fun singleIterationFlowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<String>> = flow {
-        val colors = colors(isInfinite)
-        for (index in colors.indices) {
-            emit(TimedItem(Timing.createStatic(50u), frame(colors, index)))
-            delay(frameTiming.totalMilliseconds.toLong())
-        }
+    override fun cycle(): List<TimedItem<String>>? {
+        val palette = colors(true)
+        val charsPerFrame = (15L + separator.length) * (text?.length ?: 1)
+        if (charsPerFrame > 1_048_576L / palette.size) return null
+        return palette.indices.map { TimedItem(frameTiming, frame(palette, it)) }
+    }
+
+    override fun singleIterationFlowWithTimings(context: TContext, isInfinite: Boolean) =
+        play(context, isInfinite, false)
+
+    override fun flowWithTimings(context: TContext, isInfinite: Boolean) =
+        play(context, isInfinite, isInfinite)
+
+    private fun play(context: TContext, radial: Boolean, repeat: Boolean): Flow<TimedItem<String>> {
+        val palette = colors(radial)
+        return playColors(context, repeat, palette.size, frameTiming) { frame(palette, it) }
     }
 }

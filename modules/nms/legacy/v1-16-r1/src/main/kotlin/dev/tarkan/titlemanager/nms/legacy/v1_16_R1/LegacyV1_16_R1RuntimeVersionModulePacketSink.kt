@@ -32,8 +32,8 @@ object LegacyV1_16_R1RuntimeVersionModulePacketSink : LegacyDirectNmsPacketSink,
         sendPacket(player, PacketPlayOutChat(component(text), ChatMessageType.GAME_INFO, EMPTY_SENDER))
     }
 
-    override fun sendPlayerListHeaderAndFooter(player: Player, header: String, footer: String) {
-        sendPacket(player, PlayerListPacketFields.packet(component(header), component(footer)))
+    override fun sendPlayerListJson(player: Player, header: String, footer: String) {
+        sendPacket(player, PlayerListPacketFields.packet(fromJson(header), fromJson(footer)))
     }
 
     override fun sendJsonList(player: Player, header: String, footer: String) {
@@ -42,7 +42,9 @@ object LegacyV1_16_R1RuntimeVersionModulePacketSink : LegacyDirectNmsPacketSink,
         ))
     }
 
-    private fun component(text: String): IChatBaseComponent = IChatBaseComponent.ChatSerializer.a(legacyComponentJson(text))!!
+    private fun component(text: String): IChatBaseComponent = fromJson(legacyComponentJson(text))
+
+    private fun fromJson(json: String): IChatBaseComponent = IChatBaseComponent.ChatSerializer.a(json)!!
 
     private fun sendPacket(player: Player, packet: Packet<*>) {
         (player as CraftPlayer).handle.playerConnection.sendPacket(packet)

@@ -38,7 +38,9 @@ class ConfigurationSchemaTest {
             "textFormat: mixed" to true,
             "fontFallbacks: {'my:font': {text: Hi}}" to true,
             "textFormat: html" to false,
-            "threadPoolSize: [4]" to false,
+            "threadPoolSize: [4]" to true,
+            "preventDuplicatePackets: false" to true,
+            "threadPoolSizeTypo: 4" to false,
             "fontFallbacks: {'my:font': {txt: Hi}}" to false
         )
     }
@@ -142,6 +144,7 @@ class ConfigurationSchemaTest {
             "selection: first\nvariants: {intro: {title: Hello}}" to false
         )
         assertAgreement("gradients.yml",
+            "gradients: {sky: {colorSpace: OKLCH Long, precision: 64, colors: ['oklch(80% 0.1 40)', '#ffffff']}}" to true,
             "gradients: {sky: {colorSpace: hSl, precision: 64, colors: ['#000000', '#ffffff']}}" to true,
             "gradients: {sky: {colorSpace: RGB, precision: 64, colors: ['#000000', '#ffffff']}}" to false,
             "gradients: {sky: {colorSpace: HSL, precision: 64, colors: ['#000000']}}" to false

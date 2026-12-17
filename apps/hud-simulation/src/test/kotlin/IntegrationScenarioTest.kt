@@ -24,6 +24,17 @@ import kotlin.test.assertFalse
 
 class IntegrationScenarioTest {
     @Test
+    fun `a shared player name preserves independent transformations`() {
+        scenario("1.20.4") {
+            api.setPlayerListHeaderAndFooter(join("Alice"), "%{name} %{name|upper}", "%{name|lower}")
+            advanceTo(5)
+            val list = client("Alice").apply { playerListOpen = true }.playerList!!
+            assertEquals("Alice ALICE", list.header)
+            assertEquals("alice", list.footer)
+        }
+    }
+
+    @Test
     fun `animated icons change between native Player list frames without leaking recipient data`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         folder.resolve("animations/badge.txt").apply {

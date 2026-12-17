@@ -47,6 +47,7 @@ internal class PlayerVariable(
     id: String,
     cacheTime: UInt = 1u,
     val shorthand: Shorthand? = null,
+    override val usesContext: Boolean = true,
     val value: (String?, PlayerContext) -> PlaceholderValue
 ) : StringDataVariablePlaceholder<PlayerContext>(id, cacheTime) {
     override fun processReplace(data: String?, context: PlayerContext) = value(data, context).display

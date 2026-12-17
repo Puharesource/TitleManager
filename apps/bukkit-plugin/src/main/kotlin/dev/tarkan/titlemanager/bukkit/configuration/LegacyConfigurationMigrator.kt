@@ -105,16 +105,13 @@ class LegacyConfigurationMigrator(
 
     private fun buildAdvancedConfiguration(legacyRoot: Map<String, Any?>): String {
         val updaterSection = legacyRoot.map("updater")
-        val bandwidthSection = legacyRoot.map("bandwidth")
 
         return """
             configVersion: ${legacyRoot.int("config-version", 0)}
-            threadPoolSize: 4
             debug: ${legacyRoot.boolean("debug", false)}
             usingConfig: ${legacyRoot.booleanAny(listOf("using-config", "usingConfig"), true)}
             usingBungeeCord: ${legacyRoot.boolean("using-bungeecord", false)}
             checkForUpdates: ${legacyRoot.boolean("check-for-updates", updaterSection.boolean("check-automatically", false))}
-            preventDuplicatePackets: ${bandwidthSection.boolean("prevent-duplicate-packets", true)}
             databaseConnectionString: ""
         """.trimIndent()
     }

@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi
 import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
 import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarText
+import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
 import org.bukkit.Server
 import org.bukkit.entity.Player
 import org.bukkit.scoreboard.Objective
@@ -11,53 +12,79 @@ import org.bukkit.scoreboard.Team
 
 internal abstract class ScoreboardRuntimeSidebarHandler {
     abstract val scoreboard: Scoreboard
-    abstract var title: String
+    protected abstract val objective: Objective
+    protected abstract val titleLimit: Int
+    protected abstract val teamLimit: Int?
+    protected abstract val stripColors: Boolean
+    protected abstract val colors: SidebarColors
     var onTruncation: (String, Int) -> Unit = { _, _ -> }
 
-    protected fun String.heading(limit: Int) = sidebarPart(limit).also {
-        if (visibleTextRemains(it.length)) onTruncation("heading", limit)
+    protected open val paper: PaperComponents? = null
+    protected open val scoreFormats: PaperScoreFormats? = null
+    val supportsFonts get() = paper != null
+    val supportsCustomScores get() = scoreFormats != null
+    private var displayedTitle: String? = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE
+    private var currentTitle: SidebarText = SidebarText.Legacy(RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE)
+    var title: String
+        get() = currentTitle.legacy
+        set(value) = heading(SidebarText.Legacy(value))
+
+    fun heading(text: SidebarText) {
+        if (currentTitle == text) return
+        val components = paper
+        if (components != null && text is SidebarText.Styled) {
+            components.heading(objective, text.component)
+            displayedTitle = null
+        } else {
+            val value = text.legacy
+            val heading = value.sidebarPart(titleLimit)
+            if (value.visibleTextRemains(heading.length)) onTruncation("heading", titleLimit)
+            if (displayedTitle?.let { colors.equivalent(it, heading) } != true) {
+                objective.setDisplayName(heading)
+                displayedTitle = heading
+            }
+        }
+        currentTitle = text
     }
 
-    abstract fun get(index: Int): String?
+    private val rows = arrayOfNulls<SidebarRow>(RuntimeTextConstants.SCOREBOARD_ENTRIES.size)
 
-    abstract fun set(index: Int, value: String)
+    fun get(index: Int): String? = rows[index]?.text?.legacy
 
-    open val supportsFonts = false
-    open fun heading(text: SidebarText) { title = text.legacy }
-    open fun set(index: Int, text: SidebarText, score: SidebarScore) = set(index, text.legacy, score)
-    open val supportsCustomScores = false
-
-    open fun set(index: Int, text: String, score: SidebarScore): Boolean {
-        set(index, text)
-        return score == SidebarScore.Native
+    fun set(index: Int, value: String) {
+        set(index, value, SidebarScore.Native)
     }
 
-    // A changed inline value may be clipped to the same pair of team fields.
-    private val deliveredRows = mutableMapOf<String, Pair<String, String>>()
+    fun set(index: Int, text: String, score: SidebarScore) = set(index, SidebarText.Legacy(text), score)
 
-    protected fun Team.setRow(text: String, limit: Int, stripColors: Boolean) {
-        val prefix = text.teamPart(limit, stripColors)
-        val rest = text.drop(prefix.length)
-        // The entry between the two runs changes color. Restore active styles
-        // unless the suffix starts with its own color or reset.
-        val startsColor = rest.startsWith("§") && rest.length > 1 && rest[1].lowercaseChar() in "0123456789abcdefrx"
-        val carry = if (rest.isEmpty() || startsColor) "" else prefix.activeFormatting()
-        val continuation = carry + rest
-        val suffix = continuation.teamPart(limit, stripColors)
-        val previous = deliveredRows[name]
-        if (previous?.first != prefix) setPrefix(prefix)
-        if (previous?.second != suffix) setSuffix(suffix)
-        deliveredRows[name] = prefix to suffix
-        if (continuation.visibleTextRemains(suffix.length)) onTruncation("row", limit * 2)
+    fun set(index: Int, text: SidebarText, score: SidebarScore): Boolean {
+        val existing = rows[index]
+        val name = RuntimeTextConstants.scoreboardEntry(index)
+        val row = existing ?: SidebarRow(scoreboard.registerNewTeam(name).apply { addEntry(name) }, colors)
+        if (row.text != text) {
+            val components = paper
+            if (components != null && text is SidebarText.Styled) {
+                components.prefix(row.team, text.component)
+                row.resetPrefix()
+            } else row.update(text.legacy, teamLimit, stripColors, onTruncation)
+            row.text = text
+        }
+        if (existing == null || row.score != score) {
+            val entry = objective.getScore(name)
+            if (score != SidebarScore.Native || existing != null) scoreFormats?.apply(entry, score)
+            if (existing == null) entry.score = RuntimeTextConstants.sidebarScore(index)
+            row.score = score
+            rows[index] = row
+        }
+        return supportsCustomScores || score == SidebarScore.Native
     }
 
-    protected fun resetEntry(name: String) {
-        deliveredRows.remove(name)
-        scoreboard.resetScores(name)
-        scoreboard.getTeam(name)?.unregister()
+    fun remove(index: Int) {
+        val row = rows[index] ?: return
+        rows[index] = null
+        scoreboard.resetScores(RuntimeTextConstants.scoreboardEntry(index))
+        row.team.unregister()
     }
-
-    abstract fun remove(index: Int)
 
     fun close() {
         scoreboard.objectives.forEach(Objective::unregister)
@@ -158,3 +185,57 @@ private fun String.teamPart(limit: Int, stripColors: Boolean): String {
 
 private fun String.visibleTextRemains(end: Int) =
     end < length && sidebarFormat.replace(drop(end), "").isNotEmpty()
+
+// CraftBukkit keeps only the last leading named color. Paper also encodes
+// explicit style resets differently for one code and two (SidebarReferenceTest).
+// Stop at any other escape, including the §x that starts an RGB sequence.
+internal enum class SidebarColors {
+    LITERAL, SPIGOT, PAPER;
+
+    fun equivalent(previous: String, next: String): Boolean {
+        if (previous == next) return true
+        if (this == LITERAL || !previous.startsWith('§') || !next.startsWith('§')) return false
+        val from = previous.lastLeadingColor()
+        val to = next.lastLeadingColor()
+        if (this == PAPER && from != to) return false
+        val length = previous.length - from
+        return length == next.length - to && previous.regionMatches(from, next, to, length)
+    }
+
+    private fun String.lastLeadingColor(): Int {
+        var index = 0
+        while (index + 1 < length && this[index] == '§' && this[index + 1].lowercaseChar() in "0123456789abcdef") {
+            index += 2
+        }
+        return maxOf(0, index - 2)
+    }
+}
+
+private class SidebarRow(val team: Team, private val colors: SidebarColors) {
+    var text: SidebarText = SidebarText.Legacy("")
+    var score: SidebarScore = SidebarScore.Native
+    private var prefix: String? = ""
+    fun resetPrefix() { prefix = null }
+    private var suffix = ""
+
+    fun update(value: String, limit: Int?, stripColors: Boolean, onTruncation: (String, Int) -> Unit) {
+        val start = if (limit == null) value else value.teamPart(limit, stripColors)
+        if (prefix?.let { colors.equivalent(it, start) } != true) {
+            team.setPrefix(start)
+            prefix = start
+        }
+        val end = if (limit == null || start.length == value.length) "" else {
+            val rest = value.drop(start.length)
+            // The entry changes color. Restore active styles unless the suffix starts with a color or reset.
+            val startsColor = rest.startsWith("§") && rest.length > 1 && rest[1].lowercaseChar() in "0123456789abcdefrx"
+            val continuation = if (startsColor) rest else start.activeFormatting() + rest
+            continuation.teamPart(limit, stripColors).also {
+                if (continuation.visibleTextRemains(it.length)) onTruncation("row", limit * 2)
+            }
+        }
+        if (!colors.equivalent(suffix, end)) {
+            team.setSuffix(end)
+            suffix = end
+        }
+    }
+}

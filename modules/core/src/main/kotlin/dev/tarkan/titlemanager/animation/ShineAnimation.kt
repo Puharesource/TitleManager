@@ -22,17 +22,10 @@ class ShineAnimation<TContext>(
     private val intermediaryTiming: Timing,
     private val startTiming: Timing? = null,
     private val endTiming: Timing? = null
-) : TimelineAnimation<TContext, String> {
+) : TextEffect<TContext> {
     private val characters = LegacyCharacters(text)
 
-    /**
-     * Produces a flow that emits the frames of the "shine" animation with timings.
-     *
-     * @param context The context required to execute the animation.
-     * @param isInfinite If `true`, the animation will loop infinitely.
-     * @return A flow of [TimedItem] representing each frame of the animation.
-     */
-    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<String>> {
+    override fun cycle(): List<TimedItem<String>> {
         val range = 0..characters.size + 3
 
         return range.map { index ->

@@ -1,5 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
+import dev.tarkan.titlemanager.animation.StaticAnimation
+import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.animation.VariablePlaceholderAnimation
 import dev.tarkan.titlemanager.bukkit.animation.HudFrame
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
@@ -27,7 +29,13 @@ internal fun playerAnimationParser(
         val data = node.data?.takeUnless { '|' in node.id }?.splitLiteral('|')?.first()
         PlaceholderPipeline(variable, data, emptyList(), invalid = true)
     } ?: return@AnimationParser null
-    VariablePlaceholderAnimation(pipeline.variable, timing) { context ->
+    // Defer plain Vault requests, including those in animation files, to the display's refresh policy.
+    if (node.data == null && '|' !in node.id && pipeline.variable.id in setOf("balance", "group")) {
+        return@AnimationParser StaticAnimation(TimedItem(timing, "%{${pipeline.variable.id}}"))
+    }
+    // Live shared values are already formatted. A transformed occurrence must run its own pipeline.
+    VariablePlaceholderAnimation(pipeline.variable, timing, node.data, useSharedValue = pipeline.direct) { context ->
+        context.plugin.hudObserver?.lookup()
         pipeline.resolve(context, TextFormat.LEGACY).display
     }
 }
@@ -46,6 +54,7 @@ internal class PlaceholderPipeline(
     private val operations: List<Transformation>,
     private val invalid: Boolean = false
 ) {
+    val direct get() = operations.isEmpty() && !invalid
     val externalRequest = data?.takeIf { variable === externalPlaceholder }
     private val provider = if (externalRequest != null) "papi:$externalRequest" else variable.id
     val fallback = operations.firstNotNullOfOrNull { it.fallback }

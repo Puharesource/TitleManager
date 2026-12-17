@@ -7,7 +7,9 @@ import AnimationPreview from "@site/src/components/AnimationPreview";
 
 These examples render locally in Docusaurus using the same TitleManager Kotlin/JS web library used by the web viewer. They do not embed an external site.
 
-The examples use the default `sunset` gradient from `gradients.yml` where a named gradient is required.
+The gradient examples use the bundled `aurora` palette. On an existing server, copy its entry into
+[`gradients.yml`](./configuration#gradientsyml) and run `/tm reload`. The previews show the looping
+animation you get in the Player list or Sidebar.
 
 ## `shine`
 
@@ -55,41 +57,52 @@ ${countdown:10}
 
 ## `cycle`
 
+Use one changing color for all the text after the placeholder.
+
 ```text
-${cycle:sunset}&m----------------------------------
+${cycle:aurora}Welcome
 ```
 
 <AnimationPreview
-  title={"cycle"}
-  kind={"cycle"}
-  label={"----------------------------------"}
-  gradient={"#833AB4,#FD1D1D,#FCB045"}
+  title="cycle · OKLCH Long"
+  kind="cycle"
+  label="Welcome"
+  gradient="#ff6a90,oklch(80% .3 160)"
+  colorSpace="OKLCH Long"
 />
 
 ## `gradient`
 
+Move each letter through the same palette, one sample ahead of the previous letter.
+With 100 samples, neighboring letters have similar colors.
+
 ```text
-${gradient:[sunset]Gradient text}
+${gradient:[aurora]Welcome}
 ```
 
 <AnimationPreview
-  title={"gradient"}
-  text={"Gradient text"}
-  kind={"gradient"}
-  gradient={"#833AB4,#FD1D1D,#FCB045"}
+  title="gradient · OKLCH Long"
+  text="Welcome"
+  kind="gradient"
+  gradient="#ff6a90,oklch(80% .3 160)"
+  colorSpace="OKLCH Long"
 />
 
 ## `cgradient`
 
+Fit the palette to the text. Here, seven letters give eight samples per loop, so you can
+see pink, blue and mint together.
+
 ```text
-${cgradient:[sunset]Clamped gradient text}
+${cgradient:[aurora]Welcome}
 ```
 
 <AnimationPreview
-  title={"cgradient"}
-  text={"Clamped gradient text"}
-  kind={"cgradient"}
-  gradient={"#833AB4,#FD1D1D,#FCB045"}
+  title="cgradient · OKLCH Long"
+  text="Welcome"
+  kind="cgradient"
+  gradient="#ff6a90,oklch(80% .3 160)"
+  colorSpace="OKLCH Long"
 />
 
 ## Default animation files

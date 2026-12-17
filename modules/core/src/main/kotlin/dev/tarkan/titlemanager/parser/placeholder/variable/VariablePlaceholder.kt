@@ -13,6 +13,7 @@ import kotlin.time.DurationUnit
  */
 abstract class VariablePlaceholder<TContext, TData>(val id: String, val cacheTime: UInt = 1u, val durationUnit: DurationUnit = DurationUnit.SECONDS) {
     open val refreshWhileVisible: Boolean get() = false
+    open val usesContext: Boolean get() = true
 
     /**
      * Processes the raw, unprocessed data provided to the placeholder and converts it into a structured format.

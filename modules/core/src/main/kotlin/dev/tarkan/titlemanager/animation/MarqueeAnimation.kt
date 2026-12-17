@@ -16,17 +16,10 @@ class MarqueeAnimation<TContext>(
     private val text: String,
     private val timing: Timing,
     private val width: Int = LegacyCharacters(text).size
-) : TimelineAnimation<TContext, String> {
+) : TextEffect<TContext> {
     private val characters = LegacyCharacters(text)
 
-    /**
-     * Produces a flow of marquee frames with timing information.
-     *
-     * @param context The context required to execute the animation.
-     * @param isInfinite If `true`, the animation will loop indefinitely; otherwise, it runs once.
-     * @return A flow of [TimedItem] representing the marquee frames.
-     */
-    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<String>> {
+    override fun cycle(): List<TimedItem<String>> {
         if (text.isNotEmpty() && characters.size == 0) return listOf(TimedItem(timing, ""))
         return (0 until characters.size).map { index ->
             TimedItem(timing, characters.window(index, width))

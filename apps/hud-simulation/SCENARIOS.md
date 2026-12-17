@@ -69,6 +69,97 @@ also handles protocol clear and reset packets. Reset restores 10, 70 and 20
 ticks. See the [client tests](../../modules/hud-client/src/commonTest/kotlin/dev/tarkan/titlemanager/hud/TitleTimingTest.kt)
 for examples.
 
+## Measure HUD work
+
+Use [WorkScenarioTest](src/test/kotlin/WorkScenarioTest.kt) to compare initial
+delivery with later ticks. Both ends of the interval are inclusive. Omit
+any filter to include all ticks, players or displays.
+
+```kotlin
+val trace = scenario("1.20.4") {
+    api.setPlayerListHeaderAndFooter(join("Alice"), "Hello", "")
+    advanceTo(1200)
+}
+val initial = trace.work(0L..1, "Alice", Display.PLAYER_LIST)
+assertEquals(HudWork(), trace.work(2L..1200))
+```
+
+- A render formats one text field. A lookup evaluates a built-in variable
+  (including Vault) or calls a simulated PlaceholderAPI expansion. Unchanged
+  results count as lookups even when the field needs no new formatting.
+  Shared built-in reads (initial values, event-driven reads and periodic
+  polls) count as `SAMPLE` operations in the unfiltered lookup total. They
+  belong to no one display session, so player and display filters exclude
+  them. The separate `formats` count records lazy formatting once, in the
+  first session to consume a new snapshot. For example, two display names
+  read every second for two seconds add four lookups and zero formats
+  if neither changes.
+  [ExternalRefreshScenarioTest](src/test/kotlin/ExternalRefreshScenarioTest.kt)
+  covers timed changes, override intervals, reloads and provider costs.
+- `preparedFrames` counts raw frames built for reusable loops in persistent
+  fields. It counts every frame in the cycle on first use, including frames
+  used later and repeated text. A loop inside personalized text can reuse
+  these frames even when every recipient still needs a separate render.
+- A conversion parses one rendered field into a component or passes a Sidebar
+  heading or row to the version adapter for conversion.
+- Scheduled work counts distinct simulated instants when each display session
+  runs, including initial work, timers and main-thread delivery. Work for the
+  same session at the same instant counts once. A timer reached while advancing
+  to a tick belongs to that tick.
+- Packets include the selected recipients' entire matching stream, including
+  roster updates when enabled. Bytes include the VarInt packet ID and payload
+  before framing and compression.
+
+`pendingHandoffs()` counts HUD operations admitted for the next Bukkit
+callback. It excludes a batch already being processed. Unlike
+`pendingPluginTasks()`, it counts operations within a batch. Up to 2,048
+can run per batch. Additional producers suspend within their sessions
+until capacity is available. Replacing a display cancels its waiter or
+removes its queued operation. [BukkitHandoffTest](src/test/kotlin/BukkitHandoffTest.kt)
+exercises both paths and checks that other requests still arrive.
+
+Inspect `trace.operations` for the tick, player and display behind each work
+count. For packet order and timed Client state, use `trace.packets` and
+`client(name)`. These counts measure simulated operations, not live CPU time.
+
+The fixed-field Scenario advances one minute per tick for 50 simulated days,
+crossing the unsigned 32-bit millisecond range. It checks both Player list
+fields, a Sidebar heading and repeated and blank rows. After delivery, all
+work counters stay at zero, even after the players leave. A separate
+Scenario checks that an animation beside a fixed field renders only the
+changing field. Timed messages still use their own refresh and expiry rules.
+
+Within a configuration, the first display to use a fixed source string
+records its render. Other recipients, rows or displays can reuse that
+formatted string. Every display session still owns its delivery state.
+Changing worlds reapplies the affected player's displays. Successful reload
+starts a fresh set of shared strings. Text supplied only by the API stays
+outside this fixed-text cache.
+
+[SharedAnimationTest](src/test/kotlin/SharedAnimationTest.kt) runs a two-frame
+file in four fields for one and ten players. Each run prepares two frames
+and formats each once over three deliveries per field. Reuse requires the
+same source and configuration. Each session starts at its own first frame.
+The last active display releases the loop, including any API-supplied text.
+A successful reload starts a fresh registry. The test also checks recipient
+names, worlds, external ranks, different colors and staggered starts.
+
+## Reproduce an animation stall
+
+[AnimationStallTest](src/test/kotlin/AnimationStallTest.kt) exercises two
+kinds of delay. By default, `timing(lagMillis = 400)` adds 400 ms to each
+Bukkit tick while background timers keep running. With
+`scenario("1.20.4", pauseWorkersDuringLag = true)`, workers due during the
+slow tick resume together at its end. Call `timing(lagMillis = 0)` to
+restore normal ticks.
+
+The three-frame Player list loop starts at 0 ms. After a normal tick and
+one slow tick the clock reads 500 ms, so the Client should see Pink.
+Adding 99 more 600 ms loops to the delay must still produce a single
+packet. The test counts both the frame prepared before the handoff and
+the correction prepared on recovery. It also checks the next Blue frame
+against the original start time.
+
 ## Reproduce a welcome message
 
 Use the [environment scenarios](src/test/kotlin/EnvironmentTest.kt) to try

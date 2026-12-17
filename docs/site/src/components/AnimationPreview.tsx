@@ -1,17 +1,11 @@
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { TitleManagerCoreApi } from "@titlemanager/core";
+import { NamedGradient, TitleManagerCoreApi } from "@titlemanager/core";
 
 type TimelineFrame = {
   startMilliseconds: number;
   endMilliseconds?: number | null;
   text: string;
-};
-
-type HslColor = {
-  h: number;
-  s: number;
-  l: number;
 };
 
 type AnimationPreviewProps = {
@@ -21,6 +15,7 @@ type AnimationPreviewProps = {
   kind?: "timeline" | "cycle" | "gradient" | "cgradient";
   label?: string;
   gradient?: string;
+  colorSpace?: "HSL" | "HSL Long" | "OKLCH" | "OKLCH Long";
   precision?: number;
   separator?: string;
   preset?: "left-to-right" | "right-to-left";
@@ -37,7 +32,7 @@ const defaultLimits = {
 };
 
 const defaultGradient = ["#833AB4", "#FD1D1D", "#FCB045"];
-const defaultGradientPrecision = 80;
+const defaultGradientPrecision = 100;
 
 const animationPresets: Record<NonNullable<AnimationPreviewProps["preset"]>, string> = {
   "left-to-right": [
@@ -89,14 +84,26 @@ export default function AnimationPreview({
   kind = "timeline",
   label = "████████",
   gradient,
+  colorSpace,
   precision = defaultGradientPrecision,
   separator = "",
   preset,
   autoplay = true,
 }: AnimationPreviewProps) {
   const frames = useMemo(
-    () => createFrames({ text, scale, kind, label, gradient, precision, separator, preset }),
-    [text, scale, kind, label, gradient, precision, separator, preset],
+    () =>
+      createFrames({
+        text,
+        scale,
+        kind,
+        label,
+        gradient,
+        colorSpace,
+        precision,
+        separator,
+        preset,
+      }),
+    [text, scale, kind, label, gradient, colorSpace, precision, separator, preset],
   );
   const totalMilliseconds = useMemo(() => calculateTotalMilliseconds(frames), [frames]);
   const [elapsedMilliseconds, setElapsedMilliseconds] = useState(0);
@@ -141,7 +148,7 @@ function createFrames(
   props: Required<
     Pick<AnimationPreviewProps, "text" | "scale" | "kind" | "label" | "precision" | "separator">
   > &
-    Pick<AnimationPreviewProps, "gradient" | "preset">,
+    Pick<AnimationPreviewProps, "gradient" | "colorSpace" | "preset">,
 ): TimelineFrame[] {
   if (props.kind === "cycle") {
     return createCycleFrames(props);
@@ -178,190 +185,50 @@ function createFrames(
 }
 
 function createCycleFrames(
-  props: Pick<AnimationPreviewProps, "gradient" | "label" | "precision">,
+  props: Pick<AnimationPreviewProps, "gradient" | "colorSpace" | "label" | "precision">,
 ): TimelineFrame[] {
-  const colors = gradientColors(props.gradient, true, props.precision ?? defaultGradientPrecision);
+  const gradient = namedGradient(props.gradient, props.colorSpace);
+  const colors = gradient.sampleColors(props.precision ?? defaultGradientPrecision, true);
   const label = props.label ?? "████████";
 
   return colors.map((color, index) => ({
     startMilliseconds: index * 50,
     endMilliseconds: (index + 1) * 50,
-    text: `${api.legacyRgbIntColorCode(color)}${label}`,
+    text: `${color}${label}`,
   }));
 }
 
 function createGradientFrames(
-  props: Pick<AnimationPreviewProps, "gradient" | "precision" | "separator" | "text">,
+  props: Pick<
+    AnimationPreviewProps,
+    "gradient" | "colorSpace" | "precision" | "separator" | "text"
+  >,
   clamped: boolean,
 ): TimelineFrame[] {
   const text = props.text ?? "Gradient text";
+  const gradient = namedGradient(props.gradient, props.colorSpace);
   const precision = clamped
-    ? Array.from(text).length + 1
+    ? gradient.clampedPrecision(text)
     : (props.precision ?? defaultGradientPrecision);
-  const colors = gradientColors(props.gradient, true, precision);
+  const colors = gradient.sampleColors(precision, true);
 
   return colors.map((_, frameIndex) => ({
     startMilliseconds: frameIndex * 50,
     endMilliseconds: (frameIndex + 1) * 50,
-    text: colorText(text, props.separator ?? "", colors, frameIndex),
+    text: gradient.renderFrame(text, props.separator ?? "", colors, frameIndex),
   }));
 }
 
-function gradientColors(
+function namedGradient(
   gradient: string | undefined,
-  radial: boolean,
-  precision: number,
-): number[] {
-  const base = parseGradient(gradient);
-  const colors = radial ? [...base, ...base.slice(0, -1).reverse()] : base;
-  const result: number[] = [];
-
-  for (let index = 0; index < precision; index += 1) {
-    result.push(hslToRgb(interpolateHsl(colors, index / precision, false)));
-  }
-
-  return result;
-}
-
-function colorText(text: string, separator: string, colors: number[], frameIndex: number): string {
-  return Array.from(text)
-    .map(
-      (character, textIndex) =>
-        `${api.legacyRgbIntColorCode(colors[(frameIndex + textIndex) % colors.length])}${separator}${character}`,
-    )
-    .join("");
-}
-
-function parseGradient(value: string | undefined): HslColor[] {
-  const colors = (value ?? defaultGradient.join(","))
-    .split(",")
+  colorSpace: AnimationPreviewProps["colorSpace"],
+): NamedGradient {
+  const stops = gradient
+    ?.split(",")
     .map((color) => color.trim())
-    .filter((color) => color.length > 0)
-    .map((color) => rgbToHsl(api.parseLegacyHexColorRgb(color)));
-
-  return colors.length >= 2
-    ? colors
-    : defaultGradient.map((color) => rgbToHsl(api.parseLegacyHexColorRgb(color)));
-}
-
-function interpolateHsl(colors: HslColor[], position: number, longHue: boolean): HslColor {
-  const normalizedPosition = Math.min(1, Math.max(0, Number.isFinite(position) ? position : 0));
-  const segment = 1 / (colors.length - 1);
-  const segmentIndex = Math.min(
-    colors.length - 2,
-    Math.floor(normalizedPosition * (colors.length - 1)),
-  );
-  const start = colors[segmentIndex];
-  const end = colors[segmentIndex + 1];
-  const t = (normalizedPosition - segmentIndex * segment) / segment;
-
-  return {
-    h: interpolateHue(start.h, end.h, t, longHue),
-    s: lerp(start.s, end.s, t),
-    l: lerp(start.l, end.l, t),
-  };
-}
-
-function interpolateHue(start: number, end: number, position: number, longHue: boolean): number {
-  let startDegrees = start * 360;
-  let endDegrees = end * 360;
-  const distance = Math.abs(endDegrees - startDegrees);
-
-  if (longHue ? distance < 180 : distance > 180) {
-    if (end < start) {
-      startDegrees += 360;
-    } else {
-      endDegrees += 360;
-    }
-  }
-
-  return modulo(lerp(startDegrees, endDegrees, position), 360) / 360;
-}
-
-function rgbToHsl(rgb: number): HslColor {
-  const red = ((rgb >> 16) & 0xff) / 255;
-  const green = ((rgb >> 8) & 0xff) / 255;
-  const blue = (rgb & 0xff) / 255;
-  const max = Math.max(red, green, blue);
-  const min = Math.min(red, green, blue);
-  const lightness = (max + min) / 2;
-
-  if (max === min) {
-    return { h: 0, s: 0, l: lightness };
-  }
-
-  const delta = max - min;
-  const saturation = delta / (1 - Math.abs(2 * lightness - 1));
-  const hue =
-    max === red
-      ? modulo((green - blue) / delta, 6) / 6
-      : max === green
-        ? ((blue - red) / delta + 2) / 6
-        : ((red - green) / delta + 4) / 6;
-
-  return { h: hue, s: saturation, l: lightness };
-}
-
-function hslToRgb(color: HslColor): number {
-  const hue = modulo(color.h, 1);
-  const saturation = Math.min(1, Math.max(0, color.s));
-  const lightness = Math.min(1, Math.max(0, color.l));
-  let red: number;
-  let green: number;
-  let blue: number;
-
-  if (saturation === 0) {
-    red = lightness;
-    green = lightness;
-    blue = lightness;
-  } else {
-    const q =
-      lightness < 0.5
-        ? lightness * (1 + saturation)
-        : lightness + saturation - lightness * saturation;
-    const p = 2 * lightness - q;
-
-    red = hueToRgb(p, q, hue + 1 / 3);
-    green = hueToRgb(p, q, hue);
-    blue = hueToRgb(p, q, hue - 1 / 3);
-  }
-
-  return (toRgbChannel(red) << 16) | (toRgbChannel(green) << 8) | toRgbChannel(blue);
-}
-
-function hueToRgb(p: number, q: number, hue: number): number {
-  const normalizedHue = modulo(hue, 1);
-
-  if (normalizedHue < 1 / 6) {
-    return p + (q - p) * 6 * normalizedHue;
-  }
-  if (normalizedHue < 1 / 2) {
-    return q;
-  }
-  if (normalizedHue < 2 / 3) {
-    return p + (q - p) * (2 / 3 - normalizedHue) * 6;
-  }
-
-  return p;
-}
-
-function toRgbChannel(value: number): number {
-  return Math.min(255, Math.max(0, Math.round(value * 255)));
-}
-
-function lerp(start: number, end: number, position: number): number {
-  if (position <= 0) {
-    return start;
-  }
-  if (position >= 1) {
-    return end;
-  }
-
-  return start + position * (end - start);
-}
-
-function modulo(value: number, divisor: number): number {
-  return ((value % divisor) + divisor) % divisor;
+    .filter(Boolean);
+  const base = stops && stops.length >= 2 ? stops : defaultGradient;
+  return new NamedGradient(base, colorSpace ?? "HSL");
 }
 
 function calculateTotalMilliseconds(frames: TimelineFrame[]): number | null {
