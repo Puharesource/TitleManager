@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
+import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.ObjectComponent
 import net.kyori.adventure.text.`object`.PlayerHeadObjectContents
 import net.kyori.adventure.text.`object`.SpriteObjectContents
@@ -95,7 +96,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
     }
 
     private fun Component.needsAdaptation(): Boolean =
-        this is ObjectComponent || font() != null || children().any { it.needsAdaptation() }
+        this is ObjectComponent || this is TranslatableComponent || font() != null || children().any { it.needsAdaptation() }
 
     private fun ObjectComponent.native(portrait: RecipientPortrait): ObjectComponent {
         val head = contents() as? PlayerHeadObjectContents ?: return this
@@ -109,9 +110,9 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         return portrait.resolve(head)?.let { contents(it) } ?: this
     }
 
-    private fun ObjectComponent.asText(surface: String): Component {
-        val label = when (val image = contents()) {
-            is PlayerHeadObjectContents -> image.name()
+    private fun ObjectComponent.asText(surface: String, fallback: String?, portrait: RecipientPortrait): Component {
+        val label = fallback ?: when (val image = contents()) {
+            is PlayerHeadObjectContents -> portrait.label(image)
             is SpriteObjectContents -> image.sprite().takeIf { it.namespace() == "minecraft" }?.value()
                 ?.substringAfterLast('/')?.replace('_', ' ')?.replaceFirstChar { it.uppercase() }
         }
@@ -133,10 +134,13 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         fun visit(part: Component, inherited: String?): Component {
             val key = part.font()?.asString()
             val font = key ?: inherited
+            val icon = (part as? TranslatableComponent)?.takeIf { it.key() == "titlemanager.icon" }
+            val image = if (icon == null) part as? ObjectComponent else
+                (icon.arguments().single().value() as ObjectComponent).style(part.style()).children(part.children())
             var result = when {
-                part !is ObjectComponent -> part
-                objects -> part.native(portrait)
-                else -> part.asText(surface)
+                image == null -> part
+                objects -> image.native(portrait)
+                else -> image.asText(surface, icon?.fallback(), portrait)
             }
             if (font != null && font != "minecraft:default") {
                 val rule = fallbacks[font]

@@ -25,6 +25,108 @@ import kotlin.test.*
 
 class FormattingDeliveryTest {
     @Test
+    fun `named icon placeholders refresh even when the display has no other variables`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("icons.yml").writeText("icons: {status: {sprite: item/clock, fallback: '%{ping} ms'}}")
+        folder.resolve("player-list.yml").writeText("header: '<icon:status>'\nfooter: 'Online'")
+        scenario("1.20.4", folder) {
+            join("Alice")
+            updatePlayer("Alice", ping = 33)
+            advanceTo(5)
+            fun header() = client("Alice").apply { playerListOpen = true }.playerList?.header
+            assertEquals("33 ms", header())
+            updatePlayer("Alice", ping = 70)
+            advanceTo(10)
+            assertEquals("70 ms", header())
+        }
+    }
+
+    @Test
+    fun `named icons default to readable labels and diagnose custom art with no alternative`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("icons.yml").writeText("""
+            icons:
+              bottle: {sprite: item/experience_bottle}
+              portrait: {head: "%{uuid}"}
+              ruby: {sprite: "hud:item/ruby"}
+        """.trimIndent())
+        folder.resolve("welcome-title.yml").writeText("""
+            title: '<icon:portrait> <icon:bottle><icon:ruby>!'
+            delayMilliseconds: 0
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            advanceTo(3)
+            assertEquals("Alice Experience bottle!", client("Alice").title)
+            assertContains(assertNotNull(hudWarning), "No readable alternative")
+        }
+    }
+
+    @Test
+    fun `named icon sources use recipient data and failed substitutions fall back without injecting markup`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: mixed")
+        folder.resolve("icons.yml").writeText("""
+            icons:
+              portrait: {head: "%{papi:hud_rank}", fallback: "%{player}"}
+              ruby: {sprite: "myserver:item/%{papi:hud_rank}", atlas: items, fallback: "%{papi:hud_rank}"}
+              missing: {sprite: "item/%{none}", fallback: "?"}
+        """.trimIndent())
+        val unsafe = "foo><head:Other>"
+        val ranks = IntegrationResponses(ranks = mapOf("Alice" to "ruby", "Eve" to unsafe))
+        scenario("1.21.11", folder, integrations = ranks) {
+            val people = ranks.ranks.keys.associateWith { GlobalContext.get().get<PlayerContextManager>().getContext(join(it)) }
+            val requests = placeholderRequests
+            repeat(8) {
+                for ((name, context) in people) {
+                    val runs = context.renderChatFrame("<gold>A<icon:portrait><icon:ruby><icon:missing>B</gold>").runs()
+                    assertTrue(runs.all { it.style.color == "gold" })
+                    if (name == "Alice") {
+                        assertEquals(listOf(
+                            InlineObject.PlayerHead("ruby", fallback = "Alice"),
+                            InlineObject.Sprite("myserver:item/ruby", "items", "ruby")
+                        ), runs.mapNotNull { it.inlineObject })
+                        assertEquals("A?B", runs.joinToString("") { it.text })
+                    } else {
+                        assertTrue(runs.none { it.inlineObject != null })
+                        assertEquals("AEve$unsafe?B", runs.joinToString("") { it.text })
+                    }
+                }
+            }
+            assertEquals(people.size, placeholderRequests - requests)
+            assertContains(assertNotNull(hudWarning), "icons.missing")
+            assertContains(assertNotNull(hudWarning), "icons.portrait")
+        }
+    }
+
+    @Test
+    fun `named icons share definitions and distinguish an empty alternative from an omitted one`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("icons.yml").writeText("""
+            icons:
+              currency: {sprite: item/emerald, fallback: "$"}
+              level: {sprite: item/experience_bottle, fallback: "XP"}
+              player: {head: "%{player}", fallback: "%{player}"}
+              ruby: {sprite: "myserver:item/ruby", atlas: items, fallback: Ruby}
+              portrait: {head: "%{player}", fallback: ""}
+              account: {head: "%{player}"}
+        """.trimIndent())
+        folder.resolve("welcome-title.yml").writeText("""
+            title: '<gold><icon:portrait>%{player} <icon:currency>10</gold>!'
+            subtitle: '<icon:player> <icon:account> <icon:currency><icon:level> <icon:ruby>'
+            delayMilliseconds: 0
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            val people = listOf("Alice", "Bob")
+            for (name in people) join(name, returning = true)
+            advanceTo(3)
+            for (name in people) {
+                assertEquals("§6$name $10§r!", client(name).title)
+                assertEquals("$name $name \$XP Ruby", client(name).subtitle)
+            }
+        }
+    }
+
+    @Test
     fun `head substitutions accept identities and texture keys but never introduce tags or arguments`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
         val sources = mapOf(
