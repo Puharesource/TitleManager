@@ -207,7 +207,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
                     single<AnimationParser<PlayerContext>>(createdAtStart = true) { playerAnimationParser(get(), get(), get()) }
                     single { BossBarAnimations(get(), get(), get(), animationFiles, get(), get()) }
-                    single { MiniMessageAnimations(get(), get(), get(), animationFiles, get()) }
+                    single { MiniMessageAnimations(get(), get(), get(), animationFiles, get(), configurationManager.namedStyles) }
                     single { RuntimeAnimationDiagnostics(animationFiles.size) }
                     single<VersionModuleSelector> { versionModuleSelector }
                     single<RuntimeVersionModule> { runtimeVersionModule }

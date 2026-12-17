@@ -17,10 +17,10 @@ import net.kyori.adventure.text.format.Style
 
 private val rgb = Regex("""%\{(?:color|colour|c):(#[0-9a-fA-F]{6})}""")
 
-private fun TextFormat.parseScoreStyle(style: String, path: String): Style {
+private fun TextFormat.parseScoreStyle(style: String, path: String, namedStyles: NamedStyles): Style {
     val codes = rgb.replace(style) { TitleManagerCoreApi.legacyColorCode(it.groupValues[1]) }
     // Legacy serializers attach formatting to the next visible character.
-    val sample = parseComponent(codes + "0").compact()
+    val sample = parseComponent(codes + "0", namedStyles).compact()
     require(sample is TextComponent && sample.content() == "0" && sample.children().isEmpty()) {
         "Sidebar ${path}scoreStyle '$style' must contain only formatting. Use value for visible text."
     }
@@ -33,15 +33,16 @@ internal class SidebarLayout(
     val lines: List<Sidebar.Row>,
     val textFormat: TextFormat,
     val showScores: Boolean,
+    namedStyles: NamedStyles,
     scoreStyle: String? = null,
     val literals: Map<Sidebar.Literal, Component> = emptyMap(),
     path: String = ""
 ) {
-    private val defaultStyle = scoreStyle?.let { textFormat.parseScoreStyle(it, path) }
+    private val defaultStyle = scoreStyle?.let { textFormat.parseScoreStyle(it, path, namedStyles) }
     private val styles = buildMap<String, Style> {
         lines.asReversed().forEachIndexed { index, row ->
             val style = row.scoreStyle ?: return@forEachIndexed
-            if (style !in this) this[style] = textFormat.parseScoreStyle(style, "${path}rows[$index].")
+            if (style !in this) this[style] = textFormat.parseScoreStyle(style, "${path}rows[$index].", namedStyles)
         }
     }
 
@@ -49,7 +50,8 @@ internal class SidebarLayout(
 }
 
 /** Validate even inactive fallbacks before replacing a live session. */
-internal fun Sidebar.prepare(textFormat: TextFormat, formatting: HudFormatting, warn: (String) -> Unit): SidebarLayout {
+internal fun Sidebar.prepare(config: ScoreboardConfiguration, formatting: HudFormatting, warn: (String) -> Unit): SidebarLayout {
+    val textFormat = config.textFormat
     val literals = mutableMapOf<Sidebar.Literal, Component>()
     fun prepareField(field: String, input: Sidebar.Content) {
         when (input) {
@@ -60,7 +62,7 @@ internal fun Sidebar.prepare(textFormat: TextFormat, formatting: HudFormatting, 
             }
             is Sidebar.Formatted -> if (textFormat != TextFormat.LEGACY) {
                 try {
-                    checkSpans(input.source, "Sidebar $field", warn)
+                    checkSpans(input.source, "Sidebar $field", warn, config.namedStyles.validation)
                 } catch (error: ConfigurationException) {
                     throw IllegalArgumentException(error.message, error)
                 }
@@ -74,7 +76,7 @@ internal fun Sidebar.prepare(textFormat: TextFormat, formatting: HudFormatting, 
         row.value?.let { prepareField("rows[$index].value", it) }
         row.fallback?.let { prepareField("rows[$index].fallback", it) }
     }
-    return SidebarLayout(title, rows.asReversed(), textFormat, showScores, scoreStyle, literals)
+    return SidebarLayout(title, rows.asReversed(), textFormat, showScores, config.namedStyles, scoreStyle, literals)
 }
 
 @Serializable
@@ -126,6 +128,7 @@ internal class WorldSidebarSettings(val inheritScoreStyle: Boolean = true) : Sid
 open class ScoreboardConfigurationPart internal constructor(
     settings: SidebarSettings,
     val textFormat: TextFormat,
+    internal val namedStyles: NamedStyles,
     parent: ScoreboardConfigurationPart? = null,
     path: String = ""
 ) {
@@ -158,15 +161,15 @@ open class ScoreboardConfigurationPart internal constructor(
             Sidebar.Row(Sidebar.Formatted(it.text.orEmpty()), it.value?.let(Sidebar::Formatted),
                 it.showScore, it.scoreStyle, it.fallback?.let(Sidebar::Formatted))
         } ?: content.lines().map { Sidebar.Row(Sidebar.Formatted(it)) },
-        textFormat, showScores, scoreStyle, path = path
+        textFormat, showScores, namedStyles, scoreStyle, path = path
     )
 }
 
-class ScoreboardConfiguration internal constructor(file: ScoreboardFile, global: TextFormat) :
-    ScoreboardConfigurationPart(file, file.textFormat ?: global) {
+class ScoreboardConfiguration internal constructor(file: ScoreboardFile, global: TextFormat, styles: NamedStyles) :
+    ScoreboardConfigurationPart(file, file.textFormat ?: global, styles) {
     private val inherited = if (rows != null) this else null
     val worlds = file.worlds?.mapValues { (world, settings) ->
-        ScoreboardConfigurationPart(settings, textFormat, inherited, "worlds.$world.")
+        ScoreboardConfigurationPart(settings, textFormat, styles, inherited, "worlds.$world.")
     }
-        ?: if (rows != null) emptyMap() else mapOf("world_nether" to ScoreboardConfigurationPart(WorldSidebarSettings(), textFormat))
+        ?: if (rows != null) emptyMap() else mapOf("world_nether" to ScoreboardConfigurationPart(WorldSidebarSettings(), textFormat, styles))
 }

@@ -1,0 +1,99 @@
+package dev.tarkan.titlemanager.bukkit.configuration
+
+import com.charleskorn.kaml.Yaml
+import com.charleskorn.kaml.decodeFromStream
+import dev.tarkan.titlemanager.bukkit.api.internal.miniMessage
+import dev.tarkan.titlemanager.bukkit.api.internal.toComponent
+import dev.tarkan.titlemanager.bukkit.api.internal.visualTags
+import dev.tarkan.titlemanager.bukkit.text.createLint
+import dev.tarkan.titlemanager.text.richText
+import kotlinx.serialization.Serializable
+import net.kyori.adventure.text.format.NamedTextColor
+import net.kyori.adventure.text.format.TextColor
+import net.kyori.adventure.text.minimessage.MiniMessage
+import net.kyori.adventure.text.minimessage.tag.Tag
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
+import java.nio.file.Path
+import kotlin.io.path.*
+
+private val styleName = Regex("[a-zA-Z0-9._-]+")
+
+@Serializable
+private class StylesConfiguration(val styles: Map<String, NamedStyle>)
+
+@Serializable
+private class NamedStyle(
+    val color: String? = null,
+    val font: String? = null,
+    val bold: Boolean? = null,
+    val italic: Boolean? = null,
+    val underlined: Boolean? = null,
+    val strikethrough: Boolean? = null,
+    val obfuscated: Boolean? = null,
+    val fallback: FontFallback? = null
+) {
+    fun tag(): Tag {
+        val style = richText("", color, font, bold, italic, underlined, strikethrough, obfuscated).toComponent { value ->
+            NamedTextColor.NAMES.value(value) ?: TextColor.fromHexString(value)?.takeIf { value.length == 7 }
+                ?: throw IllegalArgumentException("Invalid color '$value'. Use a named color or #RRGGBB.")
+        }.style()
+        require(!style.isEmpty) { "Specify at least one formatting property." }
+        return Tag.styling { it.merge(style) }
+    }
+
+    // Delivery only sees the font key. Combine matching rules without losing
+    // a pack ID supplied separately in advanced.yml.
+    fun addFallback(path: String, rules: MutableMap<String, FontFallback>) {
+        if (fallback == null) return
+        requireNotNull(font) { "$path.fallback requires a font." }
+        fallback.validate("$path.fallback")
+        val existing = rules[font]
+        fun merge(field: String, previous: String?, value: String?): String? {
+            require(previous == null || value == null || previous == value) {
+                "$path.fallback.$field conflicts with another fallback for $font in styles.yml or advanced.yml."
+            }
+            return value ?: previous
+        }
+        rules[font] = fallback.copy(
+            text = merge("text", existing?.text, fallback.text),
+            packId = merge("packId", existing?.packId, fallback.packId)
+        )
+    }
+}
+
+/** Compile once per reload. All players and features share the same immutable tags. */
+internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration) {
+    val parser: MiniMessage
+    val validation: MiniMessage
+    val fallbacks: Map<String, FontFallback>
+
+    init {
+        val file = folder.resolve(ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME)
+        try {
+            val styles = if (file.notExists()) emptyMap() else file.inputStream().use {
+                Yaml.default.decodeFromStream<StylesConfiguration>(it).styles
+            }
+            val rules = advanced.fontFallbacks.toMutableMap()
+            val tags = styles.mapValues { (name, style) ->
+                val path = "styles.$name"
+                require(styleName.matches(name)) { "$path: Use letters, digits, dot, underscore or hyphen in a style name." }
+                style.addFallback(path, rules)
+                try {
+                    style.tag()
+                } catch (error: IllegalArgumentException) {
+                    throw IllegalArgumentException("$path: ${error.message}", error)
+                }
+            }
+            fallbacks = rules
+            val styleTag = TagResolver.resolver("style") { args, context ->
+                val name = args.popOr("Missing style name").value()
+                if (args.hasNext()) throw context.newException("Use <style:name> with one name.")
+                tags[name] ?: throw context.newException("Unknown style '$name'. Define styles.$name in styles.yml.")
+            }
+            parser = if (tags.isEmpty()) miniMessage else MiniMessage.builder().tags(TagResolver.resolver(visualTags, styleTag)).build()
+            validation = createLint(styleTag)
+        } catch (error: Exception) {
+            throw ConfigurationLoadException(file.name, error)
+        }
+    }
+}

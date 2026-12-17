@@ -49,7 +49,7 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
     val parser = IntermediaryParser()
     allBossBarDisplays.forEach { it.validateFrames(byName, parser) }
     fun inspect(location: String, source: String, alias: Boolean = false) {
-        checkSpans(source, location, ::add)
+        checkSpans(source, location, ::add, namedStyles.validation)
         val line = parser.parseLine(source)
         val nodes = if (alias) line.parseVariables() else line.parse()
         for (node in nodes.filterIsInstance<IntermediaryVariablePlaceholderNode>()) {
