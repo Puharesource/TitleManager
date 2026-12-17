@@ -83,7 +83,11 @@ internal class ActionbarActiveSubCommand(
             is ActionbarLifetime.Timed -> remaining ?: "pending"
             null -> "none"
         }
-        val background = if (state.backgroundVisible) "visible" else "hidden"
+        val background = when {
+            state.suspended -> "hidden (output suspended)"
+            state.backgroundVisible -> "visible"
+            else -> "hidden"
+        }
         sender.sendIfNotSilent(parameters, ActionbarCommandMessages.status.toComponent(player.name, message, timing, background, context.locale))
     }
 

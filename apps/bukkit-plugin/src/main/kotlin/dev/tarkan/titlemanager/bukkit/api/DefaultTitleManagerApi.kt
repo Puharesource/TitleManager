@@ -1,9 +1,14 @@
 package dev.tarkan.titlemanager.bukkit.api
 
+import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
+import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
+import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.text.RichText
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
 import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -33,6 +38,43 @@ class DefaultTitleManagerApi(
 
         return DefaultTitleManagerSession(player.uniqueId, TitleManagerSessionType.ACTIONBAR) {
             context.cancelActionbarSession(sessionId)
+        }
+    }
+
+    override fun suspendActionbar(owner: Plugin, player: Player): ActionbarSuspension =
+        playerContextManager.getContext(player).suspendActionbar(owner)
+
+    override fun showPersistentActionbar(player: Player, message: String): ActionbarSession =
+        managedActionbar(player, message, ActionbarLifetime.Persistent)
+
+    override fun sendActionbar(player: Player, message: String, duration: TitleManagerDuration): ActionbarSession {
+        require(duration.quantity > 0) { "Use a positive Actionbar duration" }
+        return managedActionbar(player, message, ActionbarLifetime.Timed(duration))
+    }
+
+    override fun showActionbar(player: Player, id: String): ActionbarSession {
+        val config = playerContextManager.getContext(player).actionbarConfiguration
+        val definition = requireNotNull(config.messages[id]) { "Unknown Actionbar message '$id'." }
+        return managedActionbar(
+            player, definition.text, definition.lifetime, config.textFormat,
+            definition.animationMode ?: ActionbarAnimationMode.LOOP, id
+        )
+    }
+
+    private fun managedActionbar(
+        player: Player, message: String, lifetime: ActionbarLifetime,
+        format: TextFormat? = TextFormat.LEGACY, mode: ActionbarAnimationMode = ActionbarAnimationMode.LOOP,
+        id: String? = null
+    ): ActionbarSession {
+        val context = playerContextManager.getContext(player)
+        val sessionId = context.sendActionbar(message, format = format, lifetime = lifetime, animationMode = mode, messageId = id)
+        return object : DefaultTitleManagerSession(player.uniqueId, TitleManagerSessionType.ACTIONBAR, {
+            context.cancelActionbarSession(sessionId)
+        }), ActionbarSession {
+            override var text = message
+                set(value) {
+                    if (!isClosed && field != value && context.updateActionbarSession(sessionId, value)) field = value
+                }
         }
     }
 
@@ -81,7 +123,7 @@ class DefaultTitleManagerApi(
         playerContextManager.getContext(player).cancelScoreboardJob()
     }
 
-    private class DefaultTitleManagerSession(
+    private open class DefaultTitleManagerSession(
         override val playerUniqueId: UUID,
         override val type: TitleManagerSessionType,
         private val closeSession: () -> Unit
