@@ -40,6 +40,13 @@ sealed interface TitlePacket : HudPacket {
 private val defaultTimes = TitlePacket.Times(10, 70, 20)
 
 class Client(private val version: String) {
+    // 1.21.3 and 1.21.4 share packet IDs, but only the latter understands shadow_color.
+    private val supportsShadows = version in paperProtocols && version.split('.').let { parts ->
+        val major = parts[0].toInt()
+        val minor = parts[1].toInt()
+        val patch = parts.getOrNull(2)?.toInt() ?: 0
+        major > 1 || minor > 21 || (minor == 21 && patch >= 4)
+    }
     private val roster = Roster()
     var playerListOpen = false
     val playerList get() = if (playerListOpen) roster.overlay() else null
@@ -130,7 +137,7 @@ class Client(private val version: String) {
     }
 
     internal fun decode(packet: Packet): HudPacket {
-        val input = Payload(packet.payload)
+        val input = Payload(packet.payload, supportsShadows)
         input.bossBarPacket(version, packet.id)?.let { return it }
         input.playerListPacket(version, packet.id)?.let { return it }
         input.sidebarPacket(version, packet.id)?.let { return it }
@@ -165,7 +172,7 @@ class Client(private val version: String) {
     }
 }
 
-internal class Payload(private val bytes: ByteArray) {
+internal class Payload(private val bytes: ByteArray, val supportsShadows: Boolean) {
     private var offset = 0
 
     fun timings(): TitlePacket.Times {

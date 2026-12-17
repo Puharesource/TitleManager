@@ -24,8 +24,16 @@ function formattedText(text, runs) {
     return line;
 }
 
+// Minecraft packs ARGB into a signed integer. CSS expects the alpha byte last.
+function textShadow(shadow) {
+    if (shadow === 0) return 'none';
+    const argb = (shadow >>> 0).toString(16).padStart(8, '0');
+    return 'var(--shadow-offset) #' + argb.slice(2) + argb.slice(0, 2);
+}
+
 // Some paths carry literal section codes even inside a component.
-function appendRun(line, {text, font, obfuscated}, style) {
+function appendRun(line, {text, font, obfuscated, shadow}, style) {
+    const override = shadow == null ? null : textShadow(shadow);
     for (const token of text.split(/(§x(?:§[0-9a-f]){6}|§[0-9a-fk-or])/i)) {
         if (!token) continue;
         if (!/^§[0-9a-fk-orx]/i.test(token)) {
@@ -42,7 +50,8 @@ function appendRun(line, {text, font, obfuscated}, style) {
                     span.className = 'struck-dashes';
                     span.style.textDecorationColor = style.color ?? '#fff';
                     span.style.color = 'transparent';
-                }
+                    if (override) span.style.filter = shadow === 0 ? 'none' : 'drop-shadow(' + override + ')';
+                } else if (override) span.style.textShadow = override;
                 line.append(span);
             }
             continue;

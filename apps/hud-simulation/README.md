@@ -54,6 +54,29 @@ The HUD displays the shared client’s formatted title, subtitle and opacity.
 The backdrop is a local illustration. The bundled fonts may differ from
 particular game releases.
 
+## Compare text shadows
+
+In **Configuration**, set `usingConfig: true` in `advanced.yml`. Save this
+`welcome-title.yml` and join a returning player on Minecraft 1.21.4.
+
+```yaml
+textFormat: minimessage
+delayMilliseconds: 0
+title: '<shadow:#33669980>L<font:hud:icons><!shadow>★</!shadow></font>R</shadow>'
+subtitle: '<shadow:#000000FF><gradient:red:gold>Go</gradient><st><!shadow>--</!shadow></st></shadow>'
+```
+
+Pause after the fade-in. L and R have the same translucent blue shadow.
+The star and the struck dashes have none. Both letters of Go cast a black
+shadow despite their different foreground colours. The Viewer uses a bundled
+font for `hud:icons`, so check custom glyphs in game with the resource pack.
+
+Switch to 1.21.3 while paused. Check the compatibility warning and each
+surface's usual shadow. Switch back to 1.21.4 to restore the overrides.
+The [browser checks](../../scripts/check-hud-viewer.cjs) also replay the
+[reference Title](REFERENCES.md#shadow-colour-on-a-1214-title) on every HUD
+surface and compare rendered pixels for a span with its shadow disabled.
+
 ## Replay a Welcome
 
 Point `-PviewerConfig` at a copy of your configuration with `advanced.yml` set to
