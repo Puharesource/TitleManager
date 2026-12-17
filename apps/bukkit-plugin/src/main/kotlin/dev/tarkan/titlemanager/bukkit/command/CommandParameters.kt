@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.command
 
 import dev.tarkan.titlemanager.bukkit.configuration.parseActionbarDuration
+import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
 import net.kyori.adventure.text.Component
@@ -21,6 +22,7 @@ class CommandParameters(
             CommandParameterDefinition("radius", tooltip = "Limit a broadcast by radius. Use -radius=<blocks>.")
         )
         private val PARAMETER_NAMES = PARAMETER_DEFINITIONS.flatMapTo(mutableSetOf()) { it.names }
+        private val ACTIONBAR_FLAGS = setOf("duration", "persistent", "expiration")
         private const val TICK_MILLISECONDS = 50u
         private val MAX_LEGACY_TITLE_TICKS = UInt.MAX_VALUE / TICK_MILLISECONDS
 
@@ -56,15 +58,17 @@ class CommandParameters(
         }
 
         private fun toParameterOrNull(input: String, acceptsDuration: Boolean): CommandParameter? {
-            if (acceptsDuration && input.equals("-duration=", ignoreCase = true)) return CommandParameter("duration", "")
+            if (acceptsDuration && input.startsWith('-')) {
+                val name = input.substringBefore('=').drop(1).lowercase()
+                if (name in ACTIONBAR_FLAGS) {
+                    return CommandParameter(name, if ('=' in input) input.substringAfter('=') else null)
+                }
+            }
             val matchResult = PARAMETER_REGEX.matchEntire(input) ?: return null
 
             val parameterName = matchResult.groups["parameterName"]?.value ?: return null
             val value = matchResult.groups["value"]?.value
 
-            if (acceptsDuration && parameterName.equals("duration", ignoreCase = true)) {
-                return CommandParameter(parameterName, value)
-            }
             return if (parameterName.lowercase() in PARAMETER_NAMES) CommandParameter(parameterName, value) else null
         }
     }
@@ -101,6 +105,28 @@ class CommandParameters(
             } catch (failure: IllegalArgumentException) {
                 throw CommandError("Invalid -duration=$input. ${failure.message}")
             }
+        }
+
+    val actionbarLifetime: ActionbarLifetime
+        get() {
+            if ("persistent" in this) {
+                if (getValue("persistent") != null) throw CommandError("Use -persistent without a value.")
+                if ("duration" in this) throw CommandError("Choose either -persistent or -duration.")
+                if ("expiration" in this) throw CommandError("Remove -expiration from a persistent Actionbar.")
+                return ActionbarLifetime.Persistent
+            }
+            val duration = duration
+            if (duration == null) {
+                if ("expiration" in this) throw CommandError("Use -expiration with a positive -duration.")
+                return ActionbarLifetime.Native
+            }
+            if ("expiration" !in this) return ActionbarLifetime.Timed(duration)
+            val expiration = when (getValue("expiration")?.lowercase()) {
+                "fade" -> ActionbarLifetime.Expiration.FADE
+                "clear" -> ActionbarLifetime.Expiration.CLEAR
+                else -> throw CommandError("Use -expiration=clear or -expiration=fade.")
+            }
+            return ActionbarLifetime.Timed(duration, expiration)
         }
 
     val isSilent: Boolean
