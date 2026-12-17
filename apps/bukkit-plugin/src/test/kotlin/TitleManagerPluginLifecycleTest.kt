@@ -1,7 +1,12 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
+import dev.tarkan.titlemanager.bukkit.api.CountdownMilestoneEvent
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.time.units.seconds as elapsedSeconds
+import dev.tarkan.titlemanager.time.units.ticks
+import org.bukkit.event.EventPriority
+import org.bukkit.event.Listener
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
@@ -95,6 +100,45 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         override val elapsedTimeSource = TestTimeSource()
         var wallTime = Instant.parse("2027-12-24T16:30:00Z")
         override fun serverClock(): Clock = Clock.fixed(wallTime, ZoneId.systemDefault())
+    }
+
+    @Test
+    fun `elapsed jumps publish every crossing including missed warnings to callbacks and Bukkit`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(FixedClockPlugin::class.java)
+            val owner = MockBukkit.createMockPlugin("Quest")
+            val api = TitleManagerServices.require(owner)
+            val viewer = MockBukkit.createMockPlugin("Shop")
+            val messages = mutableListOf<String>()
+            val events = mutableListOf<CountdownMilestoneEvent>()
+            server.pluginManager.registerEvent(CountdownMilestoneEvent::class.java, object : Listener {},
+                EventPriority.NORMAL, { _, event -> events += event as CountdownMilestoneEvent }, viewer)
+
+            val timer = api.createCountdown(owner, "gate", 12.elapsedSeconds)
+            val warning = timer.onMilestone(10.elapsedSeconds) { messages += "ten ${it.missed}" }
+            timer.onMilestone(5.elapsedSeconds) { messages += "five ${it.missed}" }
+            timer.onComplete { messages += "complete" }
+            timer.onCancel { messages += "cancel" }
+            timer.start()
+            plugin.reload()
+            plugin.elapsedTimeSource += 9.seconds
+            server.scheduler.performTicks(1)
+            assertEquals(listOf(10.elapsedSeconds, 5.elapsedSeconds), events.map { it.threshold })
+            assertEquals(listOf(true, false), events.map { it.missed })
+            assertEquals(listOf("ten true", "five false"), messages)
+            warning.close()
+            timer.add(9.elapsedSeconds)
+            timer.subtract(7.elapsedSeconds)
+            timer.cancel()
+            timer.start()
+            timer.subtract(20.elapsedSeconds)
+            assertEquals(listOf("ten true", "five false", "five false", "cancel", "five true", "complete"), messages)
+            assertEquals(4, events.size)
+            assertFailsWith<IllegalArgumentException> { timer.onMilestone(10.ticks) {} }
+        } finally {
+            MockBukkit.unmock()
+        }
     }
 
     @Test

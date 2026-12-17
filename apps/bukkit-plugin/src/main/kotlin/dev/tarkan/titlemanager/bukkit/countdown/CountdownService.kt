@@ -9,6 +9,7 @@ import dev.tarkan.titlemanager.time.Countdown
 import dev.tarkan.titlemanager.time.CountdownClock
 import dev.tarkan.titlemanager.time.CountdownNotification
 import dev.tarkan.titlemanager.time.CountdownSnapshot
+import dev.tarkan.titlemanager.time.CountdownState
 import dev.tarkan.titlemanager.time.DisconnectPolicy
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.bukkit.event.EventHandler
@@ -27,7 +28,7 @@ class CountdownService(
     wallClock: Clock,
     previous: CountdownService? = null
 ) : Listener, AutoCloseable {
-    private class ServerClock(plugin: TitleManagerPlugin, private val wallClock: Clock) : CountdownClock {
+    internal class ServerClock(plugin: TitleManagerPlugin, private val wallClock: Clock) : CountdownClock {
         private val enabled = plugin.elapsedTimeSource.markNow()
         override val elapsedMillis get() = enabled.elapsedNow().inWholeMilliseconds
         override var serverTicks = 0L
@@ -36,11 +37,16 @@ class CountdownService(
 
     private val configuration = manager.countdownsConfiguration
     private val messages = manager.countdownMessages
+    // One clock sample per visible timeline and tick, even across many viewers and fields.
+    private val readings = mutableMapOf<Countdown, CountdownSnapshot>()
+    private val running = mutableSetOf<Countdown>()
+    private var ticking: Array<Countdown>? = null
     private val subscriptions = mutableMapOf<Countdown, AutoCloseable>()
     private val clock: ServerClock = previous?.clock ?: ServerClock(plugin, wallClock)
     private val store = CountdownStore(plugin.dataFolder.toPath(), plugin.logger)
     private data class AdHocKey(val id: String, val playerId: UUID?)
     private val adHoc: MutableMap<AdHocKey, Countdown> = previous?.adHoc ?: mutableMapOf()
+    private var retentionBatch: Map<AdHocKey, Countdown>? = null
     private val globals = mutableMapOf<String, Countdown>()
     private val server = plugin.server
     private val personalDefinitions = configuration.definitions.filterValues { it.scope == CountdownScope.PLAYER }
@@ -56,11 +62,13 @@ class CountdownService(
             }
         }
         for ((id, definition) in configuration.definitions) {
-            if (definition.scope != CountdownScope.GLOBAL || id in globals) continue
-            globals[id] = previous?.globals?.get(id)?.apply { reconfigure(definition.timing) }
-                ?: definition.timing.create(clock).also { if (definition.automatic) it.start() }
+            if (definition.scope != CountdownScope.GLOBAL) continue
+            val existing = globals[id] ?: previous?.globals?.get(id)?.apply { reconfigure(definition.timing) }
+            val timer = existing ?: definition.timing.create(clock)
+            globals[id] = timer
+            bind(id, timer)
+            if (existing == null && definition.automatic) timer.start()
         }
-        for ((id, timer) in globals) bind(id, timer)
         // Reload transfers the timers and their clock. Online players have not rejoined.
         players.entries.removeAll { (playerId, timelines) ->
             timelines.keys.retainAll(personalDefinitions.keys)
@@ -76,39 +84,46 @@ class CountdownService(
     private fun bind(id: String, timer: Countdown, playerId: UUID? = null) {
         onBind?.invoke(id, timer, playerId)
         val entries = messages.getValue(id)
-        if (entries.milestones.isEmpty() && entries.onComplete == null && entries.onCancel == null) return
         timer.milestones = entries.thresholds
-        subscriptions[timer] = timer.observe { event ->
+        fun track(state: CountdownState) {
+            val changed = if (state == CountdownState.RUNNING) running.add(timer) else running.remove(timer)
+            if (changed) ticking = null
+        }
+        subscriptions[timer] = timer.observeTransitions { event, reading ->
+            track(reading.state)
+            readings.remove(timer)
+            server.pluginManager.callEvent(event.bukkitEvent(plugin, id, playerId, reading))
             val entry = when (event) {
                 is CountdownNotification.Milestone -> if (event.missed) null else entries.milestones[event.threshold]
                 CountdownNotification.Complete -> entries.onComplete
                 CountdownNotification.Cancel -> entries.onCancel
-            } ?: return@observe
-            readings.remove(timer)
+                else -> null
+            } ?: return@observeTransitions
             if (playerId == null) announcer.broadcast(entry)
             else server.getPlayer(playerId)?.let { announcer.send(entry, it) }
         }
+        track(timer.snapshot().state)
     }
 
     @EventHandler
     fun join(event: PlayerJoinEvent) = activate(event.player.uniqueId, joined = true)
 
     private fun activate(playerId: UUID, joined: Boolean) {
-        if (joined) players[playerId]?.values?.forEach { it.reconnect() }
+        if (joined) players[playerId]?.values?.toList()?.forEach { it.reconnect() }
         if (automatic.isEmpty()) return
         val timelines = players.getOrPut(playerId) { mutableMapOf() }
         for ((id, definition) in automatic) {
             val existing = timelines[id]
             if (!joined && existing != null) continue
             val timer = existing ?: definition.timing.create(clock).also { timelines[id] = it }
-            if (!timer.snapshot().active) timer.start()
             if (existing == null) bind(id, timer, playerId)
+            if (!timer.snapshot().active) timer.start()
         }
     }
 
     @EventHandler
     fun quit(event: PlayerQuitEvent) {
-        val timelines = players[event.player.uniqueId] ?: return
+        val timelines = players[event.player.uniqueId]?.toMap() ?: return
         for ((id, timer) in timelines) {
             val policy = personalDefinitions.getValue(id).onDisconnect
             // A replacement relative definition cannot freeze a previous absolute deadline.
@@ -117,8 +132,6 @@ class CountdownService(
         }
     }
 
-    // One clock sample per visible timeline and tick, even across many viewers and fields.
-    private val readings = mutableMapOf<Countdown, CountdownSnapshot>()
     private var onBind: ((String, Countdown, UUID?) -> Unit)? = null
     private var onTick: (() -> Unit)? = null
 
@@ -144,10 +157,15 @@ class CountdownService(
         task = server.scheduler.runTaskTimer(plugin, Runnable {
             clock.serverTicks++
             readings.clear()
-            for (timer in subscriptions.keys) readings[timer] = timer.snapshot()
+            val batch = ticking ?: running.toTypedArray().also { ticking = it }
+            for (timer in batch) readings[timer] = timer.snapshot()
             onTick?.invoke()
             if (adHoc.isEmpty()) return@Runnable
-            adHoc.values.removeAll { it.hasEndedFor(configuration.retention) }
+            // A completion listener can create a timer or replace this one as it ends.
+            val checks = retentionBatch ?: adHoc.toMap().also { retentionBatch = it }
+            for ((key, timer) in checks) {
+                if (timer.hasEndedFor(configuration.retention) && adHoc.remove(key, timer)) retentionBatch = null
+            }
             if (!needsTicks && adHoc.isEmpty()) {
                 task?.cancel()
                 task = null
@@ -165,9 +183,15 @@ class CountdownService(
         }
         check(existing?.snapshot()?.active != true) { "Countdown is already active. Use restart to start over." }
         startTicking()
-        return Countdown.relative(duration, clock).also {
-            it.start()
-            adHoc[key] = it
+        // Ad hoc timers transfer intact on reload. Capture only the owner and key.
+        val owner = plugin
+        return Countdown.relative(duration, clock).also { timer ->
+            adHoc[key] = timer
+            retentionBatch = null
+            timer.observeTransitions { event, reading ->
+                owner.server.pluginManager.callEvent(event.bukkitEvent(owner, id, playerId, reading))
+            }
+            timer.start()
         }
     }
 
