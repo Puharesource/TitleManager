@@ -271,7 +271,10 @@ class ValidatorCliTest {
     fun `a player placeholder collision warns once and suggests explicit access`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("aliases: {HeAlTh: Vitality, unit: points}")
-        candidate.resolve("player-list.yml").writeText("header: '%{health} %{builtin:HEALTH} %{unit}'")
+        candidate.resolve("player-list.yml").writeText("""
+            header: '%{health} %{builtin:HEALTH} %{unit}'
+            footer: '%{builtin:max-health} %{health-percentage:1}% %{hearts} %{builtin:max-hearts} %{builtin:absorption|round:1}'
+        """.trimIndent())
         val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
         assertContains(warning, "placeholder.yml")
         assertContains(warning, "HeAlTh")

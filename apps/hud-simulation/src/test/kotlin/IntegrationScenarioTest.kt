@@ -168,6 +168,21 @@ class IntegrationScenarioTest {
     }
 
     @Test
+    fun `precision applies to raw points and decimal percentage ties round up`() {
+        scenario("1.20.4") {
+            val alice = join("Alice")
+            alice.health = 4.1
+            command("tm msg Alice %{health:1} %{builtin:health|round:1} %{health-percentage:0}%")
+            advanceTo(2)
+            assertEquals("4.1 4.1 21%", client("Alice").title)
+            alice.health = 15.375
+            command("tm msg Alice %{hearts} %{builtin:hearts|round:4} %{health-percentage:3}%")
+            advanceTo(4)
+            assertEquals("7.69 7.6875 76.875%", client("Alice").title)
+        }
+    }
+
+    @Test
     fun `only referenced health inputs are read once per player per refresh`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText(
