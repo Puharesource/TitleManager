@@ -84,6 +84,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     private lateinit var koin: KoinApplication
     private var koinStarted = false
     private var reloading: PlayerContextManager? = null
+    private var reloadingCountdowns: CountdownService? = null
     private var actionbarScope: CoroutineScopeManager? = null
     internal val actionbarJobs: CoroutineScopeManager
         get() = actionbarScope ?: CoroutineScopeManager(this, createAsyncDispatcher(), coroutineExceptionHandler())
@@ -227,7 +228,9 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single { BungeeCordService(this@TitleManagerPlugin) }
                     singleOf(::AnnouncerService)
                     if (configurationManager.advancedConfiguration.usingConfig) {
-                        single(createdAtStart = true) { CountdownService(get(), configurationManager.countdownsConfiguration, clock) }
+                        single(createdAtStart = true) {
+                            CountdownService(get(), configurationManager.countdownsConfiguration, clock, reloadingCountdowns)
+                        }
                     }
                     if (isVaultEconomyAvailable || isVaultPermissionGroupsAvailable) {
                         single { VaultIntegration(this@TitleManagerPlugin, configurationManager.placeholderConfiguration) }
@@ -256,6 +259,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         server.pluginManager.registerEvents(koin.koin.get<PlayerContextListener>(), this)
 
         if (advancedConfiguration.usingConfig) {
+            server.pluginManager.registerEvents(koin.koin.get<CountdownService>(), this)
             server.pluginManager.registerEvents(koin.koin.get<PlayerListFeatureListener>(), this)
             server.pluginManager.registerEvents(koin.koin.get<WelcomeTitleFeatureListener>(), this)
             server.pluginManager.registerEvents(koin.koin.get<WelcomeActionbarFeatureListener>(), this)
@@ -425,7 +429,10 @@ open class TitleManagerPlugin : JavaPlugin() {
             ).validate(candidate, koin.koin.get<RuntimeCapabilityRegistry>().normalRuntime(server))
         },
         disableRuntime = {
-            if (koinStarted) reloading = koin.koin.get<PlayerContextManager>()
+            if (koinStarted) {
+                reloading = koin.koin.get<PlayerContextManager>()
+                reloadingCountdowns = koin.koin.getOrNull<CountdownService>()
+            }
             stopRuntime()
         },
         enableRuntime = {
@@ -435,6 +442,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                 // Any players no longer online must not retain jobs or suspensions.
                 reloading?.close()
                 reloading = null
+                reloadingCountdowns = null
             }
         }
     )

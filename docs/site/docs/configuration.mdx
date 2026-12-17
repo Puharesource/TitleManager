@@ -447,6 +447,11 @@ countdowns:
     duration: 2h
     start: automatic
     format: compact
+  warmup:
+    scope: player
+    duration: 30s
+    start: automatic
+    onDisconnect: pause
   christmas:
     startsAt: "2027-12-01T00:00:00"
     deadline: "2027-12-24T18:00:00"
@@ -455,10 +460,23 @@ countdowns:
 
 With `usingConfig: true`, each `scope: global` Countdown has one server-wide timeline. This is the default scope. A Countdown tracks time and never executes a server command.
 
-- Choose a positive `duration` for a relative Countdown. Durations default to `start: manual`. Set `start: automatic` to begin at startup. Both `40` and `40t` mean 40 server ticks. Use `2s` for two elapsed seconds even under lag.
+- Choose a positive `duration` for a relative Countdown. Durations default to `start: manual`. Set `start: automatic` to begin at server startup for global timers or on join for personal timers. Both `40` and `40t` mean 40 server ticks. Use `2s` for two elapsed seconds even under lag.
 - Choose a `deadline` for an absolute Countdown. Deadlines start automatically unless set to `manual`. The Copenhagen deadline above equals `2027-12-24T18:00:00+01:00` on any host. Give each timestamp an offset or set a named `timezone`. If a local time occurs twice when clocks go back, specify its offset. Skipped local times are invalid.
 - Use `startsAt` before the deadline to measure progress from a fixed instant. Omit it to measure from activation. A future origin keeps progress full until that time.
 - The default format is `mm:ss`. Use a duration pattern such as `HH:mm:ss`, `compact` or `verbose`. By default, inactive text is empty and completed text is formatted zero.
-- Definitions with `scope: player` are excluded from server-wide startup. Only they accept `onDisconnect`, which defaults to `continue`. They can also specify `cancel` or, for relative timers, `pause`.
+
+### Personal Countdowns
+
+With `scope: player`, each player has a separate timeline for the same name. TitleManager identifies players by UUID, so changing a player name keeps the same timer. An automatic timer starts on join only if there is no running or paused instance. Reloading keeps existing runs.
+
+Only personal timers accept `onDisconnect`.
+
+| Policy | When the player returns |
+| --- | --- |
+| `continue` (default) | Time continued to pass while the player was offline. |
+| `pause` | A relative timer resumes with the time it had on disconnect. A manual pause stays in effect. |
+| `cancel` | The previous run was cancelled at disconnect. |
+
+For example, leaving 10 seconds into the warmup above preserves 20 seconds, even after a long absence. With `continue`, the same warmup would expire after another 20 seconds offline. After expiry or cancellation, an automatic timer starts again on join. A manual timer keeps its completed or cancelled state until reset or started again. Absolute timers always use the configured deadline and accept only `continue` or `cancel`.
 
 The existing `${countdown:10}` animation keeps its one-second steps independently of these timers.

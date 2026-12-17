@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.time.Countdown
 import dev.tarkan.titlemanager.time.CountdownClock
 import dev.tarkan.titlemanager.time.CountdownSnapshot
 import dev.tarkan.titlemanager.time.CountdownState
+import dev.tarkan.titlemanager.time.DisconnectPolicy
 import dev.tarkan.titlemanager.time.DurationFormatter
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.Serializable
@@ -124,7 +125,6 @@ sealed interface CountdownTiming {
 }
 
 enum class CountdownScope { GLOBAL, PLAYER }
-enum class DisconnectPolicy { CONTINUE, PAUSE, CANCEL }
 
 class CountdownDefinition(
     val timing: CountdownTiming,
