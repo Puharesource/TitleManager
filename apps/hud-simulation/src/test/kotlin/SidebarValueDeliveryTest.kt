@@ -7,21 +7,89 @@ import kotlin.test.*
 
 class SidebarValueDeliveryTest {
     @Test
+    fun `automatic delivery selects native formats or readable inline rows for the same layout`() {
+        val yaml = """
+            title: Stats
+            showScores: true
+            rows:
+              - { text: Ping, value: "&a%{ping}ms", fallback: "Latency=%{ping}" }
+              - { text: Player, value: "%{name}" }
+              - { text: Place, scoreStyle: "&6&l" }
+              - { text: Hidden, showScore: false }
+              - Native
+        """
+        for (version in listOf("1.20.2", "1.20.4")) withLayout(yaml, version) {
+            val alice = join("Alice")
+            advanceTo(5)
+            if (version == "1.20.4") {
+                assertEquals(listOf(
+                    SidebarRow("Ping", 4, "§a0ms"), SidebarRow("Player", 3, "Alice"),
+                    SidebarRow("Place", 2, "§6§l2"), SidebarRow("Hidden", null), SidebarRow("Native", 0)
+                ), client("Alice").sidebar!!.rows)
+                assertNull(hudWarning)
+            } else {
+                assertEquals(listOf(
+                    SidebarRow("Latency=0", 4), SidebarRow("Player Alice", 3), SidebarRow("Place", 2),
+                    SidebarRow("Hidden", 1), SidebarRow("Native", 0)
+                ), client("Alice").sidebar!!.rows)
+                val warning = assertNotNull(hudWarning)
+                assertContains(warning, "inline")
+                assertContains(warning, "cannot style")
+                assertContains(warning, "scores remain visible")
+            }
+            val replacement = api.setSidebar(alice, "Next", listOf("Native"))
+            advanceTo(10)
+            assertEquals(listOf(SidebarRow("Native", 0)), client("Alice").sidebar!!.rows)
+            replacement.close()
+            advanceTo(15)
+            assertNull(client("Alice").sidebar)
+        }
+    }
+
+    @Test
+    fun `changes beyond the visible inline limit do not resend clipped rows`() {
+        for ((version, limit) in mapOf("1.8.8" to 32, "1.13" to 128, "1.17.1" to 128)) {
+            val label = "A".repeat(limit - 2)
+            withLayout("""
+                title: Stats
+                rows:
+                  - { text: "$label", value: "%{displayname}" }
+                  - { value: Ignored, fallback: "$label %{displayname}" }
+            """, version) {
+                join("Alice")
+                advanceTo(5)
+                fun rows(initial: String) = listOf(SidebarRow("$label $initial", 1), SidebarRow("$label $initial", 0))
+                assertEquals(rows("A"), client("Alice").sidebar!!.rows)
+                assertContains(assertNotNull(hudWarning), "$limit UTF-16")
+                val before = decoded("Alice").filterIsInstance<SidebarPacket>()
+                updatePlayer("Alice", displayName = "Andy")
+                advanceTo(60)
+                assertEquals(before, decoded("Alice").filterIsInstance<SidebarPacket>())
+                updatePlayer("Alice", displayName = "Bob")
+                advanceTo(120)
+                assertEquals(rows("B"), client("Alice").sidebar!!.rows)
+            }
+        }
+    }
+
+    @Test
     fun `a value changes and clears without rewriting labels or exposing a score`() {
-        withLayout("""
+        for (adapter in listOf(null, "nms-v1_20_R3")) withLayout("""
             title: Stats
             showScores: true
             rows:
               - { text: Same, value: "%{displayname}" }
               - { text: Same, value: "" }
               - { value: "&a%{ping}ms", showScore: false }
-        """) {
+        """, adapter = adapter) {
             join("Alice")
             advanceTo(5)
             val rows = listOf(SidebarRow("Same", 2, "Alice"), SidebarRow("Same", null), SidebarRow("", 0, "§a0ms"))
             assertEquals(rows, client("Alice").sidebar!!.rows)
             val before = decoded("Alice").filterIsInstance<SidebarPacket>()
-            val first = before.filterIsInstance<SidebarPacket.Score>().single { it.value == 2 }
+            val scores = before.filterIsInstance<SidebarPacket.Score>()
+            assertTrue(scores.all { it.format != null && it.display == null }, scores.toString())
+            val first = scores.single { it.value == 2 }
             updatePlayer("Alice", displayName = "")
             advanceTo(45)
             assertEquals(listOf(SidebarRow("Same", null)) + rows.drop(1), client("Alice").sidebar!!.rows)
@@ -35,7 +103,7 @@ class SidebarValueDeliveryTest {
 
     @Test
     fun `visible scores use the row style before the layout style`() {
-        withLayout("""
+        for (adapter in listOf(null, "nms-v1_20_R3")) withLayout("""
             title: Stats
             showScores: true
             scoreStyle: "&8"
@@ -45,7 +113,7 @@ class SidebarValueDeliveryTest {
               - { text: Hidden, showScore: false }
               - { text: Fixed, value: "&a12", scoreStyle: "&b" }
               - { text: RGB, scoreStyle: "%{color:#fe5555}&o" }
-        """) {
+        """, adapter = adapter) {
             join("Alice")
             advanceTo(5)
             assertEquals(listOf(
@@ -108,19 +176,22 @@ class SidebarValueDeliveryTest {
 
     @Test
     fun `continuous animations refresh both columns even when frames are faster than the interval`() {
-        withLayout("""
+        for (adapter in listOf(null, "nms-v1_20_R3")) withLayout("""
             title: Stats
             updateIntervalMilliseconds: 150
             rows:
               - { text: "${'$'}{label}", value: "${'$'}{amount}" }
-        """, animations = mapOf(
+        """, adapter = adapter, animations = mapOf(
             "label" to "[0;4;0]&bOne\n[0;4;0]&bTwo",
             "amount" to "[0;2;0]&a10\n[0;2;0]&a20"
         )) {
             join("Alice")
             advanceTo(30)
             val packets = decoded("Alice").filterIsInstance<SidebarPacket>()
-            assertEquals(setOf("§bOne", "§bTwo"), packets.filterIsInstance<SidebarPacket.Team>().map { it.prefix }.toSet())
+            // Bukkit registers an empty team and adds the member before setting the prefix.
+            val teams = packets.filterIsInstance<SidebarPacket.Team>()
+            val labels = if (adapter == null) teams.filter { it.mode == 2 } else teams
+            assertEquals(setOf("§bOne", "§bTwo"), labels.map { it.prefix }.toSet())
             val scores = packets.filterIsInstance<SidebarPacket.Score>()
             assertEquals(setOf(ScoreFormat.Fixed("§a10"), ScoreFormat.Fixed("§a20")), scores.map { it.format }.toSet())
             assertTrue(scores.size <= 11, "At most one score update per interval")
@@ -131,6 +202,7 @@ class SidebarValueDeliveryTest {
         yaml: String,
         version: String = "1.20.4",
         animations: Map<String, String> = emptyMap(),
+        adapter: String? = null,
         run: Scenario.() -> Unit
     ) {
         val folder = kotlin.io.path.createTempDirectory().toFile()
@@ -142,7 +214,7 @@ class SidebarValueDeliveryTest {
                 file.parentFile.mkdirs()
                 file.writeText(frames)
             }
-            scenario(version, folder, if (version == "1.20.4") "nms-v1_20_R3" else null, run = run)
+            scenario(version, folder, adapter, run = run)
         } finally {
             folder.deleteRecursively()
         }

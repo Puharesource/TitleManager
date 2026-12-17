@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi
 
 import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
 import org.bukkit.Server
 import org.bukkit.entity.Player
 import org.bukkit.scoreboard.Objective
@@ -20,7 +21,37 @@ internal abstract class ScoreboardRuntimeSidebarHandler {
 
     abstract fun set(index: Int, value: String)
 
-    open fun hideScore(index: Int): Boolean = false
+    open val supportsCustomScores = false
+
+    open fun set(index: Int, text: String, score: SidebarScore): Boolean {
+        set(index, text)
+        return score == SidebarScore.Native
+    }
+
+    // A changed inline value may be clipped to the same pair of team fields.
+    private val deliveredRows = mutableMapOf<String, Pair<String, String>>()
+
+    protected fun Team.setRow(text: String, limit: Int, stripColors: Boolean) {
+        val prefix = text.teamPart(limit, stripColors)
+        val rest = text.drop(prefix.length)
+        // The entry between the two runs changes color. Restore active styles
+        // unless the suffix starts with its own color or reset.
+        val startsColor = rest.startsWith("§") && rest.length > 1 && rest[1].lowercaseChar() in "0123456789abcdefrx"
+        val carry = if (rest.isEmpty() || startsColor) "" else prefix.activeFormatting()
+        val continuation = carry + rest
+        val suffix = continuation.teamPart(limit, stripColors)
+        val previous = deliveredRows[name]
+        if (previous?.first != prefix) setPrefix(prefix)
+        if (previous?.second != suffix) setSuffix(suffix)
+        deliveredRows[name] = prefix to suffix
+        if (continuation.visibleTextRemains(suffix.length)) onTruncation("row", limit * 2)
+    }
+
+    protected fun resetEntry(name: String) {
+        deliveredRows.remove(name)
+        scoreboard.resetScores(name)
+        scoreboard.getTeam(name)?.unregister()
+    }
 
     abstract fun remove(index: Int)
 
@@ -53,11 +84,12 @@ internal class ScoreboardRuntimeSidebar(
         handler.set(index, value)
     }
 
-    override fun set(index: Int, value: String, showScore: Boolean): Boolean {
-        val first = handler.get(index) == null
-        handler.set(index, value)
-        return showScore || !first || handler.hideScore(index)
-    }
+    override val supportsCustomScores get() = handler.supportsCustomScores
+
+    override fun set(index: Int, value: String, showScore: Boolean) =
+        set(index, value, if (showScore) SidebarScore.Native else SidebarScore.Blank)
+
+    override fun set(index: Int, text: String, score: SidebarScore) = handler.set(index, text, score)
 
     override fun remove(index: Int) {
         handler.remove(index)
@@ -119,17 +151,3 @@ private fun String.teamPart(limit: Int, stripColors: Boolean): String {
 
 private fun String.visibleTextRemains(end: Int) =
     end < length && sidebarFormat.replace(drop(end), "").isNotEmpty()
-
-internal fun Team.setRow(text: String, limit: Int, stripColors: Boolean, onTruncation: (String, Int) -> Unit) {
-    val prefix = text.teamPart(limit, stripColors)
-    val rest = text.drop(prefix.length)
-    // The entry between the two runs changes color. Restore active styles
-    // unless the suffix starts with its own color or reset.
-    val startsColor = rest.startsWith("§") && rest.length > 1 && rest[1].lowercaseChar() in "0123456789abcdefrx"
-    val carry = if (rest.isEmpty() || startsColor) "" else prefix.activeFormatting()
-    setPrefix(prefix)
-    val continuation = carry + rest
-    val suffix = continuation.teamPart(limit, stripColors)
-    setSuffix(suffix)
-    if (continuation.visibleTextRemains(suffix.length)) onTruncation("row", limit * 2)
-}

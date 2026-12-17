@@ -53,6 +53,8 @@ open class ModernPlayer(private val simulation: ServerMock, name: String, send: 
 }
 
 internal object PaperRuntime : PaperBridge("hud.paper", "v1_20_R3") {
+    val scoreWriter = serialize.declaringClass.classLoader.loadClass("dev.tarkan.titlemanager.simulation.ScoreWriter")
+        .methods.single { it.name == "packet" }
     val teamWriter = serialize.declaringClass.classLoader.loadClass("dev.tarkan.titlemanager.simulation.TeamWriter")
         .methods.single { it.name == "write" }
 }

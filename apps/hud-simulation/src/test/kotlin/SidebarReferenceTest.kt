@@ -4,6 +4,11 @@ import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.hud.Sidebar
 import dev.tarkan.titlemanager.hud.SidebarRow
+import io.papermc.paper.scoreboard.numbers.NumberFormat
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
+import net.kyori.adventure.text.format.Style
+import net.kyori.adventure.text.format.TextDecoration
 import org.bukkit.scoreboard.DisplaySlot
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,7 +18,7 @@ import kotlin.test.assertNull
 @Suppress("DEPRECATION")
 class SidebarReferenceTest {
     @Test
-    fun `Paper per-score blank format matches the independent build 499 packet`() {
+    fun `Paper per-score updates match the independent build 499 formats`() {
         val trace = serverScenario("1.20.4") {
             val alice = join("Alice")
             val board = alice.server.scoreboardManager.newScoreboard
@@ -22,12 +27,23 @@ class SidebarReferenceTest {
             objective.displaySlot = DisplaySlot.SIDEBAR
             val score = objective.getScore("row")
             score.score = 42
-            score.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank())
+            score.numberFormat(NumberFormat.fixed(Component.text("24ms", NamedTextColor.GREEN)))
+            assertEquals(SidebarRow("row", 42, "§a24ms"), client("Alice").sidebar!!.rows.single())
+            score.numberFormat(NumberFormat.styled(Style.style(NamedTextColor.GOLD, TextDecoration.BOLD)))
+            assertEquals(SidebarRow("row", 42, "§6§l42"), client("Alice").sidebar!!.rows.single())
+            score.numberFormat(NumberFormat.blank())
             assertEquals(SidebarRow("row", null), client("Alice").sidebar!!.rows.single())
+            score.numberFormat(null)
+            assertEquals(SidebarRow("row", 42), client("Alice").sidebar!!.rows.single())
         }
-        val packet = trace.packets.last()
-        assertEquals(0x5f, packet.id)
-        assertEquals("03726f77036f626a2a000100", packet.payload.toHexString())
+        // Same owner, objective, score and absent display. Formats from SidebarValueTest.
+        assertEquals(listOf(
+            "03726f77036f626a2a0000",
+            "03726f77036f626a2a0001020a080005636f6c6f720005677265656e08000474657874000432346d7300",
+            "03726f77036f626a2a0001010a010004626f6c6401080005636f6c6f720004676f6c6400",
+            "03726f77036f626a2a000100",
+            "03726f77036f626a2a0000"
+        ), trace.packets.filter { it.id == 0x5f }.map { it.payload.toHexString() })
     }
 
     @Test
