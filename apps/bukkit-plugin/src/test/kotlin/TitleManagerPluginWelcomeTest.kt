@@ -81,6 +81,45 @@ import kotlin.test.assertTrue
 class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() {
 
     @Test
+    fun `Welcome history follows surviving identifiers through reloads and resets strategy progress`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            val file = plugin.dataFolder.toPath().resolve("welcome.yml")
+            val uuid = UUID.randomUUID()
+            server.playerList.setFirstPlayed(uuid, 1L)
+
+            fun visit(strategy: String, vararg ids: String): String {
+                file.writeText(buildString {
+                    appendLine("selection: $strategy")
+                    appendLine("avoidRepeats: false")
+                    appendLine("variants:")
+                    ids.forEach { appendLine("  $it: {title: $it}") }
+                })
+                if (plugin.isEnabled) plugin.reload() else server.pluginManager.enablePlugin(plugin)
+                val player = CapturingPlayerMock(server, "Alice", uuid)
+                server.addPlayer(player)
+                val title = awaitNextTitle(player).title
+                player.disconnect()
+                server.pluginManager.callEvent(
+                    PlayerConnectionCloseEvent(uuid, player.name, InetSocketAddress("127.0.0.1", 25565), false)
+                )
+                return title
+            }
+
+            assertEquals("Join", visit("sequential", "Join", "Shop", "Help"))
+            assertEquals("Help", visit("sequential", "Shop", "Join", "Help"))
+            assertEquals("Shop", visit("sequential", "Shop", "Join"))
+            val first = visit("shuffle", "Shop", "Join")
+            assertTrue(first in listOf("Shop", "Join"))
+            assertEquals("News", visit("shuffle", first, "News"))
+            assertEquals("News", visit("sequential", "News", "Shop", "Join"))
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `a first visit in a configured world gets the introduction before any world greeting`() {
         val server = MockBukkit.mock()
         try {
