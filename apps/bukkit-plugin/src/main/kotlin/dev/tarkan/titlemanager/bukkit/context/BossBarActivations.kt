@@ -343,6 +343,13 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         private var lastRefresh = 0L
         private val started = plugin.elapsedTimeSource.markNow()
         private val views = mutableMapOf<UUID, View>()
+        private var firstVisible: (() -> Unit)? = null
+
+        // An optional bar can start behind a mandatory bar and expire without ever being seen.
+        internal fun onFirstVisible(delivered: () -> Unit) {
+            if (views.isNotEmpty()) delivered() else firstVisible = delivered
+        }
+
         private val dynamicViews = mutableSetOf<View>()
         private val hidden = mutableSetOf<UUID>()
         internal val lastDisplays = mutableMapOf<UUID, BossFrame>()
@@ -433,6 +440,8 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             val session = existing?.also { it.update(display) } ?: context.showBar(display, context.modernBar(config?.textFormat))
             val view = View(session, playback)
             views[context.player.uniqueId] = view
+            firstVisible?.invoke()
+            firstVisible = null
             if (playback.dynamic) dynamicViews.add(view)
             schedule()
         }

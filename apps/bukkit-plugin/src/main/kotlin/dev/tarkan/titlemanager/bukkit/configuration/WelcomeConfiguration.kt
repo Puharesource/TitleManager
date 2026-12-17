@@ -85,7 +85,12 @@ internal class WelcomeCatalog(
     }.filter { it.enabled }
 
     val enabledMessages = enabledContexts.flatMap { context -> context.enabledEntries.map { it.value } }
-    val warnings = enabledContexts.mapNotNull { it.weightWarning }
+    val warnings = buildList {
+        enabledContexts.mapNotNullTo(this) { it.weightWarning }
+        if (!bars.enabled && enabledMessages.any { it.bossBar != null }) {
+            add("welcome.yml: Boss bars are disabled in boss-bars.yml. Other Welcome displays remain available.")
+        }
+    }
 
     private fun resolve(path: String, fields: WelcomeFields, parent: WelcomeContext? = null): WelcomeContext {
         val direct = fields.title != null || fields.subtitle != null || fields.actionbar != null || fields.bossBar != null

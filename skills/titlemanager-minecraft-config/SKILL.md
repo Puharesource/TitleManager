@@ -132,6 +132,10 @@ Use the trusted validator below on a private candidate. Run `java -jar TitleMana
 
 Without the CLI, reverse only legacy `content` once. For the local Ravenhold example the result is `rows: ["&f%{name}", "", "&7Online: &f%{online}"]`, `showScores: true` and `worlds: {}`. Keep title and refresh settings. For each legacy replacement, preserve its own effective defaults explicitly, including `inheritScoreStyle: false` to clear inherited styling. Ask for the missing settings or a local preview if defaults are uncertain.
 
+### Convert a legacy Announcement rotation on request
+
+Run `java -jar TitleManager.jar ./candidate --json --announcements=preview` with the same evidence. Compare `announcementConversion.proposed` with the old pairs through the longer list. Keep duplicates, subtitle-only entries and blank slots. Missing fields send nothing. An empty Actionbar sends a blank. Preserve formatting. Show how `interval: 60` becomes `interval: 60s` and `fadeIn: 20` becomes `fadeIn: 20t`. At 10 TPS the legacy minute takes 120 seconds and the converted minute takes 60 seconds. After approval, repeat with `--announcements=apply` and revalidate. Skip conversion if no proposal appears.
+
 ### Confirm values and effects
 
 Mark each required service confirmed, unavailable or unknown from redacted diagnostics, startup evidence or a working token on that server. A plugin name alone cannot establish service availability. Require Vault economy for `%{balance}`, Vault permissions with group support for `%{group}`, working proxy messaging and `usingBungeeCord` for network counts and verified expansions for PlaceholderAPI. Otherwise explain and offer local `%{online}` or `%{name}` with accurate labels. Disable unsupported surfaces including world overrides. Use legacy colours on older or mixed clients.

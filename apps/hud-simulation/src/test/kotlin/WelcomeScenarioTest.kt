@@ -11,6 +11,156 @@ import org.mockbukkit.mockbukkit.MockBukkit
 
 class WelcomeScenarioTest {
     @Test
+    fun `a local Boss bar label keeps the Welcome format when replacing a legacy library bar`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: legacy")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("boss-bars.yml").writeText("""
+            enabled: true
+            bars: {event: {type: timed, text: "&cContest", duration: 1m}}
+        """.trimIndent())
+        folder.resolve("welcome.yml").writeText("""
+            textFormat: minimessage
+            firstJoin:
+              delay: 2t
+              title: "<aqua>Welcome %{name}</aqua>"
+              actionbar: "<green>Ready</green>"
+              bossBar:
+                reference: event
+                text: "<yellow><font:hud:heading>Prize</font></yellow>"
+                duration: 4t
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            bossBars.broadcast("event")
+            join("Alice", returning = false)
+            val original = client("Alice").bossBars.single()
+            assertEquals("§cContest", original.text)
+            advanceTo(2)
+            val replacement = client("Alice").bossBars.single()
+            assertEquals(original.id, replacement.id)
+            assertEquals("§bWelcome Alice", client("Alice").title)
+            assertEquals("§aReady", client("Alice").actionbar)
+            assertEquals("§ePrize", replacement.text)
+            assertEquals("hud:heading", replacement.richText?.runs()?.first()?.style?.font)
+            advanceTo(6)
+            assertEquals(original, client("Alice").bossBars.single())
+        }
+    }
+
+    @Test
+    fun `a covered named Boss bar advances history only when revealed before cancellation`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("boss-bars.yml").writeText("""
+            enabled: true
+            textFormat: legacy
+            maxVisibleBars: 1
+            bars:
+              alert: {type: timed, text: Alert, mandatory: true, duration: 7t}
+              guide: {type: timed, text: "&aGuide", duration: 4t, progress: remaining}
+        """.trimIndent())
+        folder.resolve("welcome.yml").writeText("""
+            selection: sequential
+            textFormat: minimessage
+            variants:
+              help: {bossBar: {reference: guide, delay: 1t}, title: Later, delay: 20t}
+              news: {actionbar: "<green>News</green>"}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            bossBars.broadcast("alert")
+            join("Alice", returning = true)
+            advanceTo(5)
+            assertEquals("Alert", client("Alice").bossBars.single().text)
+            disconnect("Alice")
+            join("Alice")
+            advanceTo(7)
+            val bar = client("Alice").bossBars.single()
+            assertEquals("§aGuide", bar.text)
+            assertEquals(0.75f, bar.progress)
+            disconnect("Alice")
+            join("Alice")
+            advanceTo(30)
+            assertEquals("§aNews", client("Alice").actionbar)
+            assertEquals(null, client("Alice").title)
+            assertEquals(emptyList(), client("Alice").bossBars)
+        }
+    }
+
+    @Test
+    fun `a delayed Boss bar belongs to the visitor and unavailable bars leave the other parts intact`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("boss-bars.yml").writeText("enabled: true")
+        folder.resolve("welcome.yml").writeText("""
+            worlds:
+              arena:
+                selection: sequential
+                variants:
+                  intro:
+                    delay: 1s
+                    title: Hello
+                    subtitle: One
+                    actionbar: Ready
+                    bossBar: {text: Quest, delay: 3t, duration: 10t}
+                  other: {title: Different}
+        """.trimIndent())
+        for (version in listOf("1.8.8", "1.9")) scenario(version, folder) {
+            timing(tps = 10)
+            join("Alice")
+            join("Bob")
+            advanceTo(5)
+            changeWorld("Alice", "arena")
+            advanceTo(15)
+            assertEquals("Hello", client("Alice").title)
+            assertEquals("One", client("Alice").subtitle)
+            assertEquals("Ready", client("Alice").actionbar)
+            assertEquals(emptyList(), packets("Bob"))
+            if (version == "1.9") {
+                assertEquals("Quest", client("Alice").bossBars.single().text)
+                advanceTo(18)
+                assertEquals(emptyList(), client("Alice").bossBars)
+                val packets = packets("Alice").filter { it.id == 0x0c }
+                assertEquals(listOf(8L, 18L), packets.map { it.tick })
+                // Spigot 1.9 probe in REFERENCES.md, omitting only the random UUID.
+                val add = "00267b226578747261223a5b7b2274657874223a225175657374227d5d2c2274657874223a22227d3f800000060000"
+                assertEquals(listOf(add, "01"), packets.map { it.payload.toHexString().drop(32) })
+            } else {
+                assertEquals(emptyList(), client("Alice").bossBars)
+            }
+        }
+    }
+
+    @Test
+    fun `one visit starts the paired Title at one second and the Actionbar at five seconds`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("welcome.yml").writeText("""
+            delay: 1s
+            timings: {fadeIn: 0t, stay: 3500ms, fadeOut: 0t}
+            title: Hello
+            subtitle: One
+            actionbar: {text: Ready, delay: 5s, duration: 10t}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            advanceTo(100)
+            val reference = checkNotNull(javaClass.getResource("/paper/1.20.4-api.hex")).readText()
+                .lineSequence().take(4).map { it.substringAfter(' ') }.toList()
+            val sent = packets("Alice")
+            assertEquals(listOf(20L, 20L, 20L, 100L), sent.map { it.tick })
+            assertEquals(reference, sent.map { it.id.toString(16) + it.payload.toHexString() })
+            assertEquals("Ready", client("Alice").actionbar)
+            advanceTo(109)
+            assertEquals("Ready", client("Alice").actionbar)
+            advanceTo(110)
+            assertEquals(null, client("Alice").actionbar)
+        }
+    }
+
+    @Test
     fun `a suspended Actionbar cannot displace an eligible Title`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
@@ -387,9 +537,9 @@ class WelcomeScenarioTest {
             capacity(64)
             join("New", returning = false)
             repeat(50) { join("Player$it", returning = true) }
-            advanceTo(10)
+            advanceTo(9)
             repeat(50) { assertEquals(null, client("Player$it").title) }
-            advanceTo(11)
+            advanceTo(10)
             repeat(50) { assertEquals("Hello Player$it", client("Player$it").title) }
             assertEquals(emptyList(), packets("New"))
         }
@@ -417,9 +567,9 @@ class WelcomeScenarioTest {
         scenario("1.20.4", folder) {
             timing(tps = 10)
             join("Alice", returning = false)
-            advanceTo(3)
+            advanceTo(2)
             assertEquals(null, client("Alice").title)
-            advanceTo(4)
+            advanceTo(3)
             assertEquals("Hello", client("Alice").title)
             assertEquals("One", client("Alice").subtitle)
             val reference = checkNotNull(javaClass.getResource("/paper/1.20.4-api.hex")).readText()

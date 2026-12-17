@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
+import dev.tarkan.titlemanager.bukkit.configuration.convertAnnouncementsOffline
 import org.junit.jupiter.api.io.TempDir
 import org.koin.core.context.GlobalContext
 import java.io.File
@@ -14,6 +15,80 @@ class AnnouncementScenarioTest {
             resolve("$feature.yml").writeText("enabled: false")
         }
         resolve("announcer.yml").writeText("enabled: true\n" + yaml.trimIndent())
+    }
+
+    @Test
+    fun `legacy rotation advances on an empty server and reload waits a full interval before restarting`(@TempDir folder: File) {
+        folder.schedule("announcements: {news: {interval: 1, actionbar: [First, Second]}}")
+        scenario("1.20.4", folder) {
+            advanceTo(25)
+            join("Alice", returning = true)
+            advanceTo(45)
+            assertEquals("Second", client("Alice").actionbar)
+            reload(folder.listFiles()!!.filter { it.extension == "yml" }.associate { it.name to it.readText() })
+            advanceTo(65)
+            assertEquals("Second", client("Alice").actionbar)
+            advanceTo(66)
+            assertEquals("First", client("Alice").actionbar)
+        }
+    }
+
+    @Test
+    fun `a legacy minute takes 120 seconds at 10 TPS while a converted minute still takes 60 seconds`(@TempDir folder: File) {
+        folder.schedule("announcements: {news: {interval: 60, actionbar: [Ready]}}")
+        fun expectFirstActivation(tps: Int, tick: Long) = scenario("1.20.4", folder) {
+            timing(tps = tps)
+            join("Alice", returning = true)
+            advanceTo(tick)
+            assertEquals(null, client("Alice").actionbar)
+            advanceTo(tick + 1)
+            assertEquals("Ready", client("Alice").actionbar)
+            val reference = checkNotNull(javaClass.getResource("/paper/1.20.4-api.hex")).readText()
+                .lineSequence().first { it.startsWith("2 ") }.substringAfter(' ')
+            val packet = packets("Alice").last()
+            assertEquals(reference, packet.id.toString(16) + packet.payload.toHexString())
+        }
+        expectFirstActivation(20, 1200)
+        expectFirstActivation(10, 1200)
+        val report = convertAnnouncementsOffline(folder.toPath(), apply = true)
+        assertEquals(0, report.exitCode, report.errors.joinToString())
+        expectFirstActivation(20, 1200)
+        expectFirstActivation(10, 600)
+    }
+
+    @Test
+    fun `reload keeps the next activation and pending parts, applies edits and restarts changed intervals`(@TempDir folder: File) {
+        folder.schedule("""
+            schedules:
+              steady: {interval: 10t, messages: [{chat: [First]}, {chat: [Second]}]}
+              edited: {interval: 10t, initialDelay: 2t, messages: [{chat: [Old], delay: 6t}, {chat: [Original]}]}
+              changed: {interval: 10t, initialDelay: 1t, messages: [{chat: [Early]}]}
+              removed:
+                interval: 10t
+                initialDelay: 2t
+                messages: [{actionbar: {text: Bonus, duration: 12t, delay: 0t}, chat: [Gone], delay: 5t}]
+        """)
+        scenario("1.20.4", folder) {
+            val alice = join("Alice", returning = true)
+            advanceTo(5)
+            assertEquals("Early", alice.nextMessage())
+            assertEquals("Bonus", client("Alice").actionbar)
+            folder.schedule("""
+                schedules:
+                  steady: {interval: 10t, messages: [{chat: [First]}, {chat: [Second]}]}
+                  edited: {interval: 10t, initialDelay: 2t, messages: [{chat: [Old], delay: 6t}, {chat: [Revised]}]}
+                  changed: {interval: 8t, initialDelay: 1t, messages: [{chat: [Changed]}]}
+                  added: {interval: 10t, initialDelay: 4t, messages: [{chat: [New]}]}
+            """)
+            reload(folder.listFiles()!!.filter { it.extension == "yml" }.associate { it.name to it.readText() })
+            val expected = mapOf(8 to "Old", 9 to "New", 10 to "First", 12 to "Revised", 13 to "Changed")
+            for (tick in 6..16) {
+                advanceTo(tick.toLong())
+                assertEquals(expected[tick], alice.nextMessage(), "tick $tick")
+                if (tick < 14) assertEquals("Bonus", client("Alice").actionbar)
+            }
+            assertEquals(null, client("Alice").actionbar)
+        }
     }
 
     @Test

@@ -8,6 +8,22 @@ import kotlin.test.assertEquals
 
 class WelcomeValidationTest {
     @Test
+    fun `a disabled Boss bar service warns only for an enabled Welcome with a bar`(@TempDir folder: Path) {
+        folder.resolve("boss-bars.yml").writeText("enabled: false")
+        for (enabled in listOf(true, false)) {
+            folder.resolve("welcome.yml").writeText("""
+                title: Hello
+                worlds:
+                  arena:
+                    onEnter: {enabled: $enabled, bossBar: {text: Quest}}
+            """.trimIndent())
+            val report = validateOffline(folder)
+            assertEquals(0, report.exitCode, report.errors.joinToString())
+            assertEquals(enabled, report.warnings.any { "welcome.yml" in it && "boss-bars.yml" in it })
+        }
+    }
+
+    @Test
     fun `unequal weights warn only when repeat avoidance forces alternation`(@TempDir folder: Path) {
         for (avoid in listOf(true, false)) {
             folder.resolve("welcome.yml").writeText("""
