@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.time.CountdownClock
 import dev.tarkan.titlemanager.time.Timing
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import java.io.Closeable
@@ -78,6 +79,29 @@ class AnnouncerService internal constructor(
                 updateTask = null
             }
         }, 1L, 1L)
+    }
+
+    // A schedule's update may run later in the same server tick as a Milestone.
+    // Measure delays on the triggering clock so that tick never counts twice.
+    internal inner class CountdownDelivery(private val clock: CountdownClock) {
+        private val pending = mutableListOf<Activation>()
+        private fun moment() = Moment(clock.serverTicks, clock.elapsedMillis)
+
+        fun send(entry: AnnouncementEntry, playerId: UUID?) {
+            val activation = if (playerId == null) {
+                deliver(moment(), online(), AnnouncementAudience.Server, entry)
+            } else {
+                if (plugin.server.getPlayer(playerId)?.isOnline != true) return
+                deliver(moment(), listOf(playerId), AnnouncementAudience.Personal(playerId), entry)
+            }
+            if (activation.hasPending) pending += activation
+        }
+
+        fun update() {
+            if (pending.isEmpty()) return
+            val now = moment()
+            pending.removeAll { it.update(now) }
+        }
     }
 
     internal fun broadcast(entry: AnnouncementEntry) = activate(entry, AnnouncementAudience.Server, online())

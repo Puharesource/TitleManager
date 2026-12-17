@@ -11,6 +11,100 @@ import kotlin.test.assertEquals
 
 class CountdownDisplayTest {
     @Test
+    fun `a personal Milestone delays its own copy of an Announcement without changing the schedule`(@TempDir folder: File) {
+        folder.configure("""
+            home:
+              scope: player
+              duration: 10t
+              milestones: {5t: {reference: warning, subtitle: Private}}
+        """.trimIndent())
+        folder.resolve("announcer.yml").writeText("""
+            enabled: true
+            messages:
+              warning: {title: "Hello %{name}", subtitle: Public, delay: 3t}
+            schedules:
+              notices: {initialDelay: 12t, interval: 1m, messages: [warning]}
+        """.trimIndent())
+        for (version in listOf("1.8.8", "1.20.4")) scenario(version, folder) {
+            val alice = join("Alice", returning = true)
+            join("Bob", returning = true)
+            checkNotNull(countdowns.personal("home", alice.uniqueId)).start()
+            advanceTo(8)
+            assertEquals(null, client("Alice").title)
+            advanceTo(9)
+            assertEquals("Hello Alice", client("Alice").title)
+            assertEquals("Private", client("Alice").subtitle)
+            assertEquals(0, packets("Bob").size)
+            advanceTo(16)
+            for (name in listOf("Alice", "Bob")) {
+                assertEquals("Hello $name", client(name).title)
+                assertEquals("Public", client(name).subtitle)
+            }
+        }
+    }
+
+    @Test
+    fun `a running server Countdown uses reloaded Announcements after lag for each ending`(@TempDir folder: File) {
+        folder.configure("""
+            event:
+              duration: 12s
+              start: automatic
+              milestones: {10s: early, 5s: late}
+              onComplete: finished
+              onCancel: {reference: stopped, subtitle: Cancelled}
+        """.trimIndent())
+        fun messages(warning: String) = folder.resolve("announcer.yml").writeText("""
+            enabled: false
+            messages:
+              early: {title: Obsolete}
+              late: {title: "$warning"}
+              finished: {title: Done}
+              stopped: {title: Stopped}
+        """.trimIndent())
+        messages("Previous")
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            join("Bob", returning = true)
+            advanceTo(20)
+            messages("New")
+            reload(ViewerFiles(folder).read())
+            timing(lagMillis = 7950)
+            advanceTo(21)
+            timing(lagMillis = 0)
+            advanceTo(85)
+            val timer = checkNotNull(countdowns.global("event"))
+            timer.start()
+            timer.cancel()
+            advanceTo(88)
+            for (name in listOf("Alice", "Bob")) {
+                assertEquals(listOf("New", "Done", "Stopped"),
+                    decoded(name).filterIsInstance<TitlePacket.Title>().map { it.text }.filter(String::isNotEmpty))
+                assertEquals("Cancelled", client(name).subtitle)
+            }
+        }
+    }
+
+    @Test
+    fun `a hundred personal warnings never broadcast or replay after the player leaves`(@TempDir folder: File) {
+        folder.configure((1..100).joinToString("\n") { id ->
+            "home$id: {scope: player, duration: 10t, milestones: {9t: notice, 5t: notice}, onComplete: notice}"
+        })
+        folder.resolve("announcer.yml").writeText("messages: {notice: {title: Private, delay: 2t}}")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice", returning = true)
+            join("Bob", returning = true)
+            for (id in 1..100) checkNotNull(countdowns.personal("home$id", alice.uniqueId)).start()
+            advanceTo(2)
+            disconnect("Alice")
+            advanceTo(11)
+            join("Alice", returning = true)
+            advanceTo(20)
+            assertEquals(0, packets("Alice").size)
+            assertEquals(0, packets("Bob").size)
+        }
+    }
+
+    @Test
     fun `personal warnings and endings stay with their owner and reset sends nothing`(@TempDir folder: File) {
         folder.configure("""
             home:
