@@ -11,6 +11,19 @@ data class SelectionEntry<T>(val id: String, val value: T, val weight: Double = 
     }
 }
 
+/**
+ * Save these fields per player and Welcome context or per Announcement schedule.
+ * [previousId] controls repeat avoidance. Sequential selection resumes after [sequenceAfterId]
+ * in the current order. Shuffle skips [visitedIds] until the next cycle.
+ * Entry values, pending choices and random generator state belong outside this record.
+ */
+data class SelectionHistory(
+    val strategy: SelectionStrategy,
+    val previousId: String?,
+    val sequenceAfterId: String?,
+    val visitedIds: Set<String>
+)
+
 enum class SelectionWarning(val message: String) {
     INEFFECTIVE_WEIGHTS("Avoiding repeats forces the two eligible entries to alternate regardless of their weights.")
 }
@@ -20,9 +33,18 @@ class SelectionChoice<T> internal constructor(
     val id: String,
     val value: T,
     val warning: SelectionWarning?,
-    private val confirm: () -> Unit
+    private var confirm: (() -> Unit)?
 ) {
-    fun commit() = confirm()
+    /** Count the choice once, immediately for a schedule or on first delivery for a Welcome. */
+    fun commit() {
+        confirm?.invoke()
+        confirm = null
+    }
+
+    /** Cancel delivery. Only the first call to [commit] or [discard] takes effect. */
+    fun discard() {
+        confirm = null
+    }
 }
 
 /**
@@ -37,7 +59,37 @@ class TitleManagerSelector<T>(
     private val random: Random = Random.Default
 ) {
     private var previousId: String? = null
+    private var sequenceAfterId: String? = null
     private val visited = mutableSetOf<String>()
+
+    /** Return a detached copy of confirmed progress. */
+    fun snapshot() = SelectionHistory(strategy, previousId, sequenceAfterId, visited.toSet())
+
+    /**
+     * Replace this selector's history using the complete edited list, including unavailable entries.
+     * Deleted identifiers are forgotten and additions start unvisited. Changing strategy resets the
+     * sequence and shuffle cycle while retaining the last surviving choice for repeat avoidance.
+     * Resolve pending choices before restoring a history.
+     */
+    fun restore(history: SelectionHistory, entries: List<SelectionEntry<T>>) {
+        val ids = identifiers(entries)
+        previousId = history.previousId?.takeIf { it in ids }
+        sequenceAfterId = history.sequenceAfterId?.takeIf {
+            strategy == SelectionStrategy.SEQUENTIAL && history.strategy == strategy && it in ids
+        }
+        visited.clear()
+        if (strategy == SelectionStrategy.SHUFFLE && history.strategy == strategy) {
+            history.visitedIds.filterTo(visited) { it in ids }
+        }
+    }
+
+    private fun identifiers(entries: List<SelectionEntry<T>>): Set<String> {
+        val ids = HashSet<String>(entries.size)
+        for (entry in entries) {
+            require(ids.add(entry.id)) { "Duplicate selection identifier '${entry.id}'" }
+        }
+        return ids
+    }
 
     /**
      * Pass the complete ordered list with unique identifiers. Use [eligible] to mark temporarily
@@ -49,20 +101,12 @@ class TitleManagerSelector<T>(
         entries: List<SelectionEntry<T>>,
         eligible: (SelectionEntry<T>) -> Boolean = { true }
     ): SelectionChoice<T>? {
-        val ids = HashSet<String>(entries.size)
-        for (entry in entries) {
-            require(ids.add(entry.id)) { "Duplicate selection identifier '${entry.id}'" }
-        }
+        val shuffleIds = identifiers(entries).takeIf { strategy == SelectionStrategy.SHUFFLE }
 
         var warning: SelectionWarning? = null
         var newCycle = false
         val selected = when (strategy) {
-            SelectionStrategy.SEQUENTIAL -> {
-                val next = entries.indexOfFirst { it.id == previousId } + 1
-                entries.asSequence().drop(next).firstOrNull(eligible)
-                    ?: entries.asSequence().take(next).firstOrNull(eligible)
-                    ?: return null
-            }
+            SelectionStrategy.SEQUENTIAL -> sequential(entries, eligible) ?: return null
             SelectionStrategy.RANDOM, SelectionStrategy.SHUFFLE, SelectionStrategy.WEIGHTED -> {
                 val pool = entries.filterTo(mutableListOf(), eligible)
                 if (pool.isEmpty()) return null
@@ -85,9 +129,27 @@ class TitleManagerSelector<T>(
         }
         return SelectionChoice(selected.id, selected.value, warning) {
             previousId = selected.id
-            if (newCycle) visited.clear()
-            if (strategy == SelectionStrategy.SHUFFLE) visited.add(selected.id)
+            if (strategy == SelectionStrategy.SEQUENTIAL) sequenceAfterId = selected.id
+            if (shuffleIds != null) {
+                if (newCycle) visited.clear() else visited.retainAll(shuffleIds)
+                visited.add(selected.id)
+            }
         }
+    }
+
+    private fun sequential(
+        entries: List<SelectionEntry<T>>,
+        eligible: (SelectionEntry<T>) -> Boolean
+    ): SelectionEntry<T>? {
+        val next = entries.indexOfFirst { it.id == sequenceAfterId } + 1
+        val order = entries.asSequence().drop(next) + entries.asSequence().take(next)
+        var repeat: SelectionEntry<T>? = null
+        for (entry in order) {
+            if (!eligible(entry)) continue
+            if (!avoidRepeats || entry.id != previousId) return entry
+            repeat = entry
+        }
+        return repeat
     }
 
     private fun weighted(pool: List<SelectionEntry<T>>): SelectionEntry<T> {

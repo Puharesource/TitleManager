@@ -164,6 +164,99 @@ class TitleManagerSelectorTest {
         }
     }
 
+    @Test
+    fun `immediate schedule confirmation advances once even if confirmed again after the next turn`() {
+        val schedule = TitleManagerSelector<String>(SelectionStrategy.SEQUENTIAL)
+        val first = schedule.choose()
+        assertEquals("a", first.id)
+        assertEquals("b", schedule.choose().id)
+        first.commit()
+        assertEquals("c", schedule.choose().id)
+    }
+
+    @Test
+    fun `a cancelled delayed Welcome leaves the next variant pending until first delivery`() {
+        val welcome = TitleManagerSelector<String>(SelectionStrategy.SEQUENTIAL)
+        val cancelled = assertNotNull(welcome.select(entries))
+        cancelled.discard()
+        cancelled.commit()
+        val delayed = assertNotNull(welcome.select(entries))
+        assertEquals("a", delayed.id)
+        assertNull(welcome.snapshot().previousId)
+        delayed.commit()
+        assertEquals("b", welcome.choose().id)
+    }
+
+    @Test
+    fun `restored schedules follow the surviving identifier in the new order independently`() {
+        val schedule = TitleManagerSelector<String>(SelectionStrategy.SEQUENTIAL)
+        assertEquals("a", schedule.choose().id)
+        val saved = schedule.snapshot()
+        assertEquals("b", schedule.choose().id)
+        val edited = listOf(entries[1], entries[0].copy(value = "Updated"), entries[2])
+        val restored = TitleManagerSelector<String>(SelectionStrategy.SEQUENTIAL)
+        restored.restore(saved, edited)
+        assertEquals("c", assertNotNull(restored.select(edited)).also { it.commit() }.id)
+        assertEquals("c", schedule.choose().id)
+        restored.restore(saved, entries.drop(1))
+        assertEquals("a", restored.choose().id)
+    }
+
+    @Test
+    fun `shuffle restores only surviving visits and includes new and returning entries`() {
+        val original = TitleManagerSelector<String>(SelectionStrategy.SHUFFLE, random = Draws(0.0, 0.0))
+        assertEquals("a", original.choose().id)
+        assertEquals("b", original.choose().id)
+        val saved = original.snapshot()
+        assertEquals("c", original.choose().id)
+
+        val edited = entries.drop(1) + SelectionEntry("d", "New")
+        val restored = TitleManagerSelector<String>(SelectionStrategy.SHUFFLE, random = Draws(0.0, 0.0, 0.0))
+        restored.restore(saved, edited)
+        assertNotNull(restored.select(edited)).discard()
+        assertNull(restored.select(edited) { false })
+        assertEquals("c", assertNotNull(restored.select(edited)).also { it.commit() }.id)
+        val expanded = listOf(entries.first()) + edited
+        assertEquals("a", assertNotNull(restored.select(expanded)).also { it.commit() }.id)
+        assertEquals("d", restored.select(expanded)?.id)
+    }
+
+    @Test
+    fun `strategy changes reset progress but preserve the last delivery for repeat avoidance`() {
+        val shuffle = TitleManagerSelector<String>(SelectionStrategy.SHUFFLE, random = Draws(0.0, 0.0))
+        assertEquals("a", shuffle.choose().id)
+        assertEquals("b", shuffle.choose().id)
+        val sequence = TitleManagerSelector<String>(SelectionStrategy.SEQUENTIAL)
+        sequence.restore(shuffle.snapshot(), entries)
+        val restarted = sequence.snapshot()
+        assertEquals("a", sequence.choose().id)
+        val freshCycle = TitleManagerSelector<String>(SelectionStrategy.SHUFFLE, random = Draws(0.0))
+        freshCycle.restore(restarted, entries)
+        assertEquals("a", freshCycle.choose().id)
+
+        val strict = TitleManagerSelector<String>(SelectionStrategy.SHUFFLE, avoidRepeats = true, random = Draws(0.5))
+        strict.restore(restarted, entries)
+        assertEquals("c", strict.choose().id)
+
+        val random = TitleManagerSelector<String>(SelectionStrategy.RANDOM, random = Draws(0.0))
+        assertEquals("a", random.choose().id)
+        val strictSequence = TitleManagerSelector<String>(SelectionStrategy.SEQUENTIAL, avoidRepeats = true)
+        strictSequence.restore(random.snapshot(), entries)
+        assertEquals("b", strictSequence.choose().id)
+        assertEquals("b", strictSequence.choose { it.id == "b" }.id)
+    }
+
+    @Test
+    fun `discarding a provisional new shuffle cycle preserves the current cycle and last delivery`() {
+        val selector = TitleManagerSelector<String>(SelectionStrategy.SHUFFLE, random = Draws(0.0, 0.0))
+        assertEquals("a", selector.choose().id)
+        assertEquals("b", selector.choose().id)
+        val before = selector.snapshot()
+        assertNotNull(selector.select(entries) { it.id == "a" }).discard()
+        assertEquals(before, selector.snapshot())
+        assertEquals("c", selector.choose().id)
+    }
+
     private fun TitleManagerSelector<String>.choose(eligible: (SelectionEntry<String>) -> Boolean = { true }) =
         assertNotNull(select(entries, eligible)).also { it.commit() }
 }
