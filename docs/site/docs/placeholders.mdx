@@ -72,6 +72,26 @@ their text, including unescaped pipes.
 15.375 points sees `15.38`. Whole numbers appear without a decimal point. Use `%{health:1}` as shorthand for
 `%{health|round:1}`. Both show `15.8` for 15.75 points. Existing arguments such as `%{tps:1}` retain their meaning.
 
+| Placeholder | Value |
+| --- | --- |
+| `%{health}` | Current points |
+| `%{max-health}` | Maximum points including attribute modifiers |
+| `%{health-percentage}` | Percentage from 0 to 100, or 0 if the maximum is zero |
+| `%{hearts}` | Current points divided by two |
+| `%{max-hearts}` | Maximum points divided by two |
+| `%{absorption}` | Temporary absorption points |
+
+Client health scaling leaves these values unchanged. Absorption contributes only to `%{absorption}`.
+On servers without Bukkit's absorption getter, TitleManager reads the player handle and reports the fallback
+in `/tm diagnostics`. If neither getter exists, the display reads `unavailable`.
+
+For example, a player with 24.5 points, a maximum of 32 and 4 absorption points sees
+`12.25/16 hearts (76.56%) +4 points` with this Player list header.
+
+```yaml
+header: '%{hearts}/%{max-hearts} hearts (%{health-percentage}%) +%{absorption} points'
+```
+
 ## Integration Availability
 
 Vault placeholders require matching Vault services to be registered at startup. `%{balance}` and `%{money}` require an

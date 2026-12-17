@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.animation.Animation
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.api.Sidebar
 import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
+import dev.tarkan.titlemanager.bukkit.plugin.HealthSnapshot
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
@@ -64,6 +65,14 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val playerStorage: PlayerStorage by inject(PlayerStorage::class.java)
     private val runtimeVersionModule: RuntimeVersionModule by inject(RuntimeVersionModule::class.java)
     private val externalPlaceholderIntegration: ExternalPlaceholderIntegration by inject(ExternalPlaceholderIntegration::class.java)
+
+    private var health: HealthSnapshot? = null
+
+    @Synchronized
+    internal fun healthSnapshot(): HealthSnapshot {
+        val tick = player.ticksLived
+        return health?.takeIf { it.tick == tick } ?: HealthSnapshot(tick, this).also { health = it }
+    }
 
     private var sidebar: RuntimeSidebar? = null
     private var playerListSessionId = 0L

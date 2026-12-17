@@ -31,6 +31,13 @@ open class SimulatedPlugin : TitleManagerPlugin() {
 
     override val elapsedTimeSource get() = simulation.elapsedTimeSource
 
+    // MockBukkit itself exposes the newest API even on a legacy target.
+    override fun serverApiClassLoader(): ClassLoader = when (server) {
+        is SpigotServer -> spigot(server.bukkitVersion.substringBefore('-'))
+        is org.bukkit.craftbukkit.v1_17_R1.Spigot17Server -> org.bukkit.craftbukkit.v1_17_R1.Spigot17Runtime.loader
+        else -> super.serverApiClassLoader()
+    }
+
     override fun serverClock() = simulation.timeSource
 
     override fun createUpdateClient() = UpdateClient { "" }

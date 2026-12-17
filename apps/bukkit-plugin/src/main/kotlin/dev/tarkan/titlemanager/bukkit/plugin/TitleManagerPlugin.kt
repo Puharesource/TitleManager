@@ -305,6 +305,11 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     open val elapsedTimeSource: kotlin.time.TimeSource get() = kotlin.time.TimeSource.Monotonic
 
+    protected open fun serverApiClassLoader(): ClassLoader = org.bukkit.Server::class.java.classLoader
+
+    internal val serverApi by lazy { serverApiClassLoader() }
+    internal val absorption by lazy { AbsorptionReader(serverApi, hudFormatting) }
+
     protected open fun serverClock(): Clock = Clock.systemDefaultZone()
 
     protected open fun createUpdateClient(): UpdateClient = updateClientFactory()
