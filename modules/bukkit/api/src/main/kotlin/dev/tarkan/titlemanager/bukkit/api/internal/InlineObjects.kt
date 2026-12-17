@@ -41,7 +41,7 @@ internal val inlineTags = inlineTags(emptyList())
 fun inlineTags(
     values: List<Component>,
     unavailable: Set<Int> = emptySet(),
-    spriteIssue: (String) -> Unit = {}
+    inlineIssue: (String) -> Unit = {}
 ): TagResolver {
     // Replace slots after MiniMessage has determined argument boundaries, exactly once.
     fun String.resolve(missing: () -> Unit = {}): String = if (values.isEmpty()) this else slot.replace(this) { match ->
@@ -59,7 +59,7 @@ fun inlineTags(
             val second = if (args.hasNext()) args.source().resolve { missing = true } else null
             if (missing || args.hasNext() || !key.matches(first.checkable()) || (second != null && !key.matches(second.checkable()))) {
                 if (values.isNotEmpty()) {
-                    spriteIssue(if (missing) "Sprite placeholder unavailable or empty. Check its provider or supply a default."
+                    inlineIssue(if (missing) "Sprite placeholder unavailable or empty. Check its provider or supply a default."
                         else "Invalid sprite identifier after substitution. Check the sprite and atlas keys.")
                     return@tag Tag.selfClosingInserting(Component.empty())
                 }
@@ -68,11 +68,19 @@ fun inlineTags(
             Tag.selfClosingInserting(Component.translatable(SPRITE, listOfNotNull(first, second).map { Component.text(it) }))
         }
         .tag("head") { args, context ->
-            val source = args.source().resolve()
+            var missing = false
+            val source = args.source().resolve { missing = true }
+            if (missing) {
+                inlineIssue("Head placeholder unavailable or empty. Check its provider or supply a default.")
+                return@tag Tag.selfClosingInserting(Component.empty())
+            }
             val hat = if (args.hasNext()) args.pop().value() else "true"
             val id = source.checkable()
             if (!name.matches(id) && !uuid.matches(id) && !(('/' in id || ':' in id) && key.matches(id))) {
-                if (values.isNotEmpty()) return@tag Tag.selfClosingInserting(Component.empty())
+                if (values.isNotEmpty()) {
+                    inlineIssue("Invalid head identifier after substitution. Supply a player name, UUID or skin texture path.")
+                    return@tag Tag.selfClosingInserting(Component.empty())
+                }
                 throw context.newException("Invalid head. Supply a player name, UUID or skin texture path.")
             }
             if (args.hasNext() || hat.toBooleanStrictOrNull() == null) {

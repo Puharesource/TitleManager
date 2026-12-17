@@ -44,6 +44,7 @@ import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
 import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
+import dev.tarkan.titlemanager.bukkit.text.RecipientPortrait
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.sendSpigotChat
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.sendLegacySpigotChat
 import dev.tarkan.titlemanager.bukkit.text.toComponent
@@ -854,8 +855,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         plugin.bossBars.refreshFonts(player.uniqueId)
     }
 
+    private val portrait = RecipientPortrait(player)
+
     private fun delivery(text: Component, surface: String, fonts: Boolean) =
-        plugin.hudFormatting.delivery(text, surface, fonts, advancedConfiguration.fontFallbacks, loadedPacks.value)
+        plugin.hudFormatting.delivery(text, surface, fonts, advancedConfiguration.fontFallbacks, loadedPacks.value, portrait)
 
     internal fun bossBarText(frame: HudFrame, format: TextFormat?) =
         delivery(frame.component(format), "Boss bar", plugin.paperComponents != null)
