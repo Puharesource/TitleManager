@@ -16,6 +16,32 @@ import kotlin.test.assertContains
 
 class ActionbarDeliveryTest {
     @Test
+    fun `Countdown fallbacks use the display format and send only changed frames before keepalive`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: true
+            textFormat: minimessage
+            text: "%{countdown:event}"
+        """)
+        folder.resolve("countdowns.yml").writeText("""
+            countdowns:
+              event:
+                duration: 1t
+                inactiveText: Hello
+                completedText: "<green><bold>Hello</bold></green>"
+        """.trimIndent())
+        for ((version, adapter, _, hello, styled) in references) {
+            val trace = scenario(version, folder, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
+                join("Alice", returning = true)
+                advanceTo(5)
+                checkNotNull(countdowns.global("event")).start()
+                advanceTo(15)
+                assertEquals("§a§lHello", client("Alice").actionbar)
+            }
+            trace.assertMatches(Trace(version, adapter, listOf(packet(1, hello), packet(6, styled)), 15))
+        }
+    }
+
+    @Test
     fun `a foreground keeps its live values through reload until the destination Welcome is due`(@TempDir folder: File) {
         folder.configureBackground("enabled: true\ntext: Lobby\nworlds: {arena: {text: Arena}}")
         folder.resolve("welcome-actionbar.yml").writeText("""

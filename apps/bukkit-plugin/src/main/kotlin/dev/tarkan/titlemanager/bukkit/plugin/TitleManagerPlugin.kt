@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
+import dev.tarkan.titlemanager.bukkit.announcer.BukkitAnnouncementDisplays
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.BossBarAnimations
@@ -234,7 +235,10 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::TitleManagerCommand)
                     single { createExternalPlaceholderIntegration() }
                     single { BungeeCordService(this@TitleManagerPlugin) }
-                    singleOf(::AnnouncerService)
+                    single {
+                        val displays = BukkitAnnouncementDisplays(get(), configurationManager.announcerConfiguration.textFormat, runtimeCapabilities)
+                        AnnouncerService(get(), get(), get(), displays)
+                    }
                     if (configurationManager.advancedConfiguration.usingConfig) {
                         single(createdAtStart = true) {
                             CountdownService(get(), configurationManager.countdownsConfiguration, clock, reloadingCountdowns)

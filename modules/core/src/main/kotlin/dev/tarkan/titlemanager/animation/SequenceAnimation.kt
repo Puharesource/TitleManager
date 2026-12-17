@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.emitAll
  */
 class SequenceAnimation<TContext>(private val animations: List<Animation<TContext, String>>) :
     TimelineAnimation<TContext, String> {
+    override val refreshWhileVisible = animations.any { it.refreshWhileVisible }
+
     /**
      * Produces a flow that emits items from each animation in the sequence, one after the other.
      *

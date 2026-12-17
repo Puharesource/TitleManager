@@ -16,6 +16,7 @@ internal class ComputedAlias(val name: String, private val source: String) :
     private lateinit var parts: List<Part>
     private data class Part(val literal: String = "", val pipeline: PlaceholderPipeline? = null)
 
+    override val refreshWhileVisible by lazy { references.any { it.variable.refreshWhileVisible } }
     val singleExpression get() = parts.singleOrNull()?.pipeline
     val references get() = parts.mapNotNull { it.pipeline }
 

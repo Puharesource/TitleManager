@@ -330,4 +330,41 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
             MockBukkit.unmock()
         }
     }
+
+    @Test
+    fun `a personal preview on a Title-only runtime skips the delayed Actionbar`() {
+        val server = MockBukkit.mock()
+        val previous = TitleManagerPlugin.versionModuleSelectorFactory
+        try {
+            TitleManagerPlugin.versionModuleSelectorFactory = {
+                VersionModuleSelector(listOf(FixedRuntimeModuleFactory("legacy-spigot-title-api-test") {
+                    LegacySpigotTitleOnlyRuntimeAdapter(it, runtimeVersion("1.8.8", "v1_8_R3"))
+                }))
+            }
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            val folder = plugin.dataFolder.toPath().createDirectories()
+            for (file in listOf("player-list", "welcome-title", "welcome-actionbar", "scoreboard")) {
+                val firstJoin = if (file.startsWith("welcome")) "\nfirstJoin: {enabled: false}" else ""
+                folder.resolve("$file.yml").writeText("enabled: false\nworlds: {}$firstJoin")
+            }
+            folder.resolve("announcer.yml").writeText("""
+                messages:
+                  notice:
+                    title: News
+                    subtitle: Tonight
+                    actionbar: {text: Bonus, delay: 2t}
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val player = CapturingPlayerMock(server, "Alice")
+            server.addPlayer(player)
+            player.setOp(true)
+            server.execute("titlemanager", player, "ann", "preview", "notice")
+            performMockBukkitTicks(4)
+            awaitNextTitle(player, "News", "Tonight")
+            assertNoActionBarWithin(player)
+        } finally {
+            TitleManagerPlugin.versionModuleSelectorFactory = previous
+            MockBukkit.unmock()
+        }
+    }
 }

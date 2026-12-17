@@ -39,8 +39,6 @@ private class Preview(
                 else entries.singleOrNull { it.id == id }
             entry ?: throw CommandError("No unique entry '$id' on '$schedule'. Use #<position>.")
         }
-        val message = announcement.message
-        if (message.title == null && message.subtitle == null) throw CommandError("Announcement '$id' has no Title to preview.")
-        announcer.preview(sender as Player, message)
+        announcer.send(announcement, sender as Player)
     }
 }
