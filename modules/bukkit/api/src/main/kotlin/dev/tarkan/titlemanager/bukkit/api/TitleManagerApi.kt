@@ -10,6 +10,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 interface TitleManagerApi {
+    /** Send and schedule Announcements independently of other plugins and configured schedules. */
+    fun announcements(owner: Plugin): Announcements
+
     /** Create an idle server-wide Countdown on the Bukkit main thread. */
     fun createCountdown(owner: Plugin, id: String, duration: TitleManagerDuration): TitleManagerCountdown =
         createCountdown(owner, id, duration, null)
