@@ -14,6 +14,9 @@ import kotlinx.coroutines.isActive
  * @param TItem The type of item being animated.
  */
 interface Animation<TContext, TItem> {
+    /** True when a held frame can change before the next animation boundary. */
+    val refreshWhileVisible: Boolean get() = false
+
     /**
      * Creates a flow of animated items, without including timing information.
      *

@@ -14,6 +14,24 @@ import kotlin.test.assertEquals
 class CountdownConfigurationTest {
     @TempDir lateinit var folder: Path
 
+    @Test
+    fun `offline checks allow bare aliases and report conflicting names and invalid duration patterns`() {
+        val aliases = folder.resolve("placeholder.yml")
+        aliases.writeText("aliases: {countdown: Lobby}")
+        val playerList = folder.resolve("player-list.yml")
+        playerList.writeText("header: '%{countdown} %{countdown:event:HH:mm:ss}'")
+        assertEquals(emptyList(), validateOffline(folder).errors)
+
+        playerList.writeText("header: '%{countdown:event:hh:mm:ss}'")
+        val invalid = validateOffline(folder).errors.single()
+        for (detail in listOf("player-list.yml", "header", "duration unit")) assertContains(invalid, detail)
+
+        playerList.writeText("header: '%{countdown:event}'")
+        aliases.writeText("aliases: {'CountDown:event': Lobby}")
+        val conflict = validateOffline(folder).errors.single()
+        for (detail in listOf("placeholder.yml", "CountDown:event", "reserved")) assertContains(conflict, detail)
+    }
+
     private fun reject(settings: String, key: String) {
         folder.resolve("countdowns.yml").writeText("countdowns:\n  event: { $settings }")
         val report = validateOffline(folder)
