@@ -325,3 +325,37 @@ val duration = TitleManagerDuration.parse("1.2s")
 compact.formatElapsed(duration)   // 1s 200ms
 verbose.formatRemaining(duration) // 2 sekunder
 ```
+
+## Run a Countdown in core
+
+Use `Countdown` from `dev.tarkan.titlemanager.time` on the JVM or in Kotlin/JS. Supply a `CountdownClock` with increasing elapsed milliseconds and server ticks, and Unix milliseconds for wall time. This example advances a simulated clock at 10 ticks per second.
+
+```kotlin
+import dev.tarkan.titlemanager.time.*
+import dev.tarkan.titlemanager.time.units.*
+
+fun example() {
+    val clock = object : CountdownClock {
+        override var serverTicks = 0L
+        override var elapsedMillis = 0L
+        override var epochMillis = 0L
+    }
+    val timer = Countdown.relative(10.minutes, clock) { println("Finished") }
+    timer.start()
+    clock.elapsedMillis += 300_000
+    clock.epochMillis += 300_000
+    clock.serverTicks += 3_000
+    timer.add(5.minutes)
+    val reading = timer.snapshot()
+    println(DurationFormatter.CLOCK.formatRemaining(reading.remaining)) // 00:10:00
+    println(reading.progress) // about 0.667 remaining
+}
+```
+
+Call `snapshot()` from your update loop and share its immutable reading across displays. The engine starts no scheduler. The first observation or operation that reaches zero calls the completion function once. Use one thread for observations and controls.
+
+Relative Countdowns follow their duration's clock. Use `pause()`, `resume()`, `add()` and `subtract()` on an active run. Adjustments preserve elapsed time and require the same clock. Subtracting all remaining time completes immediately.
+
+For an absolute Countdown, call `Countdown.absolute(deadlineMillis, clock)` with a Unix timestamp in milliseconds. Progress starts at activation unless you pass `startsAtMillis`. Before that origin, progress stays full and remaining time still follows the deadline. Change the active run with `setDeadline(newDeadlineMillis)`. Absolute Countdowns reject relative controls.
+
+`start()` rejects a running or paused Countdown. `cancel()` freezes the cancelled reading without a completion callback. Completed and cancelled readings stay available until the next start or reset. `reset()` restores the original duration or deadline and returns to idle. `restart()` resets and starts immediately.
