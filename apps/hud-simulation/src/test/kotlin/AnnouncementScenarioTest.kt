@@ -225,4 +225,139 @@ class AnnouncementScenarioTest {
             assertEquals("Ready", client("Alice").subtitle)
         }
     }
+
+    @Test
+    fun `cancel drops the last activation's pending deliveries without stopping the schedule`(@TempDir folder: File) {
+        folder.schedule("""
+            schedules:
+              notices:
+                interval: 5t
+                messages:
+                  - {title: First, subtitle: Notice, delay: 8t}
+                  - {title: Second, subtitle: Notice, actionbar: Second, delay: 4t}
+                  - {title: Third, subtitle: Notice, delay: 2t}
+        """)
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            val schedules = GlobalContext.get().get<AnnouncerService>()
+            advanceTo(11)
+            assertEquals(true, schedules.cancel("notices"))
+            assertEquals(false, schedules.cancel("notices"))
+            advanceTo(15)
+            assertEquals("First", client("Alice").title)
+            assertEquals(null, client("Alice").actionbar)
+            advanceTo(18)
+            assertEquals("Third", client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `cancel clears only owned sessions with each recipient keeping their own replacement`(@TempDir folder: File) {
+        folder.schedule("""
+            messages:
+              event: {title: Event, subtitle: Tonight, actionbar: "%{name}"}
+            schedules:
+              notices:
+                initialDelay: 2t
+                interval: 1m
+                messages: [{reference: event, subtitle: Now, delay: 2t}]
+        """)
+        scenario("1.20.4", folder) {
+            val alice = join("Alice", returning = true)
+            val bob = join("Bob", returning = true)
+            advanceTo(3)
+            join("Late", returning = true)
+            advanceTo(5)
+            assertEquals("Now", client("Alice").subtitle)
+            assertEquals("Alice", client("Alice").actionbar)
+            assertEquals("Bob", client("Bob").actionbar)
+            assertEquals(null, client("Late").title)
+            assertEquals(null, client("Late").actionbar)
+            api.showTitle(alice, "New", "Title")
+            api.sendActionbar(bob, "Replacement")
+            advanceTo(6)
+            GlobalContext.get().get<AnnouncerService>().cancel("notices")
+            advanceTo(7)
+            assertEquals("New", client("Alice").title)
+            assertEquals("Title", client("Alice").subtitle)
+            assertEquals(null, client("Alice").actionbar)
+            assertEquals("Replacement", client("Bob").actionbar)
+            assertEquals("", client("Bob").title)
+            assertEquals("", client("Bob").subtitle)
+        }
+    }
+
+    @Test
+    fun `cancelling a subtitle leaves a newer pair in place`(@TempDir folder: File) {
+        folder.schedule("""
+            schedules:
+              detail:
+                interval: 1m
+                initialDelay: 2t
+                messages: [{subtitle: Detail}]
+        """)
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            val bob = join("Bob", returning = true)
+            advanceTo(4)
+            assertEquals("Detail", client("Alice").subtitle)
+            api.showTitle(bob, "New", "Pair")
+            advanceTo(5)
+            GlobalContext.get().get<AnnouncerService>().cancel("detail")
+            advanceTo(6)
+            assertEquals("", client("Alice").subtitle)
+            assertEquals("Pair", client("Bob").subtitle)
+        }
+    }
+
+    @Test
+    fun `on Bukkit a replacement subtitle owns the combined Title display`(@TempDir folder: File) {
+        folder.schedule("""
+            schedules:
+              heading:
+                interval: 1m
+                initialDelay: 1t
+                messages: [{title: Heading, subtitle: First}]
+              detail:
+                interval: 1m
+                initialDelay: 4t
+                messages: [{subtitle: New}]
+        """)
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            advanceTo(6)
+            assertEquals("New", client("Alice").subtitle)
+            GlobalContext.get().get<AnnouncerService>().cancel("heading")
+            advanceTo(7)
+            assertEquals("New", client("Alice").subtitle)
+        }
+    }
+
+    @Test
+    fun `a private preview on 1_8 still delivers supported elements when Boss bars are unavailable`(@TempDir folder: File) {
+        folder.schedule("""
+            messages:
+              news:
+                title: News
+                subtitle: "%{name}"
+                actionbar: {text: Bonus, delay: 4t}
+                bossBar: {text: Sale, duration: 10t}
+        """)
+        scenario("1.8.8", folder) {
+            val alice = join("Alice", returning = true).apply { isOp = true }
+            join("Bob", returning = true)
+            command("tm ann preview news", alice)
+            advanceTo(3)
+            assertEquals("News", client("Alice").title)
+            assertEquals("Alice", client("Alice").subtitle)
+            assertEquals(null, client("Alice").actionbar)
+            advanceTo(6)
+            assertEquals("Bonus", client("Alice").actionbar)
+            assertEquals(null, client("Bob").title)
+            assertEquals(null, client("Bob").actionbar)
+            command("tm diagnostics", alice)
+            advanceTo(8)
+            kotlin.test.assertContains(generateSequence { alice.nextMessage() }.joinToString(), "boss-bar=unavailable")
+        }
+    }
 }

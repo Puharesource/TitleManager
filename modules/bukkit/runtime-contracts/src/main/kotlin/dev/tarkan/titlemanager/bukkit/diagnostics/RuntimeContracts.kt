@@ -76,6 +76,9 @@ interface RuntimeVersionModule {
 
     fun showTitle(player: Player, title: Title)
 
+    /** Sending or clearing either line also overwrites the other line. */
+    val sendsBothTitleLines: Boolean get() = false
+
     fun clearTitleAndSubtitle(player: Player) {
         sendTitle(player, Component.empty())
         sendSubtitle(player, Component.empty())
