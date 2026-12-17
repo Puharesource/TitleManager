@@ -1,0 +1,18 @@
+package dev.tarkan.titlemanager.bukkit.plugin
+
+import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import dev.tarkan.titlemanager.parser.placeholder.variable.StringDataVariablePlaceholder
+import java.math.BigDecimal
+
+internal enum class Shorthand { PRECISION, CASE }
+
+internal data class PlaceholderValue(val display: String, val number: BigDecimal? = null)
+
+internal class PlayerVariable(
+    id: String,
+    cacheTime: UInt = 1u,
+    val shorthand: Shorthand? = null,
+    val value: (String?, PlayerContext) -> PlaceholderValue
+) : StringDataVariablePlaceholder<PlayerContext>(id, cacheTime) {
+    override fun processReplace(data: String?, context: PlayerContext) = value(data, context).display
+}
