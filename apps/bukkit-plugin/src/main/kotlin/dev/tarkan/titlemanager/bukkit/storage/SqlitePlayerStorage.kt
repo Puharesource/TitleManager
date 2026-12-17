@@ -101,6 +101,19 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
         }
     }
 
+    override suspend fun setBackgroundActionbarEnabled(uuid: UUID, enabled: Boolean) {
+        cache[uuid] = get(uuid).copy(isBackgroundActionbarEnabled = enabled)
+
+        connectionLock.withLock {
+            connection.prepareStatement("UPDATE playerinfo SET is_background_actionbar_enabled = ? WHERE uuid = ?;").use { statement ->
+                statement.setBoolean(1, enabled)
+                statement.setString(2, uuid.toString())
+
+                statement.executeUpdate()
+            }
+        }
+    }
+
     override fun close() {
         connection.close()
     }
@@ -133,32 +146,35 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
                     isSidebarEnabled = resultSet.getBoolean("is_sidebar_enabled"),
                     isPlayerListEnabled = resultSet.getBoolean("is_player_list_enabled"),
                     isWelcomeTitleEnabled = resultSet.getBoolean("is_welcome_title_enabled"),
-                    isWelcomeActionbarEnabled = resultSet.getBoolean("is_welcome_actionbar_enabled")
+                    isWelcomeActionbarEnabled = resultSet.getBoolean("is_welcome_actionbar_enabled"),
+                    isBackgroundActionbarEnabled = resultSet.getBoolean("is_background_actionbar_enabled")
                 )
             }
         }
     }
 
     private fun insertPlayerInfo(playerInfo: PlayerInfo) {
-        connection.prepareStatement("INSERT INTO playerinfo (uuid, is_sidebar_enabled, is_player_list_enabled, is_welcome_title_enabled, is_welcome_actionbar_enabled) VALUES (?, ?, ?, ?, ?);").use { statement ->
+        connection.prepareStatement("INSERT INTO playerinfo (uuid, is_sidebar_enabled, is_player_list_enabled, is_welcome_title_enabled, is_welcome_actionbar_enabled, is_background_actionbar_enabled) VALUES (?, ?, ?, ?, ?, ?);").use { statement ->
             statement.setString(1, playerInfo.uuid.toString())
             statement.setBoolean(2, playerInfo.isSidebarEnabled)
             statement.setBoolean(3, playerInfo.isPlayerListEnabled)
             statement.setBoolean(4, playerInfo.isWelcomeTitleEnabled)
             statement.setBoolean(5, playerInfo.isWelcomeActionbarEnabled)
+            statement.setBoolean(6, playerInfo.isBackgroundActionbarEnabled)
 
             statement.executeUpdate()
         }
     }
 
     private fun updatePlayerInfo(playerInfo: PlayerInfo) {
-        connection.prepareStatement("UPDATE playerinfo SET is_sidebar_enabled = ?, is_player_list_enabled = ?, is_welcome_title_enabled = ?, is_welcome_actionbar_enabled = ? WHERE uuid = ?;").use { statement ->
+        connection.prepareStatement("UPDATE playerinfo SET is_sidebar_enabled = ?, is_player_list_enabled = ?, is_welcome_title_enabled = ?, is_welcome_actionbar_enabled = ?, is_background_actionbar_enabled = ? WHERE uuid = ?;").use { statement ->
             statement.setBoolean(1, playerInfo.isSidebarEnabled)
             statement.setBoolean(2, playerInfo.isPlayerListEnabled)
             statement.setBoolean(3, playerInfo.isWelcomeTitleEnabled)
             statement.setBoolean(4, playerInfo.isWelcomeActionbarEnabled)
 
-            statement.setString(5, playerInfo.uuid.toString())
+            statement.setBoolean(5, playerInfo.isBackgroundActionbarEnabled)
+            statement.setString(6, playerInfo.uuid.toString())
             statement.executeUpdate()
         }
     }
@@ -208,7 +224,7 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
             columns = playerInfoColumns()
         }
 
-        for (column in listOf("is_player_list_enabled", "is_welcome_title_enabled", "is_welcome_actionbar_enabled")) {
+        for (column in listOf("is_player_list_enabled", "is_welcome_title_enabled", "is_welcome_actionbar_enabled", "is_background_actionbar_enabled")) {
             if (column !in columns) {
                 addBooleanColumn(column)
             }

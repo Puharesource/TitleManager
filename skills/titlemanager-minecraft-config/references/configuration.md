@@ -359,7 +359,9 @@ Timed Actionbars clear by default. Add `-expiration=fade` to let Minecraft remov
 Use `/tm actionbar bc -persistent Maintenance` to keep a message visible until cleared or replaced. Omit lifetime flags for native expiry.
 Timed and persistent commands loop by default. Add `-animationMode=hold` to keep the final frame.
 Keep legacy units. `delayMilliseconds: 20` means 20 milliseconds. Announcer `interval: 1` schedules 20 server ticks, even at 10 TPS.
-This build still uses native expiry for Welcome Actionbars. Omit `duration` in live designs.
+Set `duration` separately at the root, under `firstJoin` or in a world. Omit it for native expiry.
+With `delayMilliseconds: 2000` and `duration: 5s`, the current Actionbar stays visible for two seconds before the five-second Welcome. The current background then returns.
+Players can toggle Welcomes with `/tm actionbar toggle welcome` or `/tm actionbar toggle` and the background with `/tm actionbar toggle persistent`.
 
 ## `scoreboard.yml`
 

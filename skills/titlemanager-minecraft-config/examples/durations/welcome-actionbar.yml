@@ -1,4 +1,4 @@
-# Validator exercise only. Welcome Actionbars still expire natively in game.
+# The delay uses milliseconds. The duration begins after that delay.
 delayMilliseconds: 20
 duration: 20t
 firstJoin:

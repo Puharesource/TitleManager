@@ -267,6 +267,115 @@ class ActionbarDeliveryTest {
     }
 
     @Test
+    fun `a returning Welcome keeps its five seconds after the two second delay`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: true
+            text: "&a&lHello"
+        """)
+        folder.resolve("welcome-actionbar.yml").writeText("""
+            title: Hello
+            delayMilliseconds: 2000
+            duration: 5s
+        """.trimIndent())
+        for ((version, adapter, _, hello, styled) in references) {
+            val trace = scenario(version, folder, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
+                join("Alice", returning = true)
+                advanceTo(40)
+                assertEquals("§a§lHello", client("Alice").actionbar)
+                advanceTo(41)
+                assertEquals("Hello", client("Alice").actionbar)
+                advanceTo(140)
+                assertEquals("Hello", client("Alice").actionbar)
+                assertEquals(1.0, client("Alice").actionbarOpacity)
+                advanceTo(141)
+                assertEquals("§a§lHello", client("Alice").actionbar)
+            }
+            val welcome = listOf(41L, 61L, 81L, 101L, 121L).map { packet(it, hello) }
+            trace.assertMatches(Trace(version, adapter, listOf(packet(1, styled), packet(21, styled)) + welcome + packet(141, styled)))
+        }
+    }
+
+    @Test
+    fun `Welcome and background preferences are independent across reconnects`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: true
+            text: "Ping %{ping}"
+        """)
+        folder.resolve("welcome-actionbar.yml").writeText("""
+            title: Returning
+            delayMilliseconds: 200
+            duration: 10t
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            fun reconnect() = join("Alice", returning = true).apply { isOp = true }
+            val alice = reconnect()
+            advanceTo(1)
+            assertEquals("Ping 0", client("Alice").actionbar)
+            command("tm actionbar toggle persistent", alice)
+            advanceTo(2)
+            assertEquals(null, client("Alice").actionbar)
+            advanceTo(5)
+            assertEquals("Returning", client("Alice").actionbar)
+            disconnect("Alice")
+
+            val again = reconnect()
+            advanceTo(9)
+            assertEquals(null, client("Alice").actionbar)
+            advanceTo(10)
+            assertEquals("Returning", client("Alice").actionbar)
+            command("tm actionbar toggle persistent", again)
+            updatePlayer("Alice", ping = 33)
+            advanceTo(19)
+            assertEquals("Returning", client("Alice").actionbar)
+            advanceTo(20)
+            assertEquals("Ping 33", client("Alice").actionbar)
+            command("tm actionbar toggle", again)
+            disconnect("Alice")
+
+            val optedOut = reconnect()
+            advanceTo(26)
+            assertEquals("Ping 0", client("Alice").actionbar)
+            command("tm actionbar toggle welcome", optedOut)
+            disconnect("Alice")
+            reconnect()
+            advanceTo(32)
+            assertEquals("Returning", client("Alice").actionbar)
+        }
+    }
+
+    @Test
+    fun `opting out of Welcomes cancels only the pending or visible greeting`(@TempDir folder: File) {
+        folder.configureBackground("enabled: true\ntext: Lobby")
+        folder.resolve("welcome-actionbar.yml").writeText("""
+            title: Returning
+            delayMilliseconds: 200
+            duration: 5s
+            worlds:
+              arena: {title: Arena, delayMilliseconds: 0, duration: 100t}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            val alice = join("Alice", returning = true).apply { isOp = true }
+            advanceTo(1)
+            command("tm actionbar toggle", alice)
+            advanceTo(6)
+            assertEquals("Lobby", client("Alice").actionbar)
+            command("tm actionbar toggle welcome", alice)
+            changeWorld("Alice", "arena")
+            advanceTo(7)
+            assertEquals("Arena", client("Alice").actionbar)
+            command("tm actionbar toggle welcome", alice)
+            advanceTo(8)
+            assertEquals("Lobby", client("Alice").actionbar)
+            command("tm actionbar toggle", alice)
+            command("tm amsg -persistent Alice Reward")
+            advanceTo(9)
+            command("tm actionbar toggle", alice)
+            advanceTo(10)
+            assertEquals("Reward", client("Alice").actionbar)
+        }
+    }
+
+    @Test
     fun `a world can enable the inherited background on join and leaving clears it`(@TempDir folder: File) {
         folder.configureBackground("""
             enabled: false
