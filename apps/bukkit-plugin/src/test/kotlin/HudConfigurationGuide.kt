@@ -117,6 +117,13 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Only `scope: player` accepts `onDisconnect`. Choose `continue` (default), `cancel` or, for durations, `pause`.")
     appendLine("A disconnect pause resumes on return. A manual pause stays in effect. Continuing timers can expire offline.")
     appendLine("Use `format: mm:ss` (default), `compact`, `verbose` or a duration pattern. Inactive text defaults to empty and completed text to formatted zero.")
+    appendLine()
+    appendLine("Try the [Countdown definitions](../examples/countdowns/countdowns.yml) with the [Player list](../examples/countdowns/player-list.yml).")
+    appendLine("At 10 TPS the event and doors finish after ten seconds. Each player's round takes twenty seconds online. Replace the Viewer dates before deployment.")
+    appendLine("Use `%{countdown:event}` for remaining time. After the name, add `:remaining`, `:elapsed`, `:seconds`, `:percentage`, `:state` or a pattern as in `%{countdown:event:HH:mm:ss}`.")
+    appendLine("Keep the bare `%{countdown}` alias and the independent `\${countdown:10}` animation separate. The animation counts from ten to one in one-second steps.")
+    appendLine("The validator flags undeclared names for a runtime check. Confirm the spelling or start an ad hoc timer with `/tm cd start bonus 30s`.")
+    appendLine("Use synthetic players for previews. Exclude `playerinfo.sqlite` and `countdown-state.json` from all packages.")
     dynamicHudGuide()
 }
 

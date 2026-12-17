@@ -18,6 +18,25 @@ import kotlin.test.assertNull
 
 class ViewerPackageTest {
     @Test
+    fun `the Countdown example previews all clocks and exports definitions without player or timer state`() {
+        val folder = File(System.getProperty("hudExamples"), "countdowns")
+        val definitions = folder.resolve("countdowns.yml").readText()
+        val zip = archive("countdowns.yml" to definitions, "player-list.yml" to folder.resolve("player-list.yml").readText())
+        val result = previewPackage(request(zip))
+        for (name in listOf("Alice", "Bob")) {
+            val list = result.client(name).apply { playerListOpen = true }.playerList!!
+            assertEquals("Event 00:09 | Doors 00:09", list.header)
+            assertEquals("Round 00:09", list.footer)
+        }
+        val files = result.getValue("files").jsonObject
+        assertEquals(definitions, files.getValue("countdowns.yml").jsonPrimitive.content)
+        assertNull(files["countdown-state.json"])
+        assertNull(files["playerinfo.sqlite"])
+        val downloaded = result.getValue("download").jsonPrimitive.content
+        assertEquals(files, previewPackage(request(downloaded)).getValue("files"))
+    }
+
+    @Test
     fun `the Actionbar package replays each visit with independent suspensions`() {
         val folder = File(System.getProperty("hudExamples"), "actionbar")
         val zip = archive(*folder.walk().filter { it.isFile }.map {
@@ -122,6 +141,7 @@ class ViewerPackageTest {
         for ((archive, diagnostic) in listOf(
             archive("../welcome-title.yml" to welcome) to "Unsafe",
             archive("countdowns.yml" to "countdowns: {}", "countdown-state.json" to "private") to "Unsafe",
+            archive("countdowns.yml" to "countdowns: {}", "playerinfo.sqlite" to "private") to "Unsafe",
             archive("animations/../welcome-title.yml" to welcome) to "Unsafe",
             archive("animations/banner.txt" to "One", "animations/BANNER.txt" to "Two") to "Duplicate",
             archive("welcome-title.yml" to "#".repeat(65537)) to "64 KiB",

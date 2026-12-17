@@ -153,6 +153,7 @@ tasks.test {
     dependsOn(spigot17.classesTaskName)
     val examples = rootProject.layout.projectDirectory.dir("skills/titlemanager-minecraft-config/examples")
     inputs.dir(examples.dir("columns"))
+    inputs.dir(examples.dir("countdowns"))
     inputs.dir(examples.dir("account"))
     inputs.dir(examples.dir("actionbar"))
     inputs.dir(examples.dir("designs"))

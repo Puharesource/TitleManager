@@ -54,6 +54,38 @@ The HUD displays the shared client’s formatted title, subtitle and opacity.
 The backdrop is a local illustration. The bundled fonts may differ from
 particular game releases.
 
+## Replay a Countdown through lag and reconnects
+
+Copy the [Countdown example](../../skills/titlemanager-minecraft-config/examples/countdowns)
+into a temporary folder. Add `advanced.yml` with `usingConfig: true`, then run
+`./gradlew runViewer -PviewerConfig=/absolute/path/to/that/folder`.
+The Viewer fills in missing files. Keep `playerinfo.sqlite` and `countdown-state.json` private.
+The Scenario starts at the Unix epoch, so the example uses Copenhagen times ten seconds apart in 1970.
+
+Open **Player list**. Seek to each tick before making the change and pause after each command.
+Use the console as sender. The command reply includes the tick it describes.
+
+| Tick | Action |
+| --- | --- |
+| 0 | In **Environment**, keep 20 TPS and set **Lag (ms/tick)** to 50. Each tick now takes 100 ms. |
+| 20 | Choose **+ Join** and enter Bob. |
+| 22 | Select Alice and choose **Environment → Disconnect**. Her personal round pauses. |
+| 25 | Run `/tm cd pause event`. The server-wide timer holds 7,500 ms. |
+| 30 | Run `/tm cd add event 2s`. |
+| 35 | In **Configuration**, change the event duration to `30s` and add `format: s.SSS` under `event`. Choose **Save and reload**. The paused reading becomes `9.500`. |
+| 40 | Run `/tm cd resume event`. |
+| 62 | Join Alice again. Her round resumes. |
+| 82 | Run `/tm cd status event` and seek back to tick 82. Both players see `Event 5.300 \| Doors 00:02`. Alice has eight seconds on her round and Bob has seven. |
+| 138 | Both shared timers have ended. Alice has six nominal seconds left and Bob has five. |
+
+Choose **Replay**, then switch between 1.8.8 and 1.20.4. The
+[Viewer test](src/test/kotlin/ViewerSessionTest.kt) repeats the same inputs on both versions.
+[CountdownDisplayTest](src/test/kotlin/CountdownDisplayTest.kt) checks a second workload
+against independent Paper header packets with eight players and 1,000 idle definitions.
+Each player receives one initial reading, ten changes in 200 ticks, zero packets in
+200 paused ticks and one update on completion. Restarting after everyone disconnects
+sends no further packets.
+
 ## Compare Actionbar clocks
 
 Join Bob and set **TPS** to 10 in **Environment**, with no added lag. As console, run

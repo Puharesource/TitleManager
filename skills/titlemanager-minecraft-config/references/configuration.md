@@ -779,6 +779,13 @@ Only `scope: player` accepts `onDisconnect`. Choose `continue` (default), `cance
 A disconnect pause resumes on return. A manual pause stays in effect. Continuing timers can expire offline.
 Use `format: mm:ss` (default), `compact`, `verbose` or a duration pattern. Inactive text defaults to empty and completed text to formatted zero.
 
+Try the [Countdown definitions](../examples/countdowns/countdowns.yml) with the [Player list](../examples/countdowns/player-list.yml).
+At 10 TPS the event and doors finish after ten seconds. Each player's round takes twenty seconds online. Replace the Viewer dates before deployment.
+Use `%{countdown:event}` for remaining time. After the name, add `:remaining`, `:elapsed`, `:seconds`, `:percentage`, `:state` or a pattern as in `%{countdown:event:HH:mm:ss}`.
+Keep the bare `%{countdown}` alias and the independent `${countdown:10}` animation separate. The animation counts from ten to one in one-second steps.
+The validator flags undeclared names for a runtime check. Confirm the spelling or start an ad hoc timer with `/tm cd start bonus 30s`.
+Use synthetic players for previews. Exclude `playerinfo.sqlite` and `countdown-state.json` from all packages.
+
 ## Registered values
 
 Each row lists equivalent spellings. Define literal or computed aliases in `placeholder.yml`.

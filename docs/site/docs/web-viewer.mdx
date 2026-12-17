@@ -98,6 +98,21 @@ In the local development Viewer, use `/tm actionbar show Bob reward` after joini
 Try `/tm actionbar msg -persistent Bob Maintenance`, then `/tm actionbar clear Bob`.
 Plugins can use the same [named messages and suspension handles in Java and Kotlin](./actionbar-messages).
 
+### Replay a Countdown
+
+Zip `countdowns.yml` and `player-list.yml` from the [Countdown example](https://github.com/Puharesource/TitleManager/tree/main/skills/titlemanager-minecraft-config/examples/countdowns).
+Import as **Fresh** and open **Player list**. At tick 22, Alice and Bob each see
+`Event 00:09 | Doors 00:09` and `Round 00:09`. The event measures elapsed time,
+the doors follow a [zoned deadline](./configuration#countdownsyml) and each round lasts 200 ticks.
+The Viewer starts at the Unix epoch. Replace the example dates before deployment.
+Keep `playerinfo.sqlite` and `countdown-state.json` out of the ZIP.
+
+For commands, lag and reconnects, use the [local development Viewer walkthrough](https://github.com/Puharesource/TitleManager/tree/main/apps/hud-simulation#replay-a-countdown-through-lag-and-reconnects).
+Compare the [live placeholders](./placeholders#live-countdowns) with `/tm cd status event`.
+The [command guide](./commands#countdowns) covers ad hoc timers and personal targets.
+Grant only the required [operation permissions](./permissions), or use the
+[plugin API and lifecycle events](./developers#own-a-countdown-from-a-plugin) for timers owned by another plugin.
+
 ### Edit and download your HUD
 
 1. Select **Edit files** below the HUD. Choose `scoreboard.yml` to change the Sidebar.

@@ -221,7 +221,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::TitleSubCommand)
                     singleOf(::ActionbarSubCommand)
                     singleOf(::BossBarSubCommand)
-                    single { CountdownSubCommand(get(), getOrNull()) }
+                    single { CountdownSubCommand(get(), getOrNull(), ::countdownCommandSucceeded) }
                     singleOf(::SidebarSubCommand)
                     singleOf(::PlayerListSubCommand)
                     singleOf(::TitleBroadcastSubCommand)
@@ -396,6 +396,9 @@ open class TitleManagerPlugin : JavaPlugin() {
     internal val serverApi by lazy { serverApiClassLoader() }
     internal val playerState by lazy { PlayerStateReader(serverApi, hudFormatting) }
     internal val absorption by lazy { AbsorptionReader(serverApi, hudFormatting) }
+
+    // A successful Countdown command may produce neither chat feedback nor a HUD packet.
+    protected open fun countdownCommandSucceeded() = Unit
 
     protected open fun serverClock(): Clock = Clock.systemDefaultZone()
 
