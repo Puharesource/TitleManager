@@ -104,7 +104,7 @@ private fun validateCopy(candidate: Path, report: ValidationReport, sidebarActio
         val originalSidebar = if (sidebarAction != null && file.exists()) file.readText().takeIf { it.isNotEmpty() } else null
         val resources = ConfigurationResourceProvider { ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }
         val config = ConfigurationManager(resources, copy)
-        report.warnings += config.formattingWarnings
+        report.warnings += config.warnings
         // The plugin only checks for script files. Never copy or open their contents.
         rejectLegacyScriptsDirectory(candidate)
         val version = report.assumptions.getValue("server-version")

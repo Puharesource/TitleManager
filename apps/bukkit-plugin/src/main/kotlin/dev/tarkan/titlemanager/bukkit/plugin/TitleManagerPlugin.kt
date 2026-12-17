@@ -130,7 +130,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     private fun enablePlugin() {
         configurationFailureRuntimeCapabilities = null
         val configurationManager = ConfigurationManager(this, dataFolder.toPath())
-        configurationManager.formattingWarnings.forEach(logger::warning)
+        configurationManager.warnings.forEach(logger::warning)
         val clock = serverClock()
         configurationManager.placeholderConfiguration.simpleDateFormat.timeZone = TimeZone.getTimeZone(clock.zone)
         val versionModuleSelector = createVersionModuleSelector()
@@ -236,7 +236,9 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single { createExternalPlaceholderIntegration() }
                     single { BungeeCordService(this@TitleManagerPlugin) }
                     single {
-                        val displays = BukkitAnnouncementDisplays(get(), configurationManager.announcerConfiguration.textFormat, runtimeCapabilities)
+                        val format = configurationManager.announcerConfiguration.textFormat
+                            ?: configurationManager.advancedConfiguration.textFormat
+                        val displays = BukkitAnnouncementDisplays(get(), format, runtimeCapabilities)
                         AnnouncerService(get(), get(), get(), displays)
                     }
                     if (configurationManager.advancedConfiguration.usingConfig) {

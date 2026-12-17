@@ -41,7 +41,7 @@ class BossBarsConfiguration(
 }
 
 internal class BossBarDisplays(bar: BossBarDefinition, path: String) {
-    private val base = bar.display(path)
+    val base = bar.display(path)
     val followedCountdown = base.followedCountdown
     private val worlds = bar.worlds.mapValues { (world, settings) ->
         val display = settings.resolve(bar).display("$path.worlds.$world")
@@ -112,6 +112,11 @@ internal fun bossBarColor(input: String) = BossBarColor.entries.find { it.name.e
 internal fun bossBarStyle(input: String) = BossBarStyle.entries.find { it.name.equals(input.replace('-', '_'), ignoreCase = true) }
 
 internal class BossBarPresentation(val path: String, val bar: BossBarDefinition, val progress: BossBarProgress) {
+    val file = when {
+        path.startsWith("bars.") -> ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME
+        path.startsWith("countdowns.") -> ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME
+        else -> ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME
+    }
     val followedCountdown = progress.countdown.takeIf { progress.follow }
     val sources = buildMap {
         put("text", bar.text)
@@ -153,7 +158,7 @@ internal class BossBarPresentation(val path: String, val bar: BossBarDefinition,
                         "progress.max" -> number != null && number > 0
                         else -> true
                     }
-                    if (!valid) throw ConfigurationException("boss-bars.yml: $path.$field: $location: invalid value '$input'")
+                    if (!valid) throw ConfigurationException("${this.file}: $path.$field: $location: invalid value '$input'")
                 }
             }
             if (source.dynamic()) check(source, path)
