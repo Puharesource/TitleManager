@@ -185,7 +185,12 @@ class Countdown private constructor(
         activate()
     }
 
+    /** Distinguish successive runs even when a restart happens between two display readings. */
+    var runNumber = 0L
+        private set
+
     private fun activate() {
+        runNumber++
         initialize()
         sampledAt = now()
         origin = (timing as? CountdownTiming.Absolute)?.startsAtMillis ?: sampledAt

@@ -74,6 +74,7 @@ class CountdownService(
     }
 
     private fun bind(id: String, timer: Countdown, playerId: UUID? = null) {
+        onBind?.invoke(id, timer, playerId)
         val entries = messages.getValue(id)
         if (entries.milestones.isEmpty() && entries.onComplete == null && entries.onCancel == null) return
         timer.milestones = entries.thresholds
@@ -118,6 +119,19 @@ class CountdownService(
 
     // One clock sample per visible timeline and tick, even across many viewers and fields.
     private val readings = mutableMapOf<Countdown, CountdownSnapshot>()
+    private var onBind: ((String, Countdown, UUID?) -> Unit)? = null
+    private var onTick: (() -> Unit)? = null
+
+    /** Include future personal instances without creating idle timers for players who never use them. */
+    internal fun trackTimers(afterTick: () -> Unit, listener: (String, Countdown, UUID?) -> Unit) {
+        onTick = afterTick
+        onBind = listener
+        for ((id, timer) in globals) listener(id, timer, null)
+        for ((playerId, timelines) in players) {
+            for ((id, timer) in timelines) listener(id, timer, playerId)
+        }
+    }
+
     private val needsTicks = configuration.definitions.isNotEmpty()
     private var task: BukkitTask? = null
 
@@ -131,6 +145,7 @@ class CountdownService(
             clock.serverTicks++
             readings.clear()
             for (timer in subscriptions.keys) readings[timer] = timer.snapshot()
+            onTick?.invoke()
             if (adHoc.isEmpty()) return@Runnable
             adHoc.values.removeAll { it.hasEndedFor(configuration.retention) }
             if (!needsTicks && adHoc.isEmpty()) {
@@ -157,10 +172,14 @@ class CountdownService(
 
     /** Server-thread display reading. Observing a manual Countdown never activates it. */
     fun snapshot(id: String, playerId: UUID): CountdownSnapshot? {
-        val timer = globals[id] ?: players[playerId]?.get(id)
+        val timer = existing(id, playerId)
             ?: adHoc[AdHocKey(id, playerId)] ?: adHoc[AdHocKey(id, null)] ?: return null
-        return readings.getOrPut(timer) { timer.snapshot() }
+        return snapshot(timer)
     }
+
+    internal fun existing(id: String, playerId: UUID?): Countdown? = globals[id] ?: players[playerId]?.get(id)
+
+    internal fun snapshot(timer: Countdown) = readings.getOrPut(timer) { timer.snapshot() }
 
     fun global(id: String): Countdown? = globals[id] ?: adHoc[AdHocKey(id, null)]
 
@@ -183,6 +202,8 @@ class CountdownService(
             timer.milestones = null
         }
         subscriptions.clear()
+        onTick = null
+        onBind = null
         HandlerList.unregisterAll(this)
         task?.cancel()
     }

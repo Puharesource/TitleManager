@@ -335,6 +335,8 @@ Try **Environment → Suspend Actionbar output**. Deadlines still advance while 
 | `bars.*.progress.value` | String | — | no |
 | `bars.*.progress.current` | String | — | no |
 | `bars.*.progress.max` | String | — | no |
+| `bars.*.progress.countdown` | String | — | no |
+| `bars.*.progress.follow` | Boolean | — | no |
 | `bars.*.progress.inverted` | Boolean | — | no |
 | `bars.*.progress.transition` | TitleManagerDuration | ticks or elapsed | no |
 | `bars.*.effects` | object | — | no |
@@ -352,6 +354,8 @@ Try **Environment → Suspend Actionbar output**. Deadlines still advance while 
 | `bars.*.worlds.*.progress.value` | String | — | no |
 | `bars.*.worlds.*.progress.current` | String | — | no |
 | `bars.*.worlds.*.progress.max` | String | — | no |
+| `bars.*.worlds.*.progress.countdown` | String | — | no |
+| `bars.*.worlds.*.progress.follow` | Boolean | — | no |
 | `bars.*.worlds.*.progress.inverted` | Boolean | — | no |
 | `bars.*.worlds.*.progress.transition` | TitleManagerDuration | ticks or elapsed | no |
 | `bars.*.worlds.*.effects` | object | — | no |
@@ -382,9 +386,11 @@ bars: {}
 
 Boss bars start disabled. Set `enabled: true` to show enabled persistent definitions on join and reload.
 Use `type: persistent` (default), plain or formatted text and a percentage from 0 to 100. Only timed bars take a positive duration.
-Timed and controlled bars wait for activation. Use `type: timed` with `duration: 10m` and `progress: remaining` for a draining bar.
+By default, timed and controlled bars wait for activation. Use `type: timed` with `duration: 10m` and `progress: remaining` for a draining bar.
 Use `20t` for server ticks or `1s` for elapsed time. Omit duration for `type: controlled` to keep the bar until stopped.
 Reconnection and reload preserve deadlines. A restart discards temporary bars.
+For a named Countdown in `countdowns.yml`, use `text: "Time left %{countdown:event}"` and `progress: {countdown: event}` to read its remaining percentage. Add `inverted: true` for elapsed percentage.
+Only `type: controlled` with no duration can use `progress: {countdown: event, follow: true}` to appear on start, freeze on pause and disappear on cancellation, reset or completion.
 Set `progress: '%{xp-percentage}'` for a live percentage or `progress: {current: '%{online}', max: '%{max}'}` for capacity.
 For health use `progress: {current: '%{health}', max: '%{max-health}', transition: 300ms}`. Supply raw numbers without a percent sign.
 Use `elapsed` to fill over a timed bar's lifetime. Reverse any source with `inverted: true`, for example `progress: {value: 75, inverted: true}`.
