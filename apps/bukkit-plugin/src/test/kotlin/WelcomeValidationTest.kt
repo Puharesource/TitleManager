@@ -8,6 +8,21 @@ import kotlin.test.assertEquals
 
 class WelcomeValidationTest {
     @Test
+    fun `a legacy target warns about the missing Welcome part without rejecting its Title`(@TempDir folder: Path) {
+        folder.resolve("boss-bars.yml").writeText("enabled: true")
+        folder.resolve("welcome.yml").writeText("""
+            firstJoin:
+              variants:
+                introduction: {title: Hello, bossBar: {text: Guide}}
+        """.trimIndent())
+        for (version in listOf("1.8.8", "1.9")) {
+            val report = validateOffline(folder, mapOf("server-version" to version))
+            assertEquals(0, report.exitCode, report.errors.joinToString())
+            assertEquals(version == "1.8.8", report.warnings.any { "welcome.yml" in it && "Boss bar" in it })
+        }
+    }
+
+    @Test
     fun `a disabled Boss bar service warns only for an enabled Welcome with a bar`(@TempDir folder: Path) {
         folder.resolve("boss-bars.yml").writeText("enabled: false")
         for (enabled in listOf(true, false)) {
