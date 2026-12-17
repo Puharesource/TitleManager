@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
 import dev.tarkan.titlemanager.animation.VariablePlaceholderAnimation
+import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
@@ -13,11 +14,12 @@ import kotlin.coroutines.cancellation.CancellationException
 internal fun playerAnimationParser(
     variables: VariablePlaceholderRegistry<PlayerContext>,
     animations: AnimationPlaceholderRegistry<PlayerContext>,
+    placeholders: PlaceholderConfiguration,
     legacyColors: Boolean = true,
     escape: (String) -> String = { it }
 ) = AnimationParser(animations) { node, timing ->
     val pipeline = try {
-        variables.compilePipeline(node, recoverInvalidSteps = true)
+        variables.compilePipeline(node, placeholders, recoverInvalidSteps = true)
     } catch (_: IllegalArgumentException) {
         // Commands may bypass configuration validation. Recover just this one expression.
         val variable = variables[node.id.substringBefore('|')] ?: return@AnimationParser null
@@ -79,6 +81,7 @@ internal class PlaceholderPipeline(
 
 internal fun VariablePlaceholderRegistry<PlayerContext>.compilePipeline(
     node: IntermediaryVariablePlaceholderNode,
+    placeholders: PlaceholderConfiguration,
     recoverInvalidSteps: Boolean = false
 ): PlaceholderPipeline? {
     // A registered alias may itself contain a pipe. The gradient payload is free-form legacy text.
@@ -101,17 +104,17 @@ internal fun VariablePlaceholderRegistry<PlayerContext>.compilePipeline(
     val operations = mutableListOf<Transformation>()
     if (data != null && variable is PlayerVariable && variable.shorthand != null) {
         operations += when (variable.shorthand) {
-            Shorthand.PRECISION -> operation("round:$data")
+            Shorthand.PRECISION -> placeholders.operation("round:$data")
             Shorthand.CASE -> {
                 require(data == "upper" || data == "lower") { "'$id' expects upper or lower." }
-                operation(data)
+                placeholders.operation(data)
             }
         }
         data = null
     }
     for (source in parts.drop(1)) {
         operations += try {
-            operation(source)
+            placeholders.operation(source)
         } catch (error: IllegalArgumentException) {
             if (!recoverInvalidSteps) throw error
             // Keep parsing the command so even a later default can recover this step.
@@ -144,7 +147,7 @@ private fun String.splitLiteral(separator: Char): List<String> {
 
 private val arity = textArity + numericArity
 
-private fun operation(source: String): Transformation {
+private fun PlaceholderConfiguration.operation(source: String): Transformation {
     val parts = source.splitLiteral(':')
     val name = parts.first()
     require(name.isNotEmpty()) { "Remove the empty transformation after '|'." }
