@@ -22,6 +22,7 @@ import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
 import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderValue
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
@@ -80,13 +81,14 @@ internal class MiniMessageAnimations(
         line: IntermediaryParsedAnimationLine,
         format: TextFormat,
         requireAvailable: Boolean = false,
-        nodes: List<IntermediaryLineNode> = line.parse()
+        nodes: List<IntermediaryLineNode> = line.parse(),
+        persistent: Boolean = false
     ): TimelineAnimation<PlayerContext, HudFrame> {
         fun literal(text: String): TimelineAnimation<PlayerContext, HudFrame> {
             // A named icon can be the only source of live values on an otherwise static line.
             val live = hasLiveIcon(text)
             val frame = StaticAnimation<PlayerContext, HudFrame>(TimedItem(line.timing, HudFrame(text, live)))
-            if (!live) return frame
+            if (!live && !(persistent && ExternalRefresh.token.containsMatchIn(text))) return frame
             return object : TimelineAnimation<PlayerContext, HudFrame> by frame {
                 override val refreshWhileVisible = true
             }
@@ -102,6 +104,10 @@ internal class MiniMessageAnimations(
                             return@map StaticAnimation(TimedItem(line.timing, unknown))
                         }
                         return@map literal("").mapFrames { error("Unknown placeholder '${node.id}'") }
+                    }
+                    if (persistent && pipeline.direct && node.data == null &&
+                        (pipeline.variable.id == "balance" || pipeline.variable.id == "group")) {
+                        return@map literal("%{${pipeline.variable.id}}")
                     }
                     fun resolve(context: PlayerContext): HudFrame {
                         context.plugin.hudObserver?.lookup()
@@ -128,7 +134,7 @@ internal class MiniMessageAnimations(
                 is IntermediaryAnimationPlaceholderNode -> {
                     val source = sources[node.id.lowercase()]
                     if (source != null) {
-                        FrameSequence(source.value.map { parse(it, format, requireAvailable) })
+                        FrameSequence(source.value.map { parse(it, format, requireAvailable, persistent = persistent) })
                             .mapFrames(HudFrame::nested)
                     } else characterAnimation(node, format, requireAvailable) ?: animations[node.id]?.compile(node.data)?.mapFrames {
                         if (node.id.equals("cycle", true)) HudFrame(it) else HudFrame(format.parseComponent(it, namedStyles))

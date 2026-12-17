@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.animation
 
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.bukkit.integration.externalTokens
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.bukkit.text.compose
@@ -28,6 +29,27 @@ internal data class HudFrame private constructor(private val parts: List<Part>) 
         }
     }
     operator fun plus(other: HudFrame) = HudFrame(parts + other.parts)
+
+    // Provider results stay separate from authored markup, including inside animation files.
+    fun resolveRequests(window: ExternalRefresh.Window): HudFrame {
+        if (!hasRequests) return this
+        return HudFrame(buildList {
+            for (part in parts) when (part) {
+                is Nested -> add(Nested(part.frame.resolveRequests(window)))
+                is Value -> add(part)
+                is Source -> {
+                    var offset = 0
+                    for (token in ExternalRefresh.token.findAll(part.text)) {
+                        if (offset < token.range.first) add(Source(part.text.substring(offset, token.range.first), part.liveIcon))
+                        val text = window.resolve(token.value)
+                        add(Value(ComponentSerializer.deserialize(text), text != token.value))
+                        offset = token.range.last + 1
+                    }
+                    if (offset < part.text.length) add(Source(part.text.substring(offset), part.liveIcon))
+                }
+            }
+        })
+    }
 
     fun render(format: TextFormat, context: PlayerContext): Component {
         val values = mutableListOf<Component>()

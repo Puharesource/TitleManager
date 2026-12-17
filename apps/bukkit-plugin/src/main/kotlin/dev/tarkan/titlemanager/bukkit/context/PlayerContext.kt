@@ -601,6 +601,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private var polls: ExternalPolls? = null
 
+    internal fun externalWindow() = externalRefresh().Window { lookup(it) }
+
     private fun externalRefresh() = ExternalRefresh(
         placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds, coroutineScopeManager.deadlines,
         polls ?: ExternalPolls(coroutineScopeManager, ::lookup).also { polls = it }
@@ -908,12 +910,13 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val sessionId = nextPlayerListSessionId()
 
         playerListJob = launchDisplay(RuntimeCapability.PLAYER_LIST, listOf(header, footer)) {
-            val headerAnimation = createAnimation(header, format)
-            val footerAnimation = createAnimation(footer, format)
+            val headerAnimation = createAnimation(header, format, persistent = true)
+            val footerAnimation = createAnimation(footer, format, persistent = true)
             if (headerAnimation.refreshWhileVisible || footerAnimation.refreshWhileVisible ||
                 "\${" in header || "\${" in footer) {
-                val top by lazy { DisplayPlayback(headerAnimation, format, loop = true) }
-                val bottom by lazy { DisplayPlayback(footerAnimation, format, loop = true) }
+                val requests by lazy { externalWindow() }
+                val top by lazy { DisplayPlayback(headerAnimation, format, loop = true, requests = requests) }
+                val bottom by lazy { DisplayPlayback(footerAnimation, format, loop = true, requests = requests) }
                 onDisplayTicks(updateIntervalMilliseconds) {
                     val current = top.current() to bottom.current()
                     if (current != lastPlayerListHeaderAndFooter) {
@@ -1239,6 +1242,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
+    internal fun richText(format: TextFormat?) = (format ?: advancedConfiguration.textFormat) != TextFormat.LEGACY
+
     internal fun liveIcon(source: String, format: TextFormat?) =
         (format ?: advancedConfiguration.textFormat) != TextFormat.LEGACY && miniMessageAnimations.hasLiveIcon(source)
 
@@ -1506,11 +1511,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
-    private fun createAnimation(line: String, format: TextFormat?, timing: Timing = Timing.default, start: CoroutineStart = CoroutineStart.DEFAULT): TimelineAnimation<PlayerContext, HudFrame> {
+    private fun createAnimation(line: String, format: TextFormat?, timing: Timing = Timing.default, start: CoroutineStart = CoroutineStart.DEFAULT, persistent: Boolean = false): TimelineAnimation<PlayerContext, HudFrame> {
         val parsedLine = intermediaryParser.parseLine(line, timing)
 
         val mode = format ?: advancedConfiguration.textFormat
-        if (mode != TextFormat.LEGACY) return miniMessageAnimations.parse(parsedLine, mode)
+        if (mode != TextFormat.LEGACY) return miniMessageAnimations.parse(parsedLine, mode, persistent = persistent)
         val animation = animationParser.parseAnimation(parsedLine)
         val prepared = if (animation.refreshWhileVisible) animation else animation.prepare(start)
         return prepared.mapFrames(::HudFrame)
@@ -1546,15 +1551,17 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         is Sidebar.Literal -> SidebarFrames(SidebarText.Styled(config.literals.getValue(input)))
         is Sidebar.Formatted -> {
             val format = config.textFormat
-            val animation = createAnimation(input.source, format)
-            val playback by lazy { DisplayPlayback(animation, format, loop = true) }
+            val animation = createAnimation(input.source, format, persistent = true)
+            val playback by lazy { DisplayPlayback(animation, format, loop = true, requests = externalWindow()) }
             fun render(text: HudFrame): SidebarText = if (format == TextFormat.LEGACY) SidebarText.Legacy(text.source.hudText())
                 else SidebarText.Styled(text.component(format))
             val frames = animation.flow(this, isInfinite = true).map {
                 if (it.hasRequests) coroutineScopeManager.onMain { render(it) } else render(it)
             }
             val filtered = frames.distinctUntilChanged()
-            SidebarFrames(filtered, animation.refreshWhileVisible || "\${" in input.source) { render(playback.currentText()) }
+            SidebarFrames(filtered, animation.refreshWhileVisible || "\${" in input.source) {
+                if (format == TextFormat.LEGACY) render(playback.currentText()) else SidebarText.Styled(playback.current())
+            }
         }
     }
 
@@ -1625,7 +1632,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         animation: TimelineAnimation<PlayerContext, HudFrame>,
         private val format: TextFormat?,
         private val loop: Boolean,
-        val interval: Long = 0
+        val interval: Long = 0,
+        private val requests: ExternalRefresh.Window? = null
     ) {
         private var start: TimeMark = plugin.elapsedTimeSource.markNow()
         private val timeline by lazy {
@@ -1650,7 +1658,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
 
         fun current(): Component {
-            val text = currentText()
+            val frame = currentText()
+            val text = if (requests != null && format != TextFormat.LEGACY) frame.resolveRequests(requests) else frame
             // PlaceholderAPI substitutions are resolved during component conversion.
             if (text != lastText || text.hasRequests) {
                 component = text.component(format)

@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.bukkit.animation.HudFrame
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
 import net.kyori.adventure.text.Component
 import dev.tarkan.titlemanager.bukkit.api.BossBarStyle
@@ -52,9 +53,10 @@ internal class BossBarPlayback(
     )
         private set
     private var lastText: HudFrame? = null
+    private val requests by lazy { context.externalWindow() }
 
     private inner class Frame(val source: String, format: TextFormat? = TextFormat.LEGACY, numeric: Boolean = false) {
-        val dynamic = source.dynamic() || context.liveIcon(source, format)
+        val dynamic = source.dynamic() || context.liveIcon(source, format) || ExternalRefresh.token.containsMatchIn(source)
         private val timeline = if (dynamic) context.bossBarAnimation(source, format, numeric) else null
 
         fun frame(elapsed: Long): HudFrame {
@@ -126,7 +128,8 @@ internal class BossBarPlayback(
         val percent = edits.progress ?: progressAt(sample)
         display = display.copy(
             text = resolve("text", display.text) {
-                val frame = text.frame(elapsed)
+                val raw = text.frame(elapsed)
+                val frame = if (raw.hasRequests && context.richText(format)) raw.resolveRequests(requests) else raw
                 if (frame == lastText && !frame.hasRequests) display.text
                 else context.bossBarText(frame, format).also { lastText = frame }
             },

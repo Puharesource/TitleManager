@@ -45,7 +45,7 @@ internal class BossBarAnimations(
 
     fun timeline(context: PlayerContext, source: String, format: TextFormat, numeric: Boolean): AnimationTimeline<() -> HudFrame> {
         val line = lines.parseLine(source)
-        val animation = if (!numeric && format != TextFormat.LEGACY) rich.parse(line, format, requireAvailable = true)
+        val animation = if (!numeric && format != TextFormat.LEGACY) rich.parse(line, format, requireAvailable = true, persistent = true)
             else parser(numeric).parseAnimation(line).mapFrames(::HudFrame)
         return AnimationTimeline.fromTimedItems(animation.singleIterationRenderers(context, true))
     }
