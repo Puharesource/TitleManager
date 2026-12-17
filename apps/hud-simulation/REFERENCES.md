@@ -493,6 +493,13 @@ texture key for Steve. The final reference adds a shadow to Alice's head.
 Compare its component bytes after the Title packet ID with each surface
 independently of generated Boss bar and Sidebar identifiers.
 
+For layout, inspect the installed 26.1.2 client with `javap -c -p`.
+Both `net.minecraft.client.gui.font.AtlasGlyphProvider` and
+`net.minecraft.client.gui.font.PlayerGlyphProvider` use `GlyphInfo.simple(8)`.
+`com.mojang.blaze3d.font.GlyphInfo.getAdvance(boolean)` adds one pixel
+for bold. The browser check measures the 8 × 8 image and its advance
+separately. The Viewer draws original samples without bundling game assets.
+
 ```js
 const { createSerializer } = require("minecraft-protocol")
 const nbt = require("prismarine-nbt")

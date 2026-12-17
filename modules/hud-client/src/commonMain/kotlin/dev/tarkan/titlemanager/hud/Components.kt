@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.hud
 
+import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.RichStyle
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.text.TextShadow
@@ -15,26 +16,41 @@ internal class DecodedText(val text: String, val rich: RichText = RichText(text)
 
 internal fun Payload.readText(nbt: Boolean = false, styled: Boolean = true): DecodedText {
     val root = if (nbt) nbtComponent(byte(), 0) else Json.parseToJsonElement(string())
-    val rich = root.richText(styled, supportsShadows)
+    val rich = root.richText(styled, this)
     return DecodedText(rich.formatted(), rich)
 }
 
 internal fun Payload.message(nbt: Boolean = false) = readText(nbt).also { requireEnd() }
 
-private fun JsonElement.richText(styled: Boolean, supportsShadows: Boolean): RichText = when (this) {
+private fun JsonElement.richText(styled: Boolean, input: Payload): RichText = when (this) {
     JsonNull -> RichText("")
     is JsonPrimitive -> RichText(content)
     // A component array appends to its first element. The extra field instead
     // appends each child independently to its enclosing object.
     is JsonArray -> {
-        val parent = firstOrNull()?.richText(styled, supportsShadows) ?: RichText("")
-        parent.copy(children = parent.children + drop(1).map { it.richText(styled, supportsShadows) })
+        val parent = firstOrNull()?.richText(styled, input) ?: RichText("")
+        parent.copy(children = parent.children + drop(1).map { it.richText(styled, input) })
     }
-    is JsonObject -> RichText(
-        requireNotNull(get("text")) { "Missing component text" }.jsonPrimitive.content,
-        if (styled) richStyle(supportsShadows) else RichStyle(),
-        get("extra")?.jsonArray?.map { it.richText(styled, supportsShadows) }.orEmpty()
-    )
+    is JsonObject -> {
+        val image = when {
+            "sprite" in this -> InlineObject.Sprite(
+                getValue("sprite").jsonPrimitive.content, get("atlas")?.jsonPrimitive?.content ?: "minecraft:blocks"
+            )
+            "player" in this -> InlineObject.PlayerHead(
+                getValue("player").jsonPrimitive.content, get("hat")?.jsonPrimitive?.boolean ?: true
+            )
+            else -> null
+        }
+        require(image == null || input.supportsObjects) { "Unsupported inline object" }
+        val text = get("text")?.jsonPrimitive?.content
+        require((image == null) != (text == null)) { "Expected text or an inline object" }
+        RichText(
+            text.orEmpty(),
+            if (styled) richStyle(input.supportsShadows) else RichStyle(),
+            get("extra")?.jsonArray?.map { it.richText(styled, input) }.orEmpty(),
+            image
+        )
+    }
 }
 
 private fun JsonObject.richStyle(supportsShadows: Boolean): RichStyle {
@@ -75,7 +91,9 @@ private fun Payload.nbtComponent(type: Int, depth: Int): JsonElement {
                 val name = nbtString()
                 when {
                     field == 3 && name == "shadow_color" -> put(name, int())
-                    field == 1 && name in styles -> put(name, byte().also { require(it in 0..1) } == 1)
+                    field == 1 && (name in styles || name == "hat") -> put(name, byte().also { require(it in 0..1) } == 1)
+                    field == 8 && (name == "player" || name == "sprite" || name == "atlas") -> put(name, nbtString())
+                    field == 10 && name == "player" -> put(name, readProfile())
                     field == 8 && (name == "text" || name == "color" || name == "font" || name.isEmpty()) -> put(name.ifEmpty { "text" }, nbtString())
                     field == 10 && name == "clickEvent" -> readLink()
                     field == 9 && name == "extra" -> {
@@ -89,6 +107,22 @@ private fun Payload.nbtComponent(type: Int, depth: Int): JsonElement {
         }
         else -> throw IllegalArgumentException("Expected a text component")
     }
+}
+
+// The compact name is a string. Texture and UUID profiles are single-field compounds.
+private fun Payload.readProfile(): String {
+    val type = byte()
+    val name = nbtString()
+    val source = when {
+        type == 8 && name == "texture" -> nbtString()
+        type == 11 && name == "id" -> {
+            require(int() == 4) { "Expected four UUID words" }
+            listOf(4, 2, 2, 2, 6).joinToString("-") { size -> ByteArray(size) { byte().toByte() }.toHexString() }
+        }
+        else -> throw IllegalArgumentException("Unsupported head profile $name")
+    }
+    require(byte() == 0) { "Unexpected head profile data" }
+    return source
 }
 
 // CraftChatMessage auto-links domains. HUD text is visible but never interactive.
@@ -142,7 +176,8 @@ private fun RichText.formatted(): String = buildString {
     }
     fun visit(node: RichText, parent: Style) {
         val style = parent.child(node.style)
-        run(node.text, style)
+        // Keep image-only messages visible, without inventing delivered fallback text.
+        run(if (node.inlineObject == null) node.text else "\uFFFC", style)
         node.children.forEach { visit(it, style) }
     }
     visit(this@formatted, Style())

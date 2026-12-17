@@ -11,6 +11,10 @@ const legacyColors = Object.values(palette);
 function formattedText(text, runs) {
     const line = document.createDocumentFragment();
     for (const run of runs ?? [{text}]) {
+        if (run.image) {
+            line.append(previewObject(run));
+            continue;
+        }
         const style = {};
         if (run.color && run.color !== 'reset') style.color = palette[run.color] ?? run.color;
         if (run.bold) style.fontWeight = 'bold';
