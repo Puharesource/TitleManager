@@ -47,6 +47,9 @@ open class SpigotPlayer(server: ServerMock, name: String, send: (Packet) -> Unit
     }
 
     override fun spigot(): Player.Spigot = object : Player.Spigot() {
+        // Older Spigot APIs expose locale on this wrapper.
+        fun getLocale() = this@SpigotPlayer.locale().toString()
+
         override fun sendMessage(position: ChatMessageType, vararg message: BaseComponent) {
             require(position == ChatMessageType.ACTION_BAR)
             val packet = nms("PacketPlayOutChat")

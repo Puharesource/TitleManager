@@ -211,6 +211,33 @@ header: 'Food %{food-percentage}% · Air %{air-seconds}s (%{air-percentage}%)'
 Both percentages stay between 0 and 100. Increasing maximum air to 600 ticks changes the same player's air reading to
 `12s (40%)`. When the server reports negative remaining air, the player sees `0s (0%)`.
 
+## Player identity and movement
+
+A player in Survival with a US English client sees `SURVIVAL · en_us` in this Player list header.
+
+```yaml
+header: '%{gamemode:upper} · %{locale}'
+footer: 'Flying %{is-flying} · Swimming %{is-swimming|default:Unknown}'
+```
+
+| Placeholder | Meaning |
+| --- | --- |
+| `%{gamemode}` | Current game mode, such as Survival or Creative |
+| `%{uuid}` | The player's UUID with hyphens |
+| `%{locale}` | Current client language and region, such as `en_us` or `de_de` |
+| `%{is-flying}` | Whether the player is flying. Permission to fly alone gives `false` |
+| `%{is-sneaking}` | Whether the player is sneaking |
+| `%{is-sprinting}` | Whether the player is sprinting |
+| `%{is-swimming}` | Whether the player is swimming. Standing in water gives `false` |
+| `%{is-op}` | Whether the player is a server operator |
+
+The flags display `true` or `false`. On servers without a swimming API, including Minecraft versions before 1.13,
+`%{is-swimming}` displays `unavailable`. The footer above substitutes `Unknown`.
+Check `/tm diagnostics` for unavailable values and use of the legacy Spigot locale getter.
+
+Use `%{gamemode:upper}` as shorthand for `%{gamemode|upper}`. The same syntax works with `lower` and `title`
+on all eight values.
+
 ## Integration Availability
 
 Vault placeholders require matching Vault services to be registered at startup. `%{balance}` and `%{money}` require an

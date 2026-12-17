@@ -6,6 +6,7 @@ import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.TitlePacket
 import java.io.File
 import java.util.Locale
+import org.bukkit.GameMode
 import org.bukkit.NamespacedKey
 import org.bukkit.attribute.Attribute
 import org.bukkit.attribute.AttributeModifier
@@ -16,6 +17,130 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class IntegrationScenarioTest {
+    @Test
+    fun `identity reuses UUID and reads only displayed player state once per refresh`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        // The server reads UUIDs during ordinary ticks too. Measure that baseline with a literal.
+        fun uuidReads(label: String): List<Int> {
+            folder.resolve("scoreboard.yml").writeText("title: '%{locale}'\nrows: ['$label']")
+            folder.resolve("player-list.yml").writeText("header: '$label %{locale}'\nfooter: Identity")
+            val reads = mutableListOf<Int>()
+            scenario("1.20.4", folder) {
+                val alice = join("Alice") as SimulatedPlayer
+                val bob = join("Bob") as SimulatedPlayer
+                val players = listOf(alice, bob)
+                fun updates() = decoded("Bob").filter { it is SidebarPacket || it is PlayerListPacket.HeaderFooter }
+                advanceTo(5)
+                val initial = players.map { Triple(it.uuidReads, it.localeReads, it.sprintReads) }
+                val delivered = updates()
+                alice.setLocale(Locale.GERMANY)
+                advanceTo(45)
+                players.zip(initial).forEach { (player, start) ->
+                    val (uuid, locale, sprint) = start
+                    reads += player.uuidReads - uuid
+                    assertEquals(locale + 2, player.localeReads)
+                    assertEquals(sprint, player.sprintReads)
+                }
+                assertEquals(delivered, updates())
+                assertEquals("de_de", client("Alice").sidebar!!.title)
+            }
+            return reads
+        }
+        assertEquals(uuidReads("Player"), uuidReads("%{uuid}"))
+    }
+
+    @Test
+    fun `identity uses actual swimming state and reports when it is unavailable`() {
+        for (version in listOf("1.8", "1.12.2", "1.13", "1.17.1", "1.20.4")) scenario(version) {
+            val alice = join("Alice")
+            alice.isInWater = true
+            val supported = version !in listOf("1.8", "1.12.2")
+            command("tm msg Alice %{is-swimming} %{builtin:is-swimming|default:Unknown}")
+            advanceTo(2)
+            assertEquals(if (supported) "false false" else "unavailable Unknown", client("Alice").title)
+            assertEquals(!supported, "%{is-swimming}" in hudWarning.orEmpty())
+            alice.isSwimming = true
+            command("tm msg Alice %{is-swimming}")
+            advanceTo(4)
+            assertEquals(if (supported) "true" else "unavailable", client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `identity follows each player's movement and operator status`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("player-list.yml").writeText("""
+            header: '%{is-flying} %{is-sneaking} %{is-sprinting} %{is-op}'
+        """.trimIndent())
+        for (version in listOf("1.8", "1.20.4")) scenario(version, folder) {
+            val alice = join("Alice")
+            val bob = join("Bob")
+            alice.allowFlight = true
+            bob.isSprinting = true
+            bob.isOp = true
+            fun checkFlags(tick: Long, expected: String) {
+                advanceTo(tick)
+                fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
+                assertEquals(expected, header("Alice"))
+                assertEquals("false false true true", header("Bob"))
+            }
+            checkFlags(5, "false false false false")
+            alice.isFlying = true
+            checkFlags(25, "true false false false")
+            alice.isFlying = false
+            alice.isSneaking = true
+            alice.isOp = true
+            checkFlags(45, "false true false true")
+            alice.isSneaking = false
+            alice.isSprinting = true
+            alice.isOp = false
+            checkFlags(65, "false false true false")
+        }
+    }
+
+    @Test
+    fun `identity shows each UUID and follows locale changes on Spigot and Bukkit`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("player-list.yml").writeText("header: '%{uuid} %{locale}'")
+        for (version in listOf("1.8", "1.11.2", "1.12.2", "1.20.4")) scenario(version, folder) {
+            val alice = join("Alice")
+            val bob = join("Bob")
+            alice.setLocale(Locale.US)
+            bob.setLocale(Locale.GERMANY)
+            fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
+            advanceTo(5)
+            assertEquals("${alice.uniqueId} en_us", header("Alice"))
+            assertEquals("${bob.uniqueId} de_de", header("Bob"))
+            alice.setLocale(Locale.UK)
+            advanceTo(25)
+            assertEquals("${alice.uniqueId} en_gb", header("Alice"))
+            assertEquals("${bob.uniqueId} de_de", header("Bob"))
+            assertEquals(version in listOf("1.8", "1.11.2"), "Spigot" in hudWarning.orEmpty())
+        }
+    }
+
+    @Test
+    fun `identity follows game mode changes independently of the Player list`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("""
+            title: '%{gamemode}'
+            rows: ['%{gamemode:lower}', '%{builtin:gamemode:upper}', '%{gamemode:title}']
+        """.trimIndent())
+        for (version in listOf("1.8", "1.20.4")) scenario(version, folder) {
+            val alice = join("Alice")
+            val bob = join("Bob")
+            alice.gameMode = GameMode.SURVIVAL
+            bob.gameMode = GameMode.CREATIVE
+            advanceTo(5)
+            assertEquals("Survival", client("Alice").sidebar!!.title)
+            assertEquals(listOf("creative", "CREATIVE", "Creative"), client("Bob").sidebar!!.rows.map { it.text })
+            alice.gameMode = GameMode.SPECTATOR
+            advanceTo(25)
+            assertEquals("Spectator", client("Alice").sidebar!!.title)
+            assertEquals("Creative", client("Bob").sidebar!!.title)
+        }
+    }
+
     @Test
     fun `named formats default to US separators and reload across displays`(@TempDir folder: File) {
         val files = mapOf(
