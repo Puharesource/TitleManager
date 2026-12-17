@@ -69,6 +69,12 @@ Confirm a fresh install. Ask one or two questions at a time about theme, priorit
 
 Offer [six working designs](examples/designs.md) for medieval survival, modern Skyblock, competitive PvP, minimalist vanilla, colourful minigames and retro Minecraft. Borrow a technique or adapt one complete folder to the admin’s brief.
 
+## Announcement rotations
+
+Put `selection` under each schedule in `announcer.yml`. Use `sequential` for authored order, `random` for equal chances, `shuffle` to visit each entry once per cycle or `selection: weighted` with positive finite weights. With two entries, `avoidRepeats: true` forces alternation even with 90 and 10. Set `persistSelection: true` to retain history on restart and give repeated references distinct IDs. Preview local changes privately with a command like `/tm ann preview -schedule=tours exit`. Only scheduled starts and `next` with an audience advance the rotation.
+
+Try the [tour and weighted news schedules](examples/announcements/announcer.yml) with the other Quest files from the configuration reference. Pause `quests` before tick 10 to isolate the Actionbars. Compare a preview with `/tm ann next tours`, which restarts the interval even when paused. Personal Countdown messages leave the schedule alone.
+
 ## Timed Actionbar commands
 
 For a gameplay delay use `/tm actionbar msg -duration=20t Alice Ready`. For one elapsed second use `/tm actionbar bc -duration=1s Ready`. At 10 TPS those messages last two seconds and one second respectively. Omit the flag for native expiry. Keep elapsed units together in one argument. Use a positive lifetime.

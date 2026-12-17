@@ -8,3 +8,7 @@ countdowns:
         subtitle: Your turn
         actionbar: {text: "Go %{name}", delay: 0t, duration: 10t}
         bossBar: {text: Challenge, duration: 10t}
+  orientation:
+    scope: player
+    duration: 4t
+    onComplete: guide

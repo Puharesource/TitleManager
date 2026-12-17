@@ -92,6 +92,26 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `rotation edits diagnose forced alternation, unstable positions and duplicate IDs offline`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        examples.resolve("announcements").toFile().copyRecursively(candidate.toFile())
+        val file = candidate.resolve("announcer.yml")
+        val edited = file.readText()
+            .replace("selection: weighted", "selection: weighted\n    avoidRepeats: true")
+            .replace("weight: 5", "weight: 90").replace("weight: 2", "weight: 10")
+            .replace("- map", "- {actionbar: Map}")
+        file.writeText(edited)
+        val warnings = report(candidate, 0).getValue("warnings").jsonArray.map { it.jsonPrimitive.content }
+        assertContains(warnings.single { "schedules.news" in it }, "alternate")
+        assertContains(warnings.single { "schedules.tours.messages[1]" in it }, "reorder")
+        file.writeText(edited.replace("id: exit", "id: entrance"))
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        for (detail in listOf("announcer.yml", "schedules.tours.messages[2]", "entrance", "messages[0]")) {
+            assertContains(error, detail)
+        }
+    }
+
+    @Test
     fun `Quest replay validates offline and identifies a broken personal Announcement reference`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         examples.resolve("announcements").toFile().copyRecursively(candidate.toFile())
