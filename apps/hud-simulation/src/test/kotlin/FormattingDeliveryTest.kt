@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.api.HudText
+import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.hud.*
 import dev.tarkan.titlemanager.text.RichStyle
 import dev.tarkan.titlemanager.text.RichText
@@ -9,10 +10,156 @@ import dev.tarkan.titlemanager.time.Timing
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
+import net.kyori.adventure.key.Key
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.event.ClickEvent
+import net.kyori.adventure.text.format.NamedTextColor
 import org.junit.jupiter.api.io.TempDir
+import org.koin.core.context.GlobalContext
 import kotlin.test.*
 
 class FormattingDeliveryTest {
+    @Test
+    fun `a chat preview keeps named gradient RGB until the delivery path is chosen`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
+        scenario("1.15.2", folder) {
+            val context = GlobalContext.get().get<PlayerContextManager>().getContext(join("Alice"))
+            val preview = context.renderChatFrame("<gold><bold>\${gradient:[sunset]A}!</bold></gold>")
+            val runs = preview.runs()
+            assertEquals(listOf("A", "!"), runs.map { it.text })
+            assertEquals(listOf("#833ab4", "gold"), runs.map { it.style.color?.lowercase() })
+            assertTrue(runs.all { it.style.bold == true })
+            assertNull(hudWarning)
+        }
+    }
+
+    @Test
+    fun `a live Boss bar restores the enclosing colour across viewers and refreshes`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("boss-bars.yml").writeText("""
+            enabled: true
+            textFormat: minimessage
+            bars:
+              roles: {text: '<gold>%{papi:hud_rank}!</gold>'}
+        """.trimIndent())
+        val ranks = IntegrationResponses(ranks = (1..10).associate { "Viewer$it" to "§aGuide$it" })
+        scenario("1.20.4", folder, integrations = ranks) {
+            for (name in ranks.ranks.keys) join(name)
+            advanceTo(5)
+            val initial = ranks.ranks.keys.associateWith { client(it).bossBars.single() }
+            advanceTo(25)
+            for ((name, rank) in ranks.ranks) {
+                assertEquals(initial[name], client(name).bossBars.single())
+                assertEquals("${rank}§6!", client(name).bossBars.single().text)
+            }
+        }
+    }
+
+    @Test
+    fun `a chat preview resolves only the first frame and never schedules a second lookup`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
+        folder.resolve("animations/chat.txt").apply {
+            parentFile.mkdirs()
+            writeText("[0;2;0]<green>%{name}</green>\n[0;2;0]%{papi:hud_rank}")
+        }
+        val ranks = IntegrationResponses(ranks = mapOf("Alice" to "guide"))
+        scenario("1.20.4", folder, integrations = ranks) {
+            val context = GlobalContext.get().get<PlayerContextManager>().getContext(join("Alice"))
+            val preview = context.renderChatFrame("<gold>Hi \${chat}!</gold>")
+            advanceTo(50)
+            assertEquals(listOf(
+                RichText("Hi ", RichStyle("gold")),
+                RichText("Alice", RichStyle("green")),
+                RichText("!", RichStyle("gold"))
+            ), preview.runs())
+            assertEquals(0, placeholderRequests)
+        }
+    }
+
+    @Test
+    fun `a structured nickname supplies visual styles while its contents stay literal`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: mixed")
+        folder.resolve("welcome-title.yml").writeText("title: '<gold>%{nick|upper}!</gold>'\ndelayMilliseconds: 0")
+        scenario("1.20.4", folder, adapter = "nms-v1_20_R3") {
+            join("Alice", returning = true).displayName(
+                Component.text("&a<red>ace", NamedTextColor.GREEN)
+                    .font(Key.key("hud:nick"))
+                    .clickEvent(ClickEvent.runCommand("/bad"))
+            )
+            advanceTo(3)
+            assertEquals(listOf(
+                RichText("&A<RED>ACE", RichStyle("green", font = "hud:nick")),
+                RichText("!", RichStyle("gold"))
+            ), assertNotNull(client("Alice").richTitle).runs())
+        }
+    }
+
+    @Test
+    fun `visible edits preserve configured fonts and nested colours in a file frame`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("placeholder.yml").writeText("""
+            aliases:
+              rank: '<font:hud:ranks><green>vip</green></font>'
+              badge: '<bold>%{rank} %{name}</bold>'
+        """.trimIndent())
+        folder.resolve("animations/badge.txt").apply {
+            parentFile.mkdirs()
+            writeText("[0;20;0]<aqua>%{badge|upper|truncate:7}")
+        }
+        folder.resolve("welcome-title.yml").writeText("title: '<gold>Hi \${badge}!</gold>'\ndelayMilliseconds: 0")
+        scenario("1.20.4", folder, adapter = "nms-v1_20_R3") {
+            join("Alice", returning = true)
+            advanceTo(3)
+            assertEquals(listOf(
+                RichText("Hi ", RichStyle("gold")),
+                RichText("VIP", RichStyle("green", font = "hud:ranks", bold = true)),
+                RichText(" ALI", RichStyle("aqua", bold = true)),
+                RichText("!", RichStyle("gold"))
+            ), assertNotNull(client("Alice").richTitle).runs())
+        }
+    }
+
+    @Test
+    fun `player and integration text cannot supply tags requests actions or animations`(@TempDir folder: File) {
+        val input = "<click:run_command:/bad><red>\${wave}%hud_balance% %{name}</red></click>"
+        val replies = IntegrationResponses(mapOf("Alice" to 10.0), mapOf("Alice" to input))
+        folder.resolve("player-list.yml").writeText("""
+            header: '%{nick} %hud_balance%'
+            footer: '%hud_rank% %{papi:hud_rank|trim}'
+        """.trimIndent())
+        for (mode in listOf("mixed", "minimessage", "legacy")) {
+            folder.resolve("advanced.yml").writeText("textFormat: $mode")
+            scenario("1.20.4", folder, integrations = replies) {
+                join("Alice")
+                updatePlayer("Alice", displayName = input)
+                advanceTo(5)
+                val list = assertNotNull(client("Alice").apply { playerListOpen = true }.playerList)
+                assertEquals("$input 10.0", list.header, mode)
+                assertEquals("$input $input", list.footer, mode)
+            }
+        }
+    }
+
+    @Test
+    fun `a coloured rank inherits the heading and restores it before punctuation`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("welcome-title.yml").writeText("""
+            title: '<gold><bold><font:hud:heading>Hi %{papi:hud_rank|upper}!</font></bold></gold>'
+            delayMilliseconds: 0
+        """.trimIndent())
+        val ranks = IntegrationResponses(ranks = mapOf("Alice" to "§aguide"))
+        scenario("1.20.4", folder, integrations = ranks, adapter = "nms-v1_20_R3") {
+            join("Alice", returning = true)
+            advanceTo(3)
+            val heading = RichStyle("gold", font = "hud:heading", bold = true)
+            assertEquals(listOf(
+                RichText("Hi ", heading),
+                RichText("GUIDE", heading.copy(color = "green")),
+                RichText("!", heading)
+            ), assertNotNull(client("Alice").richTitle).runs())
+        }
+    }
+
     @Test
     fun `account rank keeps nested styles through alias casing and matches the reference Title`(@TempDir folder: File) {
         AccountExample.install(folder)

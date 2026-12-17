@@ -1,7 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
 import dev.tarkan.titlemanager.animation.AnimationTimeline
-import dev.tarkan.titlemanager.animation.TimelineAnimation
+import dev.tarkan.titlemanager.animation.mapFrames
 import dev.tarkan.titlemanager.animation.VariablePlaceholderAnimation
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
@@ -22,12 +22,13 @@ internal class BossBarAnimations(
     private val placeholders: PlaceholderConfiguration,
     private val gradients: GradientsConfiguration,
     private val files: List<Path>,
-    private val lines: IntermediaryParser
+    private val lines: IntermediaryParser,
+    private val rich: MiniMessageAnimations
 ) {
-    private val parsers = mutableMapOf<TextFormat?, AnimationParser<PlayerContext>>()
+    private val parsers = mutableMapOf<Boolean, AnimationParser<PlayerContext>>()
 
-    private fun parser(format: TextFormat?): AnimationParser<PlayerContext> = parsers.getOrPut(format) {
-        val registry = animationPlaceholders(gradients, files, lines, String::color) { parser(format) }
+    private fun parser(numeric: Boolean): AnimationParser<PlayerContext> = parsers.getOrPut(numeric) {
+        val registry = animationPlaceholders(gradients, files, lines, String::color) { parser(numeric) }
         AnimationParser(registry) { node, timing ->
             val pipeline = variables.compilePipeline(node, placeholders)
             if (pipeline == null) {
@@ -35,19 +36,17 @@ internal class BossBarAnimations(
                 return@AnimationParser VariablePlaceholderAnimation(missing, timing, node.data)
             }
             VariablePlaceholderAnimation(pipeline.variable, timing) { context ->
-                val value = pipeline.resolve(context, format != TextFormat.MINIMESSAGE, hasOuterDefault = true)
+                val value = pipeline.resolve(context, TextFormat.LEGACY, hasOuterDefault = true)
                 require(value.available)
-                when (format) {
-                    null -> value.number?.toPlainString() ?: value.display
-                    TextFormat.LEGACY -> value.display
-                    else -> value.display.replace("\\", "\\\\").replace("<", "\\<")
-                }
+                if (numeric) value.number?.toPlainString() ?: value.display else value.display
             }
         }
     }
 
-    fun timeline(context: PlayerContext, source: String, format: TextFormat, numeric: Boolean): AnimationTimeline<() -> String> {
-        val animation = parser(if (numeric) null else format).parseAnimation(lines.parseLine(source))
-        return AnimationTimeline.fromTimedItems((animation as TimelineAnimation).singleIterationRenderers(context, true))
+    fun timeline(context: PlayerContext, source: String, format: TextFormat, numeric: Boolean): AnimationTimeline<() -> HudFrame> {
+        val line = lines.parseLine(source)
+        val animation = if (!numeric && format != TextFormat.LEGACY) rich.parse(line, format, requireAvailable = true)
+            else parser(numeric).parseAnimation(line).mapFrames(::HudFrame)
+        return AnimationTimeline.fromTimedItems(animation.singleIterationRenderers(context, true))
     }
 }

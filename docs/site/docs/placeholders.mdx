@@ -15,6 +15,34 @@ Missing Vault or BungeeCord dependencies can fail configuration validation. Plac
 when the display renders.
 :::
 
+## Styled values
+
+In MiniMessage and mixed mode, each placeholder and animation frame inherits the surrounding style.
+A value can change its own colour, decoration or font. After the value, the surrounding style resumes.
+For example, define this alias in `placeholder.yml`.
+
+```yaml
+aliases:
+  greeting: '<green>%{name}</green>'
+```
+
+Use it in `welcome-title.yml`.
+
+```yaml
+textFormat: minimessage
+title: '<gold><bold>Hi %{greeting|upper}!</bold></gold>'
+subtitle: '<aqua>Rank %{papi:hud_rank|trim|default:Guest}</aqua>'
+```
+
+Alice sees a bold green `ALICE` between a gold greeting and a gold exclamation mark.
+The transformation edits visible letters and keeps the configured tags intact.
+The same rule applies when an animation file contains the greeting.
+
+Put markup in configuration files. A nickname can carry visual styles from its Adventure component,
+and a rank can keep existing section-sign colours. Text returned by players and integrations stays data.
+For example, `<red>`, `%{name}`, `%hud_rank%`, `${wave}` and click tags in a nickname appear literally.
+Use `%{nick|strip}` for a nickname without the provider's styling.
+
 ## Standard Placeholders
 
 The following placeholders are natively supported by TitleManager:
