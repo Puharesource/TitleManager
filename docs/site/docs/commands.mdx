@@ -37,6 +37,33 @@ At 20 TPS, Alice and Bob each see one second. At 10 TPS, Alice sees two seconds 
 
 Use a positive [duration](./configuration#check-a-duration-offline) in a single argument. `20` means `20t`. Combine elapsed units without spaces, as in `1m30s`. For `1s10t`, choose one clock and rewrite the whole value. Title flags `-fadein`, `-stay` and `-fadeout` still take whole tick counts.
 
+## Named Actionbars
+
+[Define messages in actionbar.yml](./configuration#named-actionbars). Use `show` for one player or
+supply `-message=<id>` in place of literal message text. These examples use the same saved reward.
+
+```text
+/tm actionbar list
+/tm actionbar show Alice reward
+/tm actionbar msg -message=reward Alice
+/tm actionbar bc -message=reward -world=world_nether -duration=10s
+/tm actionbar bc -message=maintenance
+/tm actionbar active Alice
+/tm actionbar clear Alice
+/tm actionbar clearall
+```
+
+The Nether broadcast lasts ten seconds. The next `show Alice reward` still lasts three seconds.
+Place overrides before the player or message. They work with `show`, `msg` and `bc`, including
+their aliases. Select one lifetime per invocation. You can change just the expiration of a
+timed definition with `-expiration=fade`. Flags after a player or the start of broadcast text
+remain literal, so `/tm amsg Alice -message=reward` displays the text `-message=reward`.
+
+`active` reports the latest foreground frame, its name when available, remaining time and background
+visibility. Tick durations use `t` and elapsed time uses `ms`. Native time estimates expiry after
+the last packet. `clear` and `clearall` remove current foreground messages and restore each eligible
+background. They leave Welcome and background preferences unchanged.
+
 ## Text syntax
 
 - `%{placeholder}` or `%{placeholder:argument}` inserts a placeholder.

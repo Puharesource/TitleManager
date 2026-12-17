@@ -1,6 +1,7 @@
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
+import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarMessageSubCommand
 import dev.tarkan.titlemanager.bukkit.command.title.TitleMessageSubCommand
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
@@ -28,7 +29,7 @@ class MessageSubCommandTabCompletionTest {
     @Test
     fun `actionbar message tab completion suggests online players by prefix`() {
         withPluginPlayers("Alex", "Steve", "Avery") { plugin, playerContextManager ->
-            val command = ActionbarMessageSubCommand(plugin, playerContextManager)
+            val command = ActionbarMessageSubCommand(plugin, playerContextManager, ActionbarConfiguration())
 
             assertContentEquals(
                 listOf("Steve"),
@@ -41,7 +42,7 @@ class MessageSubCommandTabCompletionTest {
     fun `message tab completion stops after target argument`() {
         withPluginPlayers("Alex") { plugin, playerContextManager ->
             val titleCommand = TitleMessageSubCommand(plugin, playerContextManager)
-            val actionbarCommand = ActionbarMessageSubCommand(plugin, playerContextManager)
+            val actionbarCommand = ActionbarMessageSubCommand(plugin, playerContextManager, ActionbarConfiguration())
 
             assertContentEquals(
                 emptyList(),

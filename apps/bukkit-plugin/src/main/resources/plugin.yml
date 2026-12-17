@@ -43,10 +43,10 @@ permissions:
     description: 'Allows toggling your TitleManager welcome title.'
     default: op
   titlemanager.command.actionbar.broadcast:
-    description: 'Allows broadcasting TitleManager actionbars.'
+    description: 'Allows broadcasting Actionbars and clearing all foreground Actionbars.'
     default: op
   titlemanager.command.actionbar.message:
-    description: 'Allows sending TitleManager actionbars to players.'
+    description: 'Allows listing Actionbar messages and sending, inspecting or clearing a player’s foreground Actionbar.'
     default: op
   titlemanager.command.actionbar.toggle:
     description: 'Allows toggling your Welcome and background Actionbars separately.'

@@ -607,4 +607,67 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
             MockBukkit.unmock()
         }
     }
+
+    @Test
+    fun `named Actionbars use the configured format and placeholders even without a background`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            val folder = plugin.dataFolder.toPath().createDirectories()
+            folder.resolve("welcome-actionbar.yml").writeText("enabled: false\nfirstJoin:\n  enabled: false")
+            folder.resolve("actionbar.yml").writeText("""
+                enabled: false
+                textFormat: minimessage
+                messages:
+                  reward:
+                    text: "<yellow>Thanks %{name}</yellow>"
+                    duration: 40t
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val player = CapturingPlayerMock(server, "Bob")
+            server.addPlayer(player)
+
+            server.executeConsole("titlemanager", "a", "message", "-message=reward", "Bob")
+            assertEquals("Thanks Bob", awaitNextActionBar(player))
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `named Actionbar completion follows permissions and stops at literal message text`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.toPath().createDirectories().resolve("actionbar.yml")
+                .writeText("messages: {reward: {text: Hi}, alert: {text: Closed}}")
+            server.pluginManager.enablePlugin(plugin)
+            val player = server.addPlayer("Bob")
+            val command = requireNotNull(server.getPluginCommand("titlemanager"))
+            fun complete(vararg args: String) = command.tabComplete(player, "tm", args)
+
+            assertTrue(complete("a", "show", "Bob", "r").isEmpty())
+            server.execute("titlemanager", player, "a", "show", "Bob", "reward")
+            assertTrue("titlemanager.command.actionbar.message" in player.nextMessage().orEmpty())
+            player.addAttachment(plugin, "titlemanager.command.actionbar.message", true)
+            assertEquals(listOf("reward"), complete("a", "show", "Bob", "r"))
+            assertEquals(listOf("Bob"), complete("a", "active", "B"))
+            assertEquals(listOf("-message=alert"), complete("amsg", "-message=a"))
+            assertEquals(listOf("-duration"), complete("a", "msg", "-d"))
+            assertTrue(complete("a", "msg", "Bob", "-d").isEmpty())
+            assertTrue(complete("a", "bc", "-message=r").isEmpty())
+            assertTrue(complete("a", "clearall", "").isEmpty())
+            server.execute("titlemanager", player, "a", "clearall")
+            assertTrue("titlemanager.command.actionbar.broadcast" in player.nextMessage().orEmpty())
+
+            player.setOp(true)
+            assertEquals(listOf("-message=reward"), complete("a", "bc", "-world=world", "-message=r"))
+            assertEquals(listOf("-animationMode=hold"), complete("abc", "-persistent", "-animationMode=h"))
+            assertEquals(listOf("-expiration=fade"), complete("a", "bc", "-duration=5s", "-expiration=f"))
+            assertTrue(complete("abc", "Literal", "-message=r").isEmpty())
+            assertTrue(complete("title", "msg", "-message=r").isEmpty())
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
 }

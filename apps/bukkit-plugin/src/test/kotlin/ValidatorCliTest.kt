@@ -24,6 +24,39 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `named Actionbars require delivery support even when the background is disabled`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("welcome-actionbar.yml").writeText("enabled: false\nfirstJoin: {enabled: false}\nworlds: {}")
+        candidate.resolve("actionbar.yml").writeText("enabled: false\nmessages: {reward: {text: Hi}}")
+        val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate, mapOf("actionbar" to "unavailable"))
+        val error = result.errors.single()
+        assertContains(error, "actionbar.yml")
+        assertContains(error, "messages")
+        assertContains(error, "capability 'actionbar'")
+    }
+
+    @Test
+    fun `named Actionbar validation reports the message and invalid setting while disabled`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for ((entry, setting) in mapOf(
+            "text: ' '" to "text",
+            "text: Hi, persistent: true, duration: 1s" to "persistent",
+            "text: Hi, duration: 0" to "duration",
+            "text: Hi, duration: 10t, expiration: drop" to "expiration",
+            "text: Hi, persistent: true, expiration: fade" to "expiration",
+            "text: Hi, animationMode: loop" to "animationMode",
+            "text: Hi, persistent: true, animationMode: stop" to "animationMode",
+            "text: '%{balance|format:missing}'" to "formats.missing"
+        )) {
+            candidate.resolve("actionbar.yml").writeText("enabled: false\nmessages:\n  reward: {$entry}")
+            val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
+            assertEquals(1, result.exitCode, entry)
+            val error = result.errors.single()
+            for (detail in listOf("actionbar.yml", "reward", setting)) assertContains(error, detail)
+        }
+    }
+
+    @Test
     fun `PlaceholderAPI requests require checking the expansion on the server`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("player-list.yml").writeText("header: '%{papi:vault_eco_balance|compact|default:N/A}'")
