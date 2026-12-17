@@ -148,15 +148,22 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
             val folder = plugin.dataFolder.toPath()
             folder.resolve("welcome-title.yml").writeText("enabled: false\nfirstJoin: {enabled: false}")
+            folder.resolve("announcer.yml").writeText("""
+                enabled: false
+                messages:
+                  expired: {title: Expired}
+                  missed: {title: Old}
+                  next: {title: Next}
+            """.trimIndent())
             folder.resolve("countdowns.yml").writeText("""
                 countdowns:
-                  short: {duration: 2s, start: automatic, persistent: true, onComplete: {title: Expired}}
+                  short: {duration: 2s, start: automatic, persistent: true, onComplete: expired}
                   home:
                     scope: player
                     duration: 12s
                     start: automatic
                     persistent: true
-                    milestones: {11s: {title: Live}, 10s: {title: Old}, 5s: {title: Next}}
+                    milestones: {11s: {title: Live}, 10s: missed, 5s: next}
             """.trimIndent())
             server.pluginManager.enablePlugin(plugin)
             val player = CapturingPlayerMock(server, "Alice")

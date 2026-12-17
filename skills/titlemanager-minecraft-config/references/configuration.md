@@ -765,7 +765,10 @@ countdowns: {}
 
 Use one positive `duration` or one `deadline` per Countdown. Bare durations count server ticks.
 Set `milestones` to positive, distinct durations on the same clock, each with a message such as `5s: {actionbar: Soon}`.
-Only the latest crossed warning appears. Extending above its threshold arms it again. Offline warnings are skipped.
+For a reusable Announcement, define `messages: {warning: {title: Soon}}` in `announcer.yml` and use `milestones: {5s: warning}` in a Countdown.
+Use `onComplete: {reference: warning, title: Done}` or `onCancel: {title: Stopped}`. Overrides apply only to that delivery. Schedules can stay disabled.
+Personal messages go only to the timer's player. Delays start at the crossing. Reload updates future messages on active timers.
+Only the latest crossed warning appears. Extending above its threshold arms it again. Restoring a timer skips offline warnings and completions.
 Use `onComplete` at zero and `onCancel` for early cancellation. Reset sends neither. Countdowns cannot run commands.
 Server-wide timers use `scope: global`. Durations default to `start: manual` and deadlines to `start: automatic`.
 Give each timestamp an offset or set `timezone`. Use `startsAt` before the deadline to measure progress from a fixed origin.
