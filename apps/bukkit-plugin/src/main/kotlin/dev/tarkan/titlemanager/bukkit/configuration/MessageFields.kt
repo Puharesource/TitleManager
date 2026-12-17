@@ -3,7 +3,6 @@ package dev.tarkan.titlemanager.bukkit.configuration
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
-import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.serialization.Serializable
@@ -63,7 +62,7 @@ private class BarFields(
     val duration: String? = null,
     val color: String? = null,
     val style: String? = null,
-    val progress: String? = null,
+    val progress: YamlNode? = null,
     val effects: BossBarEffects? = null
 ) {
     fun resolve(path: String, bars: BossBarsConfiguration, base: MessageBossBar?): MessageBossBar {
@@ -76,7 +75,7 @@ private class BarFields(
             text = requireNotNull(text ?: source?.text) { "$path.text is required" },
             color = color ?: source?.color ?: "white",
             style = style ?: source?.style ?: "solid",
-            progress = progress ?: source?.progress ?: "100",
+            progress = progress ?: source?.progress,
             effects = effects ?: source?.effects ?: BossBarEffects()
         )
         return MessageBossBar(definition, definition.display(path), delay?.durationAt("$path.delay") ?: base?.delay)
@@ -124,7 +123,7 @@ internal class DisplayMessage(
 
 internal class MessageActionbar(val text: String, val delay: TitleManagerDuration?, val duration: TitleManagerDuration?)
 
-internal class MessageBossBar(val definition: BossBarDefinition, val display: BossBarDisplay, val delay: TitleManagerDuration?)
+internal class MessageBossBar(val definition: BossBarDefinition, val display: BossBarPresentation, val delay: TitleManagerDuration?)
 
 internal class TitleTimings(
     val fadeIn: TitleManagerDuration = TitleManagerDuration.ticks(20),

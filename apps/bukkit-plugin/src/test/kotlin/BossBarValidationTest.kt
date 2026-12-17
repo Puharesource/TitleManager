@@ -1,6 +1,7 @@
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import java.nio.file.Path
 import kotlin.io.path.writeText
+import kotlin.io.path.createDirectory
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -15,6 +16,14 @@ class BossBarValidationTest {
             "progress: -1" to "progress",
             "progress: 100.01" to "progress",
             "progress: NaN" to "progress",
+            "progress: {current: 1, max: 0}" to "progress.max",
+            "progress: {current: 1, max: -1}" to "progress.max",
+            "progress: {current: unknown, max: 4}" to "progress.current",
+            "progress: {value: 20, current: 1, max: 4}" to "progress",
+            "progress: {current: 10}" to "progress",
+            "progress: {countdown: restart}" to "progress",
+            "progress: {value: elapsed, inverted: true}" to "progress",
+            "progress: {value: 20, transition: -1s}" to "progress.transition",
             "progress: remaining" to "progress",
             "type: controlled, progress: remaining" to "progress",
             "effects: {fog: nope}" to "effects.fog",
@@ -54,5 +63,21 @@ class BossBarValidationTest {
         assertContains(legacy.warnings.joinToString(), "boss-bars.yml")
         assertContains(legacy.warnings.joinToString(), "1.9")
         assertContains(validateOffline(folder).runtimeChecks.joinToString(), "boss-bars.yml")
+    }
+
+    @Test
+    fun `a static animation error identifies the bar and source frame`(@TempDir folder: Path) {
+        val file = folder.resolve("animations").createDirectory().resolve("event.txt")
+        for ((field, frames) in mapOf(
+            "color" to "[2]green\n[2]orange",
+            "style" to "[2]solid\n[2]segmented-8",
+            "progress" to "[2]%{online}\n[2]101"
+        )) {
+            folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {info: {text: Hi, $field: '\${event}'}}")
+            file.writeText(frames)
+            val error = validateOffline(folder).errors.single()
+            assertContains(error, "boss-bars.yml: bars.info.$field")
+            assertContains(error, "animations/event.txt: frame 2")
+        }
     }
 }

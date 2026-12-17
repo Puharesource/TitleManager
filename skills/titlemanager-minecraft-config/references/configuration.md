@@ -315,6 +315,7 @@ Use `/tm actionbar list`, `active Alice`, `clear Alice` or `clearall` to inspect
 | --- | --- | --- | --- |
 | `textFormat` | TextFormat | — | no |
 | `enabled` | Boolean | — | no |
+| `updateIntervalMilliseconds` | Long | milliseconds | no |
 | `bars` | map of object | — | no |
 | `bars.*.enabled` | Boolean | — | no |
 | `bars.*.type` | BossBarType | — | no |
@@ -322,7 +323,12 @@ Use `/tm actionbar list`, `active Alice`, `clear Alice` or `clearall` to inspect
 | `bars.*.text` | String | — | yes |
 | `bars.*.color` | String | — | no |
 | `bars.*.style` | String | — | no |
-| `bars.*.progress` | String | — | no |
+| `bars.*.progress` | percentage, source or object | — | no |
+| `bars.*.progress.value` | String | — | no |
+| `bars.*.progress.current` | String | — | no |
+| `bars.*.progress.max` | String | — | no |
+| `bars.*.progress.inverted` | Boolean | — | no |
+| `bars.*.progress.transition` | TitleManagerDuration | ticks or elapsed | no |
 | `bars.*.effects` | object | — | no |
 | `bars.*.effects.darkenSky` | Boolean | — | no |
 | `bars.*.effects.playMusic` | Boolean | — | no |
@@ -344,6 +350,7 @@ When you omit keys from an existing file, the plugin uses these values.
 ```text
 textFormat: null
 enabled: false
+updateIntervalMilliseconds: 50
 bars: {}
 ```
 
@@ -352,6 +359,11 @@ Use `type: persistent` (default), plain or formatted text and a percentage from 
 Timed and controlled bars wait for activation. Use `type: timed` with `duration: 10m` and `progress: remaining` for a draining bar.
 Use `20t` for server ticks or `1s` for elapsed time. Omit duration for `type: controlled` to keep the bar until stopped.
 Reconnection and reload preserve deadlines. A restart discards temporary bars.
+Set `progress: '%{xp-percentage}'` for a live percentage or `progress: {current: '%{online}', max: '%{max}'}` for capacity.
+For health use `progress: {current: '%{health}', max: '%{max-health}', transition: 300ms}`. Supply raw numbers without a percent sign.
+Use `elapsed` to fill over a timed bar's lifetime. Reverse any source with `inverted: true`, for example `progress: {value: 75, inverted: true}`.
+Use placeholders or animation files independently for text, color, style and progress. For `color: '${event-colors}'`, write `[20]green` and `[20]blue` on separate lines in `animations/event-colors.txt`.
+Transitions default to off. Live values clamp to 0–100. Invalid frames retain the last good property. Check `/tm diagnostics` for the setting.
 Choose pink, blue, red, green, yellow, purple or white. Styles are solid, segmented-6, segmented-10, segmented-12 and segmented-20.
 Effects default to off. Minecraft 1.8 skips Boss bars. Fog and music are linked on 1.9 through 1.13.0.
 

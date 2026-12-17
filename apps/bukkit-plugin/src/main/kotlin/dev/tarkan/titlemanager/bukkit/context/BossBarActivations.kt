@@ -1,6 +1,5 @@
 package dev.tarkan.titlemanager.bukkit.context
 
-import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
 import dev.tarkan.titlemanager.bukkit.api.BossBarSession
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarType
@@ -19,12 +18,13 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     private lateinit var contexts: PlayerContextManager
 
     internal sealed interface Audience {
+        data object Persistent : Audience
         data object Server : Audience
         data class Personal(val player: UUID) : Audience
         data class Targeted(val players: Set<UUID>) : Audience
 
         operator fun contains(id: UUID): Boolean = when (this) {
-            Server -> true
+            Persistent, Server -> true
             is Personal -> id == player
             is Targeted -> id in players
         }
@@ -32,7 +32,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
 
     internal data class Key(val id: String, val owner: Plugin, val audience: Audience)
     private val active = mutableMapOf<Key, Activation>()
-    private val timed = mutableSetOf<Activation>()
+    private val updating = mutableSetOf<Activation>()
     private var task: BukkitTask? = null
 
     internal fun configure(config: BossBarsConfiguration?, contexts: PlayerContextManager) {
@@ -42,6 +42,12 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             val bar = config?.bars?.get(key.id)
             if (bar == null || !bar.enabled || bar.type != activation.type || activation.remaining?.quantity == 0L) {
                 activation.close()
+            }
+        }
+        for ((id, bar) in config?.bars.orEmpty()) {
+            if (bar.enabled && bar.type == BossBarType.PERSISTENT) {
+                val key = Key(id, plugin, Audience.Persistent)
+                if (key !in active) active[key] = Activation(key, bar.type, null)
             }
         }
     }
@@ -59,21 +65,28 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         val id = key.id
         val bar = requireNotNull(config?.bars?.get(id)?.takeIf { it.enabled }) { "Unknown or disabled Boss bar '$id'" }
         require(bar.type != BossBarType.PERSISTENT) { "Boss bar '$id' starts automatically" }
-        val activation = Activation(key, bar.duration)
+        val activation = Activation(key, bar.type, bar.duration)
         active.put(key, activation)?.let { previous ->
-            timed.remove(previous)
+            updating.remove(previous)
             activation.adopt(previous)
         }
+        val sample = activation.sample()
         for (player in plugin.server.onlinePlayers) {
-            if (player.uniqueId in key.audience) activation.attach(contexts.getContext(player))
+            if (player.uniqueId in key.audience) activation.attach(contexts.getContext(player), sample)
         }
-        if (bar.duration != null) {
-            timed.add(activation)
-            if (task == null) task = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
-                timed.toList().forEach { it.tick() }
+        activation.schedule()
+        return activation
+    }
+
+    private fun updateTask() {
+        if (updating.isEmpty()) {
+            task?.cancel()
+            task = null
+        } else if (task == null) {
+            task = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
+                updating.toList().forEach { it.tick() }
             }, 1L, 1L)
         }
-        return activation
     }
 
     internal fun join(context: PlayerContext) {
@@ -89,14 +102,15 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         config = null
     }
 
-    private data class View(val session: BossBarSession, val display: BossBarDisplay)
+    private data class View(val session: BossBarSession, val playback: BossBarPlayback)
 
     inner class Activation internal constructor(
         private val key: Key,
+        internal val type: BossBarType,
         private val duration: TitleManagerDuration?
     ) : AutoCloseable {
-        internal val type = if (duration == null) BossBarType.CONTROLLED else BossBarType.TIMED
         private var ticks = 0L
+        private var lastRefresh = 0L
         private val started = plugin.elapsedTimeSource.markNow()
         private val views = mutableMapOf<UUID, View>()
         val isActive get() = active[key] === this
@@ -108,50 +122,58 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             )
         }
 
-        private fun progress(left: TitleManagerDuration) = 100.0 * left.quantity / checkNotNull(duration).quantity
+        internal fun sample() = BossBarSample(started.elapsedNow().inWholeMilliseconds, ticks,
+            duration?.let { 100.0 * checkNotNull(remaining).quantity / it.quantity })
 
-        private val countsDown get() = config?.bars?.get(key.id)?.progress == "remaining"
+        internal fun schedule() {
+            if (duration != null || views.values.any { it.playback.dynamic }) updating.add(this)
+            else updating.remove(this)
+            updateTask()
+        }
 
         internal fun adopt(previous: Activation) {
             views.putAll(previous.views)
             previous.views.clear()
         }
 
-        internal fun attach(context: PlayerContext) {
+        internal fun attach(context: PlayerContext, sample: BossBarSample = sample()) {
             if (context.player.uniqueId !in key.audience) return
             if (remaining?.quantity == 0L) return
             val settings = checkNotNull(config)
             val definition = settings.displays.getValue(key.id)
-            val resolved = context.resolveBossBar(definition, settings.textFormat)
-            val display = if (countsDown) resolved.copy(progress = progress(checkNotNull(remaining))) else resolved
+            val playback = BossBarPlayback(context, definition, settings.textFormat)
+            val display = playback.render(sample)
             val player = context.player.uniqueId
             val session = views[player]?.session?.also { it.update(display) } ?: context.showBossBar(display)
-            views[player] = View(session, display)
+            views[player] = View(session, playback)
+            schedule()
         }
 
         internal fun detach(player: UUID) {
-            views.remove(player)
+            if (views.remove(player) != null) schedule()
         }
 
         internal fun tick() {
             if (!isActive) return
             ticks++
-            val left = remaining ?: return
-            if (left.quantity == 0L) return close()
-            if (!countsDown || views.isEmpty()) return
-            val progress = progress(left)
-            for (view in views.values) view.session.update(view.display.copy(progress = progress))
+            if (remaining?.quantity == 0L) return close()
+            val settings = checkNotNull(config)
+            if (views.isEmpty() || !settings.displays.getValue(key.id).dynamic) return
+            val sample = sample()
+            val interval = settings.updateIntervalMilliseconds
+            if (sample.elapsed / interval == lastRefresh / interval) return
+            lastRefresh = sample.elapsed
+            for (view in views.values) {
+                if (view.playback.dynamic) view.session.update(view.playback.render(sample))
+            }
         }
 
         override fun close() {
             if (!active.remove(key, this)) return
             for (view in views.values) view.session.close()
             views.clear()
-            timed.remove(this)
-            if (timed.isEmpty()) {
-                task?.cancel()
-                task = null
-            }
+            updating.remove(this)
+            updateTask()
         }
     }
 }
