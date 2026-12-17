@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.parser.animation
 
+import dev.tarkan.titlemanager.animation.firstFrame
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
@@ -29,6 +30,18 @@ class AnimationParserTest {
         }
 
         intermediaryParser = IntermediaryParser()
+    }
+
+    @Test
+    fun `a chat sample resolves one frame without interpreting replacements or reading later data`() {
+        val variables = VariablePlaceholderRegistry.build<Unit> {
+            addSimple("nick") { "\${wave} %{missing}" }
+            addSimple("later") { error("Later frame must not be evaluated") }
+        }
+        val parser = AnimationParser(variables, animationPlaceholderRegistry)
+        val lines = intermediaryParser.parseText("[10]Hi %{nick}!\n[10]%{later}")
+        assertEquals("Hi \${wave} %{missing}!", parser.parseAnimation(lines).firstFrame(Unit))
+        assertEquals(null, parser.parseAnimation(emptyList()).firstFrame(Unit))
     }
 
     @Test

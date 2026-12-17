@@ -14,14 +14,21 @@ import dev.tarkan.titlemanager.time.Timing
  * @property replace Compiled replacement, evaluated for each frame.
  */
 class VariablePlaceholderAnimation<TContext>(
-    private val placeholder: VariablePlaceholder<TContext, String>,
-    private val timing: Timing,
-    private val replace: (TContext) -> String
-) : TimelineAnimation<TContext, String> {
-    override val refreshWhileVisible = placeholder.refreshWhileVisible
+    placeholder: VariablePlaceholder<TContext, String>,
+    timing: Timing,
+    replace: (TContext) -> String
+) : TimelineAnimation<TContext, String> by VariableAnimation(placeholder, timing, replace) {
 
     constructor(placeholder: VariablePlaceholder<TContext, String>, timing: Timing, unprocessedData: String?) :
         this(placeholder, timing, placeholder.compile(unprocessedData)::replace)
+}
+
+class VariableAnimation<TContext, TItem>(
+    private val placeholder: VariablePlaceholder<TContext, String>,
+    private val timing: Timing,
+    private val replace: (TContext) -> TItem
+) : TimelineAnimation<TContext, TItem> {
+    override val refreshWhileVisible = placeholder.refreshWhileVisible
 
     /**
      * Generates a flow that emits a dynamically generated string based on the placeholder
@@ -33,7 +40,7 @@ class VariablePlaceholderAnimation<TContext>(
      * @return A flow of [TimedItem]s where each item contains the dynamically generated string
      *         and its associated timing configuration.
      */
-    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<String>> {
+    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<TItem>> {
         val currentTiming: Timing = if (isInfinite) {
             Timing.createWithDurationUnit(0u, placeholder.cacheTime, 0u, placeholder.durationUnit)
         } else {
@@ -44,9 +51,9 @@ class VariablePlaceholderAnimation<TContext>(
         return listOf(TimedItem(currentTiming, replace(context)))
     }
 
-    override fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> String>> =
+    override fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> TItem>> =
         listOf(TimedItem(timing) { replace(context) })
 
-    override fun singleIterationTimeline(context: TContext, isInfinite: Boolean): AnimationTimeline<String> =
+    override fun singleIterationTimeline(context: TContext, isInfinite: Boolean): AnimationTimeline<TItem> =
         AnimationTimeline.fromTimedItems(singleIterationFramesWithTimings(context, isInfinite), isInfinite)
 }

@@ -43,11 +43,20 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
     )
     val byName = files.associateBy { it.nameWithoutExtension.lowercase() }
     val checked = mutableSetOf<Path>()
+    val aliases = placeholderConfiguration.aliases.entries.associateBy { it.key.lowercase() }
+    val checkedAliases = mutableSetOf<String>()
     val parser = IntermediaryParser()
     bossBarsConfiguration.allDisplays.forEach { it.validateFrames(byName, parser) }
-    fun inspect(location: String, source: String) {
+    fun inspect(location: String, source: String, alias: Boolean = false) {
         checkSpans(source, location, ::add)
-        for (reference in parser.parseLine(source).parse().filterIsInstance<IntermediaryAnimationPlaceholderNode>()) {
+        val line = parser.parseLine(source)
+        val nodes = if (alias) line.parseVariables() else line.parse()
+        for (node in nodes.filterIsInstance<IntermediaryVariablePlaceholderNode>()) {
+            val id = node.id.lowercase()
+            val entry = aliases[id] ?: aliases[id.substringBefore('|')] ?: continue
+            if (checkedAliases.add(entry.key)) inspect("placeholder.yml: aliases.${entry.key}", entry.value, alias = true)
+        }
+        for (reference in nodes.filterIsInstance<IntermediaryAnimationPlaceholderNode>()) {
             val file = byName[reference.id.lowercase()] ?: continue
             if (checked.add(file)) {
                 file.readLines().forEachIndexed { index, text ->

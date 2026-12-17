@@ -10,8 +10,11 @@ import kotlinx.coroutines.flow.emitAll
  * @param TContext The type of context required to execute the animations.
  * @property animations A list of animations to be played sequentially.
  */
-class SequenceAnimation<TContext>(private val animations: List<Animation<TContext, String>>) :
-    TimelineAnimation<TContext, String> {
+class SequenceAnimation<TContext>(animations: List<Animation<TContext, String>>) :
+    TimelineAnimation<TContext, String> by FrameSequence(animations)
+
+class FrameSequence<TContext, TItem>(private val animations: List<Animation<TContext, TItem>>) :
+    TimelineAnimation<TContext, TItem> {
     override val refreshWhileVisible = animations.any { it.refreshWhileVisible }
 
     /**
@@ -30,8 +33,8 @@ class SequenceAnimation<TContext>(private val animations: List<Animation<TContex
 
     }
 
-    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<String>> {
-        val items = mutableListOf<TimedItem<String>>()
+    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<TItem>> {
+        val items = mutableListOf<TimedItem<TItem>>()
 
         for (animation in animations) {
             val timelineAnimation = animation.asTimelineAnimation()
@@ -48,11 +51,6 @@ class SequenceAnimation<TContext>(private val animations: List<Animation<TContex
         return items
     }
 
-    override fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> String>> =
+    override fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> TItem>> =
         animations.flatMap { it.asTimelineAnimation().singleIterationRenderers(context, loop) }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun Animation<TContext, String>.asTimelineAnimation(): TimelineAnimation<TContext, String> =
-        this as? TimelineAnimation<TContext, String>
-            ?: error("Animation does not expose deterministic timeline frames")
 }

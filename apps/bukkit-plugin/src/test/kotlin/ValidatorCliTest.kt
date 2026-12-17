@@ -24,6 +24,24 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `styled aliases are checked in the format of the referencing feature`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("""
+            aliases:
+              badge: '<font:HUD:bad>VIP</font>'
+              label: '%{badge} %{name}'
+        """.trimIndent())
+        val list = candidate.resolve("player-list.yml")
+        list.writeText("textFormat: legacy\nheader: '%{label|upper}'")
+        assertEquals(0, dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate).exitCode)
+        list.writeText("textFormat: minimessage\nheader: '%{label|upper}'")
+        val error = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate).errors.single()
+        assertContains(error, "placeholder.yml")
+        assertContains(error, "aliases.badge")
+        assertContains(error, "HUD:bad")
+    }
+
+    @Test
     fun `account example defers rank verification and accepts missing Vault but rejects invalid precision`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val example = Path("../../skills/titlemanager-minecraft-config/examples/account")
