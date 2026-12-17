@@ -585,7 +585,9 @@ combatLogX: true
 
 ## Registered values
 
-Each row lists equivalent spellings. Custom aliases in `placeholder.yml` add literal values.
+Each row lists equivalent spellings. Define literal or computed aliases in `placeholder.yml`.
+Under `aliases`, set `Health: Vitality`, `reading: '%{builtin:health|fixed:2}'` and `status: '%{Health} %{reading}'` to show each player's points with a label.
+Aliases may reference one another in any order. If validation reports a cycle, break the chain at the named key and reload.
 Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `%{builtin:health}` to read the player's health.
 
 | Syntax | Value and requirements |

@@ -957,6 +957,101 @@ class IntegrationScenarioTest {
     }
 
     @Test
+    fun `computed aliases share refreshed requests and respect the display default`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("placeholder.yml").writeText("aliases: {rank: '%{papi:hud_rank|title}', label: '%{rank}'}")
+        folder.resolve("player-list.yml").writeText("""
+            header: '%{label|default:Guest}'
+            footer: '%{rank|upper|default:N/A}'
+        """.trimIndent())
+        val initial = IntegrationResponses(ranks = mapOf("Bob" to "guide"))
+        scenario("1.20.4", folder, integrations = initial) {
+            join("Alice")
+            join("Bob")
+            advanceTo(5)
+            fun list(name: String) = client(name).apply { playerListOpen = true }.playerList!!
+            assertEquals("Guest", list("Alice").header)
+            assertEquals("N/A", list("Alice").footer)
+            val before = placeholderRequests
+            val bob = decoded("Bob").filterIsInstance<PlayerListPacket.HeaderFooter>()
+            at(9, initial.copy(ranks = initial.ranks + ("Alice" to "builder")))
+            advanceTo(45)
+            assertEquals(4, placeholderRequests - before)
+            assertEquals(bob, decoded("Bob").filterIsInstance<PlayerListPacket.HeaderFooter>())
+            assertEquals("Builder", list("Alice").header)
+            assertEquals("BUILDER", list("Alice").footer)
+            assertEquals(null, hudWarning)
+        }
+    }
+
+    @Test
+    fun `computed aliases keep the underlying number through nested arithmetic`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false")
+        folder.resolve("placeholder.yml").writeText("""
+            aliases:
+              funds: '%{balance}'
+              share: '%{funds|divide:2}'
+        """.trimIndent())
+        scenario("1.20.4", folder, integrations = IntegrationResponses(balances = mapOf("Alice" to 1234.567))) {
+            join("Alice")
+            command("tm msg Alice %{share|fixed:4} %{funds|fixed:3}")
+            advanceTo(2)
+            assertEquals("617.2835 1234.567", client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `computed aliases survive rejected cycles and keep external text literal after repair`(@TempDir folder: File) {
+        fun files(rank: String) = mapOf(
+            "advanced.yml" to "usingConfig: true",
+            "placeholder.yml" to "aliases: {badge: '[%{rank}]', rank: '$rank'}",
+            "player-list.yml" to "header: '%{badge|trim} %hud_balance%'"
+        )
+        val external = "%hud_balance% %{name} <red>G</red>|upper"
+        val responses = IntegrationResponses(mapOf("Alice" to 10.0), mapOf("Alice" to external))
+        files("%{name}").forEach { (name, value) -> folder.resolve(name).writeText(value) }
+        scenario("1.20.4", folder, integrations = responses) {
+            join("Alice")
+            advanceTo(5)
+            fun header() = client("Alice").apply { playerListOpen = true }.playerList!!.header
+            assertEquals("[Alice] 10.0", header())
+            val failure = assertFailsWith<ConfigurationException> { reload(files("%{badge}")) }
+            assertContains(failure.message.orEmpty(), "badge -> rank -> badge")
+            advanceTo(25)
+            assertEquals("[Alice] 10.0", header())
+            reload(files("%{papi:hud_rank|trim}"))
+            advanceTo(50)
+            assertEquals("[$external] 10.0", header())
+        }
+    }
+
+    @Test
+    fun `computed aliases share expressions across recipients while keeping each player's values`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("placeholder.yml").writeText("""
+            aliases:
+              status: '%{Health} %{reading} %{unit}'
+              HeAlTh: Vitality
+              reading: '%{builtin:health|fixed:2}'
+              unit: points
+              badge: '%{papi:hud_rank|replace:_: |title}'
+        """.trimIndent())
+        folder.resolve("player-list.yml").writeText("header: '%{status}'\nfooter: '%{badge|upper}'")
+        val responses = IntegrationResponses(ranks = mapOf("Alice" to "guide", "Bob" to "senior_builder"))
+        scenario("1.20.4", folder, integrations = responses) {
+            join("Alice")
+            join("Bob")
+            updatePlayer("Alice", health = 8.5)
+            advanceTo(5)
+            fun list(name: String) = client(name).apply { playerListOpen = true }.playerList!!
+            assertEquals("Vitality 8.50 points", list("Alice").header)
+            assertEquals("GUIDE", list("Alice").footer)
+            assertEquals("Vitality 20.00 points", list("Bob").header)
+            assertEquals("SENIOR BUILDER", list("Bob").footer)
+        }
+    }
+
+    @Test
     fun `a mixed case alias wins while explicit health follows each recipient`() {
         val folder = kotlin.io.path.createTempDirectory().toFile()
         try {
