@@ -208,6 +208,12 @@ class Scenario internal constructor(
     val countdowns get() = GlobalContext.get().get<CountdownService>()
     val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
 
+    private val actionbarOwner by lazy { MockBukkit.createMockPlugin("Viewer") }
+
+    internal fun suspendActionbar(player: SimulatedPlayer) {
+        if (player.actionbarSuspension == null) player.actionbarSuspension = api.suspendActionbar(actionbarOwner, player)
+    }
+
     fun at(tick: Long, change: EnvironmentInput) {
         advanceTo(tick)
         change.applyTo(this)

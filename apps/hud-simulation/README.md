@@ -67,6 +67,18 @@ Try 20 TPS in a fresh run and both clear together. The
 [automated scenarios](src/test/kotlin/DurationScenarioTest.kt) also simulate
 a single stalled update and repeat the comparison without sleeping.
 
+## Replay an Actionbar handoff
+
+Use the [four example files](../../skills/titlemanager-minecraft-config/examples/actionbar)
+with `usingConfig: true` in `advanced.yml`. The [Viewer walkthrough](../../docs/site/docs/web-viewer.mdx#replay-an-actionbar-handoff)
+covers the Welcome, the scheduled replacement and suspension. A suspension affects only the selected
+player and ends on disconnect. Try sending a five-second message during ten seconds of suspension.
+
+[ActionbarDeliveryTest](src/test/kotlin/ActionbarDeliveryTest.kt) compares successive ten-second windows
+at 20 TPS against [independent packets](REFERENCES.md). An animation changing every 250 ms sends
+40 packets, the unchanged replacement sends 10, and suspension sends zero. The hidden background
+makes no Vault requests. Disabling the owner sends one current frame and disconnect stops refreshes.
+
 ## Compare formatting
 
 Run the following command and pause while the title is visible.

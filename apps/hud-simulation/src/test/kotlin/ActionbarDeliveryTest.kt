@@ -1099,6 +1099,46 @@ class ActionbarDeliveryTest {
     }
 
     @Test
+    fun `ten second packet and lookup budgets cover animated static and hidden Actionbars through cleanup`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: true
+            updateIntervalMilliseconds: 250
+            text: '%{balance|fixed:0}'
+        """)
+        folder.resolve("animations").mkdir()
+        folder.resolve("animations/pulse.txt").writeText("[0;5;0]Hello\n[0;5;0]&a&lHello")
+        val values = IntegrationResponses(balances = mapOf("Alice" to 10.0))
+        for ((version, adapter, build, hello, styled) in references) {
+            assertEquals(build, System.getProperty("hud.build.$version"))
+            val trace = scenario(version, folder, integrations = values, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
+                val alice = join("Alice")
+                val pulse = api.showPersistentActionbar(alice, "\${pulse}")
+                advanceTo(200)
+                assertEquals(40, packets("Alice").size)
+                api.showPersistentActionbar(alice, "Hello")
+                advanceTo(201)
+                pulse.text = "Late"
+                pulse.close()
+                advanceTo(400)
+                assertEquals(50, packets("Alice").size)
+                val guide = MockBukkit.createMockPlugin("Guide")
+                api.suspendActionbar(guide, alice)
+                advanceTo(600)
+                assertEquals(50, packets("Alice").size)
+                assertEquals(0, balanceRequests)
+                alice.server.pluginManager.disablePlugin(guide)
+                assertEquals("Hello", client("Alice").actionbar)
+                disconnect("Alice")
+                advanceTo(800)
+                assertEquals(0, balanceRequests)
+            }
+            val animated = (1L..200L step 10).flatMap { listOf(packet(it, hello), packet(it + 5, styled)) }
+            val static = (201L..400L step 20).map { packet(it, hello) }
+            trace.assertMatches(Trace(version, adapter, animated + static + packet(600, hello), 800))
+        }
+    }
+
+    @Test
     fun `hidden background skips balance lookups and resumes on the current frame at the deadline`(@TempDir folder: File) {
         folder.configureBackground("""
             enabled: true

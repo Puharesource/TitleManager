@@ -75,6 +75,29 @@ Use UTF-8 files up to 64 KiB each. Each ZIP can contain 64 entries, up to 256 Ki
 512 KiB expanded. Use letters A–Z, digits, underscores or hyphens for animation names. A simulation
 stops after 45 seconds of processing. Try a shorter playback window if the request times out.
 
+### Replay an Actionbar handoff
+
+Zip the contents of the [Actionbar example](https://github.com/Puharesource/TitleManager/tree/main/skills/titlemanager-minecraft-config/examples/actionbar)
+and import it as **Fresh**. Keep both players in `world`. Follow Bob at 20 TPS.
+
+| Tick | What to check |
+| --- | --- |
+| 1 | The background reads `Ping 0 ms` during the Welcome delay. |
+| 11 | Bob sees `Welcome back, Bob`. Alice gets her first-visit greeting. |
+| 21 | A scheduled `Bonus for Bob` replaces the Welcome. The Title reads `Double XP` once it appears. |
+| 30 | Set Bob’s ping to 33 in **Environment**. The reward stays visible. |
+| 41 | The packet inspector shows the reward refresh. |
+| 46 | The current animation frame reads `world · 33 ms`. The Title continues and the Welcome stays gone. |
+
+To simulate a plugin taking control, select Alice at tick 15 and enable **Environment → Suspend Actionbar output**.
+This edit replaces later edits. The last packet can still fade on the client. TitleManager sends no new
+Actionbar packets for Alice while suspended. Turn the option off at tick 50. The reward has expired,
+so the current background returns. Compare the same sequence on 1.8.8 and 1.20.4.
+
+In the local development Viewer, use `/tm actionbar show Bob reward` after joining Bob and loading the example.
+Try `/tm actionbar msg -persistent Bob Maintenance`, then `/tm actionbar clear Bob`.
+Plugins can use the same [named messages and suspension handles in Java and Kotlin](./actionbar-messages).
+
 ### Edit and download your HUD
 
 1. Select **Edit files** below the HUD. Choose `scoreboard.yml` to change the Sidebar.

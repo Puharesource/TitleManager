@@ -56,8 +56,8 @@ byId('conditions').onsubmit = event => {
         for (const field of playerFields) {
             const value = field.type === 'checkbox' ? field.checked :
                 field.type === 'number' ? field.valueAsNumber : field.value;
-            // Do not copy the old biome or dimension onto a new destination.
-            if (['biome', 'dimension'].includes(field.id) && value === previous[field.id]) continue;
+            // Let destinations choose their biome and dimension, and new connections drop old suspensions.
+            if (['biome', 'dimension', 'actionbarSuspended'].includes(field.id) && value === previous[field.id]) continue;
             player[field.id] = value;
         }
         player.world = player.world.trim();
