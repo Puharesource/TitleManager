@@ -289,7 +289,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         val playerStorage = koin.koin.get<PlayerStorage>()
         val playerContextManager = koin.koin.get<PlayerContextManager>()
 
-        bossBars.configure(configuredBars.takeIf { showBars }, playerContextManager)
+        bossBars.configure(configuredBars.takeIf { showBars }, playerContextManager, koin.koin.getOrNull<CountdownService>())
         runBlocking {
             for (player in server.onlinePlayers) {
                 val playerInfo = playerStorage.load(player.uniqueId)

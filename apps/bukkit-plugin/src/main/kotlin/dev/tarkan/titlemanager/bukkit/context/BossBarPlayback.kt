@@ -43,7 +43,7 @@ internal class BossBarPlayback(
     private var text = Frame(bar.text, format)
     private val color = Frame(bar.color)
     private val style = Frame(bar.style)
-    private val current = Frame(progress.current ?: checkNotNull(progress.value), numeric = true)
+    private val current = (progress.current ?: progress.value)?.let { Frame(it, numeric = true) }
     private val maximum = progress.max?.let { Frame(it, numeric = true) }
     var display = BossBarDisplay(
         previous?.text.orEmpty(), previous?.progress ?: 0.0, previous?.color ?: BossBarColor.WHITE,
@@ -96,15 +96,18 @@ internal class BossBarPlayback(
     }
 
     private fun target(sample: BossBarSample): Double? = resolve("progress", null) {
-        val percent = when (progress.value) {
+        val percent = progress.countdown?.let {
+            val reading = context.countdowns?.snapshot(it, context.player.uniqueId)
+            if (reading != null && reading.active) reading.progress * 100 else 0.0
+        } ?: when (progress.value) {
             "remaining" -> checkNotNull(sample.remaining)
             "elapsed" -> 100 - checkNotNull(sample.remaining)
             null -> {
                 val max = checkNotNull(maximum).number(sample.elapsed)
                 require(max > 0)
-                current.number(sample.elapsed) / max * 100
+                checkNotNull(current).number(sample.elapsed) / max * 100
             }
-            else -> current.number(sample.elapsed)
+            else -> checkNotNull(current).number(sample.elapsed)
         }.coerceIn(0.0, 100.0)
         if (progress.inverted) 100 - percent else percent
     }

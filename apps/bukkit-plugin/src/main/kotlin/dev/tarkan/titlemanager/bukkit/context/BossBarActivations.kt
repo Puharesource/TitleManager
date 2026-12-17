@@ -9,8 +9,10 @@ import dev.tarkan.titlemanager.bukkit.configuration.BossBarDisplays
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarPresentation
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarType
+import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.diagnostics.BossBarSupport
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.time.Countdown
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
@@ -57,7 +59,11 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     private val updating = mutableSetOf<Activation>()
     private var task: BukkitTask? = null
 
-    internal fun configure(config: BossBarsConfiguration?, contexts: PlayerContextManager) {
+    private class Link(val timer: Countdown, var run: Long? = null)
+    private var links = mutableMapOf<Key, Link>()
+    private var countdowns: CountdownService? = null
+
+    internal fun configure(config: BossBarsConfiguration?, contexts: PlayerContextManager, countdowns: CountdownService?) {
         this.config = config
         this.contexts = contexts
         for ((key, activation) in active.toMap()) {
@@ -79,6 +85,56 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
                 if (key !in active) active[key] = Activation(key, bar.type, null)
             }
         }
+        configureFollowers(config, countdowns)
+        // The new Countdown clock must advance before surviving activations render after reload.
+        task?.cancel()
+        task = null
+        updateTask()
+    }
+
+    private fun configureFollowers(config: BossBarsConfiguration?, countdowns: CountdownService?) {
+        this.countdowns = countdowns
+        val previous = links
+        links = mutableMapOf()
+        val followers = mutableMapOf<String, MutableList<String>>()
+        for ((id, bar) in config?.bars.orEmpty()) {
+            val name = config?.displays?.get(id)?.followedCountdown ?: continue
+            if (bar.enabledAnywhere) followers.getOrPut(name) { mutableListOf() }.add(id)
+        }
+        if (followers.isNotEmpty() && countdowns != null) {
+            countdowns.trackTimers(afterTick = { if (syncCountdowns()) refresh(Audience.Server) }) { name, timer, player ->
+                val bars = followers[name] ?: return@trackTimers
+                val audience = player?.let(Audience::Personal) ?: Audience.Server
+                for (id in bars) {
+                    val key = Key(id, plugin, audience)
+                    links[key] = previous[key]?.takeIf { it.timer === timer } ?: Link(timer)
+                }
+            }
+        }
+        for ((key, old) in previous) {
+            if (links[key] !== old && active[key]?.custom == null) active[key]?.stop()
+        }
+        previous.clear()
+        syncCountdowns()
+    }
+
+    private fun syncCountdowns(): Boolean {
+        val service = countdowns ?: return false
+        var changed = false
+        for ((key, link) in links) {
+            val run = link.timer.runNumber.takeIf { service.snapshot(link.timer).active }
+            if (run == link.run) continue
+            changed = true
+            link.run = run
+            if (run != null) {
+                val activation = Activation(key, BossBarType.CONTROLLED, null, timer = link.timer)
+                active.put(key, activation)?.stop()
+            } else {
+                // A manual replacement can reuse this key with an unrelated lifetime.
+                active[key]?.takeIf { it.timer === link.timer }?.stop()
+            }
+        }
+        return changed
     }
 
     fun broadcast(id: String, owner: Plugin = plugin, definition: BossBarDefinition? = null) =
@@ -106,7 +162,13 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         val settings = requireNotNull(config) { "Boss bars are disabled" }
         val bar = requireNotNull((definition ?: settings.bars[id])?.takeIf { it.enabledAnywhere }) { "Unknown or disabled Boss bar '$id'" }
         require(bar.type != BossBarType.PERSISTENT) { "Boss bar '$id' starts automatically" }
-        val activation = Activation(key, bar.type, bar.duration, definition?.let { BossBarDisplays(it, "bars.$id") }, reference)
+        val custom = definition?.let { BossBarDisplays(it, "bars.$id") }
+        val timer = (custom ?: settings.displays.getValue(id)).followedCountdown?.let { name ->
+            val source = countdowns?.existing(name, (key.audience as? Audience.Personal)?.player)
+            require(source?.snapshot()?.active == true) { "Boss bar '$id' requires an active Countdown '$name' for this audience" }
+            source
+        }
+        val activation = Activation(key, bar.type, bar.duration, custom, reference, timer)
         active.put(key, activation)?.stop()
         refresh(key.audience)
         activation.schedule()
@@ -212,6 +274,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     }
 
     internal fun join(context: PlayerContext) {
+        syncCountdowns()
         reconcile(context, mutableMapOf())
     }
 
@@ -231,6 +294,8 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     internal fun shutdown() {
         active.values.toList().forEach { it.stop() }
         visible.keys.toList().forEach(::leave)
+        links.clear()
+        countdowns = null
         config = null
     }
 
@@ -241,8 +306,10 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         internal val type: BossBarType,
         private val duration: TitleManagerDuration?,
         internal var custom: BossBarDisplays? = null,
-        internal val reference: Reference? = null
+        internal val reference: Reference? = null,
+        internal val timer: Countdown? = null
     ) : BossBarHandle {
+        private val run = timer?.runNumber
         internal val startedOrder = sequence++
         private var ticks = 0L
         private var lastRefresh = 0L
@@ -314,7 +381,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             duration?.let { 100.0 * checkNotNull(remaining).quantity / it.quantity })
 
         internal fun schedule() {
-            if (isActive && (duration != null || dynamicViews.isNotEmpty())) updating.add(this)
+            if (isActive && (duration != null || timer != null || dynamicViews.isNotEmpty())) updating.add(this)
             else updating.remove(this)
             updateTask()
         }
@@ -346,7 +413,8 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         internal fun tick(affected: MutableSet<UUID>) {
             if (!isActive) return
             ticks++
-            if (remaining?.quantity == 0L) {
+            val ended = timer != null && (timer.runNumber != run || countdowns?.snapshot(timer)?.active != true)
+            if (ended || remaining?.quantity == 0L) {
                 affected.addAll(views.keys)
                 return stop()
             }
