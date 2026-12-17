@@ -472,7 +472,7 @@ Gradient names are used by `${cycle:name}`, `${gradient:[name]text}`, and `${cgr
 
 Keep automatic scheduling off while preparing a notice. A player with
 `titlemanager.command.announce.preview` can use `/tm announce preview event` to
-see the Title and subtitle with their own placeholders and the configured delay.
+see the Title, subtitle and Actionbar with their own placeholders and the configured delays.
 
 ```yaml
 enabled: false
@@ -516,8 +516,8 @@ Each display's delay starts when the message activates. An Actionbar can use a
 single string. Replace the inline Boss bar with `bossBar: {reference: bonus, duration: 30s}`
 to use `bars.bonus` from `boss-bars.yml`.
 
-This preview shows only the Title and subtitle. The validator also checks
-Actionbars, Boss bars, chat lines, and references in Countdown `milestones`,
+Previews use the requesting player as their audience. The validator also checks
+Boss bars, chat lines and references in Countdown `milestones`,
 `onComplete` and `onCancel`.
 
 ### Automatic schedules
@@ -532,6 +532,12 @@ visible. In `event` the Title starts one second after activation. The Actionbar
 starts five seconds after the same activation and lasts ten seconds from when
 it appears. If schedules target the same display together, the later schedule
 in the file takes precedence.
+
+Delayed Titles and Actionbars go to players who were online when the message
+started and are online at delivery. Players who join later wait for the next
+Announcement. Cancelling an activation skips its pending parts and clears only
+the displays it still owns. A replacement from a command, plugin or other
+schedule remains visible. Cancellation leaves the next scheduled start unchanged.
 
 Entries rotate in order. Each activation chooses one entry for everyone online.
 An empty server skips the choice and keeps the timer running. At 10 TPS, `20t`

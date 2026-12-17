@@ -629,8 +629,14 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     fun cancelTitleSession(sessionId: Long) {
-        if (titleSessionId == sessionId) {
+        if (titleSessionId == sessionId && (!runtimeVersionModule.sendsBothTitleLines || subtitleSessionId <= sessionId)) {
             cancelTitleJob()
+        }
+    }
+
+    internal fun cancelSubtitleSession(sessionId: Long) {
+        if (subtitleSessionId == sessionId && (!runtimeVersionModule.sendsBothTitleLines || titleSessionId <= sessionId)) {
+            cancelSubtitleJob()
         }
     }
 
@@ -1089,12 +1095,14 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     private fun nextTitleSessionId(): Long {
-        titleSessionId += 1
+        // A combined send assigns its identifier to both jobs. Never reuse an
+        // earlier standalone subtitle's identifier for a newer pair.
+        titleSessionId = maxOf(titleSessionId, subtitleSessionId) + 1
         return titleSessionId
     }
 
     private fun nextSubtitleSessionId(): Long {
-        subtitleSessionId += 1
+        subtitleSessionId = maxOf(titleSessionId, subtitleSessionId) + 1
         return subtitleSessionId
     }
 

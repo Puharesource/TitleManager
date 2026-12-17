@@ -668,7 +668,7 @@ Run `/tm announce preview event` or `/tm ann preview -schedule=promotions event`
 A schedule entry can be a name, an inline message or an object with `reference` and overrides. Give inline entries an `id` or preview by position, such as `#2`.
 Inherit `defaults`, then the message, then local overrides. Use `20t` or `1s` for durations. Bare numbers count ticks in the new fields.
 Use a short Actionbar string or `{text: Hi, delay: 2s, duration: 5s}`. A Boss bar can use `{text: Hi, duration: 5s}` or `{reference: event}`.
-The validator also checks Countdown milestone, completion and cancellation messages. Preview currently displays only the Title and subtitle.
+The validator also checks Countdown milestone, completion and cancellation messages. Private previews show Titles, subtitles and Actionbars with their configured delays.
 
 For each legacy announcement, omitted keys use these values.
 

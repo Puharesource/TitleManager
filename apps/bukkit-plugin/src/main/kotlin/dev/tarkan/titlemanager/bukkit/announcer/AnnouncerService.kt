@@ -3,9 +3,7 @@ package dev.tarkan.titlemanager.bukkit.announcer
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementEntry
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerEntryConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
-import dev.tarkan.titlemanager.bukkit.configuration.DisplayMessage
 import dev.tarkan.titlemanager.bukkit.configuration.ResolvedSchedule
-import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
@@ -13,21 +11,25 @@ import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.time.Timing
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import java.io.Closeable
+import java.util.UUID
 import kotlin.time.TimeMark
 import org.bukkit.entity.Player
 import org.bukkit.scheduler.BukkitTask
 
-class AnnouncerService(
+class AnnouncerService internal constructor(
     private val plugin: TitleManagerPlugin,
     manager: ConfigurationManager,
-    private val playerContextManager: PlayerContextManager
+    private val playerContextManager: PlayerContextManager,
+    private val displays: AnnouncementDisplays
 ) : Closeable {
     private val configuration = manager.announcerConfiguration
     private val schedules = manager.announcements.schedules
         .filterValues { it.enabled && it.messages.isNotEmpty() }
 
     private val active = linkedMapOf<String, Schedule>()
-    private lateinit var epoch: TimeMark
+    private val direct = mutableListOf<Activation>()
+    private var updateTask: BukkitTask? = null
+    private var epoch: TimeMark = plugin.elapsedTimeSource.markNow()
     private var tick = 0L
     private fun now() = Moment(tick, epoch.elapsedNow().inWholeMilliseconds)
 
@@ -46,11 +48,7 @@ class AnnouncerService(
             schedules.mapValuesTo(active) { Schedule(it.value) }
             val initial = Moment(0L, 0L)
             active.values.forEach { it.update(initial) }
-            tasks += plugin.server.scheduler.runTaskTimer(plugin, Runnable {
-                tick++
-                val now = now()
-                active.values.forEach { it.update(now) }
-            }, 1L, 1L)
+            startUpdates()
         }
 
         configuration.announcements
@@ -67,6 +65,51 @@ class AnnouncerService(
                 tasks += task
             }
     }
+
+    private fun startUpdates() {
+        if (updateTask != null) return
+        updateTask = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
+            tick++
+            val now = now()
+            active.values.forEach { it.update(now) }
+            direct.removeAll { it.update(now) }
+            if (active.isEmpty() && direct.isEmpty()) {
+                updateTask?.cancel()
+                updateTask = null
+            }
+        }, 1L, 1L)
+    }
+
+    internal fun broadcast(entry: AnnouncementEntry) = activate(entry, AnnouncementAudience.Server, online())
+
+    internal fun broadcast(entry: AnnouncementEntry, players: Collection<Player>): AnnouncementActivation {
+        val ids = players.asSequence().filter { it.isOnline }.map { it.uniqueId }.toSet()
+        return activate(entry, AnnouncementAudience.Targeted(ids), ids)
+    }
+
+    internal fun send(entry: AnnouncementEntry, player: Player): AnnouncementActivation {
+        val ids = if (player.isOnline) listOf(player.uniqueId) else emptyList()
+        return activate(entry, AnnouncementAudience.Personal(player.uniqueId), ids)
+    }
+
+    private fun activate(
+        entry: AnnouncementEntry,
+        audience: AnnouncementAudience,
+        recipients: Collection<UUID>
+    ): AnnouncementActivation {
+        if (recipients.isEmpty() && audience != AnnouncementAudience.Server) return AnnouncementActivation { false }
+        val activation = deliver(now(), recipients, audience, entry)
+        if (activation.hasPending) {
+            direct += activation
+            startUpdates()
+        }
+        return activation
+    }
+
+    private fun online() = plugin.server.onlinePlayers.asSequence().filter { it.isOnline }.map { it.uniqueId }.toList()
+
+    /** Target the latest selection. Earlier activations and future starts remain independent. */
+    fun cancel(name: String): Boolean = active[name]?.latest?.cancel() ?: false
 
     fun pause(name: String): Boolean = active[name]?.pause(now()) ?: false
 
@@ -91,14 +134,49 @@ class AnnouncerService(
         }
     }
 
-    private class Pending(val start: Moment, val delay: TitleManagerDuration, val show: () -> Unit)
+    private class Pending(val delay: TitleManagerDuration, val show: () -> Unit)
+
+    private class Activation(private val start: Moment) : AnnouncementActivation {
+        private val pending = mutableListOf<Pending>()
+        private val owned = mutableListOf<AutoCloseable>()
+        private var cancelled = false
+        val hasPending get() = pending.isNotEmpty()
+
+        fun after(delay: TitleManagerDuration, show: () -> Unit) {
+            if (delay.quantity == 0L) show() else pending += Pending(delay, show)
+        }
+
+        fun own(display: AutoCloseable?) {
+            if (display != null) owned += display
+        }
+
+        override fun cancel(): Boolean {
+            if (cancelled) return false
+            cancelled = true
+            pending.clear()
+            owned.forEach(AutoCloseable::close)
+            owned.clear()
+            return true
+        }
+
+        fun update(now: Moment): Boolean {
+            pending.removeAll { part ->
+                val due = now.read(part.delay) - start.read(part.delay) >= part.delay.quantity
+                if (due) part.show()
+                due
+            }
+            return pending.isEmpty()
+        }
+    }
 
     private inner class Schedule(private val definition: ResolvedSchedule) {
         private var wait = definition.initialDelay
         private var remaining = wait.quantity
         private var paused = false
         private var started = Moment(0, 0)
-        private val pending = mutableListOf<Pending>()
+        private val pending = mutableListOf<Activation>()
+        var latest: Activation? = null
+            private set
         private var index = 0
 
         fun pause(now: Moment): Boolean {
@@ -116,11 +194,7 @@ class AnnouncerService(
         }
 
         fun update(now: Moment) {
-            if (pending.isNotEmpty()) pending.removeAll { part ->
-                val due = now.read(part.delay) - part.start.read(part.delay) >= part.delay.quantity
-                if (due) part.show()
-                due
-            }
+            if (pending.isNotEmpty()) pending.removeAll { it.update(now) }
             if (paused || now.read(wait) - started.read(wait) < remaining) return
             next(now)
         }
@@ -139,11 +213,12 @@ class AnnouncerService(
 
         fun next(now: Moment) {
             restart(now, definition.interval)
-            val online = plugin.server.onlinePlayers
-            if (online.isEmpty()) return
-            val audience = online.filter { it.isOnline }
+            if (plugin.server.onlinePlayers.isEmpty()) return
+            val audience = online()
             if (audience.isEmpty()) return
-            deliver(now, audience, select().message)
+            val activation = deliver(now, audience, AnnouncementAudience.Server, select())
+            latest = activation
+            if (activation.hasPending) pending += activation
         }
 
         private fun select(): AnnouncementEntry {
@@ -151,58 +226,35 @@ class AnnouncerService(
             index = (index + 1) % definition.messages.size
             return entry
         }
-
-        private fun deliver(now: Moment, audience: List<Player>, message: DisplayMessage) {
-            fun after(delay: TitleManagerDuration, display: (PlayerContext) -> Unit) {
-                val show = {
-                    for (player in audience) {
-                        if (player.isOnline) display(playerContextManager.getContext(player))
-                    }
-                }
-                if (delay.quantity == 0L) show() else pending += Pending(now, delay, show)
-            }
-            if (message.title != null || message.subtitle != null) {
-                after(message.delay) { showTitle(it, message) }
-            }
-            message.actionbar?.let { bar ->
-                val lifetime = bar.duration?.let { ActionbarLifetime.Timed(it) } ?: ActionbarLifetime.Native
-                after(message.actionbarDelay) {
-                    it.sendActionbar(bar.text, format = configuration.textFormat, lifetime = lifetime)
-                }
-            }
-        }
     }
 
-    private fun showTitle(context: PlayerContext, message: DisplayMessage) {
-        val timing = message.timings.clientTiming()
-        val format = configuration.textFormat
-        when {
-            message.title != null && message.subtitle != null ->
-                context.sendTitleAndSubtitle(message.title, message.subtitle, timing, exactTiming = true, format = format)
-            message.title != null -> context.sendTitle(message.title, timing, exactTiming = true, format = format)
-            message.subtitle != null -> context.sendSubtitle(message.subtitle, timing, exactTiming = true, format = format)
+    private fun deliver(
+        now: Moment,
+        recipients: Collection<UUID>,
+        audience: AnnouncementAudience,
+        entry: AnnouncementEntry
+    ): Activation {
+        val activation = Activation(now)
+        fun each(show: (Player) -> Unit) {
+            for (id in recipients) {
+                val player = plugin.server.getPlayer(id)?.takeIf { it.isOnline } ?: continue
+                show(player)
+            }
         }
-    }
-
-    internal fun preview(player: Player, message: DisplayMessage) {
-        fun show() = showTitle(playerContextManager.getContext(player), message)
-        val delay = message.delay
-        if (delay.quantity == 0L) return show()
-        val start = plugin.elapsedTimeSource.markNow()
-        var ticks = 0L
-        lateinit var task: BukkitTask
-        task = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
-            val elapsed = when (delay.clock) {
-                TitleManagerDuration.Clock.TICKS -> ++ticks
-                TitleManagerDuration.Clock.ELAPSED -> start.elapsedNow().inWholeMilliseconds
-            }
-            if (!player.isOnline || elapsed >= delay.quantity) {
-                task.cancel()
-                tasks.remove(task)
-                if (player.isOnline) show()
-            }
-        }, 1L, 1L)
-        tasks += task
+        val message = entry.message
+        if (message.title != null || message.subtitle != null) {
+            activation.after(message.delay) { each { activation.own(displays.title(it, message)) } }
+        }
+        message.actionbar?.let { bar ->
+            activation.after(message.actionbarDelay) { each { activation.own(displays.actionbar(it, bar)) } }
+        }
+        message.bossBar?.let { bar ->
+            activation.after(message.bossBarDelay) { activation.own(displays.bossBar(audience, bar)) }
+        }
+        if (entry.chat.isNotEmpty()) {
+            activation.after(message.delay) { each { displays.chat(it, entry.chat) } }
+        }
+        return activation
     }
 
     private fun sendAnnouncement(name: String, announcement: AnnouncerEntryConfiguration) {
@@ -249,6 +301,9 @@ class AnnouncerService(
     }
 
     override fun close() {
+        updateTask?.cancel()
+        updateTask = null
+        direct.clear()
         tasks.forEach(BukkitTask::cancel)
         tasks.clear()
         active.clear()

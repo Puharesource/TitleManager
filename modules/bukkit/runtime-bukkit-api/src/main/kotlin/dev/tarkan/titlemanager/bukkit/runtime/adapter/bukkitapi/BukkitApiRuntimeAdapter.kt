@@ -59,7 +59,7 @@ class BukkitApiRuntimeAdapter(
         player.sendTitle("", subtitle.toLegacyText(), times.fadeIn, times.stay, times.fadeOut)
     }
 
-    // Bukkit sends both lines together, even when only one changes.
+    override val sendsBothTitleLines: Boolean get() = true
     override fun clearTitleAndSubtitle(player: Player) = sendTitle(player, Component.empty())
 
     override fun showTitle(player: Player, title: Title) {
