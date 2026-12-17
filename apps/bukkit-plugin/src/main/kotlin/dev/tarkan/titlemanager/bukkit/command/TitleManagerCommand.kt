@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.command
 
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarSubCommand
+import dev.tarkan.titlemanager.bukkit.command.bossbar.BossBarSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarBroadcastSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarMessageSubCommand
 import dev.tarkan.titlemanager.bukkit.command.playerlist.PlayerListSubCommand
@@ -25,6 +26,7 @@ class TitleManagerCommand(
     titleSubCommand: TitleSubCommand,
     announceSubCommand: AnnounceSubCommand,
     actionbarSubCommand: ActionbarSubCommand,
+    bossBarSubCommand: BossBarSubCommand,
     sidebarSubCommand: SidebarSubCommand,
     playerListSubCommand: PlayerListSubCommand,
     titleBroadcastSubCommand: TitleBroadcastSubCommand,
@@ -47,6 +49,7 @@ class TitleManagerCommand(
             titleSubCommand,
             announceSubCommand,
             actionbarSubCommand,
+            bossBarSubCommand,
             sidebarSubCommand,
             playerListSubCommand,
             listAnimationsSubCommand,

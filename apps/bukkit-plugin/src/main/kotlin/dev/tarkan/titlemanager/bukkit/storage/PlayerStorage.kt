@@ -14,6 +14,8 @@ interface PlayerStorage : Closeable {
 
     fun unload(uuid: UUID)
 
+    suspend fun setBossBarEnabled(uuid: UUID, enabled: Boolean)
+
     suspend fun setSidebarEnabled(uuid: UUID, enabled: Boolean)
 
     suspend fun setPlayerListEnabled(uuid: UUID, enabled: Boolean)
