@@ -78,7 +78,7 @@ class CommandParameters(
         }
     }
 
-    private val entries = parameters.toList()
+    internal val entries = parameters.toList()
     private val parameters: Map<String, CommandParameter>
 
     internal fun validateActionbarFlags() {

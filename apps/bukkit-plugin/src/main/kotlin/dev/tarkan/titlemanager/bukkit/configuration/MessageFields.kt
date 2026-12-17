@@ -3,6 +3,8 @@ package dev.tarkan.titlemanager.bukkit.configuration
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
+import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
+import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.serialization.Serializable
@@ -23,7 +25,12 @@ open class MessageFields(
     val actionbar: YamlNode? = null,
     val bossBar: YamlNode? = null
 ) {
-    internal fun resolve(path: String, bars: BossBarsConfiguration, base: DisplayMessage = DisplayMessage()): DisplayMessage {
+    internal fun resolve(
+        path: String,
+        bars: BossBarsConfiguration,
+        actionbars: ActionbarConfiguration,
+        base: DisplayMessage = DisplayMessage()
+    ): DisplayMessage {
         val action = when (actionbar) {
             null -> null
             is YamlScalar -> ActionFields(text = actionbar.content)
@@ -39,19 +46,36 @@ open class MessageFields(
             subtitle ?: base.subtitle,
             timings?.resolve("$path.timings", base.timings) ?: base.timings,
             delay?.durationAt("$path.delay") ?: base.delay,
-            action?.resolve("$path.actionbar", base.actionbar) ?: base.actionbar,
+            action?.resolve("$path.actionbar", actionbars, base.actionbar) ?: base.actionbar,
             boss?.resolve("$path.bossBar", bars, base.bossBar) ?: base.bossBar
         )
     }
 }
 
 @Serializable
-private class ActionFields(val text: String? = null, val delay: String? = null, val duration: String? = null) {
-    fun resolve(path: String, base: MessageActionbar?) = MessageActionbar(
-        requireNotNull((text ?: base?.text)?.takeIf(String::isNotBlank)) { "$path.text must not be blank" },
-        delay?.durationAt("$path.delay") ?: base?.delay,
-        duration?.durationAt("$path.duration", positive = true) ?: base?.duration
-    )
+private class ActionFields(
+    val reference: String? = null,
+    val text: String? = null,
+    val delay: String? = null,
+    val duration: String? = null,
+    val persistent: Boolean? = null,
+    val expiration: ActionbarLifetime.Expiration? = null,
+    val animationMode: ActionbarAnimationMode? = null
+) {
+    fun resolve(path: String, actionbars: ActionbarConfiguration, base: MessageActionbar?): MessageActionbar {
+        val source = if (reference == null) base?.definition
+            else requireNotNull(actionbars.messages[reference]) { "$path.reference: unknown Actionbar '$reference'" }
+        val definition = ActionbarMessageConfiguration(
+            text = requireNotNull(text ?: source?.text) { "$path.text is required" },
+            duration = duration?.durationAt("$path.duration", positive = true) ?: source?.duration.takeUnless { persistent == true },
+            persistent = persistent ?: (duration == null && source?.persistent == true),
+            expiration = expiration ?: source?.expiration.takeUnless { persistent == true },
+            animationMode = animationMode ?: source?.animationMode
+        )
+        definition.validate(path)
+        val id = if (text == null) reference ?: base?.reference else null
+        return MessageActionbar(definition, delay?.durationAt("$path.delay") ?: base?.delay, id, actionbars.textFormat)
+    }
 }
 
 @Serializable
@@ -121,7 +145,14 @@ internal class DisplayMessage(
     val bossBarDelay get() = bossBar?.delay ?: delay
 }
 
-internal class MessageActionbar(val text: String, val delay: TitleManagerDuration?, val duration: TitleManagerDuration?)
+internal class MessageActionbar(
+    val definition: ActionbarMessageConfiguration,
+    val delay: TitleManagerDuration?,
+    val reference: String?,
+    val namedFormat: TextFormat?
+) {
+    val text get() = definition.text
+}
 
 internal class MessageBossBar(val definition: BossBarDefinition, val display: BossBarPresentation, val delay: TitleManagerDuration?)
 

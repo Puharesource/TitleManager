@@ -71,6 +71,41 @@ visibility. Tick durations use `t` and elapsed time uses `ms`. Native time estim
 the last packet. `clear` and `clearall` remove current foreground messages and restore each eligible
 background. They leave Welcome and background preferences unchanged.
 
+## Boss bars
+
+On Minecraft 1.9 or later, [enable Boss bars](./configuration#boss-barsyml).
+Use `/tm bossbar` or `/tm bb`. Put flags before the player name or broadcast text.
+
+```text
+/tm bb list
+/tm bb show Alice double-xp
+/tm bb message -bar=double-xp Alice
+/tm bb msg -duration=10s -color=green Alice Thanks for voting!
+/tm bb broadcast -world=world_nether -bar=double-xp
+/tm bb bc -radius=50 -duration=5m -progress=remaining Double XP!
+/tm bb bc -id=repair -mandatory -color=red Maintenance in progress
+/tm bb active Alice
+/tm bb hide Alice repair
+/tm bb remove repair
+```
+
+`show` is shorthand for a named personal `message` (`msg`). For a `broadcast` (`bc`),
+use either `-bar=<name>` or free text. Named bars must be timed or controlled.
+Override `-color`, `-progress` (0–100, `remaining` or `elapsed`), `-duration`,
+`-mandatory` or `-id` for one activation. A timed message without a name or ID
+gets a generated ID. For an indefinite message supply an ID. Add `-silent` to skip confirmation.
+
+A broadcast without a target includes late joiners. Use `-world=<name>` or
+`-radius=<blocks>` to capture recipients once. A positive radius measures distance
+from the sender in the same world, so the console must use a world for a local broadcast.
+Invalid targets cancel the command.
+
+- `active [player]` reports IDs, audience and remaining ticks or milliseconds.
+- `toggle` saves your optional bar preference across sessions. Mandatory bars remain eligible.
+- `hide <player> <id>` hides one activation, including through reconnect. Restarting it makes it eligible again.
+- `remove <id>` ends the most recently started broadcast with that ID. Give overlapping broadcasts distinct IDs to manage them individually.
+- `clear <player>` ends that player's temporary personal bars and excludes them from current broadcasts. `clearall` ends all temporary TitleManager bars, including those for offline players. Both preserve configured persistent bars and other plugins' bars.
+
 ## Text syntax
 
 - `%{placeholder}` or `%{placeholder:argument}` inserts a placeholder.

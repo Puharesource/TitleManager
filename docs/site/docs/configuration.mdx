@@ -268,7 +268,7 @@ bars:
 Name each entry without spaces. A bar defaults to enabled and persistent. Set `enabled: false` on an entry to hide it.
 Only persistent bars appear automatically. Reload applies edits and removes deleted bars. Invalid settings leave the current bars intact.
 
-A timed or controlled definition waits for explicit activation. For example, add these entries under `bars`.
+A timed or controlled definition waits for explicit activation through [Boss bar commands](./commands#boss-bars) or the API. For example, add these entries under `bars`.
 
 ```yaml
 double-xp:
@@ -545,6 +545,27 @@ Previews use the requesting player as their audience. The validator also checks
 Boss bars, chat lines and references in Countdown `milestones`,
 `onComplete` and `onCancel`.
 
+### Scheduled Actionbars
+
+Use `actionbar: {reference: reward}` to show the [named Actionbar](#named-actionbars)
+from `actionbar.yml`, even with the background disabled. Its text keeps that file's
+formatting. The short form `actionbar: reward` displays the word “reward”.
+
+For example, these entries in a schedule's `messages` list show a five-second
+reward after a two-second delay, then a persistent inline notice on the next start.
+
+```yaml
+messages:
+  - title: "Quest complete"
+    actionbar: {reference: reward, delay: 2s, duration: 5s, expiration: fade}
+  - actionbar: {text: "Maintenance in progress", persistent: true}
+```
+
+Each entry can override the lifetime and `animationMode` without changing the
+named message. A duration replaces persistence and `persistent: true` replaces
+a duration. A newer Actionbar replaces the notice immediately and leaves the
+Title running. When the current notice ends, the eligible background returns.
+
 ### Automatic schedules
 
 Set the top-level `enabled: true` to schedule Titles and Actionbars. Each schedule
@@ -614,6 +635,13 @@ countdowns:
     format: "mm:ss"
     inactiveText: "No scheduled restart"
     completedText: "Restarting..."
+    milestones:
+      10s: {actionbar: "Restart in ten seconds"}
+      5s:
+        title: "Server restart"
+        subtitle: "Five seconds left"
+    onComplete: {title: "Restarting now"}
+    onCancel: {actionbar: "Restart cancelled"}
   double-xp:
     duration: 2h
     start: automatic
@@ -636,9 +664,17 @@ With `usingConfig: true`, each `scope: global` Countdown has one server-wide tim
 - Use `startsAt` before the deadline to measure progress from a fixed instant. Omit it to measure from activation. A future origin keeps progress full until that time.
 - The default format is `mm:ss`. Use a duration pattern such as `HH:mm:ss`, `compact` or `verbose`. By default, inactive text is empty and completed text is formatted zero.
 
+### Milestones and end messages
+
+Use positive, distinct durations as Milestone keys. Match the Countdown clock. For example, use `20t` for a tick timer and `1s` for an elapsed timer or absolute deadline. An inline message can use the same Title, subtitle, timings, delay and Actionbar fields as an Announcement. It works with automatic schedules disabled. A personal Countdown sends messages only to its player.
+
+A Milestone fires when the remaining time drops from above its threshold to that value or below. Extending the timer above the threshold arms it again. If lag or an adjustment takes the timer from 12 seconds to 3, players see only the five-second warning in this example. Observers receive both crossings in order, with the ten-second warning marked as missed.
+
+Reaching zero, including by subtraction, supersedes all warnings and triggers `onComplete`. Cancelling early triggers `onCancel`. Reset sends neither message. After a server restart, TitleManager skips warnings crossed while offline.
+
 ### Reload and restart
 
-A successful reload changes the display format and text immediately. A running or paused timer keeps its clock, total and remaining time until you reset or start it again. Removing a definition removes its runs silently. A rejected reload leaves existing timers unchanged.
+A successful reload changes the display format, text and Milestones immediately. A running or paused timer keeps its clock, total and remaining time until you reset or start it again. Removing a definition removes its runs silently. A rejected reload leaves existing timers unchanged.
 
 Relative timers start fresh after a server restart by default. Set `persistent: true` on a definition to save its server-wide or personal runs at plugin shutdown. Absolute timers always keep their progress origin and deadline, including an adjusted deadline.
 

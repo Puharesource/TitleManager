@@ -12,6 +12,24 @@ interface TitleManagerApi {
     /** Shows a personal native Boss bar. Throws UnsupportedOperationException on Minecraft 1.8. */
     fun showBossBar(player: Player, display: BossBarDisplay): BossBarSession
 
+    /** Starts a named timed or controlled Boss bar for one player on the Bukkit main thread. */
+    fun showBossBar(owner: Plugin, player: Player, id: String): BossBarHandle
+
+    /** Starts a named Boss bar for all viewers, including late arrivals, on the Bukkit main thread. */
+    fun broadcastBossBar(owner: Plugin, id: String): BossBarHandle
+
+    /** Starts a personal Boss bar with these settings instead of the configured definition. */
+    fun showBossBar(owner: Plugin, player: Player, id: String, options: BossBarOptions): BossBarHandle
+
+    /** Starts one shared timeline for every viewer with these settings. */
+    fun broadcastBossBar(owner: Plugin, id: String, options: BossBarOptions): BossBarHandle
+
+    /** Starts a named broadcast for the players captured at this call. */
+    fun broadcastBossBar(owner: Plugin, players: Collection<Player>, id: String): BossBarHandle
+
+    /** Starts a programmatic broadcast for the players captured at this call. */
+    fun broadcastBossBar(owner: Plugin, players: Collection<Player>, id: String, options: BossBarOptions): BossBarHandle
+
     fun showTitle(player: Player, title: String, subtitle: String, timing: Timing = Timing.default): TitleManagerSession
 
     /** Shows a literal, static Title. No placeholder, animation or markup expansion is applied. */

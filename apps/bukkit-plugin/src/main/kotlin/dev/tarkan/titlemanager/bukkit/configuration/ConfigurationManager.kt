@@ -90,7 +90,7 @@ class ConfigurationManager private constructor(
         gradientsConfiguration = readConfiguration(GRADIENTS_CONFIGURATION_FILE_NAME)
         announcerConfiguration = readConfiguration(ANNOUNCER_CONFIGURATION_FILE_NAME, legacy)
         announcements = try {
-            AnnouncementCatalog(announcerConfiguration, bossBarsConfiguration)
+            AnnouncementCatalog(announcerConfiguration, bossBarsConfiguration, actionbarConfiguration)
         } catch (error: Exception) {
             throw ConfigurationLoadException(ANNOUNCER_CONFIGURATION_FILE_NAME, error)
         }

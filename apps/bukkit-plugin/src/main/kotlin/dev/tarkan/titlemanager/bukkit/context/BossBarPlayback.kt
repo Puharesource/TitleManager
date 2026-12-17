@@ -17,16 +17,31 @@ internal class BossBarSample(val elapsed: Long, val ticks: Long, val remaining: 
     val sharedTargets = mutableMapOf<BossBarPresentation, Double?>()
 }
 
+internal data class BossBarEdits(
+    val text: String? = null,
+    val color: BossBarColor? = null,
+    val progress: Double? = null
+)
+
 internal class BossBarPlayback(
     private val context: PlayerContext,
     val presentation: BossBarPresentation,
     private val format: TextFormat?,
     previous: BossBarDisplay? = null
 ) {
-    val dynamic = presentation.dynamic
+    private var edits = BossBarEdits()
+    val dynamic get() = text.source.dynamic() || bar.style.dynamic() ||
+        (edits.color == null && bar.color.dynamic()) ||
+        (edits.progress == null && presentation.dynamicProgress)
+
+    fun applyEdits(next: BossBarEdits) {
+        if (next.text != edits.text) text = Frame(next.text ?: bar.text, format)
+        edits = next
+    }
+
     private val bar = presentation.bar
     private val progress = presentation.progress
-    private val text = Frame(bar.text, format)
+    private var text = Frame(bar.text, format)
     private val color = Frame(bar.color)
     private val style = Frame(bar.style)
     private val current = Frame(progress.current ?: checkNotNull(progress.value), numeric = true)
@@ -98,19 +113,24 @@ internal class BossBarPlayback(
 
     fun render(sample: BossBarSample): BossBarDisplay {
         val elapsed = sample.elapsed
-        val target = if (presentation.sharedProgress) {
-            sample.sharedTargets.getOrPut(presentation) { target(sample) }
-        } else target(sample)
+        val percent = edits.progress ?: progressAt(sample)
         display = display.copy(
             text = resolve("text", display.text) {
                 val frame = text.frame(elapsed)
                 if (frame == lastText && !frame.hasRequests) display.text
                 else context.bossBarText(frame, format).also { lastText = frame }
             },
-            color = resolve("color", display.color) { requireNotNull(bossBarColor(color.at(elapsed))) },
+            color = edits.color ?: resolve("color", display.color) { requireNotNull(bossBarColor(color.at(elapsed))) },
             style = resolve("style", display.style) { requireNotNull(bossBarStyle(style.at(elapsed))) },
-            progress = smooth(target, elapsed, sample.ticks)
+            progress = percent
         )
         return display
+    }
+
+    private fun progressAt(sample: BossBarSample): Double {
+        val target = if (presentation.sharedProgress) {
+            sample.sharedTargets.getOrPut(presentation) { target(sample) }
+        } else target(sample)
+        return smooth(target, sample.elapsed, sample.ticks)
     }
 }

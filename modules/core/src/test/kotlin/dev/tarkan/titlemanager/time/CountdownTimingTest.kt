@@ -16,6 +16,58 @@ class CountdownTimingTest {
     }
 
     @Test
+    fun `changing an absolute deadline can rearm warnings and only cancellation sends Cancel`() {
+        val timer = Countdown.absolute(10_000, clock)
+        val events = mutableListOf<CountdownNotification>()
+        timer.milestones = CountdownMilestones(listOf(5.seconds))
+        timer.observe { events += it }.use {
+            timer.start()
+            timer.setDeadline(4_000)
+            timer.setDeadline(8_000)
+            timer.setDeadline(5_000)
+            timer.reset()
+            timer.start()
+            timer.cancel()
+            timer.restart()
+        }
+        timer.cancel()
+        val warning = CountdownNotification.Milestone(5.seconds, missed = false)
+        assertEquals(listOf(warning, warning, CountdownNotification.Cancel), events)
+    }
+
+    @Test
+    fun `paused adjustments rearm only above a warning and completion supersedes it`() {
+        val timer = Countdown.relative(8.ticks, clock)
+        timer.milestones = CountdownMilestones(listOf(5.ticks))
+        val events = mutableListOf<CountdownNotification>()
+        timer.observe { events += it }
+        timer.start()
+        clock.serverTicks += 3
+        timer.pause()
+        timer.subtract(1.ticks)
+        timer.add(1.ticks)
+        timer.subtract(1.ticks)
+        timer.add(2.ticks)
+        timer.subtract(1.ticks)
+        timer.add(2.ticks)
+        timer.subtract(100.ticks)
+        val warning = CountdownNotification.Milestone(5.ticks, missed = false)
+        assertEquals(listOf(warning, warning, warning.copy(missed = true), CountdownNotification.Complete), events)
+    }
+
+    @Test
+    fun `a lag jump reports every crossing in order and marks only obsolete warnings missed`() {
+        val timer = Countdown.relative(12.seconds, clock)
+        timer.milestones = CountdownMilestones(listOf(5.seconds, 10.seconds))
+        val warnings = mutableListOf<Pair<TitleManagerDuration, Boolean>>()
+        timer.observe { if (it is CountdownNotification.Milestone) warnings += it.threshold to it.missed }
+        timer.start()
+        clock.elapsedMillis += 9_000
+        repeat(5) { assertEquals(3.seconds, timer.snapshot().remaining) }
+        assertEquals(listOf(10.seconds to true, 5.seconds to false), warnings)
+    }
+
+    @Test
     fun `restore observes offline expiry silently and the next run completes normally`() {
         var completions = 0
         val saved = List(1024) {
@@ -246,7 +298,18 @@ class CountdownTimingTest {
         val deadline = 9_007_199_254_740_993L
         var completions = 0
         val timers = List(1024) { Countdown.absolute(deadline, clock) { completions++ } }
-        timers.forEach { it.start() }
+        val thresholds = CountdownMilestones((1..100).map { it.seconds })
+        var warnings = 0
+        var missed = 0
+        for (timer in timers) {
+            timer.milestones = thresholds
+            timer.observe { event ->
+                if (event is CountdownNotification.Milestone) {
+                    if (event.missed) missed++ else warnings++
+                }
+            }
+            timer.start()
+        }
         val elapsed = measureTime {
             clock.epochMillis = deadline - 1
             for (timer in timers) {
@@ -258,7 +321,9 @@ class CountdownTimingTest {
             clock.epochMillis = deadline
             timers.forEach { it.snapshot() }
             assertEquals(1024, completions)
+            assertEquals(1024, warnings)
+            assertEquals(101376, missed)
         }
-        println("1,024 simultaneous deadlines with repeated observations in $elapsed")
+        println("1,024 simultaneous deadlines with 100 Milestones and repeated observations in $elapsed")
     }
 }
