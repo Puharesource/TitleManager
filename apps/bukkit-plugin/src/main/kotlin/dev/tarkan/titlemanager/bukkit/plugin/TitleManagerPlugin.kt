@@ -28,6 +28,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.*
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeAnimationDiagnostics
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityRegistry
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
@@ -146,6 +147,13 @@ open class TitleManagerPlugin : JavaPlugin() {
 
         Class.forName("org.sqlite.JDBC")
 
+        val configuredBars = configurationManager.bossBarsConfiguration
+        val showBars = configuredBars.enabled && configurationManager.advancedConfiguration.usingConfig &&
+            runtimeCapabilities.isAvailable(RuntimeCapability.BOSS_BAR)
+        if (configuredBars.enabled && configurationManager.advancedConfiguration.usingConfig && !showBars) {
+            logger.warning("boss-bars.yml: Skipping configured bars. ${runtimeCapabilities.status(RuntimeCapability.BOSS_BAR)?.render()}")
+        }
+
         koin = startKoin {
             modules(
                 module {
@@ -159,6 +167,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single<PlaceholderConfiguration>(createdAtStart = true) { configurationManager.placeholderConfiguration }
                     single<WelcomeTitleConfiguration>(createdAtStart = true) { configurationManager.welcomeTitleConfiguration }
                     single<ActionbarConfiguration> { configurationManager.actionbarConfiguration }
+                    single<BossBarsConfiguration> { configuredBars }
                     single<WelcomeActionbarConfiguration>(createdAtStart = true) { configurationManager.welcomeActionbarConfiguration }
                     single<ScoreboardConfiguration>(createdAtStart = true) { configurationManager.scoreboardConfiguration }
                     single<GradientsConfiguration>(createdAtStart = true) { configurationManager.gradientsConfiguration }
@@ -225,6 +234,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::WelcomeTitleFeatureListener)
                     singleOf(::WelcomeActionbarFeatureListener)
                     singleOf(::ScoreboardFeatureListener)
+                    if (showBars) singleOf(::BossBarFeatureListener)
                     singleOf(::UpdateNotificationListener)
                 }
             )
@@ -246,6 +256,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             server.pluginManager.registerEvents(koin.koin.get<WelcomeTitleFeatureListener>(), this)
             server.pluginManager.registerEvents(koin.koin.get<WelcomeActionbarFeatureListener>(), this)
             server.pluginManager.registerEvents(koin.koin.get<ScoreboardFeatureListener>(), this)
+            if (showBars) server.pluginManager.registerEvents(koin.koin.get<BossBarFeatureListener>(), this)
             koin.koin.get<AnnouncerService>().start()
         }
 
@@ -265,6 +276,8 @@ open class TitleManagerPlugin : JavaPlugin() {
                 reloading?.let { playerContextManager.adopt(player, it) }
                 val context = playerContextManager.getContext(player)
                 context.refreshBackgroundActionbar()
+
+                context.setConfigBossBars(configuredBars.takeIf { showBars })
 
                 if (advancedConfiguration.usingConfig && playerInfo.isPlayerListEnabled) {
                     context.setConfigPlayerList()
@@ -433,6 +446,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             koin.koin.get<WelcomeTitleFeatureListener>().close()
             koin.koin.get<WelcomeActionbarFeatureListener>().close()
             koin.koin.get<ScoreboardFeatureListener>().close()
+            koin.koin.getOrNull<BossBarFeatureListener>()?.close()
             koin.koin.get<AnnouncerService>().close()
         }
 
