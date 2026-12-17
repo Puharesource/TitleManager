@@ -919,7 +919,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     /** Resolve chat once, without starting playback or reading values from later frames. */
     fun renderChatFrame(source: String, format: TextFormat? = null): RichText {
         val frame = createAnimation(source, format).firstFrame(this) ?: return RichText("")
-        return frame.component(format).toRichText()
+        val mode = format ?: advancedConfiguration.textFormat
+        return if (mode == TextFormat.LEGACY) ComponentSerializer.deserialize(frame.source.expandLegacy()).toRichText()
+        else frame.render(mode, ::expandExternal).toRichText()
     }
 
     private fun createAnimation(line: String, format: TextFormat?, timing: Timing = Timing.default): TimelineAnimation<PlayerContext, HudFrame> {
@@ -963,11 +965,13 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return render(format, ::expandExternal).toRichText().toComponent(plugin.hudFormatting)
     }
 
-    private fun String.hudText(): String {
+    private fun String.hudText() = plugin.hudFormatting.adapt(expandLegacy())
+
+    private fun String.expandLegacy(): String {
         val expanded = if (LITERAL_PERCENT in this) {
             split(LITERAL_PERCENT).joinToString("%", transform = ::expandExternal)
         } else expandExternal(this)
-        return plugin.hudFormatting.adapt(expanded.color())
+        return expanded.color()
     }
 
     private fun Timing.toTitleTimes(commandTiming: Timing?): Title.Times {

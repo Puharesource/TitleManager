@@ -7,6 +7,7 @@ import dev.tarkan.titlemanager.bukkit.text.compose
 import net.kyori.adventure.text.Component
 
 /** Only authored fragments participate in parsing. Insertions retain their own style scope. */
+@ConsistentCopyVisibility
 internal data class HudFrame private constructor(private val parts: List<Part>) {
     private sealed interface Part
     private data class Source(val text: String) : Part

@@ -20,6 +20,20 @@ import kotlin.test.*
 
 class FormattingDeliveryTest {
     @Test
+    fun `a chat preview keeps named gradient RGB until the delivery path is chosen`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
+        scenario("1.15.2", folder) {
+            val context = GlobalContext.get().get<PlayerContextManager>().getContext(join("Alice"))
+            val preview = context.renderChatFrame("<gold><bold>\${gradient:[sunset]A}!</bold></gold>")
+            val runs = preview.runs()
+            assertEquals(listOf("A", "!"), runs.map { it.text })
+            assertEquals(listOf("#833ab4", "gold"), runs.map { it.style.color?.lowercase() })
+            assertTrue(runs.all { it.style.bold == true })
+            assertNull(hudWarning)
+        }
+    }
+
+    @Test
     fun `a live Boss bar restores the enclosing colour across viewers and refreshes`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("boss-bars.yml").writeText("""
