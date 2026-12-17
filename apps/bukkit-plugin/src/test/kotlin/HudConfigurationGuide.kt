@@ -76,7 +76,9 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Use one positive `duration` or one `deadline` per Countdown. Bare durations count server ticks.")
     appendLine("Server-wide timers use `scope: global`. Durations default to `start: manual` and deadlines to `start: automatic`.")
     appendLine("Give each timestamp an offset or set `timezone`. Use `startsAt` before the deadline to measure progress from a fixed origin.")
+    appendLine("Automatic personal timers start on join unless the player already has a running or paused instance. Reload keeps existing runs.")
     appendLine("Only `scope: player` accepts `onDisconnect`. Choose `continue` (default), `cancel` or, for durations, `pause`.")
+    appendLine("A disconnect pause resumes on return. A manual pause stays in effect. Continuing timers can expire offline.")
     appendLine("Use `format: mm:ss` (default), `compact`, `verbose` or a duration pattern. Inactive text defaults to empty and completed text to formatted zero.")
     dynamicHudGuide()
 }
