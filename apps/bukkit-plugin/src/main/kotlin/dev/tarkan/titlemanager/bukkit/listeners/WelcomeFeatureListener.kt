@@ -15,7 +15,9 @@ import org.bukkit.entity.Player
 import org.bukkit.event.EventPriority
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
+import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.scheduler.BukkitTask
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 
 internal class WelcomeFeatureListener(
@@ -27,7 +29,7 @@ internal class WelcomeFeatureListener(
     defaultFormat: TextFormat
 ) : TitleManagerListener(plugin, scopes) {
     private val format = welcomes.textFormat ?: defaultFormat
-    private val pending = mutableSetOf<BukkitTask>()
+    private val pending = mutableMapOf<UUID, BukkitTask>()
     private val warned = welcomes.warnings.toMutableSet()
 
     init {
@@ -41,8 +43,13 @@ internal class WelcomeFeatureListener(
             greet(player, context)
         }
 
+        registerEventExecutor<PlayerQuitEvent> { event ->
+            pending.remove(event.player.uniqueId)?.cancel()
+        }
+
         registerEventExecutor<PlayerChangedWorldEvent>(priority = EventPriority.MONITOR) { event ->
             val player = event.player
+            pending.remove(player.uniqueId)?.cancel()
             val context = welcomes.worlds[player.world.name]?.onEnter ?: return@registerEventExecutor
             greet(player, context)
         }
@@ -56,12 +63,16 @@ internal class WelcomeFeatureListener(
         storage.welcomeHistory(uuid, context.path)?.let { selector.restore(it, context.entries) }
         val preferences = storage.get(uuid)
         val canReceiveActionbar = preferences.isWelcomeActionbarEnabled && !contexts.getContext(player).actionbarSuspended
+        fun DisplayMessage.eligibleTitle() = preferences.isWelcomeTitleEnabled &&
+            (!title.isNullOrBlank() || !subtitle.isNullOrBlank())
+        fun DisplayMessage.eligibleActionbar() = actionbar?.takeIf { canReceiveActionbar }
+        fun DisplayMessage.eligibleBossBar() = bossBar?.takeIf {
+            plugin.bossBars.canWelcome(player, it, preferences.isBossBarEnabled)
+        }
         val choice = selector.select(context.entries) { entry ->
             if (!context.isEnabled(entry)) return@select false
             val message = entry.value
-            (preferences.isWelcomeTitleEnabled && (!message.title.isNullOrBlank() || !message.subtitle.isNullOrBlank())) ||
-                (canReceiveActionbar && message.actionbar != null) ||
-                (message.bossBar != null && plugin.bossBars.canWelcome(player, message.bossBar, preferences.isBossBarEnabled))
+            message.eligibleTitle() || message.eligibleActionbar() != null || message.eligibleBossBar() != null
         } ?: return
         // Preferences can narrow a larger pool to a pair. Warn once per configuration.
         choice.warning?.let(context::warning)?.let { if (warned.add(it)) plugin.logger.warning(it) }
@@ -79,7 +90,8 @@ internal class WelcomeFeatureListener(
         fun after(delay: TitleManagerDuration, send: () -> Unit) {
             parts += delay to send
         }
-        if (message.title != null || message.subtitle != null) {
+        // Schedule only eligible parts. A later opt-out can still suppress a pending send.
+        if (message.eligibleTitle()) {
             after(message.delay) {
                 if (player.isOnline && player.world == world && storage.get(player).isWelcomeTitleEnabled) {
                     contexts.getContext(player).sendTitleAndSubtitle(
@@ -89,19 +101,19 @@ internal class WelcomeFeatureListener(
                 }
             }
         }
-        message.actionbar?.let { bar ->
+        message.eligibleActionbar()?.let { bar ->
             after(message.actionbarDelay) {
                 if (player.isOnline && player.world == world && storage.get(player).isWelcomeActionbarEnabled) {
                     contexts.getContext(player).sendWelcomeActionbar(bar, format, ::delivered)
                 }
             }
         }
-        message.bossBar?.let { bar ->
+        message.eligibleBossBar()?.let { bar ->
             after(message.bossBarDelay) {
                 if (player.isOnline && player.world == world &&
                     plugin.bossBars.canWelcome(player, bar, storage.get(player).isBossBarEnabled)
                 ) {
-                    plugin.bossBars.announce(Audience.Personal(uuid), bar, format)?.onFirstVisible(::delivered)
+                    plugin.bossBars.announce(Audience.Personal(uuid), bar, format)?.onWelcomeVisible(::delivered)
                 }
             }
         }
@@ -119,14 +131,14 @@ internal class WelcomeFeatureListener(
             }
             if (parts.isEmpty()) {
                 task.cancel()
-                pending.remove(task)
+                pending.remove(uuid, task)
             }
         }, 1L, 1L)
-        pending += task
+        pending.put(uuid, task)?.cancel()
     }
 
     override fun close() {
-        pending.forEach(BukkitTask::cancel)
+        pending.values.forEach(BukkitTask::cancel)
         pending.clear()
         super.close()
     }

@@ -25,6 +25,14 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `animated placeholder errors point to their display field`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("textFormat: minimessage\nheader: '\${text_write:<bold>%{name|typo}</bold>}'")
+        val problem = validateOffline(candidate).errors.single()
+        for (detail in listOf("player-list.yml", "header", "typo")) assertContains(problem, detail)
+    }
+
+    @Test
     fun `malformed named style references identify animation frames`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("player-list.yml").writeText("textFormat: minimessage\nheader: '\${ranks}'")

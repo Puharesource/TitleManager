@@ -925,6 +925,11 @@ Check `/tm diagnostics` for fallback readings and missing APIs. Use `%{is-swimmi
 Use tick timings for shine, marquee and file frames. A file line starting with `[0;20;0]` holds for 1000 ms.
 `cycle`, `gradient` and `cgradient` require the referenced name in `gradients.yml`. The shipped example uses `sunset`.
 
+In `minimessage` and `mixed` mode, place spans and placeholders inside the effect, for example
+`${text_write:<gold><bold>Hi %{name}!</bold></gold>}` or `${marquee:[0;4;0][3]<font:hud:heading>🪐 Café</font>}`.
+Each pass measures the resolved text. Emoji and letters with combining marks advance as complete characters.
+A nested colour overrides the moving gradient or shine on that span. Put the colour outside the effect to let it animate.
+
 ## Minecraft compatibility
 
 These are Java Server version selector results using the known server revisions. Every group offers Titles and Sidebar.

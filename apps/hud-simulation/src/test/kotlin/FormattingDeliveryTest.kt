@@ -38,6 +38,106 @@ class FormattingDeliveryTest {
     }
 
     @Test
+    fun `animated automatic width uses the resolved text length and wraps once`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
+        scenario("1.20.4", folder) {
+            val context = GlobalContext.get().get<PlayerContextManager>().getContext(join("A"))
+            val content = "<font:hud:heading><bold>🪐%{name}</bold></font>"
+            val expected = listOf(RichText("🪐A", heading))
+            for (expression in listOf("\${marquee:[0;10;0][0]$content}", "\${text_delete:$content}")) {
+                assertEquals(expected, context.renderChatFrame("<gold>$expression</gold>").runs())
+            }
+            assertEquals(listOf(richText("!")), context.renderChatFrame("\${marquee:[0;10;0][1]<bold></bold>}!").runs())
+        }
+    }
+
+    @Test
+    fun `animated and static legacy gradients keep complete decorated characters`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: legacy")
+        scenario("1.20.4", folder) {
+            val context = GlobalContext.get().get<PlayerContextManager>().getContext(join("Alice"))
+            val content = "&l🪐e\u0301"
+            for (expression in listOf("\${gradient:[sunset]$content}", "\${cgradient:[sunset]$content}", "%{gradient:$content}")) {
+                val runs = context.renderChatFrame(expression).runs()
+                assertEquals(listOf("🪐", "e\u0301"), runs.map { it.text }, expression)
+                assertTrue(runs.all { it.style.bold == true }, expression)
+                assertNotEquals(runs.first().style.color, runs.last().style.color, expression)
+            }
+        }
+    }
+
+    @Test
+    fun `animated shine keeps font and decoration as the highlight moves`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: mixed")
+        folder.resolve("player-list.yml").writeText("""
+            header: '${'$'}{shine:[0;10;0][&3;&b]<font:hud:heading><bold>🪐é</bold></font>}'
+            updateIntervalMilliseconds: 50
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            join("Alice")
+            advanceTo(14)
+            val runs = client("Alice").apply { playerListOpen = true }.playerList?.richHeader?.runs()
+            assertEquals(listOf(
+                RichText("🪐", heading.copy(color = "aqua")),
+                RichText("e\u0301", heading.copy(color = "dark_aqua"))
+            ), runs)
+        }
+    }
+
+    @Test
+    fun `animated gradients count visible characters and keep styled player values local`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
+        folder.resolve("gradients.yml").writeText("""
+            gradients:
+              test: {colorSpace: HSL, precision: 2, colors: ['#ff0000', '#00ff00']}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            val people = (1..12).map { "Player$it" }.associateWith {
+                GlobalContext.get().get<PlayerContextManager>().getContext(join(it))
+            }
+            val content = "<font:hud:heading><bold>🪐e\u0301<green><!bold>%{name}</!bold></green></bold></font>"
+            repeat(4) {
+                for ((name, context) in people) {
+                    val runs = context.renderChatFrame("<gold>\${gradient:[test]$content}!</gold>").runs()
+                    assertEquals(listOf(
+                        RichText("🪐", heading.copy(color = "#FF0000")),
+                        RichText("e\u0301", heading.copy(color = "#FFFF00")),
+                        RichText(name, heading.copy(color = "green", bold = false)),
+                        richText("!", color = "gold")
+                    ), runs)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `animated Player list clips nested spans at complete characters`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        val content = "<font:hud:heading><bold>🪐<green><!bold>e\u0301</!bold></green></bold></font>"
+        folder.resolve("player-list.yml").writeText("""
+            header: '<gold>${'$'}{text_write:$content}!</gold>'
+            footer: '<gold>${'$'}{marquee:[0;20;0][1]$content}</gold>'
+            updateIntervalMilliseconds: 50
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            join("Alice")
+            val planet = RichText("🪐", heading)
+            val letter = RichText("e\u0301", heading.copy(color = "green", bold = false))
+            val punctuation = richText("!", color = "gold")
+            fun check(tick: Long, header: List<RichText>, footer: RichText) {
+                advanceTo(tick)
+                val list = assertNotNull(client("Alice").apply { playerListOpen = true }.playerList)
+                assertEquals(header, list.richHeader?.runs(), "header at tick $tick")
+                assertEquals(listOf(footer), list.richFooter?.runs(), "footer at tick $tick")
+            }
+            check(4, listOf(punctuation), planet)
+            check(24, listOf(planet, punctuation), letter)
+            check(44, listOf(planet, letter, punctuation), planet)
+            check(64, listOf(punctuation), letter)
+        }
+    }
+
+    @Test
     fun `named style shorthand decorates visible Sidebar scores`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         folder.resolve("styles.yml").writeText("styles: {heading: {color: gold, bold: true}}")

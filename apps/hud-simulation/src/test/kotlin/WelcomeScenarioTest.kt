@@ -11,6 +11,200 @@ import org.mockbukkit.mockbukkit.MockBukkit
 
 class WelcomeScenarioTest {
     @Test
+    fun `preferences narrow a visit at selection and again when each part is due`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("boss-bars.yml").writeText("enabled: true")
+        folder.resolve("welcome.yml").writeText("""
+            worlds:
+              arena:
+                selection: sequential
+                delay: 4t
+                variants:
+                  guide: {bossBar: {text: Guide}}
+                  help: {title: Hello, actionbar: Ready, bossBar: {text: Help}}
+                  news: {actionbar: News}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            val alice = join("Alice").apply { isOp = true }
+            val bob = join("Bob").apply { isOp = true }
+            for (player in listOf(alice, bob)) {
+                command("tm bossbar toggle", player)
+                changeWorld(player.name, "arena")
+            }
+            advanceTo(2)
+            command("tm title toggle", alice)
+            command("tm bossbar toggle", alice)
+            command("tm actionbar toggle welcome", bob)
+            advanceTo(5)
+            assertEquals(null, client("Alice").title)
+            assertEquals("Ready", client("Alice").actionbar)
+            assertEquals(emptyList(), client("Alice").bossBars)
+            assertEquals("Hello", client("Bob").title)
+            assertEquals(null, client("Bob").actionbar)
+            assertEquals(emptyList(), client("Bob").bossBars)
+            changeWorld("Alice", "world")
+            changeWorld("Alice", "arena")
+            advanceTo(10)
+            assertEquals("News", client("Alice").actionbar)
+        }
+    }
+
+    @Test
+    fun `reload before and between deliveries keeps visible lifetimes and only counts a partial visit`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("boss-bars.yml").writeText("enabled: true")
+        folder.resolve("welcome.yml").writeText("""
+            selection: sequential
+            variants:
+              help:
+                delay: 6t
+                title: Later
+                actionbar: {text: Ready, delay: 2t, duration: 10t}
+                bossBar: {text: Guide, delay: 2t, duration: 10t}
+              news: {title: News}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            advanceTo(2)
+            join("Bob", returning = true)
+            advanceTo(3)
+            command("tm reload")
+            advanceTo(11)
+            assertEquals(emptyList(), packets("Bob"))
+            assertEquals(null, client("Alice").title)
+            assertEquals("Ready", client("Alice").actionbar)
+            assertEquals("Guide", client("Alice").bossBars.single().text)
+            advanceTo(12)
+            assertEquals(null, client("Alice").actionbar)
+            assertEquals(emptyList(), client("Alice").bossBars)
+            for (name in listOf("Alice", "Bob")) {
+                disconnect(name)
+                join(name)
+            }
+            advanceTo(14)
+            assertEquals("News", client("Alice").title)
+            assertEquals("Ready", client("Bob").actionbar)
+        }
+    }
+
+    @Test
+    fun `a suspended Welcome Actionbar can resume only during its original visit`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("welcome.yml").writeText("""
+            selection: sequential
+            variants:
+              help: {actionbar: {text: Ready, duration: 20t}}
+              news: {title: News}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            val guide = MockBukkit.createMockPlugin("Guide")
+            val names = listOf("Alice", "Bob", "Cara")
+            val holds = names.associateWith { api.suspendActionbar(guide, join(it, returning = true)) }
+            advanceTo(2)
+            changeWorld("Alice", "away")
+            holds.getValue("Alice").close()
+            holds.getValue("Bob").close()
+            assertEquals(null, client("Alice").actionbar)
+            assertEquals("Ready", client("Bob").actionbar)
+            command("tm reload")
+            holds.getValue("Cara").close()
+            advanceTo(4)
+            assertEquals(null, client("Cara").actionbar)
+            assertEquals("Ready", client("Bob").actionbar)
+            for (name in names) {
+                disconnect(name)
+                join(name)
+            }
+            advanceTo(6)
+            assertEquals("Ready", client("Alice").actionbar)
+            assertEquals("News", client("Bob").title)
+            assertEquals("Ready", client("Cara").actionbar)
+        }
+    }
+
+    @Test
+    fun `leaving or reloading discards a covered Welcome bar before it can count`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("boss-bars.yml").writeText("""
+            enabled: true
+            maxVisibleBars: 1
+            bars:
+              alert:
+                type: timed
+                text: Alert
+                mandatory: true
+                duration: 7t
+                worlds:
+                  away: {enabled: false}
+                  silent: {enabled: false}
+        """.trimIndent())
+        folder.resolve("welcome.yml").writeText("""
+            selection: sequential
+            variants:
+              help: {bossBar: {text: Guide, duration: 20t}}
+              news: {title: News}
+            worlds:
+              silent: {enabled: false}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            val names = listOf("Alice", "Bob", "Cara")
+            bossBars.broadcast("alert")
+            names.forEach { join(it, returning = true) }
+            advanceTo(2)
+            names.forEach { assertEquals("Alert", client(it).bossBars.single().text) }
+
+            changeWorld("Alice", "away")
+            assertEquals(emptyList(), client("Alice").bossBars)
+            disconnect("Bob")
+            join("Bob", world = "silent")
+            assertEquals(emptyList(), client("Bob").bossBars)
+            command("tm reload")
+            advanceTo(8)
+            for (name in names) {
+                assertEquals(emptyList(), client(name).bossBars)
+                disconnect(name)
+                join(name)
+            }
+            advanceTo(10)
+            names.forEach { assertEquals("Guide", client(it).bossBars.single().text) }
+        }
+    }
+
+    @Test
+    fun `returning to the original world cannot revive its delayed join greeting`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("welcome.yml").writeText("""
+            selection: sequential
+            delay: 5t
+            variants:
+              start: {title: Hello}
+              next: {title: News}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            advanceTo(1)
+            changeWorld("Alice", "unconfigured")
+            changeWorld("Alice", "world")
+            advanceTo(6)
+            assertEquals(emptyList(), packets("Alice"))
+            disconnect("Alice")
+            join("Alice")
+            advanceTo(11)
+            assertEquals("Hello", client("Alice").title)
+        }
+    }
+
+    @Test
     fun `a local Boss bar label keeps the Welcome format when replacing a legacy library bar`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: legacy")
         folder.resolve("scoreboard.yml").writeText("enabled: false")

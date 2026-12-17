@@ -54,6 +54,8 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
 
     private data class Identity(val owner: Plugin, val id: String)
     private val visible = mutableMapOf<UUID, Map<Identity, Activation>>()
+    // A personal Welcome can start behind a mandatory bar and never be seen.
+    private val unseenWelcomes = mutableMapOf<Audience, Activation>()
     private var sequence = 0L
     private val active = linkedMapOf<Key, Activation>()
     private val updating = mutableSetOf<Activation>()
@@ -64,6 +66,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     private var countdowns: CountdownService? = null
 
     internal fun configure(config: BossBarsConfiguration?, contexts: PlayerContextManager, countdowns: CountdownService?) {
+        unseenWelcomes.values.toList().forEach { it.stop() }
         this.config = config
         this.contexts = contexts
         for ((key, activation) in active.toMap()) {
@@ -297,6 +300,8 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     }
 
     internal fun join(context: PlayerContext) {
+        // Joining or changing worlds can free a slot. Discard the old greeting first.
+        unseenWelcomes[Audience.Personal(context.player.uniqueId)]?.stop()
         syncCountdowns()
         reconcile(context, mutableMapOf())
     }
@@ -306,6 +311,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     }
 
     internal fun leave(player: UUID) {
+        unseenWelcomes[Audience.Personal(player)]?.stop()
         visible.remove(player)?.values?.forEach { it.detach(player)?.close() }
         active.values.forEach { it.lastDisplays.remove(player) }
     }
@@ -345,9 +351,17 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         private val views = mutableMapOf<UUID, View>()
         private var firstVisible: (() -> Unit)? = null
 
-        // An optional bar can start behind a mandatory bar and expire without ever being seen.
-        internal fun onFirstVisible(delivered: () -> Unit) {
-            if (views.isNotEmpty()) delivered() else firstVisible = delivered
+        internal fun onWelcomeVisible(delivered: () -> Unit) {
+            if (views.isNotEmpty()) return delivered()
+            unseenWelcomes[key.audience] = this
+            firstVisible = delivered
+        }
+
+        private fun resolveWelcome(visible: Boolean) {
+            val delivered = firstVisible ?: return
+            firstVisible = null
+            unseenWelcomes.remove(key.audience, this)
+            if (visible) delivered()
         }
 
         private val dynamicViews = mutableSetOf<View>()
@@ -440,8 +454,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             val session = existing?.also { it.update(display) } ?: context.showBar(display, context.modernBar(config?.textFormat))
             val view = View(session, playback)
             views[context.player.uniqueId] = view
-            firstVisible?.invoke()
-            firstVisible = null
+            resolveWelcome(visible = true)
             if (playback.dynamic) dynamicViews.add(view)
             schedule()
         }
@@ -478,6 +491,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         }
 
         internal fun stop() {
+            resolveWelcome(visible = false)
             active.remove(key, this)
             lastDisplays.clear()
             updating.remove(this)

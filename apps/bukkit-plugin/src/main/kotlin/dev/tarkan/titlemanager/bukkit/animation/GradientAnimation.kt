@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
+import dev.tarkan.titlemanager.animation.LegacyCharacters
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
@@ -10,19 +11,20 @@ import kotlinx.coroutines.flow.flow
 abstract class GradientAnimation<TContext>(
     timing: Timing?,
     private val separator: String = "",
-    private val text: String? = null
+    text: String? = null
 ) : TimelineAnimation<TContext, String> {
+    protected val characters = text?.let(::LegacyCharacters)
     private val frameTiming = timing ?: Timing.createStatic(50u)
 
     protected abstract fun colors(radial: Boolean): List<String>
 
     private fun frame(colors: List<String>, index: Int): String {
-        if (text == null) return colors[index]
+        if (characters == null) return colors[index]
         return buildString {
-            for ((offset, character) in text.withIndex()) {
+            for (offset in 0 until characters.size) {
                 append(colors[(index + offset) % colors.size])
                 append(separator)
-                append(character)
+                append(characters.window(offset, 1))
             }
         }
     }

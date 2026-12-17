@@ -14,7 +14,7 @@ data class IntermediaryParsedAnimationLine(val timing: Timing, val text: String)
          * Regex to match animation placeholders in the format `${animationName:optionalData}`.
          */
         private val ANIMATION_PLACEHOLDER_REGEX: Regex =
-            """\$\{([^}:]+)(?::((?:[^}\\]|\\.)*))?\}""".toRegex()
+            """\$\{([^}:]+)(?::((?:%\{(?:[^}\\]|\\.)*\}|[^}\\]|\\.)*))?\}""".toRegex()
 
         /**
          * The optional `builtin:` namespace belongs to the ID. A following colon still starts the data.

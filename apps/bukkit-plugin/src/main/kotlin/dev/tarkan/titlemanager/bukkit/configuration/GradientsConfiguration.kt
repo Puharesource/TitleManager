@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.color.rgb
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import net.kyori.adventure.text.format.TextColor
 import java.util.*
 
 @Serializable
@@ -71,13 +72,22 @@ data class GradientConfiguration(
 
     val cachedRadialColors: List<String> by lazy { getColors(true) }
 
-    fun getColors(isRadial: Boolean, precision: Int = this.precision): List<String> {
+    internal val textColors by lazy { textColors(false, precision) }
+    internal val radialTextColors by lazy { textColors(true, precision) }
+
+    internal fun textColors(isRadial: Boolean, precision: Int): List<TextColor> =
+        palette(isRadial, precision) { TextColor.color(it) }
+
+    fun getColors(isRadial: Boolean, precision: Int = this.precision): List<String> =
+        palette(isRadial, precision, TitleManagerCoreApi::legacyRgbIntColorCode)
+
+    private inline fun <T> palette(isRadial: Boolean, precision: Int, color: (Int) -> T): List<T> {
         val gradient = if (isRadial) cachedRadialGradient else cachedGradient
         val precisionFloat = precision.toFloat()
 
         return (0 until precision).map {  i ->
             val hslColor = gradient.interpolate(i / precisionFloat)
-            TitleManagerCoreApi.legacyRgbIntColorCode(hslColor.rgb)
+            color(hslColor.rgb)
         }
     }
 }
