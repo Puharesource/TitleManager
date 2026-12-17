@@ -18,6 +18,29 @@ import kotlin.test.assertNull
 
 class ViewerPackageTest {
     @Test
+    fun `the Actionbar package replays each visit with independent suspensions`() {
+        val folder = File(System.getProperty("hudExamples"), "actionbar")
+        val zip = archive(*folder.walk().filter { it.isFile }.map {
+            it.relativeTo(folder).invariantSeparatorsPath to it.readText()
+        }.toList().toTypedArray())
+        val edits = Json.parseToJsonElement("""
+            [{"tick":15,"player":{"name":"Alice","actionbarSuspended":true}},
+             {"tick":30,"player":{"name":"Bob","ping":33}},
+             {"tick":50,"player":{"name":"Alice","actionbarSuspended":false}}]
+        """)
+        val result = previewPackage(JsonObject(request(zip) + mapOf(
+            "playerEdits" to edits, "tick" to JsonPrimitive(50)
+        )))
+        assertEquals("Welcome, Alice", result.client("Alice", 11).actionbar)
+        assertEquals("Welcome back, Bob", result.client("Bob", 11).actionbar)
+        assertEquals("Welcome, Alice", result.client("Alice", 46).actionbar)
+        assertEquals("Bonus for Bob", result.client("Bob", 45).actionbar)
+        assertEquals("world · 33 ms", result.client("Bob", 46).actionbar)
+        assertEquals("world · 0 ms", result.client("Alice", 50).actionbar)
+        assertEquals(previewPackage(request(zip)).getValue("download"), result.getValue("download"))
+    }
+
+    @Test
     fun `account example replays supplied providers alongside player edits without exporting them`() {
         val folder = File(System.getProperty("hudExamples"), "account")
         val zip = archive("placeholder.yml" to folder.resolve("placeholder.yml").readText(),

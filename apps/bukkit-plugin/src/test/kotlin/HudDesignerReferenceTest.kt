@@ -32,6 +32,14 @@ class HudDesignerReferenceTest {
     }
 
     @Test
+    fun `the guide links every file for replaying an Actionbar handoff`() {
+        for (file in listOf("actionbar.yml", "welcome-actionbar.yml", "announcer.yml", "animations/status.txt")) {
+            assertContains(reference, "(../examples/actionbar/$file)")
+        }
+        assertContains(reference, "Suspend Actionbar output")
+    }
+
+    @Test
     fun `guide distinguishes Actionbar lifetimes from old delay and interval units`() {
         assertContains(reference, "/tm actionbar msg -duration=20t Alice")
         assertContains(reference, "/tm actionbar msg -duration=1s Bob")

@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.convertSidebarOffline
+import dev.tarkan.titlemanager.hud.ActionbarPacket
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Sidebar
 import dev.tarkan.titlemanager.hud.SidebarRow
@@ -360,6 +361,76 @@ class ViewerSessionTest {
         val client = Client("1.20.4")
         replacement.packets().forEach { client.receive(it) }
         assertEquals("Second", client.actionbar)
+    }
+
+    @Test
+    fun `Actionbar handoff from delayed Welcome to scheduled reward restores live animation without a clear`(@TempDir folder: File) {
+        File(System.getProperty("hudExamples"), "actionbar").copyRecursively(folder)
+        ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
+        val viewer = ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice", returning = true)),
+            strict = true, playbackTicks = 210)
+        viewer.send("""{"action":"environment","tick":30,"changes":[{"type":"player","name":"Alice","ping":33}]}""")
+        viewer.send("""{"action":"run","tick":50,"command":"tm amsg Alice Native"}""")
+        viewer.send("""{"action":"environment","tick":60,"changes":[{"type":"player","name":"Alice","world":"arena"}]}""")
+        viewer.send("""{"action":"run","tick":120,"command":"tm amsg -duration=2s -expiration=fade Alice Fade"}""")
+        for (version in listOf("1.8.8", "1.20.4")) {
+            val result = viewer.send("""{"action":"version","version":"$version","tick":201}""")
+            val client = Client(version)
+            val frames = mutableListOf<Pair<Long, String>>()
+            val packets = result.packets().groupBy { it.tick }
+            for (tick in 0L..201L) {
+                for (packet in packets[tick].orEmpty()) {
+                    if (client.receive(packet) is ActionbarPacket) {
+                        frames += tick to checkNotNull(client.actionbar) { "Unexpected clear at tick $tick" }
+                    }
+                }
+                client.advanceTo(tick)
+                if (tick in 1L..46L) assertEquals(1.0, client.actionbarOpacity, "$version tick $tick")
+                if (tick in 23L..46L) assertEquals("Double XP", client.title)
+                if (tick == 101L || tick == 191L) assertEquals(0.5, client.actionbarOpacity)
+            }
+            assertEquals(listOf(
+                1L to "Ping 0 ms", 11L to "Welcome back, Alice", 21L to "Bonus for Alice",
+                41L to "Bonus for Alice", 46L to "world · 33 ms", 51L to "Native",
+                111L to "Arena · 33 ms", 121L to "Fade", 141L to "Fade", 201L to "Arena · 33 ms"
+            ), frames, version)
+        }
+    }
+
+    @Test
+    fun `Viewer suspension silences refreshes and expires on disconnect`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("welcome-actionbar.yml").writeText("enabled: false")
+        folder.resolve("actionbar.yml").writeText("enabled: true\ntext: Lobby")
+        val viewer = ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice", returning = true)),
+            strict = true, playbackTicks = 120)
+        fun suspendAt(tick: Int, suspended: Boolean) = viewer.send("""{"action":"environment","tick":$tick,
+            "changes":[{"type":"player","name":"Alice","actionbarSuspended":$suspended}]}""")
+        suspendAt(2, true)
+        viewer.send("""{"action":"run","tick":3,"command":"tm amsg -duration=5t Alice Expired"}""")
+        viewer.send("""{"action":"reload","tick":5}""")
+        val invalid = assertFailsWith<IllegalArgumentException> {
+            viewer.send("""{"action":"run","tick":6,"command":"tm amsg -duration=0 Alice Invalid"}""")
+        }
+        assertContains(invalid.message.orEmpty(), "-duration=0")
+        suspendAt(72, false)
+        suspendAt(73, true)
+        viewer.send("""{"action":"run","tick":73,"command":"tm amsg -persistent Alice Hidden"}""")
+        suspendAt(74, false)
+        suspendAt(74, true)
+        viewer.send("""{"action":"environment","tick":74,"changes":[{"type":"disconnect","name":"Alice"}]}""")
+        viewer.send("""{"action":"join","tick":75,"name":"Alice"}""")
+        for (version in listOf("1.8.8", "1.20.4")) {
+            val result = viewer.send("""{"action":"version","version":"$version","tick":97}""")
+            val client = Client(version)
+            val frames = result.packets().mapNotNull { packet ->
+                (client.receive(packet) as? ActionbarPacket)?.let { packet.tick to it.text }
+            }
+            assertEquals(listOf(
+                1L to "Lobby", 72L to "Lobby", 74L to "Hidden", 76L to "Lobby", 96L to "Lobby"
+            ), frames)
+            assertEquals("Lobby", client.actionbar)
+        }
     }
 
     @Test

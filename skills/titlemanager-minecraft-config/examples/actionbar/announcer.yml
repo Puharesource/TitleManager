@@ -1,0 +1,8 @@
+enabled: true
+schedules:
+  bonus:
+    initialDelay: 20t
+    interval: 5m
+    messages:
+      - title: Double XP
+        actionbar: {reference: reward}

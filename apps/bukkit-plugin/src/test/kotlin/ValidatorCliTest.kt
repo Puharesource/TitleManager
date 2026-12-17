@@ -60,6 +60,23 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `Actionbar handoff example validates as a set and identifies missing dependencies`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        examples.resolve("actionbar").toFile().copyRecursively(candidate.toFile())
+        report(candidate, 0, "--actionbar=available")
+        val background = candidate.resolve("actionbar.yml")
+        val original = background.readText()
+        background.writeText(original.replace("reward:", "gift:"))
+        val reference = report(candidate, 1).getValue("errors").toString()
+        for (detail in listOf("announcer.yml", "actionbar.reference", "reward")) assertContains(reference, detail)
+
+        background.writeText(original)
+        candidate.resolve("animations/status.txt").deleteExisting()
+        val animation = report(candidate, 1).getValue("errors").toString()
+        for (detail in listOf("actionbar.yml", "animations/status.txt")) assertContains(animation, detail)
+    }
+
+    @Test
     fun `named Actionbars require delivery support even when the background is disabled`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("welcome-actionbar.yml").writeText("enabled: false\nfirstJoin: {enabled: false}\nworlds: {}")

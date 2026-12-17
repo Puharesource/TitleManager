@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.api.ActionbarSuspension
 import dev.tarkan.titlemanager.hud.Packet
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
@@ -90,6 +91,7 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
     }
 
     internal var returning = false
+    internal var actionbarSuspension: ActionbarSuspension? = null
 
     private var connected = true
 
@@ -114,6 +116,7 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
         food = foodLevel, saturation = saturation, exhaustion = exhaustion, air = remainingAir, maxAir = maximumAir,
         gamemode = gameMode.name.lowercase(), locale = locale().toString().lowercase(),
         flying = isFlying, sneaking = isSneaking, sprinting = isSprinting, swimming = isSwimming, op = isOp,
+        actionbarSuspended = actionbarSuspension != null,
         world = world.name, x = at.x, y = at.y, z = at.z, yaw = at.yaw, pitch = at.pitch,
         biome = world.getBiome(at.blockX, biomeY(at), at.blockZ).key.key,
         dimension = when (world.environment) {
