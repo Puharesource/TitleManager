@@ -21,7 +21,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfigurationPart
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementChatLine
-import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ChatClick
 import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
@@ -52,6 +52,7 @@ import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.Timing
 import dev.tarkan.titlemanager.time.TitleManagerDuration
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -93,7 +94,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val miniMessageAnimations: MiniMessageAnimations by inject(MiniMessageAnimations::class.java)
         val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
         val actionbarConfiguration: ActionbarConfiguration by inject(ActionbarConfiguration::class.java)
-        val announcer: AnnouncerConfiguration by inject(AnnouncerConfiguration::class.java)
+        val configuration: ConfigurationManager by inject(ConfigurationManager::class.java)
         val advancedConfiguration: AdvancedConfiguration by inject(AdvancedConfiguration::class.java)
         val scoreboardConfiguration: ScoreboardConfiguration by inject(ScoreboardConfiguration::class.java)
         val playerListConfiguration: PlayerListConfiguration by inject(PlayerListConfiguration::class.java)
@@ -329,10 +330,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         subtitleSessionId = sessionId
         cancelTitleJob()
         cancelSubtitleJob()
-        titleJob = coroutineScopeManager.scope.launch {
+        // The unified Welcome timer already dispatched to the server thread on the due tick.
+        val start = if (delivered != null) CoroutineStart.UNDISPATCHED else CoroutineStart.DEFAULT
+        titleJob = coroutineScopeManager.scope.launch(start = start) {
             val titleAnimation = createAnimation(title, format, timing)
             val subtitleAnimation = createAnimation(subtitle, format, timing)
-            if (titleAnimation.refreshWhileVisible || subtitleAnimation.refreshWhileVisible) {
+            if (delivered != null || titleAnimation.refreshWhileVisible || subtitleAnimation.refreshWhileVisible) {
                 playLiveTitle(titleAnimation, subtitleAnimation, timing, delay, exactTiming, format, delivered)
                 return@launch
             }
@@ -363,10 +366,15 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     // Read live timelines only on the server thread. A job owns its task through replacement and reload.
-    private suspend fun onDisplayTicks(interval: Long = 0, update: (Long) -> Boolean) =
+    private suspend fun onDisplayTicks(interval: Long = 0, immediate: Boolean = false, update: (Long) -> Boolean) =
         suspendCancellableCoroutine<Unit> { continuation ->
+            val first = if (immediate) plugin.elapsedTimeSource.markNow() else null
+            if (immediate && !update(0L)) {
+                continuation.resumeWith(Result.success(Unit))
+                return@suspendCancellableCoroutine
+            }
             val timer = object : BukkitRunnable() {
-                private var start: TimeMark? = null
+                private var start: TimeMark? = first
                 private var last = -interval
 
                 override fun run() {
@@ -402,7 +410,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         var lastTitle: Component? = null
         var lastSubtitle: Component? = null
         // Every Title packet resets the client's display clock. Preserve the original deadline.
-        onDisplayTicks { elapsed ->
+        onDisplayTicks(immediate = delivered != null) { elapsed ->
             if (elapsed >= end && elapsed > 0) return@onDisplayTicks false
             if (elapsed == 0L) {
                 top?.restart()
@@ -428,7 +436,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 lastTitle = current
                 lastSubtitle = caption
             }
-            true
+            title?.refreshWhileVisible == true || subtitle?.refreshWhileVisible == true ||
+                top?.hasMoreFrames == true || bottom?.hasMoreFrames == true
         }
     }
 
@@ -459,7 +468,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private fun ActionbarDisplay.start(animation: TimelineAnimation<PlayerContext, HudFrame>, delay: Long) {
         job?.cancel()
         val native = lifetime == ActionbarLifetime.Native
-        val updated = if (native && !animation.refreshWhileVisible) null else {
+        val updated = if (native && !animation.refreshWhileVisible && delivered == null) null else {
             DisplayPlayback(animation, format, !native && mode == ActionbarAnimationMode.LOOP,
                 actionbarConfiguration.updateIntervalMilliseconds)
         }
@@ -469,7 +478,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             if (!actionbarSuspended) timer?.present(updated.current())
             return
         }
-        job = plugin.actionbarJobs.scope.launch {
+        val start = if (delivered != null) CoroutineStart.UNDISPATCHED else CoroutineStart.DEFAULT
+        job = plugin.actionbarJobs.scope.launch(start = start) {
             if (updated != null) {
                 delay(delay)
                 send()
@@ -815,11 +825,14 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     internal fun bossBarAnimation(source: String, format: TextFormat?, numeric: Boolean) =
         runtime.bossBarAnimations.timeline(this, source, format ?: advancedConfiguration.textFormat, numeric)
 
-    // A named Boss bar and its Announcement replacement share the same native bar.
+    // A named Boss bar and its Welcome or Announcement replacement share the same native bar.
     // Choose a transport that can carry either label before showing the first one.
     internal fun modernBar(format: TextFormat?): Boolean {
         fun modern(mode: TextFormat?) = (mode ?: advancedConfiguration.textFormat) != TextFormat.LEGACY
-        return modern(format) || (runtime.announcer.enabled && modern(runtime.announcer.textFormat))
+        val announcer = runtime.configuration.announcerConfiguration
+        val welcomes = runtime.configuration.welcomes
+        return modern(format) || (announcer.enabled && modern(announcer.textFormat)) ||
+            (welcomes != null && welcomes.bossBars.isNotEmpty() && modern(welcomes.textFormat))
     }
 
     // A report concerns one pack on this connection, never an individual glyph.
@@ -1141,6 +1154,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 animation.singleIterationRenderers(this@PlayerContext, loop)
             )
         }
+        val hasMoreFrames get() = timeline.frames.size > 1
         val lastFrameStart get() = timeline.frames.lastOrNull()?.startMilliseconds ?: 0L
         private var lastText: HudFrame? = null
         private var component: Component = Component.empty()
