@@ -6,12 +6,92 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
+import dev.tarkan.titlemanager.bukkit.configuration.convertSidebarOffline
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.*
 import kotlin.test.*
 
 class HudDesignerSidebarTest {
+    @Test
+    fun `a structured parent keeps explicit score styles and only its multiline world changes order`(@TempDir folder: Path) {
+        val file = folder.resolve("scoreboard.yml")
+        file.writeText("""
+            title: Home
+            scoreStyle: "&6"
+            rows: [Top, Bottom]
+            worlds:
+              custom: { scoreStyle: "" }
+              lobby: { title: Lobby }
+              tower:
+                content: |-
+                  Low
+                  High
+        """.trimIndent())
+        val result = convertSidebarOffline(folder, apply = true)
+        assertEquals(0, result.exitCode, result.errors.toString())
+        val sidebar = ConfigurationManager(resources, folder).scoreboardConfiguration
+        assertEquals(listOf("Top", "Bottom"), sidebar.rows?.map { it.text })
+        assertEquals("", sidebar.worlds.getValue("custom").scoreStyle)
+        assertEquals("&6", sidebar.worlds.getValue("lobby").scoreStyle)
+        val tower = sidebar.worlds.getValue("tower")
+        assertFalse(tower.showScores)
+        assertEquals("&6", tower.scoreStyle)
+        assertEquals(listOf("High", "Low"), tower.rows?.map { it.text })
+    }
+
+    @Test
+    fun `preview keeps old replacement defaults even when the new parent has different settings`(@TempDir folder: Path) {
+        val file = folder.resolve("scoreboard.yml")
+        val source = """
+            title: "&6Server"
+            enabled: false
+            updateIntervalMilliseconds: 1000
+            showScores: false
+            scoreStyle: "&a"
+            content: Main
+            worlds:
+              lobby:
+                title: Lobby
+              arena:
+                content: |-
+                  Bottom
+
+                  Top
+                scoreStyle: "&6&l"
+              end:
+                enabled: false
+                content: Hidden
+              shop:
+                rows: [{text: Buy, value: Coins}, Sell]
+        """.trimIndent()
+        for (yaml in listOf(source, source.substringBefore("worlds:"))) {
+            file.writeText(yaml)
+            val old = ConfigurationManager(resources, folder).scoreboardConfiguration
+            assertEquals(yaml, file.readText())
+            val report = convertSidebarOffline(folder)
+            assertEquals(0, report.exitCode, report.errors.toString())
+            assertEquals(yaml, file.readText())
+            file.writeText(assertNotNull(report.sidebarConversion).proposed)
+            val new = ConfigurationManager(resources, folder).scoreboardConfiguration
+            assertFalse(new.enabled)
+            assertFalse(new.showScores)
+            assertEquals("&a", new.scoreStyle)
+            assertEquals(listOf("Main"), new.rows?.map { it.text })
+            assertEquals(old.worlds.keys, new.worlds.keys)
+            for ((world, before) in old.worlds) {
+                val after = new.worlds.getValue(world)
+                assertEquals(before.enabled, after.enabled, world)
+                assertEquals(before.title, after.title, world)
+                assertEquals(before.updateIntervalMilliseconds, after.updateIntervalMilliseconds, world)
+                assertEquals(before.showScores, after.showScores, world)
+                assertEquals(before.scoreStyle, after.scoreStyle, world)
+                if (before.rows != null) assertEquals(before.rows, after.rows, world)
+                else assertEquals(before.content.lines(), after.rows?.map { it.text }?.reversed(), world)
+            }
+        }
+    }
+
     @Test
     fun `structured Sidebar keeps omitted fields distinct from explicit empty fields`(@TempDir folder: Path) {
         folder.resolve("scoreboard.yml").writeText("""

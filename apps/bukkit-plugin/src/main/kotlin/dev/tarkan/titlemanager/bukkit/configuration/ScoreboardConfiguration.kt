@@ -66,7 +66,7 @@ internal class ScoreboardFile(
 ) : SidebarSettings()
 
 @Serializable
-internal class WorldSidebarSettings : SidebarSettings()
+internal class WorldSidebarSettings(val inheritScoreStyle: Boolean = true) : SidebarSettings()
 
 open class ScoreboardConfigurationPart internal constructor(settings: SidebarSettings, val textFormat: TextFormat, parent: ScoreboardConfigurationPart? = null) {
     val enabled: Boolean = settings.enabled ?: parent?.enabled ?: true
@@ -75,7 +75,9 @@ open class ScoreboardConfigurationPart internal constructor(settings: SidebarSet
     val rows: List<SidebarRow>? = settings.parsedRows ?: parent?.rows?.takeIf { settings.content == null }
     val showScores: Boolean = settings.showScores ?: parent?.showScores ?: (rows == null)
 
-    val scoreStyle: String? = settings.scoreStyle ?: parent?.scoreStyle
+    val scoreStyle: String? = settings.scoreStyle ?: parent?.scoreStyle?.takeUnless {
+        settings is WorldSidebarSettings && !settings.inheritScoreStyle
+    }
     internal val parsedScoreStyle = scoreStyle?.let(textFormat::parseScoreStyle)
     internal val rowStyles = rows.orEmpty().mapNotNull { it.scoreStyle }.distinct()
         .associateWith(textFormat::parseScoreStyle)
