@@ -115,6 +115,34 @@ Longer numbers stay intact. To keep trailing zeros, use `fixed` before `pad`, `n
 Use `%{health-percentage}` for plain progress and `%{health-percentage|round:1|percent}` for its label. At 15.75
 points out of 20, these show `78.75` and `78.8%` respectively.
 
+### Named number formats
+
+Define a pattern once in `placeholder.yml`. Use `format:name` wherever a display needs that presentation.
+The file's `locale` sets the grouping and decimal separators. It defaults to `en-US` on every host.
+
+```yaml
+locale: de-DE
+formats:
+  currency:
+    pattern: "#,##0.00"
+    prefix: "$"
+  statistics:
+    pattern: "#,##0.##"
+  percentage:
+    pattern: "0.##"
+    suffix: "%"
+```
+
+With these settings, `%{balance|format:currency}` shows `$1.234,50` for a balance of 1234.5.
+`%{balance|format:statistics}` shows `1.234,5`. Both start with the raw amount.
+Plain `%{balance}` and `%{money}` still follow `numberFormat`.
+For a player at 78.75 percent health, `%{health-percentage|format:percentage}` shows `78,75%`.
+
+Use letters A–Z, digits, hyphens and underscores for names. Names ignore case.
+Quote the pattern. Write `0` for a required digit, `#` for an optional digit, `,` for grouping
+and `.` before up to 12 fractional digits in every locale. Prefixes and suffixes are literal text.
+Run `/tm reload` to update all displays that use the format.
+
 ## Player health
 
 `%{health}` shows the receiving player's current health in points, excluding absorption. For example, a player with
@@ -160,6 +188,28 @@ header: 'Lv. %{level} · %{xp}/%{xp-required} XP (%{xp-percentage}%) · %{xp-rem
 
 At the start of level 31, the same header shows `Lv. 31 · 0/121 XP (0%) · 121 left`.
 Changing a player's level directly can leave `%{total-xp}` unchanged.
+
+## Hunger and air
+
+A player with 16 food points and 240 of 300 air ticks sees `Food 80% · Air 12s (80%)` in this Player list header.
+
+```yaml
+header: 'Food %{food-percentage}% · Air %{air-seconds}s (%{air-percentage}%)'
+```
+
+| Placeholder | Meaning |
+| --- | --- |
+| `%{food}` | Current food points |
+| `%{food-percentage}` | Percentage of a full 20-point food bar |
+| `%{saturation}` | Current saturation |
+| `%{exhaustion}` | Current exhaustion |
+| `%{air}` | Remaining air in ticks, with a minimum of zero |
+| `%{max-air}` | The player's maximum air in ticks, including changes made by plugins |
+| `%{air-percentage}` | Remaining air as a percentage of maximum air, or zero when the maximum is zero or negative |
+| `%{air-seconds}` | Remaining air divided by 20, including fractions of a second |
+
+Both percentages stay between 0 and 100. Increasing maximum air to 600 ticks changes the same player's air reading to
+`12s (40%)`. When the server reports negative remaining air, the player sees `0s (0%)`.
 
 ## Integration Availability
 

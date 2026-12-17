@@ -9,10 +9,7 @@ import kotlin.math.roundToInt
 internal val playerPlaceholders = listOf(
     playerNumber("health") { health },
     playerNumber("max-health") { maximumHealth },
-    playerNumber("health-percentage") {
-        if (maximumHealth.signum() <= 0) BigDecimal.ZERO
-        else health.coerceIn(BigDecimal.ZERO, maximumHealth).movePointRight(2).divide(maximumHealth, MathContext.DECIMAL128)
-    },
+    playerNumber("health-percentage") { percentage(health, maximumHealth) },
     playerNumber("hearts") { health.divide(BigDecimal.TWO) },
     playerNumber("max-hearts") { maximumHealth.divide(BigDecimal.TWO) },
     playerNumber("absorption") { absorption },
@@ -21,7 +18,15 @@ internal val playerPlaceholders = listOf(
     playerNumber("xp-required") { xpRequired.toBigDecimal() },
     playerNumber("xp-remaining") { (xpRequired - xpEarned).toBigDecimal() },
     playerNumber("xp-percentage") { xpProgress.toBigDecimal().movePointRight(2) },
-    playerNumber("total-xp") { totalXp.toBigDecimal() }
+    playerNumber("total-xp") { totalXp.toBigDecimal() },
+    playerNumber("food") { food },
+    playerNumber("food-percentage") { percentage(food, 20.toBigDecimal()) },
+    playerNumber("saturation") { saturation },
+    playerNumber("exhaustion") { exhaustion },
+    playerNumber("air") { air },
+    playerNumber("max-air") { maximumAir },
+    playerNumber("air-percentage") { percentage(air, maximumAir) },
+    playerNumber("air-seconds") { air.divide(20.toBigDecimal()) }
 )
 
 // Displays refreshing in the same tick share readings without polling unreferenced properties.
@@ -37,7 +42,17 @@ internal class PlayerSnapshot(val tick: Int, context: PlayerContext) {
     val xpProgress by lazy { context.player.exp.coerceIn(0f, 1f) }
     // A server fraction such as 31f / 112 can multiply back to just under 31 points.
     val xpEarned by lazy { (xpProgress.toDouble() * xpRequired).roundToInt() }
+
+    val food by lazy { context.player.foodLevel.toBigDecimal() }
+    val saturation by lazy { context.player.saturation.toBigDecimal() }
+    val exhaustion by lazy { context.player.exhaustion.toBigDecimal() }
+    val air by lazy { context.player.remainingAir.coerceAtLeast(0).toBigDecimal() }
+    val maximumAir by lazy { context.player.maximumAir.toBigDecimal() }
 }
+
+private fun percentage(value: BigDecimal, maximum: BigDecimal): BigDecimal =
+    if (maximum.signum() <= 0) BigDecimal.ZERO
+    else value.coerceIn(BigDecimal.ZERO, maximum).movePointRight(2).divide(maximum, MathContext.DECIMAL128)
 
 private fun playerNumber(id: String, read: PlayerSnapshot.() -> BigDecimal?) =
     PlayerVariable(id, shorthand = Shorthand.PRECISION) { _, context ->

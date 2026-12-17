@@ -143,6 +143,10 @@ worlds:
 | `numberFormat.format` | String | — | no |
 | `dateFormat` | String | — | no |
 | `aliases` | map of String | — | no |
+| `formats` | map of object | — | no |
+| `formats.*.pattern` | String | — | yes |
+| `formats.*.prefix` | String | — | no |
+| `formats.*.suffix` | String | — | no |
 
 ```yaml
 locale: "en-US"
@@ -151,6 +155,7 @@ numberFormat:
   format: "#,###.##"
 dateFormat: "EEE, dd MMM yyyy HH:mm:ss z"
 aliases: {}
+formats: {}
 ```
 
 ## `welcome-title.yml`
@@ -609,6 +614,14 @@ Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `
 | `%{xp-remaining}`, `%{builtin:xp-remaining}` | Points still needed for the next level. At level 30 with 25% progress this is 84. |
 | `%{xp-percentage}`, `%{builtin:xp-percentage}` | Level progress from 0 to 100. Write `%{xp-percentage}%` to include the sign. |
 | `%{total-xp}`, `%{builtin:total-xp}` | Server's accumulated XP counter. A direct level change can leave this unchanged. |
+| `%{food}`, `%{builtin:food}` | Current food points. |
+| `%{food-percentage}`, `%{builtin:food-percentage}` | Percentage of a full 20-point food bar. At 16 points this is 80. |
+| `%{saturation}`, `%{builtin:saturation}` | Current saturation. |
+| `%{exhaustion}`, `%{builtin:exhaustion}` | Current exhaustion. |
+| `%{air}`, `%{builtin:air}` | Remaining air in ticks, with a minimum of zero. |
+| `%{max-air}`, `%{builtin:max-air}` | Player's maximum air in ticks, including changes made by plugins. |
+| `%{air-percentage}`, `%{builtin:air-percentage}` | Remaining air as a percentage of maximum air, from 0 to 100. A zero or negative maximum gives 0. |
+| `%{air-seconds}`, `%{builtin:air-seconds}` | Remaining air divided by 20. At 240 ticks this is 12. |
 
 ## Registered animations
 
