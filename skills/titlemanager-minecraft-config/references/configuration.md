@@ -710,7 +710,9 @@ countdowns: {}
 Use one positive `duration` or one `deadline` per Countdown. Bare durations count server ticks.
 Server-wide timers use `scope: global`. Durations default to `start: manual` and deadlines to `start: automatic`.
 Give each timestamp an offset or set `timezone`. Use `startsAt` before the deadline to measure progress from a fixed origin.
+Automatic personal timers start on join unless the player already has a running or paused instance. Reload keeps existing runs.
 Only `scope: player` accepts `onDisconnect`. Choose `continue` (default), `cancel` or, for durations, `pause`.
+A disconnect pause resumes on return. A manual pause stays in effect. Continuing timers can expire offline.
 Use `format: mm:ss` (default), `compact`, `verbose` or a duration pattern. Inactive text defaults to empty and completed text to formatted zero.
 
 ## Registered values
