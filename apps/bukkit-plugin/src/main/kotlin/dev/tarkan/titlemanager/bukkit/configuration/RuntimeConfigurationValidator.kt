@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
+import dev.tarkan.titlemanager.bukkit.plugin.playerPlaceholders
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.time.Timing
@@ -96,6 +97,10 @@ class RuntimeConfigurationValidator(
             val names = IntermediaryParsedAnimationLine(Timing.default, text).parse()
                 .filterIsInstance<IntermediaryVariablePlaceholderNode>().map { it.id.lowercase() }.distinct()
             for (name in names) {
+                if (name.startsWith("builtin:") && playerPlaceholders.none { it.id == name.substringAfter(':') }) {
+                    add("$file: Configured $label uses unknown built-in placeholder '%{$name}'.")
+                    continue
+                }
                 val (available, requirement) = when (name) {
                     in VAULT_ECONOMY_PLACEHOLDERS -> vaultEconomyAvailable to "a Vault economy provider"
                     in VAULT_PERMISSION_PLACEHOLDERS -> vaultPermissionGroupsAvailable to "a Vault permission provider with group support"

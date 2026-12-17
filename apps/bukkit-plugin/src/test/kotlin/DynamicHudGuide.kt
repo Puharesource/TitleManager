@@ -36,6 +36,7 @@ private fun StringBuilder.variables(registry: VariablePlaceholderRegistry<Player
     appendLine("## Registered values")
     appendLine()
     appendLine("Each row lists equivalent spellings. Custom aliases in `placeholder.yml` add literal values.")
+    appendLine("Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `%{builtin:health}` to read the player's health.")
     appendLine()
     appendLine("| Syntax | Value and requirements |")
     appendLine("| --- | --- |")
@@ -61,6 +62,7 @@ private fun StringBuilder.variables(registry: VariablePlaceholderRegistry<Player
             "server" -> "Local server name via BungeeCord"
             "balance" -> "Vault economy service, formatted by `placeholder.yml`"
             "group" -> "Vault permissions service with group support"
+            "health" -> "Current health in points, excluding absorption. Displays up to two decimal places."
             "ping" -> "Player latency in milliseconds"
             "tps" -> "Paper TPS. Use `%{tps:1}`, `%{tps:5}` or `%{tps:15}` for minutes and `%{tps:short}` for all three."
             "color" -> "RGB colour for following text"

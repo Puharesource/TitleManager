@@ -1,13 +1,44 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.TitlePacket
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class IntegrationScenarioTest {
+    @Test
+    fun `a failed reload preserves both the alias and the live built-in`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false")
+        folder.resolve("placeholder.yml").writeText("aliases: {Health: Vitality}")
+        scenario("1.20.4", folder) {
+            join("Alice")
+            val failure = assertFailsWith<ConfigurationException> {
+                reload(mapOf(
+                    "placeholder.yml" to "aliases: {Health: Changed, NaMe: Hero}",
+                    "advanced.yml" to "usingConfig: false"
+                ))
+            }
+            assertContains(failure.message.orEmpty(), "NaMe")
+            val unknown = assertFailsWith<ConfigurationException> {
+                reload(mapOf(
+                    "placeholder.yml" to "aliases: {Health: Changed}",
+                    "player-list.yml" to "header: '%{builtin:heath}'",
+                    "advanced.yml" to "usingConfig: true"
+                ))
+            }
+            assertContains(unknown.message.orEmpty(), "builtin:heath")
+            updatePlayer("Alice", health = 11.5)
+            command("tm msg Alice %{health} %{builtin:health}")
+            advanceTo(2)
+            assertEquals("Vitality 11.5", client("Alice").title)
+        }
+    }
+
     @Test
     fun `health without a collision refreshes a Sidebar only when the text changes`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
