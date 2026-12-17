@@ -4,7 +4,7 @@ const listToggle = document.getElementById('toggleList');
 listToggle.onclick = () => {
     listToggle.setAttribute('aria-pressed', listToggle.getAttribute('aria-pressed') !== 'true');
     showPlayerList();
-    showFontWarning();
+    showPreviewWarnings();
     scrambleText();
 };
 

@@ -37,6 +37,76 @@ const hudSurfaces = [
     '#sidebar .score'
 ];
 
+// Put the independent Title fixtures in the Sidebar label and value on protocol 774.
+async function verifyObjectReplay(page) {
+    const component = file => require('node:fs').readFileSync(
+        __dirname + '/../apps/hud-simulation/src/test/resources/formatting/' + file + '.hex', 'utf8').trim().slice(2);
+    const objects = component('1.21.11-objects');
+    const head = component('1.21.9-head');
+    const fetches = [];
+    page.on('request', request => {
+        const path = new URL(request.url());
+        if (path.origin !== new URL(url).origin || request.resourceType() === 'image' &&
+            !['/landscape.svg', '/titlemanager_logo.svg'].includes(path.pathname)) fetches.push(request.url());
+    });
+    const packet = (id, payload, tick = 0) => ({ tick, id, payload, recipient: 'Alice' });
+    const sample = {
+        versions: ['1.21.11'], version: '1.21.11', adapters: [], tickDurations: {}, tick: 0, endTick: 10,
+        environment: [{tick: 0, online: [{name: 'Alice'}], disconnectedAt: {}, worlds: {}}],
+        packets: [
+            packet(0x68, '036f626a00080001410000'), packet(0x60, '01036f626a'),
+            packet(0x6c, '0161036f626a0201' + objects + '0102' + head)
+        ],
+        upcoming: [packet(0x6c, '0161036f626a0201' + head + '0102' + objects, 1)]
+    };
+    await page.route('**/scenario.js', route => route.fulfill({
+        contentType: 'application/javascript', body: 'const sampleReplays = ' + JSON.stringify({'1.20.4': sample})
+    }));
+    await page.goto(url);
+    const images = page.locator('#sidebar [role=img]');
+    for (const scale of [1, 2, 3]) {
+        const [row] = await sidebarGeometry(page, scale, '1280×720');
+        assert.equal(await images.count(), 6);
+        near(row.inset, 1);
+        near(row.gap, 8);
+        near(row.height, 9);
+        const boxes = await images.evaluateAll(nodes => nodes.map(node => {
+            const box = node.getBoundingClientRect();
+            const line = node.closest('#sidebar > div').getBoundingClientRect();
+            const previous = node.previousElementSibling?.getBoundingClientRect();
+            return {width: box.width, height: box.height, gap: previous && box.left - previous.right,
+                top: box.top - line.top, bottom: line.bottom - box.bottom};
+        }));
+        const unit = (await page.locator('#viewport').boundingBox()).width * scale / 1280;
+        for (const box of boxes) {
+            near(box.width / unit, 8);
+            near(box.height / unit, 8);
+            if (box.gap != null) near(box.gap / unit, 0);
+            assert.ok(box.top >= -0.1 && box.bottom >= -0.1, JSON.stringify(box));
+        }
+    }
+    const labels = await images.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
+    assert.match(labels[0], /diamond.*minecraft:items/i);
+    assert.match(labels[1], /stand-in.*hud:item\/ruby.*hud:art/i);
+    assert.match(labels[2], /Alice.*outer layer off/);
+    assert.match(labels[3], /12345678-1234-1234-1234-123456789abc.*outer layer on/);
+    assert.match(labels[4], /wide\/steve/);
+    assert.match(await page.textContent('#objectWarning'), /stand-in.*hud:item\/ruby/i);
+    assert.match(await images.last().evaluate(node => getComputedStyle(node).filter), /drop-shadow.*18, 103, 171/);
+    // Compare the rendered pixels through a frame change and a rewind, fully offline.
+    await page.context().setOffline(true);
+    const pixels = () => images.evaluateAll(nodes => nodes.map(node => node.toDataURL()));
+    const initial = await pixels();
+    assert.equal(new Set(initial).size, 5);
+    assert.equal(initial[2], initial[5]);
+    await page.click('#tick');
+    assert.deepEqual(await pixels(), [initial[5], ...initial.slice(0, 5)]);
+    near((await sidebarGeometry(page, 3, '1280×720'))[0].inset, 1);
+    await page.press('#seek', 'Home');
+    assert.deepEqual(await pixels(), initial);
+    assert.deepEqual(fetches, []);
+}
+
 // Replay the independent protocol 769 Title component on all the HUD surfaces.
 // 1.21.3 shares these IDs and the NBT layout, but ignores the override.
 async function verifyShadowReplay(page) {
@@ -831,11 +901,41 @@ async function verify(page) {
 
     await importDesign('shadows', 10);
     await verifyShadowPackage(page, ready);
+
+    await importDesign('objects', 10);
+    await page.selectOption('#recipient', 'Alice');
+    for (const version of ['1.21.9', '1.21.11']) {
+        await page.selectOption('#version', version);
+        await ready();
+        const rows = await sidebarGeometry(page, 3, '1280×720');
+        const images = page.locator('#sidebar [role=img]');
+        assert.equal(await images.count(), 5);
+        assert.deepEqual(rows.map(row => row.label), ['LR', '']);
+        for (const row of rows) near(row.inset, 1);
+        assert.doesNotMatch(await page.textContent('#objectWarning'), /stand-in/);
+        const advance = await images.first().evaluate(icon => {
+            const box = icon.getBoundingClientRect();
+            return (icon.nextElementSibling.getBoundingClientRect().left - box.left) * 8 / box.width;
+        });
+        near(advance, 9);
+        assert.equal(await images.nth(1).evaluate(icon => getComputedStyle(icon).filter), 'none');
+        const pixels = await images.evaluateAll(nodes => nodes.map(node => node.toDataURL()));
+        assert.equal(new Set(pixels).size, 5, 'Distinct items and different outer layers on the same head');
+    }
+    await page.selectOption('#version', '1.21.5');
+    await ready();
+    assert.equal(await page.isVisible('#objectWarning'), false);
+    assert.equal(await page.locator('#sidebar [role=img]').count(), 0);
+    const fallbacks = await sidebarGeometry(page, 2, '1280×720');
+    assert.deepEqual(fallbacks.map(row => [row.label, row.value]), [
+        ['LDiamondR', 'Alice'], ['StoneEmerald', 'Alice']
+    ]);
 }
 
 (async () => {
     const browser = await chromium.launch();
     try {
+        await verifyObjectReplay(await browser.newPage());
         await verifyShadowReplay(await browser.newPage());
         await verifyStyledReplay(await browser.newPage());
         await verifyBossBars(await browser.newPage());
