@@ -204,6 +204,12 @@ dialog::backdrop { background: #070811bf; }
 @media (forced-colors: active) { #highlight { display: none; } }
 #colourPreview { display: block; min-height: 1.5em; margin-top: 6px; font: var(--mono); overflow-wrap: anywhere; }
 #editor .bar { margin-top: 16px; }
+#colourPicker form, #colourPicker label:not([hidden]) { display: grid; gap: 6px; }
+#colourPicker .bar { align-items: end; }
+#colourPicker :is(select, input) { color: #eef0f8; }
+#rgbColour { padding: 3px; height: 36px; cursor: pointer; }
+#rgbColour:disabled { cursor: default; opacity: 1; }
+#colourPicker button { margin-top: 8px; }
 @media (max-width: 540px) {
     .toolbar { gap: 8px; padding: 14px 0; }
     #configuration { margin-left: 0; }

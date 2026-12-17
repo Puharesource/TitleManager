@@ -430,11 +430,160 @@ async function verifyColourPreviews(page) {
     assert.deepEqual(await swatches(page), [['DAWN', short], ['night', long], ['dawn', short]]);
     await input.press('ArrowLeft');
     assert.match(await readout.innerText(), /Unresolved gradient.*missing/);
+    const edit = page.getByRole('button', {name: 'Edit colour'});
+    assert.ok(await edit.isDisabled());
+    await clickSource(page, 'DAWN');
+    assert.ok(await edit.isDisabled(), 'A reference cannot edit its shared definition');
     await input.fill('[3]${gradient:[dawn]Incomplete');
     assert.deepEqual(await swatches(page), []);
     await input.fill('[3]%{gradient:[#112233,#abcdef]Incomplete');
     assert.deepEqual(await swatches(page), []);
+    await clickSource(page, '#112233');
+    assert.ok(await edit.isDisabled());
     await page.click('#editor .cancel');
+}
+
+// Click the visible source at the given text, through the editable overlay.
+async function clickSource(page, sample) {
+    const point = await page.getByRole('dialog', {name: 'Configuration'}).evaluate((dialog, sample) => {
+        const walker = document.createTreeWalker(dialog, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            const index = node.data.indexOf(sample);
+            if (index < 0 || !node.parentElement.checkVisibility()) continue;
+            const range = new Range();
+            range.setStart(node, index);
+            range.setEnd(node, index + sample.length);
+            const rect = range.getBoundingClientRect();
+            return [rect.x + rect.width / 2, rect.y + rect.height / 2];
+        }
+        throw new Error('Missing source text ' + sample);
+    }, sample);
+    await page.mouse.click(...point);
+}
+
+async function verifyColourEditing(page) {
+    await page.click('#play');
+    await page.click('#editPackage');
+    const before = await page.textContent('#position');
+    const input = page.getByLabel('File contents');
+    const edit = page.getByRole('button', {name: 'Edit colour'});
+    await page.selectOption('#filename', 'animations/rank.txt');
+    const frame = '[20]§CFirst &6Next';
+    await input.fill(frame);
+    await input.press('ControlOrMeta+a');
+    await input.press('ArrowLeft');
+    for (let i = 0; i < 5; i++) await input.press('ArrowRight');
+    await input.press('Tab');
+    assert.ok(await edit.isVisible() && await edit.evaluate(button => button.matches(':focus')));
+    await page.keyboard.press('Enter');
+    const palette = page.getByRole('combobox', {name: 'Minecraft colour'});
+    const apply = page.getByRole('button', {name: 'Apply colour'});
+    assert.equal(await palette.inputValue(), 'red');
+    assert.equal(await palette.getByRole('option').count(), 16);
+    await page.keyboard.type('green');
+    assert.equal(await palette.inputValue(), 'green');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    assert.equal(await input.inputValue(), '[20]§AFirst &6Next');
+    assert.deepEqual(await swatches(page), [['§A', 'rgb(85, 255, 85)'], ['&6', 'rgb(255, 170, 0)']]);
+    await page.keyboard.press('ControlOrMeta+z');
+    assert.equal(await input.inputValue(), frame);
+    await page.selectOption('#filename', 'player-list.yml');
+    await input.fill('textFormat: minimessage\nheader: |-\n  <red>Outer\n  <red>Inner</red></red>\nfooter: <red>Other</red>');
+    await clickSource(page, 'red');
+    await edit.click();
+    await palette.selectOption('yellow');
+    await apply.click();
+    assert.equal(await input.inputValue(),
+        'textFormat: minimessage\nheader: |-\n  <yellow>Outer\n  <red>Inner</red></yellow>\nfooter: <red>Other</red>');
+    const config = String.raw`textFormat: mixed
+header: "<sprite:\"minecraft:items\":\"minecraft:item/diamond\"> <head:%{player}>"
+footer: '<gradient:gold:#123456:aqua>XYZ</gradient>' # keep #123456
+worlds: {}
+`;
+    await input.fill(config);
+    await clickSource(page, '#123456');
+    assert.ok(await edit.isEnabled());
+    await edit.click();
+    const hex = page.getByLabel('Hex colour');
+    assert.equal(await hex.inputValue(), '#123456');
+    await hex.fill('#DEADBE');
+    await page.keyboard.press('Escape');
+    assert.equal(await input.inputValue(), config);
+    await edit.click();
+    await hex.fill('#FF');
+    await apply.click();
+    assert.equal(await input.inputValue(), config);
+    await hex.fill('#DECAFF');
+    await apply.click();
+    assert.equal(await input.inputValue(), config.replace('#123456', '#DECAFF'));
+    assert.deepEqual((await swatches(page)).slice(1), [
+        ['gold', 'rgb(255, 170, 0)'], ['#DECAFF', 'rgb(222, 202, 255)'], ['aqua', 'rgb(85, 255, 255)']
+    ]);
+    await edit.click();
+    await hex.fill('#abcdef');
+    await apply.click();
+    assert.equal(await input.inputValue(), config.replace('#123456', '#ABCDEF'));
+    await edit.click();
+    await hex.fill('#876543');
+    await page.keyboard.press('Escape');
+    await input.press('ControlOrMeta+z');
+    assert.equal(await input.inputValue(), config.replace('#123456', '#DECAFF'));
+    await input.press('ControlOrMeta+z');
+    assert.equal(await input.inputValue(), config);
+    await input.press('ControlOrMeta+Shift+z');
+    assert.equal(await input.inputValue(), config.replace('#123456', '#DECAFF'));
+    await page.selectOption('#filename', 'styles.yml');
+    const styles = 'styles:\n  heading: {color: aqua, bold: true}\n  logo:\n    color: "#FFD700" # logo';
+    await input.fill(styles);
+    await clickSource(page, 'aqua');
+    assert.ok(await edit.isEnabled());
+    await edit.click();
+    await palette.selectOption('dark_green');
+    await apply.click();
+    assert.equal(await input.inputValue(), styles.replace('aqua', 'dark_green'));
+    await clickSource(page, '#FFD700');
+    await edit.click();
+    await page.getByLabel('Choose RGB colour').fill('#234567');
+    await apply.click();
+    assert.equal(await input.inputValue(), styles.replace('aqua', 'dark_green').replace('#FFD700', '#234567'));
+    await page.selectOption('#filename', 'animations/rank.txt');
+    await input.fill('[20]&x&0&1&a&b&2&3Rank &6Next');
+    await clickSource(page, '&x&0');
+    assert.ok(await edit.isEnabled());
+    await edit.click();
+    await hex.fill('#DCBA12');
+    await apply.click();
+    assert.equal(await input.inputValue(), '[20]&x&d&c&b&a&1&2Rank &6Next');
+    const tags = '[20]<gold><sprite:"minecraft:items":"minecraft:item/diamond"> <head:%{player}> ' +
+        '<gold>%{name}</gold></gold> <gold>Next</gold>';
+    await input.fill(tags);
+    await clickSource(page, 'gold');
+    await edit.click();
+    await palette.selectOption('blue');
+    await apply.click();
+    assert.equal(await input.inputValue(), '[20]<blue><sprite:"minecraft:items":"minecraft:item/diamond"> ' +
+        '<head:%{player}> <gold>%{name}</gold></blue> <gold>Next</gold>');
+    await input.press('ControlOrMeta+z');
+    assert.equal(await input.inputValue(), tags);
+    await clickSource(page, 'gold');
+    await edit.click();
+    await palette.selectOption('yellow');
+    await apply.click();
+    assert.notEqual(await page.textContent('#position'), before, 'Playback advances while choosing colours');
+    await page.click('#save');
+    await page.waitForSelector('#editor:not([inert])', {state: 'attached'});
+    assert.equal(await page.isVisible('#editor'), false, await page.textContent('#editor [role=alert]'));
+    const downloaded = page.waitForEvent('download');
+    await page.click('#downloadZip');
+    const path = await (await downloaded).path();
+    const exported = name => execFileSync('unzip', ['-p', path, name], {encoding: 'utf8'});
+    assert.equal(exported('player-list.yml'), config.replace('#123456', '#DECAFF'));
+    assert.equal(exported('animations/rank.txt'), tags.replace('<gold>', '<yellow>').replace('</gold> <gold>', '</yellow> <gold>'));
+    if (await page.getAttribute('#toggleList', 'aria-pressed') !== 'true') await page.click('#toggleList');
+    const middle = page.getByLabel('Player list', {exact: true}).getByText('Y', {exact: true});
+    assert.equal(await middle.evaluate(node => getComputedStyle(node).color), 'rgb(222, 202, 255)');
 }
 
 async function verifyYamlEditor(page) {
@@ -690,6 +839,7 @@ async function verify(page) {
     await verifyColourPreviews(page);
     await verifyYamlEditor(page);
     await verifyAnimationEditor(page);
+    await verifyColourEditing(page);
     await importDesign('welcome', 10);
     assert.ok(await page.isVisible('#welcome'));
     await page.click('#welcome');

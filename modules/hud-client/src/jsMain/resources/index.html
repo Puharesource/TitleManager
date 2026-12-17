@@ -161,12 +161,28 @@
       <pre id="highlight" aria-hidden="true"></pre>
       <textarea id="text" aria-label="File contents" spellcheck="false"></textarea>
     </div>
-    <output id="colourPreview" aria-label="Colour preview"></output>
+    <div class="bar">
+      <button id="editColour" disabled>Edit colour</button>
+      <output id="colourPreview" aria-label="Colour preview"></output>
+    </div>
     <div role="alert"></div>
     <div class="bar">
       <button class="push cancel">Cancel</button>
       <button class="primary" id="save">Save and reload</button>
     </div>
+  </dialog>
+  <dialog id="colourPicker" aria-label="Edit colour">
+    <form>
+      <div class="bar">
+        <label>Minecraft colour<select id="minecraftColour"></select></label>
+        <label>Hex colour<input id="hexColour" required pattern="#[a-fA-F0-9]{6}" maxlength="7" size="9" spellcheck="false"></label>
+        <input type="color" aria-label="Choose RGB colour" id="rgbColour">
+      </div>
+      <div class="bar">
+        <button class="primary">Apply colour</button>
+        <button type="button" class="cancel">Cancel</button>
+      </div>
+    </form>
   </dialog>
   <dialog id="welcomeDialog" aria-labelledby="welcomeTitle">
     <form id="welcomeForm" class="settings">
