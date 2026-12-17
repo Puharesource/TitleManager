@@ -1,24 +1,13 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
-import dev.tarkan.titlemanager.animation.Animation
 import dev.tarkan.titlemanager.bukkit.configuration.GradientConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.parser.animation.serialization.AnimationDataSerializer
-import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 
-class ColorCycleAnimation<TContext>(private val timing: Timing? = null, private val gradient: GradientConfiguration) : Animation<TContext, String> {
-    override fun singleIterationFlowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<String>> = flow {
-        val colors = if (isInfinite) gradient.cachedRadialColors else gradient.cachedColors
-
-        for (color in colors) {
-            emit(TimedItem(Timing.createStatic(50u), color))
-            delay(timing?.totalMilliseconds?.toLong() ?: 50L)
-        }
-    }
+class ColorCycleAnimation<TContext>(timing: Timing? = null, private val gradient: GradientConfiguration) :
+    GradientAnimation<TContext>(timing) {
+    override fun colors(radial: Boolean) = if (radial) gradient.cachedRadialColors else gradient.cachedColors
 
     data class Data(val timing: Timing? = null, val gradientName: String, val gradient: GradientConfiguration)
 
