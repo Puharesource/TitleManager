@@ -16,6 +16,18 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
     PlayerMock(server, name, UUID.nameUUIDFromBytes("OfflinePlayer:$name".toByteArray())) {
     // A scheduled send on an old connection must never reach a later session with the same UUID.
     protected val deliver: (Packet) -> Unit = { packet -> if (isOnline) send(packet) }
+    var healthReads = 0
+        private set
+    var maximumHealthReads = 0
+        private set
+    var absorptionReads = 0
+        private set
+
+    override fun getHealth() = super.getHealth().also { healthReads++ }
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+    override fun getMaxHealth() = super.getMaxHealth().also { maximumHealthReads++ }
+    override fun getAbsorptionAmount() = super.getAbsorptionAmount().also { absorptionReads++ }
+
     private var latency = 0
     private var grants: PermissionAttachment? = null
 

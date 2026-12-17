@@ -16,6 +16,10 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         if (warnings.putIfAbsent(field, message) == null) warn(message)
     }
 
+    fun playerPlaceholder(name: String, message: String) {
+        report("placeholder:$name", "%{$name}: $message")
+    }
+
     fun inlineValues() {
         report("values", "This server displays Sidebar values inline. Ordering scores remain visible.")
     }

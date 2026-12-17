@@ -3,6 +3,9 @@ package dev.tarkan.titlemanager.simulation
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.TitlePacket
+import org.bukkit.NamespacedKey
+import org.bukkit.attribute.Attribute
+import org.bukkit.attribute.AttributeModifier
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.Test
@@ -11,6 +14,115 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class IntegrationScenarioTest {
+    @Test
+    fun `only referenced health inputs are read once per player per refresh`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText(
+            "title: Stats\nrows: ['%{health}/%{max-health}', '%{hearts}/%{max-hearts}', '%{health-percentage}%']"
+        )
+        folder.resolve("player-list.yml").writeText("header: '%{builtin:health} %{max-hearts}'")
+        scenario("1.20.4", folder) {
+            val players = listOf(join("Alice"), join("Bob")).filterIsInstance<SimulatedPlayer>()
+            assertEquals(2, players.size)
+            fun counts() = players.map { listOf(it.healthReads, it.maximumHealthReads, it.absorptionReads) }
+            advanceTo(5)
+            val initial = counts()
+            advanceTo(45)
+            assertEquals(initial.map { (points, max, extra) -> listOf(points + 2, max + 2, extra) }, counts())
+            reload(mapOf(
+                "advanced.yml" to "usingConfig: true",
+                "scoreboard.yml" to "title: Stats\nrows: ['%{name}']"
+            ))
+            advanceTo(50)
+            val unused = counts()
+            advanceTo(110)
+            assertEquals(unused, counts())
+        }
+    }
+
+    @Test
+    fun `servers without Bukkit absorption report and use their living entity getter`() {
+        for (version in listOf("1.8", "1.8.3", "1.8.8", "1.9", "1.9.4", "1.10.2", "1.11.2", "1.12.2", "1.13", "1.13.2")) {
+            scenario(version) {
+                val alice = join("Alice")
+                alice.absorptionAmount = 4.5
+                command("tm msg Alice %{health} +%{absorption}")
+                advanceTo(2)
+                assertEquals("20 +4.5", client("Alice").title)
+                assertContains(hudWarning.orEmpty(), "absorption")
+                alice.absorptionAmount = 1.25
+                command("tm msg Alice %{builtin:absorption}")
+                advanceTo(4)
+                assertEquals("1.25", client("Alice").title)
+            }
+        }
+    }
+
+    @Test
+    fun `absorption is independent of points and hearts on Bukkit`() {
+        for (version in listOf("1.14.4", "1.20.4")) scenario(version) {
+            val alice = join("Alice")
+            alice.absorptionAmount = 3.75
+            val show = "tm msg Alice %{health} %{hearts} %{health-percentage}% +%{absorption}"
+            command(show)
+            advanceTo(2)
+            assertEquals("20 10 100% +3.75", client("Alice").title)
+            alice.absorptionAmount = 0.0
+            command(show)
+            advanceTo(4)
+            assertEquals("20 10 100% +0", client("Alice").title)
+            assertEquals(null, hudWarning)
+        }
+    }
+
+    @Test
+    fun `health percentage uses effective maximum without scaling and stays bounded`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            val max = alice.getAttribute(Attribute.MAX_HEALTH)!!
+            val bonus = AttributeModifier(NamespacedKey.minecraft("bonus"), 12.0, AttributeModifier.Operation.ADD_NUMBER)
+            max.addModifier(bonus)
+            alice.healthScale = 10.0
+            alice.health = 24.5
+            fun checkPercentage(tick: Long, expected: String) {
+                command("tm msg Alice %{health}/%{max-health} %{health-percentage}%")
+                advanceTo(tick)
+                assertEquals(expected, client("Alice").title)
+            }
+            checkPercentage(2, "24.5/32 76.56%")
+            max.removeModifier(bonus)
+            checkPercentage(4, "24.5/20 100%")
+            max.baseValue = 0.0
+            checkPercentage(6, "24.5/0 0%")
+        }
+    }
+
+    @Test
+    fun `points and hearts follow each player through damage and healing`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText(
+            "title: Stats\nrows: ['%{health}/%{max-health}', '%{hearts}/%{max-hearts}']"
+        )
+        scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            alice.maxHealth = 32.5
+            alice.health = 24.75
+            join("Bob")
+            fun lines(name: String) = client(name).sidebar!!.rows.map { it.text }
+            advanceTo(5)
+            assertEquals(listOf("24.75/32.5", "12.38/16.25"), lines("Alice"))
+            assertEquals(listOf("20/20", "10/10"), lines("Bob"))
+            alice.health = 5.25
+            advanceTo(30)
+            assertEquals(listOf("5.25/32.5", "2.63/16.25"), lines("Alice"))
+            alice.health = 32.5
+            advanceTo(55)
+            assertEquals(listOf("32.5/32.5", "16.25/16.25"), lines("Alice"))
+            assertEquals(listOf("20/20", "10/10"), lines("Bob"))
+        }
+    }
+
     @Test
     fun `a failed reload preserves both the alias and the live built-in`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false")

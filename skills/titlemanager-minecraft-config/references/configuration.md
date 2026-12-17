@@ -557,6 +557,11 @@ Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `
 | `%{color:#ffaa00}`, `%{colour:#ffaa00}`, `%{c:#ffaa00}` | RGB colour for following text |
 | `%{gradient:[#ffaa00,#ffff55]Ravenhold}` | Static RGB gradient over the supplied text |
 | `%{health}`, `%{builtin:health}` | Current health in points, excluding absorption. Displays up to two decimal places. |
+| `%{max-health}`, `%{builtin:max-health}` | Effective maximum points, including modifiers. Client health scaling leaves this unchanged. |
+| `%{health-percentage}`, `%{builtin:health-percentage}` | Current points as a percentage of maximum, from 0 to 100. Write `%{health-percentage}%` to include the sign. |
+| `%{hearts}`, `%{builtin:hearts}` | Current points divided by two, including fractional hearts. |
+| `%{max-hearts}`, `%{builtin:max-hearts}` | Effective maximum points divided by two. |
+| `%{absorption}`, `%{builtin:absorption}` | Extra absorption points. Older servers use the player handle and report this in diagnostics. |
 
 ## Registered animations
 

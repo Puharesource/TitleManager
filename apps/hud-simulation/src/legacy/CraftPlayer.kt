@@ -32,5 +32,5 @@ class CraftPlayer(server: ServerMock, name: String, send: (Packet) -> Unit) : Sp
 
     val handle = EntityPlayer(PlayerConnection { id, payload ->
         deliver(Packet(server.scheduler.currentTick, this.name, id, payload))
-    })
+    }) { absorptionAmount.toFloat() }
 }
