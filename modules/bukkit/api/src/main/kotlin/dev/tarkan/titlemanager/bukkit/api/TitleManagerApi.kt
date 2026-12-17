@@ -1,8 +1,12 @@
 package dev.tarkan.titlemanager.bukkit.api
 
 import dev.tarkan.titlemanager.text.RichText
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
 import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 interface TitleManagerApi {
     fun showTitle(player: Player, title: String, subtitle: String, timing: Timing = Timing.default): TitleManagerSession
@@ -14,6 +18,26 @@ interface TitleManagerApi {
     fun showTitle(player: Player, title: RichText): TitleManagerSession = showTitle(player, title, Timing.default)
 
     fun sendActionbar(player: Player, message: String): TitleManagerSession
+
+    /** Shows a foreground for a positive tick or elapsed duration. Edits keep its original deadline. */
+    fun sendActionbar(player: Player, message: String, duration: TitleManagerDuration): ActionbarSession
+
+    /** Kotlin convenience for elapsed durations measured in whole milliseconds. */
+    fun sendActionbar(player: Player, message: String, duration: Duration): ActionbarSession {
+        require(duration.isFinite() && duration == duration.inWholeMilliseconds.milliseconds) {
+            "Use a finite duration in whole milliseconds"
+        }
+        return sendActionbar(player, message, TitleManagerDuration.milliseconds(duration.inWholeMilliseconds))
+    }
+
+    /** Uses a definition from actionbar.yml. Unknown names throw [IllegalArgumentException]. */
+    fun showActionbar(player: Player, id: String): ActionbarSession
+
+    /** Suppresses all Actionbar output for this player until every request is closed. */
+    fun suspendActionbar(owner: Plugin, player: Player): ActionbarSuspension
+
+    /** Keeps this foreground visible until replaced or closed. */
+    fun showPersistentActionbar(player: Player, message: String): ActionbarSession
 
     fun setPlayerListHeaderAndFooter(player: Player, header: String, footer: String): TitleManagerSession
 

@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import org.bukkit.event.EventPriority
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent
 import org.bukkit.event.player.PlayerQuitEvent
+import org.bukkit.event.server.PluginDisableEvent
 import org.koin.java.KoinJavaComponent.inject
 
 class PlayerContextListener(plugin: TitleManagerPlugin, coroutineScopeManager: CoroutineScopeManager) : TitleManagerListener(plugin, coroutineScopeManager) {
@@ -21,6 +22,10 @@ class PlayerContextListener(plugin: TitleManagerPlugin, coroutineScopeManager: C
 
         registerEventExecutor<PlayerConnectionCloseEvent> { event ->
             playerStorage.unload(event.playerUniqueId)
+        }
+
+        registerEventExecutor<PluginDisableEvent> { event ->
+            if (event.plugin !== plugin) playerContextManager.releaseActionbarSuspensions(event.plugin)
         }
 
         registerEventExecutor<PlayerQuitEvent> { event ->
