@@ -4,6 +4,33 @@ const { chromium } = require('playwright');
 
 const [, , url, staging] = process.argv;
 
+// Read rendered positions in GUI pixels, independent of the browser and viewport sizes.
+async function sidebarGeometry(page, scale, resolution) {
+    await page.selectOption('#resolution', resolution);
+    await page.selectOption('#scale', String(scale));
+    return page.locator('#sidebar > div:not(:first-child)').evaluateAll(async (rows, width) => {
+        await document.fonts.ready;
+        const screen = document.querySelector('#viewport').getBoundingClientRect();
+        const unit = screen.width / width;
+        return rows.map(row => {
+            const [label, value] = row.children;
+            const left = label.getBoundingClientRect();
+            const right = value?.getBoundingClientRect();
+            return {
+                label: label.textContent, value: value?.textContent ?? '',
+                left: (left.left - screen.left) / unit,
+                gap: right && (right.left - left.right) / unit,
+                inset: right && (screen.right - right.right) / unit,
+                height: row.getBoundingClientRect().height / unit
+            };
+        });
+    }, Number(resolution.split('×')[0]) / scale);
+}
+
+function near(actual, expected) {
+    assert.ok(Math.abs(actual - expected) < 0.1, `Expected ${expected} GUI pixels, got ${actual}`);
+}
+
 // Hand-authored 1.20.4 packets. The Viewer consumes them through the same Scenario
 // entry point as the packaged sample, independently of the plugin's text encoder.
 async function verifyStyledReplay(page) {
@@ -43,6 +70,14 @@ async function verifyStyledReplay(page) {
             ['Hi', 'rgb(255, 170, 0)', '700'], ['A', 'rgb(18, 171, 52)', '400'], ['!', 'rgb(255, 170, 0)', '700']
         ], selector);
     }
+    // Both styled columns set the width. The client reserves six pixels for
+    // ': ' and paints the value at the outer edge, two pixels beyond the label inset.
+    for (const [scale, resolution] of [[1, '854×480'], [2, '1280×720'], [4, '1920×1080']]) {
+        const [row] = await sidebarGeometry(page, scale, resolution);
+        near(row.inset, 1);
+        near(row.gap, 8);
+        near(row.height, 9);
+    }
     const warning = page.locator('#fontWarning');
     assert.ok(await warning.isVisible(), 'A preview warning appears below the HUD');
     const message = await warning.textContent();
@@ -74,6 +109,67 @@ async function verifyStyledReplay(page) {
     assert.doesNotMatch(await warning.textContent(), /hud:caption/);
     assert.equal(await page.textContent('#actionbar'), '');
     assert.equal(await page.textContent('#title'), '');
+}
+
+// Paper 499 writer samples from SidebarValueTest, plus a formatting-only
+// fixed value to check that no width is reserved for invisible section codes.
+async function verifySidebarReplay(page) {
+    const packet = (tick, hex) => ({
+        tick, id: parseInt(hex.slice(0, 2), 16), payload: hex.slice(2), recipient: 'Alice'
+    });
+    const sample = {
+        versions: ['1.20.4'], version: '1.20.4', adapters: [], tickDurations: {}, tick: 0, endTick: 7,
+        environment: [{tick: 0, online: [{name: 'Alice'}], disconnectedAt: {}, worlds: {}}],
+        packets: [
+            packet(0, '5c036f626a0008000548656c6c6f0000'), packet(0, '5501036f626a'),
+            packet(0, '5f0162036f626a010108000450696e6700'),
+            packet(0, '5f0161036f626a020108000450696e6701020a080005636f6c6f720005677265656e08000474657874000432346d7300')
+        ],
+        upcoming: [
+            packet(1, '5f0161036f626a020108000450696e67010208000436316d73'),
+            packet(2, '5c036f626a0208000548656c6c6f000100'),
+            packet(2, '5f0161036f626a020108000450696e670102080000'),
+            packet(3, '5f0161036f626a020108000450696e670102080003c2a761'),
+            packet(4, '5f0161036f626a020108000450696e670100'),
+            packet(5, '5c036f626a0208000548656c6c6f0000'),
+            packet(5, '5f0161036f626a020108000450696e6701010a010004626f6c6401080005636f6c6f720004676f6c6400'),
+            packet(6, '42016101036f626a'), packet(7, '5c036f626a01')
+        ]
+    };
+    await page.route('**/scenario.js', route => route.fulfill({
+        contentType: 'application/javascript', body: 'const sampleReplays = ' + JSON.stringify({'1.20.4': sample})
+    }));
+    await page.goto(url);
+    async function check(values) {
+        const rows = await sidebarGeometry(page, 3, '1280×720');
+        assert.deepEqual(rows.map(row => [row.label, row.value]), values.map(value => ['Ping', value]));
+        for (const row of rows) {
+            near(row.left, rows[0].left);
+            if (row.value) near(row.inset, 1);
+        }
+        return rows[0]?.left;
+    }
+    const start = await check(['24ms', '1']);
+    await page.click('#tick');
+    near(await check(['61ms', '1']), start);
+    await page.click('#tick');
+    const cleared = await check(['', '']);
+    assert.ok(cleared > start);
+    for (let i = 0; i < 2; i++) {
+        await page.click('#tick');
+        near(await check(['', '']), cleared);
+    }
+    await page.click('#tick');
+    await check(['2', '1']);
+    assert.deepEqual(await page.locator('#sidebar .score > span').evaluateAll(nodes =>
+        nodes.map(node => [getComputedStyle(node).color, getComputedStyle(node).fontWeight])),
+        [['rgb(255, 170, 0)', '700'], ['rgb(255, 85, 85)', '400']]);
+    await page.click('#tick');
+    assert.ok(await check(['1']) < cleared);
+    await page.click('#tick');
+    assert.equal(await page.textContent('#sidebar'), '');
+    await page.press('#seek', 'Home');
+    near(await check(['24ms', '1']), start);
 }
 
 async function verify(page) {
@@ -126,12 +222,40 @@ async function verify(page) {
     await page.click('#downloadZip');
     const zip = await (await download).path();
     assert.match(execFileSync('unzip', ['-p', zip, 'scoreboard.yml'], {encoding: 'utf8'}), /Ravnborg/);
+
+    await importDesign('sidebar', 10);
+    await page.selectOption('#version', '1.20.4');
+    await ready();
+    const rows = await sidebarGeometry(page, 2, '1280×720');
+    assert.deepEqual(rows.map(row => [row.label, row.value]),
+        [['Player', 'Alice'], ['', ''], ['Ping', '1234'], ['', 'play.example.com']]);
+    near(rows[1].height, 9);
+    near(rows[3].gap, 8);
+    for (const index of [0, 2, 3]) near(rows[index].inset, 1);
+    // The wider value-only row controls the width across both animation frames.
+    await page.locator('#seek').evaluate(slider => {
+        slider.value = '2500'; // Tick 50, midway through the next animation frame.
+        slider.dispatchEvent(new Event('input'));
+    });
+    const changed = await sidebarGeometry(page, 2, '1280×720');
+    assert.equal(changed[2].label, 'Ping');
+    assert.equal(changed[2].value, '9');
+    near(changed[2].left, rows[2].left);
+    near(changed[2].inset, 1);
+    await page.selectOption('#version', '1.20.2');
+    await ready();
+    const legacy = await sidebarGeometry(page, 1, '854×480');
+    assert.deepEqual(legacy.map(row => [row.label, row.value]),
+        [['Player Alice', '3'], ['', '2'], ['Latency=0', '1'], ['play.example.com', '0']]);
+    for (const row of legacy) near(row.inset, 1);
+    assert.match(await page.textContent('#status'), /inline/);
 }
 
 (async () => {
     const browser = await chromium.launch();
     try {
         await verifyStyledReplay(await browser.newPage());
+        await verifySidebarReplay(await browser.newPage());
         if (staging) await verify(await browser.newPage());
     } finally {
         await browser.close();
