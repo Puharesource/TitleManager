@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.color
+import dev.tarkan.titlemanager.bukkit.plugin.PlayerVariable
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
@@ -28,7 +29,11 @@ internal class BossBarAnimations(
     private fun parser(format: TextFormat?): AnimationParser<PlayerContext> = parsers.getOrPut(format) {
         val registry = animationPlaceholders(gradients, files, lines, String::color) { parser(format) }
         AnimationParser(registry) { node, timing ->
-            val pipeline = variables.compilePipeline(node, placeholders) ?: return@AnimationParser null
+            val pipeline = variables.compilePipeline(node, placeholders)
+            if (pipeline == null) {
+                val missing = PlayerVariable(node.id) { _, _ -> error("Unknown placeholder '${node.id}'") }
+                return@AnimationParser VariablePlaceholderAnimation(missing, timing, node.data)
+            }
             VariablePlaceholderAnimation(pipeline.variable, timing) { context ->
                 val value = pipeline.resolve(context, format != TextFormat.MINIMESSAGE, hasOuterDefault = true)
                 require(value.available)

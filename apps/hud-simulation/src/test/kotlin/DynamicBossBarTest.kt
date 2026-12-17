@@ -198,4 +198,21 @@ class DynamicBossBarTest {
             }
         }
     }
+
+    @Test
+    fun `missing label placeholders affect only their own frames`() {
+        val bars = "load: {text: '\${status}', progress: {value: 25, inverted: true}}"
+        withViewerFiles(settings(bars) + ("animations/status.txt" to "[2]%{unknown}\n[2]Ready")) { folder ->
+            scenario("1.20.4", folder) {
+                join("Alice")
+                val first = client("Alice").bossBars.single()
+                assertEquals("", first.text)
+                assertEquals(0.75f, first.progress)
+                advanceTo(2)
+                assertEquals(first.copy(text = "Ready"), client("Alice").bossBars.single())
+                advanceTo(4)
+                assertEquals(first.copy(text = "Ready"), client("Alice").bossBars.single())
+            }
+        }
+    }
 }
