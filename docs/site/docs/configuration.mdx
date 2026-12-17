@@ -291,6 +291,47 @@ For a fixed fill, use a percentage from 0 to 100. Colours are `pink`, `blue`, `r
 Choose `solid`, `segmented-6`, `segmented-10`, `segmented-12` or `segmented-20`.
 Omitted settings give a full white solid bar with all effects off.
 
+### Live progress and animations
+
+Add these entries under `bars` to show capacity, health or experience. Use raw numbers for the calculation.
+You can round the displayed text separately.
+
+```yaml
+capacity:
+  text: "%{online} of %{max} players"
+  progress: { current: "%{online}", max: "%{max}" }
+health:
+  text: "Health %{health:1} / %{max-health:1}"
+  progress: { current: "%{health}", max: "%{max-health}", transition: 300ms }
+experience:
+  text: "Level %{level}"
+  color: "${event-colors}"
+  progress: "%{xp-percentage}"
+```
+
+For the experience bar, create `animations/event-colors.txt` with these lines.
+
+```text
+[20]green
+[20]blue
+```
+
+Each colour lasts one second. Use a separate [animation file](./animations) or placeholder for any of
+`text`, `color`, `style` and `progress`. Each frame must produce a valid value for that setting.
+A progress frame supplies a number without a percent sign.
+
+On timed bars, `elapsed` fills the bar and `remaining` drains it using the duration's clock.
+To reverse a source, use `progress: { value: elapsed, inverted: true }` or add `inverted: true` alongside `current` and `max`.
+The same `value` form accepts a fixed percentage, numeric placeholder or animation.
+
+Changes apply immediately by default. A positive `transition` such as `300ms` or `6t` smooths changes from the current fill.
+Set `updateIntervalMilliseconds` beside `enabled` to adjust the refresh interval (default 50 ms). Expiry keeps its own clock.
+After lag, the player sees the current frame.
+
+TitleManager rejects invalid fixed values and clamps live percentages to 0–100. If a placeholder fails or a maximum becomes zero,
+only the affected property keeps its last valid value. Initial fallbacks are empty text, white, solid and 0%.
+Check `/tm diagnostics` for the setting. Valid frames resume automatically.
+
 Minecraft 1.8 skips Boss bars and keeps other displays running. Check `/tm diagnostics` for native support.
 On Minecraft 1.9 through 1.13.0, enabling fog or music activates both.
 

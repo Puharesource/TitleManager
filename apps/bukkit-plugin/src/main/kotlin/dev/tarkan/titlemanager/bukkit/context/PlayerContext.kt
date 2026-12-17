@@ -3,9 +3,9 @@ package dev.tarkan.titlemanager.bukkit.context
 import dev.tarkan.titlemanager.animation.Animation
 import dev.tarkan.titlemanager.animation.AnimationTimeline
 import dev.tarkan.titlemanager.animation.TimelineAnimation
+import dev.tarkan.titlemanager.bukkit.animation.BossBarAnimations
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.api.Sidebar
-import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
 import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
 import dev.tarkan.titlemanager.bukkit.api.BossBarSession
 import dev.tarkan.titlemanager.bukkit.diagnostics.BossBarSupport
@@ -74,6 +74,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private class Runtime {
         val coroutineScopeManager: CoroutineScopeManager by inject(CoroutineScopeManager::class.java)
         val intermediaryParser: IntermediaryParser by inject(IntermediaryParser::class.java)
+        val bossBarAnimations: BossBarAnimations by inject(BossBarAnimations::class.java)
         val miniMessageAnimations: MiniMessageAnimations by inject(MiniMessageAnimations::class.java)
         val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
         val actionbarConfiguration: ActionbarConfiguration by inject(ActionbarConfiguration::class.java)
@@ -659,24 +660,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
-    private val persistentBars = mutableMapOf<String, BossBarSession>()
+    internal fun bossBarAnimation(source: String, format: TextFormat?, numeric: Boolean) =
+        runtime.bossBarAnimations.timeline(this, source, format ?: advancedConfiguration.textFormat, numeric)
 
-    internal fun setConfigBossBars(config: BossBarsConfiguration?) {
-        val definitions = config?.persistent.orEmpty()
-        for (id in persistentBars.keys - definitions.keys) persistentBars.remove(id)?.close()
-        if (config == null) return
-        for ((id, definition) in definitions) {
-            val display = resolveBossBar(definition, config.textFormat)
-            val current = persistentBars[id]
-            if (current == null) persistentBars[id] = showBossBar(display) else current.update(display)
-        }
-    }
-
-    internal fun resolveBossBar(definition: BossBarDisplay, format: TextFormat?): BossBarDisplay {
-        val animation = createAnimation(definition.text, format) as TimelineAnimation
-        val frame = animation.singleIterationRenderers(this, false).firstOrNull()?.item?.invoke().orEmpty()
-        return definition.copy(text = ComponentSerializer.serialize(frame.component(format)))
-    }
+    internal fun bossBarText(frame: String, format: TextFormat?) = ComponentSerializer.serialize(frame.component(format))
 
     private val bossBars = mutableSetOf<BossBarSession>()
     private fun onMainThread(action: () -> Unit) = callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD, action)
@@ -702,7 +689,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     override fun close() {
         bossBars.toList().forEach(BossBarSession::close)
-        persistentBars.clear()
         pendingWelcome?.cancel()
         detachRuntime()
         val wasVisible = visibleActionbar != null
