@@ -798,7 +798,9 @@ Announcement. Cancelling an activation skips its pending parts and clears only
 the displays it still owns. A replacement from a command, plugin or other
 schedule remains visible. Cancellation leaves the next scheduled start unchanged.
 
-Entries rotate in order. Each activation chooses one entry for everyone online.
+Each schedule chooses one complete Announcement for everyone online. It
+counts the choice when it starts, even if everyone leaves during a delay.
+Placeholders and display preferences apply separately to each player.
 An empty server skips the choice and keeps the timer running. At 10 TPS, `20t`
 takes two seconds and `1s` takes one. After a stall an overdue schedule starts
 once on the next server update and counts the next interval from that start.
@@ -807,6 +809,38 @@ A successful reload keeps the next start and uses edited messages at that
 start. Changing an interval starts a full new interval. New schedules use
 their initial delay. Removing a schedule drops pending deliveries and lets
 visible displays finish.
+
+### Choosing an Announcement
+
+Set `selection` beside `interval`. Each schedule keeps its own history even
+when several schedules use the same named messages.
+
+| Selection | How the next entry is chosen |
+| --- | --- |
+| `sequential` (default) | Follow the list in order, then start over. |
+| `random` | Give every entry an equal chance on each draw. |
+| `shuffle` | Visit each position once in random order before starting the next cycle. |
+| `weighted` | Give each entry a chance proportional to its `weight`. |
+
+For example, use the `event` definition above and give it a five-in-seven
+chance on each draw. Weights default to `1` and accept positive finite
+decimals.
+
+```yaml
+schedules:
+  reminders:
+    interval: 5m
+    selection: weighted
+    messages:
+      - {reference: event, weight: 5}
+      - {title: "Join our community", weight: 2}
+```
+
+`avoidRepeats` defaults to `false`. Set it to `true` to exclude the last
+position when another is available, including across shuffle cycles.
+Two positions can show identical text. With just two weighted entries,
+avoiding repeats forces them to alternate after the first draw. The
+validator warns when this defeats unequal weights.
 
 ### Legacy lists
 

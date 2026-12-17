@@ -396,6 +396,8 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     open val elapsedTimeSource: kotlin.time.TimeSource get() = kotlin.time.TimeSource.Monotonic
 
+    open fun announcementSeed(scheduleId: String): Long? = null
+
     protected open fun serverApiClassLoader(): ClassLoader = org.bukkit.Server::class.java.classLoader
 
     internal val paperComponents by lazy { PaperComponents.detect(serverApi) }
