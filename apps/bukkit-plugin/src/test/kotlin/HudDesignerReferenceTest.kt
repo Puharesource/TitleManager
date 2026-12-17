@@ -12,6 +12,26 @@ import kotlin.test.assertFailsWith
 
 class HudDesignerReferenceTest {
     @Test
+    fun `each player value has both registered spellings and the status example explains how to use them`() {
+        val section = hudConfigurationGuide(System.getProperty("titleManagerVersion"))
+            .substringAfter("## Registered values").substringBefore("## Registered animations")
+        val names = """
+            health max-health health-percentage hearts max-hearts absorption
+            level xp xp-required xp-remaining xp-percentage total-xp
+            food food-percentage saturation exhaustion air max-air air-percentage air-seconds
+            gamemode uuid locale is-flying is-sneaking is-sprinting is-swimming is-op
+            x y z coordinates yaw pitch direction biome dimension
+        """.trimIndent().split(Regex("""\s+"""))
+        for (name in names) {
+            assertContains(section, "| `%{$name}`, `%{builtin:$name}` |")
+        }
+        assertContains(section, "examples/player-status/player-list.yml")
+        assertContains(section, "%{builtin:health:1}")
+        assertContains(section, "%{is-swimming|default:Unknown}")
+        assertContains(section, "/tm diagnostics")
+    }
+
+    @Test
     fun `guide distinguishes Actionbar lifetimes from old delay and interval units`() {
         assertContains(reference, "/tm actionbar msg -duration=20t Alice")
         assertContains(reference, "/tm actionbar msg -duration=1s Bob")

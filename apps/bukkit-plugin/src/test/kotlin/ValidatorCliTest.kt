@@ -390,6 +390,18 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `the complete player status example validates offline with one alias warning`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val example = Path("../../skills/titlemanager-minecraft-config/examples/player-status")
+        for (file in listOf("placeholder.yml", "player-list.yml")) {
+            example.resolve(file).copyTo(candidate.resolve(file))
+        }
+        val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "Health")
+        assertContains(warning, "%{builtin:health}")
+    }
+
+    @Test
     fun `location placeholders validate offline and a biome alias keeps explicit access`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("aliases: {Biome: forest}")
