@@ -277,7 +277,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                 val context = playerContextManager.getContext(player)
                 context.refreshBackgroundActionbar()
 
-                if (showBars) context.setConfigBossBars(configuredBars)
+                context.setConfigBossBars(configuredBars.takeIf { showBars })
 
                 if (advancedConfiguration.usingConfig && playerInfo.isPlayerListEnabled) {
                     context.setConfigPlayerList()

@@ -1,12 +1,12 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
-import kotlin.test.assertContains
-import kotlin.test.assertFailsWith
 import dev.tarkan.titlemanager.hud.BossBarEffects
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import org.junit.jupiter.api.io.TempDir
 
 class PersistentBossBarTest {
@@ -60,6 +60,8 @@ class PersistentBossBarTest {
         """.trimIndent()
         withViewerFiles(inputs + ("boss-bars.yml" to bars)) { folder ->
             scenario("1.20.4", folder) {
+                val scheduler = org.bukkit.Bukkit.getScheduler()
+                val baseline = scheduler.pendingTasks.map { it.taskId }.toSet()
                 val alice = join("Alice")
                 val manager = alice.server.pluginManager
                 advanceTo(600)
@@ -71,6 +73,7 @@ class PersistentBossBarTest {
                 assertEquals(BossBarEffects(), visible.first().effects)
                 assertEquals(BossBarEffects(true, true, true), visible.last().effects)
                 assertEquals(2, packets("Alice").size)
+                assertEquals(emptyList(), scheduler.pendingTasks.filter { it.taskId !in baseline })
                 manager.disablePlugin(requireNotNull(manager.getPlugin("TitleManager")))
                 assertEquals(emptyList(), client("Alice").bossBars)
                 assertEquals(BossBarEffects(), client("Alice").bossBarEffects)
@@ -97,6 +100,7 @@ class PersistentBossBarTest {
                 assertEquals(2, packets("Alice").size)
                 reload(edited)
                 val updated = client("Alice").bossBars.single()
+                assertEquals(active.first().id, updated.id)
                 assertEquals("Ready", updated.text)
                 assertEquals("GREEN", updated.color)
                 assertEquals(0.5f, updated.progress)

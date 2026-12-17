@@ -14,7 +14,7 @@ Back up affected files before editing. After saving, run [`/tm reload`](./reload
 ## Choose a text format
 
 Set `textFormat` in `advanced.yml`. To switch one feature at a time, put the same key at the top of
-`welcome-title.yml`, `welcome-actionbar.yml`, `actionbar.yml`, `announcer.yml`, `player-list.yml` or `scoreboard.yml`.
+`welcome-title.yml`, `welcome-actionbar.yml`, `actionbar.yml`, `boss-bars.yml`, `announcer.yml`, `player-list.yml` or `scoreboard.yml`.
 The feature setting applies to its worlds, first visits and animation frames.
 
 | Mode | When to use it |
@@ -75,6 +75,7 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 | `player-list.yml`       | Player-list header and footer shown while holding <kbd>TAB</kbd>.         |
 | `welcome-title.yml`     | Join title and subtitle messages.                                         |
 | `actionbar.yml`         | Background Actionbar, world overrides and named messages.                       |
+| `boss-bars.yml`         | Named Boss bars and persistent greetings.                                  |
 | `welcome-actionbar.yml` | Join actionbar messages.                                                  |
 | `scoreboard.yml`        | Sidebar title and content.                                                |
 | `gradients.yml`         | Named RGB gradients used by gradient animations.                          |
@@ -236,6 +237,36 @@ With no lifetime, Minecraft fades the final frame. Choose a positive `duration` 
 message or `persistent: true` to keep it until cleared or replaced. Only timed messages accept
 `expiration` (`clear` by default, or `fade`). Timed and persistent animations accept
 `animationMode` (`loop` by default, or `hold`). See [Actionbar commands](./commands#named-actionbars).
+
+## `boss-bars.yml`
+
+Boss bars start disabled. Set `enabled: true` and run `/tm reload` to show a greeting to current players and new arrivals.
+Keep `usingConfig: true` in `advanced.yml`. This example uses MiniMessage.
+
+```yaml
+enabled: true
+bars:
+  server-info:
+    type: persistent
+    text: "<aqua>Welcome, %{name}!</aqua>"
+    color: blue
+    style: segmented-10
+    progress: 75
+    effects:
+      darkenSky: false
+      playMusic: false
+      fog: false
+```
+
+Name each entry without spaces. A bar defaults to enabled and persistent. Set `enabled: false` on an entry to hide it.
+Only persistent bars appear automatically. Reload applies edits and removes deleted bars. Invalid settings leave the current bars intact.
+
+Use a percentage from 0 to 100. Colours are `pink`, `blue`, `red`, `green`, `yellow`, `purple` and `white`.
+Choose `solid`, `segmented-6`, `segmented-10`, `segmented-12` or `segmented-20`.
+Omitted settings give a full white solid bar with all effects off.
+
+Minecraft 1.8 skips Boss bars and keeps other displays running. Check `/tm diagnostics` for native support.
+On Minecraft 1.9 through 1.13.0, enabling fog or music activates both.
 
 ## `welcome-actionbar.yml`
 

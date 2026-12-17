@@ -216,6 +216,13 @@ class RuntimeConfigurationValidator(
             }
         }
 
+        val bossBars = configurationManager.bossBarsConfiguration
+        if (bossBars.enabled) {
+            for ((id, bar) in bossBars.bars) {
+                if (bar.enabled) values += ConfiguredText(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, "bars.$id.text", bar.text)
+            }
+        }
+
         val playerList = configurationManager.playerListConfiguration
         addPlayerList("player-list", playerList)
         playerList.worlds.forEach { (world, worldConfiguration) ->

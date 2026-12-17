@@ -31,6 +31,12 @@ class BossBarsConfiguration(
         }
         BossBarDisplay(bar.text, bar.progress, color, style, bar.effects.darkenSky, bar.effects.playMusic, bar.effects.fog)
     }
+
+    @Transient
+    internal val persistent = displays.filterKeys { id ->
+        val bar = bars.getValue(id)
+        enabled && bar.enabled && bar.type == BossBarType.PERSISTENT
+    }
 }
 
 @Serializable

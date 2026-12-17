@@ -5,7 +5,6 @@ import dev.tarkan.titlemanager.animation.AnimationTimeline
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.api.Sidebar
-import dev.tarkan.titlemanager.bukkit.configuration.BossBarType
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
 import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
 import dev.tarkan.titlemanager.bukkit.api.BossBarSession
@@ -660,13 +659,18 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
-    internal fun setConfigBossBars(config: BossBarsConfiguration) {
-        for ((id, definition) in config.bars) {
-            if (!definition.enabled || definition.type != BossBarType.PERSISTENT) continue
+    private val persistentBars = mutableMapOf<String, BossBarSession>()
+
+    internal fun setConfigBossBars(config: BossBarsConfiguration?) {
+        val definitions = config?.persistent.orEmpty()
+        for (id in persistentBars.keys - definitions.keys) persistentBars.remove(id)?.close()
+        if (config == null) return
+        for ((id, definition) in definitions) {
             val animation = createAnimation(definition.text, config.textFormat) as TimelineAnimation
             val frame = animation.singleIterationRenderers(this, false).firstOrNull()?.item?.invoke().orEmpty()
-            val text = ComponentSerializer.serialize(frame.component(config.textFormat))
-            showBossBar(config.displays.getValue(id).copy(text = text))
+            val display = definition.copy(text = ComponentSerializer.serialize(frame.component(config.textFormat)))
+            val current = persistentBars[id]
+            if (current == null) persistentBars[id] = showBossBar(display) else current.update(display)
         }
     }
 
@@ -681,7 +685,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     internal fun detachRuntime() {
-        bossBars.toList().forEach(BossBarSession::close)
         cancelPlayerListJob()
         cancelTitleJob()
         cancelSubtitleJob()
@@ -694,6 +697,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     override fun close() {
+        bossBars.toList().forEach(BossBarSession::close)
+        persistentBars.clear()
         pendingWelcome?.cancel()
         detachRuntime()
         val wasVisible = visibleActionbar != null
