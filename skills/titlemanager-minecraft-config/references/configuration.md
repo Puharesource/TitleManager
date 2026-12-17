@@ -368,10 +368,25 @@ enabled: false
 bars:
   server-info:
     type: persistent
+    order: 30
     text: "<aqua>Welcome to My Server,</aqua> <white>%{name}</white>"
     color: blue
     style: solid
     progress: 100
+  server-capacity:
+    type: controlled
+    order: 40
+    text: "${left-to-right} %{online}/%{max} online"
+    color: green
+    style: segmented-10
+    progress: { current: "%{online}", max: "%{max}" }
+  double-xp:
+    type: timed
+    order: 20
+    duration: 10m
+    text: "<yellow><bold>Double XP</bold></yellow>"
+    color: yellow
+    progress: remaining
 ```
 
 When you omit keys from an existing file, the plugin uses these values.
@@ -385,6 +400,12 @@ bars: {}
 ```
 
 Boss bars start disabled. Set `enabled: true` to show enabled persistent definitions on join and reload.
+Start the animated capacity meter with `/tm bb bc -bar=server-capacity` and the ten-minute event with `/tm bb bc -bar=double-xp`.
+Use `/tm bb remove server-capacity` to end the meter. Verify live counts in game after offline validation.
+For a Viewer replay, zip the [settings](../examples/boss-bars/advanced.yml), [bars](../examples/boss-bars/boss-bars.yml),
+[schedule](../examples/boss-bars/announcer.yml) and [Welcome](../examples/boss-bars/welcome-title.yml).
+Import as Fresh on 1.20.4. At tick 22 Race has 75% left. Choose **Environment → Show plugin Boss bar**.
+Quest stays at 50% when Race and fog disappear at tick 82. The Viewer indicates active music without playing audio.
 Use `type: persistent` (default), plain or formatted text and a percentage from 0 to 100. Only timed bars take a positive duration.
 By default, timed and controlled bars wait for activation. Use `type: timed` with `duration: 10m` and `progress: remaining` for a draining bar.
 Use `20t` for server ticks or `1s` for elapsed time. Omit duration for `type: controlled` to keep the bar until stopped.
@@ -765,7 +786,10 @@ countdowns: {}
 
 Use one positive `duration` or one `deadline` per Countdown. Bare durations count server ticks.
 Set `milestones` to positive, distinct durations on the same clock, each with a message such as `5s: {actionbar: Soon}`.
-Only the latest crossed warning appears. Extending above its threshold arms it again. Offline warnings are skipped.
+For a reusable Announcement, define `messages: {warning: {title: Soon}}` in `announcer.yml` and use `milestones: {5s: warning}` in a Countdown.
+Use `onComplete: {reference: warning, title: Done}` or `onCancel: {title: Stopped}`. Overrides apply only to that delivery. Schedules can stay disabled.
+Personal messages go only to the timer's player. Delays start at the crossing. Reload updates future messages on active timers.
+Only the latest crossed warning appears. Extending above its threshold arms it again. Restoring a timer skips offline warnings and completions.
 Use `onComplete` at zero and `onCancel` for early cancellation. Reset sends neither. Countdowns cannot run commands.
 Server-wide timers use `scope: global`. Durations default to `start: manual` and deadlines to `start: automatic`.
 Give each timestamp an offset or set `timezone`. Use `startsAt` before the deadline to measure progress from a fixed origin.

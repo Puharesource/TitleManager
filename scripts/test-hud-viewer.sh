@@ -28,6 +28,7 @@ unzip -q "$1" -d "$staging"
 for design in classic ravnborg; do
   (cd "skills/titlemanager-minecraft-config/examples/designs/$design" && zip -qr "$staging/$design.zip" .)
 done
+(cd skills/titlemanager-minecraft-config/examples/boss-bars && zip -qr "$staging/boss-bars.zip" .)
 mkdir -p "$staging/sidebar/animations"
 echo 'usingConfig: true' > "$staging/sidebar/advanced.yml"
 cat > "$staging/sidebar/scoreboard.yml" <<'YAML'

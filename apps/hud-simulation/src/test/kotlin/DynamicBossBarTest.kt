@@ -1,5 +1,8 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
+import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
+import org.mockbukkit.mockbukkit.MockBukkit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -12,6 +15,70 @@ class DynamicBossBarTest {
         "scoreboard.yml" to "enabled: false\nworlds: {}",
         "boss-bars.yml" to "enabled: true\nbars:\n" + bars.prependIndent("  ")
     )
+
+    @Test
+    fun `ten second refresh budgets survive suppression lag repeated reloads and reconnects`() {
+        withViewerFiles(settings("initial: {type: controlled, text: Initial}")) { folder ->
+            scenario("1.20.4", folder) {
+                val players = (1..8).map { join("Player$it") }
+                val server = players.first().server
+                val registry = checkNotNull(server.servicesManager.load(PlaceholderTransformationRegistry::class.java))
+                val owner = MockBukkit.createMockPlugin("Event")
+                var reads = 0
+                registry.register(owner, "loadfactor", {}) { value, _ ->
+                    reads++
+                    (value.toInt() * 10).toString()
+                }
+                val files = settings("") + mapOf(
+                    "boss-bars.yml" to """
+                        enabled: true
+                        updateIntervalMilliseconds: 250
+                        maxVisibleBars: 1
+                        bars:
+                          event: {type: controlled, text: '${'$'}{pulse}', progress: '%{online|loadfactor}'}
+                    """.trimIndent(),
+                    "animations/pulse.txt" to "[5]Ready\n[5]Go"
+                )
+                reload(files)
+                val event = api.broadcastBossBar(owner, "event")
+                fun assertPackets(expected: Int) {
+                    for (player in players) assertEquals(expected, packets(player.name).size, player.name)
+                }
+                advanceTo(200)
+                // One add and 40 changed labels per player. One shared read per sample.
+                assertPackets(41)
+                assertEquals(41, reads)
+                val cover = api.broadcastBossBar(owner, "cover", BossBarOptions("Stop", mandatory = true))
+                assertPackets(43)
+                advanceTo(400)
+                assertPackets(43)
+                assertEquals(41, reads)
+                repeat(3) { reload(files) }
+                assertPackets(43)
+                assertEquals(41, reads)
+                timing(lagMillis = 250)
+                advanceTo(401)
+                cover.close()
+                assertPackets(45)
+                assertEquals(42, reads)
+                assertEquals("Go", client("Player1").bossBars.single().text)
+                timing(lagMillis = 0)
+                repeat(3) {
+                    disconnect("Player1")
+                    join("Player1")
+                    assertEquals(0.8f, client("Player1").bossBars.single().progress)
+                }
+                val before = packets("Player1").size
+                server.pluginManager.disablePlugin(owner)
+                val finalReads = reads
+                advanceTo(601)
+                assertEquals(false, event.isActive)
+                assertEquals(before + 1, packets("Player1").size)
+                assertEquals(finalReads, reads)
+                for (player in players) assertEquals(emptyList(), client(player.name).bossBars)
+            }
+        }
+    }
 
     @Test
     fun `capacity updates only the fill and clamps live ratios`() {

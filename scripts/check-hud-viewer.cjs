@@ -50,6 +50,7 @@ async function verifyStyledReplay(page) {
         packets: [
             packet(0x63, greeting), packet(0x61, greeting), packet(0x4a, greeting),
             packet(0x6a, greeting + greeting),
+            packet(0x0a, '01'.repeat(16) + '00' + greeting + '3f000000030205'),
             packet(0x5c, '036f626a00' + greeting + '0000'), packet(0x55, '01036f626a'),
             packet(0x5f, '0161036f626a0201' + greeting + '0102' + greeting)
         ],
@@ -61,7 +62,7 @@ async function verifyStyledReplay(page) {
     }));
     await page.goto(url);
     await page.click('#toggleList');
-    for (const selector of ['#title', '#subtitle', '#actionbar', '#playerList > div:first-child',
+    for (const selector of ['#bossBars > div:first-child', '#title', '#subtitle', '#actionbar', '#playerList > div:first-child',
         '#playerList > div:last-child', '#sidebar > div:first-child', '#sidebar > div:last-child > span:first-child',
         '#sidebar .score']) {
         const styles = await page.locator(selector + ' > span').evaluateAll(nodes =>
@@ -77,6 +78,23 @@ async function verifyStyledReplay(page) {
         near(row.inset, 1);
         near(row.gap, 8);
         near(row.height, 9);
+        const bar = await page.getByRole('progressbar').evaluate(node => {
+            const screen = document.querySelector('#viewport').getBoundingClientRect();
+            const unit = parseFloat(getComputedStyle(node).fontSize) / 8;
+            const rect = node.getBoundingClientRect();
+            return {
+                top: (rect.top - screen.top) / unit, width: rect.width / unit, height: rect.height / unit,
+                center: (rect.left + rect.width / 2 - screen.left - screen.width / 2) / unit,
+                fill: node.firstElementChild.getBoundingClientRect().width / unit,
+                dividers: node.childElementCount - 1
+            };
+        });
+        near(bar.top, 12);
+        near(bar.width, 182);
+        near(bar.height, 5);
+        near(bar.center, 0);
+        near(bar.fill, 91);
+        assert.equal(bar.dividers, 9);
     }
     const warning = page.locator('#fontWarning');
     assert.ok(await warning.isVisible(), 'A preview warning appears below the HUD');
@@ -109,6 +127,59 @@ async function verifyStyledReplay(page) {
     assert.doesNotMatch(await warning.textContent(), /hud:caption/);
     assert.equal(await page.textContent('#actionbar'), '');
     assert.equal(await page.textContent('#title'), '');
+}
+
+// Paper 1.20.4 wire format. Suppression removes a bar and restoration adds it
+// at its current fill, after the remaining bars. Effects are combined per viewer.
+async function verifyBossBars(page) {
+    const packet = (tick, id, body) => ({
+        tick, id: 0x0a, payload: id.repeat(16) + body, recipient: 'Alice'
+    });
+    const event = '000800025850'; // Add, NBT string "XP"
+    const sample = {
+        versions: ['1.20.4'], version: '1.20.4', adapters: [], tickDurations: {}, tick: 0, endTick: 6,
+        environment: [{tick: 0, online: [{name: 'Alice'}, {name: 'Bob'}], disconnectedAt: {}, worlds: {}}],
+        packets: [packet(0, '01', '0008000551756573743f800000010004'), packet(0, '02', event + '3f800000040103')],
+        upcoming: [
+            packet(1, '02', '023f400000'), packet(1, '02', '040204'), packet(1, '02', '03080002476f'),
+            packet(2, '02', '01'), packet(2, '03', '0008000453746f703f800000020001'),
+            packet(3, '03', '01'), packet(3, '02', event + '3e800000040103'),
+            packet(4, '02', '0500'), packet(5, '01', '01'), packet(5, '02', '01'),
+            ...['01', '02', '03', '04', '05'].map(id => packet(6, id, event + '3f800000040103'))
+        ]
+    };
+    await page.route('**/scenario.js', route => route.fulfill({
+        contentType: 'application/javascript', body: 'const sampleReplays = ' + JSON.stringify({'1.20.4': sample})
+    }));
+    await page.goto(url);
+    const check = async (rows, effects) => {
+        assert.deepEqual(await page.getByRole('progressbar').evaluateAll(nodes => nodes.map(node =>
+            [node.getAttribute('aria-label'), Number(node.getAttribute('aria-valuenow'))])), rows);
+        assert.equal(await page.locator('#bossEffects').allTextContents().then(values => values.join()), effects);
+    };
+    const all = 'Dark sky · Music · Fog';
+    const quest = ['Quest', 100];
+    await check([quest, ['XP', 100]], all);
+    await page.click('#tick');
+    await check([quest, ['Go', 75]], all);
+    await page.selectOption('#recipient', 'Bob');
+    await check([], '');
+    await page.selectOption('#recipient', 'Alice');
+    await page.click('#tick');
+    await check([quest, ['Stop', 100]], 'Dark sky · Fog');
+    await page.click('#tick');
+    await check([quest, ['XP', 25]], all);
+    await page.click('#tick');
+    await check([quest, ['XP', 25]], 'Fog');
+    await page.click('#tick');
+    await check([], '');
+    await page.click('#tick');
+    // At 240 GUI pixels high, only four tracks fit in the top third.
+    assert.equal(await page.getByRole('progressbar').count(), 4);
+    await page.selectOption('#scale', '1');
+    assert.equal(await page.getByRole('progressbar').count(), 5);
+    await page.press('#seek', 'Home');
+    await check([quest, ['XP', 100]], all);
 }
 
 // Paper 499 writer samples from SidebarValueTest, plus a formatting-only
@@ -188,6 +259,29 @@ async function verify(page) {
 
     await ready();
     assert.ok(await page.isVisible('#sampleInfo'));
+    await importDesign('boss-bars', 10);
+    await page.selectOption('#version', '1.20.4');
+    await ready();
+    const race = page.getByRole('progressbar', {name: 'Race'});
+    assert.equal(await race.getAttribute('aria-valuenow'), '75');
+    assert.equal(await page.textContent('#bossEffects'), 'Fog');
+    await page.click('#environment');
+    assert.equal(await page.locator('#pluginBossBar').count(), 1);
+    await page.check('#pluginBossBar');
+    await page.click('#conditions .primary');
+    await ready();
+    const quest = page.getByRole('progressbar', {name: 'Quest'});
+    assert.equal(await quest.getAttribute('aria-valuenow'), '50');
+    await page.press('#seek', 'End');
+    assert.equal(await race.count(), 0);
+    assert.ok(await quest.isVisible());
+    assert.equal(await page.isVisible('#bossEffects'), false);
+    await page.selectOption('#version', '1.8.8');
+    await ready();
+    assert.equal(await page.getByRole('progressbar').count(), 0);
+    await page.selectOption('#version', '1.9');
+    await ready();
+    assert.ok(await quest.isVisible());
     await importDesign('classic', 30);
     await page.press('#seek', 'End');
     assert.match(await page.textContent('#position'), /^Tick 600 /);
@@ -292,6 +386,7 @@ async function verify(page) {
     const browser = await chromium.launch();
     try {
         await verifyStyledReplay(await browser.newPage());
+        await verifyBossBars(await browser.newPage());
         await verifySidebarReplay(await browser.newPage());
         if (staging) await verify(await browser.newPage());
     } finally {

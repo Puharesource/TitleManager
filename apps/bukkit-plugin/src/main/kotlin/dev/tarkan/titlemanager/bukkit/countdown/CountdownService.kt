@@ -24,7 +24,7 @@ import java.util.UUID
 class CountdownService(
     private val plugin: TitleManagerPlugin,
     manager: ConfigurationManager,
-    private val announcer: AnnouncerService,
+    announcer: AnnouncerService,
     wallClock: Clock,
     previous: CountdownService? = null
 ) : Listener, AutoCloseable {
@@ -43,6 +43,7 @@ class CountdownService(
     private var ticking: Array<Countdown>? = null
     private val subscriptions = mutableMapOf<Countdown, AutoCloseable>()
     private val clock: ServerClock = previous?.clock ?: ServerClock(plugin, wallClock)
+    private val delivery = announcer.CountdownDelivery(clock)
     private val store = CountdownStore(plugin.dataFolder.toPath(), plugin.logger)
     private data class AdHocKey(val id: String, val playerId: UUID?)
     private val adHoc: MutableMap<AdHocKey, Countdown> = previous?.adHoc ?: mutableMapOf()
@@ -99,8 +100,7 @@ class CountdownService(
                 CountdownNotification.Cancel -> entries.onCancel
                 else -> null
             } ?: return@observeTransitions
-            if (playerId == null) announcer.broadcast(entry)
-            else server.getPlayer(playerId)?.let { announcer.send(entry, it) }
+            delivery.send(entry, playerId)
         }
         track(timer.snapshot().state)
     }
@@ -157,6 +157,7 @@ class CountdownService(
         task = server.scheduler.runTaskTimer(plugin, Runnable {
             clock.serverTicks++
             readings.clear()
+            delivery.update()
             val batch = ticking ?: running.toTypedArray().also { ticking = it }
             for (timer in batch) readings[timer] = timer.snapshot()
             onTick?.invoke()

@@ -242,7 +242,12 @@ message or `persistent: true` to keep it until cleared or replaced. Only timed m
 ## `boss-bars.yml`
 
 Boss bars start disabled. Set `enabled: true` and run `/tm reload` to show a greeting to current players and new arrivals.
-Keep `usingConfig: true` in `advanced.yml`. This example uses MiniMessage.
+Keep `usingConfig: true` in `advanced.yml`. The [bundled file](./generated-defaults#defaultconfigsboss-barsyml)
+also includes two definitions you can start on demand. Run `/tm bb bc -bar=server-capacity` to show the
+animated online count with a segmented fill, then `/tm bb bc -bar=double-xp` to show a ten-minute timer
+above the greeting. Use `/tm bb remove server-capacity` when you no longer need the count.
+
+The following alternative greeting uses MiniMessage.
 
 ```yaml
 enabled: true

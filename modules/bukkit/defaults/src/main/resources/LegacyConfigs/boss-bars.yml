@@ -2,7 +2,22 @@ enabled: false
 bars:
   server-info:
     type: persistent
+    order: 30
     text: "&bWelcome to My Server, &f%{name}"
     color: blue
     style: solid
     progress: 100
+  server-capacity:
+    type: controlled
+    order: 40
+    text: "${left-to-right} %{online}/%{max} online"
+    color: green
+    style: segmented-10
+    progress: { current: "%{online}", max: "%{max}" }
+  double-xp:
+    type: timed
+    order: 20
+    duration: 10m
+    text: "&e&lDouble XP"
+    color: yellow
+    progress: remaining

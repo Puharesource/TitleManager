@@ -54,6 +54,22 @@ The HUD displays the shared client’s formatted title, subtitle and opacity.
 The backdrop is a local illustration. The bundled fonts may differ from
 particular game releases.
 
+## Replay competing Boss bars
+
+Use the [race example](../../skills/titlemanager-minecraft-config/examples/boss-bars) as the Viewer configuration.
+At tick 1, select **Environment → Show plugin Boss bar** for Alice. At tick 12, run
+`/tm bb show Alice stop` from the console. Stop takes the only TitleManager slot and darkens the sky.
+Quest belongs to another plugin and stays visible. At tick 42 run `/tm bb hide Alice stop`.
+Seek back to tick 42 to see Race return at 50% with fog. It ends at tick 82. On 1.8.8 only the Title
+appears. [ViewerSessionTest](src/test/kotlin/ViewerSessionTest.kt) repeats the inputs on three versions.
+
+[DynamicBossBarTest](src/test/kotlin/DynamicBossBarTest.kt) uses the same ten-second, 20 TPS windows
+as the Actionbar checks. Eight players receive one add each, then 40 label updates each at 250 ms.
+One shared calculation per sample gives 41 reads including activation. During the next ten seconds
+a static mandatory bar hides the animation. After the swap there are zero packets and zero reads,
+including three reloads. A 250 ms stall skips straight to the current frame. The test reconnects a
+player three times and disables the owner, then checks another ten seconds for stray work.
+
 ## Compare Actionbar clocks
 
 Join Bob and set **TPS** to 10 in **Environment**, with no added lag. As console, run
