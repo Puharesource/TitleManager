@@ -203,6 +203,7 @@ class Scenario internal constructor(
     val placeholderRequests get() = server.integrations.placeholderRequests
     val balanceRequests get() = server.integrations.balanceRequests
     val hudWarning get() = GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning
+    val bossBars get() = plugin.bossBars
     val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
 
     fun at(tick: Long, change: EnvironmentInput) {

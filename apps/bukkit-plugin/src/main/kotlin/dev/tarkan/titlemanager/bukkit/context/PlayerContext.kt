@@ -666,12 +666,16 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         for (id in persistentBars.keys - definitions.keys) persistentBars.remove(id)?.close()
         if (config == null) return
         for ((id, definition) in definitions) {
-            val animation = createAnimation(definition.text, config.textFormat) as TimelineAnimation
-            val frame = animation.singleIterationRenderers(this, false).firstOrNull()?.item?.invoke().orEmpty()
-            val display = definition.copy(text = ComponentSerializer.serialize(frame.component(config.textFormat)))
+            val display = resolveBossBar(definition, config.textFormat)
             val current = persistentBars[id]
             if (current == null) persistentBars[id] = showBossBar(display) else current.update(display)
         }
+    }
+
+    internal fun resolveBossBar(definition: BossBarDisplay, format: TextFormat?): BossBarDisplay {
+        val animation = createAnimation(definition.text, format) as TimelineAnimation
+        val frame = animation.singleIterationRenderers(this, false).firstOrNull()?.item?.invoke().orEmpty()
+        return definition.copy(text = ComponentSerializer.serialize(frame.component(format)))
     }
 
     private val bossBars = mutableSetOf<BossBarSession>()

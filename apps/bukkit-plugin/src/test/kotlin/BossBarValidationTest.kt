@@ -15,6 +15,8 @@ class BossBarValidationTest {
             "progress: -1" to "progress",
             "progress: 100.01" to "progress",
             "progress: NaN" to "progress",
+            "progress: remaining" to "progress",
+            "type: controlled, progress: remaining" to "progress",
             "effects: {fog: nope}" to "effects.fog",
             "type: automatic" to "type",
             "type: timed" to "duration",
