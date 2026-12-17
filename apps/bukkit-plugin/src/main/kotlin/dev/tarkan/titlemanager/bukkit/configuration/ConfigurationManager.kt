@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.decodeFromStream
+import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import java.io.InputStream
 import java.nio.file.Files
@@ -25,8 +26,14 @@ class PluginConfigurationResourceProvider(private val plugin: TitleManagerPlugin
     override fun openResource(path: String): InputStream? = plugin.getResource(path)
 }
 
-class ConfigurationManager(private val resourceProvider: ConfigurationResourceProvider, private val dataFolder: Path) {
-    constructor(plugin: TitleManagerPlugin, dataFolder: Path) : this(PluginConfigurationResourceProvider(plugin), dataFolder)
+class ConfigurationManager private constructor(
+    private val resourceProvider: ConfigurationResourceProvider,
+    private val dataFolder: Path,
+    transformations: CustomTransformations?
+) {
+    constructor(resourceProvider: ConfigurationResourceProvider, dataFolder: Path) : this(resourceProvider, dataFolder, null)
+    constructor(plugin: TitleManagerPlugin, dataFolder: Path) :
+        this(PluginConfigurationResourceProvider(plugin), dataFolder, plugin.transformations)
 
     internal companion object {
         const val ADVANCED_CONFIGURATION_FILE_NAME = ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME
@@ -66,6 +73,7 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
         val legacy = advancedConfiguration.textFormat == TextFormat.LEGACY
         playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME, legacy)
         placeholderConfiguration = readConfiguration(PLACEHOLDER_CONFIGURATION_FILE_NAME)
+        placeholderConfiguration.transformations = transformations
         welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME, legacy)
         actionbarConfiguration = readConfiguration(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, legacy)
         welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)

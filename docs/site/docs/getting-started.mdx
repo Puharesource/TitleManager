@@ -92,6 +92,47 @@ import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 
 Use `TitleManagerServices.require(plugin)` when TitleManager is a hard dependency and absence should fail immediately.
 
+## Registering a placeholder transformation
+
+Declare `depend: [TitleManager]` in your plugin's `plugin.yml` and register in `onLoad` so TitleManager
+can validate expressions at startup. This plugin adds a `prefix` operation with one literal argument.
+
+```java
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class RankLabels extends JavaPlugin {
+    @Override
+    public void onLoad() {
+        TitleManagerServices.transformations(this).register(
+            this, "prefix",
+            args -> {
+                if (args.size() != 1) {
+                    throw new IllegalArgumentException("Expected one label.");
+                }
+            },
+            (text, args) -> args.get(0) + text
+        );
+    }
+}
+```
+
+With this in `placeholder.yml`, `%{badge}` displays **Guest alice** for Alice. The space after `guest` is part of the argument.
+
+```yaml
+aliases:
+  badge: '%{name|lower|prefix:guest |capitalize}'
+```
+
+Use a unique name starting with a lowercase letter, followed by lowercase letters, digits, hyphens or underscores.
+TitleManager rejects duplicates, including built-ins. Validation receives read-only arguments with separators
+already unescaped. The operation receives the previous display text and returns new text. Do any calculations
+that need the original number first. Both callbacks can run off the main thread. Avoid Bukkit calls and blocking work.
+
+The registration survives `/tm reload`. Close the returned handle to remove it early. Disabling your plugin
+removes its operations automatically. Existing displays use their `default` or the original value.
+After registering a replacement, run `/tm reload` to validate and bind configured expressions again.
+
 ## Sessions
 
 Methods that apply visible output return a `TitleManagerSession`. Closing the session clears that output if it is still the active session for the player.

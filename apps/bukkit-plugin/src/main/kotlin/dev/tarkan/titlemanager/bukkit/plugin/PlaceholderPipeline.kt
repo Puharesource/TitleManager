@@ -142,7 +142,9 @@ internal fun VariablePlaceholderRegistry<PlayerContext>.compilePipeline(
         } catch (error: IllegalArgumentException) {
             if (!recoverInvalidSteps) throw error
             // Keep parsing the command so even a later default can recover this step.
-            Transformation(source.substringBefore(':')) { throw error }
+            // Avoid retaining a plugin exception after its owner disables.
+            val invalid = IllegalArgumentException(error.message)
+            Transformation(source.substringBefore(':')) { throw invalid }
         }
     }
     return PlaceholderPipeline(variable, data, operations)
@@ -169,13 +171,15 @@ private fun String.splitLiteral(separator: Char): List<String> {
     return result
 }
 
-private val arity = textArity + numericArity
+internal val builtInArity = textArity + numericArity
 
 private fun PlaceholderConfiguration.operation(source: String): Transformation {
     val parts = source.splitLiteral(':')
     val name = parts.first()
     require(name.isNotEmpty()) { "Remove the empty transformation after '|'." }
-    val count = requireNotNull(arity[name]) { "Unknown transformation '$name'. Use ${arity.keys.joinToString()}." }
+    val count = builtInArity[name] ?: return requireNotNull(transformations?.compile(name, parts.drop(1))) {
+        "Unknown transformation '$name'. Use ${builtInArity.keys.joinToString()} or check the plugin that registers it."
+    }
     require(parts.size == count + 1) { "'$name' expects $count argument${if (count == 1) "" else "s"}." }
     return if (name in textArity) textOperation(name, parts) else numericOperation(name, parts)
 }

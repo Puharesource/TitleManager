@@ -61,6 +61,13 @@ argument and `\}` for a closing brace. For example, `'%{group|default:Guest\|Vis
 Provider arguments retain their colons, including time patterns such as `HH:mm:ss`. Legacy `gradient` payloads keep all
 their text, including unescaped pipes.
 
+### Plugin transformations
+
+Plugins can [register extra operations](./getting-started.mdx#registering-a-placeholder-transformation).
+Install the owning plugin before using one in a configuration. The standalone validator and Viewer report
+server-only operations as unknown. Validate these expressions on a server with the plugin installed.
+A `default` can recover from a runtime failure, but an unknown name still fails configuration validation.
+
 ### PlaceholderAPI
 
 Use the identifier and parameters from a working PlaceholderAPI request. Remove its two percent signs and put
