@@ -236,4 +236,98 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
             MockBukkit.unmock()
         }
     }
+
+    @Test
+    fun `named Title previews stay private when scheduling is off`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.toPath().createDirectories().resolve("welcome-title.yml")
+                .writeText("enabled: false\nfirstJoin: {enabled: false}")
+            plugin.dataFolder.toPath().resolve("announcer.yml").writeText(
+                """
+                enabled: false
+                messages:
+                  event:
+                    delay: 20t
+                    actionbar: {text: Bonus, delay: 1t}
+                    title: "Hi %{name}!"
+                    subtitle: "Double XP"
+                """.trimIndent()
+            )
+            server.pluginManager.enablePlugin(plugin)
+            val player = CapturingPlayerMock(server, "Alice")
+            val other = CapturingPlayerMock(server, "Bob")
+            server.addPlayer(player)
+            server.addPlayer(other)
+            player.addAttachment(plugin, "titlemanager.command.announce.preview", true)
+            server.execute("titlemanager", player, "announce", "preview", "event")
+            performMockBukkitTicks(10)
+            assertNoTitleWithin(player)
+            performMockBukkitTicks(9)
+            assertNoTitleWithin(player)
+            awaitNextTitle(player, "Hi Alice!", "Double XP")
+            assertNoTitleWithin(other, unexpectedTitle = "Hi Bob!")
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `disabled schedules preview isolated overrides with inherited timings and inline entries`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.toPath().createDirectories().resolve("welcome-title.yml")
+                .writeText("enabled: false\nfirstJoin: {enabled: false}")
+            plugin.dataFolder.toPath().resolve("announcer.yml").writeText(
+                """
+                enabled: false
+                messages:
+                  event:
+                    title: Double XP
+                    subtitle: Weekend
+                    timings: {stay: 3s}
+                schedules:
+                  reminders:
+                    enabled: false
+                    interval: 5m
+                    defaults:
+                      timings: {fadeIn: 4t, stay: 1s, fadeOut: 500ms}
+                    messages:
+                      - reference: event
+                        subtitle: Ending soon
+                        timings: {fadeOut: 0s}
+                      - {title: Inline, subtitle: Notice}
+                      - {id: finale, reference: event, subtitle: Final minute}
+                  promotions:
+                    interval: 15m
+                    messages: [event]
+                """.trimIndent()
+            )
+            server.pluginManager.enablePlugin(plugin)
+            val player = CapturingPlayerMock(server, "Alice")
+            server.addPlayer(player)
+            player.setOp(true)
+            fun preview(vararg args: String, title: String, subtitle: String): Title.Times {
+                player.titles.clear()
+                server.execute("titlemanager", player, "ann", "preview", *args)
+                return assertNotNull(awaitNextTitle(player, title, subtitle).times)
+            }
+            val local = preview("-schedule=reminders", "event", title = "Double XP", subtitle = "Ending soon")
+            assertEquals(200L, local.fadeIn().toMillis())
+            assertEquals(3000L, local.stay().toMillis())
+            assertEquals(0L, local.fadeOut().toMillis())
+            val inline = preview("-schedule=reminders", "#2", title = "Inline", subtitle = "Notice")
+            assertEquals(1000L, inline.stay().toMillis())
+            assertEquals(500L, inline.fadeOut().toMillis())
+            preview("-schedule=reminders", "finale", title = "Double XP", subtitle = "Final minute")
+            val shared = preview("-schedule=promotions", "event", title = "Double XP", subtitle = "Weekend")
+            assertEquals(1000L, shared.fadeIn().toMillis())
+            assertEquals(1000L, shared.fadeOut().toMillis())
+            assertEquals(shared, preview("event", title = "Double XP", subtitle = "Weekend"))
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
 }

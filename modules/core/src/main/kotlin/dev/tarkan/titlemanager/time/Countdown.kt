@@ -7,6 +7,8 @@ interface CountdownClock {
     val epochMillis: Long
 }
 
+enum class DisconnectPolicy { CONTINUE, PAUSE, CANCEL }
+
 enum class CountdownState { IDLE, RUNNING, PAUSED, COMPLETED, CANCELLED }
 
 /**
@@ -65,8 +67,12 @@ class Countdown private constructor(
         }
     }
 
+    val isAbsolute get() = initialDeadline != null
+    val durationClock get() = duration.clock
+
     private val initial = CountdownSnapshot(CountdownState.IDLE, duration, duration)
     private var reading = initial
+    private var pausedByDisconnect = false
     private var sampledAt = 0L
     private var origin = 0L
     private var deadline = initialDeadline
@@ -85,8 +91,13 @@ class Countdown private constructor(
     }
 
     fun cancel() {
-        check(snapshot().active) { "Countdown is not active" }
+        check(cancelIfActive()) { "Countdown is not active" }
+    }
+
+    private fun cancelIfActive(): Boolean {
+        if (!snapshot().active) return false
         reading = reading.copy(state = CountdownState.CANCELLED)
+        return true
     }
 
     fun reset() {
@@ -129,9 +140,30 @@ class Countdown private constructor(
     }
 
     fun pause() {
+        check(pauseIfRunning(byDisconnect = false)) { "Countdown is not running" }
+    }
+
+    private fun pauseIfRunning(byDisconnect: Boolean): Boolean {
         checkRelative()
-        check(snapshot().state == CountdownState.RUNNING) { "Countdown is not running" }
+        if (snapshot().state != CountdownState.RUNNING) return false
         reading = reading.copy(state = CountdownState.PAUSED)
+        pausedByDisconnect = byDisconnect
+        return true
+    }
+
+    /** Apply a personal Countdown's policy at one clock reading, even at the instant of expiry. */
+    fun disconnect(policy: DisconnectPolicy) {
+        when (policy) {
+            DisconnectPolicy.CONTINUE -> Unit
+            DisconnectPolicy.PAUSE -> pauseIfRunning(byDisconnect = true)
+            DisconnectPolicy.CANCEL -> cancelIfActive()
+        }
+    }
+
+    /** A manual pause survives reconnect, including a manual pause made while offline. */
+    fun reconnect() {
+        if (pausedByDisconnect && reading.state == CountdownState.PAUSED) resume()
+        pausedByDisconnect = false
     }
 
     fun resume() {

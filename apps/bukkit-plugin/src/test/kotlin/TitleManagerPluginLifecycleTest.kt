@@ -95,6 +95,237 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
     }
 
     @Test
+    fun `personal Countdowns start independently at join and stay separate from the server timeline`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  shared: { duration: 1m, start: automatic }
+                  warmup: { duration: 40t, scope: player, start: automatic }
+                  teleport: { duration: 5s, scope: player }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val timers = GlobalContext.get().get<CountdownService>()
+            val alice = server.addPlayer("Alice").uniqueId
+            server.scheduler.performTicks(15)
+            plugin.elapsedTimeSource += 2.seconds
+            val bob = server.addPlayer("Bob").uniqueId
+
+            assertNull(timers.global("warmup"))
+            assertNull(timers.personal("shared", bob))
+            assertEquals(TitleManagerDuration.ticks(25), assertNotNull(timers.personal("warmup", alice)).snapshot().remaining)
+            assertEquals(TitleManagerDuration.ticks(40), assertNotNull(timers.personal("warmup", bob)).snapshot().remaining)
+            assertNotNull(timers.personal("teleport", alice)).start()
+            plugin.elapsedTimeSource += 1.seconds
+            assertEquals(TitleManagerDuration.seconds(4), assertNotNull(timers.personal("teleport", alice)).snapshot().remaining)
+            assertEquals(CountdownState.IDLE, assertNotNull(timers.personal("teleport", bob)).snapshot().state)
+            assertEquals(TitleManagerDuration.seconds(57), assertNotNull(timers.global("shared")).snapshot().remaining)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `personal Countdown continues by default and starts another automatic run only after expiry`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  bonus: { duration: 10s, scope: player, start: automatic }
+                  quest: { duration: 5s, scope: player, onDisconnect: continue }
+                  holiday: { deadline: '2027-12-24T17:00:00Z', scope: player }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val timers = GlobalContext.get().get<CountdownService>()
+            val alice = server.addPlayer("Alice")
+            val id = alice.uniqueId
+            val bonus = assertNotNull(timers.personal("bonus", id))
+            val holiday = assertNotNull(timers.personal("holiday", id))
+            assertNotNull(timers.personal("quest", id)).start()
+            plugin.elapsedTimeSource += 2.seconds
+            assertTrue(alice.disconnect())
+            plugin.elapsedTimeSource += 4.seconds
+            val replacement = CapturingPlayerMock(server, "Renamed", id)
+            server.addPlayer(replacement)
+            assertEquals(TitleManagerDuration.seconds(4), assertNotNull(timers.personal("bonus", id)).snapshot().remaining)
+            assertEquals(CountdownState.COMPLETED, assertNotNull(timers.personal("quest", id)).snapshot().state)
+            assertSame(holiday, timers.personal("holiday", id))
+
+            assertTrue(replacement.disconnect())
+            plugin.elapsedTimeSource += 8.seconds
+            assertEquals(CountdownState.COMPLETED, bonus.snapshot().state)
+            server.addPlayer(CapturingPlayerMock(server, "Renamed", id))
+            assertEquals(TitleManagerDuration.seconds(10), assertNotNull(timers.personal("bonus", id)).snapshot().remaining)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `personal Countdown pause resumes only a run frozen by disconnect`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  warmup: { duration: 40t, scope: player, start: automatic, onDisconnect: pause }
+                  quest: { duration: 15s, scope: player, start: automatic, onDisconnect: pause }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val timers = GlobalContext.get().get<CountdownService>()
+            val alice = server.addPlayer("Alice")
+            val id = alice.uniqueId
+            val bob = server.addPlayer("Bob")
+            val warmup = assertNotNull(timers.personal("warmup", id))
+            assertNotNull(timers.personal("quest", id)).pause()
+            server.scheduler.performTicks(8)
+            assertTrue(alice.disconnect())
+            server.scheduler.performTicks(20)
+            assertEquals(CountdownState.PAUSED, warmup.snapshot().state)
+            assertEquals(TitleManagerDuration.ticks(32), warmup.snapshot().remaining)
+            assertEquals(TitleManagerDuration.ticks(12), assertNotNull(timers.personal("warmup", bob.uniqueId)).snapshot().remaining)
+
+            server.addPlayer(CapturingPlayerMock(server, "Alice", id))
+            server.scheduler.performTicks(4)
+            assertEquals(TitleManagerDuration.ticks(28), assertNotNull(timers.personal("warmup", id)).snapshot().remaining)
+            assertEquals(CountdownState.PAUSED, assertNotNull(timers.personal("quest", id)).snapshot().state)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `personal Countdown cancellation applies to active relative and absolute runs at disconnect`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  teleport: { duration: 5s, scope: player, onDisconnect: cancel }
+                  holiday: { deadline: '2027-12-24T17:00:00Z', scope: player, onDisconnect: cancel }
+                  ended: { duration: 2s, scope: player, start: automatic, onDisconnect: cancel }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val timers = GlobalContext.get().get<CountdownService>()
+            val alice = server.addPlayer("Alice")
+            val id = alice.uniqueId
+            val teleport = assertNotNull(timers.personal("teleport", id))
+            val holiday = assertNotNull(timers.personal("holiday", id))
+            teleport.start()
+            plugin.elapsedTimeSource += 2.seconds
+            assertTrue(alice.disconnect())
+            assertEquals(CountdownState.CANCELLED, teleport.snapshot().state)
+            assertEquals(CountdownState.CANCELLED, holiday.snapshot().state)
+            assertEquals(CountdownState.COMPLETED, assertNotNull(timers.personal("ended", id)).snapshot().state)
+            server.addPlayer(CapturingPlayerMock(server, "Alice", id))
+            assertEquals(CountdownState.CANCELLED, assertNotNull(timers.personal("teleport", id)).snapshot().state)
+            assertEquals(CountdownState.RUNNING, assertNotNull(timers.personal("holiday", id)).snapshot().state)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `personal Countdown reload keeps running and paused timelines online and offline without activating again`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  warmup: { duration: 40t, scope: player, start: automatic, onDisconnect: pause }
+                  bonus: { duration: 20s, scope: player, start: automatic }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val timers = GlobalContext.get().get<CountdownService>()
+            val alice = server.addPlayer("Alice")
+            val id = alice.uniqueId
+            val bob = server.addPlayer("Bob").uniqueId
+            server.scheduler.performTicks(8)
+            plugin.elapsedTimeSource += 2.seconds
+            assertTrue(alice.disconnect())
+            assertNotNull(timers.personal("bonus", bob)).pause()
+            server.scheduler.performTicks(4)
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  warmup: { duration: 1m, scope: player, start: automatic, onDisconnect: pause }
+                  bonus: { duration: 20s, scope: player, start: automatic }
+            """.trimIndent())
+            plugin.reload()
+            val reloaded = GlobalContext.get().get<CountdownService>()
+            plugin.elapsedTimeSource += 3.seconds
+            server.scheduler.performTicks(6)
+            assertEquals(TitleManagerDuration.ticks(22), assertNotNull(reloaded.personal("warmup", bob)).snapshot().remaining)
+            assertEquals(CountdownState.PAUSED, assertNotNull(reloaded.personal("bonus", bob)).snapshot().state)
+            assertEquals(CountdownState.PAUSED, assertNotNull(reloaded.personal("warmup", id)).snapshot().state)
+            server.addPlayer(CapturingPlayerMock(server, "Alice", id))
+            server.scheduler.performTicks(2)
+            assertEquals(TitleManagerDuration.ticks(30), assertNotNull(reloaded.personal("warmup", id)).snapshot().remaining)
+            assertEquals(TitleManagerDuration.seconds(15), assertNotNull(reloaded.personal("bonus", id)).snapshot().remaining)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `personal Countdown lookups offline only find existing runs among many manual definitions`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(buildString {
+                appendLine("countdowns:")
+                repeat(1000) { appendLine("  timer-$it: { duration: 1h, scope: player, onDisconnect: pause }") }
+            })
+            server.pluginManager.enablePlugin(plugin)
+            val timers = GlobalContext.get().get<CountdownService>()
+            val alice = server.addPlayer("Alice")
+            val id = alice.uniqueId
+            assertNotNull(timers.personal("timer-999", id)).start()
+            plugin.elapsedTimeSource += 60.seconds
+            assertTrue(alice.disconnect())
+            assertNull(timers.personal("timer-0", id))
+            val started = assertNotNull(timers.personal("timer-999", id))
+            assertEquals(CountdownState.PAUSED, started.snapshot().state)
+            server.addPlayer(CapturingPlayerMock(server, "Alice", id))
+            plugin.elapsedTimeSource += 60.seconds
+            assertEquals(TitleManagerDuration.minutes(58), started.snapshot().remaining)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `personal Countdown reload cannot pause an active deadline when its replacement is relative`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  holiday: { deadline: '2027-12-24T17:00:00Z', scope: player }
+                  warmup: { duration: 10s, scope: player, start: automatic, onDisconnect: pause }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val timers = GlobalContext.get().get<CountdownService>()
+            val alice = server.addPlayer("Alice")
+            val id = alice.uniqueId
+            val holiday = assertNotNull(timers.personal("holiday", id))
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  holiday: { duration: 30s, scope: player, onDisconnect: pause }
+                  warmup: { duration: 10s, scope: player, start: automatic, onDisconnect: pause }
+            """.trimIndent())
+            plugin.reload()
+            val reloaded = GlobalContext.get().get<CountdownService>()
+            assertTrue(alice.disconnect())
+            assertEquals(CountdownState.RUNNING, holiday.snapshot().state)
+            assertEquals(CountdownState.PAUSED, assertNotNull(reloaded.personal("warmup", id)).snapshot().state)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `invalid Countdown reload leaves automatic elapsed timers running through lag`() {
         val server = MockBukkit.mock()
         try {

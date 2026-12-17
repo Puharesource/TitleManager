@@ -6,7 +6,10 @@ import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerEntryConfiguration
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
+import dev.tarkan.titlemanager.bukkit.configuration.DisplayMessage
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
+import org.bukkit.entity.Player
 import org.bukkit.scheduler.BukkitTask
 import java.io.Closeable
 
@@ -36,6 +39,38 @@ class AnnouncerService(
 
                 tasks += task
             }
+    }
+
+    internal fun preview(player: Player, message: DisplayMessage) {
+        fun show() {
+            val context = playerContextManager.getContext(player)
+            val timing = message.timings.clientTiming()
+            val format = configuration.textFormat
+            when {
+                message.title != null && message.subtitle != null ->
+                    context.sendTitleAndSubtitle(message.title, message.subtitle, timing, exactTiming = true, format = format)
+                message.title != null -> context.sendTitle(message.title, timing, exactTiming = true, format = format)
+                message.subtitle != null -> context.sendSubtitle(message.subtitle, timing, exactTiming = true, format = format)
+            }
+        }
+
+        val delay = message.delay
+        if (delay.quantity == 0L) return show()
+        val start = plugin.elapsedTimeSource.markNow()
+        var ticks = 0L
+        lateinit var task: BukkitTask
+        task = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
+            val elapsed = when (delay.clock) {
+                TitleManagerDuration.Clock.TICKS -> ++ticks
+                TitleManagerDuration.Clock.ELAPSED -> start.elapsedNow().inWholeMilliseconds
+            }
+            if (!player.isOnline || elapsed >= delay.quantity) {
+                task.cancel()
+                tasks.remove(task)
+                if (player.isOnline) show()
+            }
+        }, 1L, 1L)
+        tasks += task
     }
 
     private fun sendAnnouncement(name: String, announcement: AnnouncerEntryConfiguration) {

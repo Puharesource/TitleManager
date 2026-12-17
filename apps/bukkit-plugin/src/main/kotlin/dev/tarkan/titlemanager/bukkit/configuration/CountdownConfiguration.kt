@@ -1,9 +1,11 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import com.charleskorn.kaml.YamlNode
 import dev.tarkan.titlemanager.time.Countdown
 import dev.tarkan.titlemanager.time.CountdownClock
 import dev.tarkan.titlemanager.time.CountdownSnapshot
 import dev.tarkan.titlemanager.time.CountdownState
+import dev.tarkan.titlemanager.time.DisconnectPolicy
 import dev.tarkan.titlemanager.time.DurationFormatter
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.Serializable
@@ -22,7 +24,24 @@ class CountdownConfiguration(private val countdowns: Map<String, CountdownSettin
         }
         settings.resolve("countdowns.$id")
     }
+
+    internal fun resolveMessages(catalog: AnnouncementCatalog) = countdowns.mapValues { (id, settings) ->
+        val path = "countdowns.$id"
+        CountdownMessages(
+            settings.milestones.mapValues { (threshold, node) ->
+                catalog.resolve(node, "$path.milestones.$threshold")
+            },
+            settings.onComplete?.let { catalog.resolve(it, "$path.onComplete") },
+            settings.onCancel?.let { catalog.resolve(it, "$path.onCancel") }
+        )
+    }
 }
+
+internal class CountdownMessages(
+    val milestones: Map<String, AnnouncementEntry>,
+    val onComplete: AnnouncementEntry?,
+    val onCancel: AnnouncementEntry?
+)
 
 @Serializable
 class CountdownSettings(
@@ -35,7 +54,10 @@ class CountdownSettings(
     val onDisconnect: String? = null,
     val format: String = "mm:ss",
     val inactiveText: String = "",
-    val completedText: String? = null
+    val completedText: String? = null,
+    val milestones: Map<String, YamlNode> = emptyMap(),
+    val onComplete: YamlNode? = null,
+    val onCancel: YamlNode? = null
 ) {
     fun resolve(path: String): CountdownDefinition {
         require((deadline == null) != (duration == null)) { "Supply exactly one of $path.duration or $path.deadline" }
@@ -124,7 +146,6 @@ sealed interface CountdownTiming {
 }
 
 enum class CountdownScope { GLOBAL, PLAYER }
-enum class DisconnectPolicy { CONTINUE, PAUSE, CANCEL }
 
 class CountdownDefinition(
     val timing: CountdownTiming,

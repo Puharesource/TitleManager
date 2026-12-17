@@ -1,6 +1,5 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
@@ -40,14 +39,10 @@ internal fun BossBarDefinition.display(path: String): BossBarPresentation {
     require((type == BossBarType.TIMED) == (duration != null)) {
         "$path.duration is required for timed bars and must be omitted for other types"
     }
-    val fill = try {
-        when (val input = progress) {
-            null -> BossBarProgress(value = "100")
-            is YamlScalar -> BossBarProgress(value = input.content)
-            else -> Yaml.default.decodeFromYamlNode<BossBarProgress>(input)
-        }
-    } catch (failure: IllegalArgumentException) {
-        throw IllegalArgumentException("$path.progress: ${failure.message}", failure)
+    val fill = when (val input = progress) {
+        null -> BossBarProgress(value = "100")
+        is YamlScalar -> BossBarProgress(value = input.content)
+        else -> input.decodeAt<BossBarProgress>("$path.progress")
     }
     fill.validate("$path.progress", type)
     require(color.dynamic() || bossBarColor(color) != null) {
