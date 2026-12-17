@@ -12,7 +12,20 @@ import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 
-fun main(args: Array<String>) = generateConfigurationSchemas(args[0], Path.of(args[1]))
+fun main(args: Array<String>) {
+    val output = Path.of(args[1])
+    generateConfigurationSchemas(args[0], output)
+    val settings = buildJsonObject {
+        putJsonObject("yaml.schemas") {
+            for (file in configurationModels.keys) {
+                put("./${args[2]}/${schemaName(file)}", "**/plugins/TitleManager/$file")
+            }
+        }
+    }
+    output.resolve("vscode-settings.json").writeText(Json { prettyPrint = true }.encodeToString(settings) + "\n")
+}
+
+private fun schemaName(file: String) = file.removeSuffix(".yml") + ".schema.json"
 
 fun generateConfigurationSchemas(version: String, output: Path) {
     output.createDirectories()
@@ -26,7 +39,7 @@ fun generateConfigurationSchemas(version: String, output: Path) {
             put("title", "TitleManager $version $file")
             model.descriptor.schema(example = example).forEach(::put)
         }
-        output.resolve(file.removeSuffix(".yml") + ".schema.json").writeText(json.encodeToString(schema) + "\n")
+        output.resolve(schemaName(file)).writeText(json.encodeToString(schema) + "\n")
     }
 }
 
