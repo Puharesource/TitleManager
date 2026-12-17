@@ -33,7 +33,7 @@ Run the [HUD benchmark](../../apps/hud-simulation/BENCHMARKS.md#pull-request-che
 After **each** run, copy `apps/hud-simulation/build/reports/hud-benchmark.json` into that directory as `target-1.json` through `target-6.json` or `candidate-1.json` through `candidate-6.json`. From the candidate checkout, supply the directory to the comparator.
 
 ```sh
-python3 .github/scripts/compare-hud.py /path/to/reports .github/hud-limits.json
+python3 .github/scripts/compare-hud.py /path/to/reports .github/hud-limits.json --require-shipped
 ```
 
 ### Compare live ticks

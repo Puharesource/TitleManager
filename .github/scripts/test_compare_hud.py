@@ -102,6 +102,56 @@ class ComparisonTest(unittest.TestCase):
                 sample["allocatedBytes"] += 1024 * run["ticks"]
         self.assertRegex(self.compare(1, limits), r"static \| allocatedBytes .*\+0.0% \| BLOCK \(limit ")
 
+    def add_shipped(self, reports):
+        for run in reports:
+            run["shipped"] = dict(report("example")["workloads"][2], name="shipped", configuration="b" * 64)
+
+    def test_shipped_defaults_use_default_limits_even_without_matching_target(self):
+        self.add_shipped(self.candidate)
+        for run in self.candidate:
+            for sample in run["shipped"]["samples"]:
+                sample["allocatedBytes"] = 120
+        self.assertIn("shipped | allocatedBytes | n/a | 120 | n/a | NO BASELINE", self.compare(0))
+        output = self.compare(1, {"default.allocatedBytes": 110})
+        self.assertIn("shipped | allocatedBytes | n/a | 120 | n/a | BLOCK (limit 110)", output)
+        self.assertIn("default | allocatedBytes | 100 | 100 | +0.0% | PASS", output)
+
+    def test_ci_requires_six_shipped_runs_in_addition_to_all_five_workloads(self):
+        self.assertIn("candidate-1.json: missing shipped", self.compare(2, {}, "--require-shipped"))
+        self.add_shipped(self.candidate)
+        self.compare(0, {}, "--require-shipped")
+        missing = self.candidate[-1].pop("shipped")
+        self.assertIn("candidate-6.json", self.compare(2))
+        self.candidate[-1]["shipped"] = missing
+        self.candidate[-1]["workloads"].pop()
+        self.assertIn("missing or unexpected workloads", self.compare(2, {}, "--require-shipped"))
+
+    def test_shipped_runs_match_the_default_population_and_sampling_settings(self):
+        for key, value in (("name", "default"), ("players", 1), ("samples", report("test")["workloads"][2]["samples"][:2])):
+            self.add_shipped(self.candidate)
+            for run in self.candidate:
+                run["shipped"][key] = value
+            self.assertIn("invalid shipped", self.compare(2))
+
+    def test_only_identical_shipped_inputs_receive_a_relative_comparison(self):
+        self.add_shipped(self.target + self.candidate)
+        for run in self.candidate:
+            for sample in run["shipped"]["samples"]:
+                sample["retainedBytes"] = 111
+        self.assertIn("shipped | retainedBytes | 100 | 111 | +11.0% | BLOCK", self.compare(1))
+        self.candidate[0]["shipped"]["configuration"] = "c" * 64
+        self.assertIn("mismatched", self.compare(2))
+        for run in self.candidate:
+            run["shipped"]["configuration"] = "c" * 64
+        output = self.compare(1, {"default.retainedBytes": 110})
+        self.assertIn("Shipped defaults changed", output)
+        self.assertIn("shipped | retainedBytes | n/a | 111 | n/a | BLOCK (limit 110)", output)
+        self.assertIn("default | retainedBytes | 100 | 100 | +0.0% | PASS", output)
+
+    def test_cannot_set_an_independent_shipped_budget(self):
+        self.add_shipped(self.candidate)
+        self.assertIn("Invalid absolute limit", self.compare(2, {"shipped.allocatedBytes": 90}))
+
     def test_refuses_unmatched_inputs(self):
         self.candidate[-1]["workloads"][1]["configuration"] = "b" * 64
         self.assertIn("candidate-6.json: mismatched", self.compare(2))
