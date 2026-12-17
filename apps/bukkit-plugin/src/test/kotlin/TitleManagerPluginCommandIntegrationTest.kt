@@ -437,6 +437,51 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
 
 
     @Test
+    fun `invalid Actionbar toggle targets leave upgraded Welcome and background choices intact`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            val id = UUID.randomUUID()
+            val folder = plugin.dataFolder.toPath()
+            folder.createDirectories()
+            folder.resolve("actionbar.yml").writeText("enabled: true\ntext: Background")
+            folder.resolve("welcome-actionbar.yml").writeText("delayMilliseconds: 0\ntitle: Returning")
+            DriverManager.getConnection("jdbc:sqlite:${folder.resolve("playerinfo.sqlite")}").use { connection ->
+                connection.createStatement().use { statement ->
+                    statement.executeUpdate("""
+                        CREATE TABLE playerinfo (
+                            uuid TEXT PRIMARY KEY, is_sidebar_enabled INTEGER NOT NULL,
+                            is_player_list_enabled INTEGER NOT NULL, is_welcome_title_enabled INTEGER NOT NULL,
+                            is_welcome_actionbar_enabled INTEGER NOT NULL
+                        )
+                    """.trimIndent())
+                    statement.executeUpdate("INSERT INTO playerinfo VALUES ('$id', 1, 1, 1, 0)")
+                }
+            }
+            server.pluginManager.enablePlugin(plugin)
+            server.playerList.setFirstPlayed(id, 1L)
+            fun connect() = CapturingPlayerMock(server, "Alice", id).apply {
+                server.addPlayer(this)
+                setOp(true)
+                assertEquals("Background", awaitNextActionBar(this))
+            }
+            var player = connect()
+            val command = requireNotNull(server.getPluginCommand("titlemanager"))
+            assertEquals(listOf("persistent"), command.tabComplete(player, "tm", arrayOf("actionbar", "toggle", "p")))
+            for (args in listOf(arrayOf("unknown"), arrayOf("persistent", "welcome"))) {
+                server.execute("titlemanager", player, "actionbar", "toggle", *args)
+                val usage = player.nextMessage().orEmpty()
+                assertTrue("welcome" in usage && "persistent" in usage, usage)
+                assertTrue(player.disconnect())
+                player = connect()
+                assertNoActionBarWithin(player, unexpected = "Returning")
+            }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `player commands toggle persisted feature flags`() {
         val server = MockBukkit.mock()
 
