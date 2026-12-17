@@ -2,6 +2,8 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.hud.TitlePacket
 import dev.tarkan.titlemanager.time.Timing
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,6 +11,39 @@ import kotlin.test.assertContains
 import kotlin.test.assertFailsWith
 
 class ScenarioTest {
+    @Test
+    fun `native final frames fade and explicit deadlines follow their own clocks at ten TPS`(@TempDir folder: File) {
+        folder.resolve("animations").mkdir()
+        folder.resolve("animations/quest.txt").writeText("[0;20;0]Ready\n[0;20;0]Go")
+        for (version in listOf("1.8.8", "1.20.4")) {
+            scenario(version, folder) {
+                timing(tps = 10)
+                join("Alice")
+                join("Bob")
+                val carol = join("Carol")
+                command("tm amsg Alice \${quest}")
+                command("tm amsg -duration=1s -expiration=fade Bob \${quest}")
+                command("tm amsg -duration=20t -expiration=clear Carol \${quest}")
+                advanceTo(11)
+                assertEquals("Go", client("Alice").actionbar)
+                assertEquals("Ready", client("Bob").actionbar)
+                assertEquals("Go", client("Carol").actionbar)
+                advanceTo(21)
+                assertEquals(null, client("Carol").actionbar)
+                api.clearActionbar(carol)
+                advanceTo(31)
+                assertEquals(null, client("Bob").actionbar)
+                advanceTo(36)
+                assertEquals(0.5, client("Alice").actionbarOpacity)
+                advanceTo(41)
+                assertEquals(null, client("Alice").actionbar)
+                assertEquals(listOf(1L, 11L), packets("Alice").map { it.tick })
+                assertEquals(listOf(1L), packets("Bob").map { it.tick })
+                assertEquals(listOf(1L, 11L, 21L), packets("Carol").map { it.tick })
+            }
+        }
+    }
+
     @Test
     fun `zero fade commands respect the explicit stay without animation overlap`() {
         for (version in listOf("1.8.8", "1.20.4")) {

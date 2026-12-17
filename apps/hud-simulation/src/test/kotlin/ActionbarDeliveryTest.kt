@@ -3,6 +3,8 @@ package dev.tarkan.titlemanager.simulation
 import dev.tarkan.titlemanager.hud.ActionbarPacket
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.time.Timing
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertContains
@@ -53,24 +55,25 @@ class ActionbarDeliveryTest {
         assertEquals(null, trace.client("Alice").actionbar)
     }
 
+    private val references = listOf(
+        Reference(
+            "1.8.8", "legacy-direct-nms-v1_8_R3", "git-Spigot-e4d4710-e1ebe52",
+            "02072248656c6c6f2202", "020d22c2a761c2a76c48656c6c6f2202", "0202222202"
+        ),
+        Reference(
+            "1.20.4", "bukkit-api", "git-Paper-499", apiHello,
+            "4a0a09000565787472610a000000010100066974616c69630001000a756e6465726c696e656400010004626f6c6401" +
+                "080005636f6c6f720005677265656e01000a6f6266757363617465640001000d737472696b657468726f7567680008000474657874000548656c6c6f0008000474657874000000",
+            apiReset
+        ),
+        Reference(
+            "1.20.4", "nms-v1_20_R3", "git-Paper-499", "4a08000548656c6c6f",
+            "4a0a010004626f6c6401080005636f6c6f720005677265656e08000474657874000548656c6c6f00", "4a080000"
+        )
+    )
+
     @Test
     fun `a formatted command replaces the message and closing a stale session leaves the replacement visible`() {
-        val references = listOf(
-            Reference(
-                "1.8.8", "legacy-direct-nms-v1_8_R3", "git-Spigot-e4d4710-e1ebe52",
-                "02072248656c6c6f2202", "020d22c2a761c2a76c48656c6c6f2202", "0202222202"
-            ),
-            Reference(
-                "1.20.4", "bukkit-api", "git-Paper-499", apiHello,
-                "4a0a09000565787472610a000000010100066974616c69630001000a756e6465726c696e656400010004626f6c6401" +
-                    "080005636f6c6f720005677265656e01000a6f6266757363617465640001000d737472696b657468726f7567680008000474657874000548656c6c6f0008000474657874000000",
-                apiReset
-            ),
-            Reference(
-                "1.20.4", "nms-v1_20_R3", "git-Paper-499", "4a08000548656c6c6f",
-                "4a0a010004626f6c6401080005636f6c6f720005677265656e08000474657874000548656c6c6f00", "4a080000"
-            )
-        )
         for (reference in references) {
             val (version, adapter, build, hello, styled, clear) = reference
             assertEquals(build, System.getProperty("hud.build.$version"))
@@ -114,6 +117,93 @@ class ActionbarDeliveryTest {
                 assertEquals("Quest", display.title)
                 assertEquals("Active", display.subtitle)
                 assertEquals(1.0, display.opacity)
+            }
+        }
+    }
+
+    @Test
+    fun `persistent messages refresh once a second until cleared on legacy and Paper`() {
+        for ((version, adapter, build, hello, _, reset) in references) {
+            assertEquals(build, System.getProperty("hud.build.$version"))
+            val trace = scenario(version, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
+                val alice = join("Alice")
+                command("tm actionbar msg -persistent Alice Hello")
+                advanceTo(96)
+                assertEquals("Hello", client("Alice").actionbar)
+                assertEquals(1.0, client("Alice").actionbarOpacity)
+                api.clearActionbar(alice)
+                api.clearActionbar(alice)
+                advanceTo(161)
+                assertEquals(null, client("Alice").actionbar)
+            }
+            val refreshes = listOf(1L, 21L, 41L, 61L, 81L).map { packet(it, hello) }
+            trace.assertMatches(Trace(version, adapter, refreshes + packet(96, reset), 161))
+        }
+    }
+
+    @Test
+    fun `fade stops at the deadline and releases the message three seconds after the last packet`() {
+        for (version in listOf("1.8.8", "1.20.4")) {
+            scenario(version) {
+                timing(tps = 10)
+                val alice = join("Alice")
+                command("tm actionbar bc -duration=4s -expiration=fade Hello")
+                advanceTo(41)
+                assertEquals("Hello", client("Alice").actionbar)
+                assertEquals(1.0, client("Alice").actionbarOpacity)
+                advanceTo(56)
+                assertEquals(0.5, client("Alice").actionbarOpacity)
+                advanceTo(61)
+                assertEquals(null, client("Alice").actionbar)
+                api.clearActionbar(alice)
+                assertEquals(listOf(1L, 11L, 21L, 31L), packets("Alice").map { it.tick })
+            }
+        }
+    }
+
+    @Test
+    fun `invalid lifetimes report the offending flag and leave the current message intact`() {
+        scenario("1.20.4") {
+            val alice = join("Alice").apply { isOp = true }
+            command("tm abc -persistent Maintenance")
+            advanceTo(1)
+            for ((flags, expected) in mapOf(
+                "-duration=20t -persistent" to "-persistent",
+                "-persistent=false" to "-persistent",
+                "-expiration=fade" to "-duration",
+                "-persistent -expiration=clear" to "-expiration",
+                "-duration=5s -expiration=" to "-expiration",
+                "-duration=5s -expiration=unknown" to "-expiration"
+            )) {
+                command("tm actionbar bc $flags Invalid", alice)
+                assertContains(checkNotNull(alice.nextMessage()), expected)
+            }
+            advanceTo(65)
+            assertEquals("Maintenance", client("Alice").actionbar)
+            assertEquals(listOf(1L, 21L, 41L, 61L), packets("Alice").map { it.tick })
+        }
+    }
+
+    @Test
+    fun `timed messages suppress duplicate frames and clear without interrupting Titles`(@TempDir folder: File) {
+        folder.resolve("animations").mkdir()
+        folder.resolve("animations/ready.txt").writeText("[0;5;0]Ready\n[0;5;0]Ready\n[0;5;0]Go")
+        for (version in listOf("1.8.8", "1.20.4")) {
+            scenario(version, folder) {
+                val alice = join("Alice")
+                api.showTitle(alice, "Quest", "Active", Timing.createStatic(6000u))
+                command("tm amsg -duration=5s Alice \${ready}")
+                advanceTo(6)
+                assertEquals("Ready", client("Alice").actionbar)
+                advanceTo(100)
+                assertEquals("Go", client("Alice").actionbar)
+                assertEquals(1.0, client("Alice").actionbarOpacity)
+                advanceTo(101)
+                assertEquals(null, client("Alice").actionbar)
+                assertEquals("Quest", client("Alice").title)
+                assertEquals("Active", client("Alice").subtitle)
+                val events = packets("Alice").zip(decoded("Alice")).filter { it.second is ActionbarPacket }
+                assertEquals(listOf(1L, 11L, 31L, 51L, 71L, 91L, 101L), events.map { it.first.tick })
             }
         }
     }
