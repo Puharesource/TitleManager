@@ -36,7 +36,7 @@ See [Animations](./animations) for the file format.
 
 ## Placeholders
 
-Use `%{placeholder}` for TitleManager placeholders and PlaceholderAPI placeholders. Use `${animation}` for animation placeholders. Integration placeholders that require Vault or BungeeCord are validated at startup so unavailable data is not rendered as misleading text.
+Use `%{placeholder}` for TitleManager values, `%external_placeholder%` for ordinary PlaceholderAPI requests and `%{papi:external_placeholder|upper|default:N/A}` to transform a result. Use `${animation}` for animation placeholders. Integration placeholders that require Vault or BungeeCord are validated at startup so unavailable data is not rendered as misleading text.
 
 See [Placeholders](./placeholders) for supported placeholders.
 

@@ -1036,6 +1036,126 @@ class IntegrationScenarioTest {
     }
 
     @Test
+    fun `PlaceholderAPI transforms each recipient's balance and rank`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("player-list.yml").writeText("""
+            header: '%{papi:hud_balance|compact} / %{papi:hud_balance|round:2}'
+            footer: '%hud_rank% / %{papi:hud_rank|replace:_: |title}'
+        """.trimIndent())
+        val responses = IntegrationResponses(
+            balances = mapOf("Alice" to 1230000.0, "Bob" to 12.345),
+            ranks = mapOf("Alice" to "guide", "Bob" to "senior_builder")
+        )
+        scenario("1.20.4", folder, integrations = responses) {
+            join("Alice")
+            join("Bob")
+            advanceTo(5)
+            fun list(name: String) = client(name).apply { playerListOpen = true }.playerList!!
+            assertEquals("1.23M / 1230000", list("Alice").header)
+            assertEquals("guide / Guide", list("Alice").footer)
+            assertEquals("12.35 / 12.35", list("Bob").header)
+            assertEquals("senior_builder / Senior Builder", list("Bob").footer)
+        }
+    }
+
+    @Test
+    fun `PlaceholderAPI uses defaults for absent integrations or unresolved requests`() {
+        val installed = IntegrationResponses(ranks = mapOf("Bob" to "guide"))
+        for (providers in listOf(IntegrationResponses(), installed)) scenario("1.20.4", integrations = providers) {
+            join("Alice")
+            command("tm msg Alice %{papi:hud_rank|upper|default:N/A} %{papi:missing_rank|default:N/A}<nl>%hud_rank% %{name}")
+            advanceTo(2)
+            assertEquals("N/A N/A", client("Alice").title)
+            assertEquals("%hud_rank% Alice", client("Alice").subtitle)
+            assertEquals(null, hudWarning)
+        }
+    }
+
+    @Test
+    fun `PlaceholderAPI results remain data even alongside ordinary requests`(@TempDir folder: File) {
+        val rank = "%hud_balance% %{name} <red>G</red>|upper"
+        val responses = IntegrationResponses(mapOf("Alice" to 10.0), mapOf("Alice" to rank))
+        folder.resolve("player-list.yml").writeText("""
+            header: '%{papi:hud_rank|trim} %hud_balance%'
+            footer: '%hud_rank% %{papi:hud_balance|fixed:2}'
+        """.trimIndent())
+        for (format in listOf("legacy", "minimessage", "mixed")) {
+            folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: $format")
+            scenario("1.20.4", folder, integrations = responses) {
+                join("Alice")
+                advanceTo(5)
+                val list = client("Alice").apply { playerListOpen = true }.playerList!!
+                assertEquals("$rank 10.0", list.header, format)
+                assertEquals("$rank 10.00", list.footer, format)
+            }
+        }
+    }
+
+    @Test
+    fun `PlaceholderAPI recovers original data and limits diagnostics by request and step`() {
+        val responses = IntegrationResponses(ranks = mapOf("Alice" to "guide"))
+        scenario("1.20.4", integrations = responses) {
+            join("Alice")
+            repeat(3) {
+                command("tm msg Alice %{papi:hud_rank|upper|round:2} %{papi:hud_rank|round:2|default:N/A}<nl>%{papi:hud_missing} %{name}")
+                advanceTo(environment().tick + 2)
+                assertEquals("guide N/A", client("Alice").title)
+                assertEquals("%hud_missing% Alice", client("Alice").subtitle)
+            }
+            val warnings = hudWarning.orEmpty()
+            assertEquals(1, Regex("papi:hud_rank.*?round").findAll(warnings).count(), warnings)
+            assertEquals(1, Regex("papi:hud_missing.*?lookup").findAll(warnings).count(), warnings)
+        }
+    }
+
+    @Test
+    fun `PlaceholderAPI literal percent signs occupy one visible character in gradients`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
+        folder.resolve("player-list.yml").writeText("header: '<gradient:red:blue>%{papi:hud_rank}</gradient>'")
+        scenario("1.20.4", folder, integrations = IntegrationResponses(ranks = mapOf("Alice" to "A%"))) {
+            join("Alice")
+            advanceTo(5)
+            assertEquals("§cA§9%", client("Alice").apply { playerListOpen = true }.playerList!!.header)
+        }
+    }
+
+    @Test
+    fun `PlaceholderAPI shares each explicit lookup for the refresh and updates changed values`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: legacy")
+        folder.resolve("player-list.yml").writeText("""
+            header: '%{papi:hud_rank|upper} / %{papi:hud_rank|title}'
+            footer: '%{papi:hud_rank|lower}'
+        """.trimIndent())
+        val initial = IntegrationResponses(ranks = mapOf("Alice" to "guide", "Bob" to "builder"))
+        scenario("1.20.4", folder, integrations = initial) {
+            join("Alice")
+            join("Bob")
+            advanceTo(5)
+            val before = placeholderRequests
+            val bob = decoded("Bob").filterIsInstance<PlayerListPacket.HeaderFooter>()
+            at(9, initial.copy(ranks = initial.ranks + ("Alice" to "admin")))
+            advanceTo(45)
+            assertEquals(4, placeholderRequests - before)
+            assertEquals(bob, decoded("Bob").filterIsInstance<PlayerListPacket.HeaderFooter>())
+            val list = client("Alice").apply { playerListOpen = true }.playerList!!
+            assertEquals("ADMIN / Admin", list.header)
+            assertEquals("admin", list.footer)
+        }
+    }
+
+    @Test
+    fun `PlaceholderAPI access leaves a preexisting papi alias available`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false")
+        folder.resolve("placeholder.yml").writeText("aliases: {PaPi: Welcome}")
+        scenario("1.20.4", folder, integrations = IntegrationResponses(ranks = mapOf("Alice" to "guide"))) {
+            join("Alice")
+            command("tm msg Alice %{papi} %{PAPI|upper} %{papi:hud_rank|title}")
+            advanceTo(2)
+            assertEquals("Welcome WELCOME Guide", client("Alice").title)
+        }
+    }
+
+    @Test
     fun `PlaceholderAPI expands a rank for its owner and preserves unresolved requests`() {
         val responses = IntegrationResponses(ranks = mapOf("Alice" to "Guide", "Bob" to "Builder"))
         scenario("1.8.8", integrations = responses) {
