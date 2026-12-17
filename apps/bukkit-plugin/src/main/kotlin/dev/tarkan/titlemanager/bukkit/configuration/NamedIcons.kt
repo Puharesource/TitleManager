@@ -25,7 +25,7 @@ import java.nio.file.Path
 import kotlin.io.path.*
 
 @Serializable
-private class IconsConfiguration(val icons: Map<String, NamedIcon>)
+internal class IconsConfiguration(val icons: Map<String, NamedIcon>)
 
 @Serializable
 internal class NamedIcon(

@@ -1,0 +1,161 @@
+import dev.tarkan.titlemanager.bukkit.api.BossBarColor
+import dev.tarkan.titlemanager.bukkit.api.BossBarStyle
+import dev.tarkan.titlemanager.bukkit.configuration.*
+import dev.tarkan.titlemanager.selection.SelectionStrategy
+import dev.tarkan.titlemanager.time.DisconnectPolicy
+import kotlinx.serialization.descriptors.*
+import kotlinx.serialization.json.*
+import kotlinx.serialization.serializer
+import org.snakeyaml.engine.v2.api.Load
+import org.snakeyaml.engine.v2.api.LoadSettings
+import java.nio.file.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.writeText
+
+fun main(args: Array<String>) = generateConfigurationSchemas(args[0], Path.of(args[1]))
+
+fun generateConfigurationSchemas(version: String, output: Path) {
+    output.createDirectories()
+    val json = Json { prettyPrint = true }
+    val yaml = Load(LoadSettings.builder().build())
+    for ((file, model) in configurationModels) {
+        val path = ConfigurationFiles.defaultResourcePath(file)
+        val example = ConfigurationFiles::class.java.classLoader.getResourceAsStream(path)?.use(yaml::loadFromInputStream)
+        val schema = buildJsonObject {
+            put("\$schema", "http://json-schema.org/draft-07/schema#")
+            put("title", "TitleManager $version $file")
+            model.descriptor.schema(example = example).forEach(::put)
+        }
+        output.resolve(file.removeSuffix(".yml") + ".schema.json").writeText(json.encodeToString(schema) + "\n")
+    }
+}
+
+private fun SerialDescriptor.schema(field: String = "", example: Any? = null): JsonObject = buildJsonObject {
+    if (serialName.removeSuffix("?").substringAfterLast('.') == "YamlNode") {
+        yamlAlternatives(field)
+        return@buildJsonObject
+    }
+    when (kind) {
+        StructureKind.CLASS -> {
+            put("type", "object")
+            put("additionalProperties", false)
+            val required = (0 until elementsCount).filterNot(::isElementOptional)
+            if (required.isNotEmpty()) putJsonArray("required") { required.forEach { add(getElementName(it)) } }
+            if (isModel<CountdownSettings>()) exactlyOne("duration", "deadline")
+            if (isModel<NamedIcon>()) {
+                exactlyOne("sprite", "head")
+                putJsonObject("dependencies") { putJsonArray("atlas") { add("sprite") } }
+            }
+            if (isModel<BossBarProgress>()) {
+                exactlyOne("value", "countdown", "current")
+                putJsonObject("dependencies") {
+                    putJsonArray("current") { add("max") }
+                    putJsonArray("max") { add("current") }
+                }
+            }
+            if ("rows" in elementNames && "content" in elementNames) {
+                putJsonObject("not") { putJsonArray("required") { add("rows"); add("content") } }
+            }
+            putJsonObject("properties") {
+                for (i in 0 until elementsCount) {
+                    val key = getElementName(i)
+                    put(key, propertySchema(i, (example as? Map<*, *>)?.get(key)))
+                }
+            }
+        }
+        StructureKind.MAP -> {
+            put("type", "object")
+            put("additionalProperties", getElementDescriptor(1).schema(field))
+        }
+        StructureKind.LIST -> {
+            put("type", "array")
+            put("items", getElementDescriptor(0).schema(field))
+            if (field == "rows") put("maxItems", MAX_SCOREBOARD_LINES)
+            if (field == "colors") put("minItems", 2)
+        }
+        SerialKind.ENUM -> putJsonArray("enum") { elementNames.forEach { add(it) } }
+        PrimitiveKind.STRING -> put("type", "string")
+        PrimitiveKind.BOOLEAN -> put("type", "boolean")
+        PrimitiveKind.DOUBLE -> put("type", "number")
+        PrimitiveKind.INT, PrimitiveKind.LONG -> put("type", "integer")
+        else -> error("Unsupported schema type $serialName")
+    }
+}
+
+private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject = buildJsonObject {
+    val key = getElementName(i)
+    val unit = getElementAnnotations(i).filterIsInstance<TimeUnit>().singleOrNull()?.name
+    // Fresh-install values can differ from the fallback used when an existing file omits a key.
+    when (example) {
+        is String -> putJsonArray("examples") { add(example) }
+        is Boolean -> putJsonArray("examples") { add(example) }
+        is Number -> putJsonArray("examples") { add(example) }
+    }
+    put("description", configurationHelp(serialName.substringAfterLast('.').removeSuffix("?"), key, unit))
+    when {
+        unit == "ticks or elapsed" -> {
+            putJsonArray("type") { add("integer"); add("string") }
+            put("minimum", 0)
+        }
+        key == "selection" -> choices(SelectionStrategy.entries.map { it.name.lowercase() })
+        key == "colorSpace" -> choices(listOf("HSL", "HSL Long"))
+        key == "scope" -> putJsonArray("enum") { CountdownScope.entries.forEach { add(it.name.lowercase()) } }
+        key == "start" -> putJsonArray("enum") { add("automatic"); add("manual") }
+        key == "onDisconnect" -> putJsonArray("enum") { DisconnectPolicy.entries.forEach { add(it.name.lowercase()) } }
+        key == "color" && "progress" in elementNames ->
+            choices(BossBarColor.entries.map { it.name.lowercase() }, dynamic = true)
+        key == "style" && "progress" in elementNames ->
+            choices(BossBarStyle.entries.map { it.name.lowercase().replace('_', '-') }, dynamic = true)
+        isModel<BossBarProgress>() && key in listOf("value", "current", "max") ->
+            putJsonArray("type") { add("number"); add("string") }
+        else -> getElementDescriptor(i).schema(key, example).forEach(::put)
+    }
+}
+
+// These fields are decoded a second time by the plugin after it distinguishes scalar and object forms.
+private fun JsonObjectBuilder.yamlAlternatives(field: String) {
+    val model = when (field) {
+        "progress" -> serializer<BossBarProgress>()
+        "rows" -> serializer<SidebarRow>()
+        "actionbar" -> serializer<ActionFields>()
+        "bossBar" -> serializer<BarFields>()
+        "chat" -> serializer<AnnouncementChatLine>()
+        "messages" -> serializer<ScheduleEntryFields>()
+        "milestones", "onCancel", "onComplete" -> serializer<EntryFields>()
+        "shadow" -> serializer<ShadowSettings>()
+        else -> error("No YAML alternatives for $field")
+    }
+    putJsonArray("oneOf") {
+        if (field == "shadow") addJsonObject { put("const", false) }
+        else addJsonObject { put("type", "string") }
+        if (field == "progress") addJsonObject { put("type", "number") }
+        add(model.descriptor.schema())
+    }
+}
+
+private inline fun <reified T> SerialDescriptor.isModel() = serialName.removeSuffix("?") == serializer<T>().descriptor.serialName
+
+private fun JsonObjectBuilder.exactlyOne(vararg keys: String) {
+    putJsonArray("oneOf") {
+        for (key in keys) addJsonObject { putJsonArray("required") { add(key) } }
+    }
+}
+
+// Offer the usual spellings while accepting the parser's case-insensitive aliases.
+private fun JsonObjectBuilder.choices(names: List<String>, dynamic: Boolean = false) {
+    val alternatives = names.joinToString("|") { name ->
+        name.map {
+            when {
+                it.isLetter() -> "[${it.lowercaseChar()}${it.uppercaseChar()}]"
+                it == '-' -> "[-_]"
+                else -> it.toString()
+            }
+        }.joinToString("")
+    }
+    put("type", "string")
+    putJsonArray("anyOf") {
+        addJsonObject { putJsonArray("enum") { names.forEach { add(it) } } }
+        addJsonObject { put("pattern", "^($alternatives)$") }
+        if (dynamic) addJsonObject { put("pattern", "[%$]\\{") }
+    }
+}
