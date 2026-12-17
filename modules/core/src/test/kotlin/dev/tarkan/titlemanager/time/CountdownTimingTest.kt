@@ -16,6 +16,29 @@ class CountdownTimingTest {
     }
 
     @Test
+    fun `restore observes offline expiry silently and the next run completes normally`() {
+        var completions = 0
+        val saved = List(1024) {
+            Countdown.relative(2.seconds, clock).apply { start() }.checkpoint()
+        }
+        clock.epochMillis += 5000
+        val elapsed = measureTime {
+            for (record in saved) {
+                val timer = Countdown.relative(3.ticks, clock) { completions++ }
+                timer.restore(record)
+                assertEquals(CountdownState.COMPLETED, timer.snapshot().state)
+                assertEquals(0.seconds, timer.snapshot().remaining)
+                assertEquals(false, timer.hasEndedFor(1.ticks))
+                timer.start()
+                clock.serverTicks += 3
+                assertEquals(CountdownState.COMPLETED, timer.snapshot().state)
+            }
+        }
+        assertEquals(1024, completions)
+        println("Restored and reactivated 1,024 elapsed timers in $elapsed")
+    }
+
+    @Test
     fun `a second of lag advances elapsed and tick Countdowns by different fractions`() {
         val elapsed = Countdown.relative(2.seconds, clock)
         val ticks = Countdown.relative(40.ticks, clock)
