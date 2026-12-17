@@ -48,11 +48,13 @@ internal fun TextFormat.compose(
     values: List<Component>,
     styles: NamedStyles,
     unavailable: Set<Int> = emptySet(),
-    formatting: HudFormatting? = null
+    formatting: HudFormatting? = null,
+    icons: TagResolver? = null
 ): Component {
-    if (values.isEmpty()) return parseComponent(source, styles)
+    if (values.isEmpty() && icons == null) return parseComponent(source, styles)
     val markup = if (this == TextFormat.MIXED) source.color() else source
     val slots = TagResolver.builder()
+    if (icons != null) slots.resolver(icons)
     values.forEachIndexed { index, component ->
         slots.tag("tm_${index}", Tag.selfClosingInserting(component))
     }
@@ -86,7 +88,7 @@ private fun legacyTags(input: String) = codes.replace(input) {
 private class ValidatedTags(private val tags: TagResolver) : TagResolver by tags {
     override fun resolve(name: String, arguments: ArgumentQueue, context: Context): Tag? {
         // MiniMessage also probes the resolver for closing tags such as </font>.
-        if (!arguments.hasNext() && name != "head" && name != "sprite") return tags.resolve(name, arguments, context)
+        if (!arguments.hasNext() && name != "head" && name != "sprite" && name != "icon") return tags.resolve(name, arguments, context)
         return try {
             // Adventure accepts empty parts and silently discards a third argument.
             if (name == "font") {
@@ -108,7 +110,7 @@ internal fun createLint(styles: TagResolver) =
     MiniMessage.builder().tags(ValidatedTags(TagResolver.resolver(visualTags, styles))).strict(true).build()
 
 private val unfinishedObject = Regex(
-    """(?<!\\)<(?:sprite|head):(?!(?:[^<>'"]++|'[^']*'|"[^"]*")*>)""", RegexOption.IGNORE_CASE
+    """(?<!\\)<(?:sprite|head|icon):(?!(?:[^<>'"]++|'[^']*'|"[^"]*")*>)""", RegexOption.IGNORE_CASE
 )
 private val emptyStyle = Regex("""(?<!\\)<style:?>""", RegexOption.IGNORE_CASE)
 private val reset = Regex("""(?<!\\)<reset>""", RegexOption.IGNORE_CASE)
@@ -116,7 +118,7 @@ private val reset = Regex("""(?<!\\)<reset>""", RegexOption.IGNORE_CASE)
 internal fun checkSpans(source: String, location: String, warn: (String) -> Unit, lint: MiniMessage) {
     if ('<' !in source) return
     if (unfinishedObject.containsMatchIn(source)) {
-        throw ConfigurationException("$location: Unclosed sprite or head tag in $source. Check quotes and the closing >.")
+        throw ConfigurationException("$location: Unclosed sprite, head or icon tag in $source. Check quotes and the closing >.")
     }
     if (emptyStyle.containsMatchIn(source)) {
         throw ConfigurationException("$location: Missing style name in $source. Use <style:name> from styles.yml.")

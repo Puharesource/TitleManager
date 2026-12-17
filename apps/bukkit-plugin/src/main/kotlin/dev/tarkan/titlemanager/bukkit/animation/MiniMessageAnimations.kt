@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.animation
 import dev.tarkan.titlemanager.animation.*
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.NamedStyles
+import dev.tarkan.titlemanager.bukkit.configuration.iconTag
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
@@ -28,6 +29,13 @@ internal class MiniMessageAnimations(
     private val lines: IntermediaryParser,
     val namedStyles: NamedStyles
 ) {
+    private val liveIcons = namedStyles.icons.filterValues { icon ->
+        listOfNotNull(icon.sprite, icon.head, icon.fallback).any { '%' in it }
+    }.keys
+    private val iconReference = Regex("""(?<!\\)<icon:['"]?([^:'">]+)['"]?>""", RegexOption.IGNORE_CASE)
+    private val icons = namedStyles.icons.mapValues { (name, icon) -> icon.compile(name, variables, placeholders) }
+    fun icons(context: PlayerContext) = iconTag { name -> icons[name]?.invoke(context) }
+
     private val animations = AnimationPlaceholderRegistry.build<PlayerContext> {
         addBuiltinAnimations(gradients, String::color)
     }
@@ -39,7 +47,15 @@ internal class MiniMessageAnimations(
         requireAvailable: Boolean = false,
         nodes: List<IntermediaryLineNode> = line.parse()
     ): TimelineAnimation<PlayerContext, HudFrame> {
-        fun literal(text: String) = StaticAnimation<PlayerContext, HudFrame>(TimedItem(line.timing, HudFrame(text)))
+        fun literal(text: String): TimelineAnimation<PlayerContext, HudFrame> {
+            // A named icon can be the only source of live values on an otherwise static line.
+            val live = liveIcons.isNotEmpty() && iconReference.findAll(text).any { it.groupValues[1] in liveIcons }
+            val frame = StaticAnimation<PlayerContext, HudFrame>(TimedItem(line.timing, HudFrame(text, live)))
+            if (!live) return frame
+            return object : TimelineAnimation<PlayerContext, HudFrame> by frame {
+                override val refreshWhileVisible = true
+            }
+        }
         val parts: List<TimelineAnimation<PlayerContext, HudFrame>> = nodes.map { node ->
             when (node) {
                 is IntermediaryTextNode -> literal(node.text)

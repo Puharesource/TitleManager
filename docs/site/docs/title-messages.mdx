@@ -122,6 +122,40 @@ or aliases. Each value is resolved for the recipient and checked as part of
 the key. A missing, empty or invalid value skips that sprite and produces
 a diagnostic. A replacement cannot introduce another tag or atlas argument.
 
+### Reuse an icon and choose its text alternative
+
+Create an optional `icons.yml` alongside `advanced.yml`. Each name selects
+one sprite or one head. Only sprites accept an atlas.
+
+```yaml
+icons:
+  currency: {sprite: item/emerald, fallback: "$"}
+  level: {sprite: item/experience_bottle, fallback: "XP"}
+  player: {head: "%{player}", fallback: "%{player}"}
+  ruby: {sprite: "myserver:item/ruby", atlas: items, fallback: Ruby}
+  portrait: {head: "%{player}", fallback: ""}
+```
+
+Use the names in MiniMessage or mixed fields. For example, in
+`welcome-title.yml` you can place a portrait beside the player's name.
+
+```yaml
+textFormat: minimessage
+title: '<gold><icon:portrait>%{player}</gold>'
+subtitle: '<icon:currency>10 <icon:level> %{level}'
+```
+
+If the display cannot send images or a source fails to resolve, the
+portrait disappears and the name appears once. The currency and level
+icons become `$` and `XP`. Fallback text inherits the surrounding style.
+Placeholders in sources and alternatives resolve separately for each
+recipient. Replacement values cannot add tags.
+
+Omit `fallback` for a readable vanilla sprite name or an available account
+name. Check HUD diagnostics when neither is available. An unverified
+resource pack alone leaves the image in place on supported displays.
+Inline `<head:...>` and `<sprite:...>` tags work without this file.
+
 ## Reuse a heading and logo
 
 Create an optional `styles.yml` alongside `advanced.yml`.

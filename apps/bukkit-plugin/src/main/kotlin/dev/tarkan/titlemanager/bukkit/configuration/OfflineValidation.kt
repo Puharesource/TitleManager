@@ -99,7 +99,7 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversion: 
     Runtime.getRuntime().addShutdownHook(cleanup)
     try {
         val optional = listOf(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME, ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME,
-            ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME)
+            ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME, ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME)
         for (name in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES + optional) {
             val file = candidate.resolve(name)
             if (file.notExists(NOFOLLOW_LINKS)) continue

@@ -51,12 +51,20 @@ fun Component.toRichText(authored: Boolean = true): RichText {
 
 /** @suppress */
 @JvmSynthetic
-fun RichText.toComponent(color: (String) -> TextColor): Component = toComponent(color) { _, atlas -> atlas }
+fun RichText.toComponent(color: (String) -> TextColor): Component = toComponent(color, { _, atlas -> atlas })
 
 /** @suppress */
 @JvmSynthetic
-fun RichText.toComponent(color: (String) -> TextColor, spriteAtlas: (Key, Key?) -> Key?): Component {
-    val builder = inlineObject?.contents(spriteAtlas)?.let { Component.`object`().contents(it) } ?: Component.text().content(text)
+fun RichText.toComponent(color: (String) -> TextColor, spriteAtlas: (Key, Key?) -> Key?, keepFallback: Boolean = false): Component {
+    val image = inlineObject?.contents(spriteAtlas)
+    val builder = when {
+        image == null -> Component.text().content(text)
+        // ObjectComponent has no alternative. Carry both values until HudFormatting
+        // selects one for the surface. The server-independent JSON export skips this wrapper.
+        keepFallback && inlineObject?.fallback != null -> Component.translatable().key("titlemanager.icon")
+            .fallback(inlineObject?.fallback).arguments(Component.`object`(image))
+        else -> Component.`object`().contents(image)
+    }
     style.color?.let { builder.color(color(it)) }
     style.font?.let { builder.font(Key.key(it)) }
     style.bold?.let { builder.decoration(TextDecoration.BOLD, it) }
@@ -64,6 +72,6 @@ fun RichText.toComponent(color: (String) -> TextColor, spriteAtlas: (Key, Key?) 
     style.underlined?.let { builder.decoration(TextDecoration.UNDERLINED, it) }
     style.strikethrough?.let { builder.decoration(TextDecoration.STRIKETHROUGH, it) }
     style.obfuscated?.let { builder.decoration(TextDecoration.OBFUSCATED, it) }
-    for (child in children) builder.append(child.toComponent(color, spriteAtlas))
+    for (child in children) builder.append(child.toComponent(color, spriteAtlas, keepFallback))
     return builder.build()
 }

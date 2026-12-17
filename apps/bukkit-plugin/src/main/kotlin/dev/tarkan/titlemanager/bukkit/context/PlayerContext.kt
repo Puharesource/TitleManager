@@ -109,6 +109,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val intermediaryParser get() = runtime.intermediaryParser
     private val miniMessageAnimations get() = runtime.miniMessageAnimations
     private val animationParser get() = runtime.animationParser
+    internal fun icons() = miniMessageAnimations.icons(this)
     internal val namedStyles get() = miniMessageAnimations.namedStyles
     internal val countdowns get() = if (advancedConfiguration.usingConfig) runtime.countdowns else null
     internal val actionbarConfiguration get() = runtime.actionbarConfiguration

@@ -24,6 +24,18 @@ private val expression = Regex("""%\{[^}]+}|%[^% ]+%""")
 
 private fun String.identifier() = if ('%' in this) expression.replace(this, "x") else this
 
+/** @suppress */
+@JvmSynthetic
+fun validSpriteKey(value: String, template: Boolean = false) =
+    key.matches(if (template) value.identifier() else value)
+
+/** @suppress */
+@JvmSynthetic
+fun validHeadSource(value: String, template: Boolean = false): Boolean {
+    val id = if (template) value.identifier() else value
+    return name.matches(id) || uuid.matches(id) || (('/' in id || ':' in id) && key.matches(id))
+}
+
 // Colons inside unresolved placeholder expressions separate provider arguments,
 // even in an unquoted MiniMessage identifier. At runtime the slots have no colons.
 private fun ArgumentQueue.source(): String = buildString {
@@ -75,8 +87,7 @@ fun inlineTags(
                 return@tag Tag.selfClosingInserting(Component.empty())
             }
             val hat = if (args.hasNext()) args.pop().value() else "true"
-            val id = source.checkable()
-            if (!name.matches(id) && !uuid.matches(id) && !(('/' in id || ':' in id) && key.matches(id))) {
+            if (!validHeadSource(source.checkable())) {
                 if (values.isNotEmpty()) {
                     inlineIssue("Invalid head identifier after substitution. Supply a player name, UUID or skin texture path.")
                     return@tag Tag.selfClosingInserting(Component.empty())
@@ -91,11 +102,18 @@ fun inlineTags(
         .build()
 }
 
+/** @suppress */
+@JvmSynthetic
+fun InlineObject.inlineMarker(): TranslatableComponent = when (this) {
+    is InlineObject.PlayerHead -> Component.translatable(HEAD, Component.text(source), Component.text(hat))
+    is InlineObject.Sprite -> Component.translatable(SPRITE, listOfNotNull(atlas, source).map { Component.text(it) })
+}.fallback(fallback)
+
 internal fun TranslatableComponent.inlineObject(): InlineObject {
     val args = arguments().map { (it.value() as TextComponent).content() }
     return when (key()) {
-        HEAD -> InlineObject.PlayerHead(args.first(), args.last().toBooleanStrict())
-        SPRITE -> InlineObject.Sprite(args.last(), args.first().takeIf { args.size == 2 })
+        HEAD -> InlineObject.PlayerHead(args.first(), args.last().toBooleanStrict(), fallback())
+        SPRITE -> InlineObject.Sprite(args.last(), args.first().takeIf { args.size == 2 }, fallback())
         else -> error("Unknown inline object")
     }
 }
