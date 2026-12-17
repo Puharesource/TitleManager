@@ -1227,7 +1227,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         fun modern(mode: TextFormat?) = (mode ?: advancedConfiguration.textFormat) != TextFormat.LEGACY
         val announcer = runtime.configuration.announcerConfiguration
         val welcomes = runtime.configuration.welcomes
-        return modern(format) || (announcer.enabled && modern(announcer.textFormat)) ||
+        return modern(format) || modern(announcer.textFormat) ||
             (welcomes != null && welcomes.bossBars.isNotEmpty() && modern(welcomes.textFormat))
     }
 
