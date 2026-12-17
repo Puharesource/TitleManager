@@ -9,6 +9,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.plugin.PlayerSnapshot
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
+import dev.tarkan.titlemanager.bukkit.api.ActionbarSuspension
 import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfigurationPart
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
@@ -56,6 +57,7 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.title.Title
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
 import org.koin.java.KoinJavaComponent.inject
 import java.io.Closeable
 import java.time.Duration
@@ -67,7 +69,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val intermediaryParser: IntermediaryParser by inject(IntermediaryParser::class.java)
     private val miniMessageAnimations: MiniMessageAnimations by inject(MiniMessageAnimations::class.java)
     private val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
-    private val actionbarConfiguration: ActionbarConfiguration by inject(ActionbarConfiguration::class.java)
+    internal val actionbarConfiguration: ActionbarConfiguration by inject(ActionbarConfiguration::class.java)
     private val advancedConfiguration: AdvancedConfiguration by inject(AdvancedConfiguration::class.java)
     private val scoreboardConfiguration: ScoreboardConfiguration by inject(ScoreboardConfiguration::class.java)
     private val playerListConfiguration: PlayerListConfiguration by inject(PlayerListConfiguration::class.java)
@@ -117,6 +119,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private var pendingWelcome: Job? = null
     private var welcomeSessionId: Long? = null
     private var backgroundPlayback: ActionbarPlayback? = null
+    private val actionbarSuspensions = mutableMapOf<Any, Plugin>()
+    private val actionbarSuspended get() = actionbarSuspensions.isNotEmpty()
     private var foreground: ActionbarDisplay? = null
     private var visibleActionbar: ActionbarDisplay? = null
 
@@ -314,16 +318,28 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         val animation: Animation<PlayerContext, String> = createAnimation(message, format)
         stopActionbar()
-        val playback = if (lifetime == ActionbarLifetime.Native) null else {
-            ActionbarPlayback(animation, format, animationMode, actionbarConfiguration.updateIntervalMilliseconds)
-        }
-        val display = ActionbarDisplay(lifetime, playback, messageId)
+        val display = ActionbarDisplay(lifetime, source = message, messageId = messageId, format = format, mode = animationMode)
         foreground = display
         visibleActionbar = display
-        display.job = coroutineScopeManager.scope.launch {
-            if (playback != null) {
+        display.start(animation, delay)
+        return display.sessionId
+    }
+
+    private fun ActionbarDisplay.start(animation: Animation<PlayerContext, String>, delay: Long) {
+        job?.cancel()
+        val updated = if (lifetime == ActionbarLifetime.Native) null else {
+            ActionbarPlayback(animation, format, mode, actionbarConfiguration.updateIntervalMilliseconds)
+        }
+        playback = updated
+        // An edit to a running timeline needs no second first-frame job.
+        if (updated != null && timer != null) {
+            if (!actionbarSuspended) timer?.present(updated.current())
+            return
+        }
+        job = coroutineScopeManager.scope.launch {
+            if (updated != null) {
                 delay(delay)
-                display.send { playback.current(restart = true) }
+                send()
                 return@launch
             }
             var firstValue = true
@@ -339,11 +355,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 }
                 .collect {
                     val frame = it.component(format)
-                    display.send { frame }
+                    send(frame)
                 }
         }
-
-        return display.sessionId
     }
 
     fun setPlayerListHeaderAndFooter(
@@ -545,6 +559,23 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         lastScoreboardValues.clear()
     }
 
+    internal fun suspendActionbar(owner: Plugin): ActionbarSuspension {
+        require(owner.isEnabled) { "Actionbar suspension requires an enabled plugin" }
+        val request = Any()
+        actionbarSuspensions[request] = owner
+        return ActionbarSuspension {
+            if (actionbarSuspensions.remove(request) != null) resumeActionbarIfReady()
+        }
+    }
+
+    internal fun releaseActionbarSuspensions(owner: Plugin) {
+        if (actionbarSuspensions.values.removeAll { it === owner }) resumeActionbarIfReady()
+    }
+
+    private fun resumeActionbarIfReady() {
+        if (!actionbarSuspended && player.isOnline) visibleActionbar?.timer?.resume()
+    }
+
     private fun stopActionbar() {
         if (foreground !== visibleActionbar) foreground?.stop()
         foreground = null
@@ -568,7 +599,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val sessionId = actionbarSessionId
         if (player.isOnline) {
             callRuntimeBlocking(runtimeVersionModule.threadingPolicy.actionbar) {
-                if (sessionId == actionbarSessionId) runtimeVersionModule.sendActionBar(player, Component.empty())
+                if (!actionbarSuspended && sessionId == actionbarSessionId) {
+                    runtimeVersionModule.sendActionBar(player, Component.empty())
+                }
             }
         }
     }
@@ -577,6 +610,14 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         if (titleSessionId == sessionId) {
             cancelTitleJob()
         }
+    }
+
+    internal fun updateActionbarSession(sessionId: Long, text: String): Boolean {
+        val display = foreground?.takeIf { it.sessionId == sessionId } ?: return false
+        if (display.timer?.remaining()?.quantity == 0L) return false
+        display.start(createAnimation(text, display.format), delay = 0)
+        display.source = text
+        return true
     }
 
     fun cancelActionbarSession(sessionId: Long) {
@@ -605,6 +646,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val wasVisible = visibleActionbar != null
         stopActionbar()
         if (wasVisible) clearActionbar()
+        actionbarSuspensions.clear()
         cancelScoreboardJob()
     }
 
@@ -674,7 +716,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val dispatcher = if (restore) Dispatchers.Unconfined else coroutineScopeManager.context
         display.job = coroutineScopeManager.scope.launch(dispatcher) {
             // Restore directly on the expiry tick. The hidden timeline has no running job.
-            display.send { playback.current(restart = !restore) }
+            display.send(restart = !restore)
         }
         return true
     }
@@ -783,8 +825,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         private var lastText: String? = null
         private var component: Component = Component.empty()
 
-        fun current(restart: Boolean = false): Component {
-            if (restart) start = plugin.elapsedTimeSource.markNow()
+        fun restart() {
+            start = plugin.elapsedTimeSource.markNow()
+        }
+
+        fun current(): Component {
             val elapsed = start.elapsedNow().inWholeMilliseconds
             val period = timeline.totalMilliseconds
             val position = if (mode == ActionbarAnimationMode.LOOP && period != null && period > 0) elapsed % period else elapsed
@@ -803,23 +848,28 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val frame: Component?,
         val lifetime: ActionbarLifetime?,
         val remaining: TitleManagerDuration?,
-        val backgroundVisible: Boolean
+        val backgroundVisible: Boolean,
+        val suspended: Boolean
     )
 
     internal fun actionbarStatus(): ActionbarStatus {
         val current = foreground
         val timer = current?.timer
         val visible = visibleActionbar
+        val frame = if (actionbarSuspended) current?.source?.let { Component.text(it) } else timer?.lastSent
         return ActionbarStatus(
-            current?.messageId, timer?.lastSent, current?.lifetime, timer?.remaining(),
-            visible !== current && visible?.timer != null
+            current?.messageId, frame, current?.lifetime, timer?.remaining(),
+            !actionbarSuspended && visible !== current && visible?.timer != null, actionbarSuspended
         )
     }
 
     private inner class ActionbarDisplay(
         val lifetime: ActionbarLifetime,
-        val playback: ActionbarPlayback?,
-        val messageId: String? = null
+        var playback: ActionbarPlayback? = null,
+        var source: String? = null,
+        val messageId: String? = null,
+        val format: TextFormat? = null,
+        val mode: ActionbarAnimationMode = ActionbarAnimationMode.LOOP
     ) {
         val sessionId = nextActionbarSessionId()
         var job: Job? = null
@@ -831,7 +881,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             job?.cancel()
         }
 
-        suspend fun send(render: () -> Component) {
+        suspend fun send(nativeFrame: Component? = null, restart: Boolean = true) {
             callRuntime(runtimeVersionModule.threadingPolicy.actionbar) {
                 if (visibleActionbar !== this) {
                     // A long native animation can outlive an individual packet.
@@ -839,21 +889,18 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     visibleActionbar?.stop()
                     visibleActionbar = this
                 }
-                val frame = render()
-                runtimeVersionModule.sendActionBar(player, frame)
-                val current = timer
-                if (current == null) timer = ActionbarTimer(this, frame)
-                else current.packetDelivered(frame)
+                val current = timer ?: ActionbarTimer(this).also { timer = it }
+                // Native animations supply their own frames. Other timelines can be sampled on release.
+                if (restart) playback?.restart()
+                if (actionbarSuspended && playback != null) return@callRuntime
+                current.present(nativeFrame ?: checkNotNull(playback).current())
             }
         }
     }
 
-    // Start on the first delivered frame. Check both clocks on the Bukkit thread so
-    // a stalled server catches up once, without replaying missed refreshes.
-    private inner class ActionbarTimer(
-        private val display: ActionbarDisplay,
-        var lastSent: Component
-    ) : Runnable {
+    // Start when the first frame is due, even while another plugin controls the display.
+    private inner class ActionbarTimer(private val display: ActionbarDisplay) : Runnable {
+        var lastSent: Component? = null
         private var lastSample = 0L
         private val start = plugin.elapsedTimeSource.markNow()
         private var lastUpdate = 0L
@@ -873,18 +920,28 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             }
         }
 
-        fun packetDelivered(frame: Component) {
+        fun resume() = update(resuming = true)
+
+        fun present(frame: Component) {
+            if (!actionbarSuspended) runtimeVersionModule.sendActionBar(player, frame)
             lastSent = frame
             lastUpdate = start.elapsedNow().inWholeMilliseconds
         }
 
         override fun run() {
+            ticks++
+            update(resuming = false)
+        }
+
+        private fun update(resuming: Boolean) {
             if (visibleActionbar !== display || display.timer !== this) return
             val lifetime = display.lifetime
             val elapsed = start.elapsedNow().inWholeMilliseconds
-            ticks++
             if (lifetime == ActionbarLifetime.Native) {
-                if (elapsed - lastUpdate < 3000) return
+                if (elapsed - lastUpdate < 3000) {
+                    if (resuming) lastSent?.let(::present)
+                    return
+                }
                 task.cancel()
                 display.timer = null
                 visibleActionbar = null
@@ -892,22 +949,19 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 if (player.isOnline) showBackground(restore = true)
             } else if (lifetime is ActionbarLifetime.Timed && expired(lifetime.duration, elapsed)) {
                 when (lifetime.expiration) {
-                    ActionbarLifetime.Expiration.CLEAR -> finishForeground(clear = true)
+                    ActionbarLifetime.Expiration.CLEAR -> finishForeground(clear = !resuming)
                     ActionbarLifetime.Expiration.FADE -> {
                         // Allow an explicit clear during the client's 60-tick lifetime.
-                        if (elapsed - lastUpdate >= 3000) finishForeground(clear = false)
+                        if (lastSent == null || elapsed - lastUpdate >= 3000) finishForeground(clear = false)
                     }
                 }
-            } else {
+            } else if (!actionbarSuspended) {
                 val playback = checkNotNull(display.playback)
-                val current = if (elapsed - lastSample >= playback.interval) {
+                val current = if (resuming || elapsed - lastSample >= playback.interval) {
                     lastSample = elapsed
                     playback.current()
-                } else lastSent
-                if (current != lastSent || elapsed - lastUpdate >= 1000) {
-                    runtimeVersionModule.sendActionBar(player, current)
-                    packetDelivered(current)
-                }
+                } else lastSent ?: return
+                if (resuming || current != lastSent || elapsed - lastUpdate >= 1000) present(current)
             }
         }
 
