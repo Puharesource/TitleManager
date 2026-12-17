@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
+import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.integration.externalTokens
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.bukkit.text.compose
@@ -27,7 +28,7 @@ internal data class HudFrame private constructor(private val parts: List<Part>) 
     }
     operator fun plus(other: HudFrame) = HudFrame(parts + other.parts)
 
-    fun render(format: TextFormat, expand: (String) -> String): Component {
+    fun render(format: TextFormat, context: PlayerContext): Component {
         val values = mutableListOf<Component>()
         fun insert(value: Component): String {
             values.add(value)
@@ -36,12 +37,12 @@ internal data class HudFrame private constructor(private val parts: List<Part>) 
         val markup = buildString {
             for (part in parts) append(when (part) {
                 is Source -> if ('%' !in part.text) part.text else externalTokens.replace(part.text) {
-                    insert(ComponentSerializer.deserialize(expand(it.value)))
+                    insert(ComponentSerializer.deserialize(context.expandExternal(it.value)))
                 }
                 is Value -> insert(part.component)
-                is Nested -> insert(part.frame.render(format, expand))
+                is Nested -> insert(part.frame.render(format, context))
             })
         }
-        return format.compose(markup, values)
+        return format.compose(markup, values, context.namedStyles)
     }
 }

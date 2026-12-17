@@ -108,6 +108,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val intermediaryParser get() = runtime.intermediaryParser
     private val miniMessageAnimations get() = runtime.miniMessageAnimations
     private val animationParser get() = runtime.animationParser
+    internal val namedStyles get() = miniMessageAnimations.namedStyles
     internal val countdowns get() = if (advancedConfiguration.usingConfig) runtime.countdowns else null
     internal val actionbarConfiguration get() = runtime.actionbarConfiguration
     private val advancedConfiguration get() = runtime.advancedConfiguration
@@ -566,12 +567,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         updateIntervalMilliseconds: Long = scoreboardConfiguration.updateIntervalMilliseconds
     ): Long {
         val layout = SidebarLayout(Sidebar.Formatted(title), content.map { Sidebar.Row(Sidebar.Formatted(it)) },
-            TextFormat.LEGACY, showScores = true)
+            TextFormat.LEGACY, showScores = true, namedStyles = scoreboardConfiguration.namedStyles)
         return startSidebar(layout, updateIntervalMilliseconds)
     }
 
     fun setScoreboard(layout: Sidebar): Long {
-        val settings = layout.prepare(scoreboardConfiguration.textFormat, plugin.hudFormatting, plugin.logger::warning)
+        val settings = layout.prepare(scoreboardConfiguration, plugin.hudFormatting, plugin.logger::warning)
         return startSidebar(settings, scoreboardConfiguration.updateIntervalMilliseconds)
     }
 
@@ -994,7 +995,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val frame = createAnimation(source, format).firstFrame(this) ?: return RichText("")
         val mode = format ?: advancedConfiguration.textFormat
         return if (mode == TextFormat.LEGACY) ComponentSerializer.deserialize(frame.source.expandLegacy()).toRichText()
-        else frame.render(mode, ::expandExternal).toRichText()
+        else frame.render(mode, this).toRichText()
     }
 
     fun sendChatFrame(source: String, format: TextFormat? = null) =
@@ -1087,7 +1088,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private fun HudFrame.component(override: TextFormat?): Component {
         val format = override ?: advancedConfiguration.textFormat
         if (format == TextFormat.LEGACY) return ComponentSerializer.deserialize(source.hudText())
-        return render(format, ::expandExternal).toRichText().toComponent(plugin.hudFormatting)
+        return render(format, this@PlayerContext).toRichText().toComponent(plugin.hudFormatting)
     }
 
     private fun String.hudText() = plugin.hudFormatting.adapt(expandLegacy())

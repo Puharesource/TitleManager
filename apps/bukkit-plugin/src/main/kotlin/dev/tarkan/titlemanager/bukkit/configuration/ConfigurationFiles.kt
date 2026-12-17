@@ -3,7 +3,8 @@ package dev.tarkan.titlemanager.bukkit.configuration
 import java.nio.file.Path
 import kotlin.io.path.outputStream
 
-fun isSplitConfigurationFile(name: String): Boolean = name in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES
+fun isSplitConfigurationFile(name: String): Boolean =
+    name in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES || name == ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME
 
 internal object ConfigurationFiles {
     const val DEFAULT_CONFIGURATION_DIRECTORY = "DefaultConfigs"
@@ -12,6 +13,7 @@ internal object ConfigurationFiles {
     const val SCRIPTS_DIRECTORY_NAME = "scripts"
     const val MAX_LEGACY_SCOREBOARD_LINES = 15
 
+    const val STYLES_CONFIGURATION_FILE_NAME = "styles.yml"
     const val ADVANCED_CONFIGURATION_FILE_NAME = "advanced.yml"
     const val PLAYER_LIST_CONFIGURATION_FILE_NAME = "player-list.yml"
     const val PLACEHOLDER_CONFIGURATION_FILE_NAME = "placeholder.yml"
