@@ -79,6 +79,12 @@ Use a positive [Welcome duration](examples/durations/welcome-actionbar.yml) at t
 
 For a fresh install use the unified Welcome in `welcome.yml`. Use `delay: 1s` for the whole greeting or `actionbar: {text: Ready, delay: 5s}` for a separate delay from the same event. A first visit inherits the root greeting unless overridden. Check whether `welcome.yml` already exists before editing a split design. A non-empty unified file takes precedence.
 
+### Coordinated variants
+
+Use direct content or a `variants` map at each level. Keep IDs stable. Choose `selection: random` (default), `sequential` for file order, `shuffle` for a cycle or `weighted` for relative weights. With two eligible choices, default repeat avoidance forces alternation and warns about unequal weights. Use `avoidRepeats: false` for proportional draws. Compare `firstJoin`, returning `onJoin` and destination `onEnter` in the Viewer. Pin a variant ID or clear it and replay a fixed seed.
+
+Try the [single greeting](examples/welcome/single/welcome.yml), the [variants](examples/welcome/variants/welcome.yml) with [Boss bars](examples/welcome/variants/boss-bars.yml) or the [world overrides](examples/welcome/world/welcome.yml). Use one design per ZIP. Compare the introduction on a first visit with the delayed hint for returning players. Check the same player's next choice after reconnecting. Leaving or reloading cancels pending displays. Only a delivered part advances that player's history. Keep any existing named bars when enabling Boss bars.
+
 ### Existing split designs
 
 Use nonnegative whole milliseconds for delay and ticks for Title fades and stay (20/s). First visits use `firstJoin` even in listed worlds. Returns use the exact `worlds` entry or top level. World changes trigger only matching destinations. Specify each block fully. Omitted fields use model defaults without inheriting parent edits. Disabled blocks suppress that welcome without fallback. Quote YAML text. Static Actionbars can appear immediately despite delays.
@@ -138,7 +144,7 @@ Without the CLI, reverse only legacy `content` once. For the local Ravenhold exa
 
 ### Convert split Welcomes on request
 
-Use the trusted validator on a private candidate after 2.x migration. Run `java -jar TitleManager.jar ./candidate --json --welcome=preview` with the same evidence. If there is no `welcomeConversion.proposed`, leave the files alone. Compare first visits, returns and world changes with the original. Check each display's text, formatting, delay, Title phases and Actionbar lifetime. A missing split half uses bundled defaults. An omitted `worlds` map can add `nether-world`. Keep empty fields and disabled displays.
+Use the trusted validator on a private candidate after 2.x migration. Run `java -jar TitleManager.jar ./candidate --json --welcome=preview` with the same evidence. If there is no `welcomeConversion.proposed`, leave the files alone. Compare first visits, returns and world changes with the original. Check each display's text, formatting, delay, Title phases and Actionbar lifetime. A missing split half uses bundled defaults. An omitted `worlds` map can add `nether-world`. Keep empty fields and disabled displays. Check the end of static Titles with zero fades. Conversion preserves the configured stay and drops the extra 20 ticks of overlap.
 
 Show the timing warning. At 20 TPS the bundled split Nether Title can start on tick 3 and the native Actionbar on tick 1. Both wait until tick 20 after conversion. Entering the Nether from another world shows only the Title. After approval, repeat with `--welcome=apply`, compare `welcome.yml` with the preview and revalidate. Deliver only that file. Keep both originals to roll back by removing the new file.
 

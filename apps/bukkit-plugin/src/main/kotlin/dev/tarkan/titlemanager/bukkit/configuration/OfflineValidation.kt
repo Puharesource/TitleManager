@@ -101,7 +101,7 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
     Runtime.getRuntime().addShutdownHook(cleanup)
     try {
         val optional = listOf(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME, ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME,
-            ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME)
+            ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME, ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME)
         for (name in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES + optional) {
             val file = candidate.resolve(name)
             if (file.notExists(NOFOLLOW_LINKS)) continue
@@ -135,7 +135,8 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
             structural[welcomeFile] = convertWelcome(config)
             report.warnings += "welcome.yml: The converted Welcome waits for each configured delay from the event. " +
                 "Legacy animations and native Actionbars can appear earlier. In the bundled Nether example at 20 TPS, " +
-                "the Title and Actionbar move from ticks 3 and 1 to tick 20. Compare the first frames in the Viewer."
+                "the Title and Actionbar move from ticks 3 and 1 to tick 20. Compare the first frames in the Viewer. " +
+                "With both fades at zero, a static Title loses the split renderer's extra 20 ticks of stay."
         }
         if (Conversion.ANNOUNCEMENTS in conversions && newsFile in originals && config.announcerConfiguration.announcements.isNotEmpty()) {
             try {
@@ -167,7 +168,10 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
         if (config.advancedConfiguration.usingConfig) {
             if (config.bossBarsConfiguration.enabled) {
                 if (version == "1.8" || version.startsWith("1.8.")) {
-                    report.warnings += "boss-bars.yml: Minecraft $version skips Boss bars. Native Boss bars require Minecraft 1.9+."
+                    val welcome = if (config.welcomes?.enabledMessages.orEmpty().any { it.bossBar != null }) {
+                        " Other enabled displays in welcome.yml remain available."
+                    } else ""
+                    report.warnings += "boss-bars.yml: Minecraft $version skips Boss bars. Native Boss bars require Minecraft 1.9+.$welcome"
                 } else {
                     report.runtimeChecks += "boss-bars.yml: Check for boss-bar=available in /tm diagnostics."
                 }

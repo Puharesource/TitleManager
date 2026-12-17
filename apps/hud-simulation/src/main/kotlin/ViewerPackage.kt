@@ -85,7 +85,8 @@ fun previewPackage(input: JsonObject): JsonObject {
         require(player.permissions.orEmpty().sumOf { it.length + 1 } <= 4096) { "Shorten the permissions list." }
     }
     return withViewerFiles(files) { folder ->
-        val report = validateOffline(folder.toPath())
+        val version = input.getValue("version").jsonPrimitive.content
+        val report = validateOffline(folder.toPath(), mapOf("server-version" to version))
         require(report.errors.isEmpty()) { report.errors.joinToString("\n") }
         // Populate missing files from the plugin, including usingConfig: true for a fresh installation.
         ConfigurationManager({ ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }, folder.toPath())
@@ -95,7 +96,7 @@ fun previewPackage(input: JsonObject): JsonObject {
                 EnvironmentInput.Join("Alice", false, world("firstWorld")),
                 EnvironmentInput.Join("Bob", true, world("returningWorld"))
             ),
-            integrations = viewerProviders, initialVersion = input.getValue("version").jsonPrimitive.content,
+            integrations = viewerProviders, initialVersion = version,
             strict = true, playbackTicks = seconds * 20, playerEdits = editsByTick,
             initialWelcome = input.welcomePreview()
         )
@@ -108,6 +109,8 @@ fun previewPackage(input: JsonObject): JsonObject {
         val export = if (baseline.isEmpty()) effective else changes.filter { (path, text) -> text != baseline[path] }
         buildJsonObject {
             result.forEach { (key, value) -> put(key, value) }
+            val warnings = listOfNotNull(result["warning"]?.jsonPrimitive?.content) + report.warnings
+            if (warnings.isNotEmpty()) put("warning", warnings.distinct().joinToString("\n"))
             put("files", Json.encodeToJsonElement(effective))
             put("submitted", Json.encodeToJsonElement(changes.keys))
             put("defaults", Json.encodeToJsonElement(effective.keys - files.keys))

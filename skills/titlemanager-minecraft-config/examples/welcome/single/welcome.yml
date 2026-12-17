@@ -1,0 +1,6 @@
+textFormat: minimessage
+enabled: true
+delay: 1s
+title: "<aqua>Welcome back, %{name}!</aqua>"
+subtitle: "<gray>Enjoy your stay</gray>"
+actionbar: "<green>There are %{online} players online</green>"

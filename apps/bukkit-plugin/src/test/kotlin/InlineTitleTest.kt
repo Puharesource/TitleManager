@@ -24,6 +24,41 @@ import org.mockbukkit.mockbukkit.entity.PlayerMock
 
 class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
     @Test
+    fun `named icons keep unverified art on Paper while a missing source uses its alternative`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            plugin.dataFolder.resolve("icons.yml").writeText("""
+                icons:
+                  ruby: {sprite: "hud:item/ruby", atlas: items, fallback: Ruby}
+                  mask: {head: "hud:skins/mask", fallback: "%{missing}"}
+                  account: {head: "%{missing}", fallback: "%{player}"}
+            """.trimIndent())
+            plugin.reload()
+            val titles = ConcurrentLinkedQueue<Component>()
+            val player = object : PlayerMock(server, "Alice") {
+                override fun showTitle(title: Title) {
+                    titles.add(title.title())
+                }
+            }
+            server.addPlayer(player)
+            GlobalContext.get().get<PlayerContextManager>().getContext(player).sendTitleAndSubtitle(
+                "A<icon:ruby><icon:mask><icon:account>B", "", Timing.default, format = TextFormat.MINIMESSAGE
+            )
+            val expected = Component.text("A")
+                .append(Component.`object`(ObjectContents.sprite(Key.key("items"), Key.key("hud:item/ruby"))))
+                .append(Component.`object`(ObjectContents.playerHead().texture(Key.key("hud:skins/mask")).build()))
+                .append(Component.text("AliceB"))
+            assertEventually { assertEquals(expected, titles.firstOrNull()?.compact()) }
+            val warning = assertNotNull(GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning)
+            assertContains(warning, "Cannot verify hud:item/ruby")
+            assertContains(warning, "icons.mask.fallback")
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `Paper reuses each recipient's signed skin across Title refreshes by name and UUID`() {
         val server = MockBukkit.mock()
         try {

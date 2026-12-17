@@ -47,6 +47,51 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `named icon placeholders identify invalid transformations before reload`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for (field in listOf("head", "fallback")) {
+            val source = if (field == "head") "" else "sprite: item/diamond, "
+            candidate.resolve("icons.yml").writeText("icons: {badge: {$source$field: '%{player|typo}'}}")
+            val error = validateOffline(candidate).errors.single()
+            for (part in listOf("icons.yml", "icons.badge.$field", "typo")) assertContains(error, part)
+        }
+    }
+
+    @Test
+    fun `named icon references are checked only in modern fields and point back to icons yml`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val list = candidate.resolve("player-list.yml")
+        list.writeText("header: '<icon:missing>'")
+        assertEquals(0, validateOffline(candidate).exitCode)
+        list.writeText("textFormat: mixed\nheader: '<icon:currency>'")
+        val missing = validateOffline(candidate).errors.single()
+        for (detail in listOf("player-list.yml", "header", "currency", "icons.yml")) assertContains(missing, detail)
+        candidate.resolve("icons.yml").writeText("icons: {currency: {sprite: item/emerald}}")
+        assertEquals(emptyList(), validateOffline(candidate).errors)
+        for (tag in listOf("<icon>", "<icon:>", "<icon:currency:extra>", "<icon:currency")) {
+            list.writeText("textFormat: minimessage\nheader: '$tag'")
+            assertContains(validateOffline(candidate).errors.single(), tag)
+        }
+    }
+
+    @Test
+    fun `named icon definitions select exactly one valid source and only sprites accept an atlas`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for ((definition, detail) in listOf(
+            "fallback: USD" to "sprite or head",
+            "sprite: item/diamond, head: Steve" to "sprite or head",
+            "head: Steve, atlas: items" to "atlas",
+            "sprite: item/diamond, atlas: Bad" to "atlas",
+            "head: Bad Name" to "head",
+            "sprite: Bad" to "sprite"
+        )) {
+            candidate.resolve("icons.yml").writeText("icons: {currency: {$definition}}")
+            val error = validateOffline(candidate).errors.single()
+            for (part in listOf("icons.yml", "icons.currency", detail)) assertContains(error, part)
+        }
+    }
+
+    @Test
     fun `Quest replay validates offline and identifies a broken personal Announcement reference`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         examples.resolve("announcements").toFile().copyRecursively(candidate.toFile())

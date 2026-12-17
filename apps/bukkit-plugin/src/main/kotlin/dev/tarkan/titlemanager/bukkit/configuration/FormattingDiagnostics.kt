@@ -17,6 +17,7 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
     val animations = folder.resolve("animations")
     val files = if (animations.isDirectory()) animations.listDirectoryEntries("*.txt").filter { it.isRegularFile() } else emptyList()
     val variables by lazy { variablePlaceholders(this@formattingWarnings) }
+    for ((name, icon) in namedStyles.icons) icon.compile(name, variables, placeholderConfiguration)
     // Check syntax in all assets without requiring services for unused frames.
     for (file in files) {
         file.useLines { lines ->
