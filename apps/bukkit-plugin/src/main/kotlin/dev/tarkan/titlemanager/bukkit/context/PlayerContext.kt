@@ -70,17 +70,34 @@ import kotlin.time.TimeMark
 
 @OptIn(FlowPreview::class)
 data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : Closeable {
-    private val coroutineScopeManager: CoroutineScopeManager by inject(CoroutineScopeManager::class.java)
-    private val intermediaryParser: IntermediaryParser by inject(IntermediaryParser::class.java)
-    private val miniMessageAnimations: MiniMessageAnimations by inject(MiniMessageAnimations::class.java)
-    private val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
-    internal val actionbarConfiguration: ActionbarConfiguration by inject(ActionbarConfiguration::class.java)
-    private val advancedConfiguration: AdvancedConfiguration by inject(AdvancedConfiguration::class.java)
-    private val scoreboardConfiguration: ScoreboardConfiguration by inject(ScoreboardConfiguration::class.java)
-    private val playerListConfiguration: PlayerListConfiguration by inject(PlayerListConfiguration::class.java)
-    private val playerStorage: PlayerStorage by inject(PlayerStorage::class.java)
-    private val runtimeVersionModule: RuntimeVersionModule by inject(RuntimeVersionModule::class.java)
-    private val externalPlaceholderIntegration: ExternalPlaceholderIntegration by inject(ExternalPlaceholderIntegration::class.java)
+    // A connection can span several configuration reloads. Bind lazy dependencies
+    // to the current runtime without replacing session handles or their clocks.
+    private class Runtime {
+        val coroutineScopeManager: CoroutineScopeManager by inject(CoroutineScopeManager::class.java)
+        val intermediaryParser: IntermediaryParser by inject(IntermediaryParser::class.java)
+        val miniMessageAnimations: MiniMessageAnimations by inject(MiniMessageAnimations::class.java)
+        val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
+        val actionbarConfiguration: ActionbarConfiguration by inject(ActionbarConfiguration::class.java)
+        val advancedConfiguration: AdvancedConfiguration by inject(AdvancedConfiguration::class.java)
+        val scoreboardConfiguration: ScoreboardConfiguration by inject(ScoreboardConfiguration::class.java)
+        val playerListConfiguration: PlayerListConfiguration by inject(PlayerListConfiguration::class.java)
+        val playerStorage: PlayerStorage by inject(PlayerStorage::class.java)
+        val runtimeVersionModule: RuntimeVersionModule by inject(RuntimeVersionModule::class.java)
+        val externalPlaceholderIntegration: ExternalPlaceholderIntegration by inject(ExternalPlaceholderIntegration::class.java)
+    }
+
+    @Volatile private var runtime = Runtime()
+    private val coroutineScopeManager get() = runtime.coroutineScopeManager
+    private val intermediaryParser get() = runtime.intermediaryParser
+    private val miniMessageAnimations get() = runtime.miniMessageAnimations
+    private val animationParser get() = runtime.animationParser
+    internal val actionbarConfiguration get() = runtime.actionbarConfiguration
+    private val advancedConfiguration get() = runtime.advancedConfiguration
+    private val scoreboardConfiguration get() = runtime.scoreboardConfiguration
+    private val playerListConfiguration get() = runtime.playerListConfiguration
+    private val playerStorage get() = runtime.playerStorage
+    private val runtimeVersionModule get() = runtime.runtimeVersionModule
+    private val externalPlaceholderIntegration get() = runtime.externalPlaceholderIntegration
 
     internal fun expandExternal(text: String): String =
         if ('%' in text) externalPlaceholderIntegration.replace(player, text) else text
@@ -341,7 +358,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             if (!actionbarSuspended) timer?.present(updated.current())
             return
         }
-        job = coroutineScopeManager.scope.launch {
+        job = plugin.actionbarJobs.scope.launch {
             if (updated != null) {
                 delay(delay)
                 send()
@@ -663,17 +680,26 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             .also(bossBars::add)
     }
 
-    override fun close() {
+    internal fun detachRuntime() {
         bossBars.toList().forEach(BossBarSession::close)
-        pendingWelcome?.cancel()
         cancelPlayerListJob()
         cancelTitleJob()
         cancelSubtitleJob()
+        cancelScoreboardJob()
+    }
+
+    internal fun attachRuntime() {
+        runtime = Runtime()
+        snapshot = null
+    }
+
+    override fun close() {
+        pendingWelcome?.cancel()
+        detachRuntime()
         val wasVisible = visibleActionbar != null
         stopActionbar()
         if (wasVisible) clearActionbar()
         actionbarSuspensions.clear()
-        cancelScoreboardJob()
     }
 
     fun setConfigScoreboard() {
@@ -699,9 +725,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
 
         // Keep the current message visible until the Welcome is due.
-        pendingWelcome = coroutineScopeManager.scope.launch {
+        pendingWelcome = plugin.actionbarJobs.scope.launch {
             delay(delayMilliseconds)
-            withContext(coroutineScopeManager.syncContext) {
+            withContext(plugin.actionbarJobs.syncContext) {
                 welcomeSessionId = sendActionbar(config.title, format = format, lifetime = lifetime)
             }
         }
@@ -721,7 +747,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     internal fun refreshBackgroundActionbar() {
-        val background = if (playerStorage.get(player).isBackgroundActionbarEnabled) {
+        val background = if (advancedConfiguration.usingConfig && playerStorage.get(player).isBackgroundActionbarEnabled) {
             actionbarConfiguration.worldBackgrounds.getOrDefault(player.world.name, actionbarConfiguration.background)
         } else null
         backgroundPlayback = background?.let {
