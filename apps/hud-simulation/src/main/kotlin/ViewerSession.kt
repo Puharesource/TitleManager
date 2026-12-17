@@ -34,7 +34,8 @@ class ViewerSession(
     private data class Reload(val files: Map<String, String>) : Input
     private data class TimedInput(val tick: Long, val input: Input)
     private data class Timeline(
-        val trace: Trace, val snapshots: Map<Long, Environment>, val hudWarning: String?, val commandFeedback: String?
+        val trace: Trace, val snapshots: Map<Long, Environment>, val hudWarning: String?, val commandFeedback: String?,
+        val suspendedActionbarChanged: Boolean
     )
 
     private var inputs = buildList {
@@ -151,7 +152,7 @@ class ViewerSession(
                 old == null || packet.tick != old.tick || packet.recipient != old.recipient ||
                     packet.id != old.id || !packet.payload.contentEquals(old.payload)
             }
-            require(changed) {
+            require(changed || candidate.suspendedActionbarChanged) {
                 candidate.commandFeedback ?: "No new HUD packets. Check command syntax, recipient and sender permissions."
             }
         }
@@ -179,6 +180,7 @@ class ViewerSession(
         val snapshots = linkedMapOf<Long, Environment>()
         var warning: String? = null
         var commandFeedback: String? = null
+        var suspendedActionbarChanged = false
         val trace = scenario(version, dataDirectory = directory, adapter = adapter, roster = true, integrations = integrations) {
             for ((tick, input) in inputs) {
                 advanceTo(tick)
@@ -187,14 +189,22 @@ class ViewerSession(
                         input.edits.forEach { it.applyTo(this) }
                         snapshots[tick] = environment()
                     }
-                    is Command -> commandFeedback = commandWithFeedback(input.line, input.sender)
+                    is Command -> {
+                        // Suspended output has no packet to compare. Query the public status at the same tick
+                        // on both sides of the submitted command so the clock cannot produce a false change.
+                        val suspended = snapshots.values.last().online.filter { it.actionbarSuspended }
+                        fun status() = suspended.map { commandWithFeedback("tm actionbar active ${it.name}", null) }
+                        val before = status()
+                        commandFeedback = commandWithFeedback(input.line, input.sender)
+                        suspendedActionbarChanged = before != status()
+                    }
                     is Reload -> reload(input.files)
                 }
             }
             advanceTo(endTick)
             warning = hudWarning
         }
-        return Timeline(trace, snapshots, warning, commandFeedback)
+        return Timeline(trace, snapshots, warning, commandFeedback, suspendedActionbarChanged)
     }
 
     private fun JsonObject.string(key: String) = getValue(key).jsonPrimitive.content

@@ -96,6 +96,12 @@ class ConfigurationManager private constructor(
         }
         hooksConfiguration = readConfiguration(HOOKS_CONFIGURATION_FILE_NAME)
         countdownsConfiguration = readConfiguration(ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME)
+        for (display in bossBarsConfiguration.allDisplays) {
+            val id = display.progress.countdown ?: continue
+            if (id !in countdownsConfiguration.definitions) {
+                throw ConfigurationException("boss-bars.yml: ${display.path}.progress.countdown: unknown Countdown '$id'")
+            }
+        }
         countdownMessages = try {
             countdownsConfiguration.resolveMessages(announcements)
         } catch (error: Exception) {

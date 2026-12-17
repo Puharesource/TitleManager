@@ -154,6 +154,7 @@ tasks.test {
     val examples = rootProject.layout.projectDirectory.dir("skills/titlemanager-minecraft-config/examples")
     inputs.dir(examples.dir("columns"))
     inputs.dir(examples.dir("account"))
+    inputs.dir(examples.dir("actionbar"))
     inputs.dir(examples.dir("designs"))
     inputs.dir(examples.dir("player-status"))
     inputs.dir(examples.dir("ravenhold"))

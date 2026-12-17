@@ -42,8 +42,13 @@ class BossBarsConfiguration(
 
 internal class BossBarDisplays(bar: BossBarDefinition, path: String) {
     private val base = bar.display(path)
+    val followedCountdown = base.followedCountdown
     private val worlds = bar.worlds.mapValues { (world, settings) ->
-        settings.resolve(bar).display("$path.worlds.$world")
+        val display = settings.resolve(bar).display("$path.worlds.$world")
+        require(display.followedCountdown == followedCountdown) {
+            "${display.path}.progress.follow must preserve the bar's Countdown lifetime"
+        }
+        display
     }
     val all get() = worlds.values + base
     operator fun get(world: String) = worlds[world] ?: base
@@ -107,6 +112,7 @@ internal fun bossBarColor(input: String) = BossBarColor.entries.find { it.name.e
 internal fun bossBarStyle(input: String) = BossBarStyle.entries.find { it.name.equals(input.replace('-', '_'), ignoreCase = true) }
 
 internal class BossBarPresentation(val path: String, val bar: BossBarDefinition, val progress: BossBarProgress) {
+    val followedCountdown = progress.countdown.takeIf { progress.follow }
     val sources = buildMap {
         put("text", bar.text)
         put("color", bar.color)
@@ -116,13 +122,13 @@ internal class BossBarPresentation(val path: String, val bar: BossBarDefinition,
         progress.max?.let { put("progress.max", it) }
     }
     // Aliases, animation files and player values can depend on the viewer.
-    val sharedProgress = listOfNotNull(progress.value, progress.current, progress.max).all { input ->
+    val sharedProgress = progress.countdown == null && listOfNotNull(progress.value, progress.current, progress.max).all { input ->
         if (!input.dynamic()) true else {
             val node = IntermediaryParser().parseLine(input).parse().singleOrNull() as? IntermediaryVariablePlaceholderNode
             node?.id?.substringBefore('|')?.lowercase() in setOf("online", "online-players", "max", "max-players")
         }
     }
-    val dynamicProgress = progress.value == "remaining" || progress.value == "elapsed" ||
+    val dynamicProgress = progress.countdown != null || progress.value == "remaining" || progress.value == "elapsed" ||
         listOfNotNull(progress.value, progress.current, progress.max).any { it.dynamic() }
 
     // Only a whole-property reference has a known frame type. A fragment such
@@ -160,13 +166,21 @@ internal class BossBarProgress(
     val value: String? = null,
     val current: String? = null,
     val max: String? = null,
+    val countdown: String? = null,
+    val follow: Boolean = false,
     val inverted: Boolean = false,
     @TimeUnit("ticks or elapsed")
     @Serializable(with = ActionbarDurationSerializer::class)
     val transition: TitleManagerDuration? = null
 ) {
     fun validate(path: String, type: BossBarType) {
-        if (value != null) {
+        require(!follow || (countdown != null && type == BossBarType.CONTROLLED)) {
+            "$path.follow requires a Countdown and a controlled bar without a duration"
+        }
+        if (countdown != null) {
+            require(validCountdownId(countdown)) { "$path.countdown requires a Countdown identifier" }
+            require(value == null && current == null && max == null) { "$path.countdown cannot be combined with value, current or max" }
+        } else if (value != null) {
             require(current == null && max == null) { "$path uses either value or current and max" }
             when (value) {
                 "remaining", "elapsed" -> require(type == BossBarType.TIMED) { "$path requires a timed bar for $value" }

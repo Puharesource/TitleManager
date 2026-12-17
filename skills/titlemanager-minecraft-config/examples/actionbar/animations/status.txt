@@ -1,0 +1,2 @@
+[0;30;0]Ping %{ping} ms
+[0;30;0]%{world} · %{ping} ms

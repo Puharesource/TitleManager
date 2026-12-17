@@ -268,7 +268,7 @@ bars:
 Name each entry without spaces. A bar defaults to enabled and persistent. Set `enabled: false` on an entry to hide it.
 Only persistent bars appear automatically. Reload applies edits and removes deleted bars. Invalid settings leave the current bars intact.
 
-A timed or controlled definition waits for explicit activation through [Boss bar commands](./commands#boss-bars) or the API. For example, add these entries under `bars`.
+By default, a timed or controlled definition waits for explicit activation through [Boss bar commands](./commands#boss-bars) or the API. For example, add these entries under `bars`.
 
 ```yaml
 double-xp:
@@ -283,7 +283,7 @@ maintenance:
 
 A timed bar takes a positive duration such as `10m` for elapsed time or `20t` for server ticks.
 Bare whole numbers count ticks. Use `progress: remaining` on a timed bar to drain its fill as the deadline approaches.
-A controlled bar stays active until stopped. Omit its duration.
+A controlled bar stays active until stopped or until its linked Countdown ends. Omit its duration.
 
 A server-wide broadcast includes late arrivals. Players joining seven minutes into a ten-minute event see three minutes left.
 A targeted broadcast keeps its original recipients even if players move. Personal bars remain private.
@@ -296,6 +296,34 @@ A server restart discards all timed and controlled bars.
 For a fixed fill, use a percentage from 0 to 100. Colours are `pink`, `blue`, `red`, `green`, `yellow`, `purple` and `white`.
 Choose `solid`, `segmented-6`, `segmented-10`, `segmented-12` or `segmented-20`.
 Omitted settings give a full white solid bar with all effects off.
+
+### Following a Countdown
+
+To display the same time and fill as the rest of the HUD, define a timer in `countdowns.yml`.
+
+```yaml
+countdowns:
+  event: { duration: 10m, start: automatic }
+```
+
+Add this entry under `bars` in `boss-bars.yml`.
+
+```yaml
+event-time:
+  type: controlled
+  text: "Time left %{countdown:event}"
+  progress: { countdown: event, follow: true }
+```
+
+The bar appears when the Countdown starts. Its fill tracks the remaining percentage, including pauses,
+extensions and late joins. Resuming continues from the paused value. Cancellation, reset or completion
+removes the bar. Omit `duration` because the Countdown controls the lifetime.
+World overrides must keep the same followed Countdown. A personal Countdown controls a separate bar
+for each player. Manually showing a following bar requires an active Countdown for the chosen audience.
+
+Use `progress: { countdown: event }` to read the same value on a bar with its own lifetime.
+Reading the value leaves both the bar and Countdown under their usual start and stop rules.
+An inactive Countdown contributes zero. Add `inverted: true` to fill the bar as time elapses.
 
 ### Visibility and order
 
