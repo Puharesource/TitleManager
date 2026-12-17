@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.text
 
+import dev.tarkan.titlemanager.bukkit.api.internal.inlineTags
 import dev.tarkan.titlemanager.bukkit.api.internal.visualTags
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.NamedStyles
@@ -39,6 +40,9 @@ private val legacyColor = TagResolver.resolver("tm_color") { args, context ->
     }
 }
 
+private val inlineTag = Regex("""(?<!\\)<(?:head|sprite):(?:[^<>]++|<tm_\d+>)*>""", RegexOption.IGNORE_CASE)
+private val slot = Regex("""<(tm_\d+)>""")
+
 internal fun TextFormat.compose(source: String, values: List<Component>, styles: NamedStyles): Component {
     if (values.isEmpty()) return parseComponent(source, styles)
     val markup = if (this == TextFormat.MIXED) source.color() else source
@@ -46,7 +50,13 @@ internal fun TextFormat.compose(source: String, values: List<Component>, styles:
     values.forEachIndexed { index, component ->
         slots.tag("tm_${index}", Tag.selfClosingInserting(component))
     }
-    return styles.parser.deserialize(legacyTags(markup), legacyColor, slots.build())
+    // A nested MiniMessage tag would end an unquoted argument. Keep only a slot
+    // reference inside each identifier and leave normal component insertions alone.
+    val protected = inlineTag.replace(markup) { tag ->
+        slot.replace(tag.value) { "%{" + it.groupValues[1] + "}" }
+    }
+    if (protected != markup) slots.resolver(inlineTags(values))
+    return styles.parser.deserialize(legacyTags(protected), legacyColor, slots.build())
 }
 
 private fun parseVisual(source: String, styles: NamedStyles): Component {
@@ -70,7 +80,7 @@ private fun legacyTags(input: String) = codes.replace(input) {
 private class ValidatedTags(private val tags: TagResolver) : TagResolver by tags {
     override fun resolve(name: String, arguments: ArgumentQueue, context: Context): Tag? {
         // MiniMessage also probes the resolver for closing tags such as </font>.
-        if (!arguments.hasNext()) return tags.resolve(name, arguments, context)
+        if (!arguments.hasNext() && name != "head" && name != "sprite") return tags.resolve(name, arguments, context)
         return try {
             // Adventure accepts empty parts and silently discards a third argument.
             if (name == "font") {
@@ -91,11 +101,17 @@ private class ValidatedTags(private val tags: TagResolver) : TagResolver by tags
 internal fun createLint(styles: TagResolver) =
     MiniMessage.builder().tags(ValidatedTags(TagResolver.resolver(visualTags, styles))).strict(true).build()
 
+private val unfinishedObject = Regex(
+    """(?<!\\)<(?:sprite|head):(?!(?:[^<>'"]++|'[^']*'|"[^"]*")*>)""", RegexOption.IGNORE_CASE
+)
 private val emptyStyle = Regex("""(?<!\\)<style:?>""", RegexOption.IGNORE_CASE)
 private val reset = Regex("""(?<!\\)<reset>""", RegexOption.IGNORE_CASE)
 
 internal fun checkSpans(source: String, location: String, warn: (String) -> Unit, lint: MiniMessage) {
     if ('<' !in source) return
+    if (unfinishedObject.containsMatchIn(source)) {
+        throw ConfigurationException("$location: Unclosed sprite or head tag in $source. Check quotes and the closing >.")
+    }
     if (emptyStyle.containsMatchIn(source)) {
         throw ConfigurationException("$location: Missing style name in $source. Use <style:name> from styles.yml.")
     }
