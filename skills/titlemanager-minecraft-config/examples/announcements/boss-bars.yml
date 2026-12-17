@@ -1,0 +1,3 @@
+enabled: true
+bars:
+  quest: {type: timed, text: Quest, duration: 40t, color: white}

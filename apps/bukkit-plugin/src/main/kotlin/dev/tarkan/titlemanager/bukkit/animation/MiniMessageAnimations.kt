@@ -46,7 +46,10 @@ internal class MiniMessageAnimations(
                 is IntermediaryVariablePlaceholderNode -> {
                     val pipeline = variables.compilePipeline(node, placeholders, recoverInvalidSteps = !requireAvailable)
                     if (pipeline == null) {
-                        if (!requireAvailable) return@map literal("Unknown-Variable-Placeholder")
+                        if (!requireAvailable) {
+                            val unknown = HudFrame(Component.text("Unknown-Variable-Placeholder"), available = false)
+                            return@map StaticAnimation(TimedItem(line.timing, unknown))
+                        }
                         return@map literal("").mapFrames { error("Unknown placeholder '${node.id}'") }
                     }
                     VariableAnimation(pipeline.variable, line.timing) { context ->

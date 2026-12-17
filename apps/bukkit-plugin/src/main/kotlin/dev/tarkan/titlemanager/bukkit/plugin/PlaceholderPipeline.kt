@@ -54,7 +54,7 @@ internal class PlaceholderPipeline(
     // Once transformed, its result is ordinary data like any other replacement.
     fun frame(value: PlaceholderValue) =
         if (variable.id == "color" && operations.isEmpty()) HudFrame(value.display)
-        else HudFrame(value.asComponent())
+        else HudFrame(value.asComponent(), value.available)
 
     fun resolve(context: PlayerContext, format: TextFormat, hasOuterDefault: Boolean = false): PlaceholderValue {
         val value = evaluate(context, format, hasOuterDefault)

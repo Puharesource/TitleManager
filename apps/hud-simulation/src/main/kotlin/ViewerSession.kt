@@ -35,7 +35,7 @@ class ViewerSession(
     private data class TimedInput(val tick: Long, val input: Input)
     private data class Timeline(
         val trace: Trace, val snapshots: Map<Long, Environment>, val hudWarning: String?, val commandFeedback: String?,
-        val acceptedWithoutPackets: Boolean, val countdownFeedback: Map<TimedInput, String>
+        val acceptedWithoutPackets: Boolean, val feedback: Map<TimedInput, String>
     )
 
     private var inputs = buildList {
@@ -118,7 +118,7 @@ class ViewerSession(
             put("tickDurations", Json.encodeToJsonElement(trace.tickDurations))
             val lastCommand = inputs.lastOrNull { it.tick <= position && it.input is Command }
             put("command", (lastCommand?.input as? Command)?.line.orEmpty())
-            timeline.countdownFeedback[lastCommand]?.let { put("commandFeedback", it) }
+            timeline.feedback[lastCommand]?.let { put("commandFeedback", it) }
             val packets = trace.packets.map { packet ->
                 buildJsonObject {
                     put("tick", packet.tick)
@@ -200,11 +200,11 @@ class ViewerSession(
                         val before = status()
                         val result = commandWithFeedback(input.line, input.sender)
                         commandFeedback = result.message
-                        if (result.countdownAccepted && result.message != null) {
+                        if (result.accepted && result.message != null) {
                             val plain = result.message.replace(Regex("(?i)§[0-9a-fk-orx]"), "")
                             feedback[step] = "Tick $tick · $plain"
                         }
-                        acceptedWithoutPackets = result.countdownAccepted || before != status()
+                        acceptedWithoutPackets = result.accepted || before != status()
                     }
                     is Reload -> reload(input.files)
                 }

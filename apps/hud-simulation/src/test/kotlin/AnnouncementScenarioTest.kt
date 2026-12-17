@@ -7,8 +7,121 @@ import org.koin.core.context.GlobalContext
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.measureTime
 
 class AnnouncementScenarioTest {
+    @Test
+    fun `Quest replay keeps a personal Milestone when the global run is cancelled, then repeats after reload`(@TempDir folder: File) {
+        File(System.getProperty("hudExamples"), "announcements").copyRecursively(folder)
+        val paper = checkNotNull(javaClass.getResource("/paper/1.20.4-api.hex")).readText()
+            .lineSequence().take(4).map { it.substringAfter(' ') }.toList()
+        for (version in listOf("1.8.8", "1.20.4")) scenario(version, folder) {
+            val alice = join("Alice", returning = true)
+            val bob = join("Bob", returning = true)
+            advanceTo(10)
+            assertEquals("Lobby", client("Alice").actionbar)
+            assertEquals(null, client("Bob").title)
+            val late = join("Late", returning = true)
+            advanceTo(11)
+            for (player in listOf(alice, bob)) {
+                assertEquals("Quest", client(player.name).title)
+                assertEquals("Chapter One", client(player.name).subtitle)
+                assertEquals("Ready, ${player.name}?", player.nextMessage())
+                assertEquals("Meet at spawn", player.nextMessage())
+                assertEquals(null, player.nextMessage())
+            }
+            advanceTo(15)
+            assertEquals("Lobby", client("Alice").actionbar)
+            advanceTo(16)
+            assertEquals("Ready", client("Alice").actionbar)
+            assertEquals(null, client("Late").title)
+            assertEquals("Lobby", client("Late").actionbar)
+            assertEquals(null, late.nextMessage())
+            val expectedBars = if (version == "1.8.8") emptyList() else listOf("Quest")
+            for (name in listOf("Alice", "Bob", "Late")) assertEquals(expectedBars, client(name).bossBars.map { it.text })
+            if (version == "1.20.4") {
+                val sent = packets("Alice").filter { it.tick in 10L..16L }
+                assertEquals(listOf(10L, 11L, 11L, 11L, 16L), sent.map { it.tick })
+                // Paper 1.20.4 probe in REFERENCES.md, excluding the random Boss bar UUID.
+                assertEquals(0x0a, sent.first().id)
+                assertEquals("000a0900056578747261080000000100055175657374080004746578740000003f800000060000",
+                    sent.first().payload.toHexString().drop(32))
+                assertEquals(listOf(paper.first(), paper.last()), listOf(sent[1], sent.last()).map {
+                    it.id.toString(16) + it.payload.toHexString()
+                })
+            }
+            command("tm cd start -player=Alice challenge")
+            advanceTo(23)
+            assertEquals("Your turn", client("Alice").subtitle)
+            assertEquals("Chapter One", client("Bob").subtitle)
+            assertEquals("Ready, Alice?", alice.nextMessage())
+            assertEquals("Meet at spawn", alice.nextMessage())
+            assertEquals(null, bob.nextMessage())
+            command("tm ann cancel quests")
+            advanceTo(25)
+            assertEquals("Your turn", client("Alice").subtitle)
+            assertEquals("Go Alice", client("Alice").actionbar)
+            assertEquals(expectedBars.map { "Challenge" }, client("Alice").bossBars.map { it.text })
+            for (name in listOf("Bob", "Late")) {
+                assertEquals("Lobby", client(name).actionbar)
+                assertEquals(emptyList(), client(name).bossBars)
+            }
+            advanceTo(35)
+            assertEquals(emptyList(), client("Alice").bossBars)
+            assertEquals("Lobby", client("Alice").actionbar)
+            reload(ViewerFiles(folder).read())
+            advanceTo(109)
+            assertEquals(null, late.nextMessage())
+            advanceTo(116)
+            assertEquals("Ready, Late?", late.nextMessage())
+            assertEquals("Meet at spawn", late.nextMessage())
+            assertEquals("Chapter One", client("Alice").subtitle)
+            assertEquals("Ready", client("Alice").actionbar)
+            advanceTo(137)
+            assertEquals("Lobby", client("Alice").actionbar)
+            assertEquals("Quest", client("Alice").title)
+            assertEquals(expectedBars, client("Alice").bossBars.map { it.text })
+            advanceTo(151)
+            assertEquals(emptyList(), client("Alice").bossBars)
+            advanceTo(190)
+            assertEquals(null, client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `concurrent schedules only look up ranks for delivered chat, with no backlog after cancellation and removal`(@TempDir folder: File) {
+        fun schedules(count: Int) = "schedules:\n" + (1..count).joinToString("\n") { id ->
+            "  event$id: {initialDelay: 5t, interval: 10t, messages: [{delay: 4t, chat: ['Event $id %{papi:hud_rank}']}]}"
+        }
+        folder.schedule(schedules(12))
+        val names = (1..100).map { "Player$it" }
+        val responses = IntegrationResponses(ranks = names.associateWith { "Guide" })
+        scenario("1.20.4", folder, integrations = responses) {
+            val empty = measureTime { advanceTo(500) }
+            assertEquals(0, placeholderRequests)
+            capacity(100)
+            val players = names.map { join(it, returning = true) }
+            advanceTo(508)
+            assertEquals(0, placeholderRequests)
+            val busy = measureTime { advanceTo(509) }
+            assertEquals(100, placeholderRequests)
+            for (player in players) {
+                for (id in 1..12) assertEquals("Event $id Guide", player.nextMessage())
+            }
+            advanceTo(515)
+            for (id in 1..6) {
+                command("tm ann pause event$id")
+                command("tm ann cancel event$id")
+            }
+            folder.schedule(schedules(6))
+            reload(ViewerFiles(folder).read())
+            val idle = measureTime { advanceTo(615) }
+            assertEquals(100, placeholderRequests)
+            for (player in players) assertEquals(null, player.nextMessage())
+            println("12 schedules, 500 empty ticks $empty, 1,200 chat deliveries $busy, 100 ticks after cleanup $idle")
+        }
+    }
+
     private fun File.schedule(yaml: String) {
         resolve("advanced.yml").writeText("usingConfig: true")
         for (feature in listOf("player-list", "scoreboard", "welcome-title", "welcome-actionbar")) {

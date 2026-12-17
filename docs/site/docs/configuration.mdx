@@ -119,7 +119,7 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 | `welcome-actionbar.yml` | Join actionbar messages.                                                  |
 | `scoreboard.yml`        | Sidebar title and content.                                                |
 | `gradients.yml`         | Named RGB gradients used by gradient animations.                          |
-| `announcer.yml`         | Scheduled title and actionbar announcements.                              |
+| `announcer.yml`         | Reusable Announcements and automatic schedules.                              |
 | `hooks.yml`             | Optional integration behavior.                                            |
 | `countdowns.yml`        | Named timers and absolute deadlines.                                      |
 
@@ -719,6 +719,10 @@ Gradient names are used by `${cycle:name}`, `${gradient:[name]text}`, and `${cgr
 ## `announcer.yml`
 
 ### Reusable Announcement previews
+
+[Replay a Quest in the local Viewer](https://github.com/Puharesource/TitleManager/tree/main/apps/hud-simulation#replay-a-scheduled-announcement-and-a-personal-countdown)
+to compare a scheduled Announcement with a personal Countdown that uses the same definition.
+Check who receives the delayed Actionbar and what remains after cancellation.
 
 Keep automatic scheduling off while preparing a notice. A player with
 `titlemanager.command.announce.preview` can use `/tm announce preview event` to

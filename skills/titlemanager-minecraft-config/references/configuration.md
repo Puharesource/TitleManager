@@ -933,6 +933,15 @@ Global bars include late arrivals at current progress. Scoped sends keep their o
 The validator also checks Countdown milestone, completion and cancellation messages. Private previews show Titles, subtitles, Actionbars and Boss bars with their configured delays.
 Reload keeps the next activation and applies new text then. A changed interval starts over. A new schedule uses its initial delay.
 Removing a schedule drops pending sends and lets visible displays finish. Legacy rotations restart at the first pair after a full interval.
+
+Replay Quest in the Viewer with the [schedule](../examples/announcements/announcer.yml),
+[personal Countdown](../examples/announcements/countdowns.yml), [background](../examples/announcements/actionbar.yml),
+[Boss bar](../examples/announcements/boss-bars.yml) and [settings](../examples/announcements/advanced.yml).
+Include the disabled [Welcome Title](../examples/announcements/welcome-title.yml), [Welcome Actionbar](../examples/announcements/welcome-actionbar.yml),
+[Player list](../examples/announcements/player-list.yml) and [Sidebar](../examples/announcements/scoreboard.yml).
+At tick 16 run `/tm cd start -player=Alice challenge`. At tick 23 use `/tm ann cancel quests`.
+Alice keeps her personal message while Bob returns to Lobby. Use `/tm ann pause quests` to hold future activations.
+
 For explicit conversion, preview with `--announcements=preview` and compare every pair. Keep `interval: 60` as `60s` and `fadeIn: 20` as `20t`.
 At 10 TPS the legacy minute takes 120 seconds. The converted interval takes 60 seconds, subject to the next update.
 

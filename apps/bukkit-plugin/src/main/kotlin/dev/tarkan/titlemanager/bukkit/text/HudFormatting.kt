@@ -65,12 +65,49 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         report(field, "Minecraft ${version.minecraftVersion} truncated a sidebar $field to fit the $limit UTF-16 unit limit.")
     }
 
-    private val nativeObjects = version.minecraftVersion?.split('.')?.mapNotNull(String::toIntOrNull)?.let {
-        (it.firstOrNull() ?: 0) >= 26 || it.getOrNull(1) == 21 && (it.getOrNull(2) ?: 0) >= 9
-    } == true
+    private val release = version.minecraftVersion?.split('.')?.mapNotNull(String::toIntOrNull).orEmpty()
+    private fun since121(patch: Int) = (release.firstOrNull() ?: 0) >= 26 ||
+        release.getOrNull(1) == 21 && (release.getOrNull(2) ?: 0) >= patch
+    private val nativeObjects = since121(9)
+    private val blocks = Key.key("blocks")
+    private val items = Key.key("items")
+    private val itemAtlas = if (since121(11)) items else blocks
+
+    fun inlineIssue(message: String) = report("inline:$message", message)
+
+    fun spriteAtlas(sprite: Key, explicit: Key?): Key {
+        val vanilla = when {
+            sprite.namespace() != "minecraft" -> null
+            sprite.value().startsWith("item/") -> itemAtlas
+            sprite.value().startsWith("block/") -> blocks
+            else -> null
+        }
+        val selected = explicit ?: vanilla ?: blocks
+        if (!nativeObjects) return selected
+        // Bound diagnostics by category even when a provider returns a new key every frame.
+        if (vanilla == null || selected != blocks && selected != items) {
+            report("sprite:pack", "Cannot verify $sprite in $selected. Check the player's resource pack.")
+        } else if (selected != vanilla) {
+            report("sprite:atlas:$vanilla", "Vanilla $sprite uses $vanilla on Minecraft ${version.minecraftVersion}. " +
+                "Keeping the explicit $selected atlas. Omit the atlas for automatic selection.")
+        }
+        return selected
+    }
 
     private fun Component.needsAdaptation(): Boolean =
         this is ObjectComponent || font() != null || children().any { it.needsAdaptation() }
+
+    private fun ObjectComponent.native(portrait: RecipientPortrait): ObjectComponent {
+        val head = contents() as? PlayerHeadObjectContents ?: return this
+        val texture = head.texture()
+        if (texture != null) {
+            if (texture.namespace() != "minecraft") {
+                report("head:pack", "Cannot verify skin texture $texture. Check the player's resource pack.")
+            }
+            return this
+        }
+        return portrait.resolve(head)?.let { contents(it) } ?: this
+    }
 
     private fun ObjectComponent.asText(surface: String): Component {
         val label = when (val image = contents()) {
@@ -88,14 +125,19 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         surface: String,
         fonts: Boolean,
         fallbacks: Map<String, FontFallback>,
-        loadedPacks: Map<String, Boolean>
+        loadedPacks: Map<String, Boolean>,
+        portrait: RecipientPortrait
     ): Component {
         if (!text.needsAdaptation()) return text
         val objects = nativeObjects && fonts && (surface == "Title" || surface == "subtitle")
         fun visit(part: Component, inherited: String?): Component {
             val key = part.font()?.asString()
             val font = key ?: inherited
-            var result = if (part is ObjectComponent && !objects) part.asText(surface) else part
+            var result = when {
+                part !is ObjectComponent -> part
+                objects -> part.native(portrait)
+                else -> part.asText(surface)
+            }
             if (font != null && font != "minecraft:default") {
                 val rule = fallbacks[font]
                 val loaded = rule?.packId?.let(loadedPacks::get)

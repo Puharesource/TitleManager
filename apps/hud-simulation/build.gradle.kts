@@ -157,6 +157,7 @@ tasks.test {
     inputs.dir(examples.dir("account"))
     inputs.dir(examples.dir("rich-text"))
     inputs.dir(examples.dir("actionbar"))
+    inputs.dir(examples.dir("announcements"))
     inputs.dir(examples.dir("boss-bars"))
     inputs.dir(examples.dir("designs"))
     inputs.dir(examples.dir("player-status"))
