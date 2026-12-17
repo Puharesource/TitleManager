@@ -96,6 +96,7 @@ class AnnouncementSchedule(
     @TimeUnit("ticks or elapsed") val initialDelay: String? = null,
     val selection: String = "sequential",
     val avoidRepeats: Boolean = false,
+    val persistSelection: Boolean = false,
     val defaults: MessageFields = MessageFields(),
     val messages: List<YamlNode>
 )
@@ -118,6 +119,8 @@ internal class AnnouncementEntry(
         }
     }
 
+    val explicitId = (fields as? EntryFields)?.id
+    val reference = (fields as? EntryFields)?.reference
     val text = fields?.configuredText(path, message, if (fields.chat != null) chat else emptyList()).orEmpty()
 }
 
@@ -154,6 +157,7 @@ internal class ResolvedSchedule(
     val initialDelay: TitleManagerDuration,
     val selection: SelectionStrategy,
     val avoidRepeats: Boolean,
+    val persistSelection: Boolean,
     val defaultText: List<ConfiguredText>,
     val defaultBossBar: MessageBossBar?,
     val messages: List<AnnouncementEntry>
@@ -179,26 +183,53 @@ internal class AnnouncementCatalog(
         val strategy = requireNotNull(SelectionStrategy.entries.find { it.name.equals(schedule.selection, ignoreCase = true) }) {
             "$path.selection has unknown strategy '${schedule.selection}'"
         }
+        val initialDelay = schedule.initialDelay?.durationAt("$path.initialDelay") ?: interval
+        val entries = schedule.messages.mapIndexed { index, node ->
+            resolve(node, "$path.messages[$index]", defaults, rotationSlot = true)
+        }
+        val references = if (schedule.persistSelection) entries.groupingBy { it.reference }.eachCount() else emptyMap()
+        val positions = mutableMapOf<String, Int>()
+        entries.forEachIndexed { index, entry ->
+            if (entry.reference != null && references.getOrDefault(entry.reference, 0) > 1) {
+                require(entry.explicitId != null) {
+                    "$path.messages[$index] repeats '${entry.reference}'. With persistSelection: true, " +
+                        "give every reference to '${entry.reference}' a unique id."
+                }
+            }
+            val name = entry.id ?: return@forEachIndexed
+            val previous = positions.putIfAbsent(name, index) ?: return@forEachIndexed
+            require(entry.explicitId == null && entries[previous].explicitId == null) {
+                "$path.messages[$index] duplicates '$name' from messages[$previous]. Give each entry a unique id."
+            }
+        }
         ResolvedSchedule(
             schedule.enabled,
             interval,
-            schedule.initialDelay?.durationAt("$path.initialDelay") ?: interval,
+            initialDelay,
             strategy,
             schedule.avoidRepeats,
+            schedule.persistSelection,
             schedule.defaults.configuredText("$path.defaults", defaults),
             defaults.bossBar,
-            schedule.messages.mapIndexed { index, node -> resolve(node, "$path.messages[$index]", defaults, rotationSlot = true) }
+            entries
         )
     }
 
-    val warnings = schedules.mapNotNull { (id, schedule) ->
-        val entries = schedule.messages
-        if (schedule.selection == SelectionStrategy.WEIGHTED && schedule.avoidRepeats &&
-            entries.size == 2 && entries[0].weight != entries[1].weight
-        ) {
-            "announcer.yml: schedules.$id: ${SelectionWarning.INEFFECTIVE_WEIGHTS.message} " +
-                "Set avoidRepeats: false for proportional selection."
-        } else null
+    val warnings = buildList {
+        for ((id, schedule) in schedules) {
+            val entries = schedule.messages
+            if (schedule.persistSelection) {
+                val index = entries.indexOfFirst { it.id == null }
+                if (index >= 0) add("announcer.yml: schedules.$id.messages[$index] has no id. " +
+                    "Give each inline entry a unique id before reordering to preserve saved selection history.")
+            }
+            if (schedule.selection == SelectionStrategy.WEIGHTED && schedule.avoidRepeats &&
+                entries.size == 2 && entries[0].weight != entries[1].weight
+            ) {
+                add("announcer.yml: schedules.$id: ${SelectionWarning.INEFFECTIVE_WEIGHTS.message} " +
+                    "Set avoidRepeats: false for proportional selection.")
+            }
+        }
     }
 
     fun resolve(input: Announcement): AnnouncementEntry {
