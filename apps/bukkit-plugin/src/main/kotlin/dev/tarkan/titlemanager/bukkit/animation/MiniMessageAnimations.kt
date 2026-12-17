@@ -130,7 +130,7 @@ internal class MiniMessageAnimations(
             }
             val line = IntermediaryParsedAnimationLine(Timing.default, source)
             val template = parse(line, format, requireAvailable, line.parseVariables())
-            return CharacterAnimation { context, loop ->
+            return CharacterAnimation(readsPlayer = true) { context, loop ->
                 val value = checkNotNull(template.firstFrame(context)).render(format, context)
                 frames(value.characters(), loop)
             }

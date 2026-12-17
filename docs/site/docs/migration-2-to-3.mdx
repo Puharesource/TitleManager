@@ -46,6 +46,10 @@ Migration creates `welcome-title.yml` and `welcome-actionbar.yml` before TitleMa
 
 For the Sidebar, migration keeps up to the first 15 entries from `scoreboard.lines` in bottom-first `content`, including blank lines. It preserves disabled worlds. Check the original order, colours and scores before optionally [previewing structured rows](./scoreboard#preview-and-convert-a-multiline-sidebar). Formatting and row conversion are separate choices.
 
+Migration preserves the Player list and Sidebar update intervals. TitleManager always skips redundant packets, so the old `bandwidth.prevent-duplicate-packets` switch has no effect.
+
+If your existing `advanced.yml` contains `preventDuplicatePackets` or `threadPoolSize`, TitleManager ignores them and leaves the file intact. A warning lists the retired settings once per server start. You can safely remove those lines.
+
 ## Minecraft support floor
 
 Minecraft 1.7.10 support was removed. The 3.0 support floor is Minecraft 1.8.

@@ -17,6 +17,27 @@ descending score. Structured `rows` start at the top and hide scores where suppo
 The first legacy `content` line and the first string API line (score zero) appear at the
 bottom. A blank line still occupies its own score.
 
+## Check changed fields
+
+[SidebarUpdateTest](src/test/kotlin/SidebarUpdateTest.kt) animates one row
+through two short values, two long values with the same prefix, then another
+short value. Each Bukkit setter broadcasts both fields. The short change at
+tick 6 needs one prefix write. At tick 14 only the suffix changes. At tick 18
+the prefix changes and a second write clears the old suffix.
+
+The five frames through tick 18 include initial delivery. Compared with
+`7cd3ab6`, team writes fall from 10 to 7 and packets from 16 to 13.
+Unframed bytes fall from 532 to 422 on 1.12.2 and from 1,447 to 1,102 on
+1.13 and 1.17.1. Both runs have six renders, six conversions and 18
+scheduled instants. These [Scenario counts](SCENARIOS.md#measure-hud-work)
+measure delivery work. Use the benchmarks and Paper profile for CPU and tick costs.
+
+The color check compares the server's own team conversion with the captured
+green prefix. On the tested Spigot builds from 1.13 through 1.17.1,
+`§aNew` and `§b§aNew` encode identically. On Paper 1.20.2 and 1.20.4, the
+second code changes the explicit style resets. Replacing just the superseded
+blue code with red, as in `§c§aNew`, leaves the packet unchanged on both routes.
+
 ## Inspect a configured sidebar
 
 For a layout check, start with the bundled scoreboard and player list and set

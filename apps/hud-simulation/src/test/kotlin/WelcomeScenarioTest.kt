@@ -719,8 +719,8 @@ class WelcomeScenarioTest {
                 fun actionbarTick(name: String) = packets(name).zip(decoded(name))
                     .single { it.second is ActionbarPacket }.first.tick
 
-                assertEquals(if (converted) 20L else 1L, actionbarTick("Alice"))
-                assertEquals(if (converted) 20L else 3L, firstTitleDelay("Alice"))
+                assertEquals(20L, actionbarTick("Alice"))
+                assertEquals(20L, firstTitleDelay("Alice"))
                 assertEquals(actionbarTick("Bob"), actionbarTick("Alice"))
                 assertEquals("§cHope you enjoy your stay", client("Alice").subtitle)
                 assertEquals("Welcome to My Server", client("Alice").actionbar)

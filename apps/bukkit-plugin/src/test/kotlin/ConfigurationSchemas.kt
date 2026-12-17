@@ -69,6 +69,10 @@ private fun SerialDescriptor.schema(field: String = "", example: Any? = null): J
             if ("rows" in elementNames && "content" in elementNames) {
                 putJsonObject("not") { putJsonArray("required") { add("rows"); add("content") } }
             }
+            // Accept retired settings in existing files without suggesting them on completion.
+            if (isModel<AdvancedConfiguration>()) putJsonObject("patternProperties") {
+                putJsonObject("^(threadPoolSize|preventDuplicatePackets)$") { put("deprecated", true) }
+            }
             putJsonObject("properties") {
                 for (i in 0 until elementsCount) {
                     val key = getElementName(i)
@@ -111,7 +115,7 @@ private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject =
             put("minimum", 0)
         }
         key == "selection" -> choices(SelectionStrategy.entries.map { it.name.lowercase() })
-        key == "colorSpace" -> choices(listOf("HSL", "HSL Long"))
+        key == "colorSpace" -> choices(listOf("HSL", "HSL Long", "OKLCH", "OKLCH Long"))
         key == "scope" -> putJsonArray("enum") { CountdownScope.entries.forEach { add(it.name.lowercase()) } }
         key == "start" -> putJsonArray("enum") { add("automatic"); add("manual") }
         key == "onDisconnect" -> putJsonArray("enum") { DisconnectPolicy.entries.forEach { add(it.name.lowercase()) } }

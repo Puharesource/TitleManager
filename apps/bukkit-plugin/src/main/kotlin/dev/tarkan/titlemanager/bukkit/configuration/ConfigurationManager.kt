@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.decodeFromStream
+import com.charleskorn.kaml.yamlMap
 import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.text.InlineObject
@@ -48,10 +49,13 @@ class ConfigurationManager private constructor(
         const val ANNOUNCER_CONFIGURATION_FILE_NAME = ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME
         const val HOOKS_CONFIGURATION_FILE_NAME = ConfigurationFiles.HOOKS_CONFIGURATION_FILE_NAME
 
+        private val retiredAdvancedKeys = setOf("preventDuplicatePackets", "threadPoolSize")
+
         val CONFIGURATION_FILE_NAMES = ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES
     }
 
     internal val namedStyles: NamedStyles
+    internal val retiredAdvancedSettings: List<String>
     val advancedConfiguration: AdvancedConfiguration
     val playerListConfiguration: PlayerListConfiguration
     val placeholderConfiguration: PlaceholderConfiguration
@@ -83,7 +87,13 @@ class ConfigurationManager private constructor(
         val styles = dataFolder.resolve(ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME)
         val fresh = !existing && !(styles.isRegularFile() && styles.fileSize() > 0)
         val unified = fresh || (welcome.exists() && welcome.fileSize() > 0)
-        val advanced = readConfiguration<AdvancedConfiguration>(ADVANCED_CONFIGURATION_FILE_NAME, existing)
+        val (advanced, retired) = readConfiguration(ADVANCED_CONFIGURATION_FILE_NAME, existing) { file ->
+            val root = Yaml.default.parseToYamlNode(file.readText()).yamlMap
+            val retired = root.entries.keys.map { it.content }.filter { it in retiredAdvancedKeys }
+            val active = root.copy(entries = root.entries.filterKeys { it.content !in retiredAdvancedKeys })
+            Yaml.default.decodeFromYamlNode<AdvancedConfiguration>(active) to retired
+        }
+        retiredAdvancedSettings = retired
         namedStyles = NamedStyles(dataFolder, advanced)
         advancedConfiguration = advanced.copy(fontFallbacks = namedStyles.fallbacks)
         val legacy = advancedConfiguration.textFormat == TextFormat.LEGACY
@@ -174,7 +184,10 @@ class ConfigurationManager private constructor(
         }
     }
 
-    private inline fun <reified T> readConfiguration(path: String, legacy: Boolean = false): T {
+    private inline fun <reified T> readConfiguration(path: String, legacy: Boolean = false): T =
+        readConfiguration(path, legacy) { Yaml.default.decodeFromStream<T>(it.inputStream()) }
+
+    private inline fun <T> readConfiguration(path: String, legacy: Boolean, decode: (Path) -> T): T {
         try {
             ensureDataFolderExists()
 
@@ -188,7 +201,7 @@ class ConfigurationManager private constructor(
                 resourceProvider.copyDefaultConfiguration(path, configurationFile, legacy)
             }
 
-            return Yaml.default.decodeFromStream<T>(configurationFile.inputStream())
+            return decode(configurationFile)
         } catch (exception: ConfigurationException) {
             throw exception
         } catch (exception: Exception) {

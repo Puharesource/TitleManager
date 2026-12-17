@@ -8,7 +8,7 @@ import dev.tarkan.titlemanager.time.Timing
  *
  * @param TContext The type of context required to execute the animation.
  */
-class CountAnimation<TContext> : TimelineAnimation<TContext, String> {
+class CountAnimation<TContext> : TextEffect<TContext> {
     private companion object {
         /** The default delay (in milliseconds) between each number in the count animation. */
         private const val DEFAULT_DELAY = 1000L
@@ -42,14 +42,7 @@ class CountAnimation<TContext> : TimelineAnimation<TContext, String> {
         this.delay = delay
     }
 
-    /**
-     * Produces a flow that emits timed items for each number in the range.
-     *
-     * @param context The context required to execute the animation.
-     * @param isInfinite If `true`, the animation will loop indefinitely; otherwise, it runs once. (Ignored in this implementation).
-     * @return A flow of [TimedItem] where each item represents a number in the range with its corresponding timing.
-     */
-    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<String>> =
+    override fun cycle(): List<TimedItem<String>> =
         range.map { i ->
             TimedItem(Timing.createStatic(delay.toUInt()), i.toString())
         }

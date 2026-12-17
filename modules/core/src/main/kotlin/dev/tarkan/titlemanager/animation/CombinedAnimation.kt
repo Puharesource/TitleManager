@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.debounce
  * @param TContext The type of context required to execute the animations.
  * @property animations The list of animations to combine.
  */
-class CombinedAnimation<TContext>(animations: List<Animation<TContext, String>>) :
+class CombinedAnimation<TContext>(internal val animations: List<Animation<TContext, String>>) :
     TimelineAnimation<TContext, String> by ParallelAnimation(animations, String::plus)
 
 /** Preserve frame values until the caller chooses how to compose them. */

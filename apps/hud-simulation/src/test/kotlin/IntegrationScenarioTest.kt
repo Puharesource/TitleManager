@@ -24,6 +24,17 @@ import kotlin.test.assertFalse
 
 class IntegrationScenarioTest {
     @Test
+    fun `a shared player name preserves independent transformations`() {
+        scenario("1.20.4") {
+            api.setPlayerListHeaderAndFooter(join("Alice"), "%{name} %{name|upper}", "%{name|lower}")
+            advanceTo(5)
+            val list = client("Alice").apply { playerListOpen = true }.playerList!!
+            assertEquals("Alice ALICE", list.header)
+            assertEquals("alice", list.footer)
+        }
+    }
+
+    @Test
     fun `animated mining rows update only the value and reuse one profile per connection`(@TempDir folder: File) {
         val example = File(System.getProperty("hudExamples"), "mining")
         val names = (1..8).map { "Miner$it" }

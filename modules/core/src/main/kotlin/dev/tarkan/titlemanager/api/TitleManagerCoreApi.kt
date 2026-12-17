@@ -4,6 +4,14 @@ package dev.tarkan.titlemanager.api
 
 import dev.tarkan.titlemanager.animation.LegacyCharacters
 import dev.tarkan.titlemanager.animation.TimelineAnimation
+import dev.tarkan.titlemanager.color.GradientSampler
+import dev.tarkan.titlemanager.color.HslColorGradient
+import dev.tarkan.titlemanager.color.LongHslColorGradient
+import dev.tarkan.titlemanager.color.OklchColor
+import dev.tarkan.titlemanager.color.hsl
+import dev.tarkan.titlemanager.color.parseOklch
+import dev.tarkan.titlemanager.color.rgb
+import dev.tarkan.titlemanager.color.toOklch
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
@@ -17,7 +25,6 @@ import dev.tarkan.titlemanager.time.Timing
 import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
 import kotlin.js.JsName
-import kotlin.math.floor
 
 @JsExport
 class TitleManagerParseResult(
@@ -224,9 +231,39 @@ object TitleManagerCoreApi {
         return LegacyTextRenderer.translateAlternateColorCodes(text)
     }
 
+    @JsName("parseColor")
+    fun parseColor(color: String): OklchColor =
+        if (color.startsWith("#")) parseLegacyHexColorRgb(color).toOklch() else parseOklch(color)
+
+    @JsName("parseColorRgb")
+    fun parseColorRgb(color: String): Int =
+        if (color.startsWith("#")) parseLegacyHexColorRgb(color) else parseColor(color).rgb
+
+    /** Parse two or more hexadecimal or OKLCH stops for RGB, HSL, HSL Long, OKLCH or OKLCH Long interpolation. */
+    @JsName("createGradient")
+    fun createGradient(colors: Array<String>, colorSpace: String): GradientSampler {
+        require(colors.size >= 2) { "A gradient requires at least two color stops" }
+        fun <T> parseStop(value: String, parse: (String) -> T): T = try {
+            parse(value)
+        } catch (error: IllegalArgumentException) {
+            throw IllegalArgumentException("Invalid color '$value'. ${error.message}", error)
+        }
+        return when (val mode = GradientMode.find(colorSpace)) {
+            GradientMode.RGB -> LegacyTextRenderer.rgbGradient(colors)
+            GradientMode.HSL, GradientMode.HSL_LONG -> {
+                val stops = colors.map { parseStop(it, ::parseColorRgb).hsl }
+                val gradient = if (mode == GradientMode.HSL) HslColorGradient(stops) else LongHslColorGradient(stops)
+                GradientSampler { gradient.interpolate(it.toFloat()).rgb }
+            }
+            GradientMode.OKLCH, GradientMode.OKLCH_LONG ->
+                GradientSampler.oklch(colors.map { parseStop(it, ::parseColor) }, mode == GradientMode.OKLCH_LONG)
+            null -> throw IllegalArgumentException("Unknown gradient color space '$colorSpace'")
+        }
+    }
+
     @JsName("legacyColorCode")
     fun legacyColorCode(color: String): String {
-        return LegacyTextRenderer.legacyColorCode(color)
+        return legacyRgbIntColorCode(parseColorRgb(color))
     }
 
     @JsName("legacyRgbColorCode")
@@ -246,7 +283,7 @@ object TitleManagerCoreApi {
 
     @JsName("formatLegacyGradient")
     fun formatLegacyGradient(data: String?): String {
-        return LegacyTextRenderer.formatLegacyGradient(data)
+        return InlineGradient(data).format()
     }
 
     @JsName("splitTypedLineBreak")
@@ -376,6 +413,15 @@ private fun validateInputLimits(text: String, limits: SafetyLimits): TitleManage
     }
 
     return null
+}
+
+/** Split once so diagnostics and fallback text use the same boundaries as rendering. */
+class InlineGradient(data: String?) {
+    private val end = if (data != null && data.startsWith('[')) data.indexOf(']') else -1
+    val options = if (end < 0) null else data?.substring(1, end)
+    val body = data?.substring(end + 1)
+
+    fun format(): String = if (body == null) "N/A" else LegacyTextRenderer.formatLegacyGradient(options, body)
 }
 
 private object LegacyTextRenderer {
@@ -520,8 +566,6 @@ private object LegacyTextRenderer {
         return translated.toString()
     }
 
-    fun legacyColorCode(color: String): String = encodeLegacyHexColor(parseHexColor(color))
-
     fun legacyRgbColorCode(red: Int, green: Int, blue: Int): String {
         return encodeLegacyHexColor(RgbColor(red, green, blue))
     }
@@ -532,42 +576,47 @@ private object LegacyTextRenderer {
 
     fun parseLegacyHexColorRgb(color: String): Int = parseHexColor(color).toRgbInt()
 
-    fun formatLegacyGradient(data: String?): String {
-        if (data == null) {
-            return "N/A"
-        }
-
-        val match = legacyGradientRegex.matchEntire(data)
-        val text = match?.groups?.get(2)?.value ?: data
-        val colorAndFormatData = match?.groups?.get(1)?.value
+    fun formatLegacyGradient(options: String?, text: String): String {
         var bold = false
         var strikethrough = false
         var underline = false
         var magic = false
-        val colors = colorAndFormatData
-            ?.split(",")
-            ?.asSequence()
-            ?.map { it.trim() }
-            ?.onEach {
-                when {
-                    it.equals("bold", ignoreCase = true) -> bold = true
-                    it.equals("strikethrough", ignoreCase = true) -> strikethrough = true
-                    it.equals("underline", ignoreCase = true) -> underline = true
-                    it.equals("magic", ignoreCase = true) -> magic = true
-                }
+        var colorSpace: GradientMode? = null
+        val stops = mutableListOf<String>()
+        for (item in options?.split(",") ?: listOf("#ff0000", "#00ff00")) {
+            val value = item.trim()
+            require(value.isNotEmpty()) { "Empty inline gradient option" }
+            val mode = GradientMode.find(value)
+            if (mode != null && mode.isOklch) {
+                require(colorSpace == null || colorSpace == mode) { "Choose either OKLCH or OKLCH Long" }
+                colorSpace = mode
+                continue
             }
-            ?.filter { it.startsWith("#") }
-            ?.map(::parseHexColor)
-            ?.toList()
-            ?: listOf(RgbColor(255, 0, 0), RgbColor(0, 255, 0))
+            when (value.lowercase()) {
+                "bold" -> bold = true
+                "strikethrough" -> strikethrough = true
+                "underline" -> underline = true
+                "magic" -> magic = true
+                else -> stops += value
+            }
+        }
 
-        require(colors.isNotEmpty()) { "Parameter 'colors' cannot be empty" }
+        require(stops.isNotEmpty()) { "Parameter 'colors' cannot be empty" }
+        val gradient = if (colorSpace == null || stops.size == 1) {
+            rgbGradient(stops.toTypedArray())
+        } else {
+            TitleManagerCoreApi.createGradient(stops.toTypedArray(), colorSpace.label)
+        }
 
         val characters = LegacyCharacters(text)
         return buildString {
             for (i in 0 until characters.size) {
-                val percentage = i.toFloat() / characters.size.toFloat()
-                append(encodeLegacyHexColor(colors.interpolateLegacyGradientColor(percentage)))
+                val position = if (colorSpace == null) {
+                    (i.toFloat() / characters.size).toDouble()
+                } else {
+                    i.toDouble() / (characters.size - 1).coerceAtLeast(1)
+                }
+                append(legacyRgbIntColorCode(gradient.sampleRgb(position)))
 
                 if (bold) append("§l")
                 if (strikethrough) append("§m")
@@ -580,7 +629,6 @@ private object LegacyTextRenderer {
     }
 
     private val legacyFormatCodes = setOf('k', 'l', 'm', 'n', 'o', 'r')
-    private val legacyGradientRegex = """^\[(.+)\](.+)$""".toRegex()
 
     private fun Char.isLegacyControlChar() = this == '§' || this == '&'
 
@@ -593,22 +641,21 @@ private object LegacyTextRenderer {
         }
     }
 
+    private val hexadecimal = Regex("#[0-9a-fA-F]{6}")
+
     private fun parseHexColor(color: String): RgbColor {
-        require(color.length == 7 && color.startsWith("#")) {
-            "Legacy RGB colors must use #RRGGBB syntax"
-        }
+        require(hexadecimal.matches(color)) { "Legacy RGB colors must use #RRGGBB syntax" }
+        return RgbColor.fromRgbInt(color.substring(1).toInt(16))
+    }
 
-        val red = color.substring(1, 3).toIntOrNull(16)
-        val green = color.substring(3, 5).toIntOrNull(16)
-        val blue = color.substring(5, 7).toIntOrNull(16)
-        require(red != null && green != null && blue != null) {
-            "Legacy RGB colors must use #RRGGBB syntax"
-        }
-
-        return RgbColor(red, green, blue)
+    fun rgbGradient(colors: Array<String>): GradientSampler {
+        val stops = colors.map { RgbColor.fromRgbInt(TitleManagerCoreApi.parseColorRgb(it)) }
+        return GradientSampler { stops.interpolateLegacyGradientColor(it.toFloat().singlePrecision()).toRgbInt() }
     }
 
     private fun List<RgbColor>.interpolateLegacyGradientColor(percentage: Float): RgbColor {
+        if (percentage >= 1f) return last()
+
         if (size == 1) {
             return first()
         }
@@ -617,10 +664,9 @@ private object LegacyTextRenderer {
             return first().interpolate(this[1], percentage)
         }
 
-        val startIndex = floor((size - 1) * percentage).toInt()
-        val interpolatorPercentage = ((size - 1) * percentage) % 1.0f
-
-        return this[startIndex].interpolate(this[startIndex + 1], interpolatorPercentage)
+        val scaled = ((size - 1) * percentage).singlePrecision()
+        val startIndex = scaled.toInt()
+        return this[startIndex].interpolate(this[startIndex + 1], scaled % 1.0f)
     }
 
     private fun String.readLegacyHexColor(index: Int): String? {
@@ -678,13 +724,18 @@ private data class RgbColor(
     fun toRgbInt(): Int = (red shl 16) or (green shl 8) or blue
 
     fun interpolate(end: RgbColor, percentage: Float): RgbColor {
-        return RgbColor(
-            floor(red * (1.0f - percentage) + end.red * percentage).toInt(),
-            floor(green * (1.0f - percentage) + end.green * percentage).toInt(),
-            floor(blue * (1.0f - percentage) + end.blue * percentage).toInt()
-        )
+        val remaining = (1f - percentage).singlePrecision()
+        fun channel(start: Int, finish: Int): Int {
+            val a = (start * remaining).singlePrecision()
+            val b = (finish * percentage).singlePrecision()
+            return (a + b).singlePrecision().toInt()
+        }
+        return RgbColor(channel(red, end.red), channel(green, end.green), channel(blue, end.blue))
     }
 }
+
+// Kotlin/JS evaluates Float expressions as doubles. Preserve the JVM's rounding at each step.
+private fun Float.singlePrecision() = Float.fromBits(toBits())
 
 private class LegacyTextStyle {
     var color: String? = null

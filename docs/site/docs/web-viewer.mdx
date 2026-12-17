@@ -202,8 +202,8 @@ In a mixed-format animation, compare these transitions.
 ```
 
 Move the caret to `gradient` in either inline example, or to `sunset` in the last frame,
-to read the stops from left to right. The named preview samples the HSL or HSL Long
-path in `gradients.yml`. It includes the last stop so you can check the order. The strip
+to read the stops from left to right. The named preview follows the HSL or OKLCH path in
+`gradients.yml`, including either long hue path. It includes the last stop so you can check the order. The strip
 shows the transition independently of frame timing, looping and the length of the text.
 Use **Apply and replay** to see how the selected version displays the result.
 
@@ -218,7 +218,8 @@ Click a colour in the source or move the caret onto it with the arrow keys. Choo
 **Edit colour** below the text, or press Tab and Enter. Legacy codes such as `&6` and
 `§e`, named styles and named MiniMessage colours offer the 16 Minecraft colours.
 For six-digit RGB values, type a hex colour such as `#DECAFF` or use the colour
-picker. Expanded legacy RGB codes keep their `&x` or `§x` notation.
+picker. Expanded legacy RGB codes keep their `&x` or `§x` notation. For an OKLCH
+stop, the picker shows its Minecraft RGB colour and writes the new value in OKLCH.
 
 Try changing `#123456` in the first frame above. **Apply colour** updates the source
 and its swatches, leaving the other stops in place. Changing an opening tag such as

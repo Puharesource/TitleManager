@@ -15,6 +15,7 @@ object DiagnosticsRenderer {
         add("Capabilities: ${snapshot.capabilities.joinToString(", ") { it.render() }}")
         add("Integrations: ${snapshot.integrations.joinToString(", ") { it.render() }}")
 
+        snapshot.externalLookups.forEach { add("External lookup $it") }
         snapshot.hudWarning?.let { add("HUD: $it") }
         if (snapshot.validationErrors.isEmpty()) {
             add("Validation errors: none")

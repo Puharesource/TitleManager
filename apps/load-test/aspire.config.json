@@ -1,0 +1,12 @@
+{
+  "appHost": {
+    "path": "AppHost.java",
+    "language": "java"
+  },
+  "sdk": {
+    "version": "17.0.2"
+  },
+  "features": {
+    "experimentalPolyglotJava": true
+  }
+}

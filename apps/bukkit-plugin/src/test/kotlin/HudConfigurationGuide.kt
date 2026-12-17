@@ -96,7 +96,7 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine()
     appendLine("A fresh installation generates `welcome.yml`. Existing split Welcomes stay active until a non-empty `welcome.yml` takes precedence.")
     appendLine("Preview an explicit conversion with `--welcome=preview` and compare the visits in the Viewer before `--welcome=apply`.")
-    appendLine("Each converted display waits for its delay from the event. Legacy animations and native Actionbars can start early.")
+    appendLine("Both split and unified Welcomes wait for the configured delay before starting animations and native Actionbars.")
     appendLine("A static Title with zero fades loses the split renderer's extra 20 ticks of stay. Check its end time too.")
     appendLine("Use `actionbarTextFormat` to keep a different text format for the inline Actionbar.")
     appendLine()

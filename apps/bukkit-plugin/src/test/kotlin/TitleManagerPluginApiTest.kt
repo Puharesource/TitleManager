@@ -113,6 +113,39 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
     }
 
     @Test
+    fun `a failed Player list clear can be retried on the same handle`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.toPath().resolve("advanced.yml").writeText("usingConfig: false")
+            server.pluginManager.enablePlugin(plugin)
+            val deliveries = mutableListOf<String>()
+            val player = object : PlayerMock(server, "Alice") {
+                var failClear = true
+
+                override fun setPlayerListHeaderFooter(header: String?, footer: String?) {
+                    if (header.isNullOrEmpty() && failClear) {
+                        failClear = false
+                        error("writer unavailable")
+                    }
+                    deliveries += header.orEmpty()
+                }
+            }
+            server.addPlayer(player)
+            val session = TitleManagerServices.require(plugin).setPlayerListHeaderAndFooter(player, "Ready", "")
+            assertEventually { assertEquals(listOf("Ready"), deliveries) }
+            assertFailsWith<IllegalStateException> { session.close() }
+            assertFalse(session.isClosed)
+            session.close()
+            session.close()
+            assertTrue(session.isClosed)
+            assertEquals(listOf("Ready", ""), deliveries)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `plugin registers Bukkit API service for managed sends`() {
         val server = MockBukkit.mock()
 

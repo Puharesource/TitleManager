@@ -3,7 +3,9 @@ package dev.tarkan.titlemanager.bukkit.update
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
 
@@ -32,8 +34,8 @@ class UpdateService(
             return
         }
 
-        coroutineScopeManager.scope.launch {
-            refresh()
+        coroutineScopeManager.scope.launch(Dispatchers.IO) {
+            runInterruptible { refresh() }
         }
     }
 

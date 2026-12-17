@@ -155,7 +155,7 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 | `boss-bars.yml`         | Named Boss bars and persistent greetings.                                  |
 | `welcome-actionbar.yml` | Join actionbar messages.                                                  |
 | `scoreboard.yml`        | Sidebar title and content.                                                |
-| `gradients.yml`         | Named RGB gradients used by gradient animations.                          |
+| `gradients.yml`         | Named gradients for `cycle`, `gradient` and `cgradient`.                  |
 | `announcer.yml`         | Reusable Announcements and automatic schedules.                              |
 | `hooks.yml`             | Optional integration behavior.                                            |
 | `countdowns.yml`        | Named timers and absolute deadlines.                                      |
@@ -164,16 +164,14 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 
 ```yaml
 textFormat: minimessage
-threadPoolSize: 4
 debug: false
 usingConfig: true
 usingBungeeCord: false
 checkForUpdates: false
-preventDuplicatePackets: true
 databaseConnectionString: "username"
 ```
 
-`usingConfig` controls config-driven player-facing features. `preventDuplicatePackets` skips repeated player-list and sidebar output when the rendered text has not changed.
+`usingConfig` controls config-driven player-facing features. TitleManager automatically skips unchanged Player list and Sidebar updates within a display session.
 
 ## `player-list.yml`
 
@@ -362,11 +360,10 @@ from the Title. It resolves missing settings the same way as the split loader.
 Omitting `worlds` can include the model's `nether-world` entry. Use `worlds: {}`
 in a split file to remove that display's world overrides.
 
-The unified scheduler waits for the full configured delay. Legacy animations and
-native Actionbars can appear early. In the bundled Nether example at 20 TPS,
-the split Title starts on tick 3 and the Actionbar on tick 1. Both start on
-tick 20 after conversion, matching their one-second settings. The destination
-still gets only a Title on entry.
+Both split and unified Welcomes wait for the configured delay before starting
+an animation or a native Actionbar. In the bundled Nether example at 20 TPS,
+the Title and Actionbar start on tick 20 before and after conversion. Entering
+the Nether from another world still shows only the Title.
 
 Check the end of a static Title when both fades are zero. The split renderer
 adds 20 ticks of overlap. Conversion keeps the configured stay. For example,
@@ -747,16 +744,47 @@ gradients:
       - "#833AB4"
       - "#FD1D1D"
       - "#FCB045"
+  pink-to-mint:
+    colorSpace: "OKLCH"
+    precision: 100
+    colors:
+      - "#ff6a90"
+      - "#42ebcf"
+  aurora:
+    colorSpace: "OKLCH Long"
+    precision: 100
+    colors:
+      - "#ff6a90"
+      - "oklch(80% .3 160)"
 ```
 
-Gradient names are used by `${cycle:name}`, `${gradient:[name]text}`, and `${cgradient:[name]text}`. A missing gradient name is a configuration error.
+Use at least two color stops and a positive `precision`. You can mix hexadecimal and OKLCH stops
+in any order. Choose how to blend them with `colorSpace`.
+
+- `HSL` and `HSL Long` convert each stop to displayable RGB before blending in HSL.
+- `OKLCH` and `OKLCH Long` keep the original stops until each sample is ready for display.
+
+Both spaces take the shorter route around their hue circle by default. Choose the `Long` variant
+to travel the other way. [Compare the transitions](./gradient-colors) with the same color stops.
+
+Try `${gradient:[pink-to-mint]Welcome}` in the Player list. The stops are both hexadecimal, but
+TitleManager blends them in OKLCH.
 
 <AnimationPreview
-  title={"sunset gradient"}
-  text={"Gradient text"}
-  kind={"gradient"}
-  gradient={"#833AB4,#FD1D1D,#FCB045"}
+  title="pink-to-mint · OKLCH"
+  text="Welcome"
+  kind="gradient"
+  gradient="#ff6a90,#42ebcf"
+  colorSpace="OKLCH"
 />
+
+`precision` sets the number of samples for `cycle` and `gradient`. At the default 50 ms per sample,
+100 samples take five seconds. The Player list and Sidebar mirror the stops on the return trip
+within that loop. `cgradient` uses the text length plus one sample regardless of `precision`.
+
+See [all three animations with the bundled aurora palette](./built-in-animation-examples#cycle).
+If a gradient fails validation on `/tm reload`, correct the reported value in the named gradient.
+TitleManager keeps the previous configuration running.
 
 ## `announcer.yml`
 

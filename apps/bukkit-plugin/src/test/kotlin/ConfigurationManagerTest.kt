@@ -18,6 +18,7 @@ import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,11 +41,10 @@ class ConfigurationManagerTest {
             assertEquals(50L, background.updateIntervalMilliseconds)
             assertTrue("<aqua>%{name}</aqua>" in background.text)
             assertTrue("%{ping}ms" in background.text)
-            assertEquals(4, configurationManager.advancedConfiguration.threadPoolSize)
+            assertRetiredSettingsOmitted(tempDirectory)
             assertEquals(false, configurationManager.advancedConfiguration.debug)
             assertEquals(true, configurationManager.advancedConfiguration.usingConfig)
             assertEquals(false, configurationManager.advancedConfiguration.usingBungeeCord)
-            assertEquals(true, configurationManager.advancedConfiguration.preventDuplicatePackets)
             assertEquals("en-US", configurationManager.placeholderConfiguration.locale)
             assertFalse(tempDirectory.resolve("welcome-title.yml").exists())
             assertFalse(tempDirectory.resolve("welcome-actionbar.yml").exists())
@@ -66,6 +66,24 @@ class ConfigurationManagerTest {
                 assertTrue(configFile.exists(), "$fileName should be copied to the data folder")
                 assertTrue(configFile.fileSize() > 0L, "$fileName should not be empty")
             }
+        } finally {
+            tempDirectory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `retired settings do not hide unrelated unknown keys in advanced files`() {
+        val tempDirectory = Files.createTempDirectory("titlemanager-config")
+        try {
+            tempDirectory.resolve("advanced.yml").writeText(
+                "threadPoolSize: unused\npreventDuplicatePackets: false\nusingConfigTypo: false\n"
+            )
+
+            val error = assertFailsWith<ConfigurationLoadException> {
+                ConfigurationManager(classpathResourceProvider(), tempDirectory)
+            }
+            assertEquals("advanced.yml", error.fileName)
+            assertTrue("usingConfigTypo" in error.message.orEmpty())
         } finally {
             tempDirectory.toFile().deleteRecursively()
         }
@@ -254,7 +272,7 @@ class ConfigurationManagerTest {
             }
 
             assertEquals("gradients.yml", exception.fileName)
-            assertTrue(exception.message!!.contains("Gradient color space must be either HSL or HSL Long"))
+            assertTrue(exception.message!!.contains("HSL, HSL Long, OKLCH or OKLCH Long"))
         } finally {
             tempDirectory.toFile().deleteRecursively()
         }
@@ -302,7 +320,7 @@ class ConfigurationManagerTest {
             assertEquals(false, configurationManager.advancedConfiguration.usingConfig)
             assertEquals(true, configurationManager.advancedConfiguration.usingBungeeCord)
             assertEquals(false, configurationManager.advancedConfiguration.checkForUpdates)
-            assertEquals(false, configurationManager.advancedConfiguration.preventDuplicatePackets)
+            assertRetiredSettingsOmitted(tempDirectory)
             assertEquals("\n${'$'}{shine:[0;2;0][&3;&b]Legacy Server}\n", configurationManager.playerListConfiguration.header)
             assertEquals("&7Online: &b%{online}", configurationManager.playerListConfiguration.footer)
             assertEquals(125L, configurationManager.playerListConfiguration.updateIntervalMilliseconds)
@@ -363,7 +381,7 @@ class ConfigurationManagerTest {
 
             assertEquals(false, configurationManager.advancedConfiguration.usingConfig)
             assertEquals(true, configurationManager.advancedConfiguration.checkForUpdates)
-            assertEquals(true, configurationManager.advancedConfiguration.preventDuplicatePackets)
+            assertRetiredSettingsOmitted(tempDirectory)
             assertEquals(false, configurationManager.playerListConfiguration.enabled)
             assertEquals("Old Header\nSecond Header", configurationManager.playerListConfiguration.header)
             assertEquals("Old Footer", configurationManager.playerListConfiguration.footer)
@@ -597,6 +615,12 @@ class ConfigurationManagerTest {
         return ConfigurationResourceProvider { path ->
             classLoader.getResourceAsStream(path)
         }
+    }
+
+    private fun assertRetiredSettingsOmitted(directory: Path) {
+        val advanced = directory.resolve("advanced.yml").readText()
+        assertFalse("threadPoolSize" in advanced)
+        assertFalse("preventDuplicatePackets" in advanced)
     }
 
     private companion object {

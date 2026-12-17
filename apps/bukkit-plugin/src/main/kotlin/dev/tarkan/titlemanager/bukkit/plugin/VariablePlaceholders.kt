@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
+import dev.tarkan.titlemanager.api.InlineGradient
 import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
@@ -8,8 +9,9 @@ import dev.tarkan.titlemanager.bukkit.extensions.getFormattedTime
 import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
 import dev.tarkan.titlemanager.bukkit.integration.VaultIntegration
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
+import dev.tarkan.titlemanager.bukkit.context.ServerTime
+import dev.tarkan.titlemanager.bukkit.text.HudFormatting
 import java.time.Clock
-import java.util.Date
 import kotlin.math.roundToInt
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.koin.core.Koin
@@ -17,7 +19,8 @@ import org.koin.core.Koin
 /** Registration is also used offline. Player and integration lookups only run during rendering. */
 internal fun variablePlaceholders(
     configurationManager: ConfigurationManager,
-    clock: Clock = Clock.systemUTC(),
+    serverTime: ServerTime = ServerTime(Clock.systemUTC(), configurationManager.placeholderConfiguration.simpleDateFormat),
+    formatting: () -> HudFormatting = { error("Live formatting unavailable offline") },
     isVaultEconomyAvailable: Boolean = false,
     isVaultPermissionGroupsAvailable: Boolean = false,
     onWarning: (String) -> Unit = {},
@@ -71,7 +74,7 @@ internal fun variablePlaceholders(
     }
 
     addWithContextNoData("server-time") {
-        configurationManager.placeholderConfiguration.simpleDateFormat.format(Date(clock.millis()))
+        serverTime.render()
     }
 
     addWithContextNoData("24h-world-time") {
@@ -103,13 +106,16 @@ internal fun variablePlaceholders(
     })
 
     addSimple("color", "colour", "c") { data ->
-        require(!data.isNullOrBlank()) { "No legacy color value found" }
-
-        TitleManagerCoreApi.legacyColorCode(data)
+        formatting().formatPlaceholder("color", data) {
+            TitleManagerCoreApi.legacyColorCode(data.orEmpty())
+        }
     }
 
     addSimple("gradient") { data ->
-        TitleManagerCoreApi.formatLegacyGradient(data)
+        val gradient = InlineGradient(data)
+        formatting().formatPlaceholder(
+            "gradient", gradient.options, gradient.body.orEmpty(), gradient::format
+        )
     }
 
     val aliases = configurationManager.placeholderConfiguration.aliases
@@ -138,7 +144,7 @@ internal fun variablePlaceholders(
                 val expression = ComputedAlias(alias, value)
                 add(alias, placeholder = expression)
                 computed += expression
-            } else add(alias, placeholder = PlayerVariable(alias.lowercase()) { _, _ ->
+            } else add(alias, placeholder = PlayerVariable(alias.lowercase(), usesContext = false) { _, _ ->
                 PlaceholderValue(value, configuredText = true)
             })
         } catch (failure: IllegalStateException) {

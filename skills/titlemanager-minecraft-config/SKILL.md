@@ -99,7 +99,7 @@ Use [welcome-title.yml](examples/welcome-title.yml) as the complete example for 
 
 - Set `delayMilliseconds` to 1500 for the initial wait. Use 10, 60 and 10 for `fadeIn`, `stay` and `fadeOut`. Clarify whether a requested duration includes fades if ambiguous.
 - For identical visits repeat the top-level settings in `firstJoin`. Set `worlds: {}` for no overrides. Preserve existing worlds unless asked to change them. Use exact world names.
-- Apply the same selection rules to `welcome-actionbar.yml`. Put its message in `title`. Use `delayMilliseconds: 0` for an immediate hint. Verify timing in Replay before promising a precise sequence. A Title can arrive early when its delay exceeds its total duration.
+- Apply the same selection rules to `welcome-actionbar.yml`. Put its message in `title`. Use `delayMilliseconds: 0` for an immediate hint. Verify timing in Replay before promising a precise sequence.
 - Use an empty string for no subtitle. Keep Actionbar settings separate. Return a labelled file with valid indentation and a short summary of the behaviour and timing.
 
 ## Background Actionbar
@@ -152,7 +152,7 @@ Without the CLI, reverse only legacy `content` once. For the local Ravenhold exa
 
 Use the trusted validator on a private candidate after 2.x migration. Run `java -jar TitleManager.jar ./candidate --json --welcome=preview` with the same evidence. If there is no `welcomeConversion.proposed`, leave the files alone. Compare first visits, returns and world changes with the original. Check each display's text, formatting, delay, Title phases and Actionbar lifetime. A missing split half uses bundled defaults. An omitted `worlds` map can add `nether-world`. Keep empty fields and disabled displays. Check the end of static Titles with zero fades. Conversion preserves the configured stay and drops the extra 20 ticks of overlap.
 
-Show the timing warning. At 20 TPS the bundled split Nether Title can start on tick 3 and the native Actionbar on tick 1. Both wait until tick 20 after conversion. Entering the Nether from another world shows only the Title. After approval, repeat with `--welcome=apply`, compare `welcome.yml` with the preview and revalidate. Deliver only that file. Keep both originals to roll back by removing the new file.
+At 20 TPS the bundled Nether Title and native Actionbar start on tick 20 before and after conversion. Entering the Nether from another world shows only the Title. After approval, repeat with `--welcome=apply`, compare `welcome.yml` with the preview and revalidate. Deliver only that file. Keep both originals to roll back by removing the new file.
 
 ### Convert a legacy Announcement rotation on request
 

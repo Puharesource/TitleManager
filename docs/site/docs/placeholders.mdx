@@ -67,8 +67,55 @@ The following placeholders are natively supported by TitleManager:
 | <p><code>%\{balance}</code></p><p><code>%\{money}</code></p>                                                                                                          | The player's Vault economy balance, formatted with the configured number format. Requires Vault API classes at runtime.                                                                    |
 | <p><code>%\{group}</code></p><p><code>%\{group-name}</code></p>                                                                                                       | The player's primary Vault permissions group. Requires Vault API classes at runtime.                                                                                                       |
 | <p><code>%\{tps}</code></p><p><code>%\{tps:1}</code></p><p><code>%\{tps:5}</code></p><p><code>%\{tps:15}</code></p><p><code>%\{tps:short}</code></p>                  | Server ticks per second from Paper's one-, five-, and fifteen-minute TPS samples.                                                                                                          |
-| <p><code>%\{c:#ff0000}</code></p><p><code>%\{color:#ff0000}</code></p><p><code>%\{colour:#ff0000}</code></p>                                                          | Inserts a legacy RGB color code for the following text on modern servers.                                                                                                                  |
-| <p><code>%\{gradient:[#ff0000,#00ff00]Text}</code></p>                                                                                                                | Inserts old-style RGB gradient color codes across the supplied text. Optional flags include <code>bold</code>, <code>strikethrough</code>, <code>underline</code>, and <code>magic</code>. |
+| <p><code>%\{c:#ff0000}</code></p><p><code>%\{color:#ff0000}</code></p><p><code>%\{colour:#ff0000}</code></p>                                                          | Colors the following text using <code>#RRGGBB</code> or <code>oklch(...)</code>.                                                                                                                  |
+| <p><code>%\{gradient:[#ff0000,#00ff00]Text}</code></p>                                                                                                                | Blends colors in RGB by default. See [Inline gradients](#inline-gradients) for OKLCH and formatting options. |
+
+## Text colors
+
+Use `%{color}`, `%{colour}` or `%{c}` with a color value. Put formatting codes like `&l` after the color and use `&r` to reset the style.
+
+```text
+%{color:oklch(65% 0.18 25)}&lWelcome&r back!
+%{colour:oklch(.65 45% 25deg)}Welcome
+%{c:#e85854}Welcome
+```
+
+All three examples use the same shade of red. In `oklch(lightness chroma hue)` the first value sets perceived lightness
+from black (`0` or `0%`) to white (`1` or `100%`). Chroma controls intensity. Zero gives gray and `100%` means `0.4`.
+Hue wraps around a circle, starting near pink at zero. Use degrees by default or add `deg`, `grad`, `rad` or `turn`.
+
+Separate the three values with spaces. Transparency, missing channels and calculations are unsupported. An invalid color
+leaves the current style in place and produces a warning. If a color is too vivid for sRGB, TitleManager reduces chroma
+while keeping lightness and hue fixed. Minecraft 1.8 through 1.15 use the nearest legacy color.
+
+## Inline gradients
+
+Choose each stop independently. These two examples both blend in RGB, even though the second uses only OKLCH stops.
+
+```text
+%{gradient:[oklch(70% 100% 35),bold,#000000]Go}&r
+%{gradient:[oklch(70% 100% 35),bold,oklch(0 0 0)]Go}&r
+```
+
+The first letter is orange and the second is halfway to black. The default RGB gradient stops one step short of
+the last color. One stop gives the whole label that color.
+
+Add `oklch` for the shorter path around the hue circle or `oklch long` for the longer path.
+Put the selector anywhere among the stops and the optional `bold`, `strikethrough`, `underline` and `magic` flags.
+Capitalization is optional. Use `&r` to reset the style for the text that follows.
+
+```text
+%{gradient:[oklch(68.06% .2053 24.4),oklch,bold,#fe7f2a]Go}&r!
+%{gradient:[oklch(.7 .1 0),underline,oklch(.7 .1 0),oklch long]Fly}&r!
+```
+
+Both modes include the first and last colors. In **Go**, the bold G is coral and the bold o is orange.
+In the underlined **Fly**, the two pink stops have the same hue, so the longer path makes a full turn.
+The middle letter is teal. [Compare the hue paths](./gradient-colors#compare-the-transitions) to see more examples.
+
+TitleManager assigns one color per Unicode code point in both OKLCH modes. A single code point takes the first color.
+If a stop is invalid or you include both selectors, TitleManager warns you and keeps the text in its surrounding
+style without applying the gradient or its flags.
 
 ## Live Countdowns
 
@@ -436,6 +483,30 @@ startup validation instead of rendering unknown or misleading text.
 to be enabled in `advanced.yml` unless they have an explicit fallback. Enabled config-driven text that uses those placeholders without BungeeCord or a fallback is
 rejected during startup validation. `%{online:Server}` remains valid with BungeeCord disabled and falls back to the local
 online-player count, matching legacy TitleManager behavior.
+
+## Refresh external placeholders
+
+Player list and Sidebar fields check PlaceholderAPI tokens, Vault balances and Vault groups every second by default.
+Each player gets their own values. Checks run on the server thread even when the surrounding text never animates.
+An unresolved PlaceholderAPI token stays visible. Titles and Actionbars resolve values when their frames are delivered.
+
+To change the interval for a token, add this optional map to `placeholder.yml` and run `/tm reload`.
+
+```yaml
+refreshIntervalsMilliseconds:
+  '%luckperms_prefix%': 5000
+  '%{balance}': 2000
+  '%{group}': 10000
+```
+
+Use the exact quoted PlaceholderAPI token, including parameters. Use `%{balance}` for both balance and money, and
+`%{group}` for both group and group-name. Each value must be a whole number from 100 through 86400000 milliseconds.
+An invalid interval or key rejects the reload and leaves the previous intervals active.
+
+Run `/tm diagnostics` to see up to five providers ranked by longest individual lookup since startup or the last
+successful reload. Each entry shows call count, total time and maximum time in microseconds. PlaceholderAPI calls
+are grouped by expansion identifier. Check the maximum for occasional slow calls and the total for frequent calls.
+Increasing an interval reduces calls at the cost of showing older values for longer.
 
 ## Custom Placeholder Aliases
 

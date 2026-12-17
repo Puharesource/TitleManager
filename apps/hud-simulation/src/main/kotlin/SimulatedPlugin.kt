@@ -19,6 +19,7 @@ open class SimulatedPlugin : TitleManagerPlugin() {
         inputs?.copyInputsTo(dataFolder)
         val advanced = dataFolder.resolve("advanced.yml")
         if (!advanced.exists()) advanced.writeText("usingConfig: false\n")
+        hudObserver = simulation.work.takeIf { simulation.recordTrace }
         super.onEnable()
         configurationFailure?.let { throw it }
         simulation.integrations.sendLobbyCount()
@@ -29,6 +30,7 @@ open class SimulatedPlugin : TitleManagerPlugin() {
 
     override fun createAsyncDispatcher() = simulation.dispatcher
 
+    override fun elapsedMilliseconds() = simulation.elapsedMillis
     override val elapsedTimeSource get() = simulation.elapsedTimeSource
 
     // Replaying the same schedule must give the same choices even if another schedule is added.

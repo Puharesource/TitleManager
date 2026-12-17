@@ -2,28 +2,19 @@ package dev.tarkan.titlemanager.bukkit.extensions
 
 import org.bukkit.World
 
-fun World.getFormattedTime(is24HourFormat: Boolean = false): String {
-    var hours = time.toInt() / 1000 + 6
-    val minutes = time.toInt() % 1000 * 60 / 1000
-    var extra = ""
+fun World.getFormattedTime(is24HourFormat: Boolean = false): String =
+    formatWorldMinute(worldMinute(time), is24HourFormat)
 
-    if (is24HourFormat) {
-        hours %= 24
-    } else {
-        hours %= 12
+internal fun worldMinute(ticks: Long): Int = (ticks * 60 / 1000).toInt()
 
-        if (hours == 0) {
-            hours = 12
-        }
-
-        extra = " "
-
-        extra += if (time in 7000..18999) {
-            "PM"
-        } else {
-            "AM"
-        }
+internal fun formatWorldMinute(minute: Int, is24HourFormat: Boolean): String {
+    val hour = minute / 60 + 6
+    val hours = if (is24HourFormat) hour % 24 else (hour - 1) % 12 + 1
+    val suffix = when {
+        is24HourFormat -> ""
+        // Retain the existing 12-hour placeholder's AM/PM boundaries.
+        minute in (7 * 60) until (19 * 60) -> " PM"
+        else -> " AM"
     }
-
-    return "${String.format("%02d", hours)}:${String.format("%02d", minutes)}$extra"
+    return String.format("%02d:%02d%s", hours, minute % 60, suffix)
 }

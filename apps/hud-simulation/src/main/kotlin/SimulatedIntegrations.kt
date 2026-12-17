@@ -60,6 +60,8 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
         override fun getAuthor() = "TitleManager"
         override fun getVersion() = "1"
         override fun onRequest(player: OfflinePlayer?, params: String): String? {
+            check(server.isPrimaryThread()) { "PlaceholderAPI called outside the server thread" }
+            server.work.lookup()
             return when (params) {
                 "rank" -> responses.ranks[player?.name]
                 "balance" -> responses.balances?.get(player?.name)?.toBigDecimal()?.toPlainString()
@@ -89,6 +91,7 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
     ) { proxy, method, args ->
         when (method.name) {
             "getBalance" -> {
+                check(server.isPrimaryThread()) { "Vault called outside the server thread" }
                 balanceRequests++
                 responses.balances?.get((args.single() as OfflinePlayer).name) ?: 0.0
             }

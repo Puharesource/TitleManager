@@ -6,6 +6,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimePlayerList
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
@@ -24,7 +25,6 @@ import org.bukkit.entity.Player
 import org.bukkit.scoreboard.DisplaySlot
 import org.bukkit.scoreboard.Objective
 import org.bukkit.scoreboard.Scoreboard
-import org.bukkit.scoreboard.Team
 import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -87,6 +87,10 @@ class LegacySpigotRuntimeAdapter(
         }
     }
 
+    override fun createPlayerList(parse: (String) -> Component): RuntimePlayerList<*> =
+        if (!playerListApi) super.createPlayerList(parse)
+        else RuntimePlayerList({ parse(it).toLegacyText() }, Player::setPlayerListHeaderFooter)
+
     override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component) {
         if (!playerListApi) {
             throw UnsupportedOperationException("${RuntimeCapability.PLAYER_LIST} is unavailable in the legacy Spigot API runtime")
@@ -100,6 +104,10 @@ class LegacySpigotRuntimeAdapter(
         player.scoreboard = scoreboard
 
         return ScoreboardRuntimeSidebar(server, player, LegacySpigotScoreboardHandler(scoreboard, serverVersion))
+    }
+
+    override fun release(player: Player) {
+        titleTimes.remove(player.uniqueId)
     }
 
     override fun close() {
@@ -225,67 +233,26 @@ class LegacySpigotTitleOnlyRuntimeAdapter(
 
 private class LegacySpigotScoreboardHandler(
     override val scoreboard: Scoreboard,
-    version: RuntimeServerVersion,
-    title: String = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE,
-    private val lines: MutableMap<Int, String> = ConcurrentHashMap()
+    version: RuntimeServerVersion
 ) : ScoreboardRuntimeSidebarHandler() {
     private val minor = version.minecraftVersion?.split('.')?.getOrNull(1)?.toIntOrNull()
     private val extended = minor in 13..16
-    private val titleLimit = if (extended) 128 else RuntimeTextConstants.LEGACY_SCOREBOARD_TITLE_LIMIT
-    private val teamLimit = if (extended) 64 else RuntimeTextConstants.LEGACY_SCOREBOARD_TEAM_TEXT_LIMIT
-    private var objective: Objective
-
-    override var title: String = ""
-        set(value) {
-            if (field == value) {
-                return
-            }
-
-            field = value
-            objective.setDisplayName(value.heading(titleLimit))
-        }
+    override val colors = if (extended) SidebarColors.SPIGOT else SidebarColors.LITERAL
+    override val titleLimit = if (extended) 128 else RuntimeTextConstants.LEGACY_SCOREBOARD_TITLE_LIMIT
+    override val stripColors = minor == 16
+    override val teamLimit = if (extended) 64 else RuntimeTextConstants.LEGACY_SCOREBOARD_TEAM_TEXT_LIMIT
+    override val objective: Objective
 
     init {
         this.objective = getOrCreateObjective()
-        this.title = title
+        this.objective.displayName = title
         this.objective.displaySlot = DisplaySlot.SIDEBAR
     }
-
-    override fun get(index: Int) = lines[index]
-
-    override fun set(index: Int, text: String) {
-        lines[index] = text
-
-        val team = getOrCreateTeam(index)
-        team.setRow(text, teamLimit, stripColors = minor == 16)
-        objective.getScore(getTeamName(index)).score = RuntimeTextConstants.sidebarScore(index)
-    }
-
-    override fun remove(index: Int) {
-        if (lines.remove(index) != null) resetEntry(getTeamName(index))
-    }
-
-
-    private fun getTeamName(index: Int): String = RuntimeTextConstants.scoreboardEntry(index)
 
     private fun getOrCreateObjective(): Objective {
         val name = SidebarObjectiveNames.next()
 
         return scoreboard.getObjective(name) ?: scoreboard.registerNewObjective(name, RuntimeTextConstants.SCOREBOARD_OBJECTIVE_CRITERIA)
-    }
-
-    private fun getOrCreateTeam(index: Int): Team {
-        val name = getTeamName(index)
-        var team = scoreboard.getTeam(name)
-
-        if (team != null) {
-            return team
-        }
-
-        team = scoreboard.registerNewTeam(name)
-        team.addEntry(name)
-
-        return team
     }
 }
 

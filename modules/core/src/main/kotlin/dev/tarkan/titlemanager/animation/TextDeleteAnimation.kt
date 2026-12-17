@@ -13,7 +13,7 @@ import dev.tarkan.titlemanager.time.Timing
  * @property delay The delay (in milliseconds) between each character deletion. Defaults to [DEFAULT_DELAY].
  */
 class TextDeleteAnimation<TContext>(private val text: String, private val delay: Long = DEFAULT_DELAY) :
-    TimelineAnimation<TContext, String> {
+    TextEffect<TContext> {
     private companion object {
         /**
          * Default delay time between each character deletion, measured in milliseconds.
@@ -23,17 +23,7 @@ class TextDeleteAnimation<TContext>(private val text: String, private val delay:
 
     private val characters = LegacyCharacters(text)
 
-    /**
-     * Produces a flow that emits the gradually deleted substrings of the original text.
-     *
-     * For each frame, the animation emits a substring of the text starting from its full length
-     * and progressively reducing until it's empty.
-     *
-     * @param context The context required to execute the animation.
-     * @param isInfinite If `true`, the animation will loop infinitely.
-     * @return A flow of [TimedItem]s where each item represents a partially deleted version of the text.
-     */
-    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<String>> {
+    override fun cycle(): List<TimedItem<String>> {
         if (text.isEmpty()) {
             return emptyList()
         }

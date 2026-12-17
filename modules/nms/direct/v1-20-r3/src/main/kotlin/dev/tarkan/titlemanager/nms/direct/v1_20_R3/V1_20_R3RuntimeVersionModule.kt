@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.nms.direct.v1_20_R3
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimePlayerList
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
 import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarText
@@ -145,6 +146,17 @@ class V1_20_R3RuntimeVersionModule(
 
     override fun supportsPlayerListFonts(player: Player) =
         player.connectionOrNull() != null || delegate.supportsPlayerListFonts(player)
+    override fun createPlayerList(parse: (String) -> AdventureComponent): RuntimePlayerList<String> {
+        return RuntimePlayerList.json(parse) { player, header, footer ->
+            val sink = player.packetSinkOrNull()
+            if (sink != null) {
+                sink.sendPlayerListJson(header, footer)
+            } else {
+                val serializer = GsonComponentSerializer.gson()
+                delegate.sendPlayerListHeaderAndFooter(player, serializer.deserialize(header), serializer.deserialize(footer))
+            }
+        }
+    }
 
     override fun sendPlayerListHeaderAndFooter(
         player: Player,
@@ -208,7 +220,16 @@ internal class V1_20_R3RuntimePacketSink(
     }
 
     fun sendPlayerListHeaderAndFooter(header: AdventureComponent, footer: AdventureComponent) {
-        sendPacket(ClientboundTabListPacket(header.toVanillaComponent(), footer.toVanillaComponent()))
+        sendPlayerListJson(GsonComponentSerializer.gson().serialize(header), GsonComponentSerializer.gson().serialize(footer))
+    }
+
+    fun sendPlayerListJson(header: String, footer: String) {
+        sendPacket(ClientboundTabListPacket(fromJson(header), fromJson(footer)))
+    }
+
+    private fun fromJson(json: String): VanillaComponent {
+        return VanillaComponent.Serializer.fromJson(json)
+            ?: VanillaComponent.empty()
     }
 
     private fun Duration.toTitleTicks(): Int {
@@ -251,7 +272,9 @@ internal class V1_20_R3RuntimeSidebar(
     override fun heading(text: SidebarText) {
         if (heading == text) return
         heading = text
-        objective.setDisplayName(text.vanilla())
+        val converted = text.vanilla()
+        if (objective.displayName == converted) return
+        objective.setDisplayName(converted)
         sendPacket(ClientboundSetObjectivePacket(objective, ClientboundSetObjectivePacket.METHOD_CHANGE))
     }
 
@@ -292,8 +315,11 @@ internal class V1_20_R3RuntimeSidebar(
         } else {
             if (existing.value != text) {
                 existing.value = text
-                existing.team.setPlayerPrefix(text.vanilla())
-                sendPacket(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(existing.team, false))
+                val prefix = text.vanilla()
+                if (prefix != existing.team.playerPrefix) {
+                    existing.team.setPlayerPrefix(prefix)
+                    sendPacket(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(existing.team, false))
+                }
             }
             if (existing.score == score) return true
             existing.score = score
