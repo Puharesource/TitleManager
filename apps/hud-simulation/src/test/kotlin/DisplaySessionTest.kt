@@ -100,7 +100,7 @@ class DisplaySessionTest {
     }
 
     @Test
-    fun `a failed reload retains the Actionbar and a successful reload retires the old handle`() {
+    fun `both reload outcomes preserve the Actionbar and replacement retires the old handle`() {
         scenario("1.20.4") {
             val alice = join("Alice")
             val old = api.sendActionbar(alice, "Ready")
@@ -112,7 +112,8 @@ class DisplaySessionTest {
             assertEquals("Ready", client("Alice").actionbar)
             assertEquals(1, packets("Alice").size)
             reload(mapOf("advanced.yml" to "usingConfig: false\n"))
-            assertEquals(null, client("Alice").actionbar)
+            assertEquals("Ready", client("Alice").actionbar)
+            assertEquals(1, packets("Alice").size)
             val latest = api.sendActionbar(alice, "Ready")
             advanceTo(4)
             old.close()
@@ -120,7 +121,7 @@ class DisplaySessionTest {
             api.clearActionbar(alice)
             latest.close()
             assertEquals(null, client("Alice").actionbar)
-            assertEquals(listOf(1L, 3L, 4L, 4L), packets("Alice").map { it.tick })
+            assertEquals(listOf(1L, 4L, 4L), packets("Alice").map { it.tick })
         }
     }
 

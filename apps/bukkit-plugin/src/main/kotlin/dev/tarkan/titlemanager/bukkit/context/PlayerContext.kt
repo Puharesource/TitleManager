@@ -474,11 +474,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
-    private var nativeApiSession: Long? = null
-
-    internal fun sendNativeActionbar(message: String): Long =
-        sendActionbar(message).also { nativeApiSession = it }
-
     fun sendActionbar(
         message: String,
         delay: Long = 0,
@@ -519,7 +514,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             return
         }
         val start = if (delivered != null) CoroutineStart.UNDISPATCHED else CoroutineStart.DEFAULT
-        val manager = if (updated == null) coroutineScopeManager else plugin.actionbarJobs
+        // Delayed and animated sends may still have frames due after a configuration reload.
+        val manager = if (updated != null || delay > 0 || source?.contains("\${") == true) {
+            plugin.actionbarJobs
+        } else coroutineScopeManager
         job = manager.scope.launch(session(RuntimeCapability.ACTIONBAR), start) {
             if (updated != null) {
                 delay(delay)
@@ -583,14 +581,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private fun Animation<PlayerContext, String>.prepare(start: CoroutineStart) =
         if (start == CoroutineStart.UNDISPATCHED) snapshotVariables(this@PlayerContext) else this
-
-    private suspend inline fun deliver(
-        text: String,
-        subtitle: String = "",
-        crossinline action: suspend () -> Unit
-    ) {
-        deliver(ExternalRefresh.token.containsMatchIn(text) || ExternalRefresh.token.containsMatchIn(subtitle), action)
-    }
 
     // Keep formatting and packet preparation off the server thread. A mixed
     // animation can change as we wait for Bukkit, so keep its newest input.
@@ -1311,9 +1301,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     internal fun detachRuntime() {
         discardUnseenWelcomeActionbar()
-        if (foreground != null && foreground?.sessionId == nativeApiSession) {
-            cancelActionbarJob()
-        }
         cancelPlayerListJob()
         cancelTitleJob()
         cancelSubtitleJob()
@@ -1496,8 +1483,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val parsedLine = intermediaryParser.parseLine(line, timing)
 
         val mode = format ?: advancedConfiguration.textFormat
-        return if (mode == TextFormat.LEGACY) animationParser.parseAnimation(parsedLine).let { if (it.refreshWhileVisible) it else it.prepare(start) }.mapFrames(::HudFrame)
-        else miniMessageAnimations.parse(parsedLine, mode)
+        if (mode != TextFormat.LEGACY) return miniMessageAnimations.parse(parsedLine, mode)
+        val animation = animationParser.parseAnimation(parsedLine)
+        val prepared = if (animation.refreshWhileVisible) animation else animation.prepare(start)
+        return prepared.mapFrames(::HudFrame)
     }
 
     /** A live column samples both sides of its row together. Other rows keep their animation cadence. */
@@ -1553,12 +1542,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return plugin.hudFormatting.adapt(expandLegacy())
     }
 
-    private fun String.expandLegacy(): String = ExternalRefresh.token.replace(this) { lookup(it.value) }
-        .replace(LITERAL_PERCENT, '%').color()
+    private fun String.expandLegacy(): String = expandPlaceholders().color()
 
     private fun String.expandPlaceholders(): String =
-        if (LITERAL_PERCENT in this) split(LITERAL_PERCENT).joinToString("%", transform = ::expandExternal)
-        else expandExternal(this)
+        ExternalRefresh.token.replace(this) { lookup(it.value) }.replace(LITERAL_PERCENT, '%')
 
     private fun Timing.toTitleTimes(commandTiming: Timing?): Title.Times {
         // Keep the existing one-second overlap for static animation frames.

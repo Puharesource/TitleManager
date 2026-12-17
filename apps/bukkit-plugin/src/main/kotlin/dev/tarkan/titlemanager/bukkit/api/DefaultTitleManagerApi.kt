@@ -78,7 +78,7 @@ class DefaultTitleManagerApi internal constructor(
 
     override fun sendActionbar(player: Player, message: String): TitleManagerSession {
         val context = playerContextManager.getContext(player)
-        val sessionId = context.sendNativeActionbar(message)
+        val sessionId = context.sendActionbar(message)
 
         return DefaultTitleManagerSession(context, TitleManagerSessionType.ACTIONBAR, sessionId)
     }

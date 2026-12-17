@@ -15,6 +15,27 @@ import kotlin.test.assertNull
 
 class AnnouncementChatTest {
     @Test
+    fun `a copied chat value resolves Vault aliases without applying legacy colours`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("announcer.yml").writeText("""
+            enabled: true
+            schedules:
+              funds:
+                initialDelay: 2t
+                interval: 1h
+                messages:
+                  - chat:
+                      - text: Balance
+                        click: {action: copy_to_clipboard, value: 'A&b=%{money}'}
+        """.trimIndent())
+        scenario("1.20.4", folder, integrations = IntegrationResponses(balances = mapOf("Alice" to 1234.5))) {
+            val alice = join("Alice", returning = true)
+            advanceTo(5)
+            assertEquals(ClickEvent.copyToClipboard("A&b=1,234.5"), alice.nextComponentMessage()?.compact()?.clickEvent())
+        }
+    }
+
+    @Test
     fun `a chat-only notice delivers ordered personal lines with a formatted hover and link`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("announcer.yml").writeText("""
