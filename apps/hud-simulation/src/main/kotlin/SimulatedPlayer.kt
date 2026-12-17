@@ -28,6 +28,17 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
     override fun getMaxHealth() = super.getMaxHealth().also { maximumHealthReads++ }
     override fun getAbsorptionAmount() = super.getAbsorptionAmount().also { absorptionReads++ }
 
+    var progressReads = 0
+        private set
+    var levelCostReads = 0
+        private set
+    var totalExperienceReads = 0
+        private set
+
+    override fun getExp() = super.getExp().also { progressReads++ }
+    override fun getExpToLevel() = super.getExpToLevel().also { levelCostReads++ }
+    override fun getTotalExperience() = super.getTotalExperience().also { totalExperienceReads++ }
+
     private var latency = 0
     private var grants: PermissionAttachment? = null
 

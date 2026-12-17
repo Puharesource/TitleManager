@@ -281,6 +281,19 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `XP names validate offline and a level alias keeps its meaning`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {Level: Veteran}")
+        candidate.resolve("player-list.yml").writeText("""
+            header: '%{level} %{builtin:level} %{xp}/%{xp-required}'
+            footer: '%{builtin:xp-remaining} left %{xp-percentage:1}% %{total-xp|number}'
+        """.trimIndent())
+        val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "Level")
+        assertContains(warning, "%{builtin:level}")
+    }
+
+    @Test
     fun `a player placeholder collision warns once and suggests explicit access`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("aliases: {HeAlTh: Vitality, unit: points}")
