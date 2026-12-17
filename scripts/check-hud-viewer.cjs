@@ -350,6 +350,93 @@ async function editorColours(page, ...samples) {
     }, { source, samples });
 }
 
+// Inspect the visible colour strips under the authored text, regardless of editor markup.
+function swatches(page) {
+    return page.getByRole('dialog', { name: 'Configuration' }).evaluate(dialog => {
+        const strips = [];
+        const walker = document.createTreeWalker(dialog, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if (!node.parentElement.checkVisibility()) continue;
+            const style = getComputedStyle(node.parentElement);
+            if (parseFloat(style.borderBottomWidth) < 3) continue;
+            const image = style.borderImageSource;
+            strips.push([node.data, image === 'none' ? style.borderBottomColor : image]);
+        }
+        return strips;
+    });
+}
+
+async function verifyColourPreviews(page) {
+    await page.click('#editPackage');
+    const input = page.getByLabel('File contents');
+    await page.selectOption('#filename', 'animations/rank.txt');
+    const codes = '&0 &1 &2 &3 &4 &5 &6 &7 §8 §9 §a §b §C §d §e §f'.split(' ');
+    const expected = [
+        '0, 0, 0', '0, 0, 170', '0, 170, 0', '0, 170, 170',
+        '170, 0, 0', '170, 0, 170', '255, 170, 0', '170, 170, 170',
+        '85, 85, 85', '85, 85, 255', '85, 255, 85', '85, 255, 255',
+        '255, 85, 85', '255, 85, 255', '255, 255, 85', '255, 255, 255'
+    ];
+    await input.fill('[3]' + codes.join(' ') + ' &k&l&m&n&o&r &x&1&2&a&b&3&4RGB &x&f&f');
+    assert.deepEqual(await swatches(page), [
+        ...codes.map((code, index) => [code, 'rgb(' + expected[index] + ')']),
+        ['&x&1&2&a&b&3&4', 'rgb(18, 171, 52)']
+    ]);
+    await input.fill('[3]<gold>Team</gold> <sprite:"red":"hud:item/blue"> <#12Ab34><head:%{player}> ' +
+        '<color:dark_aqua>VIP <head:green> <icon:red> <style:blue> <#123> <red');
+    assert.deepEqual(await swatches(page), [
+        ['gold', 'rgb(255, 170, 0)'], ['#12Ab34', 'rgb(18, 171, 52)'], ['dark_aqua', 'rgb(0, 170, 170)']
+    ]);
+    await page.selectOption('#filename', 'styles.yml');
+    await input.fill('styles:\n  heading: {color: aqua, bold: true}\n  logo:\n    color: "#FFD700" # red\n    font: gold');
+    assert.deepEqual(await swatches(page), [['aqua', 'rgb(85, 255, 255)'], ['#FFD700', 'rgb(255, 215, 0)']]);
+    await page.selectOption('#filename', 'icons.yml');
+    await input.fill('icons:\n  red: {sprite: "hud:item/blue", atlas: "gold"}\n  face: {head: "aqua", fallback: "#FFFFFF"}');
+    assert.deepEqual(await swatches(page), []);
+    await page.selectOption('#filename', 'player-list.yml');
+    await input.fill("textFormat: minimessage\nheader: '&a<red>Team</red> <head:%{player}>' # <gold>");
+    assert.deepEqual(await swatches(page), [['red', 'rgb(255, 85, 85)']]);
+    await page.selectOption('#filename', 'animations/rank.txt');
+    await input.fill('[3]<gradient:gold:#123456:aqua>ABC</gradient> %{gradient:[#112233,bold,#ABCDEF]Text}');
+    assert.deepEqual(await swatches(page), [
+        ['gradient', 'linear-gradient(to right, rgb(255, 170, 0), rgb(18, 52, 86), rgb(85, 255, 255))'],
+        ['gold', 'rgb(255, 170, 0)'], ['#123456', 'rgb(18, 52, 86)'], ['aqua', 'rgb(85, 255, 255)'],
+        ['gradient', 'linear-gradient(to right, rgb(17, 34, 51), rgb(171, 205, 239))'],
+        ['#112233', 'rgb(17, 34, 51)'], ['#ABCDEF', 'rgb(171, 205, 239)']
+    ]);
+    await input.press('ControlOrMeta+a');
+    await input.press('ArrowLeft');
+    for (let i = 0; i < 5; i++) await input.press('ArrowRight');
+    const readout = page.getByRole('status', {name: 'Colour preview'});
+    assert.match(await readout.innerText(), /#FFAA00 → #123456 → #55FFFF/);
+    await input.fill('[3]<gradient:red:#FF>wrong %{gradient:[#fff,#000000]Text} <gradient:gold:');
+    assert.deepEqual(await swatches(page), []);
+    await page.selectOption('#filename', 'gradients.yml');
+    await input.fill(`gradients:
+  dawn: {colorSpace: HSL, precision: 2, colors: ['#ff0000', '#00ff00']}
+  night:
+    colorSpace: 'HSL Long'
+    precision: 2
+    colors:
+      - "#ff0000"
+      - "#00ff00" # '#000000'`);
+    const pair = [['#ff0000', 'rgb(255, 0, 0)'], ['#00ff00', 'rgb(0, 255, 0)']];
+    assert.deepEqual(await swatches(page), [...pair, ...pair]);
+    await page.selectOption('#filename', 'animations/rank.txt');
+    await input.fill('[3]${gradient:[DAWN]AB} ${cgradient:[night]AB} ${cycle:[3]dawn} ${cycle:missing}');
+    const short = 'linear-gradient(to right, rgb(255, 0, 0), rgb(255, 255, 0), rgb(0, 255, 0))';
+    const long = 'linear-gradient(to right, rgb(255, 0, 0), rgb(0, 0, 255), rgb(0, 255, 0))';
+    assert.deepEqual(await swatches(page), [['DAWN', short], ['night', long], ['dawn', short]]);
+    await input.press('ArrowLeft');
+    assert.match(await readout.innerText(), /Unresolved gradient.*missing/);
+    await input.fill('[3]${gradient:[dawn]Incomplete');
+    assert.deepEqual(await swatches(page), []);
+    await input.fill('[3]%{gradient:[#112233,#abcdef]Incomplete');
+    assert.deepEqual(await swatches(page), []);
+    await page.click('#editor .cancel');
+}
+
 async function verifyYamlEditor(page) {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.click('#play');
@@ -541,7 +628,7 @@ worlds: {lobby: {header: "<head:%{name}:false>"}}`);
 header: |-
   <gold>Online</gold> <aqua>%{online|number}</aqua>
   <style:heading>Team</style>
-footer: '&eWelcome %{player}' # Keep this comment
+footer: '&eWelcome %{player} <gradient:gold:#123456:aqua>XYZ</gradient>' # Keep this comment
 worlds: {}
 `;
     await page.evaluate(value => navigator.clipboard.writeText(value), yaml);
@@ -557,6 +644,9 @@ worlds: {}
     await input.press('ControlOrMeta+a');
     await input.press('ControlOrMeta+c');
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), yaml);
+    const strips = await swatches(page);
+    const stops = strips.slice(-3).map(([, color]) => color);
+    assert.deepEqual(stops, ['rgb(255, 170, 0)', 'rgb(18, 52, 86)', 'rgb(85, 255, 255)']);
     await page.click('#save');
     await page.waitForSelector('#editor:not([inert])', { state: 'attached' });
     assert.equal(await page.isVisible('#editor'), false, await page.textContent('#editor [role=alert]'));
@@ -567,6 +657,16 @@ worlds: {}
     assert.equal(execFileSync('unzip', ['-p', path, 'player-list.yml'], {encoding: 'utf8'}), yaml);
     if (await page.getAttribute('#toggleList', 'aria-pressed') !== 'true') await page.click('#toggleList');
     assert.match(await page.textContent('#playerList'), /Online 2\s*Team/);
+    const rendered = await page.locator('#playerList').evaluate(list => {
+        const walker = document.createTreeWalker(list, NodeFilter.SHOW_TEXT);
+        const colors = [];
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if (/^[XYZ]$/.test(node.data)) colors.push(getComputedStyle(node.parentElement).color);
+        }
+        return colors;
+    });
+    assert.deepEqual(rendered, stops, 'The same stops appear in order on the simulated Player list');
 }
 
 async function verify(page) {
@@ -587,6 +687,7 @@ async function verify(page) {
     assert.ok(await page.isVisible('#sampleInfo'));
     assert.equal(await page.isVisible('#welcome'), false);
     await importDesign('rich-text', 30);
+    await verifyColourPreviews(page);
     await verifyYamlEditor(page);
     await verifyAnimationEditor(page);
     await importDesign('welcome', 10);

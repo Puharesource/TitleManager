@@ -202,6 +202,7 @@ dialog::backdrop { background: #070811bf; }
     #text::selection { background: #537bba88; }
 }
 @media (forced-colors: active) { #highlight { display: none; } }
+#colourPreview { display: block; min-height: 1.5em; margin-top: 6px; font: var(--mono); overflow-wrap: anywhere; }
 #editor .bar { margin-top: 16px; }
 @media (max-width: 540px) {
     .toolbar { gap: 8px; padding: 14px 0; }
