@@ -1,10 +1,27 @@
 package dev.tarkan.titlemanager.hud
 
+import dev.tarkan.titlemanager.text.RichText
+
 data class ListedPlayer(val name: String, val ping: Int)
-data class PlayerList(val header: String, val footer: String, val columns: List<List<ListedPlayer>>)
+data class PlayerList(val header: String, val footer: String, val columns: List<List<ListedPlayer>>) {
+    var richHeader: RichText? = null
+        internal set
+    var richFooter: RichText? = null
+        internal set
+}
 
 sealed interface PlayerListPacket : HudPacket {
-    data class HeaderFooter(val header: String, val footer: String) : PlayerListPacket
+    data class HeaderFooter(val header: String, val footer: String) : PlayerListPacket {
+        var richHeader: RichText? = null
+            private set
+        var richFooter: RichText? = null
+            private set
+
+        internal constructor(header: DecodedText, footer: DecodedText) : this(header.text, footer.text) {
+            richHeader = header.rich
+            richFooter = footer.rich
+        }
+    }
     data class Add(val players: Map<String, ListedPlayer>) : PlayerListPacket
     data class Latency(val updates: Map<String, Int>) : PlayerListPacket
     data class Remove(val ids: List<String>) : PlayerListPacket
@@ -18,7 +35,10 @@ internal class Roster {
         val players = entries.values.sortedBy { it.name.lowercase() }.take(80)
         val columns = maxOf(1, (players.size + 19) / 20)
         val rows = maxOf(1, (players.size + columns - 1) / columns)
-        return PlayerList(text.header, text.footer, players.chunked(rows))
+        return PlayerList(text.header, text.footer, players.chunked(rows)).apply {
+            richHeader = text.richHeader
+            richFooter = text.richFooter
+        }
     }
 
     fun apply(packet: PlayerListPacket) {
@@ -42,7 +62,7 @@ internal fun Payload.playerListPacket(version: String, id: Int): PlayerListPacke
     val roster = wire?.info ?: legacy?.roster ?: 0x36
     fun uuid() = ByteArray(16) { byte().toByte() }.toHexString()
     fun count() = varInt().also { require(it in 0..16384) { "Invalid roster size" } }
-    fun text() = if (wire?.nbt == true) component() else jsonComponent()
+    fun text() = readText(nbt = wire?.nbt == true)
 
     val packet = when (id) {
         header -> PlayerListPacket.HeaderFooter(text(), text())
