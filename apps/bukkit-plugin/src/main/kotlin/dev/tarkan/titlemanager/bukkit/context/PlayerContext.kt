@@ -26,6 +26,8 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
+import dev.tarkan.titlemanager.bukkit.integration.externalTokens
+import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.bukkit.text.toComponent
@@ -71,6 +73,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val playerStorage: PlayerStorage by inject(PlayerStorage::class.java)
     private val runtimeVersionModule: RuntimeVersionModule by inject(RuntimeVersionModule::class.java)
     private val externalPlaceholderIntegration: ExternalPlaceholderIntegration by inject(ExternalPlaceholderIntegration::class.java)
+
+    internal fun expandExternal(text: String): String =
+        if ('%' in text) externalPlaceholderIntegration.replace(player, text) else text
 
     internal val uuid by lazy { player.uniqueId.toString() }
     private var snapshot: PlayerSnapshot? = null
@@ -694,16 +699,21 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val format = override ?: advancedConfiguration.textFormat
         if (format == TextFormat.LEGACY) return ComponentSerializer.deserialize(hudText())
         val component = format.parse(this).toComponent(plugin.hudFormatting)
-        if ('%' !in this) return component
+        if ('%' !in this && LITERAL_PERCENT !in this) return component
         return component.replaceText { builder ->
-            builder.match("%[^% ]+%").replacement { match, _ ->
-                Component.text(externalPlaceholderIntegration.replace(player, match.group()))
+            builder.match(externalTokens).replacement { match, _ ->
+                val token = match.group()
+                Component.text(if (token.first() == LITERAL_PERCENT) "%" else expandExternal(token))
             }
         }
     }
 
-    private fun String.hudText(): String =
-        plugin.hudFormatting.adapt(externalPlaceholderIntegration.replace(player, this).color())
+    private fun String.hudText(): String {
+        val expanded = if (LITERAL_PERCENT in this) {
+            split(LITERAL_PERCENT).joinToString("%", transform = ::expandExternal)
+        } else expandExternal(this)
+        return plugin.hudFormatting.adapt(expanded.color())
+    }
 
     private fun Timing.toTitleTimes(commandTiming: Timing?): Title.Times {
         // Keep the existing one-second overlap for static animation frames.

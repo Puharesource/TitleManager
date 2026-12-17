@@ -106,7 +106,11 @@ class RuntimeConfigurationValidator(
             val names = mutableSetOf<String>()
             for (node in IntermediaryParsedAnimationLine(Timing.default, text).parse().filterIsInstance<IntermediaryVariablePlaceholderNode>()) {
                 try {
-                    if (variables.compilePipeline(node, configurationManager.placeholderConfiguration)?.fallback == null) names += node.id.substringBefore('|').lowercase()
+                    val pipeline = variables.compilePipeline(node, configurationManager.placeholderConfiguration)
+                    pipeline?.externalRequest?.let {
+                        onUnchecked("$file: Configured $label uses '%$it%'. Verify PlaceholderAPI and its expansion on the server.")
+                    }
+                    if (pipeline?.fallback == null) names += node.id.substringBefore('|').lowercase()
                 } catch (failure: IllegalArgumentException) {
                     add("$file: $label: ${failure.message}")
                 }

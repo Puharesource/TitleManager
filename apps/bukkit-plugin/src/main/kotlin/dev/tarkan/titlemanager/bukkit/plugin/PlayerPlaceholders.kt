@@ -8,7 +8,13 @@ import java.math.MathContext
 import java.math.RoundingMode
 import kotlin.math.roundToInt
 
+internal val externalPlaceholder = PlayerVariable("papi") { data, context ->
+    val token = "%$data%"
+    context.playerSnapshot().external(token) { context.expandExternal(token) }
+}
+
 internal val playerPlaceholders = listOf(
+    externalPlaceholder,
     playerNumber("health") { health },
     playerNumber("max-health") { maximumHealth },
     playerNumber("health-percentage") { percentage(health, maximumHealth) },
@@ -53,6 +59,14 @@ private val directions = listOf("South", "Southwest", "West", "Northwest", "Nort
 
 // Displays refreshing in the same tick share readings without polling unreferenced properties.
 internal class PlayerSnapshot(val tick: Int, context: PlayerContext) {
+    private val externalValues by lazy { mutableMapOf<String, PlaceholderValue>() }
+
+    @Synchronized
+    fun external(token: String, resolve: () -> String): PlaceholderValue = externalValues.getOrPut(token) {
+        val display = resolve()
+        PlaceholderValue(display, available = display != token)
+    }
+
     val location by lazy { context.player.location }
     val biome by lazy { context.plugin.playerState.biome(location) }
     val dimension by lazy {
