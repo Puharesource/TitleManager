@@ -257,6 +257,12 @@ bars:
       darkenSky: false
       playMusic: false
       fog: false
+    worlds:
+      world_nether:
+        text: "<red>Welcome to the Nether</red>"
+        color: red
+      world_the_end:
+        enabled: false
 ```
 
 Name each entry without spaces. A bar defaults to enabled and persistent. Set `enabled: false` on an entry to hide it.
@@ -290,6 +296,25 @@ A server restart discards all timed and controlled bars.
 For a fixed fill, use a percentage from 0 to 100. Colours are `pink`, `blue`, `red`, `green`, `yellow`, `purple` and `white`.
 Choose `solid`, `segmented-6`, `segmented-10`, `segmented-12` or `segmented-20`.
 Omitted settings give a full white solid bar with all effects off.
+
+### Visibility and order
+
+Use a world name under a bar’s `worlds` map to replace its text, colour, style, progress, effects, `order`,
+`mandatory` or `enabled` setting. Omitted settings, including individual effect flags, keep their original values.
+In the greeting above, the Nether keeps the segmented style and 75% fill. The End hides the greeting entirely.
+To show a bar in just one world, set `enabled: false` on the bar and `enabled: true` under that world.
+A world change leaves the activation’s original duration and audience intact.
+
+Lower `order` numbers appear higher. The default is 0, with ties following the order in `bars`.
+Omit `maxVisibleBars` for no TitleManager limit. Set it alongside the top-level `enabled` to limit the number
+shown per player. Bars marked `mandatory: true` still appear when the player hides optional bars.
+They reserve slots before optional bars fill the remaining space in display order. With `maxVisibleBars: 2`
+and three eligible mandatory bars, all three appear and no optional bar does. A limit of 0 shows only mandatory bars.
+The client may have less room than the configured limit.
+
+For the same owner and identifier, a personal bar takes precedence over the newest eligible targeted broadcast,
+then a server-wide broadcast, then the persistent bar. Hidden bars contribute no effects. Their timers and animation
+timelines continue, so returning to a world or ending an override reveals the current frame of any surviving bar.
 
 ### Live progress and animations
 
