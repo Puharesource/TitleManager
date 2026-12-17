@@ -215,7 +215,7 @@ test("documentation links in the released guide resolve in the built site", {
   }
 });
 
-test("the Quest replay ships with its complete configuration and declared-unit conversion advice", () => {
+test("the Quest replay ships with its complete configuration, rotation and conversion advice", () => {
   const zip = unzipSync(readFileSync(join(assets, "titlemanager-minecraft-config.zip")));
   const reference = artifact("reference.md");
   for (const file of readdirSync(join(skill, "examples/announcements"))) {
@@ -226,7 +226,10 @@ test("the Quest replay ships with its complete configuration and declared-unit c
     assert.equal(strFromU8(zip[`titlemanager-minecraft-config/${path}`]), content);
   }
   for (const guide of [reference, artifact("prompt.txt")]) {
-    for (const hint of ["--announcements=preview", "interval: 60s", "10 TPS", "120 seconds"]) {
+    for (const hint of [
+      "--announcements=preview", "interval: 60s", "10 TPS", "120 seconds",
+      "selection: weighted", "avoidRepeats", "persistSelection", "/tm ann preview -schedule=tours exit",
+    ]) {
       assert.ok(guide.includes(hint), hint);
     }
   }

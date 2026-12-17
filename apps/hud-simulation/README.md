@@ -114,6 +114,29 @@ and 100 ticks after cancellation and removal. The 1,200 delivered chat lines nee
 100 rank lookups. Both idle windows need zero. Wall times appear in the test report
 for comparison on the same machine.
 
+### Replay a weighted rotation
+
+Start a fresh replay with the Quest files, Alice and Bob. The Viewer seeds each
+schedule from its name. Repeating the same inputs gives the same choices.
+A live server can draw a different order. Use the console for controls and
+give Alice preview permission as above.
+
+| Tick | Action or expected result |
+| --- | --- |
+| 1 | Run `/tm ann pause quests` to keep Quest out of the replay. |
+| 2 | Run `/tm ann next news`. Each player sees Map with their own name. |
+| 4 | Run `/tm ann pause news`. |
+| 6 | As Alice, run `/tm ann preview -schedule=news lobby`. Only Alice sees Lobby guide. |
+| 10 | Reload the same files. |
+| 11 | Run `/tm ann schedules`. The paused `news` schedule still has 38 ticks left. |
+| 12 | Run `/tm ann resume news`. |
+| 51 | Both players see Lobby guide with their own names. |
+
+The load check compares 12 weighted activations for one player with the same
+12 for 100 players. It interleaves the second run with `tours`, which uses
+the same two definitions. Each recipient gets 24 personalized Actionbars.
+The extra schedule and the larger audience leave the weighted sequence intact.
+
 ## Replay a Countdown through lag and reconnects
 
 Copy the [Countdown example](../../skills/titlemanager-minecraft-config/examples/countdowns)

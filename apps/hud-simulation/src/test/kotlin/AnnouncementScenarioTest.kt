@@ -2,8 +2,10 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.configuration.convertAnnouncementsOffline
+import dev.tarkan.titlemanager.hud.ActionbarPacket
 import org.junit.jupiter.api.io.TempDir
 import org.koin.core.context.GlobalContext
+import org.mockbukkit.mockbukkit.MockBukkit
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -85,6 +87,100 @@ class AnnouncementScenarioTest {
             assertEquals(emptyList(), client("Alice").bossBars)
             advanceTo(190)
             assertEquals(null, client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `only next advances a paused tour through previews, sends, a personal Countdown and reload`(@TempDir folder: File) {
+        File(System.getProperty("hudExamples"), "announcements").copyRecursively(folder)
+        scenario("1.20.4", folder) {
+            val alice = join("Alice", returning = true).apply { isOp = true }
+            join("Bob", returning = true)
+            val guides = api.announcements(MockBukkit.createMockPlugin("Guides"))
+            fun bars(tick: Long, first: String, second: String) {
+                advanceTo(tick)
+                assertEquals("$first for Alice", client("Alice").actionbar, "tick $tick")
+                assertEquals("$second for Bob", client("Bob").actionbar, "tick $tick")
+            }
+            advanceTo(2)
+            command("tm ann pause quests")
+            command("tm ann pause tours")
+            command("tm ann preview -schedule=tours exit", alice)
+            advanceTo(4)
+            assertEquals("Trail for Alice", client("Alice").actionbar)
+            assertEquals("Lobby", client("Bob").actionbar)
+            command("tm ann next tours")
+            bars(6, "Gate", "Gate")
+            command("tm ann send Bob guide")
+            bars(8, "Gate", "Guide")
+            command("tm ann next tours")
+            bars(10, "Map", "Map")
+            guides.send(alice, "guide")
+            bars(12, "Guide", "Map")
+            command("tm ann next tours")
+            bars(14, "Trail", "Trail")
+            command("tm ann broadcast guide")
+            bars(16, "Guide", "Guide")
+            command("tm ann next tours")
+            bars(18, "Gate", "Gate")
+            command("tm cd start -player=Bob orientation")
+            bars(24, "Gate", "Guide")
+            reload(ViewerFiles(folder).read())
+            advanceTo(70)
+            assertEquals("Lobby", client("Bob").actionbar)
+            command("tm ann resume tours")
+            advanceTo(109)
+            assertEquals("Lobby", client("Bob").actionbar)
+            bars(111, "Map", "Map")
+            command("tm ann cancel tours")
+            advanceTo(113)
+            assertEquals("Lobby", client("Bob").actionbar)
+            command("tm ann next tours")
+            bars(115, "Trail", "Trail")
+            command("tm ann next tours")
+            bars(117, "Gate", "Gate")
+            advanceTo(131)
+            assertEquals("Lobby", client("Bob").actionbar)
+            command("tm ann reset tours")
+            command("tm ann next tours")
+            bars(133, "Gate", "Gate")
+        }
+    }
+
+    @Test
+    fun `a second schedule and a hundred personalized Actionbars keep the same weighted draws`(@TempDir folder: File) {
+        val example = File(System.getProperty("hudExamples"), "announcements")
+        fun replay(size: Int, tours: Boolean): Map<String, List<String>> {
+            val files = folder.resolve("players-$size")
+            example.copyRecursively(files)
+            val deliveries = mutableMapOf<String, List<String>>()
+            scenario("1.20.4", files) {
+                capacity(size)
+                command("tm ann pause quests")
+                if (tours) command("tm ann next news") // Nobody online yet.
+                val players = (1..size).map { join("Player$it", returning = true) }
+                advanceTo(2)
+                val elapsed = measureTime {
+                    command("tm ann next news")
+                    advanceTo(22)
+                    if (tours) command("tm ann next tours")
+                    advanceTo(464)
+                }
+                println("Audience of $size, 12 weighted activations, tours=$tours: $elapsed")
+                for (player in players) {
+                    deliveries[player.name] = decoded(player.name).filterIsInstance<ActionbarPacket>()
+                        .map { it.text }.filter { " for " in it }
+                }
+            }
+            return deliveries
+        }
+        val news = replay(1, false).getValue("Player1").map { it.removeSuffix(" for Player1") }
+        assertEquals(12, news.size)
+        assertEquals(listOf("Map", "Lobby guide", "Lobby guide"), news.take(3))
+        val stops = listOf("Gate", "Map", "Trail")
+        val interleaved = news.flatMapIndexed { index, choice -> listOf(choice, stops[index % stops.size]) }
+        for ((name, messages) in replay(100, true)) {
+            assertEquals(interleaved.map { "$it for $name" }, messages)
         }
     }
 
