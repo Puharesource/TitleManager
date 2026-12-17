@@ -6,6 +6,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.plugin.ComputedAlias
+import dev.tarkan.titlemanager.bukkit.plugin.CountdownPlaceholder
 import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderPipeline
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
@@ -138,6 +139,10 @@ class RuntimeConfigurationValidator(
                     if (!visited.add(alias to inherited)) return
                     for (reference in alias.references) inspect(reference, reference.variable.id, inherited)
                     return
+                }
+                val timer = pipeline.variable as? CountdownPlaceholder
+                if (timer != null && timer.name !in configurationManager.countdownsConfiguration.definitions) {
+                    onUnchecked("$file: $label uses Countdown '${timer.name}' without a definition in countdowns.yml. Check the name or start it ad hoc.")
                 }
                 pipeline.externalRequest?.let {
                     onUnchecked("$file: Configured $label uses '%$it%'. Verify PlaceholderAPI and its expansion on the server.")

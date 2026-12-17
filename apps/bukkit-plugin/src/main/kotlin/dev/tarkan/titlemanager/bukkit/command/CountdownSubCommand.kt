@@ -13,11 +13,13 @@ import org.bukkit.Server
 import org.bukkit.command.CommandSender
 import java.util.UUID
 
-class CountdownSubCommand(scopes: CoroutineScopeManager, service: CountdownService?) : RootSubCommand(
+class CountdownSubCommand(
+    scopes: CoroutineScopeManager, service: CountdownService?, onSuccess: () -> Unit = {}
+) : RootSubCommand(
     "countdown", "cd",
     description = Messages.description,
     runCommand = { type, body -> scopes.run(type, body) },
-    subCommands = Operation.entries.map { CountdownOperation(it, service) }
+    subCommands = Operation.entries.map { CountdownOperation(it, service, onSuccess) }
 )
 
 private enum class Operation(
@@ -38,7 +40,9 @@ private enum class Operation(
     LIST(Messages.list, "", 0..0)
 }
 
-private class CountdownOperation(private val operation: Operation, private val service: CountdownService?) :
+private class CountdownOperation(
+    private val operation: Operation, private val service: CountdownService?, private val onSuccess: () -> Unit
+) :
     TitleManagerSubCommand(
         operation.name.lowercase(), description = operation.description,
         permission = "titlemanager.command.countdown.${operation.name.lowercase()}"
@@ -54,7 +58,7 @@ private class CountdownOperation(private val operation: Operation, private val s
                 throw CommandError("No existing offline Countdowns for $playerId.")
             }
             sender.sendIfNotSilent(flags, Messages.available.toComponent(names.joinToString().ifEmpty { "none" }, context.locale))
-            return
+            return onSuccess()
         }
         val id = rest.first()
         val timer = try {
@@ -68,6 +72,7 @@ private class CountdownOperation(private val operation: Operation, private val s
         val remaining = reading.remaining
         val time = "${remaining.quantity}" + if (remaining.clock == TitleManagerDuration.Clock.TICKS) "t" else "ms"
         sender.sendIfNotSilent(flags, Messages.reading.toComponent(id, reading.state.name.lowercase(), time, context.locale))
+        onSuccess()
     }
 
     override fun tabComplete(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<String> {

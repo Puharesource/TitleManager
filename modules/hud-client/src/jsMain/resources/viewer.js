@@ -252,7 +252,7 @@ async function submit(action, args = {}) {
         if (action === 'join' && command.value === result.command) {
             command.value = '/tm title msg ' + args.name + ' Hello';
         }
-        status.textContent = result.warning ?? (action === 'reload' ?
+        status.textContent = [result.warning, result.commandFeedback].filter(Boolean).join(' ') || (action === 'reload' ?
             'Configuration reloaded. Run a command to use the new files.' :
             sampleReplays ? '' : 'Use <nl> between a title and subtitle.');
         if (result.warning) status.className = 'error';
