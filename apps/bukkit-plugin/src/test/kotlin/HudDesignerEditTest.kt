@@ -15,8 +15,9 @@ class HudDesignerEditTest {
     fun `Ravenhold edit changes only the returning Title and can be undone`(@TempDir temp: Path) {
         val folder = temp.resolve("TitleManager")
         val welcome = folder.resolve("welcome-title.yml")
+        folder.createDirectories()
+        examples.resolve("welcome-title.yml").copyTo(welcome)
         ConfigurationManager(resources, folder)
-        examples.resolve("welcome-title.yml").copyTo(welcome, overwrite = true)
         folder.resolve("animations").createDirectory()
         for (path in listOf("scoreboard.yml", "player-list.yml", "animations/ravenhold.txt")) {
             examples.resolve("ravenhold/$path").copyTo(folder.resolve(path), overwrite = true)

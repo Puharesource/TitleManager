@@ -31,6 +31,15 @@ private fun validateArguments(args: Array<String>): ValidationReport {
             return invocationError("Duplicate option --$key.")
         }
     }
+    val welcome = evidence.remove("welcome")
+    if (welcome != null) {
+        if ("sidebar-rows" in evidence || "announcements" in evidence) return invocationError("Choose one conversion at a time.")
+        return when (welcome) {
+            "preview" -> convertWelcomeOffline(Path(argument), evidence)
+            "apply" -> convertWelcomeOffline(Path(argument), evidence, apply = true)
+            else -> invocationError("Use --welcome=preview or --welcome=apply.")
+        }
+    }
     val announcements = evidence.remove("announcements")
     if (announcements != null) {
         if ("sidebar-rows" in evidence) return invocationError("Choose one conversion at a time.")
@@ -52,7 +61,7 @@ private fun ValidationReport.printReadable(args: Array<String>) {
     when (exitCode) {
         0 -> println("Offline checks passed. Loaded configuration with bundled defaults, checked enabled settings and compiled animation files.")
         1 -> System.err.println("Invalid configuration. Correct the reported settings and validate again.")
-        2 -> System.err.println("Usage: java -jar TitleManager-<version>.jar <configuration-directory> [--json] [--sidebar-rows=preview|apply] [--announcements=preview|apply] [--server-version=1.21.4] [--titles=available ...]")
+        2 -> System.err.println("Usage: java -jar TitleManager-<version>.jar <configuration-directory> [--json] [--sidebar-rows=preview|apply] [--announcements=preview|apply] [--welcome=preview|apply] [--server-version=1.21.4] [--titles=available ...]")
     }
     if (assumptions.isNotEmpty()) println("Server and Vault assumptions: ${assumptions.entries.joinToString()}")
     sidebarConversion?.let {
@@ -67,6 +76,13 @@ private fun ValidationReport.printReadable(args: Array<String>) {
     }
     if (exitCode == 0 && args.any { it.startsWith("--announcements=") } && announcementConversion == null) {
         println("No legacy Announcements to convert.")
+    }
+    welcomeConversion?.let {
+        println(if (it.applied) "Applied welcome.yml" else "Proposed welcome.yml (preview only)")
+        println(it.proposed)
+    }
+    if (exitCode == 0 && args.any { it.startsWith("--welcome=") } && welcomeConversion == null) {
+        println("No active split Welcome to convert.")
     }
     errors.forEach { System.err.println("Error: $it") }
     warnings.forEach { println("Warning: $it") }

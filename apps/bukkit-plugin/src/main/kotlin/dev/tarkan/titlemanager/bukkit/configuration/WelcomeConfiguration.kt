@@ -27,6 +27,7 @@ internal class WelcomeWorldFields(
 @Serializable
 internal class WelcomeConfiguration(
     val textFormat: TextFormat? = null,
+    val actionbarTextFormat: TextFormat? = null,
     val firstJoin: WelcomeFields? = null,
     val worlds: Map<String, WelcomeWorldFields> = emptyMap()
 ) : WelcomeFields()
@@ -63,6 +64,7 @@ internal class WelcomeCatalog(
     val text = mutableListOf<ConfiguredText>()
     val bossBars = mutableListOf<BossBarPresentation>()
     val textFormat = file.textFormat
+    val actionbarTextFormat = file.actionbarTextFormat ?: textFormat
     val default = resolve("welcome", file)
     val firstJoin = file.firstJoin?.let { resolve("welcome.firstJoin", it, default) } ?: default
 
@@ -99,7 +101,7 @@ internal class WelcomeCatalog(
         }
         val enabled = fields.enabled ?: parent?.enabled ?: true
         val weight = fields.weightAt(path, parent?.weight ?: 1.0)
-        val defaults = fields.resolve(path, bars, actionbars, parent?.defaults ?: DisplayMessage())
+        val defaults = fields.resolve(path, bars, actionbars, parent?.defaults ?: DisplayMessage(), allowEmptyActionbar = true)
         record(path, fields, defaults)
         val variants = if (direct) null else fields.variants ?: parent?.variants
         val entries = if (variants == null) {
@@ -108,8 +110,8 @@ internal class WelcomeCatalog(
             variants.map { (id, variant) ->
                 val source = "$path.variants.$id"
                 require(id.isNotBlank()) { "$source needs a non-blank variant identifier" }
-                val message = variant.resolve(source, bars, actionbars, defaults)
-                require(!message.title.isNullOrBlank() || !message.subtitle.isNullOrBlank() ||
+                val message = variant.resolve(source, bars, actionbars, defaults, allowEmptyActionbar = true)
+                require(message.title != null || message.subtitle != null ||
                     message.actionbar != null || message.bossBar != null) {
                     "$source needs a Title, subtitle, Actionbar or Boss bar"
                 }
