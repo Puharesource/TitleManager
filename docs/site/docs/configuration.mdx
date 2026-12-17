@@ -13,12 +13,34 @@ Back up affected files before editing. After saving, run [`/tm reload`](./reload
 
 ## Check YAML in your editor
 
-From a checkout of your installed release, run `./gradlew :apps:bukkit-plugin:generateConfigurationSchemas`.
-This writes a JSON Schema for each YAML file under `apps/bukkit-plugin/build/schemas/`.
-Use your editor's schema associations to match each file by name. For example, associate
-`advanced.schema.json` with `plugins/TitleManager/advanced.yml`. You can leave the YAML unchanged.
+Run [`/tm version`](./version-command) and open the [GitHub release](https://github.com/Puharesource/TitleManager/releases)
+that supplied your JAR. Under **Assets**, download `titlemanager-schemas-<tag>.zip`.
+For example, tag `v3.0.0` uses `titlemanager-schemas-v3.0.0.zip`. For a snapshot, match
+the build commit in `snapshot-<short SHA>`. Keep the ZIP with your JAR for offline use.
 
-Try completing `textFormat` or hovering over `firstJoin.stay` in `welcome-title.yml` to see its unit.
+### Associate the files
+
+1. Open a working copy of the server folder in VS Code with the Red Hat YAML extension.
+   Extract the ZIP here so that the versioned schema folder sits next to `plugins/`.
+2. Merge the `yaml.schemas` entries from the extracted `vscode-settings.json` into
+   `.vscode/settings.json`. Keep unrelated settings. Replace any previous mappings for these
+   files when you upgrade. Each workspace can keep using its own release while newer folders sit alongside it.
+3. In another schema-aware editor, associate each `*.schema.json` with its corresponding
+   YAML file. For example, associate `advanced.schema.json` with `plugins/TitleManager/advanced.yml`.
+   Every schema is self-contained. No YAML edits or TitleManager extension are needed.
+
+### Try the bundled example
+
+Open `example/plugins/TitleManager/welcome-title.yml` inside the extracted folder.
+Hover over `firstJoin.stay` to see the duration in ticks. On a new unindented line, request
+completion and select `textFormat`. Try `textFormat: html` to see a validation error, then
+choose `legacy`, `minimessage` or `mixed`. Close the example without saving.
+
+To build the ZIP from the matching source checkout, run
+`./gradlew :apps:bukkit-plugin:bundleConfigurationSchemas` and look in `build/distributions/`.
+For just the definitions, `./gradlew :apps:bukkit-plugin:generateConfigurationSchemas`
+writes to `apps/bukkit-plugin/build/schemas/`.
+
 The schemas check keys, types and choices. They accept custom names, including icons with
 either a sprite or a player head. Only sprites can set `atlas`. Use `fallback: ""` to hide a missing icon.
 
