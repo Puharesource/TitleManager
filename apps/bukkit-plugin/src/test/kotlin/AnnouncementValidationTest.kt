@@ -125,6 +125,7 @@ class AnnouncementValidationTest {
                     actionbar: {duration: 15s}
             """.trimIndent()
         )
+        folder.resolve("boss-bars.yml").writeText("bars: {}")
         val missing = validateOffline(folder).errors.single()
         assertContains(missing, "announcer.yml")
         assertContains(missing, "messages.double-xp.bossBar.reference")
