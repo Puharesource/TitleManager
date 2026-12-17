@@ -337,6 +337,7 @@ class ConfigurationManagerTest {
         folder.resolve("config.yml").writeText(LEGACY_CONFIG)
         ConfigurationManager(classpathResourceProvider(), folder)
         Files.delete(folder.resolve("actionbar.yml"))
+        Files.delete(folder.resolve("countdowns.yml"))
         Files.delete(folder.resolve("boss-bars.yml"))
         val welcome = folder.resolve("welcome-actionbar.yml")
         val original = Files.readString(welcome)
@@ -347,6 +348,7 @@ class ConfigurationManagerTest {
         assertFalse(upgraded.bossBarsConfiguration.enabled)
         assertTrue("&b" in upgraded.bossBarsConfiguration.bars.getValue("server-info").text)
         assertFalse(upgraded.actionbarConfiguration.enabled)
+        assertTrue(upgraded.countdownsConfiguration.definitions.isEmpty())
         assertTrue("&b%{name}" in upgraded.actionbarConfiguration.text)
     }
 
@@ -609,6 +611,7 @@ class ConfigurationManagerTest {
             "scoreboard.yml",
             "gradients.yml",
             "announcer.yml",
+            "countdowns.yml",
             "hooks.yml"
         )
 

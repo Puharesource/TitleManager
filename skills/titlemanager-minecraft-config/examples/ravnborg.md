@@ -40,6 +40,7 @@ Regulars see their greeting while the gate hint is still visible. The optional w
 Use the contents of `designs/ravnborg/` at the root of the ZIP. In a text-only chat, paste the full contents of each linked file under its path. Keep the placeholders and filenames as written, including `${gates}`.
 
 - [advanced.yml](designs/ravnborg/advanced.yml), [hooks.yml](designs/ravnborg/hooks.yml), [placeholder.yml](designs/ravnborg/placeholder.yml)
+- [countdowns.yml](designs/ravnborg/countdowns.yml) leaves named Countdowns empty.
 - [actionbar.yml](designs/ravnborg/actionbar.yml) keeps the Background Actionbar off.
 - [boss-bars.yml](designs/ravnborg/boss-bars.yml) keeps persistent Boss bars off.
 - [welcome-title.yml](designs/ravnborg/welcome-title.yml), [welcome-actionbar.yml](designs/ravnborg/welcome-actionbar.yml)

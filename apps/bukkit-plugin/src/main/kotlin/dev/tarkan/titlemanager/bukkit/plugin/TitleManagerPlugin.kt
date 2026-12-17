@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
+import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
@@ -225,6 +226,9 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single { createExternalPlaceholderIntegration() }
                     single { BungeeCordService(this@TitleManagerPlugin) }
                     singleOf(::AnnouncerService)
+                    if (configurationManager.advancedConfiguration.usingConfig) {
+                        single(createdAtStart = true) { CountdownService(get(), configurationManager.countdownsConfiguration, clock) }
+                    }
                     if (isVaultEconomyAvailable || isVaultPermissionGroupsAvailable) {
                         single { VaultIntegration(this@TitleManagerPlugin, configurationManager.placeholderConfiguration) }
                     }
@@ -448,6 +452,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             koin.koin.get<ScoreboardFeatureListener>().close()
             koin.koin.getOrNull<BossBarFeatureListener>()?.close()
             koin.koin.get<AnnouncerService>().close()
+            koin.koin.get<CountdownService>().close()
         }
 
         koin.koin.get<BungeeCordService>().close()

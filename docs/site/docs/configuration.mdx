@@ -81,6 +81,7 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 | `gradients.yml`         | Named RGB gradients used by gradient animations.                          |
 | `announcer.yml`         | Scheduled title and actionbar announcements.                              |
 | `hooks.yml`             | Optional integration behavior.                                            |
+| `countdowns.yml`        | Named timers and absolute deadlines.                                      |
 
 ## `advanced.yml`
 
@@ -430,3 +431,34 @@ combatLogX: true
 ```
 
 Optional hooks depend on the matching plugin being installed and enabled.
+
+## `countdowns.yml`
+
+The shipped file contains an empty `countdowns` map. Replace it with one entry per timer. Use unique names without spaces or placeholder delimiters.
+
+```yaml
+countdowns:
+  restart:
+    duration: 10m
+    format: "mm:ss"
+    inactiveText: "No scheduled restart"
+    completedText: "Restarting..."
+  double-xp:
+    duration: 2h
+    start: automatic
+    format: compact
+  christmas:
+    startsAt: "2027-12-01T00:00:00"
+    deadline: "2027-12-24T18:00:00"
+    timezone: Europe/Copenhagen
+```
+
+With `usingConfig: true`, each `scope: global` Countdown has one server-wide timeline. This is the default scope. A Countdown tracks time and never executes a server command.
+
+- Choose a positive `duration` for a relative Countdown. Durations default to `start: manual`. Set `start: automatic` to begin at startup. Both `40` and `40t` mean 40 server ticks. Use `2s` for two elapsed seconds even under lag.
+- Choose a `deadline` for an absolute Countdown. Deadlines start automatically unless set to `manual`. The Copenhagen deadline above equals `2027-12-24T18:00:00+01:00` on any host. Give each timestamp an offset or set a named `timezone`. If a local time occurs twice when clocks go back, specify its offset. Skipped local times are invalid.
+- Use `startsAt` before the deadline to measure progress from a fixed instant. Omit it to measure from activation. A future origin keeps progress full until that time.
+- The default format is `mm:ss`. Use a duration pattern such as `HH:mm:ss`, `compact` or `verbose`. By default, inactive text is empty and completed text is formatted zero.
+- Definitions with `scope: player` are excluded from server-wide startup. Only they accept `onDisconnect`, which defaults to `continue`. They can also specify `cancel` or, for relative timers, `pause`.
+
+The existing `${countdown:10}` animation keeps its one-second steps independently of these timers.
