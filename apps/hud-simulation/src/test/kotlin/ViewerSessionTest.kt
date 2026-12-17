@@ -19,6 +19,48 @@ import kotlin.test.assertFailsWith
 
 class ViewerSessionTest {
     @Test
+    fun `Viewer retains silent Announcement controls and private previews with no immediate HUD packet`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("welcome-actionbar.yml").writeText("enabled: false")
+        folder.resolve("announcer.yml").writeText("""
+            enabled: true
+            messages:
+              event: {actionbar: Ready}
+              greeting: {chat: ["Hi %{name}", "Join us"]}
+            schedules:
+              events:
+                interval: 20t
+                messages: [{reference: event, actionbar: Local, delay: 6t}]
+        """.trimIndent())
+        val viewer = ViewerSession(null, folder, listOf(
+            EnvironmentInput.Join("Alice", returning = true), EnvironmentInput.Player("Alice", op = true),
+            EnvironmentInput.Join("Bob", returning = true)
+        ), strict = true, playbackTicks = 80)
+        fun run(tick: Int, line: String) = viewer.send(
+            """{"action":"run","tick":$tick,"command":"/tm ann $line","sender":"Alice"}"""
+        )
+        run(2, "pause -silent events")
+        assertContains(run(4, "schedules").getValue("commandFeedback").jsonPrimitive.content, "events (paused, 18t remaining)")
+        assertContains(assertFailsWith<IllegalArgumentException> { run(6, "pause missing") }.message.orEmpty(), "Unknown schedule")
+        val chat = run(8, "preview greeting")
+        assertEquals("Tick 8 · Hi Alice\nJoin us", chat.getValue("commandFeedback").jsonPrimitive.content)
+        run(12, "preview -schedule=events event")
+        fun actionbar(tick: Int, player: String): String? {
+            val client = Client("1.20.4")
+            viewer.send("""{"action":"start","tick":$tick}""").packets().filter { it.recipient == player }.forEach(client::receive)
+            client.advanceTo(tick.toLong())
+            return client.actionbar
+        }
+        assertEquals(null, actionbar(18, "Alice"))
+        assertEquals("Local", actionbar(19, "Alice"))
+        assertEquals(null, actionbar(28, "Bob"))
+        run(30, "next -silent events")
+        val result = viewer.send("""{"action":"start","tick":37}""")
+        assertEquals(result, viewer.send("""{"action":"replay"}"""))
+        assertEquals("Local", actionbar(37, "Bob"))
+    }
+
+    @Test
     fun `Viewer retains silent Countdown changes and reports status even without HUD packets`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 80)
