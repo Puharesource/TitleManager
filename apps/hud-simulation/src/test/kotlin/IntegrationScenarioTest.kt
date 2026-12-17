@@ -17,12 +17,29 @@ import org.junit.jupiter.api.io.TempDir
 import org.mockbukkit.mockbukkit.block.BiomeMock
 import org.mockbukkit.mockbukkit.world.WorldMock
 import kotlin.test.Test
+import kotlin.test.assertTrue
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 
 class IntegrationScenarioTest {
+    @Test
+    fun `dynamic diagnostics are bounded and successful reload retires stale keys`() {
+        scenario("1.20.4", integrations = IntegrationResponses()) {
+            join("Alice")
+            repeat(80) { index ->
+                command("tm msg Alice %{papi:hud_unknown$index}")
+                advanceTo(environment().tick + 1)
+            }
+            val warnings = hudWarning.orEmpty()
+            assertTrue("hud_unknown79" in warnings)
+            assertTrue("hud_unknown0'" !in warnings)
+            command("tm reload")
+            assertTrue("hud_unknown" !in hudWarning.orEmpty())
+        }
+    }
+
     @Test
     fun `a shared player name preserves independent transformations`() {
         scenario("1.20.4") {

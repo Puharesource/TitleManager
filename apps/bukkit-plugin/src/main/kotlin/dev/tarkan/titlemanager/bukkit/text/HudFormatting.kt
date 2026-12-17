@@ -12,7 +12,6 @@ import net.kyori.adventure.text.`object`.SpriteObjectContents
 import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
-import java.util.concurrent.ConcurrentHashMap
 
 /** Shared by live component conversion and offline checks with a supplied Server version. */
 internal class ComponentSupport(version: String?) {
@@ -36,7 +35,7 @@ internal class ComponentSupport(version: String?) {
 /** Convert before component parsing and sidebar splitting so all HUD surfaces
  * see the same colors and duplicate suppression compares what can be sent. */
 internal class HudFormatting(private val version: RuntimeServerVersion, private val warn: (String) -> Unit) {
-    private val warnings = ConcurrentHashMap<String, String>()
+    private val warnings = linkedMapOf<String, String>()
     private val placeholderWarnings = linkedSetOf<String>()
     val warning: String?
         get() = synchronized(placeholderWarnings) {
@@ -61,7 +60,16 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
     }
 
     private fun report(field: String, message: String) {
-        if (warnings.putIfAbsent(field, message) == null) warn(message)
+        synchronized(placeholderWarnings) {
+            if (warnings.putIfAbsent(field, message) != null) return
+            if (warnings.size > MAX_PLACEHOLDER_WARNINGS) warnings.remove(warnings.keys.first())
+        }
+        warn(message)
+    }
+
+    fun resetWarnings() = synchronized(placeholderWarnings) {
+        warnings.clear()
+        placeholderWarnings.clear()
     }
 
     fun playerPlaceholder(name: String, message: String) {
@@ -243,7 +251,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
 
     private fun legacyColor(hex: String): NamedTextColor {
         val closest = NamedTextColor.nearestTo(TextColor.color(hex.toInt(16)))
-        if (!warnings.containsKey("RGB")) {
+        if (synchronized(placeholderWarnings) { "RGB" !in warnings }) {
             val message = "Minecraft ${version.minecraftVersion} lacks RGB colors. Using the nearest legacy colors, e.g. #$hex → $closest."
             report("RGB", message)
         }

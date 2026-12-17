@@ -199,6 +199,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             logger.warning("boss-bars.yml: Skipping configured bars. ${runtimeCapabilities.status(RuntimeCapability.BOSS_BAR)?.render()}")
         }
 
+        if (reloading != null) hudFormatting.resetWarnings()
         playerRuntime = lazy { PlayerContext.Runtime() }
         koin = startKoin {
             modules(
