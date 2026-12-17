@@ -61,7 +61,7 @@ Omit a property to inherit it. `greeting.runs()` returns the visible spans
 with inheritance resolved on both JVM and Kotlin/JS. Text in these spans
 is literal, including placeholder expressions and markup.
 
-## Put a sprite or player head in a Title
+## Put a Sprite or Player head in a Title
 
 On Paper servers that support object components from Minecraft 1.21.9,
 try this in `welcome-title.yml`.
@@ -76,8 +76,8 @@ A head accepts an account name, UUID or skin texture path such as
 `<head:entity/player/wide/steve>`. The outer layer is visible by default.
 Use `<head:Puharesource:false>` to hide it. Quote namespaced keys so the
 colon stays inside the identifier. For example, `<sprite:items:"hud:item/ruby">`
-requests a custom sprite from the items atlas. The player's resource pack
-must provide that sprite.
+requests a custom Sprite from the items atlas. The player's resource pack
+must provide that Sprite.
 
 You can also use these tags in `mixed` mode. Escape the opening bracket
 with `\<` to show a tag as text. Legacy fields keep the tags literally.
@@ -88,7 +88,7 @@ The same tags work in Actionbars, Boss bars, Player list headers and footers,
 Sidebar headings, rows and values, and Announcement chat. Native graphics
 require a Paper component adapter with object support. Older servers, known
 older clients and adapters without object support use the icon's alternative,
-an available player name or a readable vanilla sprite name. Use a named icon
+an available player name or a readable vanilla Sprite name. Use a Named icon
 with a text alternative for custom artwork. Check `/tm diagnostics` to see
 which display needed a replacement.
 
@@ -108,11 +108,11 @@ a warning about an unverified texture leaves the portrait in place.
 A missing, empty or invalid placeholder value skips that head and produces
 a diagnostic. A replacement cannot change the outer layer or insert tags.
 
-### Choose a sprite atlas
+### Choose a Sprite atlas
 
 Leave the atlas out for vanilla items. With `<sprite:item/diamond>`,
 TitleManager selects `minecraft:blocks` on 1.21.9 and 1.21.10 and
-`minecraft:items` from 1.21.11. Vanilla block sprites such as
+`minecraft:items` from 1.21.11. Vanilla block Sprites such as
 `<sprite:block/stone>` stay on `minecraft:blocks`.
 
 An explicit atlas always wins. For example, `<sprite:blocks:item/diamond>`
@@ -125,13 +125,13 @@ If a provider returns a complete key such as `hud:item/ruby`, use
 `<sprite:"hud:icons":%{rank-icon}>`. If it returns just `diamond`, use
 `<sprite:item/%{held-item}>`. These examples require your own providers
 or aliases. Each value is resolved for the recipient and checked as part of
-the key. A missing, empty or invalid value skips that sprite and produces
+the key. A missing, empty or invalid value skips that Sprite and produces
 a diagnostic. A replacement cannot introduce another tag or atlas argument.
 
 ### Reuse an icon and choose its text alternative
 
 Create an optional `icons.yml` alongside `advanced.yml`. Each name selects
-one sprite or one head. Only sprites accept an atlas.
+one Sprite or one Player head. Only Sprites accept an atlas.
 
 ```yaml
 icons:
@@ -157,7 +157,7 @@ icons become `$` and `XP`. Fallback text inherits the surrounding style.
 Placeholders in sources and alternatives resolve separately for each
 recipient. Replacement values cannot add tags.
 
-Omit `fallback` for a readable vanilla sprite name or an available account
+Omit `fallback` for a readable vanilla Sprite name or an available account
 name. Check HUD diagnostics when neither is available. An unverified
 resource pack alone leaves the image in place on supported displays.
 Inline `<head:...>` and `<sprite:...>` tags work without this file.
@@ -205,9 +205,9 @@ The empty portrait fallback prevents a duplicate name. At tick 25,
 Replay on 1.21.9 and 1.21.11. The first portrait keeps its outer layer,
 while Alex's hides it. Look for the item atlas change in the packet stream.
 Stone stays on the blocks atlas. The Viewer uses offline stand-ins for
-skins and unavailable sprites.
+skins and unavailable Sprites.
 
-## Change a text shadow
+## Change a Text shadow
 
 On a compatible server and client, use `minimessage` or `mixed` for the
 following Title. The name has a gold shadow, the exclamation mark returns
