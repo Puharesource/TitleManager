@@ -58,7 +58,7 @@ class ConfigurationManagerTest {
             assertTrue(sidebar.rows.orEmpty().any { "\${cycle:sunset}" in it.text.orEmpty() })
             assertTrue(configurationManager.gradientsConfiguration.findGradient("RAINBOW") != null)
             assertFalse(configurationManager.announcerConfiguration.enabled)
-            assertTrue(configurationManager.announcerConfiguration.announcements.containsKey("example"))
+            assertTrue(configurationManager.announcerConfiguration.schedules.containsKey("example"))
             assertTrue(configurationManager.hooksConfiguration.combatLogX)
 
             for (fileName in DEFAULT_CONFIG_FILES) {

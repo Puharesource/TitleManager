@@ -7,8 +7,8 @@ import dev.tarkan.titlemanager.time.Timing
 
 class ClampedColorGradientAnimation<TContext>(timing: Timing?, private val gradient: GradientConfiguration, separator: String, text: String) :
     GradientAnimation<TContext>(timing, separator, text) {
-    private val regularGradient by lazy { gradient.getColors(false, text.length + 1) }
-    private val radialGradient by lazy { gradient.getColors(true, text.length + 1) }
+    private val regularGradient by lazy { gradient.getColors(false, checkNotNull(characters).size + 1) }
+    private val radialGradient by lazy { gradient.getColors(true, checkNotNull(characters).size + 1) }
 
     override fun colors(radial: Boolean) = if (radial) radialGradient else regularGradient
 

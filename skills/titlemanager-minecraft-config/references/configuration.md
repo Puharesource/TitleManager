@@ -703,34 +703,31 @@ gradients:
 | `schedules.*.messages` | list of string or object | — | yes |
 
 ```yaml
-############################################################
-# +------------------------------------------------------+ #
-# |                      Announcer                       | #
-# +------------------------------------------------------+ #
-############################################################
-
-# Toggles automatic title/actionbar announcements.
-# Fresh TitleManager Next installs keep this disabled so example messages are
-# not broadcast unexpectedly. Legacy config migration preserves enabled state.
+# Enable automatic schedules only when the messages are ready to broadcast.
+# Named messages remain available to commands even when scheduling is off.
 enabled: false
 
-# Each announcement runs on its own interval in seconds. Titles and actionbars
-# share one index, matching legacy TitleManager behavior:
-# the first title pairs with the first actionbar, the second with the second,
-# and missing entries are skipped.
-announcements:
+messages:
+  welcome:
+    title: "<green>This is the 1st title announcement</green>"
+    subtitle: "<green>This is the subtitle</green>"
+    actionbar: "<green>This is the 1st actionbar announcement</green>"
+  reminder:
+    title: "<aqua>This is the 2nd title announcement</aqua>"
+    subtitle: "<aqua>This is the subtitle</aqua>"
+    actionbar: "<aqua>This is the 2nd actionbar announcement</aqua>"
+
+schedules:
   example:
-    interval: 60
-    timings:
-      fadeIn: 20
-      stay: 40
-      fadeOut: 20
-    titles:
-      - "<green>This is the 1st title announcement</green><nl><green>This is the subtitle</green>"
-      - "<aqua>This is the 2nd title announcement</aqua><nl><aqua>This is the subtitle</aqua>"
-    actionbar:
-      - "<green>This is the 1st actionbar announcement</green>"
-      - "<aqua>This is the 2nd actionbar announcement</aqua>"
+    interval: 60s
+    defaults:
+      timings:
+        fadeIn: 20t
+        stay: 40t
+        fadeOut: 20t
+    messages:
+      - welcome
+      - reminder
 ```
 
 When you omit keys from an existing file, the plugin uses these values.
@@ -756,6 +753,10 @@ Enable Boss bars in `boss-bars.yml`. Use `bossBar: double-xp`, `bossBar: {text: 
 Override `text`, `color`, `style`, `progress` and `duration` locally. Omit duration for a controlled bar. A bar with `follow: true` requires an active Countdown and cannot have a duration.
 Global bars include late arrivals at current progress. Scoped sends keep their original audience. Minecraft 1.8 skips the bar and keeps supported displays.
 The validator also checks Countdown milestone, completion and cancellation messages. Private previews show Titles, subtitles, Actionbars and Boss bars with their configured delays.
+Reload keeps the next activation and applies new text then. A changed interval starts over. A new schedule uses its initial delay.
+Removing a schedule drops pending sends and lets visible displays finish. Legacy rotations restart at the first pair after a full interval.
+For explicit conversion, preview with `--announcements=preview` and compare every pair. Keep `interval: 60` as `60s` and `fadeIn: 20` as `20t`.
+At 10 TPS the legacy minute takes 120 seconds. The converted interval takes 60 seconds, subject to the next update.
 
 For each legacy announcement, omitted keys use these values.
 
@@ -923,6 +924,11 @@ Check `/tm diagnostics` for fallback readings and missing APIs. Use `%{is-swimmi
 
 Use tick timings for shine, marquee and file frames. A file line starting with `[0;20;0]` holds for 1000 ms.
 `cycle`, `gradient` and `cgradient` require the referenced name in `gradients.yml`. The shipped example uses `sunset`.
+
+In `minimessage` and `mixed` mode, place spans and placeholders inside the effect, for example
+`${text_write:<gold><bold>Hi %{name}!</bold></gold>}` or `${marquee:[0;4;0][3]<font:hud:heading>🪐 Café</font>}`.
+Each pass measures the resolved text. Emoji and letters with combining marks advance as complete characters.
+A nested colour overrides the moving gradient or shine on that span. Put the colour outside the effect to let it animate.
 
 ## Minecraft compatibility
 

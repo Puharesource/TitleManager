@@ -803,6 +803,11 @@ An empty server skips the choice and keeps the timer running. At 10 TPS, `20t`
 takes two seconds and `1s` takes one. After a stall an overdue schedule starts
 once on the next server update and counts the next interval from that start.
 
+A successful reload keeps the next start and uses edited messages at that
+start. Changing an interval starts a full new interval. New schedules use
+their initial delay. Removing a schedule drops pending deliveries and lets
+visible displays finish.
+
 ### Legacy lists
 
 ```yaml
@@ -823,9 +828,33 @@ announcements:
       - "<aqua>This is the 2nd actionbar announcement</aqua>"
 ```
 
-Announcements are disabled by default so fresh installs do not broadcast example messages unexpectedly.
+Fresh installations use disabled schedules. Existing lists keep their paired
+positions, including duplicates. The longer list determines when to wrap.
+Legacy rotations advance even on an empty server. After a successful reload
+they wait a full interval and restart at the first pair.
 
 Keep `interval` as a positive whole number of seconds. Each second schedules 20 server ticks, including after migration and reload. At 10 TPS, `interval: 60` takes two minutes. An elapsed duration of `60s` would take one minute. Keep the existing numeric syntax here. Title phases remain tick counts, and each tick in an animation file still represents 50 milliseconds.
+
+### Convert a legacy rotation
+
+Run the offline validator against a private copy of the configuration directory.
+
+```sh
+java -jar TitleManager.jar ./candidate --announcements=preview
+```
+
+Compare each pair in the proposed `announcer.yml`. A missing field sends
+nothing. An empty Title keeps its position without replacing the current
+Title. An empty Actionbar sends a blank. A leading `<nl>` produces a
+subtitle-only entry. Formatting stays as written.
+
+The converter writes `interval: 60` as `interval: 60s` and `fadeIn: 20` as
+`fadeIn: 20t`. Both intervals take one minute at 20 TPS. At 10 TPS the
+legacy scheduler needs 120 seconds for its 1,200 ticks. The converted
+schedule waits 60 elapsed seconds and fires on the next available update.
+
+To replace the candidate file, repeat with `--announcements=apply`. Validate
+again before deploying. Running conversion again skips existing schedules.
 
 ## `hooks.yml`
 

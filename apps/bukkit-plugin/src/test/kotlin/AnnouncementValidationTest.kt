@@ -189,18 +189,19 @@ class AnnouncementValidationTest {
     }
 
     @Test
-    fun `scheduled Actionbars need support only for automatic delivery`(@TempDir folder: Path) {
+    fun `scheduled Titles and Actionbars need support only for automatic delivery`(@TempDir folder: Path) {
         for (enabled in listOf(true, false)) {
             folder.resolve("announcer.yml").writeText("""
                 enabled: true
-                messages: {event: {actionbar: Ready}}
+                messages: {event: {title: Event, actionbar: Ready}}
                 schedules:
                   promotions:
                     enabled: $enabled
                     interval: 1s
                     messages: [event]
             """.trimIndent())
-            val report = validateOffline(folder, mapOf("actionbar" to "unavailable"))
+            val report = validateOffline(folder, mapOf("actionbar" to "unavailable", "titles" to "unavailable"))
+            assertEquals(enabled, report.errors.any { "announcer.yml" in it && "titles" in it })
             assertEquals(enabled, report.errors.any { "announcer.yml" in it && "actionbar" in it })
         }
     }

@@ -147,6 +147,11 @@ private fun StringBuilder.animations(registry: AnimationPlaceholderRegistry<Play
     appendLine()
     appendLine("Use tick timings for shine, marquee and file frames. A file line starting with `[0;20;0]` holds for $hold ms.")
     appendLine("`cycle`, `gradient` and `cgradient` require the referenced name in `gradients.yml`. The shipped example uses `sunset`.")
+    appendLine()
+    appendLine("In `minimessage` and `mixed` mode, place spans and placeholders inside the effect, for example")
+    appendLine("`\${text_write:<gold><bold>Hi %{name}!</bold></gold>}` or `\${marquee:[0;4;0][3]<font:hud:heading>🪐 Café</font>}`.")
+    appendLine("Each pass measures the resolved text. Emoji and letters with combining marks advance as complete characters.")
+    appendLine("A nested colour overrides the moving gradient or shine on that span. Put the colour outside the effect to let it animate.")
 }
 
 private fun StringBuilder.compatibility(server: Server) {

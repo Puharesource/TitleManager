@@ -48,6 +48,9 @@ class AnnouncerService internal constructor(
     private val indexesByAnnouncement = mutableMapOf<String, Int>()
 
     fun start() {
+        // Rebuild in file order. Dropped schedules stop updating without closing visible displays.
+        val previous = active.toMap()
+        active.clear()
         if (!configuration.enabled) {
             return
         }
@@ -60,7 +63,10 @@ class AnnouncerService internal constructor(
                     definition.messages.mapIndexed { index, message -> SelectionEntry(index.toString(), message) })
             }
             val initial = now()
-            active.values.forEach { it.reset(initial) }
+            active.forEach { (id, schedule) ->
+                val old = previous[id]
+                if (old == null) schedule.reset(initial) else schedule.restore(old, initial)
+            }
             startUpdates()
         }
 
@@ -379,6 +385,21 @@ class AnnouncerService internal constructor(
             started = now
         }
 
+        fun restore(previous: Schedule, now: Moment) {
+            selector = newSelector()
+            selector.restore(previous.selector.snapshot(), entries)
+            paused = previous.paused
+            pending += previous.pending
+            latest = previous.latest
+            if (interval == previous.interval) {
+                wait = previous.wait
+                remaining = previous.remaining
+                started = previous.started
+            } else {
+                restart(now, interval)
+            }
+        }
+
         fun reset(now: Moment) {
             selector = newSelector()
             restart(now, initialDelay)
@@ -492,11 +513,11 @@ class AnnouncerService internal constructor(
         direct.removeAll { it.owner === plugin }
         tasks.forEach(BukkitTask::cancel)
         tasks.clear()
-        active.clear()
         indexesByAnnouncement.clear()
     }
 
     internal fun attach(manager: ConfigurationManager, contexts: PlayerContextManager, displays: AnnouncementDisplays) {
+        if (!manager.advancedConfiguration.usingConfig) active.clear()
         catalog = manager.announcements
         configuration = manager.announcerConfiguration
         playerContextManager = contexts
@@ -514,6 +535,7 @@ class AnnouncerService internal constructor(
     override fun close() {
         closed = true
         detach()
+        active.clear()
         updateTask?.cancel()
         updateTask = null
         registrations.toList().forEach { it.close() }

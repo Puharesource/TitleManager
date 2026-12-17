@@ -58,8 +58,8 @@ class ActionbarMessageConfiguration(
     val expiration: ActionbarLifetime.Expiration? = null,
     val animationMode: ActionbarAnimationMode? = null
 ) {
-    internal fun validate(path: String) {
-        require(text.isNotBlank()) { "$path.text must not be blank" }
+    internal fun validate(path: String, allowBlank: Boolean = false) {
+        require(allowBlank || text.isNotBlank()) { "$path.text must not be blank" }
         require(!persistent || duration == null) { "$path needs either persistent or duration" }
         require(expiration == null || duration != null) { "$path.expiration requires duration" }
         require(animationMode == null || duration != null || persistent) {
