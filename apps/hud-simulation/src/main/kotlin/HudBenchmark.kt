@@ -32,7 +32,8 @@ private data class Report(
     val server: String,
     val warmups: Int,
     val ticks: Int,
-    val workloads: List<Result>
+    val workloads: List<Result>,
+    val shipped: Result? = null
 )
 
 private val thread = (ManagementFactory.getThreadMXBean() as ThreadMXBean).apply {
@@ -119,7 +120,10 @@ internal fun runBenchmark(revision: String, workloads: List<BenchmarkWorkload>, 
         "$benchmarkVersion ${System.getProperty("hud.build.$benchmarkVersion")} ${titleTarget(benchmarkVersion).automatic}",
         warmups,
         ticks,
-        workloads.map { it.measure(warmups, samples) }
+        workloads.map { it.measure(warmups, samples) },
+        workloads.singleOrNull { it.name == "default" }?.let {
+            BenchmarkWorkload("shipped", it.players).measure(warmups, samples)
+        }
     )
     return json.encodeToString(report)
 }
@@ -149,5 +153,6 @@ fun main(args: Array<String>) {
     println("$revision  ${report.server}\n${report.hardware}\n${report.jvm}")
     println("Median [min..max] across $samples samples of $ticks simulated ticks after $warmups warmups.")
     report.workloads.forEach { println(it.summary()) }
+    report.shipped?.let { println(it.summary()) }
     println("Raw samples: $output")
 }
