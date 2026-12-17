@@ -21,6 +21,40 @@ import kotlin.test.assertNotEquals
 
 class ViewerSessionTest {
     @Test
+    fun `mining Sidebar replays the reference score and animates the right column across both boundaries`(@TempDir folder: File) {
+        File(System.getProperty("hudExamples"), "mining").copyRecursively(folder)
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        val viewer = ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice")),
+            strict = true, playbackTicks = 30)
+        for ((version, atlas) in mapOf("1.21.5" to null, "1.21.9" to "minecraft:blocks", "1.21.11" to "minecraft:items")) {
+            val stream = viewer.send("""{"action":"version","version":"$version","tick":25}""").packets()
+            val reference = checkNotNull(javaClass.getResource("/formatting/$version-mining.hex")).readText().trim()
+            // PrismarineJS reference has a one-byte packet ID and two generated strings ("entry", "mining").
+            val score = stream.filter { it.tick <= 5 && it.id == reference.take(2).toInt(16) }
+            assertEquals(1, score.count { it.payload.toHexString().endsWith(reference.drop(28)) }, version)
+
+            fun rows(tick: Long) = Client(version).apply {
+                stream.filter { it.tick <= tick }.forEach { receive(it) }
+                advanceTo(tick)
+            }.sidebar!!.rows
+            val first = rows(5)
+            val second = rows(25)
+            assertEquals(listOf(1, 0), first.map { it.score })
+            assertEquals(first.last(), second.last())
+            if (atlas == null) {
+                assertEquals(listOf(SidebarRow("Alice", 1, "Diamond"), SidebarRow("Alex", 0, "Stone")), first)
+                assertEquals(SidebarRow("Alice", 1, "Emerald"), second.first())
+            } else {
+                assertEquals(InlineObject.PlayerHead("Alice"), first.first().richText!!.runs().first().inlineObject)
+                assertEquals(InlineObject.PlayerHead("Alex", hat = false), first.last().richText!!.runs().single().inlineObject)
+                assertEquals(InlineObject.Sprite("minecraft:block/stone", "minecraft:blocks"), first.last().richValue!!.runs().single().inlineObject)
+                assertEquals(InlineObject.Sprite("minecraft:item/diamond", atlas), first.first().richValue!!.runs().single().inlineObject)
+                assertEquals(InlineObject.Sprite("minecraft:item/emerald", atlas), second.first().richValue!!.runs().single().inlineObject)
+            }
+        }
+    }
+
+    @Test
     fun `Sidebar preview follows object and atlas support across version switches`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
         folder.resolve("scoreboard.yml").writeText("""

@@ -162,6 +162,51 @@ name. Check HUD diagnostics when neither is available. An unverified
 resource pack alone leaves the image in place on supported displays.
 Inline `<head:...>` and `<sprite:...>` tags work without this file.
 
+### Replay an animated Sidebar
+
+To give each player a mining target, save these three files in the same
+candidate folder. Keep the animation in its subdirectory.
+
+`icons.yml`
+
+```yaml
+icons:
+  portrait: {head: '%{player}', fallback: ''}
+  gem: {sprite: item/diamond, fallback: Diamond}
+```
+
+`scoreboard.yml`
+
+```yaml
+textFormat: minimessage
+title: 'Mining targets'
+rows:
+  - {text: '<icon:portrait>%{player}', value: '${target}'}
+  - {text: '<head:Alex:false>', value: '<sprite:block/stone>'}
+```
+
+`animations/target.txt`
+
+```text
+[0;20;0]<icon:gem>
+[0;20;0]<sprite:item/emerald>
+```
+
+Run `java -jar TitleManager.jar ./candidate --server-version=1.21.8`.
+The validator points to fields that need fallback text. It can check
+identifiers built from fixed aliases. Live placeholder values, skins and
+resource packs still need a check in game.
+
+Import the folder as a fresh ZIP in the Viewer. At tick 5 on 1.21.5,
+Alice sees **Alice** beside **Diamond** and **Alex** beside **Stone**.
+The empty portrait fallback prevents a duplicate name. At tick 25,
+**Emerald** replaces **Diamond** without moving either row.
+
+Replay on 1.21.9 and 1.21.11. The first portrait keeps its outer layer,
+while Alex's hides it. Look for the item atlas change in the packet stream.
+Stone stays on the blocks atlas. The Viewer uses offline stand-ins for
+skins and unavailable sprites.
+
 ## Change a text shadow
 
 On a compatible server and client, use `minimessage` or `mixed` for the

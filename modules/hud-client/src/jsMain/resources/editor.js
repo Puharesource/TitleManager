@@ -50,6 +50,7 @@ function scanYaml(source, path, fallback = 'legacy') {
             if (value) parts.push({value, kind, format: mode, quote});
         }
         const indent = line.search(/\S/);
+        parts.continued = indent < 0 || (blockIndent >= 0 && indent > blockIndent) || (quote && indent > 0);
         if (indent < 0 || (blockIndent >= 0 && indent > blockIndent)) {
             append(line);
             return parts;
@@ -309,6 +310,90 @@ function hexLabel(value) {
     return (value.length === 4 ? value.replace(/[\da-f]/gi, '$&$&') : value).toUpperCase();
 }
 
+function colourReplacement(value, select, hex) {
+    if (value.startsWith('#')) return /[a-f]/.test(value) ? hex.toLowerCase() : hex.toUpperCase();
+    if (/^[&§]/.test(value)) {
+        if (value.length === 2) {
+            const code = select.selectedIndex.toString(16);
+            return value[0] + (/[A-F]/.test(value) ? code.toUpperCase() : code);
+        }
+        const digits = /[A-F]/.test(value) ? hex.toUpperCase() : hex.toLowerCase();
+        return value.replace(/[\da-f]/gi, (_, index) => digits[(index - 1) / 2]);
+    }
+    return value.toUpperCase() === value ? select.value.toUpperCase() : select.value;
+}
+
+// Shorthand colours are tag names. Find the matching closer only when editing,
+// staying within this YAML scalar or animation frame, including nested colours.
+function closingColour(lines, row, range, gradients) {
+    let offset = 0, depth = 0, closing;
+    function visit(value, kind, preview) {
+        if (offset >= range.start && kind === 'tag' && closing === undefined) {
+            const tag = value.toLowerCase();
+            if (preview && tag === range.tag) depth++;
+            if (tag === '</' + range.tag && --depth === 0) closing = offset + 2;
+            if (tag === '<reset') closing = null;
+        }
+        offset += value.length;
+    }
+    for (const segment of lines[row]) {
+        if (offset + segment.value.length > range.start) {
+            highlightFrame(segment.value, visit, segment.format, segment.quote, gradients);
+            break;
+        }
+        offset += segment.value.length;
+    }
+    while (closing === undefined && lines[++row]?.continued) {
+        offset++;
+        const segment = lines[row][0];
+        if (segment) highlightFrame(segment.value, visit, segment.format, segment.quote, gradients);
+    }
+    return closing;
+}
+
+function pickColour(lineStart, range, closing) {
+    const {colour} = range;
+    const start = lineStart + range.start;
+    const end = lineStart + range.end;
+    const dialog = byId('colourPicker');
+    const select = byId('minecraftColour');
+    const hex = byId('hexColour');
+    const rgb = byId('rgbColour');
+    const limited = colour.length === 4;
+    hex.parentElement.hidden = hex.disabled = rgb.disabled = limited;
+    select.parentElement.hidden = !limited;
+    const names = Object.keys(palette);
+    select.replaceChildren(...names.map(name => new Option(name + ' · ' + hexLabel(palette[name]), name)));
+    select.selectedIndex = legacyColors.indexOf(colour);
+    hex.value = rgb.value = hexLabel(colour);
+    select.oninput = () => rgb.value = hexLabel(palette[select.value]);
+    rgb.oninput = () => hex.value = rgb.value.toUpperCase();
+    hex.oninput = () => { if (hex.validity.valid) rgb.value = hex.value; };
+    const value = text.value.slice(start, end);
+    // Drop the temporary field's undo steps before hiding it. Chromium shares
+    // one history across all text controls, even those in a closed dialog.
+    function closePicker() {
+        hex.replaceWith(hex.cloneNode());
+        dialog.close();
+        text.focus();
+    }
+    dialog.oncancel = closePicker;
+    dialog.querySelector('.cancel').onclick = closePicker;
+    dialog.querySelector('form').onsubmit = event => {
+        event.preventDefault();
+        const replacement = colourReplacement(value, select, hex.value);
+        closePicker();
+        if (rgb.value.toUpperCase() === hexLabel(colour)) return;
+        const tail = closing ? text.value.slice(end, lineStart + closing) + replacement : '';
+        text.setSelectionRange(start, closing ? lineStart + closing + value.length : end);
+        // A single native insertion keeps the textarea's undo history and dispatches input.
+        document.execCommand('insertText', false, replacement + tail);
+        text.setSelectionRange(start, start + replacement.length);
+    };
+    dialog.showModal();
+    (limited ? select : hex).focus();
+}
+
 // The textarea owns the selection, clipboard, undo history and source. Only paint its mirror.
 function showSource(files, path) {
     const mirror = byId('highlight');
@@ -317,6 +402,7 @@ function showSource(files, path) {
     const gradients = namedGradients(files['gradients.yml'] ?? '');
     let previous = [];
     const readout = byId('colourPreview');
+    const edit = byId('editColour');
     const ranges = [];
     function showColour() {
         const position = text.selectionStart;
@@ -324,6 +410,10 @@ function showSource(files, path) {
         const column = lines.at(-1).length;
         const range = ranges[lines.length - 1]?.find(({start, end}) => column >= start && column <= end);
         readout.value = range?.label ?? '';
+        const lineStart = position - column;
+        edit.disabled = !range?.colour || text.selectionEnd > lineStart + range.end;
+        edit.onclick = () => pickColour(lineStart, range,
+            range.tag && closingColour(previous, lines.length - 1, range, gradients));
     }
     text.onkeyup = text.onclick = text.onselect = showColour;
     function syncScroll() {
@@ -349,7 +439,10 @@ function showSource(files, path) {
                     const colors = (preview.samples ?? stops).join(', ');
                     span.style.borderImage = 'linear-gradient(to right, ' + colors + ') 1';
                 }
-                rowRanges.push({start: column - value.length, end: column, label: stops.map(hexLabel).join(' → ')});
+                const range = {start: column - value.length, end: column, label: stops.map(hexLabel).join(' → '),
+                    colour: typeof preview === 'string' ? preview : null};
+                rowRanges.push(range);
+                if (kind === 'tag' && range.colour) range.tag = value.toLowerCase();
             }
             output.append(span);
         }

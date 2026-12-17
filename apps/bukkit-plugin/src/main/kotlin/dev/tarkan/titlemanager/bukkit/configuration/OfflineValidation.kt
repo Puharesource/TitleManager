@@ -2,24 +2,32 @@ package dev.tarkan.titlemanager.bukkit.configuration
 
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
+import dev.tarkan.titlemanager.bukkit.api.internal.validHeadSource
+import dev.tarkan.titlemanager.bukkit.api.internal.validSpriteKey
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
+import dev.tarkan.titlemanager.bukkit.text.ComponentSupport
 import dev.tarkan.titlemanager.bukkit.text.usesLegacyColors
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
+import dev.tarkan.titlemanager.parser.IntermediaryTextNode
+import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
+import dev.tarkan.titlemanager.text.InlineObject
+import dev.tarkan.titlemanager.time.Timing
+import kotlinx.serialization.Serializable
+import net.kyori.adventure.key.Key
 import java.io.IOException
 import java.io.UncheckedIOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import kotlin.io.path.*
-import kotlinx.serialization.Serializable
 
 private val availabilityOptions = listOf(
     RuntimeCapability.TITLES, RuntimeCapability.ACTIONBAR, RuntimeCapability.PLAYER_LIST, RuntimeCapability.SIDEBAR,
@@ -165,6 +173,7 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
         // The plugin only checks for script files. Never copy or open their contents.
         rejectLegacyScriptsDirectory(candidate)
         val version = report.assumptions.getValue("server-version")
+        report.checkGraphics(config, version)
         if (config.advancedConfiguration.usingConfig) {
             if (config.bossBarsConfiguration.enabled) {
                 if (version == "1.8" || version.startsWith("1.8.")) {
@@ -283,4 +292,80 @@ private fun <T> checkAnimation(location: String, compile: () -> T): T = try {
     throw ConfigurationException("$location: check for circular animation references.", failure)
 } catch (failure: Exception) {
     throw ConfigurationException("$location: ${failure.message?.trimEnd('.')}. Check animation names, timings and gradients.", failure)
+}
+
+private fun ValidationReport.checkGraphics(config: ConfigurationManager, version: String) {
+    if (config.graphics.isEmpty()) return
+    val support = ComponentSupport(version)
+    val aliases = config.placeholderConfiguration.aliases.entries.associateBy { it.key.lowercase() }
+    for ((field, image) in config.graphics) {
+        val icon = when (image) {
+            is InlineObject.NamedIcon -> config.namedStyles.icons.getValue(image.name)
+            is InlineObject.Sprite -> NamedIcon(sprite = image.source, atlas = image.atlas)
+            is InlineObject.PlayerHead -> NamedIcon(head = image.source)
+        }
+        val slot = if (icon.head == null) "sprite" else "head"
+        val path = if (image is InlineObject.NamedIcon) "$field (icons.yml: icons.${image.name}.$slot)" else field
+        val names = mutableSetOf<String>()
+        val source = fixedIdentifier(icon.sprite ?: requireNotNull(icon.head), aliases, names)
+        val invalid = source != null && when {
+            icon.head != null -> !validHeadSource(source)
+            else -> !validSpriteKey(source)
+        }
+        if (invalid) {
+            errors += "$path: Invalid $slot identifier after substitution. Check ${names.joinToString()}."
+            continue
+        }
+        if (version != UNKNOWN && !support.nativeObjects) {
+            val alternative = when {
+                icon.fallback == "" -> "The empty fallback hides this graphic."
+                icon.fallback == null && source != null &&
+                    (icon.sprite != null && Key.key(source).namespace() != "minecraft" ||
+                        icon.head != null && ('/' in source || ':' in source)) ->
+                    "This graphic has no readable fallback. Supply one in icons.yml."
+                else -> "Using fallback text when available."
+            }
+            warnings += "$path: Minecraft $version cannot display inline graphics. $alternative Native objects require 1.21.9 or newer."
+            continue
+        }
+        val check = when {
+            source == null || '%' in icon.atlas.orEmpty() -> "Verify the placeholder result and asset for each player."
+            icon.head != null -> "Verify skin availability on the client."
+            else -> {
+                val sprite = Key.key(source)
+                val atlas = icon.atlas?.let { Key.key(it) }
+                val expected = support.vanillaAtlas(sprite)
+                if (version != UNKNOWN && expected != null && atlas != null && atlas != expected &&
+                    (atlas == support.blocks || atlas == support.items)) {
+                    warnings += "$path: Vanilla $sprite uses $expected on Minecraft $version. Keeping $atlas. Omit the atlas for automatic selection."
+                }
+                "Verify $sprite in the client's resource pack."
+            }
+        }
+        runtimeChecks += "$path: $check Confirm client and adapter support for inline objects (Minecraft 1.21.9+)."
+    }
+}
+
+// Only literal aliases can be checked without evaluating player data or invoking providers.
+private fun fixedIdentifier(
+    template: String,
+    aliases: Map<String, Map.Entry<String, String>>,
+    sources: MutableSet<String>
+): String? {
+    if ('%' !in template) return template
+    return buildString {
+        for (part in IntermediaryParsedAnimationLine(Timing.default, template).parseVariables()) {
+            when (part) {
+                is IntermediaryTextNode -> append(part.text)
+                is IntermediaryVariablePlaceholderNode -> {
+                    if (part.data != null) return null
+                    val alias = aliases[part.id.lowercase()] ?: return null
+                    if (alias.value.any { it in "%§<&" }) return null
+                    sources += "placeholder.yml: aliases.${alias.key}"
+                    append(alias.value)
+                }
+                else -> return null
+            }
+        }
+    }.takeUnless { '%' in it }
 }

@@ -1,11 +1,13 @@
 package dev.tarkan.titlemanager.bukkit.text
 
 import dev.tarkan.titlemanager.bukkit.api.internal.inlineTags
+import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
 import dev.tarkan.titlemanager.bukkit.api.internal.visualTags
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.NamedStyles
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.extensions.color
+import dev.tarkan.titlemanager.text.InlineObject
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
@@ -13,6 +15,7 @@ import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.text.minimessage.Context
 import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.minimessage.ParsingException
+import net.kyori.adventure.text.minimessage.tag.Inserting
 import net.kyori.adventure.text.minimessage.tag.Tag
 import net.kyori.adventure.text.minimessage.tag.resolver.ArgumentQueue
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
@@ -85,7 +88,10 @@ private fun legacyTags(input: String) = codes.replace(input) {
 // Strict parsing is only a lint pass. The renderer accepts resets and shorthand.
 // MiniMessage normally renders malformed tag arguments literally. Distinguish
 // those failures from lenient closing tags while the source location is known.
-private class ValidatedTags(private val tags: TagResolver) : TagResolver by tags {
+private class ValidatedTags(
+    private val tags: TagResolver,
+    private val graphic: ((InlineObject) -> Unit)?
+) : TagResolver by tags {
     override fun resolve(name: String, arguments: ArgumentQueue, context: Context): Tag? {
         // MiniMessage also probes the resolver for closing tags such as </font>.
         if (!arguments.hasNext() && name != "head" && name != "sprite" && name != "icon") return tags.resolve(name, arguments, context)
@@ -99,15 +105,17 @@ private class ValidatedTags(private val tags: TagResolver) : TagResolver by tags
                 }
                 arguments.reset()
             }
-            tags.resolve(name, arguments, context)
+            val tag = tags.resolve(name, arguments, context)
+            if (graphic != null && tag is Inserting) tag.value().toRichText().inlineObject?.let(graphic)
+            tag
         } catch (error: ParsingException) {
             throw IllegalArgumentException(error.detailMessage(), error)
         }
     }
 }
 
-internal fun createLint(styles: TagResolver) =
-    MiniMessage.builder().tags(ValidatedTags(TagResolver.resolver(visualTags, styles))).strict(true).build()
+internal fun createLint(styles: TagResolver, graphic: ((InlineObject) -> Unit)? = null) =
+    MiniMessage.builder().tags(ValidatedTags(TagResolver.resolver(visualTags, styles), graphic)).strict(true).build()
 
 private val unfinishedObject = Regex(
     """(?<!\\)<(?:sprite|head|icon):(?!(?:[^<>'"]++|'[^']*'|"[^"]*")*>)""", RegexOption.IGNORE_CASE

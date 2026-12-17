@@ -27,6 +27,8 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
     // A scheduled send on an old connection must never reach a later session with the same UUID.
     protected val deliver: (Packet) -> Unit = { packet -> if (isOnline) send(packet) }
     internal fun deliverBossBar(id: Int, bytes: ByteArray) = deliver(Packet(server.scheduler.currentTick, name, id, bytes))
+    var profileReads = 0
+        private set
     var healthReads = 0
         private set
     var maximumHealthReads = 0
@@ -34,6 +36,7 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
     var absorptionReads = 0
         private set
 
+    override fun getPlayerProfile() = super.getPlayerProfile().also { profileReads++ }
     override fun getHealth() = super.getHealth().also { healthReads++ }
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
     override fun getMaxHealth() = super.getMaxHealth().also { maximumHealthReads++ }
