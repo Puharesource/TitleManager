@@ -24,6 +24,10 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         report("placeholder.$provider.$operation", "Placeholder '$provider' failed at '$operation'. Check the input or supply |default:Unknown.")
     }
 
+    fun bossBarFrame(path: String) {
+        report("boss-bar.$path", "boss-bars.yml: $path produced an invalid frame. Keeping the last valid value or its default.")
+    }
+
     fun inlineValues() {
         report("values", "This server displays Sidebar values inline. Ordering scores remain visible.")
     }

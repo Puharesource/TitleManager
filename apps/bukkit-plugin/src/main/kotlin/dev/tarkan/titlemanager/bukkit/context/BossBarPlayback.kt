@@ -1,0 +1,110 @@
+package dev.tarkan.titlemanager.bukkit.context
+
+import dev.tarkan.titlemanager.bukkit.api.BossBarColor
+import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
+import dev.tarkan.titlemanager.bukkit.api.BossBarStyle
+import dev.tarkan.titlemanager.bukkit.configuration.BossBarPresentation
+import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
+import dev.tarkan.titlemanager.bukkit.configuration.bossBarColor
+import dev.tarkan.titlemanager.bukkit.configuration.bossBarStyle
+import dev.tarkan.titlemanager.bukkit.configuration.dynamic
+import dev.tarkan.titlemanager.time.TitleManagerDuration
+import kotlin.coroutines.cancellation.CancellationException
+
+/** Shared for one activation update. Each viewer keeps their own transition and last good frame. */
+internal class BossBarSample(val elapsed: Long, val ticks: Long, val remaining: Double?) {
+    var sharedTarget: Double? = null
+}
+
+internal class BossBarPlayback(
+    private val context: PlayerContext,
+    private val presentation: BossBarPresentation,
+    private val format: TextFormat?
+) {
+    val dynamic = presentation.dynamic
+    private val bar = presentation.bar
+    private val progress = presentation.progress
+    private val text = Frame(bar.text, format)
+    private val color = Frame(bar.color)
+    private val style = Frame(bar.style)
+    private val current = Frame(progress.current ?: checkNotNull(progress.value), numeric = true)
+    private val maximum = progress.max?.let { Frame(it, numeric = true) }
+    private var display = BossBarDisplay("", 0.0, BossBarColor.WHITE, BossBarStyle.SOLID,
+        bar.effects.darkenSky, bar.effects.playMusic, bar.effects.fog)
+    private var lastText: String? = null
+
+    private inner class Frame(val source: String, format: TextFormat? = TextFormat.LEGACY, numeric: Boolean = false) {
+        private val timeline = if (source.dynamic()) context.bossBarAnimation(source, format, numeric) else null
+
+        fun at(elapsed: Long): String {
+            val frames = timeline ?: return source
+            val period = frames.totalMilliseconds
+            val position = if (period != null && period > 0) elapsed % period else elapsed
+            return requireNotNull(frames.latestFrameAtOrBefore(position)).item()
+        }
+
+        fun number(elapsed: Long) = at(elapsed).toDouble().also { require(it.isFinite()) }
+    }
+
+    private inline fun <T> resolve(field: String, previous: T, calculate: () -> T): T = try {
+        calculate()
+    } catch (failure: CancellationException) {
+        throw failure
+    } catch (_: Exception) {
+        context.plugin.hudFormatting.bossBarFrame("${presentation.path}.$field")
+        previous
+    }
+
+    private var transition: Transition? = null
+
+    private class Transition(val from: Double, val target: Double, val start: Long) {
+        fun sample(now: Long, duration: Long): Double {
+            val age = now - start
+            return if (age >= duration) target else from + (target - from) * age / duration
+        }
+    }
+
+    private fun smooth(target: Double?, elapsed: Long, ticks: Long): Double {
+        val duration = progress.transition ?: return target ?: display.progress
+        val now = if (duration.clock == TitleManagerDuration.Clock.TICKS) ticks else elapsed
+        if (target == null) {
+            transition = Transition(display.progress, display.progress, now)
+            return display.progress
+        }
+        val visible = transition?.sample(now, duration.quantity) ?: target
+        if (target != transition?.target) transition = Transition(visible, target, now)
+        return visible
+    }
+
+    private fun target(sample: BossBarSample): Double? = resolve("progress", null) {
+        val percent = when (progress.value) {
+            "remaining" -> checkNotNull(sample.remaining)
+            "elapsed" -> 100 - checkNotNull(sample.remaining)
+            null -> {
+                val max = checkNotNull(maximum).number(sample.elapsed)
+                require(max > 0)
+                current.number(sample.elapsed) / max * 100
+            }
+            else -> current.number(sample.elapsed)
+        }.coerceIn(0.0, 100.0)
+        if (progress.inverted) 100 - percent else percent
+    }
+
+    fun render(sample: BossBarSample): BossBarDisplay {
+        val elapsed = sample.elapsed
+        val target = if (presentation.sharedProgress) {
+            sample.sharedTarget ?: target(sample).also { sample.sharedTarget = it }
+        } else target(sample)
+        display = display.copy(
+            text = resolve("text", display.text) {
+                val frame = text.at(elapsed)
+                if (frame == lastText && '%' !in frame) display.text
+                else context.bossBarText(frame, format).also { lastText = frame }
+            },
+            color = resolve("color", display.color) { requireNotNull(bossBarColor(color.at(elapsed))) },
+            style = resolve("style", display.style) { requireNotNull(bossBarStyle(style.at(elapsed))) },
+            progress = smooth(target, elapsed, sample.ticks)
+        )
+        return display
+    }
+}

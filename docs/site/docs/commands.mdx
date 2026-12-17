@@ -11,6 +11,13 @@ All TitleManager commands start with `/tm` or `/titlemanager`.
 - `[argument]`: optional argument.
 - `[parameters]`: optional flags such as `-silent`, `-world`, or timing values.
 
+## Announcement previews
+
+Use `/tm announce preview <id>` for a named Title or `/tm ann preview -schedule=<name> <id>`
+for an entry with local overrides. Use a one-based position such as `#2` for
+an anonymous entry. Only the requesting player sees the preview, including
+when automatic scheduling is off. See the [configuration example](./configuration.mdx#reusable-announcement-previews).
+
 ## Timed Actionbars
 
 Put lifetime flags before the player or broadcast message. With no flags, Minecraft starts fading the final frame after about two seconds and removes it after three.

@@ -44,6 +44,7 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
     val byName = files.associateBy { it.nameWithoutExtension.lowercase() }
     val checked = mutableSetOf<Path>()
     val parser = IntermediaryParser()
+    bossBarsConfiguration.displays.values.forEach { it.validateFrames(byName, parser) }
     fun inspect(location: String, source: String) {
         checkSpans(source, location, ::add)
         for (reference in parser.parseLine(source).parse().filterIsInstance<IntermediaryAnimationPlaceholderNode>()) {

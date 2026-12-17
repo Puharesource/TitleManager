@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarBroadcastSubCom
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarMessageSubCommand
 import dev.tarkan.titlemanager.bukkit.command.playerlist.PlayerListSubCommand
 import dev.tarkan.titlemanager.bukkit.command.sidebar.SidebarSubCommand
+import dev.tarkan.titlemanager.bukkit.command.subcommands.AnnounceSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.DiagnosticsSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.ListAnimationsSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.ListScriptsSubCommand
@@ -22,6 +23,7 @@ import org.bukkit.command.TabExecutor
 class TitleManagerCommand(
     placeholderConfiguration: PlaceholderConfiguration,
     titleSubCommand: TitleSubCommand,
+    announceSubCommand: AnnounceSubCommand,
     actionbarSubCommand: ActionbarSubCommand,
     sidebarSubCommand: SidebarSubCommand,
     playerListSubCommand: PlayerListSubCommand,
@@ -43,6 +45,7 @@ class TitleManagerCommand(
         },
         subCommands = listOf(
             titleSubCommand,
+            announceSubCommand,
             actionbarSubCommand,
             sidebarSubCommand,
             playerListSubCommand,

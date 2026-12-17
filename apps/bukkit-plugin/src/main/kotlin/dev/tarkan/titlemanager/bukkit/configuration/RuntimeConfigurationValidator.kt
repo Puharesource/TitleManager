@@ -86,7 +86,11 @@ class RuntimeConfigurationValidator(
         )
         requireCapability(
             RuntimeCapability.TITLES,
-            isAnnouncerTitleConfigured(configurationManager.announcerConfiguration),
+            isAnnouncerTitleConfigured(configurationManager.announcerConfiguration) ||
+                configurationManager.announcements.messages.values.any { it.message.title != null || it.message.subtitle != null } ||
+                configurationManager.announcements.schedules.values.any { schedule ->
+                    schedule.messages.any { it.message.title != null || it.message.subtitle != null }
+                },
             "announcer.yml: Configuration for announcer titles"
         )
         requireCapability(
@@ -218,8 +222,11 @@ class RuntimeConfigurationValidator(
 
         val bossBars = configurationManager.bossBarsConfiguration
         if (bossBars.enabled) {
-            for ((id, bar) in bossBars.bars) {
-                if (bar.enabled) values += ConfiguredText(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, "bars.$id.text", bar.text)
+            for (display in bossBars.displays.values) {
+                if (!display.bar.enabled) continue
+                for ((field, source) in display.sources) {
+                    values += ConfiguredText(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, "${display.path}.$field", source)
+                }
             }
         }
 
@@ -233,6 +240,18 @@ class RuntimeConfigurationValidator(
         addScoreboard("scoreboard", scoreboard)
         scoreboard.worlds.forEach { (world, worldConfiguration) ->
             addScoreboard("scoreboard world '$world'", worldConfiguration)
+        }
+
+        val catalog = configurationManager.announcements
+        catalog.messages.values.forEach { values += it.text }
+        catalog.schedules.values.forEach { schedule ->
+            values += schedule.defaultText
+            schedule.messages.forEach { values += it.text }
+        }
+        configurationManager.countdownMessages.values.forEach { countdown ->
+            countdown.milestones.values.forEach { values += it.text }
+            countdown.onComplete?.let { values += it.text }
+            countdown.onCancel?.let { values += it.text }
         }
 
         val announcer = configurationManager.announcerConfiguration

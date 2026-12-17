@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.plugin
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
+import dev.tarkan.titlemanager.bukkit.animation.BossBarAnimations
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.api.DefaultTitleManagerApi
@@ -199,6 +200,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     }
 
                     single<AnimationParser<PlayerContext>>(createdAtStart = true) { playerAnimationParser(get(), get(), get()) }
+                    single { BossBarAnimations(get(), get(), get(), animationFiles, get()) }
                     single { MiniMessageAnimations(get(), get(), get(), animationFiles, get()) }
                     single { RuntimeAnimationDiagnostics(animationFiles.size) }
                     single<VersionModuleSelector> { versionModuleSelector }
@@ -209,6 +211,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::RuntimeDiagnosticsService)
                     singleOf(::MetricsService)
 
+                    singleOf(::AnnounceSubCommand)
                     singleOf(::TitleSubCommand)
                     singleOf(::ActionbarSubCommand)
                     singleOf(::SidebarSubCommand)
@@ -289,7 +292,6 @@ open class TitleManagerPlugin : JavaPlugin() {
                 val context = playerContextManager.getContext(player)
                 context.refreshBackgroundActionbar()
 
-                context.setConfigBossBars(configuredBars.takeIf { showBars })
                 bossBars.join(context)
 
                 if (advancedConfiguration.usingConfig && playerInfo.isPlayerListEnabled) {
@@ -456,6 +458,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     private fun closeRuntimeResources() {
         val advancedConfiguration = koin.koin.get<AdvancedConfiguration>()
 
+        koin.koin.get<AnnouncerService>().close()
         koin.koin.get<PlayerContextListener>().close()
         koin.koin.get<UpdateNotificationListener>().close()
 
@@ -465,7 +468,6 @@ open class TitleManagerPlugin : JavaPlugin() {
             koin.koin.get<WelcomeActionbarFeatureListener>().close()
             koin.koin.get<ScoreboardFeatureListener>().close()
             koin.koin.getOrNull<BossBarFeatureListener>()?.close()
-            koin.koin.get<AnnouncerService>().close()
             val countdowns = koin.koin.get<CountdownService>()
             if (reloadingCountdowns == null) countdowns.save()
             countdowns.close()

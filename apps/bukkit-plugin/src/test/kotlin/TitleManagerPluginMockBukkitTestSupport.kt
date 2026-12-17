@@ -247,7 +247,9 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
         }
     }
 
-    protected data class CapturedTitle(val title: String, val subtitle: String)
+    protected data class CapturedTitle(val title: String, val subtitle: String) {
+        var times: Title.Times? = null
+    }
 
     protected data class CapturedPlayerList(
         val header: String,
@@ -267,11 +269,16 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
             titles.add(CapturedTitle(
                 title = serializer.serialize(title.title()),
                 subtitle = serializer.serialize(title.subtitle())
-            ))
+            ).apply { times = title.times() })
 
         }
         override fun sendTitle(title: String?, subtitle: String?, fadeIn: Int, stay: Int, fadeOut: Int) {
-            titles.add(CapturedTitle(title = title.orEmpty().legacyToPlainText(), subtitle = subtitle.orEmpty().legacyToPlainText()))
+            val timing = Title.Times.times(
+                java.time.Duration.ofMillis(fadeIn * 50L),
+                java.time.Duration.ofMillis(stay * 50L),
+                java.time.Duration.ofMillis(fadeOut * 50L)
+            )
+            titles.add(CapturedTitle(title.orEmpty().legacyToPlainText(), subtitle.orEmpty().legacyToPlainText()).apply { times = timing })
             super.sendTitle(title, subtitle, fadeIn, stay, fadeOut)
         }
 

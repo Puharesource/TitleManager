@@ -58,12 +58,12 @@ Skip design discovery for a precise edit. Identify the exact path and key. Reque
 
 ## Design a fresh HUD
 
-Confirm a fresh install. Ask one or two questions at a time about theme, priorities and separate chat and player languages. Translate display copy only. Accept a logo or description. Propose a text mockup with timing, invite revisions and respect supported choices. Once agreed, deliver every split YAML file and all custom animations. Clear unwanted sample worlds and announcements explicitly. Announcement intervals use positive seconds.
+Confirm a fresh install. Ask one or two questions at a time about theme, priorities and separate chat and player languages. Translate display copy only. Accept a logo or description. Propose a text mockup with timing, invite revisions and respect supported choices. Once agreed, deliver every split YAML file and all custom animations. Clear unwanted sample worlds and announcements explicitly. Legacy Announcement intervals use positive seconds.
 
 - Start with the theme and what players should notice first. Accept a screenshot, logo or palette where supported, otherwise ask for colours, text and layout in words. Use the artwork as inspiration for text and colour.
 - Preserve names, commands, filenames, keys, world IDs, placeholders and animation references.
 - Before writing files, show a text mockup with sample values. Pair the centred Title and subtitle with a short Actionbar above the hotbar. Show the right-hand Sidebar and the Player list when open. Explain the first visit, return and world changes in seconds, including waits and fades. Describe gradient endpoints, what moves and how often, or why elements stay still.
-- Discuss announcement wording and cadence before enabling broadcasts. Each schedule uses a positive interval in seconds from startup or reload. Titles and Actionbars pair by index. Warn when they could replace welcomes. Invite revisions, explain trade-offs in contrast, density, motion and refresh cost, then update the mockup. Honour supported creative overrides. Explain limits and offer the nearest alternative.
+- Discuss announcement wording and cadence before enabling broadcasts. Each legacy schedule uses a positive interval in seconds from startup or reload. Titles and Actionbars pair by index. Warn when they could replace welcomes. Use `messages` and `schedules` for private Title previews only. Keep automatic delivery on legacy `announcements`. Invite revisions, explain trade-offs in contrast, density, motion and refresh cost, then update the mockup. Honour supported creative overrides. Explain limits and offer the nearest alternative.
 - See [Ravnborg, a revised medieval survival design](examples/ravnborg.md).
 
 Offer [six working designs](examples/designs.md) for medieval survival, modern Skyblock, competitive PvP, minimalist vanilla, colourful minigames and retro Minecraft. Borrow a technique or adapt one complete folder to the admin’s brief.
@@ -92,6 +92,8 @@ Use `actionbar.yml` for a live display. The background starts disabled. Set `ena
 ## Boss bars
 
 Set `enabled: true` in `boss-bars.yml` when requested. Name each greeting under `bars`. Use `type: persistent`, formatted `text`, a native bar `color` and `style`, and `progress` from 0 to 100. Effects default to off. Minecraft 1.8 skips Boss bars. Check `/tm diagnostics` for native support.
+
+For live progress, use a raw number such as `%{xp-percentage}` or a ratio such as `progress: {current: "%{online}", max: "%{max}"}`. Add `inverted: true` to reverse the fill or `transition: 300ms` to smooth changes. Use separate animation files for text, color, style and progress, with each frame valid for its setting.
 
 Timed and controlled bars wait for activation. Use `type: timed` with a positive duration such as `10m` and `progress: remaining` to drain a bar over time. For a notice that lasts until stopped, use `type: controlled` and omit the duration. Reconnects and reloads preserve the original deadline. A server restart discards temporary bars.
 

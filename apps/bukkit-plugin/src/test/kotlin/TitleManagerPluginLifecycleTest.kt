@@ -253,16 +253,19 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             val file = plugin.dataFolder.toPath().resolve("countdowns.yml")
             file.writeText("""
                 countdowns:
-                  global: { duration: 60t, start: automatic }
+                  global: { duration: 60t, start: automatic, milestones: { 10t: { title: Old } } }
                   local: { duration: 80t, start: automatic, scope: player }
                   removed: { duration: 20s, start: automatic }
             """.trimIndent())
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice").uniqueId
             server.scheduler.performTicks(15)
+            file.writeText("countdowns:\n  global: { duration: 1m, milestones: { 1s: missing } }")
+            val error = assertFailsWith<ConfigurationLoadException> { plugin.reload() }
+            assertTrue(error.message!!.contains("countdowns.global.milestones.1s"))
             file.writeText("""
                 countdowns:
-                  global: { duration: 1m, start: automatic, format: compact }
+                  global: { duration: 1m, start: automatic, format: compact, milestones: { 1s: { title: New } } }
                   local: { duration: 5s, scope: player }
             """.trimIndent())
             plugin.reload()
