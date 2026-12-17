@@ -19,6 +19,31 @@ import kotlin.test.assertEquals
 
 class CountdownDisplayTest {
     @Test
+    fun `inline Countdown text keeps its source format beside an inherited Announcement`(@TempDir folder: File) {
+        folder.configure("""
+            event:
+              duration: 8t
+              start: automatic
+              milestones: {5t: {reference: warning, subtitle: '<gold>Now</gold>'}}
+              onComplete: {title: '<green>Done</green>'}
+        """.trimIndent())
+        folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
+        folder.resolve("announcer.yml").writeText("""
+            enabled: false
+            textFormat: legacy
+            messages: {warning: {title: '&cReady'}}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            advanceTo(5)
+            assertEquals("§cReady", client("Alice").title)
+            assertEquals("§6Now", client("Alice").subtitle)
+            advanceTo(10)
+            assertEquals("§aDone", client("Alice").title)
+        }
+    }
+
+    @Test
     fun `a personal Milestone delays its own copy of an Announcement without changing the schedule`(@TempDir folder: File) {
         folder.configure("""
             home:

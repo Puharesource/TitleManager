@@ -356,7 +356,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     internal fun sendTitleAndSubtitle(
         title: String, subtitle: String, timing: Timing, delay: Long = 0, exactTiming: Boolean,
-        format: TextFormat?, delivered: (() -> Unit)?
+        format: TextFormat?, delivered: (() -> Unit)?, subtitleFormat: TextFormat? = format
     ): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
@@ -374,9 +374,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val start = if (delivered != null) CoroutineStart.UNDISPATCHED else messageStart(delay, title, subtitle)
         titleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES), start) {
             val titleAnimation = createAnimation(title, format, timing, start)
-            val subtitleAnimation = createAnimation(subtitle, format, timing, start)
+            val subtitleAnimation = createAnimation(subtitle, subtitleFormat, timing, start)
             if (delivered != null || titleAnimation.refreshWhileVisible || subtitleAnimation.refreshWhileVisible) {
-                playLiveTitle(titleAnimation, subtitleAnimation, timing, delay, exactTiming, format, delivered)
+                playLiveTitle(titleAnimation, subtitleAnimation, timing, delay, exactTiming, format, delivered, subtitleFormat)
                 return@launch
             }
 
@@ -387,7 +387,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     deliver(title.item.hasRequests || subtitle.item.hasRequests) {
                         showTitle(Title.title(
                             title.item.component(format),
-                            subtitle.item.component(format),
+                            subtitle.item.component(subtitleFormat),
                             maxOf(title.timing, subtitle.timing).toTitleTimes(timing.takeIf { exactTiming })), delivered)
                     }
                 }
@@ -431,11 +431,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private suspend fun playLiveTitle(
         title: TimelineAnimation<PlayerContext, HudFrame>?, subtitle: TimelineAnimation<PlayerContext, HudFrame>?,
-        timing: Timing, wait: Long, exactTiming: Boolean, format: TextFormat?, delivered: (() -> Unit)? = null
+        timing: Timing, wait: Long, exactTiming: Boolean, format: TextFormat?, delivered: (() -> Unit)? = null,
+        subtitleFormat: TextFormat? = format
     ) {
         delay(wait)
         val top = title?.let { DisplayPlayback(it, format, loop = false) }
-        val bottom = subtitle?.let { DisplayPlayback(it, format, loop = false) }
+        val bottom = subtitle?.let { DisplayPlayback(it, subtitleFormat, loop = false) }
         val times = timing.toTitleTimes(timing.takeIf { exactTiming })
         val fadeIn = times.fadeIn().toMillis()
         val stayEnd = fadeIn + times.stay().toMillis()

@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.announcer
 
 import dev.tarkan.titlemanager.bukkit.context.Audience
+import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.api.Announcement
 import dev.tarkan.titlemanager.bukkit.api.AnnouncementActivation
 import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleHandle
@@ -119,16 +120,17 @@ class AnnouncerService internal constructor(
 
     // A schedule's update may run later in the same server tick as a Milestone.
     // Measure delays on the triggering clock so that tick never counts twice.
-    internal inner class CountdownDelivery(private val clock: CountdownClock) {
+    internal inner class CountdownDelivery(private val clock: CountdownClock, private val format: TextFormat) {
         private val pending = mutableListOf<Activation>()
         private fun moment() = Moment(clock.serverTicks, clock.elapsedMillis)
 
         fun send(entry: AnnouncementEntry, playerId: UUID?) {
+            val output = displays.countdown(entry, format)
             val activation = if (playerId == null) {
-                deliver(moment(), online(), Audience.Server, entry)
+                deliver(moment(), online(), Audience.Server, entry, displays = output)
             } else {
                 if (plugin.server.getPlayer(playerId)?.isOnline != true) return
-                deliver(moment(), listOf(playerId), Audience.Personal(playerId), entry)
+                deliver(moment(), listOf(playerId), Audience.Personal(playerId), entry, displays = output)
             }
             if (activation.hasPending) pending += activation
         }
@@ -452,7 +454,8 @@ class AnnouncerService internal constructor(
         recipients: Collection<UUID>,
         audience: Audience,
         entry: AnnouncementEntry,
-        owner: Plugin = plugin
+        owner: Plugin = plugin,
+        displays: AnnouncementDisplays = this.displays
     ): Activation {
         val activation = Activation(now, owner)
         fun track(player: Player, part: Part, handle: AutoCloseable?) {
