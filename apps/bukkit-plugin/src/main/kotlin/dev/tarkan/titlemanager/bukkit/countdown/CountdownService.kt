@@ -143,9 +143,12 @@ class CountdownService(
     fun startAdHoc(id: String, duration: TitleManagerDuration, playerId: UUID? = null): Countdown {
         require(validCountdownId(id) && id !in configuration.definitions) { "Expected an unused Countdown name" }
         require(duration.quantity > 0) { "Countdown duration must be positive" }
-        require(playerId == null || server.getPlayer(playerId) != null) { "Expected an online player" }
         val key = AdHocKey(id, playerId)
-        check(adHoc[key]?.snapshot()?.active != true) { "Countdown is already active" }
+        val existing = adHoc[key]
+        require(playerId == null || existing != null || server.getPlayer(playerId) != null) {
+            "Expected an online player or an existing offline Countdown '$id'."
+        }
+        check(existing?.snapshot()?.active != true) { "Countdown is already active. Use restart to start over." }
         startTicking()
         return Countdown.relative(duration, clock).also {
             it.start()
@@ -162,14 +165,29 @@ class CountdownService(
         return readings.getOrPut(timer) { timer.snapshot() }
     }
 
+    /** Names accessible without creating personal timelines or sampling their clocks. */
+    internal fun names(playerId: UUID?): List<String> = buildList {
+        when {
+            playerId == null -> addAll(globals.keys)
+            server.getPlayer(playerId) != null -> addAll(personalDefinitions.keys)
+            else -> addAll(players[playerId].orEmpty().keys)
+        }
+        for (key in adHoc.keys) if (key.playerId == playerId) add(key.id)
+        sort()
+    }
+
     fun global(id: String): Countdown? = globals[id] ?: adHoc[AdHocKey(id, null)]
 
     /** Create manual timers on demand. An offline UUID can only address an existing timeline. */
-    fun personal(id: String, playerId: UUID): Countdown? {
+    fun personal(id: String, playerId: UUID): Countdown? = personal(id, playerId, create = true)
+
+    internal fun personal(id: String, playerId: UUID, create: Boolean): Countdown? {
         players[playerId]?.get(id)?.let { return it }
         val definition = personalDefinitions[id] ?: return adHoc[AdHocKey(id, playerId)]
         if (server.getPlayer(playerId) == null) return null
         val timer = definition.timing.create(clock)
+        // Inspecting a manual definition must not make it targetable after disconnect.
+        if (!create) return timer
         players.getOrPut(playerId) { mutableMapOf() }[id] = timer
         bind(id, timer, playerId)
         return timer

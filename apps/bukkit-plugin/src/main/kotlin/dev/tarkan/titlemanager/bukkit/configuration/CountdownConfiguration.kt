@@ -92,10 +92,10 @@ class CountdownSettings(
             CountdownTiming.Relative(span)
         } else {
             val zone = timezone?.let { setting("$path.timezone") { ZoneId.of(it) } }
-            val end = setting("$path.deadline") { instant(deadline, zone) }
+            val end = setting("$path.deadline") { countdownInstant(deadline, zone) }
             val origin = startsAt?.let {
                 setting("$path.startsAt") {
-                    val time = instant(it, zone)
+                    val time = countdownInstant(it, zone)
                     require(time < end) { "Use an origin before the deadline" }
                     Math.subtractExact(end, time)
                     time
@@ -134,28 +134,28 @@ class CountdownSettings(
         )
     }
 
-    private fun instant(timestamp: String, zone: ZoneId?): Long {
-        val parsed = DateTimeFormatter.ISO_DATE_TIME.parse(timestamp)
-        val local = LocalDateTime.from(parsed)
-        require(parsed.query(TemporalQueries.zoneId()) == null) { "Specify a named zone in timezone" }
-        require(local.nano % 1_000_000 == 0) { "Use whole milliseconds" }
-        val offset = parsed.query(TemporalQueries.offset())
-        val valid = zone?.rules?.getValidOffsets(local)
-        if (offset != null) {
-            require(valid == null || offset in valid) { "Offset $offset conflicts with $zone at $local" }
-            return local.toInstant(offset).toEpochMilli()
-        }
-        requireNotNull(valid) { "Supply an explicit offset or a named timezone" }
-        require(valid.isNotEmpty()) { "$local does not exist in $zone" }
-        require(valid.size == 1) { "$local is ambiguous in $zone. Supply an explicit offset" }
-        return local.toInstant(valid.single()).toEpochMilli()
-    }
-
     private inline fun <T> setting(path: String, read: () -> T): T = try {
         read()
     } catch (error: RuntimeException) {
         throw IllegalArgumentException("$path: ${error.message}", error)
     }
+}
+
+internal fun countdownInstant(timestamp: String, zone: ZoneId?): Long {
+    val parsed = DateTimeFormatter.ISO_DATE_TIME.parse(timestamp)
+    val local = LocalDateTime.from(parsed)
+    require(parsed.query(TemporalQueries.zoneId()) == null) { "Specify a named zone in timezone" }
+    require(local.nano % 1_000_000 == 0) { "Use whole milliseconds" }
+    val offset = parsed.query(TemporalQueries.offset())
+    val valid = zone?.rules?.getValidOffsets(local)
+    if (offset != null) {
+        require(valid == null || offset in valid) { "Offset $offset conflicts with $zone at $local" }
+        return local.toInstant(offset).toEpochMilli()
+    }
+    requireNotNull(valid) { "Supply an explicit offset or a named timezone" }
+    require(valid.isNotEmpty()) { "$local does not exist in $zone" }
+    require(valid.size == 1) { "$local is ambiguous in $zone. Supply an explicit offset" }
+    return local.toInstant(valid.single()).toEpochMilli()
 }
 
 enum class CountdownScope { GLOBAL, PLAYER }
