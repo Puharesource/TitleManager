@@ -19,6 +19,9 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine()
     appendLine("Use these split files under `plugins/TitleManager/`. Each YAML block is the shipped file.")
     appendLine("A star represents a map key such as a world name. Int and Long are whole numbers.")
+    appendLine("Fresh installs use `textFormat: minimessage` in `advanced.yml`. Omit the key on upgrades to keep `legacy`.")
+    appendLine("Override `textFormat` in an individual feature file. Use `mixed` while moving from ampersand codes to paired tags.")
+    appendLine("For example, write `title: '<gold><bold>Welcome</bold> %{player}!</gold>'`. Keep animation arguments unchanged.")
     val files = ConfigurationFiles
     val resources = ConfigurationResourceProvider { ConfigurationFiles::class.java.classLoader.getResourceAsStream(it) }
     section<AdvancedConfiguration>(files.ADVANCED_CONFIGURATION_FILE_NAME, resources)

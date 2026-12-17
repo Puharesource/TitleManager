@@ -51,6 +51,7 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
     val gradientsConfiguration: GradientsConfiguration
     val announcerConfiguration: AnnouncerConfiguration
     val hooksConfiguration: HooksConfiguration
+    internal val formattingWarnings: List<String>
 
     init {
         LegacyConfigurationMigrator(resourceProvider, dataFolder).migrateIfNeeded()
@@ -61,14 +62,20 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
             file.isRegularFile() && file.fileSize() > 0
         } || dataFolder.resolve("animations").let { it.isDirectory() && it.listDirectoryEntries("*.txt").isNotEmpty() }
         advancedConfiguration = readConfiguration(ADVANCED_CONFIGURATION_FILE_NAME, existing)
-        playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME)
+        val legacy = advancedConfiguration.textFormat == TextFormat.LEGACY
+        playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME, legacy)
         placeholderConfiguration = readConfiguration(PLACEHOLDER_CONFIGURATION_FILE_NAME)
-        welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME)
+        welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME, legacy)
         welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)
-        scoreboardConfiguration = ScoreboardConfiguration(readConfiguration(SCOREBOARD_CONFIGURATION_FILE_NAME))
+        scoreboardConfiguration = try {
+            ScoreboardConfiguration(readConfiguration(SCOREBOARD_CONFIGURATION_FILE_NAME, legacy), advancedConfiguration.textFormat)
+        } catch (error: IllegalArgumentException) {
+            throw ConfigurationLoadException(SCOREBOARD_CONFIGURATION_FILE_NAME, error)
+        }
         gradientsConfiguration = readConfiguration(GRADIENTS_CONFIGURATION_FILE_NAME)
-        announcerConfiguration = readConfiguration(ANNOUNCER_CONFIGURATION_FILE_NAME)
+        announcerConfiguration = readConfiguration(ANNOUNCER_CONFIGURATION_FILE_NAME, legacy)
         hooksConfiguration = readConfiguration(HOOKS_CONFIGURATION_FILE_NAME)
+        formattingWarnings = formattingWarnings(dataFolder)
     }
 
     private fun ensureDataFolderExists() {
@@ -77,7 +84,7 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
         }
     }
 
-    private inline fun <reified T> readConfiguration(path: String, existing: Boolean = false): T {
+    private inline fun <reified T> readConfiguration(path: String, legacy: Boolean = false): T {
         try {
             ensureDataFolderExists()
 
@@ -88,12 +95,7 @@ class ConfigurationManager(private val resourceProvider: ConfigurationResourcePr
             }
 
             if (configurationFile.fileSize() == 0L) {
-                if (existing) {
-                    configurationFile.writeText(resourceProvider.readDefaultConfiguration(path)
-                        .replace("textFormat: minimessage", "textFormat: legacy"))
-                } else {
-                    resourceProvider.copyDefaultConfiguration(path, configurationFile)
-                }
+                resourceProvider.copyDefaultConfiguration(path, configurationFile, legacy)
             }
 
             return Yaml.default.decodeFromStream<T>(configurationFile.inputStream())

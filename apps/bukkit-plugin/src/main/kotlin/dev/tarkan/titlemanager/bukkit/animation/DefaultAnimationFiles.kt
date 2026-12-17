@@ -16,7 +16,7 @@ internal object DefaultAnimationFiles {
         "right-to-left.txt"
     )
 
-    fun copyMissingTo(dataFolder: Path, openResource: (String) -> InputStream?): Path {
+    fun copyMissingTo(dataFolder: Path, openResource: (String) -> InputStream?, legacy: Boolean = false): Path {
         val animationsFolder = dataFolder.resolve(ANIMATIONS_DIRECTORY_NAME)
         animationsFolder.createDirectories()
 
@@ -26,7 +26,7 @@ internal object DefaultAnimationFiles {
                 continue
             }
 
-            val resourcePath = resourcePath(fileName)
+            val resourcePath = if (legacy) "LegacyAnimations/$fileName" else resourcePath(fileName)
             openResource(resourcePath)?.use { defaultAnimationStream ->
                 target.outputStream().use(defaultAnimationStream::transferTo)
             } ?: error("Missing default animation resource: $resourcePath")

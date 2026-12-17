@@ -10,6 +10,7 @@ This page is generated from `modules/bukkit/defaults/src/main/resources` so the 
 ## `DefaultConfigs/advanced.yml`
 
 ```yaml
+textFormat: minimessage
 threadPoolSize: 4
 debug: false
 usingConfig: true
@@ -38,16 +39,16 @@ updateIntervalMilliseconds: 50
 header: |-
   
   ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-  &r
+  <reset>
 
 # Sets the footer of the player list.
 footer: |-
   
-  &7World time: &b%{12h-world-time}
-  &7Server time: &b%{server-time}
+  <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
+  <gray>Server time: <aqua>%{server-time}</aqua></gray>
   
   
-  ${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}
+  ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
 
 ############################################################
 # +------------------------------------------------------+ #
@@ -65,15 +66,15 @@ worlds:
     header: |-
       
       ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-      &r
+      <reset>
 
     footer: |-
       
-      &7World time: &b%{12h-world-time}
-      &7Server time: &b%{server-time}
+      <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
+      <gray>Server time: <aqua>%{server-time}</aqua></gray>
       
       
-      ${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}
+      ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
 ```
 
 ## `DefaultConfigs/welcome-title.yml`
@@ -99,7 +100,7 @@ worlds:
     enabled: true
     delayMilliseconds: 1000
     title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
-    subtitle: "&cHope you enjoy your stay"
+    subtitle: "<red>Hope you enjoy your stay</red>"
     fadeIn: 20
     stay: 40
     fadeOut: 20
@@ -107,8 +108,8 @@ worlds:
   "world_the_end":
     enabled: true
     delayMilliseconds: 1000
-    title: "&5Welcome to the End!"
-    subtitle: "&dHope you enjoy your stay"
+    title: "<dark_purple>Welcome to the End!</dark_purple>"
+    subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
     fadeIn: 20
     stay: 40
     fadeOut: 20
@@ -143,21 +144,21 @@ title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
 # Older servers may still display the ordering numbers.
 showScores: false
 rows:
-  - "${cycle:sunset}&m----------------------------------"
-  - text: "&b> &3&lPlayer Name:"
-  - "&b%{name}"
+  - "${cycle:sunset}<strikethrough>----------------------------------</strikethrough>"
+  - text: "<aqua>> </aqua><dark_aqua><bold>Player Name:</bold></dark_aqua>"
+  - "<aqua>%{name}</aqua>"
   - ""
-  - "&b> &3&lOnline:"
-  - "&b%{online} players"
+  - "<aqua>> </aqua><dark_aqua><bold>Online:</bold></dark_aqua>"
+  - "<aqua>%{online} players</aqua>"
   - ""
-  - "&b> &3&lServer Time:"
-  - "&b%{server-time}"
-  - "${cycle:sunset}&m----------------------------------"
+  - "<aqua>> </aqua><dark_aqua><bold>Server Time:</bold></dark_aqua>"
+  - "<aqua>%{server-time}</aqua>"
+  - "${cycle:sunset}<strikethrough>----------------------------------</strikethrough>"
 
 # Worlds inherit the main Sidebar. A new rows list replaces the entire list.
 # worlds:
 #   world_nether:
-#     title: "&cThe Nether"
+#     title: "<red>The Nether</red>"
 #   world_the_end:
 #     enabled: false
 ```
@@ -257,11 +258,11 @@ announcements:
       stay: 40
       fadeOut: 20
     titles:
-      - "&aThis is the 1st title announcement<nl>&aThis is the subtitle"
-      - "&bThis is the 2nd title announcement<nl>&bThis is the subtitle"
+      - "<green>This is the 1st title announcement</green><nl><green>This is the subtitle</green>"
+      - "<aqua>This is the 2nd title announcement</aqua><nl><aqua>This is the subtitle</aqua>"
     actionbar:
-      - "&aThis is the 1st actionbar announcement"
-      - "&bThis is the 2nd actionbar announcement"
+      - "<green>This is the 1st actionbar announcement</green>"
+      - "<aqua>This is the 2nd actionbar announcement</aqua>"
 ```
 
 ## `DefaultConfigs/hooks.yml`
@@ -273,45 +274,45 @@ combatLogX: true
 ## `DefaultAnimations/left-to-right.txt`
 
 ```text
-[0;5;0]&7&b-&7---------
-[0;2;0]&7-&b-&7--------
-[0;2;0]&7--&b-&7-------
-[0;2;0]&7---&b-&7------
-[0;2;0]&7----&b-&7-----
-[0;2;0]&7-----&b-&7----
-[0;2;0]&7------&b-&7---
-[0;2;0]&7-------&b-&7--
-[0;2;0]&7--------&b-&7-
-[0;5;0]&7---------&b-&7
-[0;2;0]&7--------&b-&7-
-[0;2;0]&7-------&b-&7--
-[0;2;0]&7------&b-&7---
-[0;2;0]&7-----&b-&7----
-[0;2;0]&7----&b-&7-----
-[0;2;0]&7---&b-&7------
-[0;2;0]&7--&b-&7-------
-[0;2;0]&7-&b-&7--------
+[0;5;0]<gray><aqua>-</aqua>---------</gray>
+[0;2;0]<gray>-<aqua>-</aqua>--------</gray>
+[0;2;0]<gray>--<aqua>-</aqua>-------</gray>
+[0;2;0]<gray>---<aqua>-</aqua>------</gray>
+[0;2;0]<gray>----<aqua>-</aqua>-----</gray>
+[0;2;0]<gray>-----<aqua>-</aqua>----</gray>
+[0;2;0]<gray>------<aqua>-</aqua>---</gray>
+[0;2;0]<gray>-------<aqua>-</aqua>--</gray>
+[0;2;0]<gray>--------<aqua>-</aqua>-</gray>
+[0;5;0]<gray>---------<aqua>-</aqua></gray>
+[0;2;0]<gray>--------<aqua>-</aqua>-</gray>
+[0;2;0]<gray>-------<aqua>-</aqua>--</gray>
+[0;2;0]<gray>------<aqua>-</aqua>---</gray>
+[0;2;0]<gray>-----<aqua>-</aqua>----</gray>
+[0;2;0]<gray>----<aqua>-</aqua>-----</gray>
+[0;2;0]<gray>---<aqua>-</aqua>------</gray>
+[0;2;0]<gray>--<aqua>-</aqua>-------</gray>
+[0;2;0]<gray>-<aqua>-</aqua>--------</gray>
 ```
 
 ## `DefaultAnimations/right-to-left.txt`
 
 ```text
-[0;5;0]&7---------&b-&7
-[0;2;0]&7--------&b-&7-
-[0;2;0]&7-------&b-&7--
-[0;2;0]&7------&b-&7---
-[0;2;0]&7-----&b-&7----
-[0;2;0]&7----&b-&7-----
-[0;2;0]&7---&b-&7------
-[0;2;0]&7--&b-&7-------
-[0;2;0]&7-&b-&7--------
-[0;5;0]&7&b-&7---------
-[0;2;0]&7-&b-&7--------
-[0;2;0]&7--&b-&7-------
-[0;2;0]&7---&b-&7------
-[0;2;0]&7----&b-&7-----
-[0;2;0]&7-----&b-&7----
-[0;2;0]&7------&b-&7---
-[0;2;0]&7-------&b-&7--
-[0;2;0]&7--------&b-&7-
+[0;5;0]<gray>---------<aqua>-</aqua></gray>
+[0;2;0]<gray>--------<aqua>-</aqua>-</gray>
+[0;2;0]<gray>-------<aqua>-</aqua>--</gray>
+[0;2;0]<gray>------<aqua>-</aqua>---</gray>
+[0;2;0]<gray>-----<aqua>-</aqua>----</gray>
+[0;2;0]<gray>----<aqua>-</aqua>-----</gray>
+[0;2;0]<gray>---<aqua>-</aqua>------</gray>
+[0;2;0]<gray>--<aqua>-</aqua>-------</gray>
+[0;2;0]<gray>-<aqua>-</aqua>--------</gray>
+[0;5;0]<gray><aqua>-</aqua>---------</gray>
+[0;2;0]<gray>-<aqua>-</aqua>--------</gray>
+[0;2;0]<gray>--<aqua>-</aqua>-------</gray>
+[0;2;0]<gray>---<aqua>-</aqua>------</gray>
+[0;2;0]<gray>----<aqua>-</aqua>-----</gray>
+[0;2;0]<gray>-----<aqua>-</aqua>----</gray>
+[0;2;0]<gray>------<aqua>-</aqua>---</gray>
+[0;2;0]<gray>-------<aqua>-</aqua>--</gray>
+[0;2;0]<gray>--------<aqua>-</aqua>-</gray>
 ```

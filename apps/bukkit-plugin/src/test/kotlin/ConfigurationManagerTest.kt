@@ -38,7 +38,7 @@ class ConfigurationManagerTest {
             assertEquals(true, configurationManager.advancedConfiguration.preventDuplicatePackets)
             assertEquals("en-US", configurationManager.placeholderConfiguration.locale)
             assertEquals(2, configurationManager.welcomeTitleConfiguration.worlds.size)
-            assertEquals("&5Welcome to the End!", configurationManager.welcomeTitleConfiguration.worlds["world_the_end"]?.title)
+            assertEquals("<dark_purple>Welcome to the End!</dark_purple>", configurationManager.welcomeTitleConfiguration.worlds["world_the_end"]?.title)
             assertEquals("Welcome to My Server", configurationManager.welcomeActionbarConfiguration.firstJoin.title)
             assertEquals(50L, configurationManager.playerListConfiguration.updateIntervalMilliseconds)
             assertEquals(50L, configurationManager.scoreboardConfiguration.updateIntervalMilliseconds)

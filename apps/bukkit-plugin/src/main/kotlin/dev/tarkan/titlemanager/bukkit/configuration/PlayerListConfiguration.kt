@@ -26,6 +26,7 @@ abstract class PlayerListConfigurationPart(
 
 @Serializable
 class PlayerListConfiguration(
+    val textFormat: TextFormat? = null,
     val worlds: Map<String, WorldPlayerListConfiguration> = mapOf("world_nether" to WorldPlayerListConfiguration())
 ) : PlayerListConfigurationPart()
 
