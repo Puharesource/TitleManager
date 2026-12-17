@@ -55,9 +55,7 @@ footer: 'Lobby %{online:lobby|number}'
   the underlying number, so `%{balance|round:1}` works even when `%{balance}` includes grouping or a decimal comma.
   The original placeholders keep their usual formatting and colours.
 - `number` groups thousands with English separators. For example, `%{balance|round:2|number}` can show `1,234.57`.
-- `upper` and `lower` change case. `replace:old:new` makes a literal replacement. Keep the space after the second
-  colon in `%{world|replace:_: |upper}` to turn `dark_forest` into `DARK FOREST`.
-- `default:Unknown` supplies text for an empty or unavailable value or a failed operation. Zero remains zero.
+- `default:Unknown` supplies text for an empty or unavailable value or a failed operation. Zero and false keep their values.
   Without a fallback, a failed operation keeps the original display. Check `/tm diagnostics` for the provider and
   failing step. Repeated failures at that step share one warning.
 
@@ -65,6 +63,25 @@ Use single quotes around YAML strings with backslashes. Write `\|` for a literal
 argument and `\}` for a closing brace. For example, `'%{group|default:Guest\|Visitor}'` can display `Guest|Visitor`.
 Provider arguments retain their colons, including time patterns such as `HH:mm:ss`. Legacy `gradient` payloads keep all
 their text, including unescaped pipes.
+
+### Editing visible text
+
+With a biome named `dark_forest`, this Welcome shows **Dark Forest** above **Dark forest**. Keep the space
+after the second colon in each replacement.
+
+```yaml
+title: '%{biome|replace:_: |title}'
+subtitle: '%{biome|replace:_: |capitalize}'
+```
+
+- `upper` and `lower` change the case of the entire value. `title` starts each word with a capital and lowercases
+  its remaining letters. `capitalize` changes only the initial letter of the first word.
+- `replace:old:new` replaces each literal match, even across colour changes. The replacement takes the style of
+  the first matched character. Leave the last argument empty to delete the match.
+- `trim` removes whitespace at both ends. Use `%{nick|trim|default:Guest}` to catch whitespace-only names.
+- `truncate:16` keeps up to 16 visible characters, including whole emoji and accented letters. Colour codes
+  take no space. Choose a nonnegative count. Zero produces empty text.
+- Edits retain formatting. Use `%{nick|strip}` for plain text.
 
 ## Player health
 

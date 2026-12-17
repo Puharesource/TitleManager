@@ -15,6 +15,19 @@ import kotlin.test.assertFailsWith
 
 class IntegrationScenarioTest {
     @Test
+    fun `visible defaults cover missing and empty styled values and allow later edits`(@TempDir folder: File) {
+        folder.resolve("placeholder.yml").writeText("aliases: {empty: '', styles: '§c§l', flag: 'false'}")
+        scenario("1.20.4", folder) {
+            join("Alice")
+            command("tm msg Alice %{empty|default:Guest|upper} %{styles|default:Visitor} %{balance|default:None|lower}" +
+                "<nl>%{flag|default:Unknown} %{ping|default:Unknown}")
+            advanceTo(2)
+            assertEquals("GUEST Visitor none", client("Alice").title)
+            assertEquals("false 0", client("Alice").subtitle)
+        }
+    }
+
+    @Test
     fun `health shorthand and the qualified provider round the same raw points`() {
         scenario("1.20.4") {
             join("Alice")

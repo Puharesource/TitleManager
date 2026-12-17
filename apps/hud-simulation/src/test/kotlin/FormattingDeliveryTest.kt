@@ -14,6 +14,117 @@ import kotlin.test.*
 
 class FormattingDeliveryTest {
     @Test
+    fun `visible ampersands count as letters only in MiniMessage across repeated refreshes`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("placeholder.yml").writeText("aliases: {rank: '&aA&lBC'}")
+        folder.resolve("welcome-title.yml").writeText("title: '%{rank|truncate:2}'\ndelayMilliseconds: 0")
+        folder.resolve("player-list.yml").writeText("""
+            textFormat: mixed
+            header: '%{rank|truncate:2}'
+            footer: '%{rank|strip}'
+            updateIntervalMilliseconds: 50
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            val names = (1..12).map { "Player$it" }
+            for (name in names) join(name, returning = true)
+            advanceTo(2)
+            assertEquals("&a", client(names.first()).title)
+            advanceTo(102)
+            for (name in names) {
+                val list = assertNotNull(client(name).apply { playerListOpen = true }.playerList)
+                assertEquals("§aA§lB", list.header)
+                assertEquals("ABC", list.footer)
+            }
+        }
+    }
+
+    @Test
+    fun `visible replacement spans styles and keeps the following text in its own colour`(@TempDir folder: File) {
+        folder.resolve("placeholder.yml").writeText("aliases: {rank: '§ca.§bb! a.b? axb'}")
+        scenario("1.20.4", folder) {
+            join("Alice")
+            command("tm msg Alice %{rank|replace:a.b:VIP}")
+            advanceTo(2)
+            assertEquals("§cVIP§b! VIP? axb", client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `visible stripping removes styles and leaves literal text`(@TempDir folder: File) {
+        folder.resolve("placeholder.yml").writeText("aliases: {rank: '§x§a§b§1§2§3§4A§lB§rC', other: '&aA&lB&rC'}")
+        scenario("1.20.4", folder) {
+            join("Alice")
+            command("tm msg Alice %{rank|strip}<nl>%{other|strip}")
+            advanceTo(2)
+            assertEquals("ABC", client("Alice").title)
+            assertEquals("ABC", client("Alice").subtitle)
+        }
+    }
+
+    @Test
+    fun `visible trim removes only outside whitespace across runs`(@TempDir folder: File) {
+        folder.resolve("placeholder.yml").writeText("aliases: {rank: '§c  §l dr §b who  §r  ', blank: '§c §b '}")
+        scenario("1.20.4", folder) {
+            join("Alice")
+            command("tm msg Alice %{rank|trim}<nl>%{blank|trim|default:Guest}")
+            advanceTo(2)
+            assertEquals("§c§ldr §b who", client("Alice").title)
+            assertEquals("Guest", client("Alice").subtitle)
+        }
+    }
+
+    @Test
+    fun `visible truncation keeps whole graphemes and RGB across styled runs`(@TempDir folder: File) {
+        val rgb = "§x§a§b§1§2§3§4"
+        folder.resolve("placeholder.yml").writeText("aliases: {rank: '${rgb}A§lé👩🏽‍🚀§cB'}")
+        scenario("1.20.4", folder) {
+            join("Alice")
+            command("tm msg Alice %{rank|truncate:3}<nl>%{rank|truncate:0|default:Guest}")
+            advanceTo(2)
+            assertEquals("${rgb}A§lé👩🏽‍🚀", client("Alice").title)
+            assertEquals("Guest", client("Alice").subtitle)
+        }
+    }
+
+    @Test
+    fun `visible words keep nested styles when a colour changes within the word`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("placeholder.yml").writeText("aliases: {rank: '§cdA§lrK §bFoREST'}")
+        folder.resolve("welcome-title.yml").writeText("""
+            title: '<font:hud:heading>%{rank|title}</font>'
+            subtitle: '%{rank|lower|capitalize}'
+            delayMilliseconds: 0
+        """.trimIndent())
+        scenario("1.20.4", folder, adapter = "nms-v1_20_R3") {
+            join("Alice", returning = true)
+            advanceTo(2)
+            val runs = assertNotNull(client("Alice").richTitle).runs()
+            assertEquals(listOf("Da", "rk ", "Forest"), runs.map { it.text })
+            assertEquals(listOf("red", "red", "aqua"), runs.map { it.style.color })
+            assertTrue(runs[1].style.bold == true)
+            assertTrue(runs.all { it.style.font == "hud:heading" })
+            assertEquals("§cDa§lrk §bforest", client("Alice").subtitle)
+        }
+    }
+
+    @Test
+    fun `title starts each word while capitalize edits just the first word`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("placeholder.yml").writeText("aliases: {biome: 'dark_forest'}")
+        folder.resolve("welcome-title.yml").writeText("""
+            title: '%{biome|replace:_: |title}'
+            subtitle: '%{biome|replace:_: |capitalize}'
+            delayMilliseconds: 0
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            advanceTo(2)
+            assertEquals("Dark Forest", client("Alice").title)
+            assertEquals("Dark forest", client("Alice").subtitle)
+        }
+    }
+
+    @Test
     fun `literal replacements and casing preserve legacy styled text`(@TempDir folder: File) {
         folder.resolve("placeholder.yml").writeText("aliases: {rank: '§aa§lbc'}")
         scenario("1.20.4", folder) {
