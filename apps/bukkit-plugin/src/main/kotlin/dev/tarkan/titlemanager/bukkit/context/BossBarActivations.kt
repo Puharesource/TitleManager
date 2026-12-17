@@ -1,6 +1,10 @@
 package dev.tarkan.titlemanager.bukkit.context
 
+import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
 import dev.tarkan.titlemanager.bukkit.api.BossBarSession
+import dev.tarkan.titlemanager.bukkit.configuration.BossBarDefinition
+import dev.tarkan.titlemanager.bukkit.configuration.BossBarDisplays
+import dev.tarkan.titlemanager.bukkit.configuration.BossBarPresentation
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarType
 import dev.tarkan.titlemanager.bukkit.diagnostics.BossBarSupport
@@ -18,6 +22,13 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     private lateinit var contexts: PlayerContextManager
 
     internal sealed interface Audience {
+        val priority get() = when (this) {
+            Persistent -> 0
+            Server -> 1
+            is Targeted -> 2
+            is Personal -> 3
+        }
+
         data object Persistent : Audience
         data object Server : Audience
         data class Personal(val player: UUID) : Audience
@@ -31,7 +42,10 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     }
 
     internal data class Key(val id: String, val owner: Plugin, val audience: Audience)
-    private val active = mutableMapOf<Key, Activation>()
+    private data class Identity(val owner: Plugin, val id: String)
+    private val visible = mutableMapOf<UUID, Map<Identity, Activation>>()
+    private var sequence = 0L
+    private val active = linkedMapOf<Key, Activation>()
     private val updating = mutableSetOf<Activation>()
     private var task: BukkitTask? = null
 
@@ -40,40 +54,38 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         this.contexts = contexts
         for ((key, activation) in active.toMap()) {
             val bar = config?.bars?.get(key.id)
-            if (bar == null || !bar.enabled || bar.type != activation.type || activation.remaining?.quantity == 0L) {
-                activation.close()
+            val removed = activation.custom == null && (bar == null || !bar.enabledAnywhere || bar.type != activation.type)
+            if (config == null || removed || activation.remaining?.quantity == 0L) {
+                activation.stop()
             }
         }
         for ((id, bar) in config?.bars.orEmpty()) {
-            if (bar.enabled && bar.type == BossBarType.PERSISTENT) {
+            if (bar.enabledAnywhere && bar.type == BossBarType.PERSISTENT) {
                 val key = Key(id, plugin, Audience.Persistent)
                 if (key !in active) active[key] = Activation(key, bar.type, null)
             }
         }
     }
 
-    fun broadcast(id: String, owner: Plugin = plugin) = activate(Key(id, owner, Audience.Server))
+    fun broadcast(id: String, owner: Plugin = plugin, definition: BossBarDefinition? = null) =
+        activate(Key(id, owner, Audience.Server), definition)
 
-    fun broadcast(id: String, players: Collection<Player>, owner: Plugin = plugin) =
-        activate(Key(id, owner, Audience.Targeted(players.mapTo(mutableSetOf()) { it.uniqueId })))
+    fun broadcast(
+        id: String, players: Collection<Player>, owner: Plugin = plugin, definition: BossBarDefinition? = null
+    ) = activate(Key(id, owner, Audience.Targeted(players.mapTo(mutableSetOf()) { it.uniqueId })), definition)
 
-    fun show(id: String, player: Player, owner: Plugin = plugin) =
-        activate(Key(id, owner, Audience.Personal(player.uniqueId)))
+    fun show(id: String, player: Player, owner: Plugin = plugin, definition: BossBarDefinition? = null) =
+        activate(Key(id, owner, Audience.Personal(player.uniqueId)), definition)
 
-    private fun activate(key: Key): Activation {
+    private fun activate(key: Key, definition: BossBarDefinition?): Activation {
         if (!support.available) throw UnsupportedOperationException(support.diagnostics.render())
         val id = key.id
-        val bar = requireNotNull(config?.bars?.get(id)?.takeIf { it.enabled }) { "Unknown or disabled Boss bar '$id'" }
+        val settings = requireNotNull(config) { "Boss bars are disabled" }
+        val bar = requireNotNull((definition ?: settings.bars[id])?.takeIf { it.enabledAnywhere }) { "Unknown or disabled Boss bar '$id'" }
         require(bar.type != BossBarType.PERSISTENT) { "Boss bar '$id' starts automatically" }
-        val activation = Activation(key, bar.type, bar.duration)
-        active.put(key, activation)?.let { previous ->
-            updating.remove(previous)
-            activation.adopt(previous)
-        }
-        val sample = activation.sample()
-        for (player in plugin.server.onlinePlayers) {
-            if (player.uniqueId in key.audience) activation.attach(contexts.getContext(player), sample)
-        }
+        val activation = Activation(key, bar.type, bar.duration, definition?.let { BossBarDisplays(it, "bars.$id") })
+        active.put(key, activation)?.stop()
+        refresh(key.audience)
         activation.schedule()
         return activation
     }
@@ -84,35 +96,120 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             task = null
         } else if (task == null) {
             task = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
-                updating.toList().forEach { it.tick() }
+                // Resolve replacements only after every timer has advanced to this tick.
+                val affected = mutableSetOf<UUID>()
+                updating.toList().forEach { it.tick(affected) }
+                if (affected.isNotEmpty()) refresh(Audience.Targeted(affected))
             }, 1L, 1L)
         }
     }
 
+    private fun refresh(audience: Audience) {
+        val samples = mutableMapOf<Activation, BossBarSample>()
+        for (player in plugin.server.onlinePlayers) {
+            if (player.uniqueId in audience) reconcile(contexts.getContext(player), samples)
+        }
+    }
+
+    private data class Candidate(val activation: Activation, val display: BossBarPresentation) {
+        val identity = Identity(activation.key.owner, activation.key.id)
+    }
+
+    fun setOptionalVisible(player: Player, visible: Boolean) {
+        val context = contexts.getContext(player)
+        context.optionalBossBarsVisible = visible
+        reconcile(context, mutableMapOf())
+    }
+
+    private fun select(context: PlayerContext): List<Candidate> {
+        val player = context.player
+        val settings = config ?: return emptyList()
+        val selected = linkedMapOf<Identity, Candidate>()
+        for ((key, activation) in active) {
+            if (!activation.includes(player.uniqueId)) continue
+            val display = (activation.custom ?: settings.displays.getValue(key.id))[player.world.name]
+            if (!display.bar.enabled || (!context.optionalBossBarsVisible && !display.bar.mandatory)) continue
+            val candidate = Candidate(activation, display)
+            val previous = selected[candidate.identity]
+            if (previous == null || activation.outranks(previous.activation)) {
+                selected[candidate.identity] = candidate
+            }
+        }
+        val ordered = selected.values.sortedWith(compareBy(
+            { it.display.bar.order }, { settings.positions[it.identity.id] }
+        ))
+        val limit = settings.maxVisibleBars ?: return ordered
+        var slots = limit - ordered.count { it.display.bar.mandatory }
+        return ordered.filter { it.display.bar.mandatory || slots-- > 0 }
+    }
+
+    private fun reconcile(context: PlayerContext, samples: MutableMap<Activation, BossBarSample>) {
+        val player = context.player.uniqueId
+        val desired = select(context)
+        val previous = visible.remove(player).orEmpty()
+        if (desired.isNotEmpty()) visible[player] = desired.associate { it.identity to it.activation }
+
+        // Native bars append. Keep the longest prefix already in the right relative order.
+        var retained = 0
+        for ((id, old) in previous) {
+            if (desired.getOrNull(retained)?.identity == id) retained++
+            else old.detach(player)?.close()
+        }
+        for ((index, candidate) in desired.withIndex()) {
+            val (activation, display) = candidate
+            val old = if (index < retained) previous[candidate.identity] else null
+            if (old === activation && activation.showing(player, display)) continue
+            val sample = samples.getOrPut(activation) { activation.sample() }
+            activation.attach(context, display, sample, old?.detach(player))
+        }
+    }
+
     internal fun join(context: PlayerContext) {
-        active.values.forEach { it.attach(context) }
+        reconcile(context, mutableMapOf())
     }
 
     internal fun leave(player: UUID) {
-        active.values.forEach { it.detach(player) }
+        visible.remove(player)?.values?.forEach { it.detach(player)?.close() }
+        active.values.forEach { it.lastDisplays.remove(player) }
     }
 
     internal fun shutdown() {
-        active.values.toList().forEach { it.close() }
+        active.values.toList().forEach { it.stop() }
+        visible.keys.toList().forEach(::leave)
         config = null
     }
 
     private data class View(val session: BossBarSession, val playback: BossBarPlayback)
 
     inner class Activation internal constructor(
-        private val key: Key,
+        internal val key: Key,
         internal val type: BossBarType,
-        private val duration: TitleManagerDuration?
+        private val duration: TitleManagerDuration?,
+        internal val custom: BossBarDisplays? = null
     ) : AutoCloseable {
+        private val startedOrder = sequence++
         private var ticks = 0L
         private var lastRefresh = 0L
         private val started = plugin.elapsedTimeSource.markNow()
         private val views = mutableMapOf<UUID, View>()
+        private val dynamicViews = mutableSetOf<View>()
+        private val hidden = mutableSetOf<UUID>()
+        internal val lastDisplays = mutableMapOf<UUID, BossBarDisplay>()
+
+        // Replacing an overlapping broadcast updates priority without moving the owner's slot.
+        internal fun outranks(other: Activation) =
+            key.audience.priority > other.key.audience.priority ||
+                (key.audience.priority == other.key.audience.priority && startedOrder > other.startedOrder)
+
+        internal fun includes(player: UUID) =
+            player in key.audience && player !in hidden && remaining?.quantity != 0L
+
+        fun hide(player: Player) {
+            if (isActive && includes(player.uniqueId) && hidden.add(player.uniqueId)) {
+                reconcile(contexts.getContext(player), mutableMapOf())
+            }
+        }
+
         val isActive get() = active[key] === this
         val remaining get() = when (duration?.clock) {
             null -> null
@@ -126,52 +223,59 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             duration?.let { 100.0 * checkNotNull(remaining).quantity / it.quantity })
 
         internal fun schedule() {
-            if (duration != null || views.values.any { it.playback.dynamic }) updating.add(this)
+            if (isActive && (duration != null || dynamicViews.isNotEmpty())) updating.add(this)
             else updating.remove(this)
             updateTask()
         }
 
-        internal fun adopt(previous: Activation) {
-            views.putAll(previous.views)
-            previous.views.clear()
-        }
+        internal fun showing(player: UUID, display: BossBarPresentation) =
+            views[player]?.playback?.presentation === display
 
-        internal fun attach(context: PlayerContext, sample: BossBarSample = sample()) {
-            if (context.player.uniqueId !in key.audience) return
-            if (remaining?.quantity == 0L) return
-            val settings = checkNotNull(config)
-            val definition = settings.displays.getValue(key.id)
-            val playback = BossBarPlayback(context, definition, settings.textFormat)
+        internal fun attach(
+            context: PlayerContext, definition: BossBarPresentation, sample: BossBarSample, existing: BossBarSession?
+        ) {
+            val playback = BossBarPlayback(context, definition, config?.textFormat, lastDisplays.remove(context.player.uniqueId))
             val display = playback.render(sample)
-            val player = context.player.uniqueId
-            val session = views[player]?.session?.also { it.update(display) } ?: context.showBossBar(display)
-            views[player] = View(session, playback)
+            val session = existing?.also { it.update(display) } ?: context.showBossBar(display)
+            val view = View(session, playback)
+            views[context.player.uniqueId] = view
+            if (playback.dynamic) dynamicViews.add(view)
             schedule()
         }
 
-        internal fun detach(player: UUID) {
-            if (views.remove(player) != null) schedule()
+        internal fun detach(player: UUID): BossBarSession? {
+            val view = views.remove(player) ?: return null
+            dynamicViews.remove(view)
+            if (isActive) lastDisplays[player] = view.playback.display
+            schedule()
+            return view.session
         }
 
-        internal fun tick() {
+        internal fun tick(affected: MutableSet<UUID>) {
             if (!isActive) return
             ticks++
-            if (remaining?.quantity == 0L) return close()
+            if (remaining?.quantity == 0L) {
+                affected.addAll(views.keys)
+                return stop()
+            }
             val settings = checkNotNull(config)
-            if (views.isEmpty() || !settings.displays.getValue(key.id).dynamic) return
+            if (dynamicViews.isEmpty()) return
             val sample = sample()
             val interval = settings.updateIntervalMilliseconds
             if (sample.elapsed / interval == lastRefresh / interval) return
             lastRefresh = sample.elapsed
-            for (view in views.values) {
-                if (view.playback.dynamic) view.session.update(view.playback.render(sample))
-            }
+            for (view in dynamicViews) view.session.update(view.playback.render(sample))
         }
 
         override fun close() {
-            if (!active.remove(key, this)) return
-            for (view in views.values) view.session.close()
-            views.clear()
+            if (!isActive) return
+            stop()
+            refresh(key.audience)
+        }
+
+        internal fun stop() {
+            active.remove(key, this)
+            lastDisplays.clear()
             updating.remove(this)
             updateTask()
         }

@@ -225,7 +225,7 @@ class RuntimeConfigurationValidator(
 
         val bossBars = configurationManager.bossBarsConfiguration
         if (bossBars.enabled) {
-            for (display in bossBars.displays.values) {
+            for (display in bossBars.allDisplays) {
                 if (!display.bar.enabled) continue
                 for ((field, source) in display.sources) {
                     values += ConfiguredText(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, "${display.path}.$field", source)

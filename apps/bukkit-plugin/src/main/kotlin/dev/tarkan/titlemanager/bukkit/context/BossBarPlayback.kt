@@ -13,13 +13,14 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /** Shared for one activation update. Each viewer keeps their own transition and last good frame. */
 internal class BossBarSample(val elapsed: Long, val ticks: Long, val remaining: Double?) {
-    var sharedTarget: Double? = null
+    val sharedTargets = mutableMapOf<BossBarPresentation, Double?>()
 }
 
 internal class BossBarPlayback(
     private val context: PlayerContext,
-    private val presentation: BossBarPresentation,
-    private val format: TextFormat?
+    val presentation: BossBarPresentation,
+    private val format: TextFormat?,
+    previous: BossBarDisplay? = null
 ) {
     val dynamic = presentation.dynamic
     private val bar = presentation.bar
@@ -29,8 +30,11 @@ internal class BossBarPlayback(
     private val style = Frame(bar.style)
     private val current = Frame(progress.current ?: checkNotNull(progress.value), numeric = true)
     private val maximum = progress.max?.let { Frame(it, numeric = true) }
-    private var display = BossBarDisplay("", 0.0, BossBarColor.WHITE, BossBarStyle.SOLID,
-        bar.effects.darkenSky, bar.effects.playMusic, bar.effects.fog)
+    var display = BossBarDisplay(
+        previous?.text.orEmpty(), previous?.progress ?: 0.0, previous?.color ?: BossBarColor.WHITE,
+        previous?.style ?: BossBarStyle.SOLID, bar.effects.darkenSky, bar.effects.playMusic, bar.effects.fog
+    )
+        private set
     private var lastText: String? = null
 
     private inner class Frame(val source: String, format: TextFormat? = TextFormat.LEGACY, numeric: Boolean = false) {
@@ -93,7 +97,7 @@ internal class BossBarPlayback(
     fun render(sample: BossBarSample): BossBarDisplay {
         val elapsed = sample.elapsed
         val target = if (presentation.sharedProgress) {
-            sample.sharedTarget ?: target(sample).also { sample.sharedTarget = it }
+            sample.sharedTargets.getOrPut(presentation) { target(sample) }
         } else target(sample)
         display = display.copy(
             text = resolve("text", display.text) {

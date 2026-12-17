@@ -20,19 +20,68 @@ class BossBarsConfiguration(
     val textFormat: TextFormat? = null,
     val enabled: Boolean = false,
     @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long = 50,
+    val maxVisibleBars: Int? = null,
     val bars: Map<String, BossBarDefinition> = emptyMap()
 ) {
     init {
         require(updateIntervalMilliseconds > 0) { "updateIntervalMilliseconds must be positive" }
+        require(maxVisibleBars == null || maxVisibleBars >= 0) { "maxVisibleBars must be non-negative" }
     }
+
+    @Transient internal val positions = bars.keys.withIndex().associate { it.value to it.index }
 
     @Transient
     internal val displays = bars.mapValues { (id, bar) ->
         val path = "bars.$id"
         require(id.isNotBlank() && id.none(Char::isWhitespace)) { "$path needs a name without spaces" }
-        bar.display(path)
+        BossBarDisplays(bar, path)
     }
+
+    internal val allDisplays get() = displays.values.flatMap { it.all }
 }
+
+internal class BossBarDisplays(bar: BossBarDefinition, path: String) {
+    private val base = bar.display(path)
+    private val worlds = bar.worlds.mapValues { (world, settings) ->
+        settings.resolve(bar).display("$path.worlds.$world")
+    }
+    val all get() = worlds.values + base
+    operator fun get(world: String) = worlds[world] ?: base
+}
+
+@Serializable
+class WorldBossBarConfiguration(
+    val enabled: Boolean? = null,
+    val order: Int? = null,
+    val mandatory: Boolean? = null,
+    val text: String? = null,
+    val color: String? = null,
+    val style: String? = null,
+    val progress: YamlNode? = null,
+    val effects: WorldBossBarEffects? = null
+) {
+    internal fun resolve(base: BossBarDefinition) = base.copy(
+        enabled = enabled ?: base.enabled,
+        order = order ?: base.order,
+        mandatory = mandatory ?: base.mandatory,
+        text = text ?: base.text,
+        color = color ?: base.color,
+        style = style ?: base.style,
+        progress = progress ?: base.progress,
+        effects = BossBarEffects(
+            effects?.darkenSky ?: base.effects.darkenSky,
+            effects?.playMusic ?: base.effects.playMusic,
+            effects?.fog ?: base.effects.fog
+        )
+    )
+}
+
+@Serializable
+class WorldBossBarEffects(
+    val darkenSky: Boolean? = null,
+    val playMusic: Boolean? = null,
+    val fog: Boolean? = null
+)
 
 internal fun BossBarDefinition.display(path: String): BossBarPresentation {
     require(text.isNotBlank()) { "$path.text must not be blank" }
@@ -144,18 +193,23 @@ enum class BossBarType {
 }
 
 @Serializable
-class BossBarDefinition(
+data class BossBarDefinition(
     val enabled: Boolean = true,
     val type: BossBarType = BossBarType.PERSISTENT,
     @TimeUnit("ticks or elapsed")
     @Serializable(with = ActionbarDurationSerializer::class)
     val duration: TitleManagerDuration? = null,
+    val order: Int = 0,
+    val mandatory: Boolean = false,
     val text: String,
     val color: String = "white",
     val style: String = "solid",
     val progress: YamlNode? = null,
-    val effects: BossBarEffects = BossBarEffects()
-)
+    val effects: BossBarEffects = BossBarEffects(),
+    val worlds: Map<String, WorldBossBarConfiguration> = emptyMap()
+) {
+    internal val enabledAnywhere get() = enabled || worlds.values.any { it.enabled == true }
+}
 
 @Serializable
 class BossBarEffects(

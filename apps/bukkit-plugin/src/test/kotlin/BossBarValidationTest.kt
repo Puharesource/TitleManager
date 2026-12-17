@@ -80,4 +80,16 @@ class BossBarValidationTest {
             assertContains(error, "animations/event.txt: frame 2")
         }
     }
+
+    @Test
+    fun `visibility errors identify the limit or the offending world property`(@TempDir folder: Path) {
+        val file = folder.resolve("boss-bars.yml")
+        file.writeText("maxVisibleBars: -1")
+        assertContains(validateOffline(folder).errors.single(), "maxVisibleBars")
+        file.writeText("bars: {hello: {text: Hi, worlds: {arena: {progress: -10}}}}")
+        assertContains(validateOffline(folder).errors.single(), "bars.hello.worlds.arena.progress")
+        folder.resolve("animations").createDirectory().resolve("colors.txt").writeText("[1]orange")
+        file.writeText("enabled: true\nbars: {hello: {text: Hi, worlds: {arena: {color: '\${colors}'}}}}")
+        assertContains(validateOffline(folder).errors.single(), "bars.hello.worlds.arena.color")
+    }
 }
