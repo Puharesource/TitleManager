@@ -54,3 +54,7 @@ permissions:
   titlemanager.update.notify:
     description: 'Allows receiving TitleManager update notifications.'
     default: op
+
+  titlemanager.command.announce.preview:
+    description: 'Allows private Announcement previews.'
+    default: op

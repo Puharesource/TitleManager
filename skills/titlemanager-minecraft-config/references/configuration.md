@@ -416,7 +416,7 @@ At 10 TPS, `/tm actionbar msg -duration=20t Alice Ready` lasts two seconds and `
 Timed Actionbars clear by default. Add `-expiration=fade` to let Minecraft remove the message three seconds after its last refresh.
 Use `/tm actionbar bc -persistent Maintenance` to keep a message visible until cleared or replaced. Omit lifetime flags for native expiry.
 Timed and persistent commands loop by default. Add `-animationMode=hold` to keep the final frame.
-Keep legacy units. `delayMilliseconds: 20` means 20 milliseconds. Announcer `interval: 1` schedules 20 server ticks, even at 10 TPS.
+Keep legacy units. `delayMilliseconds: 20` means 20 milliseconds. Legacy Announcer `interval: 1` schedules 20 server ticks, even at 10 TPS.
 Set `duration` separately at the root, under `firstJoin` or in a world. Omit it for native expiry.
 With `delayMilliseconds: 2000` and `duration: 5s`, the current Actionbar stays visible for two seconds before the five-second Welcome. The current background then returns.
 Players can toggle Welcomes with `/tm actionbar toggle welcome` or `/tm actionbar toggle` and the background with `/tm actionbar toggle persistent`.
@@ -579,6 +579,34 @@ gradients:
 | `announcements.*.timings.fadeOut` | Int | ticks | no |
 | `announcements.*.titles` | list of String | — | no |
 | `announcements.*.actionbar` | list of String | — | no |
+| `messages` | map of object | — | no |
+| `messages.*.title` | String | — | no |
+| `messages.*.subtitle` | String | — | no |
+| `messages.*.timings` | object | — | no |
+| `messages.*.timings.fadeIn` | String | ticks or elapsed | no |
+| `messages.*.timings.stay` | String | ticks or elapsed | no |
+| `messages.*.timings.fadeOut` | String | ticks or elapsed | no |
+| `messages.*.delay` | String | ticks or elapsed | no |
+| `messages.*.actionbar` | string or object | — | no |
+| `messages.*.bossBar` | string or object | — | no |
+| `messages.*.chat` | list of String | — | no |
+| `schedules` | map of object | — | no |
+| `schedules.*.enabled` | Boolean | — | no |
+| `schedules.*.interval` | String | ticks or elapsed | yes |
+| `schedules.*.initialDelay` | String | ticks or elapsed | no |
+| `schedules.*.selection` | String | — | no |
+| `schedules.*.avoidRepeats` | Boolean | — | no |
+| `schedules.*.defaults` | object | — | no |
+| `schedules.*.defaults.title` | String | — | no |
+| `schedules.*.defaults.subtitle` | String | — | no |
+| `schedules.*.defaults.timings` | object | — | no |
+| `schedules.*.defaults.timings.fadeIn` | String | ticks or elapsed | no |
+| `schedules.*.defaults.timings.stay` | String | ticks or elapsed | no |
+| `schedules.*.defaults.timings.fadeOut` | String | ticks or elapsed | no |
+| `schedules.*.defaults.delay` | String | ticks or elapsed | no |
+| `schedules.*.defaults.actionbar` | string or object | — | no |
+| `schedules.*.defaults.bossBar` | string or object | — | no |
+| `schedules.*.messages` | list of string or object | — | yes |
 
 ```yaml
 ############################################################
@@ -617,9 +645,18 @@ When you omit keys from an existing file, the plugin uses these values.
 textFormat: null
 enabled: false
 announcements: {}
+messages: {}
+schedules: {}
 ```
 
-For each named announcement, omitted keys use these values.
+Use `messages` and `schedules` for private Title previews. Automatic delivery still uses legacy `announcements`.
+Run `/tm announce preview event` or `/tm ann preview -schedule=promotions event`, even with scheduling off.
+A schedule entry can be a name, an inline message or an object with `reference` and overrides. Give inline entries an `id` or preview by position, such as `#2`.
+Inherit `defaults`, then the message, then local overrides. Use `20t` or `1s` for durations. Bare numbers count ticks in the new fields.
+Use a short Actionbar string or `{text: Hi, delay: 2s, duration: 5s}`. A Boss bar can use `{text: Hi, duration: 5s}` or `{reference: event}`.
+The validator also checks Countdown milestone, completion and cancellation messages. Preview currently displays only the Title and subtitle.
+
+For each legacy announcement, omitted keys use these values.
 
 ```text
 interval: 60
@@ -656,6 +693,9 @@ combatLogX: true
 | `countdowns.*.format` | String | — | no |
 | `countdowns.*.inactiveText` | String | — | no |
 | `countdowns.*.completedText` | String | — | no |
+| `countdowns.*.milestones` | map of string or object | — | no |
+| `countdowns.*.onComplete` | string or object | — | no |
+| `countdowns.*.onCancel` | string or object | — | no |
 
 ```yaml
 # Replace the empty map below with named timers. For example:

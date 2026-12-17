@@ -209,6 +209,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::RuntimeDiagnosticsService)
                     singleOf(::MetricsService)
 
+                    singleOf(::AnnounceSubCommand)
                     singleOf(::TitleSubCommand)
                     singleOf(::ActionbarSubCommand)
                     singleOf(::SidebarSubCommand)
@@ -456,6 +457,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     private fun closeRuntimeResources() {
         val advancedConfiguration = koin.koin.get<AdvancedConfiguration>()
 
+        koin.koin.get<AnnouncerService>().close()
         koin.koin.get<PlayerContextListener>().close()
         koin.koin.get<UpdateNotificationListener>().close()
 
@@ -465,7 +467,6 @@ open class TitleManagerPlugin : JavaPlugin() {
             koin.koin.get<WelcomeActionbarFeatureListener>().close()
             koin.koin.get<ScoreboardFeatureListener>().close()
             koin.koin.getOrNull<BossBarFeatureListener>()?.close()
-            koin.koin.get<AnnouncerService>().close()
             koin.koin.get<CountdownService>().close()
         }
 
