@@ -19,12 +19,7 @@ class ActionbarConfiguration(
     init {
         for ((id, message) in messages) {
             require(id.isNotBlank() && id.none(Char::isWhitespace)) { "messages.$id needs a name without spaces" }
-            require(message.text.isNotBlank()) { "messages.$id.text must not be blank" }
-            require(!message.persistent || message.duration == null) { "messages.$id needs either persistent or duration" }
-            require(message.expiration == null || message.duration != null) { "messages.$id.expiration requires duration" }
-            require(message.animationMode == null || message.duration != null || message.persistent) {
-                "messages.$id.animationMode requires duration or persistent"
-            }
+            message.validate("messages.$id")
         }
     }
 
@@ -63,6 +58,15 @@ class ActionbarMessageConfiguration(
     val expiration: ActionbarLifetime.Expiration? = null,
     val animationMode: ActionbarAnimationMode? = null
 ) {
+    internal fun validate(path: String) {
+        require(text.isNotBlank()) { "$path.text must not be blank" }
+        require(!persistent || duration == null) { "$path needs either persistent or duration" }
+        require(expiration == null || duration != null) { "$path.expiration requires duration" }
+        require(animationMode == null || duration != null || persistent) {
+            "$path.animationMode requires duration or persistent"
+        }
+    }
+
     val lifetime: ActionbarLifetime
         get() = when {
             persistent -> ActionbarLifetime.Persistent

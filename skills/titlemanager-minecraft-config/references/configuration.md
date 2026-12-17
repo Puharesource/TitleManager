@@ -690,6 +690,8 @@ Each schedule waits one `interval` before starting unless you set `initialDelay`
 On an empty server the timer continues without selecting an entry. Simultaneous schedules run in file order.
 Run `/tm announce preview event` or `/tm ann preview -schedule=promotions event`, even with scheduling off.
 A schedule entry can be a name, an inline message or an object with `reference` and overrides. Give inline entries an `id` or preview by position, such as `#2`.
+Use `actionbar: {reference: reward, duration: 5s}` for a named message from `actionbar.yml` with a local duration. `actionbar: reward` displays the literal text.
+Inline and named Actionbars accept the same lifetime, expiration and animation settings. Replacing an Actionbar leaves the Title running.
 Inherit `defaults`, then the message, then local overrides. Use `20t` or `1s` for durations. Bare numbers count ticks in the new fields.
 Use a short Actionbar string or `{text: Hi, delay: 2s, duration: 5s}`. A Boss bar can use `{text: Hi, duration: 5s}` or `{reference: event}`.
 The validator also checks Countdown milestone, completion and cancellation messages. Private previews show Titles, subtitles and Actionbars with their configured delays.

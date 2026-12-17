@@ -8,6 +8,21 @@ import org.junit.jupiter.api.io.TempDir
 
 class AnnouncementValidationTest {
     @Test
+    fun `a reused Actionbar reports invalid text only at its source`(@TempDir folder: Path) {
+        folder.resolve("actionbar.yml").writeText("messages: {reward: {text: '%{balance|format:missing}'}}")
+        folder.resolve("announcer.yml").writeText("""
+            messages: {event: {actionbar: {reference: reward}}}
+            schedules:
+              notices:
+                interval: 1m
+                messages: [{reference: event, actionbar: {duration: 1s}}]
+        """.trimIndent())
+        val error = validateOffline(folder).errors.single()
+        assertContains(error, "actionbar.yml")
+        assertContains(error, "messages.reward.text")
+    }
+
+    @Test
     fun `previewable messages accept all displays and resolve Boss bar definitions offline`(@TempDir folder: Path) {
         folder.resolve("announcer.yml").writeText(
             """
@@ -82,6 +97,11 @@ class AnnouncementValidationTest {
             "messages: {event: {title: Hi, delay: -1s}}" to "messages.event.delay",
             "messages: {event: {title: Hi, timings: {stay: 999999999t}}}" to "messages.event.timings.stay",
             "messages: {event: {actionbar: {text: Hi, duration: 0s}}}" to "messages.event.actionbar.duration",
+            "messages: {event: {actionbar: {reference: absent}}}" to "messages.event.actionbar.reference",
+            "schedules: {news: {interval: 1m, messages: [{actionbar: {reference: absent}}]}}" to "schedules.news.messages[0].actionbar.reference",
+            "messages: {event: {actionbar: {text: Hi, persistent: true, duration: 1s}}}" to "messages.event.actionbar",
+            "messages: {event: {actionbar: {text: Hi, persistent: true, expiration: fade}}}" to "messages.event.actionbar.expiration",
+            "messages: {event: {actionbar: {text: Hi, animationMode: loop}}}" to "messages.event.actionbar.animationMode",
             "messages: {event: {bossBar: {text: Hi, duration: 0t}}}" to "messages.event.bossBar.duration",
             "messages: {event: {bossBar: {text: Hi, color: orange}}}" to "messages.event.bossBar.color",
             "schedules: {news: {interval: 0s, messages: [event]}}" to "schedules.news.interval",
