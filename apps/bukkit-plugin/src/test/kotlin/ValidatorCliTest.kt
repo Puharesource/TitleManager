@@ -233,6 +233,37 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `a player placeholder collision warns once and suggests explicit access`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {HeAlTh: Vitality, unit: points}")
+        candidate.resolve("player-list.yml").writeText("header: '%{health} %{builtin:HEALTH} %{unit}'")
+        val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
+        assertContains(warning, "placeholder.yml")
+        assertContains(warning, "HeAlTh")
+        assertContains(warning, "%{builtin:health}")
+    }
+
+    @Test
+    fun `unknown built-in names identify the affected display even when an alias exists`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {heath: Vitality}")
+        candidate.resolve("player-list.yml").writeText("header: '%{builtin:heath}'")
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "player-list.yml")
+        assertContains(error, "header")
+        assertContains(error, "%{builtin:heath}")
+    }
+
+    @Test
+    fun `aliases cannot register unknown built-in names`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("aliases: {'BuIlTiN:heath': Vitality}")
+        val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "placeholder.yml")
+        assertContains(error, "BuIlTiN:heath")
+    }
+
+    @Test
     fun `aliases cannot shadow registered placeholder names regardless of case`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("aliases: {NaMe: Hero}")

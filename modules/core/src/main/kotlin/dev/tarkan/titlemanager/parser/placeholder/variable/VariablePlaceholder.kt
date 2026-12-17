@@ -27,7 +27,7 @@ abstract class VariablePlaceholder<TContext, TData>(val id: String, val cacheTim
      * @param context The context used to generate the placeholder's value.
      * @return The final string value for the placeholder.
      */
-    internal abstract fun processReplace(data: TData?, context: TContext): String
+    abstract fun processReplace(data: TData?, context: TContext): String
 
     /**
      * Compiles the placeholder by processing the unprocessed data and returns a [CompiledVariablePlaceholder].
