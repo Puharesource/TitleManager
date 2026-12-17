@@ -27,7 +27,20 @@ val session = api.sendActionbar(player, "Quest complete!")
 </TabItem>
 </Tabs>
 
+A player sees one foreground message at a time. Sending a maintenance notice during a reward
+replaces the reward immediately. Closing the reward's session later leaves the maintenance notice alone.
+
 ## Clearing the actionbar
+
+Clearing the foreground message or closing its current session restores the
+[Background Actionbar](./configuration#actionbaryml) for the player's current world.
+A balance display shows the latest balance as soon as the maintenance notice ends.
+If the world has no enabled background, the Actionbar clears. Repeating the operation has no effect.
+
+Timed messages with `expiration: clear` switch at their deadline. With `expiration: fade`,
+TitleManager stops refreshing at the deadline and lets Minecraft finish fading the message.
+For both fade and native messages, the background returns about three seconds after the last packet.
+A new message can replace a fading one immediately.
 
 <Tabs>
 <TabItem value="java" label="Java">

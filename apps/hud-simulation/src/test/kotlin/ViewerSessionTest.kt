@@ -157,6 +157,35 @@ class ViewerSessionTest {
     }
 
     @Test
+    fun `the Viewer restores the destination background after a replacement expires`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("welcome-actionbar.yml").writeText("enabled: false\nfirstJoin: {enabled: false}\nworlds: {}")
+        folder.resolve("actionbar.yml").writeText("""
+            enabled: true
+            text: "Lobby"
+            worlds:
+              arena:
+                text: "Arena %{ping}"
+        """.trimIndent())
+        val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 20)
+        fun submit(json: String) = viewer.submit(Json.parseToJsonElement(json).jsonObject)
+        submit("""{"action":"run","tick":2,"command":"tm amsg -duration=5t Alice Reward"}""")
+        submit("""{"action":"run","tick":4,"command":"tm amsg -duration=10t Alice Maintenance"}""")
+        submit("""{"action":"environment","tick":6,"changes":[{"type":"player","name":"Alice","world":"arena","ping":33}]}""")
+        for (version in listOf("1.8.8", "1.20.4")) {
+            val packets = submit("""{"action":"version","version":"$version","tick":15}""").packets()
+            fun at(tick: Long) = Client(version).apply {
+                packets.filter { it.recipient == "Alice" && it.tick <= tick }.forEach { receive(it) }
+                advanceTo(tick)
+            }.actionbar
+            assertEquals("Lobby", at(1))
+            assertEquals("Reward", at(3))
+            assertEquals("Maintenance", at(14))
+            assertEquals("Arena 33", at(15))
+        }
+    }
+
+    @Test
     fun `the Viewer replays both duration clocks at the same instant across versions`(@TempDir folder: File) {
         folder.resolve("welcome-actionbar.yml").writeText("""
             duration: 20
