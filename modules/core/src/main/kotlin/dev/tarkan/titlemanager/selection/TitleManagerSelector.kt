@@ -1,11 +1,12 @@
 package dev.tarkan.titlemanager.selection
 
+import kotlin.jvm.JvmOverloads
 import kotlin.random.Random
 
 enum class SelectionStrategy { SEQUENTIAL, RANDOM, SHUFFLE, WEIGHTED }
 
 /** A complete [value] with a unique, stable [id] and a positive, finite relative [weight]. */
-data class SelectionEntry<T>(val id: String, val value: T, val weight: Double = 1.0) {
+data class SelectionEntry<T> @JvmOverloads constructor(val id: String, val value: T, val weight: Double = 1.0) {
     init {
         require(weight.isFinite() && weight > 0) { "Weight for '$id' must be positive and finite" }
     }
@@ -15,13 +16,15 @@ data class SelectionEntry<T>(val id: String, val value: T, val weight: Double = 
  * Save these fields per player and Welcome context or per Announcement schedule.
  * [previousId] controls repeat avoidance. Sequential selection resumes after [sequenceAfterId]
  * in the current order. Shuffle skips [visitedIds] until the next cycle.
- * Entry values, pending choices and random generator state belong outside this record.
+ * [seededDraws] lets a selector constructed with the same seed resume at the next draw.
+ * Entry values, pending choices and caller-supplied random generators stay outside this record.
  */
-data class SelectionHistory(
+data class SelectionHistory @JvmOverloads constructor(
     val strategy: SelectionStrategy,
     val previousId: String?,
     val sequenceAfterId: String?,
-    val visitedIds: Set<String>
+    val visitedIds: Set<String>,
+    val seededDraws: Long = 0
 )
 
 enum class SelectionWarning(val message: String) {
@@ -53,17 +56,30 @@ class SelectionChoice<T> internal constructor(
  * shuffle draws without replacement per cycle, and weighted selection uses relative weights.
  * [avoidRepeats] excludes the last committed identifier before drawing when another entry is eligible.
  */
-class TitleManagerSelector<T>(
+class TitleManagerSelector<T> @JvmOverloads constructor(
     private val strategy: SelectionStrategy,
     private val avoidRepeats: Boolean = false,
     private val random: Random = Random.Default
 ) {
+    /**
+     * Supply [seed] before the first selection to replay the same ordered inputs and operations.
+     * Only a committed random draw advances the seeded sequence. To resume, construct a selector
+     * with the same seed and call [restore] with the saved [snapshot].
+     */
+    @JvmOverloads
+    constructor(strategy: SelectionStrategy, avoidRepeats: Boolean = false, seed: Long) :
+        this(strategy, avoidRepeats) {
+        this.seed = seed
+    }
+
+    private var seed: Long? = null
+    private var seededDraws = 0L
     private var previousId: String? = null
     private var sequenceAfterId: String? = null
     private val visited = mutableSetOf<String>()
 
     /** Return a detached copy of confirmed progress. */
-    fun snapshot() = SelectionHistory(strategy, previousId, sequenceAfterId, visited.toSet())
+    fun snapshot() = SelectionHistory(strategy, previousId, sequenceAfterId, visited.toSet(), seededDraws)
 
     /**
      * Replace this selector's history using the complete edited list, including unavailable entries.
@@ -73,6 +89,7 @@ class TitleManagerSelector<T>(
      */
     fun restore(history: SelectionHistory, entries: List<SelectionEntry<T>>) {
         val ids = identifiers(entries)
+        seededDraws = if (seed != null && history.strategy == strategy) history.seededDraws else 0
         previousId = history.previousId?.takeIf { it in ids }
         sequenceAfterId = history.sequenceAfterId?.takeIf {
             strategy == SelectionStrategy.SEQUENTIAL && history.strategy == strategy && it in ids
@@ -97,6 +114,7 @@ class TitleManagerSelector<T>(
      * none of the remaining entries are eligible. If no entry at all is eligible, returns null
      * without consuming randomness or changing history.
      */
+    @JvmOverloads
     fun select(
         entries: List<SelectionEntry<T>>,
         eligible: (SelectionEntry<T>) -> Boolean = { true }
@@ -105,6 +123,7 @@ class TitleManagerSelector<T>(
 
         var warning: SelectionWarning? = null
         var newCycle = false
+        var seededDraw = false
         val selected = when (strategy) {
             SelectionStrategy.SEQUENTIAL -> sequential(entries, eligible) ?: return null
             SelectionStrategy.RANDOM, SelectionStrategy.SHUFFLE, SelectionStrategy.WEIGHTED -> {
@@ -120,14 +139,19 @@ class TitleManagerSelector<T>(
                     if (!newCycle) pool.removeAll { it.id in visited }
                 }
                 if (avoidRepeats && pool.size > 1) pool.removeAll { it.id == previousId }
-                when {
-                    pool.size == 1 -> pool.first()
-                    strategy == SelectionStrategy.WEIGHTED -> weighted(pool)
-                    else -> pool.random(random)
+                if (pool.size == 1) pool.first() else {
+                    // Space consecutive draw seeds by the golden ratio so nearby seeds don't
+                    // replay one another's sequence shifted by a single turn.
+                    val source = seed?.let {
+                        seededDraw = true
+                        Random(it + seededDraws * 0x9E3779B97F4A7C15uL.toLong())
+                    } ?: random
+                    if (strategy == SelectionStrategy.WEIGHTED) weighted(pool, source) else pool.random(source)
                 }
             }
         }
         return SelectionChoice(selected.id, selected.value, warning) {
+            if (seededDraw) seededDraws++
             previousId = selected.id
             if (strategy == SelectionStrategy.SEQUENTIAL) sequenceAfterId = selected.id
             if (shuffleIds != null) {
@@ -152,7 +176,7 @@ class TitleManagerSelector<T>(
         return repeat
     }
 
-    private fun weighted(pool: List<SelectionEntry<T>>): SelectionEntry<T> {
+    private fun weighted(pool: List<SelectionEntry<T>>, random: Random): SelectionEntry<T> {
         // Scale before summing so even two maximum weights keep a finite total.
         val scale = pool.maxOf { it.weight }
         var draw = random.nextDouble() * pool.sumOf { it.weight / scale }
