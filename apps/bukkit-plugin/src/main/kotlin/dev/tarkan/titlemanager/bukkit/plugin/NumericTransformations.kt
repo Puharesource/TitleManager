@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
+import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
@@ -14,12 +15,19 @@ private fun PlaceholderValue.numeric(): BigDecimal {
 }
 
 internal val numericArity = mapOf(
-    "number" to 0, "compact" to 0, "round" to 1, "fixed" to 1, "floor" to 0, "ceil" to 0, "pad" to 1, "percent" to 0,
+    "format" to 1, "number" to 0, "compact" to 0, "round" to 1, "fixed" to 1, "floor" to 0, "ceil" to 0, "pad" to 1, "percent" to 0,
     "add" to 1, "subtract" to 1, "multiply" to 1, "divide" to 1, "min" to 1, "max" to 1, "clamp" to 2
 )
 
-internal fun numericOperation(name: String, parts: List<String>): Transformation {
+internal fun PlaceholderConfiguration.numericOperation(name: String, parts: List<String>): Transformation {
     return when (name) {
+        "format" -> {
+            val format = namedFormat(parts[1])
+            Transformation(name) { value ->
+                val rounded = format.round(value.numeric())
+                PlaceholderValue(format.display(rounded), rounded, formattedNumber = true)
+            }
+        }
         "number" -> Transformation(name) { value ->
             val number = value.forDisplay()
             val format = NumberFormat.getNumberInstance(Locale.US).apply {

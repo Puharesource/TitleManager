@@ -24,7 +24,7 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
                 if ("%{" !in text) return@forEachIndexed
                 val nodes = IntermediaryParsedAnimationLine(Timing.default, text).parse()
                 try {
-                    for (node in nodes.filterIsInstance<IntermediaryVariablePlaceholderNode>()) variables.compilePipeline(node)
+                    for (node in nodes.filterIsInstance<IntermediaryVariablePlaceholderNode>()) variables.compilePipeline(node, placeholderConfiguration)
                 } catch (failure: IllegalArgumentException) {
                     throw ConfigurationException("animations/${file.name}: frame ${index + 1}: ${failure.message}", failure)
                 }

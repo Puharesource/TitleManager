@@ -100,7 +100,7 @@ class RuntimeConfigurationValidator(
             val names = mutableSetOf<String>()
             for (node in IntermediaryParsedAnimationLine(Timing.default, text).parse().filterIsInstance<IntermediaryVariablePlaceholderNode>()) {
                 try {
-                    if (variables.compilePipeline(node)?.fallback == null) names += node.id.substringBefore('|').lowercase()
+                    if (variables.compilePipeline(node, configurationManager.placeholderConfiguration)?.fallback == null) names += node.id.substringBefore('|').lowercase()
                 } catch (failure: IllegalArgumentException) {
                     add("$file: $label: ${failure.message}")
                 }

@@ -115,6 +115,34 @@ Longer numbers stay intact. To keep trailing zeros, use `fixed` before `pad`, `n
 Use `%{health-percentage}` for plain progress and `%{health-percentage|round:1|percent}` for its label. At 15.75
 points out of 20, these show `78.75` and `78.8%` respectively.
 
+### Named number formats
+
+Define a pattern once in `placeholder.yml`. Use `format:name` wherever a display needs that presentation.
+The file's `locale` sets the grouping and decimal separators. It defaults to `en-US` on every host.
+
+```yaml
+locale: de-DE
+formats:
+  currency:
+    pattern: "#,##0.00"
+    prefix: "$"
+  statistics:
+    pattern: "#,##0.##"
+  percentage:
+    pattern: "0.##"
+    suffix: "%"
+```
+
+With these settings, `%{balance|format:currency}` shows `$1.234,50` for a balance of 1234.5.
+`%{balance|format:statistics}` shows `1.234,5`. Both start with the raw amount.
+Plain `%{balance}` and `%{money}` still follow `numberFormat`.
+For a player at 78.75 percent health, `%{health-percentage|format:percentage}` shows `78,75%`.
+
+Use letters A–Z, digits, hyphens and underscores for names. Names ignore case.
+Quote the pattern. Write `0` for a required digit, `#` for an optional digit, `,` for grouping
+and `.` before up to 12 fractional digits in every locale. Prefixes and suffixes are literal text.
+Run `/tm reload` to update all displays that use the format.
+
 ## Player health
 
 `%{health}` shows the receiving player's current health in points, excluding absorption. For example, a player with

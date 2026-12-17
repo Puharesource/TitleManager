@@ -16,6 +16,68 @@ import kotlin.test.assertFailsWith
 
 class IntegrationScenarioTest {
     @Test
+    fun `named formats default to US separators and reload across displays`(@TempDir folder: File) {
+        val files = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
+            "placeholder.yml" to "formats: {currency: {pattern: '#,##0.00', prefix: '$'}}",
+            "player-list.yml" to "header: '%{balance|format:currency}'\nfooter: '%{balance}'",
+            "scoreboard.yml" to "title: Funds\nrows: ['%{balance|format:currency}']"
+        )
+        files.forEach { (name, body) -> folder.resolve(name).writeText(body) }
+        val responses = IntegrationResponses(balances = mapOf("Alice" to 1234.5))
+        val host = Locale.getDefault(Locale.Category.FORMAT)
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY)
+            scenario("1.20.4", folder, integrations = responses) {
+                join("Alice")
+                fun checkDisplays(tick: Long, expected: String) {
+                    advanceTo(tick)
+                    val state = client("Alice").apply { playerListOpen = true }
+                    assertEquals(expected, state.playerList!!.header)
+                    assertEquals("1,234.5", state.playerList!!.footer)
+                    assertEquals(expected, state.sidebar!!.rows.single().text)
+                }
+                checkDisplays(5, "$1,234.50")
+                reload(files + ("placeholder.yml" to "formats: {currency: {pattern: '0', suffix: ' coins'}}"))
+                checkDisplays(10, "1235 coins")
+            }
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, host)
+        }
+    }
+
+    @Test
+    fun `named formats share a locale and use raw balance alongside the Vault display`(@TempDir folder: File) {
+        folder.resolve("placeholder.yml").writeText("""
+            locale: de-DE
+            numberFormat:
+              format: "0.0"
+            formats:
+              currency:
+                pattern: "#,##0.00"
+                prefix: "$"
+              statistics:
+                pattern: "#,##0.##"
+              percentage:
+                pattern: "0.##"
+                suffix: "%"
+        """.trimIndent())
+        val responses = IntegrationResponses(balances = mapOf("Alice" to 1234.565))
+        scenario("1.20.4", folder, integrations = responses) {
+            join("Alice")
+            updatePlayer("Alice", health = 15.75)
+            command("tm msg Alice %{balance} %{balance|format:currency}<nl>" +
+                "%{money|format:statistics} %{health-percentage|format:percentage}")
+            advanceTo(2)
+            assertEquals("1234,6 $1.234,57", client("Alice").title)
+            assertEquals("1.234,57 78,75%", client("Alice").subtitle)
+            command("tm msg Alice %{balance|round:1|format:currency|number} %{balance|round:1|format:statistics|number}")
+            advanceTo(4)
+            assertEquals("1,234.60 1,234.6", client("Alice").title)
+        }
+    }
+
+    @Test
     fun `visible defaults cover missing and empty styled values and allow later edits`(@TempDir folder: File) {
         folder.resolve("placeholder.yml").writeText("aliases: {empty: '', styles: '§c§l', flag: 'false'}")
         scenario("1.20.4", folder) {
@@ -140,9 +202,9 @@ class IntegrationScenarioTest {
     @Test
     fun `a busy Player list refreshes separate pipelines from each changed raw balance`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("placeholder.yml").writeText("locale: de-DE")
+        folder.resolve("placeholder.yml").writeText("locale: de-DE\nformats: {price: {pattern: '#,##0.000', suffix: ' EUR'}}")
         folder.resolve("player-list.yml").writeText("""
-            header: '%{balance} %{balance|round:1} %{balance|round:2|number}'
+            header: '%{balance} %{balance|round:1} %{balance|round:2|number} %{balance|format:price}'
             footer: '%{balance|round:12} %{balance|multiply:-2|divide:100|fixed:3|percent} %{balance|compact}'
             updateIntervalMilliseconds: 50
         """.trimIndent())
@@ -155,7 +217,7 @@ class IntegrationScenarioTest {
             advanceTo(105)
             for (name in names) {
                 val list = client(name).apply { playerListOpen = true }.playerList!!
-                assertEquals("-1.234,57 -1234.6 -1,234.57", list.header)
+                assertEquals("-1.234,57 -1234.6 -1,234.57 -1.234,565 EUR", list.header)
                 assertEquals("-1234.565 24.691% -1.23K", list.footer)
             }
         }
