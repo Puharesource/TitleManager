@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.animation.VariablePlaceholderAnimation
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.color
+import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
@@ -26,7 +27,10 @@ internal fun playerAnimationParser(
         val data = node.data?.takeUnless { '|' in node.id }?.splitLiteral('|')?.first()
         PlaceholderPipeline(variable, data, emptyList(), invalid = true)
     } ?: return@AnimationParser null
-    VariablePlaceholderAnimation(pipeline.variable, timing) { context -> escape(pipeline.render(context, legacyColors)) }
+    VariablePlaceholderAnimation(pipeline.variable, timing) { context ->
+        val text = escape(pipeline.render(context, legacyColors))
+        if (pipeline.externalRequest != null && '%' in text) text.replace('%', LITERAL_PERCENT) else text
+    }
 }
 
 internal class Transformation(
@@ -41,21 +45,23 @@ internal class PlaceholderPipeline(
     private val operations: List<Transformation>,
     private val invalid: Boolean = false
 ) {
+    val externalRequest = data?.takeIf { variable === externalPlaceholder }
+    private val provider = if (externalRequest != null) "papi:$externalRequest" else variable.id
     val fallback = operations.firstNotNullOfOrNull { it.fallback }
 
     fun render(context: PlayerContext, legacyColors: Boolean = true): String {
-        if (invalid) context.plugin.hudFormatting.transformation(variable.id, "syntax")
+        if (invalid) context.plugin.hudFormatting.transformation(provider, "syntax")
         var original = ""
         var step = "lookup"
         try {
-            if (operations.isEmpty()) return variable.processReplace(data, context)
+            if (operations.isEmpty() && externalRequest == null) return variable.processReplace(data, context)
             var value = if (variable is PlayerVariable) variable.value(data, context)
                 else PlaceholderValue(variable.processReplace(data, context))
             original = value.display
             var first = 0
             if (!value.available || original.isEmpty()) {
                 if (fallback == null) {
-                    context.plugin.hudFormatting.transformation(variable.id, step)
+                    context.plugin.hudFormatting.transformation(provider, step)
                     return original
                 }
                 first = operations.indexOfFirst { it.fallback != null } + 1
@@ -73,7 +79,7 @@ internal class PlaceholderPipeline(
             throw failure
         } catch (_: Exception) {
             if (fallback != null) return fallback
-            context.plugin.hudFormatting.transformation(variable.id, step)
+            context.plugin.hudFormatting.transformation(provider, step)
             return original
         }
     }
@@ -91,7 +97,8 @@ internal fun VariablePlaceholderRegistry<PlayerContext>.compilePipeline(
         }
     }
     val id = node.id.substringBefore('|')
-    val variable = get(id)
+    // A pre-existing papi alias still owns %{papi}, but an explicit request uses the integration.
+    val variable = if (node.id.equals("papi", ignoreCase = true) && node.data != null) externalPlaceholder else get(id)
     val payload = node.id.removePrefix(id) + (node.data?.let { ":$it" } ?: "")
     if (variable == null) {
         require('|' !in payload && !id.startsWith("builtin:", ignoreCase = true)) {
@@ -101,6 +108,11 @@ internal fun VariablePlaceholderRegistry<PlayerContext>.compilePipeline(
     }
     val parts = payload.splitLiteral('|')
     var data = parts.first().takeIf { it.startsWith(':') }?.drop(1)
+    if (variable === externalPlaceholder) {
+        require(data != null && data.indexOf('_') > 0 && '%' !in data && data.substringBefore('_').none(Char::isWhitespace)) {
+            "Use %{papi:identifier_parameters} with one PlaceholderAPI request and no surrounding percent signs."
+        }
+    }
     val operations = mutableListOf<Transformation>()
     if (data != null && variable is PlayerVariable && variable.shorthand != null) {
         operations += when (variable.shorthand) {

@@ -6,12 +6,13 @@ title: Placeholders
 TitleManager provides placeholders that dynamically display values such as player names and server statistics. These
 placeholders can be used in titles, headers, footers, and other text elements.
 
-PlaceholderAPI placeholders are applied after TitleManager's built-in placeholders when PlaceholderAPI is installed and
-enabled.
+Use ordinary PlaceholderAPI requests such as `%vault_eco_balance%` directly. To apply transformations, write
+`%{papi:vault_eco_balance|compact}` instead.
 
 :::warning[Important Note]
 When an integration is optional, give its placeholder an explicit fallback such as `%{balance|default:Unknown}`.
-Otherwise unavailable dependencies fail configuration validation.
+Missing Vault or BungeeCord dependencies can fail configuration validation. PlaceholderAPI availability is checked
+when the display renders.
 :::
 
 ## Standard Placeholders
@@ -59,6 +60,26 @@ Use single quotes around YAML strings with backslashes. Write `\|` for a literal
 argument and `\}` for a closing brace. For example, `'%{group|default:Guest\|Visitor}'` can display `Guest|Visitor`.
 Provider arguments retain their colons, including time patterns such as `HH:mm:ss`. Legacy `gradient` payloads keep all
 their text, including unescaped pipes.
+
+### PlaceholderAPI
+
+Use the identifier and parameters from a working PlaceholderAPI request. Remove its two percent signs and put
+`papi:` before it. This example for `player-list.yml` requires the relevant expansions for Vault and LuckPerms.
+
+```yaml
+header: 'Balance %{papi:vault_eco_balance|compact|default:N/A}'
+footer: 'Rank %{papi:luckperms_primary_group_name|replace:_: |title|default:Guest}'
+```
+
+Choose an expansion that returns a plain decimal for calculations. Here, `1230000` displays as `1.23M` and
+`senior_builder` displays as `Senior Builder`. A decorated balance such as `$1,200` displays as `N/A`.
+Missing expansions, disabled PlaceholderAPI, empty results and unresolved requests also use the configured default.
+Without a default the player sees the original value or unresolved token, and `/tm diagnostics` identifies the failed step.
+
+Explicit requests for the same token share a result for one player over one server tick. Returned text cannot trigger
+another placeholder lookup or add transformations. Ordinary requests such as `%vault_eco_balance%` still expand once.
+Verify expansions on the live server. In the Viewer, try `%{papi:hud_balance|compact}` and `%{papi:hud_rank|title}`
+with the simulated balance and rank.
 
 ### Editing visible text
 

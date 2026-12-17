@@ -615,6 +615,7 @@ Check `/tm diagnostics` for fallback readings and missing APIs. Use `%{is-swimmi
 | `%{tps}` | Paper TPS. Use `%{tps:1}`, `%{tps:5}` or `%{tps:15}` for minutes and `%{tps:short}` for all three. |
 | `%{color:#ffaa00}`, `%{colour:#ffaa00}`, `%{c:#ffaa00}` | RGB colour for following text |
 | `%{gradient:[#ffaa00,#ffff55]Ravenhold}` | Static RGB gradient over the supplied text |
+| `%{papi:vault_eco_balance}`, `%{builtin:papi:vault_eco_balance}` | PlaceholderAPI value for this player. Check the expansion on the server. Use `%{papi:vault_eco_balance\|compact\|default:N/A}` for an optional decimal balance. |
 | `%{health}`, `%{builtin:health}` | Current health in points, excluding absorption. Displays up to two decimal places. |
 | `%{max-health}`, `%{builtin:max-health}` | Effective maximum points, including modifiers. Client health scaling leaves this unchanged. |
 | `%{health-percentage}`, `%{builtin:health-percentage}` | Current points as a percentage of maximum, from 0 to 100. Write `%{health-percentage}%` to include the sign. |

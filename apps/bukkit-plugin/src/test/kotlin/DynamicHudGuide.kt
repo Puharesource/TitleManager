@@ -47,6 +47,7 @@ private fun StringBuilder.variables(registry: VariablePlaceholderRegistry<Player
     appendLine("| --- | --- |")
     for ((id, keys) in registry.keys.groupBy { registry[it]!!.id }) {
         val data = when (id) {
+            "papi" -> ":vault_eco_balance"
             "color" -> ":#ffaa00"
             "gradient" -> ":[#ffaa00,#ffff55]Ravenhold"
             else -> ""
@@ -67,6 +68,7 @@ private fun StringBuilder.variables(registry: VariablePlaceholderRegistry<Player
             "server" -> "Local server name via BungeeCord"
             "balance" -> "Vault economy service, formatted by `placeholder.yml`"
             "group" -> "Vault permissions service with group support"
+            "papi" -> "PlaceholderAPI value for this player. Check the expansion on the server. Use `%{papi:vault_eco_balance\\|compact\\|default:N/A}` for an optional decimal balance."
             "health" -> "Current health in points, excluding absorption. Displays up to two decimal places."
             "max-health" -> "Effective maximum points, including modifiers. Client health scaling leaves this unchanged."
             "health-percentage" -> "Current points as a percentage of maximum, from 0 to 100. Write `%{health-percentage}%` to include the sign."
