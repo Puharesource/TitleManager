@@ -1,0 +1,2 @@
+[0;20;0]<icon:gem>
+[0;20;0]<sprite:item/emerald>

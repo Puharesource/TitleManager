@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
 import dev.tarkan.titlemanager.bukkit.text.checkSpans
+import dev.tarkan.titlemanager.bukkit.text.createLint
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
@@ -36,9 +37,13 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
     val overrides = featureFormats()
     val sources = FormattingSources(files, placeholderConfiguration)
     allBossBarDisplays.forEach { it.validateFrames(sources.byName, sources.parser) }
+    // Record only tags resolved by MiniMessage, including aliases and animation frames.
+    var graphicPath = ""
+    val lint = createLint(namedStyles.validationTags) { graphics += graphicPath to it }
     fun inspect(location: String, source: String) {
         sources.visit(location, source) { path, text, nested ->
-            checkSpans(text, path, ::add, namedStyles.validation)
+            graphicPath = path
+            checkSpans(text, path, ::add, lint)
             // An effect may contain its own variables. Check them in the same format as the display.
             for (node in nested) {
                 try {

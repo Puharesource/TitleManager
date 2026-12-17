@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
+const { readFileSync } = require('node:fs');
 const { chromium } = require('playwright');
 
 const [, , url, staging] = process.argv;
@@ -687,6 +688,16 @@ variants:
         await editorColours(page, 'atlas', 'minecraft:items', 'minecraft:item/diamond', 'Diamond', 'player');
     assert.equal(atlas, sprite, 'Icon identifiers are distinct from keys, fallback text and placeholders');
     assert.equal(new Set([key, atlas, plain, variable]).size, 4);
+
+    const mining = file => readFileSync('skills/titlemanager-minecraft-config/examples/mining/' + file, 'utf8');
+    await input.fill(mining('icons.yml'));
+    assert.deepEqual(await editorColours(page, 'head:', 'player', 'item/diamond', 'Diamond'),
+        [key, variable, atlas, plain]);
+    await page.selectOption('#filename', 'scoreboard.yml');
+    await input.fill(mining('scoreboard.yml'));
+    assert.deepEqual(await editorColours(page, 'icon:', 'portrait', 'player', 'head:', 'false', 'sprite:', 'block/stone'),
+        [mini, atlas, variable, mini, atlas, mini, atlas]);
+
     await page.selectOption('#filename', 'advanced.yml');
     await input.fill('textFormat: mixed');
     await page.selectOption('#filename', 'player-list.yml');

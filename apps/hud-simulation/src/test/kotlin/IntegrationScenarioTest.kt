@@ -24,6 +24,45 @@ import kotlin.test.assertFalse
 
 class IntegrationScenarioTest {
     @Test
+    fun `animated mining rows update only the value and reuse one profile per connection`(@TempDir folder: File) {
+        val example = File(System.getProperty("hudExamples"), "mining")
+        val names = (1..8).map { "Miner$it" }
+        fun measure(graphics: Boolean): List<Long> {
+            val root = folder.resolve(if (graphics) "graphics" else "text")
+            example.copyRecursively(root)
+            root.resolve("advanced.yml").writeText("usingConfig: true")
+            if (!graphics) {
+                root.resolve("scoreboard.yml").writeText("""
+                    textFormat: minimessage
+                    title: 'Mining targets'
+                    rows:
+                      - {text: '%{player}', value: '${'$'}{target}'}
+                      - {text: 'Alex', value: 'Stone'}
+                """.trimIndent())
+                root.resolve("animations/target.txt").writeText("[0;20;0]Diamond\n[0;20;0]Emerald")
+            }
+            val ticks = mutableListOf<Long>()
+            scenario("1.21.11", root) {
+                val players = names.map { join(it) as SimulatedPlayer }
+                advanceTo(5)
+                for (player in players) {
+                    val first = client(player.name).sidebar!!.rows.first()
+                    assertEquals(if (graphics) "\uFFFC${player.name}" else player.name, first.text)
+                }
+                advanceTo(105)
+                for (player in players) {
+                    assertEquals(if (graphics) 1 else 0, player.profileReads, player.name)
+                    val updates = packets(player.name).filter { it.tick > 5 && it.id in 0x6b..0x6c }
+                    assertEquals(List(5) { 0x6c }, updates.map { it.id }, player.name)
+                    ticks += updates.map { it.tick }
+                }
+            }
+            return ticks
+        }
+        assertEquals(measure(false), measure(true))
+    }
+
+    @Test
     fun `animated icons change between native Player list frames without leaking recipient data`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         folder.resolve("animations/badge.txt").apply {
