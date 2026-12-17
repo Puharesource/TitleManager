@@ -791,6 +791,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     internal fun bossBarText(frame: String, format: TextFormat?) = ComponentSerializer.serialize(frame.component(format))
 
+    internal var optionalBossBarsVisible = true
     private val bossBars = mutableSetOf<BossBarSession>()
     private fun onMainThread(action: () -> Unit) = callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD, action)
 

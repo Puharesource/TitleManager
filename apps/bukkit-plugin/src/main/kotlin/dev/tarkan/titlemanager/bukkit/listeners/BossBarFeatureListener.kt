@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.listeners
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
 
@@ -15,6 +16,9 @@ internal class BossBarFeatureListener(
         registerEventExecutor<PlayerJoinEvent> { event ->
             val context = contexts.getContext(event.player)
             plugin.bossBars.join(context)
+        }
+        registerEventExecutor<PlayerChangedWorldEvent> { event ->
+            plugin.bossBars.join(contexts.getContext(event.player))
         }
         registerEventExecutor<PlayerQuitEvent> { event ->
             plugin.bossBars.leave(event.player.uniqueId)
