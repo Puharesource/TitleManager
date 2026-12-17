@@ -37,32 +37,34 @@ class ValidationReport internal constructor(
     val runtimeChecks: MutableList<String> = mutableListOf(),
     var sidebarConversion: SidebarConversion? = null,
     var announcementConversion: AnnouncementConversion? = null,
-    var welcomeConversion: WelcomeConversion? = null
+    var welcomeConversion: WelcomeConversion? = null,
+    var textConversion: TextConversion? = null
 )
 
 internal fun invocationError(error: String) = ValidationReport(exitCode = 2, errors = mutableListOf(error))
 
 /** Runs the same offline checks for the packaged CLI and Viewer, leaving the candidate untouched. */
 fun validateOffline(candidate: Path, evidence: Map<String, String> = emptyMap()): ValidationReport =
-    runOffline(candidate, evidence, null)
+    runOffline(candidate, evidence, emptySet())
 
 /** Preview by default. Only an explicit apply may replace an existing scoreboard.yml. */
 fun convertSidebarOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport =
-    runOffline(candidate, evidence, Conversion.SIDEBAR, apply)
+    runOffline(candidate, evidence, setOf(Conversion.SIDEBAR), apply)
 
 fun convertAnnouncementsOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport =
-    runOffline(candidate, evidence, Conversion.ANNOUNCEMENTS, apply)
+    runOffline(candidate, evidence, setOf(Conversion.ANNOUNCEMENTS), apply)
 
 fun convertWelcomeOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport =
-    runOffline(candidate, evidence, Conversion.WELCOME, apply)
+    runOffline(candidate, evidence, setOf(Conversion.WELCOME), apply)
 
-private enum class Conversion(val file: String) {
-    WELCOME(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME),
-    SIDEBAR(ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME),
-    ANNOUNCEMENTS(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME)
+fun convertTextOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport =
+    runOffline(candidate, evidence, setOf(Conversion.TEXT), apply)
+
+internal enum class Conversion(val option: String) {
+    TEXT("text-format"), WELCOME("welcome"), SIDEBAR("sidebar-rows"), ANNOUNCEMENTS("announcements")
 }
 
-private fun runOffline(candidate: Path, evidence: Map<String, String>, conversion: Conversion?, apply: Boolean = false): ValidationReport {
+internal fun runOffline(candidate: Path, evidence: Map<String, String>, conversions: Set<Conversion>, apply: Boolean = false): ValidationReport {
     for ((key, value) in evidence) {
         if (key == "server-version") {
             if (value != UNKNOWN && RuntimeServerVersion.parseMinecraftVersion(value) != value) {
@@ -75,7 +77,7 @@ private fun runOffline(candidate: Path, evidence: Map<String, String>, conversio
     val report = ValidationReport((availabilityOptions + "server-version").associateWith { evidence[it] ?: UNKNOWN })
     try {
         if (!candidate.isDirectory()) return invocationError("Configuration directory does not exist or is unreadable: $candidate")
-        validateCopy(candidate.toRealPath(), report, conversion, apply)
+        validateCopy(candidate.toRealPath(), report, conversions, apply)
         report.runtimeChecks += "Verify live placeholder values and HUD appearance in game."
     } catch (failure: ConfigurationException) {
         report.errors += failure.message.orEmpty()
@@ -91,7 +93,7 @@ private fun runOffline(candidate: Path, evidence: Map<String, String>, conversio
 private fun fileError(failure: Exception) =
     invocationError("Cannot read the candidate or create its temporary copy: ${failure.message}")
 
-private fun validateCopy(candidate: Path, report: ValidationReport, conversion: Conversion?, apply: Boolean = false) {
+private fun validateCopy(candidate: Path, report: ValidationReport, conversions: Set<Conversion>, apply: Boolean) {
     val temp = Path(System.getProperty("java.io.tmpdir")).toRealPath()
     if (temp.startsWith(candidate)) throw IOException("The candidate contains the temporary directory. Set -Djava.io.tmpdir to a directory outside the candidate.")
     val copy = Files.createTempDirectory("titlemanager-validator-")
@@ -114,34 +116,49 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversion: 
             }
         }
         // Only convert a user-supplied 3.x file, never defaults or a staged 2.x migration.
-        val file = conversion?.let { copy.resolve(it.file) }?.takeIf { it.exists() && it.fileSize() > 0 }
-        val original = file?.readText()
-        val split = if (conversion == Conversion.WELCOME && original == null) {
-            splitWelcomeSources(copy)
-        } else null
+        val welcomeFile = ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME
+        val boardFile = ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME
+        val newsFile = ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME
+        val supplied = if (conversions.isEmpty()) emptySet() else copy.listDirectoryEntries("*.yml")
+            .filter { it.fileSize() > 0 }.map { it.name }.toSet()
+        val split = if (Conversion.WELCOME in conversions && welcomeFile !in supplied) splitWelcomeSources(copy) else null
         val resources = ConfigurationResourceProvider { ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }
         var config = ConfigurationManager(resources, copy)
-        val welcome = split?.let { convertWelcome(config) }
-        if (welcome != null) {
-            copy.resolve(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME).writeText(welcome)
-            config = ConfigurationManager(resources, copy)
+        val inputs = if (Conversion.TEXT in conversions) config.featureFormats().keys else setOf(boardFile, newsFile)
+        val originals = inputs.intersect(supplied).associateWith { copy.resolve(it).readText() }
+        val structural = mutableMapOf<String, String>()
+        val sidebar = if (Conversion.SIDEBAR in conversions) originals[boardFile]?.let {
+            convertSidebar(it, config.scoreboardConfiguration)
+        } else null
+        if (sidebar != null) structural[boardFile] = sidebar.proposed
+        if (split != null) {
+            structural[welcomeFile] = convertWelcome(config)
             report.warnings += "welcome.yml: The converted Welcome waits for each configured delay from the event. " +
                 "Legacy animations and native Actionbars can appear earlier. In the bundled Nether example at 20 TPS, " +
                 "the Title and Actionbar move from ticks 3 and 1 to tick 20. Compare the first frames in the Viewer."
         }
-        val proposed = if (conversion == Conversion.ANNOUNCEMENTS && original != null && config.announcerConfiguration.announcements.isNotEmpty()) {
+        if (Conversion.ANNOUNCEMENTS in conversions && newsFile in originals && config.announcerConfiguration.announcements.isNotEmpty()) {
             try {
-                convertAnnouncements(original, config.announcerConfiguration)
+                structural[newsFile] = convertAnnouncements(originals.getValue(newsFile), config.announcerConfiguration)
             } catch (failure: Exception) {
-                throw ConfigurationLoadException(file.name, failure)
+                throw ConfigurationLoadException(newsFile, failure)
             }
-        } else null
-        if (file != null && proposed != null) {
-            file.writeText(proposed)
-            config = ConfigurationManager(resources, copy)
             report.warnings += "announcer.yml: At 20 TPS both interval: 60 and interval: 60s take one minute. " +
                 "At 10 TPS the legacy interval takes 120 seconds. The converted interval takes 60 seconds, " +
                 "subject to the next server update. Title phases still count ticks."
+        }
+        if (structural.isNotEmpty()) {
+            for ((name, value) in structural) copy.resolve(name).writeText(value)
+            config = ConfigurationManager(resources, copy)
+        }
+        val text = if (Conversion.TEXT in conversions) {
+            val assets = copy.resolve(DefaultAnimationFiles.ANIMATIONS_DIRECTORY_NAME)
+            val files = if (assets.isDirectory()) assets.listDirectoryEntries("*.txt") else emptyList()
+            convertText(originals + structural, config, files, report.warnings::add)
+        } else emptyMap()
+        if (text.isNotEmpty()) {
+            for ((name, value) in text) copy.resolve(name).writeText(value)
+            config = ConfigurationManager(resources, copy)
         }
         report.warnings += config.warnings
         // The plugin only checks for script files. Never copy or open their contents.
@@ -172,25 +189,25 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversion: 
         val folder = DefaultAnimationFiles.copyMissingTo(copy, resources::openResource, config.advancedConfiguration.textFormat == TextFormat.LEGACY)
         val frames = validateAnimations(config, folder.listDirectoryEntries("*.txt"), validator.configuredTextValues(config), report.warnings::add)
         report.errors += validator.inspectPlaceholders(config, frames, report.runtimeChecks::add)
-        if (report.errors.isEmpty() && welcome != null) {
-            if (apply) writeWelcome(candidate, split, welcome)
-            report.welcomeConversion = WelcomeConversion(welcome, apply)
-        }
-        if (report.errors.isEmpty() && original != null) {
-            val target = candidate.resolve(file.name)
-            if (conversion == Conversion.SIDEBAR) {
-                report.sidebarConversion = convertSidebar(target, original, config.scoreboardConfiguration, apply)
-            } else if (proposed != null) {
-                if (apply) {
-                    try {
-                        target.replaceValidated(original, proposed)
-                    } catch (failure: Exception) {
-                        throw ConfigurationLoadException(file.name, failure)
-                    }
+        if (report.errors.isNotEmpty()) return
+
+        // Stages can touch the same file. Only install its final, validated contents.
+        val changes = structural + text
+        if (apply) for ((name, value) in changes) {
+            if (name == welcomeFile && split != null) {
+                writeWelcome(candidate, split, value)
+            } else {
+                try {
+                    candidate.resolve(name).replaceValidated(originals.getValue(name), value)
+                } catch (failure: Exception) {
+                    throw ConfigurationLoadException(name, failure)
                 }
-                report.announcementConversion = AnnouncementConversion(proposed, apply)
             }
         }
+        if (split != null) report.welcomeConversion = WelcomeConversion(changes.getValue(welcomeFile), apply)
+        if (sidebar != null) report.sidebarConversion = sidebar.copy(proposed = changes.getValue(boardFile), applied = apply)
+        if (newsFile in structural) report.announcementConversion = AnnouncementConversion(changes.getValue(newsFile), apply)
+        if (text.isNotEmpty()) report.textConversion = TextConversion(text, apply)
     } finally {
         copy.toFile().deleteRecursively()
         Runtime.getRuntime().removeShutdownHook(cleanup)

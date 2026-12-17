@@ -1,0 +1,4 @@
+textFormat: mixed
+title: '<gold>Team</gold>'
+rows:
+  - '&e${rank}'

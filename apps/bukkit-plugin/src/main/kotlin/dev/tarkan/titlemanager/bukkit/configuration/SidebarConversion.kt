@@ -6,13 +6,11 @@ import kotlinx.serialization.decodeFromString
 import org.snakeyaml.engine.v2.common.FlowStyle
 import org.snakeyaml.engine.v2.common.ScalarStyle
 import org.snakeyaml.engine.v2.nodes.*
-import java.nio.file.Path
-import kotlin.io.path.*
 
 @Serializable
 data class SidebarConversion(val proposed: String, val comparisons: List<String>, val applied: Boolean)
 
-internal fun convertSidebar(file: Path, source: String, sidebar: ScoreboardConfiguration, apply: Boolean): SidebarConversion? {
+internal fun convertSidebar(source: String, sidebar: ScoreboardConfiguration): SidebarConversion? {
     if (sidebar.rows != null && sidebar.worlds.values.all { it.rows != null }) return null
     try {
         val proposed = convertLayouts(source, sidebar)
@@ -24,10 +22,9 @@ internal fun convertSidebar(file: Path, source: String, sidebar: ScoreboardConfi
                 add(compareLayout("World '$name'", world, converted.worlds.getValue(name)))
             }
         }
-        if (apply) file.replaceValidated(source, proposed)
-        return SidebarConversion(proposed, comparisons, apply)
+        return SidebarConversion(proposed, comparisons, applied = false)
     } catch (error: Exception) {
-        throw ConfigurationLoadException(file.name, error)
+        throw ConfigurationLoadException(ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME, error)
     }
 }
 
