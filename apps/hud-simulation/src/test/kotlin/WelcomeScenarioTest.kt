@@ -5,9 +5,238 @@ import dev.tarkan.titlemanager.hud.TitlePacket
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.jupiter.api.io.TempDir
+import org.mockbukkit.mockbukkit.MockBukkit
 
 class WelcomeScenarioTest {
+    @Test
+    fun `a suspended Actionbar cannot displace an eligible Title`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("welcome.yml").writeText("""
+            worlds:
+              arena:
+                selection: sequential
+                variants:
+                  hint: {actionbar: Ready}
+                  info: {title: Hello}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            join("Alice")
+            api.suspendActionbar(MockBukkit.createMockPlugin("Guide"), player("Alice"))
+            changeWorld("Alice", "arena")
+            advanceTo(2)
+            assertEquals("Hello", client("Alice").title)
+            assertEquals(null, client("Alice").actionbar)
+        }
+    }
+
+    @Test
+    fun `the same identifiers advance independently on join and entry`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("welcome.yml").writeText("""
+            selection: sequential
+            variants:
+              hello: {title: Hello}
+              news: {title: News}
+            worlds:
+              arena:
+                onJoin: {selection: sequential}
+                onEnter: {selection: sequential}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true, world = "arena")
+            advanceTo(2)
+            assertEquals("Hello", client("Alice").title)
+            changeWorld("Alice", "world")
+            changeWorld("Alice", "arena")
+            advanceTo(4)
+            assertEquals("Hello", client("Alice").title)
+            disconnect("Alice")
+            join("Alice")
+            advanceTo(6)
+            assertEquals("Hello", client("Alice").title)
+            disconnect("Alice")
+            join("Alice", world = "arena")
+            advanceTo(8)
+            assertEquals("News", client("Alice").title)
+            changeWorld("Alice", "world")
+            changeWorld("Alice", "arena")
+            advanceTo(10)
+            assertEquals("News", client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `random and weighted pairs alternate by default and shuffle exhausts each players pool`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("welcome.yml").writeText("""
+            variants:
+              join: {title: Join, weight: 90}
+              shop: {title: Shop, weight: 10}
+            worlds:
+              arena:
+                selection: weighted
+              lobby:
+                selection: shuffle
+                variants:
+                  join: {title: Join}
+                  shop: {title: Shop}
+                  news: {title: News}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            val names = listOf("Alice", "Bob")
+            var tick = 0L
+            for (world in listOf("world", "arena", "lobby")) {
+                val draws = names.associateWith { mutableListOf<String>() }
+                repeat(6) {
+                    for (name in names) join(name, returning = true, world = world)
+                    tick += 2
+                    advanceTo(tick)
+                    for (name in names) {
+                        draws.getValue(name).add(checkNotNull(client(name).title))
+                        disconnect(name)
+                    }
+                }
+                for (titles in draws.values) {
+                    val pool = if (world == "lobby") setOf("Join", "Shop", "News") else setOf("Join", "Shop")
+                    titles.chunked(pool.size).forEach { assertEquals(pool, it.toSet()) }
+                    titles.zipWithNext().forEach { (previous, next) -> assertTrue(previous != next) }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `disabling repeat avoidance preserves 90 to 10 weights across repeated world entries`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("welcome.yml").writeText("""
+            worlds:
+              arena:
+                selection: weighted
+                avoidRepeats: false
+                variants:
+                  join: {actionbar: Join, weight: 90}
+                  shop: {actionbar: Shop, weight: 10}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            val names = listOf("Alice", "Bob")
+            for (name in names) join(name, returning = true)
+            repeat(300) { visit ->
+                for (name in names) changeWorld(name, "arena")
+                advanceTo(2L * visit + 2)
+                for (name in names) changeWorld(name, "world")
+            }
+            for (name in names) {
+                val bars = decoded(name).filterIsInstance<ActionbarPacket>()
+                assertEquals(300, bars.size)
+                // A wide band distinguishes proportional selection from alternation or uniform draws.
+                assertTrue(bars.count { it.text == "Join" } in 220..299)
+            }
+        }
+    }
+
+    @Test
+    fun `selection excludes disabled and unavailable variants before drawing`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("boss-bars.yml").writeText("enabled: false")
+        folder.resolve("welcome.yml").writeText("""
+            selection: sequential
+            firstJoin: {enabled: false}
+            variants:
+              old: {title: Old, enabled: false}
+              bar: {actionbar: News}
+              boss: {bossBar: {text: Offline}}
+              intro: {title: Hello}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            val alice = join("Alice", returning = false).apply { isOp = true }
+            command("tm actionbar toggle welcome", alice)
+            disconnect("Alice")
+            repeat(2) { visit ->
+                val again = join("Alice").apply { isOp = true }
+                advanceTo(2L + 2 * visit)
+                assertEquals("Hello", client("Alice").title)
+                assertEquals(null, client("Alice").actionbar)
+                if (visit == 1) command("tm title toggle", again)
+                disconnect("Alice")
+            }
+            join("Alice")
+            advanceTo(6)
+            assertEquals(null, client("Alice").title)
+            assertEquals(null, client("Alice").actionbar)
+        }
+    }
+
+    @Test
+    fun `disconnect before any packet keeps the choice but a partial delivery counts`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("welcome.yml").writeText("""
+            selection: sequential
+            variants:
+              first: {title: Hello, actionbar: {text: Later, delay: 10t}}
+              second: {actionbar: Ready}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            disconnect("Alice")
+            advanceTo(12)
+            assertEquals(emptyList(), packets("Alice"))
+            join("Alice")
+            advanceTo(14)
+            assertEquals("Hello", client("Alice").title)
+            disconnect("Alice")
+            advanceTo(25)
+            join("Alice")
+            disconnect("Alice")
+            advanceTo(27)
+            assertEquals(emptyList(), decoded("Alice").filterIsInstance<ActionbarPacket>())
+            join("Alice")
+            advanceTo(29)
+            assertEquals("Ready", client("Alice").actionbar)
+        }
+    }
+
+    @Test
+    fun `each player resumes the next complete Welcome on reconnect`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("welcome.yml").writeText("""
+            selection: sequential
+            variants:
+              community: {title: Join us, actionbar: Use /discord}
+              shop: {title: New items, actionbar: Use /shop}
+              help: {title: Questions, actionbar: Use /help}
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            join("Alice", returning = true)
+            advanceTo(2)
+            assertEquals("Join us", client("Alice").title)
+            assertEquals("Use /discord", client("Alice").actionbar)
+            disconnect("Alice")
+            join("Alice")
+            join("Bob", returning = true)
+            advanceTo(4)
+            assertEquals("New items", client("Alice").title)
+            assertEquals("Use /shop", client("Alice").actionbar)
+            assertEquals("Join us", client("Bob").title)
+            assertEquals("Use /discord", client("Bob").actionbar)
+        }
+    }
+
     @Test
     fun `bundled split files add the default Actionbar only on a Nether reconnect`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")

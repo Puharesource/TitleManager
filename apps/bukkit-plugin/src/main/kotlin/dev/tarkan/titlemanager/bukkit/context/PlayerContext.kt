@@ -160,7 +160,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private var welcomeSessionId: Long? = null
     private var backgroundPlayback: DisplayPlayback? = null
     private val actionbarSuspensions = mutableMapOf<Any, Plugin>()
-    private val actionbarSuspended get() = actionbarSuspensions.isNotEmpty()
+    internal val actionbarSuspended get() = actionbarSuspensions.isNotEmpty()
     private var foreground: ActionbarDisplay? = null
     private var visibleActionbar: ActionbarDisplay? = null
 
@@ -317,7 +317,13 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return sessionId
     }
 
-    fun sendTitleAndSubtitle(title: String, subtitle: String, timing: Timing, delay: Long = 0, exactTiming: Boolean = false, format: TextFormat? = TextFormat.LEGACY): Long {
+    fun sendTitleAndSubtitle(title: String, subtitle: String, timing: Timing, delay: Long = 0, exactTiming: Boolean = false, format: TextFormat? = TextFormat.LEGACY): Long =
+        sendTitleAndSubtitle(title, subtitle, timing, delay, exactTiming, format, null)
+
+    internal fun sendTitleAndSubtitle(
+        title: String, subtitle: String, timing: Timing, delay: Long = 0, exactTiming: Boolean,
+        format: TextFormat?, delivered: (() -> Unit)?
+    ): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
         val sessionId = nextTitleSessionId()
@@ -328,7 +334,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             val titleAnimation = createAnimation(title, format, timing)
             val subtitleAnimation = createAnimation(subtitle, format, timing)
             if (titleAnimation.refreshWhileVisible || subtitleAnimation.refreshWhileVisible) {
-                playLiveTitle(titleAnimation, subtitleAnimation, timing, delay, exactTiming, format)
+                playLiveTitle(titleAnimation, subtitleAnimation, timing, delay, exactTiming, format, delivered)
                 return@launch
             }
 
@@ -348,7 +354,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     showTitle(Title.title(
                         title.item.component(format),
                         subtitle.item.component(format),
-                        maxOf(title.timing, subtitle.timing).toTitleTimes(timing.takeIf { exactTiming })))
+                        maxOf(title.timing, subtitle.timing).toTitleTimes(timing.takeIf { exactTiming })), delivered)
                 }
         }
 
@@ -385,7 +391,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private suspend fun playLiveTitle(
         title: TimelineAnimation<PlayerContext, HudFrame>?, subtitle: TimelineAnimation<PlayerContext, HudFrame>?,
-        timing: Timing, wait: Long, exactTiming: Boolean, format: TextFormat?
+        timing: Timing, wait: Long, exactTiming: Boolean, format: TextFormat?, delivered: (() -> Unit)? = null
     ) {
         delay(wait)
         val top = title?.let { DisplayPlayback(it, format, loop = false) }
@@ -414,6 +420,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 // Bukkit always writes both lines. Send the pair together even if only one changed.
                 if (current != null && caption != null) {
                     deliverTitle(Title.title(current, caption, remaining))
+                    delivered?.invoke()
                 } else {
                     runtimeVersionModule.sendTitleTimes(player, remaining)
                     current?.let { runtimeVersionModule.sendTitle(player, it.titleLine("Title")) }
@@ -433,12 +440,17 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         lifetime: ActionbarLifetime = ActionbarLifetime.Native,
         animationMode: ActionbarAnimationMode = ActionbarAnimationMode.LOOP,
         messageId: String? = null
+    ): Long = sendActionbar(message, delay, format, lifetime, animationMode, messageId, null)
+
+    private fun sendActionbar(
+        message: String, delay: Long, format: TextFormat?, lifetime: ActionbarLifetime,
+        animationMode: ActionbarAnimationMode, messageId: String?, delivered: (() -> Unit)?
     ): Long {
         requireRuntimeCapability(RuntimeCapability.ACTIONBAR)
 
         val animation: TimelineAnimation<PlayerContext, HudFrame> = createAnimation(message, format)
         stopActionbar()
-        val display = ActionbarDisplay(lifetime, source = message, messageId = messageId, format = format, mode = animationMode)
+        val display = ActionbarDisplay(lifetime, source = message, messageId = messageId, format = format, mode = animationMode, delivered = delivered)
         foreground = display
         visibleActionbar = display
         display.start(animation, delay)
@@ -881,9 +893,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         startSidebar(config.layout, config.updateIntervalMilliseconds)
     }
 
-    internal fun sendWelcomeActionbar(bar: MessageActionbar, format: TextFormat?) {
+    internal fun sendWelcomeActionbar(bar: MessageActionbar, format: TextFormat?, delivered: () -> Unit) {
         welcomeSessionId = sendActionbar(
             bar.text,
+            delay = 0,
+            delivered = delivered,
             format = if (bar.reference == null) format else bar.namedFormat,
             lifetime = bar.definition.lifetime,
             animationMode = bar.definition.animationMode ?: ActionbarAnimationMode.LOOP,
@@ -1109,9 +1123,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         ))
     }
 
-    private suspend fun showTitle(title: Title) {
+    private suspend fun showTitle(title: Title, delivered: (() -> Unit)?) {
         callRuntime(runtimeVersionModule.threadingPolicy.title) {
             deliverTitle(title)
+            delivered?.invoke()
         }
     }
 
@@ -1179,7 +1194,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         var source: String? = null,
         val messageId: String? = null,
         val format: TextFormat? = null,
-        val mode: ActionbarAnimationMode = ActionbarAnimationMode.LOOP
+        val mode: ActionbarAnimationMode = ActionbarAnimationMode.LOOP,
+        var delivered: (() -> Unit)? = null
     ) {
         val sessionId = nextActionbarSessionId()
         var job: Job? = null
@@ -1236,9 +1252,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         fun resume() = update(resuming = true)
 
         fun present(frame: Component) {
-            if (!actionbarSuspended) runtimeVersionModule.sendActionBar(
-                player, delivery(frame, "Actionbar", plugin.hudFormatting.modernColors)
-            )
+            if (!actionbarSuspended) {
+                runtimeVersionModule.sendActionBar(player, delivery(frame, "Actionbar", plugin.hudFormatting.modernColors))
+                display.delivered?.invoke()
+                display.delivered = null
+            }
             lastSent = frame
             lastUpdate = start.elapsedNow().inWholeMilliseconds
         }
