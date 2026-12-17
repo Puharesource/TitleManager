@@ -157,7 +157,10 @@
     <h2 id="editorTitle">Configuration</h2>
     <p id="directory"></p>
     <select id="filename" aria-label="File"></select>
-    <textarea id="text" aria-label="File contents" spellcheck="false"></textarea>
+    <div class="source">
+      <pre id="highlight" aria-hidden="true"></pre>
+      <textarea id="text" aria-label="File contents" spellcheck="false"></textarea>
+    </div>
     <div role="alert"></div>
     <div class="bar">
       <button class="push cancel">Cancel</button>
@@ -329,6 +332,7 @@
   <script src="sidebar.js"></script>
   <script src="player-list.js"></script>
   <script src="scenario.js"></script>
+  <script src="editor.js"></script>
   <script src="viewer.js"></script>
   <script src="package.js"></script>
   <script src="environment.js"></script>

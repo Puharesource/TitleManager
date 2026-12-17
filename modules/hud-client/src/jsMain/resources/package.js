@@ -62,7 +62,6 @@ byId('downloadZip').onclick = () => {
 };
 
 byId('editPackage').onclick = () => {
-    pause();
     const editor = byId('editor');
     const alert = editor.querySelector('[role=alert]');
     openEditor({ ...session.files }, 'Edit multiple files together. Replay returns to this tick. Cancel discards drafts.');
