@@ -3,7 +3,9 @@ package org.bukkit.craftbukkit.v1_20_R3
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.hud.paperProtocols
 import org.bukkit.craftbukkit.v1_17_R1.Spigot17Runtime
+import dev.tarkan.titlemanager.simulation.titleTarget
 import dev.tarkan.titlemanager.simulation.playerWriter
+import dev.tarkan.titlemanager.simulation.forPaperWriter
 import dev.tarkan.titlemanager.simulation.PlayerInfo
 import dev.tarkan.titlemanager.simulation.SimulatedPlayer
 import dev.tarkan.titlemanager.simulation.SimulatedServer
@@ -25,6 +27,8 @@ open class ModernPlayer(private val simulation: ServerMock, name: String, send: 
     private val wire = paperProtocols.getValue(version)
     private val runtime = if (wire.nbt) PaperRuntime else JsonPaperRuntime
 
+    override fun getProtocolVersion() = titleTarget(version).release.protocol
+
     private val bars = mutableMapOf<BossBar, DeliveryBossBar>()
 
     override fun showBossBar(bar: BossBar) {
@@ -43,7 +47,7 @@ open class ModernPlayer(private val simulation: ServerMock, name: String, send: 
     override fun showTitle(title: Title) {
         val times = requireNotNull(title.times())
         val gson = GsonComponentSerializer.gson()
-        runtime.richTitle.invoke(null, gson.serialize(title.title()), gson.serialize(title.subtitle()),
+        runtime.richTitle.invoke(null, gson.serialize(title.title().forPaperWriter()), gson.serialize(title.subtitle().forPaperWriter()),
             (times.fadeIn().toMillis() / 50).toInt(), (times.stay().toMillis() / 50).toInt(),
             (times.fadeOut().toMillis() / 50).toInt(), receiver)
     }
@@ -69,11 +73,11 @@ open class ModernPlayer(private val simulation: ServerMock, name: String, send: 
 
     override fun sendPlayerListHeaderAndFooter(header: Component, footer: Component) {
         val gson = GsonComponentSerializer.gson()
-        runtime.richList.invoke(null, gson.serialize(header), gson.serialize(footer), receiver)
+        runtime.richList.invoke(null, gson.serialize(header.forPaperWriter()), gson.serialize(footer.forPaperWriter()), receiver)
     }
 
     override fun sendActionBar(message: Component) {
-        runtime.richActionbar.invoke(null, GsonComponentSerializer.gson().serialize(message), receiver)
+        runtime.richActionbar.invoke(null, GsonComponentSerializer.gson().serialize(message.forPaperWriter()), receiver)
     }
 
     override fun sendActionBar(message: String) {

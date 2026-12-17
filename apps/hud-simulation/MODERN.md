@@ -23,7 +23,7 @@ overflow rejection, duplicate suppression and cleanup.
 | 1.20.3–1.20.4 | Paper 1.20.4 | Anonymous network NBT, separate score reset and optional number formats |
 | 1.20.5–1.21.1 | 1.21.1 | Changed IDs before list order |
 | 1.21.2–1.21.3 | 1.21.3 | List order on join |
-| 1.21.4 | 1.21.4 | Hat field after list order |
+| 1.21.4 | 1.21.4 | Hat field after list order and custom text shadows |
 | 1.21.5–1.21.8 | 1.21.5 | Team visibility and collision become VarInts |
 | 1.21.9–1.21.11 | 1.21.11 | Changed IDs before 26.x |
 | 26.1–26.1.2 | 26.1.2 | Last team format with color before prefix and suffix |
@@ -54,9 +54,17 @@ after 1.18 and server startup remain unverified. These cases use the
 dedicated Paper actionbar, default team parameters, offline survival
 profiles without keys, list order zero and hats enabled. They do not model
 arbitrary roster flags, skin rendering or non-default ordering.
-The plugin sends visible scores. The client also reads blank formats from
-independent reference packets, including score-specific display text.
-Styled and fixed number formats remain unsupported.
+The simulation also supports styled and fixed Sidebar values.
+
+From protocol 769, the simulation passes an explicit shadow colour through
+the isolated 1.20.4 writer in the otherwise unused HUD insertion field.
+[NetworkBuffer](../../modules/hud-paper/src/main/kotlin/NetworkBuffer.kt)
+restores the signed `shadow_color` integer before Paper writes network NBT.
+The server still constructs the packets and converts the rest of the text.
+A [protocol 769 reference](REFERENCES.md#shadow-colour-on-a-1214-title)
+checks the channel order, absent field and explicit zero independently.
+The formatting tests also check the delivered fields across the 1.21.3
+and 1.21.4 boundary and both later team layouts.
 
 ### Reproduce the reference packets
 

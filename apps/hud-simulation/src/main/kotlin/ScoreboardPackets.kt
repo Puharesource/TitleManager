@@ -60,7 +60,7 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
 
     fun component(name: String, value: Component, heading: Boolean) {
         val gson = loader.loadClass("net.kyori.adventure.text.serializer.gson.GsonComponentSerializer")
-        val json = GsonComponentSerializer.gson().serialize(value)
+        val json = GsonComponentSerializer.gson().serialize(value.forPaperWriter())
         val text = gson.getMethod("deserialize", Any::class.java).invoke(gson.getMethod("gson").invoke(null), json)
         val owner = if (heading) objectives.getValue(name) else teams.getValue(name)
         owner.javaClass.getMethod(if (heading) "displayName" else "prefix", loader.loadClass("net.kyori.adventure.text.Component"))
@@ -145,7 +145,7 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
                 val styled = (format as? StyledFormat)?.let { Component.text("0").style(it.style()) }
                 val serializer = GsonComponentSerializer.gson()
                 send(PaperRuntime.scoreWriter.invoke(null, entry, name, value, format != null,
-                    fixed?.let(serializer::serialize), styled?.let(serializer::serialize)))
+                    fixed?.forPaperWriter()?.let(serializer::serialize), styled?.forPaperWriter()?.let(serializer::serialize)))
             }
             json -> {
                 if (first && value != 0) scorePacket(name, entry, 0)
