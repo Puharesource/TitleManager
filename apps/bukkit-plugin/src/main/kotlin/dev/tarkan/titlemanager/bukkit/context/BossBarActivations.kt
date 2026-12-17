@@ -42,6 +42,12 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     }
 
     internal data class Key(val id: String, val owner: Plugin, val audience: Audience)
+    internal class Reference(
+        val id: String,
+        val type: BossBarType,
+        val apply: (BossBarDefinition) -> BossBarDefinition
+    )
+
     private data class Identity(val owner: Plugin, val id: String)
     private val visible = mutableMapOf<UUID, Map<Identity, Activation>>()
     private var sequence = 0L
@@ -53,10 +59,16 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         this.config = config
         this.contexts = contexts
         for ((key, activation) in active.toMap()) {
-            val bar = config?.bars?.get(key.id)
-            val removed = activation.custom == null && (bar == null || !bar.enabledAnywhere || bar.type != activation.type)
-            if (config == null || removed || activation.remaining?.quantity == 0L) {
+            val reference = activation.reference
+            val bar = config?.bars?.get(reference?.id ?: key.id)
+            if (config == null || activation.remaining?.quantity == 0L) {
                 activation.stop()
+            } else if (reference != null || activation.custom == null) {
+                if (bar == null || !bar.enabledAnywhere || bar.type != (reference?.type ?: activation.type)) {
+                    activation.stop()
+                } else if (reference != null) {
+                    activation.custom = BossBarDisplays(reference.apply(bar), "bars.${reference.id}")
+                }
             }
         }
         for ((id, bar) in config?.bars.orEmpty()) {
@@ -77,17 +89,45 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     fun show(id: String, player: Player, owner: Plugin = plugin, definition: BossBarDefinition? = null) =
         activate(Key(id, owner, Audience.Personal(player.uniqueId)), definition)
 
-    private fun activate(key: Key, definition: BossBarDefinition?): Activation {
+    internal fun requireSupport() {
         if (!support.available) throw UnsupportedOperationException(support.diagnostics.render())
+    }
+
+    internal fun activate(key: Key, definition: BossBarDefinition?, reference: Reference? = null): Activation {
+        requireSupport()
         val id = key.id
         val settings = requireNotNull(config) { "Boss bars are disabled" }
         val bar = requireNotNull((definition ?: settings.bars[id])?.takeIf { it.enabledAnywhere }) { "Unknown or disabled Boss bar '$id'" }
         require(bar.type != BossBarType.PERSISTENT) { "Boss bar '$id' starts automatically" }
-        val activation = Activation(key, bar.type, bar.duration, definition?.let { BossBarDisplays(it, "bars.$id") })
+        val activation = Activation(key, bar.type, bar.duration, definition?.let { BossBarDisplays(it, "bars.$id") }, reference)
         active.put(key, activation)?.stop()
         refresh(key.audience)
         activation.schedule()
         return activation
+    }
+
+    internal fun managed(player: Player? = null) = active.values.filter {
+        it.key.owner === plugin && (player == null || player.uniqueId in it.key.audience)
+    }
+
+    internal fun current(player: Player, id: String): Activation? =
+        visible[player.uniqueId]?.get(Identity(plugin, id)) ?: managed(player)
+            .filter { it.key.id == id && it.includes(player.uniqueId) }
+            .reduceOrNull { best, next -> if (next.outranks(best)) next else best }
+
+    internal fun broadcasts() = managed().filter {
+        it.key.audience is Audience.Targeted || it.key.audience == Audience.Server
+    }.sortedByDescending { it.startedOrder }
+
+    internal fun clearManaged(player: Player?) {
+        // Reconcile once, so clearing an override cannot briefly show a covered broadcast.
+        for (bar in managed(player)) {
+            if (bar.key.audience == Audience.Persistent) continue
+            if (player == null || bar.key.audience is Audience.Personal) bar.stop()
+            else bar.exclude(player.uniqueId)
+        }
+        if (player == null) refresh(Audience.Server)
+        else reconcile(contexts.getContext(player), mutableMapOf())
     }
 
     private fun updateTask() {
@@ -185,9 +225,10 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         internal val key: Key,
         internal val type: BossBarType,
         private val duration: TitleManagerDuration?,
-        internal val custom: BossBarDisplays? = null
+        internal var custom: BossBarDisplays? = null,
+        internal val reference: Reference? = null
     ) : AutoCloseable {
-        private val startedOrder = sequence++
+        internal val startedOrder = sequence++
         private var ticks = 0L
         private var lastRefresh = 0L
         private val started = plugin.elapsedTimeSource.markNow()
@@ -204,8 +245,10 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         internal fun includes(player: UUID) =
             player in key.audience && player !in hidden && remaining?.quantity != 0L
 
+        internal fun exclude(player: UUID) = isActive && includes(player) && hidden.add(player)
+
         fun hide(player: Player) {
-            if (isActive && includes(player.uniqueId) && hidden.add(player.uniqueId)) {
+            if (exclude(player.uniqueId)) {
                 reconcile(contexts.getContext(player), mutableMapOf())
             }
         }

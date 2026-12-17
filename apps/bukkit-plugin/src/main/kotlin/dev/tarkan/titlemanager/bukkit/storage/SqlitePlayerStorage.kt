@@ -48,6 +48,17 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
         cache.remove(uuid)
     }
 
+    override suspend fun setBossBarEnabled(uuid: UUID, enabled: Boolean) {
+        connectionLock.withLock {
+            connection.prepareStatement("UPDATE playerinfo SET is_boss_bar_enabled = ? WHERE uuid = ?;").use { statement ->
+                statement.setBoolean(1, enabled)
+                statement.setString(2, uuid.toString())
+                statement.executeUpdate()
+            }
+        }
+        cache[uuid] = get(uuid).copy(isBossBarEnabled = enabled)
+    }
+
     override suspend fun setSidebarEnabled(uuid: UUID, enabled: Boolean) {
         cache[uuid] = get(uuid).copy(isSidebarEnabled = enabled)
 
@@ -147,7 +158,8 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
                     isPlayerListEnabled = resultSet.getBoolean("is_player_list_enabled"),
                     isWelcomeTitleEnabled = resultSet.getBoolean("is_welcome_title_enabled"),
                     isWelcomeActionbarEnabled = resultSet.getBoolean("is_welcome_actionbar_enabled"),
-                    isBackgroundActionbarEnabled = resultSet.getBoolean("is_background_actionbar_enabled")
+                    isBackgroundActionbarEnabled = resultSet.getBoolean("is_background_actionbar_enabled"),
+                    isBossBarEnabled = resultSet.getBoolean("is_boss_bar_enabled")
                 )
             }
         }
@@ -224,7 +236,7 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
             columns = playerInfoColumns()
         }
 
-        for (column in listOf("is_player_list_enabled", "is_welcome_title_enabled", "is_welcome_actionbar_enabled", "is_background_actionbar_enabled")) {
+        for (column in listOf("is_player_list_enabled", "is_welcome_title_enabled", "is_welcome_actionbar_enabled", "is_background_actionbar_enabled", "is_boss_bar_enabled")) {
             if (column !in columns) {
                 addBooleanColumn(column)
             }

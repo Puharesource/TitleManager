@@ -58,3 +58,33 @@ permissions:
   titlemanager.command.announce.preview:
     description: 'Allows private Announcement previews.'
     default: op
+  titlemanager.command.bossbar.show:
+    description: "Show a named Boss bar to one player."
+    default: op
+  titlemanager.command.bossbar.message:
+    description: "Send a personal Boss bar."
+    default: op
+  titlemanager.command.bossbar.broadcast:
+    description: "Broadcast a Boss bar."
+    default: op
+  titlemanager.command.bossbar.toggle:
+    description: "Toggle your optional Boss bars."
+    default: op
+  titlemanager.command.bossbar.list:
+    description: "List named Boss bars."
+    default: op
+  titlemanager.command.bossbar.active:
+    description: "Inspect active Boss bars and remaining times."
+    default: op
+  titlemanager.command.bossbar.hide:
+    description: "Hide a Boss bar activation for one player."
+    default: op
+  titlemanager.command.bossbar.remove:
+    description: "End one Boss bar broadcast."
+    default: op
+  titlemanager.command.bossbar.clear:
+    description: "Clear temporary Boss bars for one player."
+    default: op
+  titlemanager.command.bossbar.clearall:
+    description: "End all temporary TitleManager Boss bars."
+    default: op

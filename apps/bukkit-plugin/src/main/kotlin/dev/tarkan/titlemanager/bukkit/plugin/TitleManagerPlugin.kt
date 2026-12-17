@@ -15,6 +15,7 @@ import dev.tarkan.titlemanager.bukkit.command.TitleManagerCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarBroadcastSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarMessageSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarSubCommand
+import dev.tarkan.titlemanager.bukkit.command.bossbar.BossBarSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.WelcomeActionbarToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.command.playerlist.PlayerListSubCommand
 import dev.tarkan.titlemanager.bukkit.command.playerlist.PlayerListToggleSubCommand
@@ -214,6 +215,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::AnnounceSubCommand)
                     singleOf(::TitleSubCommand)
                     singleOf(::ActionbarSubCommand)
+                    singleOf(::BossBarSubCommand)
                     singleOf(::SidebarSubCommand)
                     singleOf(::PlayerListSubCommand)
                     singleOf(::TitleBroadcastSubCommand)
@@ -291,6 +293,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                 val context = playerContextManager.getContext(player)
                 context.refreshBackgroundActionbar()
 
+                context.optionalBossBarsVisible = playerInfo.isBossBarEnabled
                 bossBars.join(context)
 
                 if (advancedConfiguration.usingConfig && playerInfo.isPlayerListEnabled) {
