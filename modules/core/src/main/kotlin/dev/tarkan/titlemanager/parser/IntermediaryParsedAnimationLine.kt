@@ -89,6 +89,9 @@ data class IntermediaryParsedAnimationLine(val timing: Timing, val text: String)
         return nodes.toList()
     }
 
+    /** Parse only variable references, leaving animation syntax literal in alias definitions. */
+    fun parseVariables(): List<IntermediaryLineNode> = parseVariables(IntermediaryTextNode(text))
+
     /**
      * Parses variable placeholders within a given text node.
      *

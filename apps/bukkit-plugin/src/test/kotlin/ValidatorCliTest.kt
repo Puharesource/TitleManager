@@ -492,6 +492,60 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `computed aliases check required providers only for enabled references without defaults`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("""
+            aliases:
+              badge: '%{rank} %{coins}'
+              rank: '%{papi:hud_rank|title}'
+              coins: '%{balance|round:2}'
+        """.trimIndent())
+        fun validate(code: Int) = report(candidate, code, "--vault-economy=unavailable")
+        validate(0)
+        candidate.resolve("player-list.yml").writeText("header: '%{badge}'")
+        val invalid = validate(1)
+        val error = invalid.getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "player-list.yml")
+        assertContains(error, "balance")
+        val checks = invalid.getValue("runtimeChecks").jsonArray
+        assertTrue(checks.any { "%hud_rank%" in it.toString() })
+        candidate.resolve("player-list.yml").writeText("header: '%{coins|default:Unknown}'")
+        validate(0)
+    }
+
+    @Test
+    fun `computed alias errors point to the definition even when unused`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for ((value, problem) in listOf(
+            "%{unknown-value}" to "unknown-value",
+            "%{health|fixed:13}" to "0 to 12",
+            "%{health|made-up}" to "made-up",
+            "%{health" to "}"
+        )) {
+            candidate.resolve("placeholder.yml").writeText("aliases: {stat: '$value'}")
+            val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+            assertContains(error, "placeholder.yml")
+            assertContains(error, "aliases.stat")
+            assertContains(error, problem)
+        }
+    }
+
+    @Test
+    fun `computed alias cycles identify the defining key and complete reference chain`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for ((aliases, chain) in listOf(
+            "A: '%{a|upper}'" to "A -> A",
+            "A: 'Hi %{B}', B: '%{Last|default:Guest}', Last: '%{a}'" to "A -> B -> Last -> A"
+        )) {
+            candidate.resolve("placeholder.yml").writeText("aliases: {$aliases}")
+            val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+            assertContains(error, "placeholder.yml")
+            assertContains(error, "aliases.A")
+            assertContains(error, chain)
+        }
+    }
+
+    @Test
     fun `a player placeholder collision warns once and suggests explicit access`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("aliases: {HeAlTh: Vitality, unit: points}")
