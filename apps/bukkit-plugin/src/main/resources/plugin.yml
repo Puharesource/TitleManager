@@ -88,3 +88,36 @@ permissions:
   titlemanager.command.bossbar.clearall:
     description: "End all temporary TitleManager Boss bars."
     default: op
+  titlemanager.command.countdown.start:
+    description: "Start a Countdown."
+    default: op
+  titlemanager.command.countdown.status:
+    description: "Inspect a Countdown."
+    default: op
+  titlemanager.command.countdown.restart:
+    description: "Reset and start a Countdown."
+    default: op
+  titlemanager.command.countdown.pause:
+    description: "Pause a relative Countdown."
+    default: op
+  titlemanager.command.countdown.resume:
+    description: "Resume a paused Countdown."
+    default: op
+  titlemanager.command.countdown.add:
+    description: "Extend a relative Countdown."
+    default: op
+  titlemanager.command.countdown.subtract:
+    description: "Shorten a relative Countdown."
+    default: op
+  titlemanager.command.countdown.reset:
+    description: "Return a Countdown to idle."
+    default: op
+  titlemanager.command.countdown.cancel:
+    description: "Cancel a Countdown."
+    default: op
+  titlemanager.command.countdown.setdeadline:
+    description: "Change an absolute Countdown deadline."
+    default: op
+  titlemanager.command.countdown.list:
+    description: "List Countdowns."
+    default: op
