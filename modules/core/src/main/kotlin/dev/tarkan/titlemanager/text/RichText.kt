@@ -4,6 +4,14 @@ import kotlin.jvm.JvmStatic
 
 private val fontKey = Regex("[a-z0-9._-]+:[a-z0-9._/-]+")
 
+/** An explicit shadow in Minecraft's packed ARGB format. Zero disables the shadow. */
+data class TextShadow(val argb: Int) {
+    companion object {
+        @JvmStatic
+        fun disabled() = TextShadow(0)
+    }
+}
+
 /** An unset property inherits from the parent. False explicitly disables a decoration. */
 data class RichStyle(
     val color: String? = null,
@@ -12,13 +20,27 @@ data class RichStyle(
     val italic: Boolean? = null,
     val underlined: Boolean? = null,
     val strikethrough: Boolean? = null,
-    val obfuscated: Boolean? = null
+    val obfuscated: Boolean? = null,
+    val shadow: TextShadow? = null
 ) {
+    // Keep the constructor used by existing Java and Kotlin plugins.
+    constructor(
+        color: String? = null, font: String? = null, bold: Boolean? = null, italic: Boolean? = null,
+        underlined: Boolean? = null, strikethrough: Boolean? = null, obfuscated: Boolean? = null
+    ) : this(color, font, bold, italic, underlined, strikethrough, obfuscated, null)
+
     init {
         require(font == null || fontKey.matches(font)) {
             "Invalid font '$font'. Expected a lowercase namespace:path such as minecraft:uniform."
         }
     }
+
+    // Retain the original copy and copy$default signatures for compiled plugins.
+    fun copy(
+        color: String? = this.color, font: String? = this.font, bold: Boolean? = this.bold,
+        italic: Boolean? = this.italic, underlined: Boolean? = this.underlined,
+        strikethrough: Boolean? = this.strikethrough, obfuscated: Boolean? = this.obfuscated
+    ) = RichStyle(color, font, bold, italic, underlined, strikethrough, obfuscated, shadow)
 
     internal fun inherit(parent: RichStyle) = RichStyle(
         color = color ?: parent.color,
@@ -27,7 +49,8 @@ data class RichStyle(
         italic = italic ?: parent.italic,
         underlined = underlined ?: parent.underlined,
         strikethrough = strikethrough ?: parent.strikethrough,
-        obfuscated = obfuscated ?: parent.obfuscated
+        obfuscated = obfuscated ?: parent.obfuscated,
+        shadow = shadow ?: parent.shadow
     )
 }
 
@@ -46,7 +69,21 @@ fun richText(
     strikethrough: Boolean? = null,
     obfuscated: Boolean? = null,
     children: List<RichText> = emptyList()
-) = RichText(text, RichStyle(color, font, bold, italic, underlined, strikethrough, obfuscated), children.toList())
+) = richText(text, color, font, bold, italic, underlined, strikethrough, obfuscated, children, null)
+
+/** Sets a shadow on this span and its children. Pass null to inherit. */
+fun richText(
+    text: String,
+    color: String? = null,
+    font: String? = null,
+    bold: Boolean? = null,
+    italic: Boolean? = null,
+    underlined: Boolean? = null,
+    strikethrough: Boolean? = null,
+    obfuscated: Boolean? = null,
+    children: List<RichText> = emptyList(),
+    shadow: TextShadow?
+) = RichText(text, RichStyle(color, font, bold, italic, underlined, strikethrough, obfuscated, shadow), children.toList())
 
 /** One object in a rich text span. Sources may still contain placeholder expressions. */
 sealed interface InlineObject {
@@ -87,6 +124,7 @@ data class RichText(
         fun underlined(value: Boolean) = apply { style = style.copy(underlined = value) }
         fun strikethrough(value: Boolean) = apply { style = style.copy(strikethrough = value) }
         fun obfuscated(value: Boolean) = apply { style = style.copy(obfuscated = value) }
+        fun shadow(value: TextShadow?) = apply { style = style.copy(shadow = value) }
         fun append(child: RichText) = apply { children.add(child) }
         fun append(text: String) = append(RichText(text))
         fun build() = RichText(text, style, children.toList())

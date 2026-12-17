@@ -1,17 +1,42 @@
 package dev.tarkan.titlemanager.bukkit.api.internal
 
+import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.text.RichStyle
 import dev.tarkan.titlemanager.text.RichText
+import dev.tarkan.titlemanager.text.TextShadow
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.format.NamedTextColor
+import net.kyori.adventure.text.format.ShadowColor
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.text.minimessage.MiniMessage
+import net.kyori.adventure.text.minimessage.tag.Tag
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
 import net.kyori.adventure.text.minimessage.tag.standard.StandardTags
+
+// Adventure truncates out-of-range alpha instead of rejecting it. Use the same
+// colour and opacity checks for authoring, API construction and styles.yml.
+private val shadowTags = TagResolver.builder()
+    .tag("shadow") { args, context ->
+        val color = args.popOr("Missing shadow color").value()
+        val opacity = if (args.hasNext()) args.pop().value().toDoubleOrNull()
+            ?: throw context.newException("Use a decimal shadow opacity from 0 to 1.") else null
+        if (args.hasNext()) throw context.newException("Use <shadow:color> or <shadow:color:opacity>.")
+        val shadow = try {
+            if (opacity == null) HudText.shadow(color) else HudText.shadow(color, opacity)
+        } catch (error: IllegalArgumentException) {
+            throw context.newException(error.message.orEmpty())
+        }
+        Tag.styling(ShadowColor.shadowColor(shadow.argb))
+    }
+    .tag("!shadow") { args, context ->
+        if (args.hasNext()) throw context.newException("Use <!shadow> without arguments.")
+        Tag.styling(ShadowColor.none())
+    }
+    .build()
 
 // Shared by the parser and the plugin's lint and delivery paths. Keep shaded Adventure
 // signatures out of the public documentation and Java completion suggestions.
@@ -19,7 +44,7 @@ import net.kyori.adventure.text.minimessage.tag.standard.StandardTags
 @get:JvmSynthetic
 val visualTags = TagResolver.resolver(
     StandardTags.color(), StandardTags.decorations(), StandardTags.font(),
-    StandardTags.gradient(), StandardTags.rainbow(), StandardTags.reset(), inlineTags
+    shadowTags, StandardTags.gradient(), StandardTags.rainbow(), StandardTags.reset(), inlineTags
 )
 /** @suppress */
 @get:JvmSynthetic
@@ -41,7 +66,8 @@ fun Component.toRichText(authored: Boolean = true): RichText {
         italic = state(TextDecoration.ITALIC),
         underlined = state(TextDecoration.UNDERLINED),
         strikethrough = state(TextDecoration.STRIKETHROUGH),
-        obfuscated = state(TextDecoration.OBFUSCATED)
+        obfuscated = state(TextDecoration.OBFUSCATED),
+        shadow = shadowColor()?.let { TextShadow(it.value()) }
     )
     return RichText(
         (this as? TextComponent)?.content().orEmpty(), style,
@@ -64,6 +90,7 @@ fun RichText.toComponent(color: (String) -> TextColor, spriteAtlas: (Key, Key?) 
     style.underlined?.let { builder.decoration(TextDecoration.UNDERLINED, it) }
     style.strikethrough?.let { builder.decoration(TextDecoration.STRIKETHROUGH, it) }
     style.obfuscated?.let { builder.decoration(TextDecoration.OBFUSCATED, it) }
+    style.shadow?.let { builder.shadowColor(ShadowColor.shadowColor(it.argb)) }
     for (child in children) builder.append(child.toComponent(color, spriteAtlas))
     return builder.build()
 }

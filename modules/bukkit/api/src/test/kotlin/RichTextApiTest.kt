@@ -1,6 +1,7 @@
 import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.RichText
+import dev.tarkan.titlemanager.text.TextShadow
 import dev.tarkan.titlemanager.text.richText
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -8,6 +9,54 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class RichTextApiTest {
+    @Test
+    fun `existing Java callers can copy a style without losing the shadow`() {
+        val style = HudText.parse("<shadow:gold>Hi</shadow>").runs().single().style
+        assertEquals(style.copy(bold = true), JavaGreeting.bold(style))
+    }
+
+    @Test
+    fun `shadow opacity includes both endpoints and invalid values never wrap to a different alpha`() {
+        val parsed = HudText.parse("<shadow:red:0>A</shadow><shadow:red:1>B</shadow>")
+        assertEquals(listOf(0x00FF5555, 0xFFFF5555.toInt()), parsed.runs().map { it.style.shadow?.argb })
+        for (invalid in listOf(-0.1, 1.01, Double.NaN, Double.POSITIVE_INFINITY)) {
+            assertFailsWith<IllegalArgumentException> { HudText.shadow("red", invalid) }
+            val tag = "<shadow:red:$invalid>"
+            assertEquals(tag + "A", HudText.parse(tag + "A").runs().joinToString("") { it.text })
+        }
+        for (invalid in listOf("purple", "#ABC", "#FFG000", "#FF0000GG", "#+12345")) {
+            assertFailsWith<IllegalArgumentException> { HudText.shadow(invalid) }
+        }
+    }
+
+    @Test
+    fun `Java Kotlin and MiniMessage agree on shadow inheritance opacity and embedded alpha`() {
+        val heading = richText("A", shadow = HudText.shadow("black", 0.8), children = listOf(
+            richText("B", shadow = HudText.shadow("#663300")),
+            richText("C", shadow = HudText.shadow("#FFAA007F")),
+            richText("D", shadow = TextShadow.disabled()),
+            richText("!"),
+        ))
+        val parsed = HudText.parse(
+            "<shadow:black:0.8>A<shadow:#663300>B</shadow><shadow:#FFAA007F:1>C</shadow><shadow:#00000000>D</shadow>!</shadow>"
+        )
+        assertEquals(listOf(0xCC000000.toInt(), 0x3F663300, 0x7FFFAA00, 0, 0xCC000000.toInt()),
+            heading.runs().map { it.style.shadow?.argb })
+        assertEquals(heading.runs(), parsed.runs())
+        assertEquals(heading.runs(), JavaGreeting.heading().runs())
+        assertEquals(null, HudText.parse("A").style.shadow)
+    }
+
+    @Test
+    fun `shadow tags preserve a half transparent gold shadow and restore it after a disabled symbol`() {
+        val title = HudText.parse("<shadow:gold:0.5>A<!shadow>☆</!shadow>!</shadow>")
+        val expected = HudText.fromAdventureJson(
+            """{"text":"A","shadow_color":2147461632,"extra":[{"text":"☆","shadow_color":0},"!"]}"""
+        )
+        assertEquals(expected.runs(), title.runs())
+        assertContains(HudText.toAdventureJson(title), "\"shadow_color\":0")
+    }
+
     @Test
     fun `heads keep skin sources and layer choices beside escaped tags and unresolved sprite expressions`() {
         val uuid = "12345678-1234-1234-1234-123456789abc"

@@ -122,6 +122,25 @@ or aliases. Each value is resolved for the recipient and checked as part of
 the key. A missing, empty or invalid value skips that sprite and produces
 a diagnostic. A replacement cannot introduce another tag or atlas argument.
 
+## Change a text shadow
+
+On a compatible server and client, use `minimessage` or `mixed` for the
+following Title. The name has a gold shadow, the exclamation mark returns
+to black and the subtitle keeps an opaque black shadow as the letters
+change colour.
+
+```yaml
+title: '<shadow:black:0.8>Welcome <shadow:gold:0.5>%{name}</shadow>!</shadow>'
+subtitle: '<shadow:#000000FF><gradient:red:gold>Welcome!</gradient></shadow>'
+```
+
+A named colour or `#RRGGBB` defaults to 0.25 opacity. Use a decimal from
+0 to 1 for transparent through opaque. With `#RRGGBBAA`, the last byte
+takes precedence over a separate opacity. Use `<!shadow>☆</!shadow>`
+or `<shadow:#00000000>☆</shadow>` to remove a symbol's shadow.
+Omitting the tag inherits the surrounding shadow. At the root, Minecraft
+uses its normal rendering.
+
 ## Reuse a heading and logo
 
 Create an optional `styles.yml` alongside `advanced.yml`.
@@ -132,7 +151,9 @@ styles:
     color: "#FFD700"
     bold: true
     font: "myserver:heading"
+    shadow: {color: "#663300", opacity: 0.8}
   server-logo:
+    shadow: false
     font: "myserver:logo"
     fallback:
       font: "minecraft:default"
@@ -156,7 +177,8 @@ the heading again and the separator returns to white.
 Style names are case-sensitive. Use letters, numbers, dots, underscores or
 hyphens. Omit a property to inherit it. Set `bold`, `italic`, `underlined`,
 `strikethrough` or `obfuscated` to `false` to turn it off inside the span.
-For a Sidebar score, use just the opening tag in `scoreStyle`.
+Use `shadow: false` to remove a shadow inside the style. Omit `shadow` to
+inherit it. For a Sidebar score, use just the opening tag in `scoreStyle`.
 
 A style's `fallback` applies to every use of its font. You can specify
 `packId` here or under `fontFallbacks` in `advanced.yml`. If both files
