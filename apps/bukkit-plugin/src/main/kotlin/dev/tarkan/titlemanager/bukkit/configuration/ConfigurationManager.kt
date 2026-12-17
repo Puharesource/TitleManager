@@ -50,6 +50,7 @@ class ConfigurationManager private constructor(
         val CONFIGURATION_FILE_NAMES = ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES
     }
 
+    internal val namedStyles: NamedStyles
     val advancedConfiguration: AdvancedConfiguration
     val playerListConfiguration: PlayerListConfiguration
     val placeholderConfiguration: PlaceholderConfiguration
@@ -75,7 +76,9 @@ class ConfigurationManager private constructor(
             val file = dataFolder.resolve(it)
             file.isRegularFile() && file.fileSize() > 0
         } || dataFolder.resolve("animations").let { it.isDirectory() && it.listDirectoryEntries("*.txt").isNotEmpty() }
-        advancedConfiguration = readConfiguration(ADVANCED_CONFIGURATION_FILE_NAME, existing)
+        val advanced = readConfiguration<AdvancedConfiguration>(ADVANCED_CONFIGURATION_FILE_NAME, existing)
+        namedStyles = NamedStyles(dataFolder, advanced)
+        advancedConfiguration = advanced.copy(fontFallbacks = namedStyles.fallbacks)
         val legacy = advancedConfiguration.textFormat == TextFormat.LEGACY
         playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME, legacy)
         placeholderConfiguration = readConfiguration(PLACEHOLDER_CONFIGURATION_FILE_NAME)
@@ -100,7 +103,7 @@ class ConfigurationManager private constructor(
             welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)
         }
         scoreboardConfiguration = try {
-            ScoreboardConfiguration(readConfiguration(SCOREBOARD_CONFIGURATION_FILE_NAME, legacy), advancedConfiguration.textFormat)
+            ScoreboardConfiguration(readConfiguration(SCOREBOARD_CONFIGURATION_FILE_NAME, legacy), advancedConfiguration.textFormat, namedStyles)
         } catch (error: IllegalArgumentException) {
             throw ConfigurationLoadException(SCOREBOARD_CONFIGURATION_FILE_NAME, error)
         }
@@ -127,6 +130,7 @@ class ConfigurationManager private constructor(
         warnings = buildList {
             addAll(formattingWarnings(dataFolder))
             if (welcomes != null) {
+                addAll(welcomes.warnings)
                 for (file in listOf(WELCOME_TITLE_CONFIGURATION_FILE_NAME, WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)) {
                     if (dataFolder.resolve(file).exists()) add("welcome.yml: Ignoring $file while the unified Welcome is present.")
                 }

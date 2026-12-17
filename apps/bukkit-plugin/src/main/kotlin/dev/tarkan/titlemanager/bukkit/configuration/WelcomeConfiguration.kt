@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.configuration
 
 import dev.tarkan.titlemanager.selection.SelectionEntry
 import dev.tarkan.titlemanager.selection.SelectionStrategy
+import dev.tarkan.titlemanager.selection.SelectionWarning
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -33,6 +34,7 @@ internal class WelcomeConfiguration(
 internal class WorldWelcomes(val onJoin: WelcomeContext, val onEnter: WelcomeContext)
 
 internal class WelcomeContext(
+    val path: String,
     val selection: SelectionStrategy,
     val avoidRepeats: Boolean,
     val enabled: Boolean,
@@ -40,7 +42,18 @@ internal class WelcomeContext(
     val defaults: DisplayMessage,
     val variants: Map<String, WelcomeVariantFields>?,
     val entries: List<SelectionEntry<DisplayMessage>>
-)
+) {
+    // Keep unavailable identifiers in the selector's history across temporary disablement.
+    fun isEnabled(entry: SelectionEntry<DisplayMessage>) = variants?.get(entry.id)?.enabled != false
+    val enabledEntries = entries.filter(::isEnabled)
+
+    fun warning(warning: SelectionWarning) =
+        "welcome.yml: $path: ${warning.message} Set avoidRepeats: false for proportional selection."
+
+    val weightWarning = if (selection == SelectionStrategy.WEIGHTED && avoidRepeats &&
+        enabledEntries.size == 2 && enabledEntries[0].weight != enabledEntries[1].weight
+    ) warning(SelectionWarning.INEFFECTIVE_WEIGHTS) else null
+}
 
 internal class WelcomeCatalog(
     file: WelcomeConfiguration,
@@ -62,14 +75,17 @@ internal class WelcomeCatalog(
         )
     }
 
-    val enabledMessages = buildSet {
+    private val enabledContexts = buildSet {
         add(default)
         add(firstJoin)
         for (world in worlds.values) {
             add(world.onJoin)
             add(world.onEnter)
         }
-    }.filter { it.enabled }.flatMap { context -> context.entries.map { it.value } }
+    }.filter { it.enabled }
+
+    val enabledMessages = enabledContexts.flatMap { context -> context.enabledEntries.map { it.value } }
+    val warnings = enabledContexts.mapNotNull { it.weightWarning }
 
     private fun resolve(path: String, fields: WelcomeFields, parent: WelcomeContext? = null): WelcomeContext {
         val direct = fields.title != null || fields.subtitle != null || fields.actionbar != null || fields.bossBar != null
@@ -84,7 +100,7 @@ internal class WelcomeCatalog(
         val entries = if (variants == null) {
             listOf(SelectionEntry("default", defaults, weight))
         } else {
-            variants.mapNotNull { (id, variant) ->
+            variants.map { (id, variant) ->
                 val source = "$path.variants.$id"
                 require(id.isNotBlank()) { "$source needs a non-blank variant identifier" }
                 val message = variant.resolve(source, bars, actionbars, defaults)
@@ -93,7 +109,7 @@ internal class WelcomeCatalog(
                     "$source needs a Title, subtitle, Actionbar or Boss bar"
                 }
                 if (fields.variants != null) record(source, variant, message)
-                SelectionEntry(id, message, variant.weightAt(source, weight)).takeUnless { variant.enabled == false }
+                SelectionEntry(id, message, variant.weightAt(source, weight))
             }
         }
         val strategy = fields.selection?.let { name ->
@@ -102,7 +118,7 @@ internal class WelcomeCatalog(
             }
         } ?: parent?.selection ?: SelectionStrategy.RANDOM
         val avoidRepeats = fields.avoidRepeats ?: parent?.avoidRepeats ?: true
-        return WelcomeContext(strategy, avoidRepeats, enabled, weight, defaults, variants, entries)
+        return WelcomeContext(path, strategy, avoidRepeats, enabled, weight, defaults, variants, entries)
     }
 
     private fun record(path: String, fields: MessageFields, message: DisplayMessage) {

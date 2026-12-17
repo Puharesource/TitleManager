@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.animation
 
 import dev.tarkan.titlemanager.animation.*
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.NamedStyles
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
@@ -21,7 +22,8 @@ internal class MiniMessageAnimations(
     private val placeholders: PlaceholderConfiguration,
     gradients: GradientsConfiguration,
     files: List<Path>,
-    private val lines: IntermediaryParser
+    private val lines: IntermediaryParser,
+    val namedStyles: NamedStyles
 ) {
     private val animations = AnimationPlaceholderRegistry.build<PlayerContext> {
         addBuiltinAnimations(gradients, String::color)
@@ -55,7 +57,7 @@ internal class MiniMessageAnimations(
                         FrameSequence(lines.parseText(source.readText()).map { parse(it, format, requireAvailable) })
                             .mapFrames(HudFrame::nested)
                     } else animations[node.id]?.compile(node.data)?.mapFrames {
-                        if (node.id.equals("cycle", true)) HudFrame(it) else HudFrame(format.parseComponent(it))
+                        if (node.id.equals("cycle", true)) HudFrame(it) else HudFrame(format.parseComponent(it, namedStyles))
                     } ?: literal("Unknown-Animation-Placeholder")
                 }
                 else -> error("Unknown animation node")

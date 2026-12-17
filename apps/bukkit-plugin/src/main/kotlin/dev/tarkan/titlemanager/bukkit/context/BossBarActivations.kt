@@ -147,6 +147,14 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     fun show(id: String, player: Player, owner: Plugin = plugin, definition: BossBarDefinition? = null) =
         activate(Key(id, owner, Audience.Personal(player.uniqueId)), definition)
 
+    internal fun canWelcome(player: Player, bar: MessageBossBar, optional: Boolean): Boolean {
+        if (config == null) return false
+        val display = bar.displays[player.world.name]
+        if (!display.bar.enabled || (!optional && !display.bar.mandatory)) return false
+        val countdown = display.followedCountdown ?: return true
+        return activeTimer(countdown, Audience.Personal(player.uniqueId)) != null
+    }
+
     internal fun announce(audience: Audience, bar: MessageBossBar, format: TextFormat, owner: Plugin = plugin): Activation? {
         if (config == null || !bar.definition.enabledAnywhere) return null
         val timer = bar.displays.followedCountdown?.let { activeTimer(it, audience) ?: return null }

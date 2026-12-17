@@ -172,6 +172,34 @@ map. Shared `delay`, `timings`, `selection` and `avoidRepeats` can stay alongsid
 A variant can override individual phases, set `enabled: false` or specify a positive
 `weight`. World settings under `worlds.<name>` are shared by `onJoin` and `onEnter`.
 
+TitleManager picks one variant for the whole Welcome. Disabled variants and
+variants with no display the player can receive are skipped. The default
+`selection: random` gives each eligible variant an equal chance. Use
+`sequential` for file order, `shuffle` to visit each eligible variant once
+per cycle, or `weighted` for relative frequencies.
+
+```yaml
+selection: weighted
+avoidRepeats: false
+variants:
+  community: {weight: 90, title: Join us, actionbar: Use /discord}
+  shop: {weight: 10, title: New items, actionbar: Use /shop}
+```
+
+With both variants eligible, this gives the community greeting a 90% chance
+on each visit. The default `avoidRepeats: true` excludes the previous choice
+before applying weights. Two choices then alternate regardless of their
+weights, which produces a warning. A single eligible choice can repeat.
+
+Welcome history is saved per player UUID and effective greeting in
+`playerinfo.sqlite`. A choice counts once the first part reaches the player.
+Disconnecting before that leaves the choice available. Explicit `firstJoin`,
+`onJoin` and `onEnter` overrides each have separate history. Keep variant
+identifiers when reordering or editing content to retain progress. Deleted
+identifiers are forgotten and new ones join the current shuffle cycle.
+Switching strategies resets sequence and shuffle progress while retaining
+the last surviving choice for repeat avoidance.
+
 A first visit always uses `firstJoin` or the root greeting, even in a configured
 world. A returning player gets the exact world's `onJoin` greeting, or the root
 greeting if the world is absent. Changing worlds triggers `onEnter` only for a

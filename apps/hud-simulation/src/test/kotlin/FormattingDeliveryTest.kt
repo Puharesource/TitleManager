@@ -38,6 +38,110 @@ class FormattingDeliveryTest {
     }
 
     @Test
+    fun `named style shorthand decorates visible Sidebar scores`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("styles.yml").writeText("styles: {heading: {color: gold, bold: true}}")
+        folder.resolve("scoreboard.yml").writeText("""
+            showScores: true
+            rows: [{text: Wins, scoreStyle: '<style:heading>'}]
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            join("Alice")
+            advanceTo(5)
+            assertEquals("§6§l0", client("Alice").sidebar?.rows?.single()?.value)
+        }
+    }
+
+    @Test
+    fun `a named style supplies literal fallback text for its logo on string transports`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("styles.yml").writeText("""
+            styles:
+              server-logo:
+                font: "myserver:logo"
+                fallback:
+                  font: "minecraft:default"
+                  text: "My Server"
+        """.trimIndent())
+        folder.resolve("welcome-title.yml").writeText("title: '<gold><style:server-logo>\uE000</style>!</gold>'\ndelayMilliseconds: 0")
+        scenario("1.15.2", folder) {
+            join("Alice", returning = true)
+            advanceTo(5)
+            assertEquals("§6My Server!", client("Alice").title)
+            assertContains(assertNotNull(hudWarning), "fallback text")
+        }
+    }
+
+    @Test
+    fun `named style overrides stay local across mixed mode placeholders and repeated refreshes`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("textFormat: legacy")
+        folder.resolve("styles.yml").writeText("""
+            styles:
+              badge: {color: gold, bold: true, italic: false, underlined: true, obfuscated: false, strikethrough: false}
+        """.trimIndent())
+        folder.resolve("placeholder.yml").writeText("""
+            aliases:
+              badge: '<style:badge>Hi <green><!bold>%{name}</!bold></green>!</style>'
+        """.trimIndent())
+        folder.resolve("player-list.yml").writeText("""
+            textFormat: mixed
+            header: '<red><italic>%{badge}?</italic></red>.'
+            footer: '&aReady'
+            updateIntervalMilliseconds: 50
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            val names = (1..16).map { "Player$it" }
+            names.forEach { join(it) }
+            val badge = RichStyle("gold", bold = true, italic = false, underlined = true,
+                obfuscated = false, strikethrough = false)
+            for (tick in listOf(5L, 25L)) {
+                advanceTo(tick)
+                for (name in names) {
+                    val list = client(name).apply { playerListOpen = true }.playerList
+                    assertEquals(listOf(
+                        RichText("Hi ", badge),
+                        RichText(name, badge.copy(color = "green", bold = false)),
+                        RichText("!", badge),
+                        richText("?", color = "red", italic = true),
+                        richText(".")
+                    ), list?.richHeader?.runs())
+                    assertEquals("§aReady", list?.footer)
+                    assertEquals(1, decoded(name).filterIsInstance<PlayerListPacket.HeaderFooter>().size)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `named style changes reach the Player list and Sidebar on reload`(@TempDir folder: File) {
+        val styles = """
+            styles:
+              heading:
+                color: "#FFD700"
+                bold: true
+                font: "myserver:heading"
+        """.trimIndent()
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("styles.yml").writeText(styles)
+        folder.resolve("player-list.yml").writeText("header: '<style:heading>Online</style>'")
+        folder.resolve("scoreboard.yml").writeText("title: '<style:heading>Rank</style>'")
+        scenario("1.20.4", folder) {
+            join("Alice")
+            fun checkHeadings(color: String) {
+                val style = RichStyle(color, font = "myserver:heading", bold = true)
+                val display = client("Alice").apply { playerListOpen = true }
+                assertEquals(listOf(RichText("Online", style)), display.playerList?.richHeader?.runs())
+                assertEquals(listOf(RichText("Rank", style)), display.sidebar?.richTitle?.runs())
+            }
+            advanceTo(5)
+            checkHeadings("#ffd700")
+            reload(ViewerFiles(folder).read() + ("styles.yml" to styles.replace("#FFD700", "aqua")))
+            advanceTo(10)
+            checkHeadings("aqua")
+        }
+    }
+
+    @Test
     fun `a late pack failure updates static logos on persistent displays without duplicating bars`(@TempDir folder: File) {
         val pack = UUID.randomUUID()
         val logo = "<font:myserver:logo>\uE000</font>"

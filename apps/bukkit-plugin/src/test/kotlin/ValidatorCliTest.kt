@@ -1,3 +1,4 @@
+import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.UnsupportedLegacyFeatureException
@@ -23,6 +24,60 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class ValidatorCliTest {
+    @Test
+    fun `malformed named style references identify animation frames`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("textFormat: minimessage\nheader: '\${ranks}'")
+        candidate.resolve("styles.yml").writeText("styles: {heading: {color: aqua}}")
+        val file = candidate.resolve("animations").createDirectory().resolve("ranks.txt")
+        for (reference in listOf("<style:unknown>", "<style:heading:bad>", "<style>", "<style:>")) {
+            file.writeText("[20]One\n[20]${reference}Two</style>")
+            val errors = validateOffline(candidate).errors
+            assertEquals(1, errors.size, reference)
+            for (part in listOf("animations/ranks.txt", "frame 2", reference)) assertContains(errors.single(), part)
+        }
+    }
+
+    @Test
+    fun `malformed named styles identify the definition and invalid field`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("advanced.yml").writeText("fontFallbacks: {myserver:logo: {text: Existing}}")
+        for ((key, definition, detail) in listOf(
+            Triple("heading", "color: nope", "color"),
+            Triple("heading", "color: '#123'", "color"),
+            Triple("heading", "font: Not:valid", "font"),
+            Triple("heading", "", "formatting"),
+            Triple("bad name", "bold: true", "name"),
+            Triple("logo", "fallback: {text: Logo}", "font"),
+            Triple("logo", "font: myserver:other, fallback: {text: ' '}", "fallback.text"),
+            Triple("logo", "font: myserver:logo, fallback: {text: Different}", "myserver:logo")
+        )) {
+            candidate.resolve("styles.yml").writeText("styles:\n  '$key': {$definition}")
+            val error = validateOffline(candidate).errors.single()
+            for (part in listOf("styles.yml", "styles.$key", detail)) assertContains(error, part)
+        }
+    }
+
+    @Test
+    fun `named style references resolve in modern fields and point back to their source`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val list = candidate.resolve("player-list.yml")
+        list.writeText("header: '<style:missing>Rank</style>'")
+        assertEquals(0, validateOffline(candidate).exitCode)
+        list.writeText("textFormat: mixed\nheader: '<style:missing>Rank</style>'")
+        val missing = validateOffline(candidate).errors.single()
+        for (detail in listOf("player-list.yml", "header", "missing", "styles.yml")) assertContains(missing, detail)
+        candidate.resolve("styles.yml").writeText("styles: {heading: {color: aqua}}")
+        list.writeText("textFormat: minimessage\nheader: '<style:heading>Rank</style>'\nfooter: '\\<style:literal>'")
+        val valid = validateOffline(candidate)
+        assertEquals(0, valid.exitCode, valid.errors.toString())
+        assertTrue(valid.warnings.none { "MiniMessage" in it })
+        list.writeText("textFormat: minimessage\nheader: '%{rank}'")
+        candidate.resolve("placeholder.yml").writeText("aliases: {rank: '<style:bad>Rank</style>'}")
+        val error = validateOffline(candidate).errors.single()
+        for (detail in listOf("placeholder.yml", "aliases.rank", "bad", "styles.yml")) assertContains(error, detail)
+    }
+
     @Test
     fun `font fallback diagnostics identify the key and reject unreadable replacements`() {
         val candidate = workspace.resolve("candidate").createDirectory()

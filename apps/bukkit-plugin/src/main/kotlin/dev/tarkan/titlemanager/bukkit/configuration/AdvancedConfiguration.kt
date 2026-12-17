@@ -54,7 +54,7 @@ data class FontFallback(
         }
     }
 
-    private companion object {
-        val unreadable = Regex("""[§\p{Cc}\p{Co}]""")
+    companion object {
+        private val unreadable = Regex("""[§\p{Cc}\p{Co}]""")
     }
 }

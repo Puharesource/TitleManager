@@ -93,7 +93,9 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversion: 
     val cleanup = Thread { copy.toFile().deleteRecursively() }
     Runtime.getRuntime().addShutdownHook(cleanup)
     try {
-        for (name in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES + ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME + ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME) {
+        val optional = listOf(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME, ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME,
+            ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME)
+        for (name in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES + optional) {
             val file = candidate.resolve(name)
             if (file.notExists(NOFOLLOW_LINKS)) continue
             copyInput(file, copy)

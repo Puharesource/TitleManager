@@ -8,6 +8,27 @@ import kotlin.test.assertEquals
 
 class WelcomeValidationTest {
     @Test
+    fun `unequal weights warn only when repeat avoidance forces alternation`(@TempDir folder: Path) {
+        for (avoid in listOf(true, false)) {
+            folder.resolve("welcome.yml").writeText("""
+                selection: weighted
+                avoidRepeats: $avoid
+                variants:
+                  community: {title: Join, weight: 90}
+                  shop: {title: Shop, weight: 10}
+                  extra: {title: Later, enabled: false}
+            """.trimIndent())
+            val report = validateOffline(folder)
+            assertEquals(0, report.exitCode, report.errors.joinToString())
+            val warnings = report.warnings.filter { "welcome.yml" in it }
+            if (avoid) {
+                assertContains(warnings.single(), "alternate")
+                assertContains(warnings.single(), "avoidRepeats: false")
+            } else assertEquals(emptyList(), warnings)
+        }
+    }
+
+    @Test
     fun `an explicit unified file reports ignored split files without requiring valid split content`(@TempDir folder: Path) {
         folder.resolve("welcome-title.yml").writeText("broken: [")
         folder.resolve("welcome.yml").writeText("title: Hello")

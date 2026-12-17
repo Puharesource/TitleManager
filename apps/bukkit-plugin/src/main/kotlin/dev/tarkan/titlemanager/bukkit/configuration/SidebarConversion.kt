@@ -16,7 +16,7 @@ internal fun convertSidebar(file: Path, source: String, sidebar: ScoreboardConfi
     if (sidebar.rows != null && sidebar.worlds.values.all { it.rows != null }) return null
     try {
         val proposed = convertLayouts(source, sidebar)
-        val converted = ScoreboardConfiguration(Yaml.default.decodeFromString<ScoreboardFile>(proposed), sidebar.textFormat)
+        val converted = ScoreboardConfiguration(Yaml.default.decodeFromString<ScoreboardFile>(proposed), sidebar.textFormat, sidebar.namedStyles)
         val comparisons = buildList {
             add(compareLayout("Main", sidebar, converted))
             require(sidebar.worlds.keys == converted.worlds.keys) { "Conversion changed the set of Sidebar worlds." }
