@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.text.RichText
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
+import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.format.TextDecoration
@@ -18,7 +19,7 @@ import net.kyori.adventure.text.minimessage.tag.standard.StandardTags
 @get:JvmSynthetic
 val visualTags = TagResolver.resolver(
     StandardTags.color(), StandardTags.decorations(), StandardTags.font(),
-    StandardTags.gradient(), StandardTags.rainbow(), StandardTags.reset()
+    StandardTags.gradient(), StandardTags.rainbow(), StandardTags.reset(), inlineTags
 )
 /** @suppress */
 @get:JvmSynthetic
@@ -26,8 +27,8 @@ val miniMessage = MiniMessage.builder().tags(visualTags).build()
 
 /** @suppress */
 @JvmSynthetic
-fun Component.toRichText(): RichText {
-    require(this is TextComponent) { "Resolve non-text Adventure components to literal text before importing them." }
+fun Component.toRichText(authored: Boolean = true): RichText {
+    require(this is TextComponent || (authored && this is TranslatableComponent)) { "Resolve non-text Adventure components to literal text before importing them." }
     fun state(key: TextDecoration) = when (decoration(key)) {
         TextDecoration.State.NOT_SET -> null
         TextDecoration.State.TRUE -> true
@@ -42,13 +43,16 @@ fun Component.toRichText(): RichText {
         strikethrough = state(TextDecoration.STRIKETHROUGH),
         obfuscated = state(TextDecoration.OBFUSCATED)
     )
-    return RichText(content(), style, children().map { it.toRichText() })
+    return RichText(
+        (this as? TextComponent)?.content().orEmpty(), style,
+        children().map { it.toRichText(authored) }, (this as? TranslatableComponent)?.inlineObject()
+    )
 }
 
 /** @suppress */
 @JvmSynthetic
 fun RichText.toComponent(color: (String) -> TextColor): Component {
-    val builder = Component.text().content(text)
+    val builder = inlineObject?.contents()?.let { Component.`object`().contents(it) } ?: Component.text().content(text)
     style.color?.let { builder.color(color(it)) }
     style.font?.let { builder.font(Key.key(it)) }
     style.bold?.let { builder.decoration(TextDecoration.BOLD, it) }

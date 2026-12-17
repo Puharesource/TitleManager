@@ -17,6 +17,179 @@ class AnnouncementScenarioTest {
         resolve("announcer.yml").writeText("enabled: true\n" + yaml.trimIndent())
     }
 
+    private fun File.inputs() = listFiles()!!.filter { it.extension == "yml" }.associate { it.name to it.readText() }
+
+    @Test
+    fun `a large edited shuffle visits new IDs once and switching strategy retains repeat avoidance`(@TempDir folder: File) {
+        fun configure(strategy: String, ids: List<String>) = folder.schedule("""
+            schedules:
+              news:
+                interval: 1t
+                selection: $strategy
+                avoidRepeats: true
+                messages: [${ids.joinToString { "{id: $it, chat: [$it]}" }}]
+        """)
+        configure("shuffle", listOf("seen"))
+        scenario("1.20.4", folder) {
+            val alice = join("Alice", returning = true)
+            advanceTo(1)
+            assertEquals("seen", alice.nextMessage())
+            val additions = (1..256).map { "tip-$it" }
+            configure("shuffle", additions + "seen")
+            reload(folder.inputs())
+            val cycle = additions.indices.map { index ->
+                advanceTo(2L + index)
+                checkNotNull(alice.nextMessage())
+            }
+            assertEquals(additions.toSet(), cycle.toSet())
+            configure("sequential", listOf(cycle.last(), "second", "third"))
+            reload(folder.inputs())
+            advanceTo(258)
+            assertEquals("second", alice.nextMessage())
+        }
+    }
+
+    @Test
+    fun `reload follows surviving IDs through edits and keeps duplicate content distinct`(@TempDir folder: File) {
+        fun configure(messages: String) = folder.schedule("""
+            messages:
+              shop: {chat: [Shop]}
+              tip: {chat: [Tip]}
+            schedules:
+              news: {interval: 10t, messages: [$messages]}
+        """)
+        configure("tip, {reference: shop, id: morning}, {reference: shop, id: evening}")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice", returning = true)
+            advanceTo(10)
+            assertEquals("Tip", alice.nextMessage())
+            configure("{reference: shop, id: evening}, tip, {reference: shop, id: morning}")
+            reload(folder.inputs())
+            advanceTo(20)
+            assertEquals("Shop", alice.nextMessage())
+            configure("{reference: shop, id: morning}, {id: extra, chat: [New]}, {reference: shop, id: evening}")
+            reload(folder.inputs())
+            advanceTo(30)
+            assertEquals("New", alice.nextMessage())
+            configure("{chat: [One]}, {chat: [Two]}, {chat: [Three]}")
+            reload(folder.inputs())
+            advanceTo(40)
+            assertEquals("One", alice.nextMessage())
+            configure("{chat: [Three]}, {chat: [Two]}, {chat: [One]}")
+            reload(folder.inputs())
+            advanceTo(50)
+            assertEquals("Two", alice.nextMessage())
+        }
+    }
+
+    @Test
+    fun `disconnect during a delay commits the choice and optional displays still respect preferences`(@TempDir folder: File) {
+        folder.resolve("boss-bars.yml").writeText("enabled: true")
+        folder.schedule("""
+            schedules:
+              news:
+                interval: 10t
+                selection: weighted
+                avoidRepeats: true
+                defaults: {delay: 4t}
+                messages:
+                  - {chat: [Shop], weight: 90}
+                  - {chat: [Tip], bossBar: {text: "Tip for %{name}", duration: 5t}, weight: 10}
+        """)
+        scenario("1.20.4", folder) {
+            val alice = join("Alice", returning = true)
+            advanceTo(11)
+            disconnect("Alice")
+            advanceTo(22)
+            assertEquals(null, alice.nextMessage())
+            val bob = join("Bob", returning = true)
+            val eve = join("Eve", returning = true)
+            bossBars.setOptionalVisible(bob, false)
+            advanceTo(35)
+            assertEquals("Tip", bob.nextMessage())
+            assertEquals("Tip", eve.nextMessage())
+            assertEquals(emptyList(), client("Bob").bossBars)
+            assertEquals("Tip for Eve", client("Eve").bossBars.single().text)
+            advanceTo(45)
+            assertEquals("Shop", bob.nextMessage())
+            assertEquals("Shop", eve.nextMessage())
+        }
+    }
+
+    @Test
+    fun `shuffle visits duplicate positions and random draws independently from the same definitions`(@TempDir folder: File) {
+        folder.schedule("""
+            messages:
+              shop: {chat: [Shop]}
+              tip: {chat: [Tip]}
+            schedules:
+              events:
+                interval: 6t
+                selection: shuffle
+                avoidRepeats: true
+                messages: [shop, shop, tip]
+              news:
+                interval: 12t
+                selection: random
+                messages: [shop, tip]
+        """)
+        scenario("1.20.4", folder) {
+            val alice = join("Alice", returning = true)
+            val shuffled = listOf("Shop", "Tip", "Shop", "Tip", "Shop", "Shop")
+            val random = listOf("Tip", "Tip", "Shop")
+            for (turn in 1..6) {
+                advanceTo(6L * turn)
+                assertEquals(shuffled[turn - 1], alice.nextMessage())
+                if (turn % 2 == 0) assertEquals(random[turn / 2 - 1], alice.nextMessage())
+                assertEquals(null, alice.nextMessage())
+            }
+        }
+    }
+
+    @Test
+    fun `one weighted choice serves both players and an empty interval skips a draw`(@TempDir folder: File) {
+        folder.schedule("""
+            messages:
+              event: {title: Event, subtitle: Tonight, actionbar: Join, chat: ["Join %{name}"]}
+              news:
+                title: Hello
+                subtitle: One
+                timings: {fadeIn: 0t, stay: 70t, fadeOut: 0t}
+                actionbar: {text: Ready, delay: 1t}
+                chat: ["Ready %{name}"]
+            schedules:
+              news:
+                interval: 10t
+                selection: weighted
+                messages: [{reference: event, weight: 5}, {reference: news, weight: 2}]
+        """)
+        fun replay() = scenario("1.20.4", folder) {
+            advanceTo(11)
+            val players = listOf(join("Alice", returning = true), join("Bob", returning = true))
+            advanceTo(22)
+            val reference = checkNotNull(javaClass.getResource("/paper/1.20.4-api.hex")).readText()
+                .lineSequence().take(4).map { it.substringAfter(' ') }.toList()
+            for (player in players) {
+                val name = player.name
+                assertEquals("Hello", client(name).title)
+                assertEquals("One", client(name).subtitle)
+                assertEquals("Ready", client(name).actionbar)
+                assertEquals("Ready $name", player.nextMessage())
+                val sent = packets(name).filter { it.tick >= 21L }
+                assertEquals(reference, sent.map { it.id.toString(16) + it.payload.toHexString() })
+            }
+            for (tick in listOf(31L, 41L)) {
+                advanceTo(tick)
+                for (player in players) {
+                    assertEquals("Event", client(player.name).title)
+                    assertEquals("Join", client(player.name).actionbar)
+                    assertEquals("Join ${player.name}", player.nextMessage())
+                }
+            }
+        }
+        replay().assertMatches(replay())
+    }
+
     @Test
     fun `legacy rotation advances on an empty server and reload waits a full interval before restarting`(@TempDir folder: File) {
         folder.schedule("announcements: {news: {interval: 1, actionbar: [First, Second]}}")

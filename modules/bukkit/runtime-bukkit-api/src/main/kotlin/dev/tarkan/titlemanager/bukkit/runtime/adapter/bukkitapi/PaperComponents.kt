@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi
 
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.ObjectComponent
 import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import org.bukkit.entity.Player
@@ -73,5 +74,5 @@ fun Component.hasFont(): Boolean = font() != null || children().any { it.hasFont
 private val decorations = TextDecoration.values()
 
 /** Legacy formatting cannot express a font or explicitly disable inherited decoration. */
-fun Component.requiresComponent(): Boolean = font() != null ||
+fun Component.requiresComponent(): Boolean = this is ObjectComponent || font() != null ||
     decorations.any { decoration(it) == TextDecoration.State.FALSE } || children().any { it.requiresComponent() }

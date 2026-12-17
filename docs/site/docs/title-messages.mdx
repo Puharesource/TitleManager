@@ -61,6 +61,31 @@ Omit a property to inherit it. `greeting.runs()` returns the visible spans
 with inheritance resolved on both JVM and Kotlin/JS. Text in these spans
 is literal, including placeholder expressions and markup.
 
+## Put a sprite or player head in a Title
+
+On Paper servers that support object components from Minecraft 1.21.9,
+try this in `welcome-title.yml`.
+
+```yaml
+textFormat: minimessage
+title: '<gold>Welcome <head:%{player}> %{player}!</gold>'
+subtitle: 'Mine <sprite:block/stone> stone'
+```
+
+A head accepts an account name, UUID or skin texture path such as
+`<head:entity/player/wide/steve>`. The outer layer is visible by default.
+Use `<head:Puharesource:false>` to hide it. Quote namespaced keys so the
+colon stays inside the identifier. For example, `<sprite:items:"hud:item/ruby">`
+requests a custom sprite from the items atlas. The player's resource pack
+must provide that sprite.
+
+You can also use these tags in `mixed` mode. Escape the opening bracket
+with `\<` to show a tag as text. Legacy fields keep the tags literally.
+A placeholder supplies only its identifier or part of it. Invalid resolved
+identifiers leave the surrounding text intact. Older Title routes use
+available player names and readable vanilla sprite names. Include a text
+label for custom artwork that players might not see.
+
 ## Reuse a heading and logo
 
 Create an optional `styles.yml` alongside `advanced.yml`.

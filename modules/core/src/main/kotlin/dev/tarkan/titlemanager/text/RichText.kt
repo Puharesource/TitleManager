@@ -48,12 +48,28 @@ fun richText(
     children: List<RichText> = emptyList()
 ) = RichText(text, RichStyle(color, font, bold, italic, underlined, strikethrough, obfuscated), children.toList())
 
-/** Literal text followed by ordered children. Each child inherits the enclosing style independently. */
+/** One object in a rich text span. Sources may still contain placeholder expressions. */
+sealed interface InlineObject {
+    data class PlayerHead(val source: String, val hat: Boolean = true) : InlineObject
+
+    /** A null atlas means the author left atlas selection to the target. */
+    data class Sprite(val source: String, val atlas: String? = null) : InlineObject
+}
+
+/** A literal or inline object followed by children, each inheriting the enclosing style independently. */
 data class RichText(
     val text: String,
     val style: RichStyle = RichStyle(),
-    val children: List<RichText> = emptyList()
+    val children: List<RichText> = emptyList(),
+    val inlineObject: InlineObject?
 ) {
+    constructor(text: String, style: RichStyle = RichStyle(), children: List<RichText> = emptyList()) :
+        this(text, style, children, null)
+
+    init {
+        require(inlineObject == null || text.isEmpty()) { "An inline object occupies its own span." }
+    }
+
     companion object {
         /** Starts a literal span. Use [Builder.append] to nest separately styled children. */
         @JvmStatic
@@ -80,7 +96,7 @@ data class RichText(
     fun runs(): List<RichText> = buildList {
         fun visit(span: RichText, parent: RichStyle) {
             val current = span.style.inherit(parent)
-            if (span.text.isNotEmpty()) add(RichText(span.text, current))
+            if (span.text.isNotEmpty() || span.inlineObject != null) add(RichText(span.text, current, inlineObject = span.inlineObject))
             for (child in span.children) visit(child, current)
         }
         visit(this@RichText, RichStyle())

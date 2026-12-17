@@ -13,6 +13,7 @@ import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.selection.SelectionEntry
+import dev.tarkan.titlemanager.selection.SelectionHistory
 import dev.tarkan.titlemanager.selection.SelectionStrategy
 import dev.tarkan.titlemanager.selection.TitleManagerSelector
 import dev.tarkan.titlemanager.time.CountdownClock
@@ -35,6 +36,8 @@ class AnnouncerService internal constructor(
     private var catalog = manager.announcements
     private var configuration = manager.announcerConfiguration
 
+    private val store = AnnouncementHistoryStore(plugin.dataFolder.toPath(), plugin.logger)
+    private var starting = true
     private val active = linkedMapOf<String, Schedule>()
     private val registrations = linkedSetOf<Registration>()
     private val direct = mutableListOf<Activation>()
@@ -51,6 +54,10 @@ class AnnouncerService internal constructor(
         // Rebuild in file order. Dropped schedules stop updating without closing visible displays.
         val previous = active.toMap()
         active.clear()
+        val saved = if (starting && configuration.enabled && catalog.schedules.values.any { it.persistSelection }) {
+            store.load()
+        } else emptyMap()
+        starting = false
         if (!configuration.enabled) {
             return
         }
@@ -59,13 +66,22 @@ class AnnouncerService internal constructor(
         if (schedules.isNotEmpty()) {
             // One clock sample for the entire update, in YAML order even across clock types.
             schedules.mapValuesTo(active) { (id, definition) ->
-                Schedule(id, definition.interval, definition.initialDelay,
-                    definition.messages.mapIndexed { index, message -> SelectionEntry(index.toString(), message) })
+                val counts = definition.messages.groupingBy { it.id }.eachCount()
+                Schedule(
+                    id, definition.interval, definition.initialDelay,
+                    definition.messages.mapIndexed { index, message ->
+                        val entryId = message.id?.takeIf { counts[it] == 1 } ?: "#${index + 1}"
+                        SelectionEntry(entryId, message, message.weight)
+                    },
+                    definition.selection, definition.avoidRepeats, plugin.announcementSeed(id),
+                    warned = true // Configuration warnings are reported at load time.
+                )
             }
             val initial = now()
             active.forEach { (id, schedule) ->
                 val old = previous[id]
-                if (old == null) schedule.reset(initial) else schedule.restore(old, initial)
+                if (old != null) schedule.restore(old, initial)
+                else schedule.reset(initial, saved[id]?.takeIf { schedules.getValue(id).persistSelection })
             }
             startUpdates()
         }
@@ -328,7 +344,8 @@ class AnnouncerService internal constructor(
         private val strategy: SelectionStrategy = SelectionStrategy.SEQUENTIAL,
         private val avoidRepeats: Boolean = false,
         private val seed: Long? = null,
-        private val owner: Plugin = plugin
+        private val owner: Plugin = plugin,
+        private var warned: Boolean = false
     ) {
         private var wait = initialDelay
         private var remaining = wait.quantity
@@ -341,7 +358,6 @@ class AnnouncerService internal constructor(
             if (seed == null) TitleManagerSelector(strategy, avoidRepeats)
             else TitleManagerSelector(strategy, avoidRepeats, seed)
         private lateinit var selector: TitleManagerSelector<AnnouncementEntry>
-        private var warned = false
 
         fun discardPending() {
             pending.clear()
@@ -387,7 +403,7 @@ class AnnouncerService internal constructor(
 
         fun restore(previous: Schedule, now: Moment) {
             selector = newSelector()
-            selector.restore(previous.selector.snapshot(), entries)
+            selector.restore(previous.history(), entries)
             paused = previous.paused
             pending += previous.pending
             latest = previous.latest
@@ -400,8 +416,11 @@ class AnnouncerService internal constructor(
             }
         }
 
-        fun reset(now: Moment) {
+        fun history() = selector.snapshot()
+
+        fun reset(now: Moment, history: SelectionHistory? = null) {
             selector = newSelector()
+            if (history != null) selector.restore(history, entries)
             restart(now, initialDelay)
             if (!paused && remaining == 0L) next(now)
         }
@@ -533,7 +552,12 @@ class AnnouncerService internal constructor(
     }
 
     override fun close() {
+        if (closed) return
         closed = true
+        if (!starting) {
+            val persisted = active.filterKeys { catalog.schedules.getValue(it).persistSelection }
+            store.save(persisted.mapValues { it.value.history() })
+        }
         detach()
         active.clear()
         updateTask?.cancel()

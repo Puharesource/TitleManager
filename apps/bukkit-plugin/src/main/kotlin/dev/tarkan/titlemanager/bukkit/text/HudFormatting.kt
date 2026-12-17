@@ -5,8 +5,10 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
+import net.kyori.adventure.text.ObjectComponent
+import net.kyori.adventure.text.`object`.PlayerHeadObjectContents
+import net.kyori.adventure.text.`object`.SpriteObjectContents
 import net.kyori.adventure.text.event.ClickEvent
-import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.hasFont
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
 import java.util.concurrent.ConcurrentHashMap
@@ -63,6 +65,24 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         report(field, "Minecraft ${version.minecraftVersion} truncated a sidebar $field to fit the $limit UTF-16 unit limit.")
     }
 
+    private val nativeObjects = version.minecraftVersion?.split('.')?.mapNotNull(String::toIntOrNull)?.let {
+        (it.firstOrNull() ?: 0) >= 26 || it.getOrNull(1) == 21 && (it.getOrNull(2) ?: 0) >= 9
+    } == true
+
+    private fun Component.needsAdaptation(): Boolean =
+        this is ObjectComponent || font() != null || children().any { it.needsAdaptation() }
+
+    private fun ObjectComponent.asText(surface: String): Component {
+        val label = when (val image = contents()) {
+            is PlayerHeadObjectContents -> image.name()
+            is SpriteObjectContents -> image.sprite().takeIf { it.namespace() == "minecraft" }?.value()
+                ?.substringAfterLast('/')?.replace('_', ' ')?.replaceFirstChar { it.uppercase() }
+        }
+        val reason = if (label == null) "No readable alternative available." else "Using fallback text."
+        report("object:$surface:$reason", "This $surface adapter cannot display the inline object. $reason")
+        return Component.text(label.orEmpty(), style()).children(children())
+    }
+
     fun delivery(
         text: Component,
         surface: String,
@@ -70,11 +90,12 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         fallbacks: Map<String, FontFallback>,
         loadedPacks: Map<String, Boolean>
     ): Component {
-        if (!text.hasFont()) return text
+        if (!text.needsAdaptation()) return text
+        val objects = nativeObjects && fonts && (surface == "Title" || surface == "subtitle")
         fun visit(part: Component, inherited: String?): Component {
             val key = part.font()?.asString()
             val font = key ?: inherited
-            var result = part
+            var result = if (part is ObjectComponent && !objects) part.asText(surface) else part
             if (font != null && font != "minecraft:default") {
                 val rule = fallbacks[font]
                 val loaded = rule?.packId?.let(loadedPacks::get)
@@ -82,7 +103,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
                     val reason = if (!fonts) "This $surface adapter cannot send $font."
                         else "$surface cannot use $font because the required pack is unavailable."
                     report("font:$surface", "$reason Using the default font.")
-                    if (fonts && key != null) result = part.font(Key.key("minecraft:default"))
+                    if (fonts && key != null) result = result.font(Key.key("minecraft:default"))
                     if (part is TextComponent && privateGlyph.containsMatchIn(part.content())) {
                         val replacement = rule?.text
                         if (replacement == null) {

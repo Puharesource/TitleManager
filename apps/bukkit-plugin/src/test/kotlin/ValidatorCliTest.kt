@@ -25,6 +25,25 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `malformed inline graphics identify the source Title and leave legacy and escaped text alone`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val file = candidate.resolve("welcome-title.yml")
+        for (tag in listOf(
+            "<sprite>", "<sprite:>", "<sprite:item/stone", "<head:\"hud:bad>", "<sprite:Bad:item/diamond>", "<sprite:items:item/stone:extra>",
+            "<sprite:\"hud:\">", "<head>", "<head:>", "<head:Bad Name>", "<head:Alice:no>", "<head:Alice:true:extra>"
+        )) {
+            file.writeText("textFormat: minimessage\ntitle: 'Hi $tag!'")
+            val errors = validateOffline(candidate).errors
+            assertEquals(1, errors.size, tag)
+            for (part in listOf("welcome-title.yml", "title", tag)) assertContains(errors.single(), part)
+        }
+        file.writeText("textFormat: mixed\ntitle: '\\<head:Bad Name> <head:%{name}> <sprite:item/%{name}>'")
+        assertEquals(emptyList(), validateOffline(candidate).errors)
+        file.writeText("textFormat: legacy\ntitle: '<head:Bad Name> <sprite>'")
+        assertEquals(emptyList(), validateOffline(candidate).errors)
+    }
+
+    @Test
     fun `animated placeholder errors point to their display field`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("player-list.yml").writeText("textFormat: minimessage\nheader: '\${text_write:<bold>%{name|typo}</bold>}'")
