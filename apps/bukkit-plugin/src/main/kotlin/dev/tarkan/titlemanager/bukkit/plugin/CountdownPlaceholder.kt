@@ -12,7 +12,7 @@ private val defaultClock = DurationFormatter.pattern("mm:ss")
 
 internal class CountdownPlaceholder(data: String) : StringDataVariablePlaceholder<PlayerContext>("countdown") {
     override val refreshWhileVisible = true
-    private val name = data.substringBefore(':').also {
+    val name = data.substringBefore(':').also {
         require(validCountdownId(it)) { "Use %{countdown:name} with a Countdown identifier." }
     }
     private val field = data.substringAfter(':', "remaining")

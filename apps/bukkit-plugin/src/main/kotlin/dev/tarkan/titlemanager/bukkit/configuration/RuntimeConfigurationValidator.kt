@@ -6,6 +6,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.plugin.ComputedAlias
+import dev.tarkan.titlemanager.bukkit.plugin.CountdownPlaceholder
 import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderPipeline
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
@@ -74,6 +75,9 @@ class RuntimeConfigurationValidator(
             isWelcomeActionbarConfigured(configurationManager.welcomeActionbarConfiguration),
             "welcome-actionbar.yml: Configuration for welcome actionbars"
         )
+        val welcomes = configurationManager.welcomes?.enabledMessages.orEmpty()
+        requireCapability(RuntimeCapability.TITLES, welcomes.any { it.title != null || it.subtitle != null }, "welcome.yml: Welcome Titles")
+        requireCapability(RuntimeCapability.ACTIONBAR, welcomes.any { it.actionbar != null }, "welcome.yml: Welcome Actionbars")
         val actionbar = configurationManager.actionbarConfiguration
         requireCapability(
             RuntimeCapability.ACTIONBAR,
@@ -138,6 +142,10 @@ class RuntimeConfigurationValidator(
                     if (!visited.add(alias to inherited)) return
                     for (reference in alias.references) inspect(reference, reference.variable.id, inherited)
                     return
+                }
+                val timer = pipeline.variable as? CountdownPlaceholder
+                if (timer != null && timer.name !in configurationManager.countdownsConfiguration.definitions) {
+                    onUnchecked("$file: $label uses Countdown '${timer.name}' without a definition in countdowns.yml. Check the name or start it ad hoc.")
                 }
                 pipeline.externalRequest?.let {
                     onUnchecked("$file: Configured $label uses '%$it%'. Verify PlaceholderAPI and its expansion on the server.")
@@ -210,6 +218,7 @@ class RuntimeConfigurationValidator(
             }
         }
 
+        values += configurationManager.welcomes?.text.orEmpty()
         val welcomeTitle = configurationManager.welcomeTitleConfiguration
         addWelcomeTitle("welcome-title", welcomeTitle)
         addWelcomeTitle("welcome-title firstJoin", welcomeTitle.firstJoin)

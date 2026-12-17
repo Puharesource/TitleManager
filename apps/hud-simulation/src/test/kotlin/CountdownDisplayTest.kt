@@ -1,11 +1,19 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.api.CountdownAdjustEvent
+import dev.tarkan.titlemanager.bukkit.api.CountdownCompleteEvent
+import dev.tarkan.titlemanager.bukkit.api.CountdownEvent
+import dev.tarkan.titlemanager.bukkit.api.CountdownPauseEvent
+import dev.tarkan.titlemanager.bukkit.api.CountdownResumeEvent
 import dev.tarkan.titlemanager.time.CountdownNotification
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.hud.TitlePacket
 import dev.tarkan.titlemanager.hud.PlayerListPacket
 import java.io.File
 import org.junit.jupiter.api.io.TempDir
+import org.bukkit.event.EventPriority
+import org.bukkit.event.Listener
+import org.mockbukkit.mockbukkit.MockBukkit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -306,6 +314,58 @@ class CountdownDisplayTest {
             assertEquals(client.title, client.playerList!!.header)
             assertEquals(client.title, client.sidebar!!.rows.single().text)
             assertEquals(client.title, client.sidebar!!.title)
+        }
+    }
+
+    @Test
+    fun `one changing display sends only new seconds despite a thousand idle timers and eight players`(@TempDir folder: File) {
+        val idle = (1..1000).joinToString("\n") { "idle$it: {duration: 60s}" }
+        folder.configure("event: {duration: 40s, start: automatic}\n$idle")
+        folder.resolve("player-list.yml").writeText("header: '%{countdown:event:seconds}'\nfooter: ''")
+        val version = "1.20.4"
+        val names = (1..8).map { "Player$it" }
+        // Independent Paper conversion of ten seconds of changes and an immediate completion.
+        val expected = serverScenario(version) {
+            val players = names.map { join(it) }
+            for (second in 0..10) {
+                advanceTo(maxOf(1L, second * 20L))
+                players.forEach { it.setPlayerListHeaderFooter((40 - second).toString(), "") }
+            }
+            advanceTo(401)
+            players.forEach { it.setPlayerListHeaderFooter("0", "") }
+            advanceTo(600)
+        }
+        val actual = scenario(version, folder) {
+            val observer = MockBukkit.createMockPlugin("Observer")
+            val events = mutableListOf<CountdownEvent>()
+            for (type in listOf(CountdownPauseEvent::class.java, CountdownAdjustEvent::class.java,
+                CountdownResumeEvent::class.java, CountdownCompleteEvent::class.java)) {
+                observer.server.pluginManager.registerEvent(type, object : Listener {}, EventPriority.NORMAL, { _, event ->
+                    events += event as CountdownEvent
+                }, observer)
+            }
+            for (name in names) join(name, returning = true)
+            advanceTo(200)
+            command("tm cd pause event")
+            advanceTo(400)
+            assertEquals("30", client("Player1").apply { playerListOpen = true }.playerList!!.header)
+            command("tm cd add event 5s")
+            command("tm cd resume event")
+            command("tm cd subtract event 35s")
+            advanceTo(402)
+            for (name in names) {
+                assertEquals("0", client(name).apply { playerListOpen = true }.playerList!!.header)
+                disconnect(name)
+            }
+            command("tm cd restart event")
+            advanceTo(600)
+            assertEquals(listOf(30000L, 35000L, 35000L, 0L, 0L), events.map { it.snapshot.remaining.quantity })
+            assertEquals("event", events.filterIsInstance<CountdownCompleteEvent>().single().id)
+        }
+        for (name in names) {
+            val packets = actual.packets.filter { it.recipient == name }
+            actual.copy(packets = packets).assertMatches(expected.copy(adapter = actual.adapter,
+                packets = expected.packets.filter { it.recipient == name }))
         }
     }
 

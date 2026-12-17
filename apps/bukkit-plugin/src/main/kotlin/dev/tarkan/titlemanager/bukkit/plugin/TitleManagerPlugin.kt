@@ -221,7 +221,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::TitleSubCommand)
                     singleOf(::ActionbarSubCommand)
                     singleOf(::BossBarSubCommand)
-                    single { CountdownSubCommand(get(), getOrNull()) }
+                    single { CountdownSubCommand(get(), getOrNull(), ::countdownCommandSucceeded) }
                     singleOf(::SidebarSubCommand)
                     singleOf(::PlayerListSubCommand)
                     singleOf(::TitleBroadcastSubCommand)
@@ -257,6 +257,9 @@ open class TitleManagerPlugin : JavaPlugin() {
 
                     singleOf(::PlayerContextListener)
                     singleOf(::PlayerListFeatureListener)
+                    configurationManager.welcomes?.let { welcomes ->
+                        single { WelcomeFeatureListener(get(), get(), welcomes, get(), get()) }
+                    }
                     singleOf(::WelcomeTitleFeatureListener)
                     singleOf(::WelcomeActionbarFeatureListener)
                     singleOf(::ScoreboardFeatureListener)
@@ -280,6 +283,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         if (advancedConfiguration.usingConfig) {
             server.pluginManager.registerEvents(koin.koin.get<CountdownService>(), this)
             server.pluginManager.registerEvents(koin.koin.get<PlayerListFeatureListener>(), this)
+            koin.koin.getOrNull<WelcomeFeatureListener>()?.let { server.pluginManager.registerEvents(it, this) }
             server.pluginManager.registerEvents(koin.koin.get<WelcomeTitleFeatureListener>(), this)
             server.pluginManager.registerEvents(koin.koin.get<WelcomeActionbarFeatureListener>(), this)
             server.pluginManager.registerEvents(koin.koin.get<ScoreboardFeatureListener>(), this)
@@ -397,6 +401,9 @@ open class TitleManagerPlugin : JavaPlugin() {
     internal val playerState by lazy { PlayerStateReader(serverApi, hudFormatting) }
     internal val absorption by lazy { AbsorptionReader(serverApi, hudFormatting) }
 
+    // A successful Countdown command may produce neither chat feedback nor a HUD packet.
+    protected open fun countdownCommandSucceeded() = Unit
+
     protected open fun serverClock(): Clock = Clock.systemDefaultZone()
 
     protected open fun createUpdateClient(): UpdateClient = updateClientFactory()
@@ -481,6 +488,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
         if (advancedConfiguration.usingConfig) {
             koin.koin.get<PlayerListFeatureListener>().close()
+            koin.koin.getOrNull<WelcomeFeatureListener>()?.close()
             koin.koin.get<WelcomeTitleFeatureListener>().close()
             koin.koin.get<WelcomeActionbarFeatureListener>().close()
             koin.koin.get<ScoreboardFeatureListener>().close()

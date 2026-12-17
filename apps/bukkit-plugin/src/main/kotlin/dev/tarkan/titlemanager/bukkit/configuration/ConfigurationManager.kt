@@ -4,6 +4,7 @@ import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.decodeFromStream
 import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import kotlinx.serialization.decodeFromString
 import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -52,6 +53,7 @@ class ConfigurationManager private constructor(
     val advancedConfiguration: AdvancedConfiguration
     val playerListConfiguration: PlayerListConfiguration
     val placeholderConfiguration: PlaceholderConfiguration
+    internal val welcomes: WelcomeCatalog?
     val welcomeTitleConfiguration: WelcomeTitleConfiguration
     val actionbarConfiguration: ActionbarConfiguration
     val bossBarsConfiguration: BossBarsConfiguration
@@ -78,10 +80,25 @@ class ConfigurationManager private constructor(
         playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME, legacy)
         placeholderConfiguration = readConfiguration(PLACEHOLDER_CONFIGURATION_FILE_NAME)
         placeholderConfiguration.transformations = transformations
-        welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME, legacy)
         actionbarConfiguration = readConfiguration(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, legacy)
         bossBarsConfiguration = readConfiguration(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, legacy)
-        welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)
+        val welcome = dataFolder.resolve(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME)
+        if (welcome.exists()) {
+            welcomes = try {
+                val file = welcome.inputStream().use { Yaml.default.decodeFromStream<WelcomeConfiguration>(it) }
+                WelcomeCatalog(file, bossBarsConfiguration, actionbarConfiguration)
+            } catch (error: Exception) {
+                throw ConfigurationLoadException(welcome.name, error)
+            }
+            // Keep the non-null split configuration API and listeners inert without writing any files.
+            val disabled = "enabled: false\nfirstJoin: {enabled: false}\nworlds: {}"
+            welcomeTitleConfiguration = Yaml.default.decodeFromString(disabled)
+            welcomeActionbarConfiguration = Yaml.default.decodeFromString(disabled)
+        } else {
+            welcomes = null
+            welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME, legacy)
+            welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)
+        }
         scoreboardConfiguration = try {
             ScoreboardConfiguration(readConfiguration(SCOREBOARD_CONFIGURATION_FILE_NAME, legacy), advancedConfiguration.textFormat)
         } catch (error: IllegalArgumentException) {
@@ -109,6 +126,11 @@ class ConfigurationManager private constructor(
         }
         warnings = buildList {
             addAll(formattingWarnings(dataFolder))
+            if (welcomes != null) {
+                for (file in listOf(WELCOME_TITLE_CONFIGURATION_FILE_NAME, WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)) {
+                    if (dataFolder.resolve(file).exists()) add("welcome.yml: Ignoring $file while the unified Welcome is present.")
+                }
+            }
             if (advancedConfiguration.usingConfig && !bossBarsConfiguration.enabled && announcerConfiguration.enabled &&
                 announcements.schedules.values.any { schedule -> schedule.enabled && schedule.messages.any { it.message.bossBar != null } }
             ) {
@@ -119,6 +141,7 @@ class ConfigurationManager private constructor(
 
     internal val allBossBarDisplays get() = buildList {
         addAll(bossBarsConfiguration.allDisplays)
+        addAll(welcomes?.bossBars.orEmpty())
         fun collect(entry: AnnouncementEntry) {
             entry.message.bossBar?.let { add(it.displays.base) }
         }

@@ -24,6 +24,20 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `offline checks flag undeclared Countdown names without requiring live timer state`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("header: '%{countdown:round:HH:mm:ss} %{extra} %{countdown}'")
+        candidate.resolve("placeholder.yml").writeText("aliases: {extra: '%{countdown:bonus}', countdown: Clock}")
+        candidate.resolve("countdowns.yml").writeText("countdowns: {round: {duration: 60t}}")
+        candidate.resolve("countdown-state.json").writeText("private clock")
+        candidate.resolve("playerinfo.sqlite").writeText("private player")
+        val response = report(candidate, 0)
+        val check = response.getValue("runtimeChecks").jsonArray.single { "Countdown" in it.toString() }.jsonPrimitive.content
+        for (detail in listOf("player-list.yml", "header", "bonus", "countdowns.yml", "ad hoc")) assertContains(check, detail)
+        assertTrue("private" !in response.toString())
+    }
+
+    @Test
     fun `styled aliases are checked in the format of the referencing feature`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("""

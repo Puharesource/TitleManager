@@ -1,0 +1,15 @@
+countdowns:
+  event:
+    duration: 10s
+    start: automatic
+    persistent: true
+  doors:
+    # The Viewer starts at the Unix epoch. Replace both times for a live event.
+    timezone: Europe/Copenhagen
+    startsAt: "1970-01-01T01:00:00"
+    deadline: "1970-01-01T01:00:10"
+  round:
+    scope: player
+    duration: 200t
+    start: automatic
+    onDisconnect: pause
