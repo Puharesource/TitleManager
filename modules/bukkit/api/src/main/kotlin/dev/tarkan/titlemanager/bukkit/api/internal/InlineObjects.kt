@@ -38,19 +38,31 @@ internal val inlineTags = inlineTags(emptyList())
 
 /** @suppress */
 @JvmSynthetic
-fun inlineTags(values: List<Component>): TagResolver {
+fun inlineTags(
+    values: List<Component>,
+    unavailable: Set<Int> = emptySet(),
+    spriteIssue: (String) -> Unit = {}
+): TagResolver {
     // Replace slots after MiniMessage has determined argument boundaries, exactly once.
-    fun String.resolve(): String = if (values.isEmpty()) this else slot.replace(this) { match ->
-        val index = match.groupValues[1].toIntOrNull() ?: return@replace ""
-        values.getOrNull(index)?.let { PlainTextComponentSerializer.plainText().serialize(it) }.orEmpty()
+    fun String.resolve(missing: () -> Unit = {}): String = if (values.isEmpty()) this else slot.replace(this) { match ->
+        val index = match.groupValues[1].toIntOrNull()
+        val value = index?.let { values.getOrNull(it) }
+        val text = value?.let { PlainTextComponentSerializer.plainText().serialize(it) }.orEmpty()
+        if (text.isEmpty() || index in unavailable) missing()
+        text
     }
     fun String.checkable() = if (values.isEmpty()) identifier() else this
     return TagResolver.builder()
         .tag("sprite") { args, context ->
-            val first = args.source().resolve()
-            val second = if (args.hasNext()) args.source().resolve() else null
-            if (args.hasNext() || !key.matches(first.checkable()) || (second != null && !key.matches(second.checkable()))) {
-                if (values.isNotEmpty()) return@tag Tag.selfClosingInserting(Component.empty())
+            var missing = false
+            val first = args.source().resolve { missing = true }
+            val second = if (args.hasNext()) args.source().resolve { missing = true } else null
+            if (missing || args.hasNext() || !key.matches(first.checkable()) || (second != null && !key.matches(second.checkable()))) {
+                if (values.isNotEmpty()) {
+                    spriteIssue(if (missing) "Sprite placeholder unavailable or empty. Check its provider or supply a default."
+                        else "Invalid sprite identifier after substitution. Check the sprite and atlas keys.")
+                    return@tag Tag.selfClosingInserting(Component.empty())
+                }
                 throw context.newException("Invalid sprite. Use <sprite:item/diamond> or <sprite:items:'hud:item/ruby'>.")
             }
             Tag.selfClosingInserting(Component.translatable(SPRITE, listOfNotNull(first, second).map { Component.text(it) }))
@@ -80,14 +92,14 @@ internal fun TranslatableComponent.inlineObject(): InlineObject {
     }
 }
 
-internal fun InlineObject.contents(): ObjectContents? = when (this) {
+internal fun InlineObject.contents(spriteAtlas: (Key, Key?) -> Key?): ObjectContents? = when (this) {
     is InlineObject.Sprite -> {
         val explicit = atlas
-        when {
-            !key.matches(source) -> null
-            explicit == null -> ObjectContents.sprite(Key.key(source))
-            key.matches(explicit) -> ObjectContents.sprite(Key.key(explicit), Key.key(source))
-            else -> null
+        if (!key.matches(source) || (explicit != null && !key.matches(explicit))) null
+        else {
+            val sprite = Key.key(source)
+            val target = spriteAtlas(sprite, explicit?.let { Key.key(it) })
+            if (target == null) ObjectContents.sprite(sprite) else ObjectContents.sprite(target, sprite)
         }
     }
     is InlineObject.PlayerHead -> ObjectContents.playerHead().hat(hat).let { head ->
