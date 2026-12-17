@@ -1,8 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.command
 
 import dev.tarkan.titlemanager.bukkit.configuration.parseActionbarDuration
-import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
-import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
 import net.kyori.adventure.text.Component
@@ -23,7 +21,7 @@ class CommandParameters(
             CommandParameterDefinition("radius", tooltip = "Limit a broadcast by radius. Use -radius=<blocks>.")
         )
         private val PARAMETER_NAMES = PARAMETER_DEFINITIONS.flatMapTo(mutableSetOf()) { it.names }
-        private val ACTIONBAR_FLAGS = setOf("duration", "persistent", "expiration", "animationmode")
+        private val ACTIONBAR_FLAGS = setOf("duration", "persistent", "expiration", "animationmode", "message")
         private const val TICK_MILLISECONDS = 50u
         private val MAX_LEGACY_TITLE_TICKS = UInt.MAX_VALUE / TICK_MILLISECONDS
 
@@ -38,6 +36,12 @@ class CommandParameters(
             }
 
             return CommandParameters(parameters, parameters.size)
+        }
+
+        fun forCompletion(args: Array<out String>, acceptsDuration: Boolean): CommandParameters {
+            // The final token can be a partially entered value such as -message=rew.
+            val complete = if (acceptsDuration) args.dropLast(1) else args.toList()
+            return fromArguments(complete, acceptsDuration)
         }
 
         fun isParameterArgument(input: String): Boolean {
@@ -74,7 +78,15 @@ class CommandParameters(
         }
     }
 
+    private val entries = parameters.toList()
     private val parameters: Map<String, CommandParameter>
+
+    internal fun validateActionbarFlags() {
+        val used = mutableSetOf<String>()
+        for ((name) in entries) {
+            if (name in ACTIONBAR_FLAGS && !used.add(name)) throw CommandError("Use -$name only once.")
+        }
+    }
 
     val size: Int
         get() = parameters.size
@@ -94,7 +106,7 @@ class CommandParameters(
     fun getValue(parameterName: String) = get(parameterName)?.value
 
     operator fun plus(other: CommandParameters): CommandParameters {
-        return CommandParameters(parameters.values + other.parameters.values, consumedArgumentCount + other.consumedArgumentCount)
+        return CommandParameters(entries + other.entries, consumedArgumentCount + other.consumedArgumentCount)
     }
 
     val duration: TitleManagerDuration?
@@ -105,41 +117,6 @@ class CommandParameters(
                 parseActionbarDuration(input)
             } catch (failure: IllegalArgumentException) {
                 throw CommandError("Invalid -duration=$input. ${failure.message}")
-            }
-        }
-
-    val actionbarLifetime: ActionbarLifetime
-        get() {
-            if ("persistent" in this) {
-                if (getValue("persistent") != null) throw CommandError("Use -persistent without a value.")
-                if ("duration" in this) throw CommandError("Choose either -persistent or -duration.")
-                if ("expiration" in this) throw CommandError("Remove -expiration from a persistent Actionbar.")
-                return ActionbarLifetime.Persistent
-            }
-            val duration = duration
-            if (duration == null) {
-                if ("expiration" in this) throw CommandError("Use -expiration with a positive -duration.")
-                return ActionbarLifetime.Native
-            }
-            if ("expiration" !in this) return ActionbarLifetime.Timed(duration)
-            val expiration = when (getValue("expiration")?.lowercase()) {
-                "fade" -> ActionbarLifetime.Expiration.FADE
-                "clear" -> ActionbarLifetime.Expiration.CLEAR
-                else -> throw CommandError("Use -expiration=clear or -expiration=fade.")
-            }
-            return ActionbarLifetime.Timed(duration, expiration)
-        }
-
-    val actionbarAnimationMode: ActionbarAnimationMode
-        get() {
-            if ("animationMode" !in this) return ActionbarAnimationMode.LOOP
-            if ("duration" !in this && "persistent" !in this) {
-                throw CommandError("Use -animationMode with -duration or -persistent.")
-            }
-            return when (getValue("animationMode")?.lowercase()) {
-                "loop" -> ActionbarAnimationMode.LOOP
-                "hold" -> ActionbarAnimationMode.HOLD
-                else -> throw CommandError("Use -animationMode=loop or -animationMode=hold.")
             }
         }
 

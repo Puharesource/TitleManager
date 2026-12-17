@@ -2,14 +2,376 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.hud.ActionbarPacket
 import dev.tarkan.titlemanager.hud.Packet
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
+import kotlin.time.Duration.Companion.seconds
+import kotlin.test.assertFailsWith
 import org.junit.jupiter.api.io.TempDir
+import org.mockbukkit.mockbukkit.MockBukkit
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertContains
 
 class ActionbarDeliveryTest {
+    @Test
+    fun `API release immediately after a text edit sends only the replacement once`() {
+        val trace = scenario("1.20.4") {
+            val alice = join("Alice")
+            val suspension = api.suspendActionbar(MockBukkit.createMockPlugin("Guide"), alice)
+            val session = api.showPersistentActionbar(alice, "First")
+            advanceTo(10)
+            session.text = "Hello"
+            suspension.close()
+            advanceTo(12)
+        }
+        trace.assertMatches(Trace("1.20.4", "bukkit-api", listOf(packet(10, apiHello)), 12))
+    }
+
+    @Test
+    fun `API release and stale edits during fade preserve the last packet deadline`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: true
+            text: Lobby
+            messages:
+              reward: {text: Hello, duration: 5t, expiration: fade}
+        """)
+        scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            val reward = api.showActionbar(alice, "reward")
+            advanceTo(1)
+            val suspension = api.suspendActionbar(MockBukkit.createMockPlugin("Shop"), alice)
+            advanceTo(10)
+            suspension.close()
+            reward.text = "Late"
+            advanceTo(60)
+            assertEquals(listOf(1L), packets("Alice").map { it.tick })
+            advanceTo(61)
+            assertEquals("Lobby", client("Alice").actionbar)
+        }
+    }
+
+    @Test
+    fun `API suspension reports delayed Welcomes and respects independent preferences at release`(@TempDir folder: File) {
+        folder.configureBackground("enabled: true\ntext: Lobby")
+        folder.resolve("welcome-actionbar.yml").writeText("""
+            title: Returning
+            delayMilliseconds: 200
+            duration: 10t
+        """.trimIndent())
+        scenario("1.20.4", folder) {
+            timing(tps = 10)
+            val shop = MockBukkit.createMockPlugin("Shop")
+            val alice = join("Alice", returning = true).apply { isOp = true }
+            val bob = join("Bob", returning = true).apply { isOp = true }
+            val first = api.suspendActionbar(shop, alice)
+            val second = api.suspendActionbar(shop, bob)
+            advanceTo(1)
+            command("tm a toggle persistent", alice)
+            command("tm a toggle welcome", bob)
+            advanceTo(12)
+            command("tm a active Alice", bob)
+            val status = generateSequence { bob.nextMessage() }.last()
+            assertContains(status, "suspended")
+            assertContains(status, "Returning")
+            assertContains(status, "1t")
+            assertEquals(emptyList(), packets("Alice"))
+            assertEquals(emptyList(), packets("Bob"))
+            first.close()
+            second.close()
+            assertEquals("Returning", client("Alice").actionbar)
+            assertEquals("Lobby", client("Bob").actionbar)
+            advanceTo(13)
+            assertEquals(null, client("Alice").actionbar)
+        }
+    }
+
+    @Test
+    fun `API suspended playback advances from the first due tick without hidden balance lookups`(@TempDir folder: File) {
+        folder.configureBackground("enabled: false")
+        folder.resolve("animations").mkdir()
+        folder.resolve("animations/balance.txt").writeText("[0;20;0]A %{balance|fixed:0}\n[0;20;0]B %{balance|fixed:0}")
+        fun balance(value: Double) = IntegrationResponses(balances = mapOf("Alice" to value))
+        scenario("1.20.4", folder, integrations = balance(10.0)) {
+            val alice = join("Alice")
+            val suspension = api.suspendActionbar(MockBukkit.createMockPlugin("Shop"), alice)
+            api.showPersistentActionbar(alice, "${'$'}{balance}")
+            advanceTo(100)
+            assertEquals(0, balanceRequests)
+            integrations(balance(20.0))
+            suspension.close()
+            assertEquals("A 20", client("Alice").actionbar)
+            assertEquals(1, balanceRequests)
+            advanceTo(101)
+            assertEquals("B 20", client("Alice").actionbar)
+        }
+    }
+
+    @Test
+    fun `API owner disable releases its requests only and leaves other players independent`() {
+        scenario("1.20.4") {
+            val alice = join("Alice")
+            val bob = join("Bob")
+            val shop = MockBukkit.createMockPlugin("Shop")
+            val guide = MockBukkit.createMockPlugin("Guide")
+            val stale = api.suspendActionbar(shop, alice)
+            api.suspendActionbar(shop, alice)
+            val first = api.suspendActionbar(guide, alice)
+            val second = api.suspendActionbar(guide, alice)
+            val old = api.showPersistentActionbar(alice, "First")
+            api.sendActionbar(bob, "Independent")
+            advanceTo(1)
+            assertEquals("Independent", client("Bob").actionbar)
+            api.clearActionbar(alice)
+            val current = api.showPersistentActionbar(alice, "Replacement")
+            advanceTo(2)
+            alice.server.pluginManager.disablePlugin(shop)
+            first.close()
+            first.close()
+            old.text = "Stale"
+            old.close()
+            current.text = "Updated"
+            advanceTo(40)
+            assertEquals(emptyList(), packets("Alice"))
+            second.close()
+            stale.close()
+            assertEquals("Updated", client("Alice").actionbar)
+            assertEquals(listOf(40L), packets("Alice").map { it.tick })
+        }
+    }
+
+    @Test
+    fun `API suspension silences all packets including clears and drops a five second notification`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: true
+            text: "&a&lHello"
+        """)
+        for ((version, adapter, _, _, styled) in references) {
+            val trace = scenario(version, folder, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
+                val alice = join("Alice")
+                val first = api.suspendActionbar(MockBukkit.createMockPlugin("Shop"), alice)
+                val second = api.suspendActionbar(MockBukkit.createMockPlugin("Guide"), alice)
+                advanceTo(1)
+                api.sendActionbar(alice, "Hello", 5.seconds)
+                advanceTo(60)
+                first.close()
+                first.close()
+                advanceTo(201)
+                assertEquals(emptyList(), packets("Alice"))
+                second.close()
+                assertEquals("§a§lHello", client("Alice").actionbar)
+            }
+            trace.assertMatches(Trace(version, adapter, listOf(packet(201, styled))))
+        }
+    }
+
+    @Test
+    fun `API named sessions use their definition and ignore edits once replaced`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: false
+            messages:
+              reward: {text: 'For %{name}', duration: 5t}
+              notice: {text: Ready}
+        """)
+        scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            val reward = api.showActionbar(alice, "reward")
+            assertEquals("For %{name}", reward.text)
+            advanceTo(1)
+            assertEquals("For Alice", client("Alice").actionbar)
+            assertFailsWith<IllegalArgumentException> { api.showActionbar(alice, "missing") }
+            reward.text = "Thanks"
+            advanceTo(5)
+            assertEquals("Thanks", client("Alice").actionbar)
+            advanceTo(6)
+            assertEquals(null, client("Alice").actionbar)
+
+            val notice = api.showActionbar(alice, "notice")
+            advanceTo(7)
+            notice.text = "Changed"
+            advanceTo(8)
+            assertEquals("Changed", client("Alice").actionbar)
+            command("tm a msg -persistent Alice Replacement")
+            notice.text = "Stale"
+            notice.close()
+            advanceTo(80)
+            assertEquals("Replacement", client("Alice").actionbar)
+        }
+    }
+
+    @Test
+    fun `API text edits preserve the chosen deadline during lag`() {
+        scenario("1.20.4") {
+            timing(tps = 10)
+            val alice = join("Alice")
+            val elapsed = api.sendActionbar(alice, "First", 1.seconds)
+            val ticks = api.sendActionbar(join("Bob"), "First", TitleManagerDuration.ticks(20))
+            advanceTo(5)
+            elapsed.text = "Updated"
+            ticks.text = "Updated"
+            assertFailsWith<IllegalArgumentException> { api.sendActionbar(alice, "Invalid", TitleManagerDuration.ticks(0)) }
+            advanceTo(10)
+            assertEquals("Updated", client("Alice").actionbar)
+            advanceTo(11)
+            assertEquals(null, client("Alice").actionbar)
+            assertEquals("Updated", client("Bob").actionbar)
+            elapsed.text = "Expired"
+            advanceTo(21)
+            assertEquals(null, client("Alice").actionbar)
+            assertEquals(null, client("Bob").actionbar)
+        }
+    }
+
+    @Test
+    fun `named Actionbars respect world targeting and can switch between timed and persistent`(@TempDir folder: File) {
+        folder.configureBackground("""
+            messages:
+              reward: {text: 'Thanks %{name}', duration: 1t, expiration: fade}
+              maintenance: {text: Closed, persistent: true}
+        """)
+        scenario("1.20.4", folder) {
+            join("Alice", world = "arena")
+            join("Bob")
+            command("tm actionbar broadcast -world=arena -persistent -message=reward")
+            advanceTo(65)
+            assertEquals("Thanks Alice", client("Alice").actionbar)
+            assertEquals(emptyList(), packets("Bob"))
+            command("tm a show -duration=2t Alice maintenance")
+            advanceTo(66)
+            assertEquals("Closed", client("Alice").actionbar)
+            advanceTo(68)
+            assertEquals(null, client("Alice").actionbar)
+            command("tm a msg -message=reward -expiration=clear Bob")
+            advanceTo(69)
+            assertEquals("Thanks Bob", client("Bob").actionbar)
+            advanceTo(70)
+            assertEquals(null, client("Bob").actionbar)
+        }
+    }
+
+    @Test
+    fun `named Actionbar inspection reports available ids and remaining time without changing delivery`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: true
+            text: Default
+            messages:
+              reward: {text: 'Thanks %{name}', duration: 10t}
+              maintenance: {text: Closed, persistent: true}
+        """)
+        scenario("1.20.4", folder) {
+            timing(tps = 10)
+            val alice = join("Alice").apply { isOp = true }
+            fun inspect(request: String, vararg details: String) {
+                command("tm a $request", alice)
+                val response = checkNotNull(alice.nextMessage())
+                details.forEach { assertContains(response, it) }
+            }
+            advanceTo(1)
+            inspect("list", "reward", "maintenance")
+            command("tm a show Alice reward")
+            advanceTo(5)
+            inspect("active Alice", "reward", "Thanks Alice", "7t", "hidden")
+            command("tm a msg -duration=2s Alice Ready")
+            advanceTo(10)
+            inspect("active Alice", "Ready", "1600ms")
+            command("tm a show Alice maintenance")
+            advanceTo(11)
+            inspect("active Alice", "maintenance", "persistent")
+            command("tm a clear Alice")
+            advanceTo(12)
+            inspect("active Alice", "none", "visible")
+        }
+    }
+
+    @Test
+    fun `named Actionbar clears restore each player's current background preference`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: true
+            text: "Ready %{name}"
+            messages:
+              maintenance:
+                text: Maintenance
+                persistent: true
+        """)
+        scenario("1.20.4", folder) {
+            join("Alice")
+            val bob = join("Bob").apply { isOp = true }
+            advanceTo(1)
+            command("tm a toggle persistent", bob)
+            command("tm a broadcast -message=maintenance")
+            advanceTo(3)
+            assertEquals("Maintenance", client("Alice").actionbar)
+            assertEquals("Maintenance", client("Bob").actionbar)
+            command("tm a clear Alice")
+            advanceTo(4)
+            assertEquals("Ready Alice", client("Alice").actionbar)
+            assertEquals("Maintenance", client("Bob").actionbar)
+            command("tm a clearall")
+            advanceTo(6)
+            assertEquals("Ready Alice", client("Alice").actionbar)
+            assertEquals(null, client("Bob").actionbar)
+            assertEquals(listOf(1L, 2L, 3L), packets("Alice").map { it.tick })
+        }
+    }
+
+    @Test
+    fun `named Actionbar mistakes leave the current foreground intact and flags after text stay literal`(@TempDir folder: File) {
+        folder.configureBackground("messages: {reward: {text: Hi, duration: 1s}}")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice").apply { isOp = true }
+            command("tm amsg -persistent Alice -message=reward -duration=invalid")
+            advanceTo(1)
+            for ((args, expected) in mapOf(
+                "show Alice missing" to "missing",
+                "bc -message" to "-message",
+                "bc -message=" to "-message",
+                "msg -message=reward Alice extra" to "-message",
+                "bc -message=reward -persistent -duration=20t" to "-persistent",
+                "bc -message=reward -expiration=gone" to "-expiration",
+                "bc -message=reward -duration=bad -duration=1s" to "-duration"
+            )) {
+                command("tm actionbar $args", alice)
+                assertContains(checkNotNull(alice.nextMessage()), expected)
+            }
+            advanceTo(25)
+            assertEquals("-message=reward -duration=invalid", client("Alice").actionbar)
+            assertEquals(listOf(1L, 21L), packets("Alice").map { it.tick })
+            command("tm title msg Alice -message=reward")
+            advanceTo(27)
+            assertEquals("-message=reward", client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `named Actionbar broadcast overrides apply once and show uses the original lifetime`(@TempDir folder: File) {
+        folder.configureBackground("""
+            enabled: false
+            messages:
+              reward:
+                text: Hello
+                duration: 5t
+                expiration: clear
+        """)
+        for ((version, adapter, _, hello, _, clear) in references) {
+            val trace = scenario(version, folder, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
+                join("Alice")
+                command("tm abc -message=reward -duration=2s -animationMode=hold")
+                advanceTo(40)
+                assertEquals("Hello", client("Alice").actionbar)
+                advanceTo(41)
+                assertEquals(null, client("Alice").actionbar)
+                command("tm actionbar show Alice reward")
+                advanceTo(46)
+                assertEquals("Hello", client("Alice").actionbar)
+                advanceTo(47)
+                assertEquals(null, client("Alice").actionbar)
+            }
+            trace.assertMatches(Trace(version, adapter, listOf(
+                packet(1, hello), packet(21, hello), packet(41, clear), packet(42, hello), packet(47, clear)
+            )))
+        }
+    }
+
     @Test
     fun `Spigot diagnostics identify the actionbar fallback after delivery`() {
         scenario("1.17.1") {

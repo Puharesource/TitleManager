@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.api;
 
+import dev.tarkan.titlemanager.time.TitleManagerDuration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
@@ -19,6 +20,15 @@ final class TitleManagerApiJavaUsage {
             }
         }
 
+        ActionbarSession timed = api.sendActionbar(player, "Hello", TitleManagerDuration.seconds(5));
+        timed.setText("Goodbye");
+        ActionbarSession named = api.showActionbar(player, "reward");
+        try (ActionbarSuspension suspension = api.suspendActionbar(plugin, player)) {
+            ActionbarSession notice = api.showPersistentActionbar(player, "Maintenance");
+            notice.setText("Maintenance ends soon");
+            named.close();
+            timed.close();
+        }
         api.clearActionbar(player);
     }
 }

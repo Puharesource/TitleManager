@@ -24,6 +24,39 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `named Actionbars require delivery support even when the background is disabled`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("welcome-actionbar.yml").writeText("enabled: false\nfirstJoin: {enabled: false}\nworlds: {}")
+        candidate.resolve("actionbar.yml").writeText("enabled: false\nmessages: {reward: {text: Hi}}")
+        val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate, mapOf("actionbar" to "unavailable"))
+        val error = result.errors.single()
+        assertContains(error, "actionbar.yml")
+        assertContains(error, "messages")
+        assertContains(error, "capability 'actionbar'")
+    }
+
+    @Test
+    fun `named Actionbar validation reports the message and invalid setting while disabled`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for ((entry, setting) in mapOf(
+            "text: ' '" to "text",
+            "text: Hi, persistent: true, duration: 1s" to "persistent",
+            "text: Hi, duration: 0" to "duration",
+            "text: Hi, duration: 10t, expiration: drop" to "expiration",
+            "text: Hi, persistent: true, expiration: fade" to "expiration",
+            "text: Hi, animationMode: loop" to "animationMode",
+            "text: Hi, persistent: true, animationMode: stop" to "animationMode",
+            "text: '%{balance|format:missing}'" to "formats.missing"
+        )) {
+            candidate.resolve("actionbar.yml").writeText("enabled: false\nmessages:\n  reward: {$entry}")
+            val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
+            assertEquals(1, result.exitCode, entry)
+            val error = result.errors.single()
+            for (detail in listOf("actionbar.yml", "reward", setting)) assertContains(error, detail)
+        }
+    }
+
+    @Test
     fun `PlaceholderAPI requests require checking the expansion on the server`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("player-list.yml").writeText("header: '%{papi:vault_eco_balance|compact|default:N/A}'")
@@ -456,6 +489,60 @@ class ValidatorCliTest {
         val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
         assertContains(warning, "Level")
         assertContains(warning, "%{builtin:level}")
+    }
+
+    @Test
+    fun `computed aliases check required providers only for enabled references without defaults`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("placeholder.yml").writeText("""
+            aliases:
+              badge: '%{rank} %{coins}'
+              rank: '%{papi:hud_rank|title}'
+              coins: '%{balance|round:2}'
+        """.trimIndent())
+        fun validate(code: Int) = report(candidate, code, "--vault-economy=unavailable")
+        validate(0)
+        candidate.resolve("player-list.yml").writeText("header: '%{badge}'")
+        val invalid = validate(1)
+        val error = invalid.getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "player-list.yml")
+        assertContains(error, "balance")
+        val checks = invalid.getValue("runtimeChecks").jsonArray
+        assertTrue(checks.any { "%hud_rank%" in it.toString() })
+        candidate.resolve("player-list.yml").writeText("header: '%{coins|default:Unknown}'")
+        validate(0)
+    }
+
+    @Test
+    fun `computed alias errors point to the definition even when unused`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for ((value, problem) in listOf(
+            "%{unknown-value}" to "unknown-value",
+            "%{health|fixed:13}" to "0 to 12",
+            "%{health|made-up}" to "made-up",
+            "%{health" to "}"
+        )) {
+            candidate.resolve("placeholder.yml").writeText("aliases: {stat: '$value'}")
+            val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+            assertContains(error, "placeholder.yml")
+            assertContains(error, "aliases.stat")
+            assertContains(error, problem)
+        }
+    }
+
+    @Test
+    fun `computed alias cycles identify the defining key and complete reference chain`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        for ((aliases, chain) in listOf(
+            "A: '%{a|upper}'" to "A -> A",
+            "A: 'Hi %{B}', B: '%{Last|default:Guest}', Last: '%{a}'" to "A -> B -> Last -> A"
+        )) {
+            candidate.resolve("placeholder.yml").writeText("aliases: {$aliases}")
+            val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+            assertContains(error, "placeholder.yml")
+            assertContains(error, "aliases.A")
+            assertContains(error, chain)
+        }
     }
 
     @Test

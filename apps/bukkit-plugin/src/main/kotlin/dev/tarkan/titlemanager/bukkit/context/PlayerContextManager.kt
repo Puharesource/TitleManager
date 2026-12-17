@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
 import org.koin.java.KoinJavaComponent.inject
 import java.io.Closeable
 import java.util.concurrent.ConcurrentHashMap
@@ -15,6 +16,10 @@ class PlayerContextManager : Closeable {
 
     fun getContext(player: Player): PlayerContext = contexts.getOrPut(player) {
         PlayerContext(player, plugin)
+    }
+
+    internal fun releaseActionbarSuspensions(owner: Plugin) {
+        contexts.values.forEach { it.releaseActionbarSuspensions(owner) }
     }
 
     fun removeContext(player: Player) {

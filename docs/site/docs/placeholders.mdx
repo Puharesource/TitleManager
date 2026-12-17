@@ -334,18 +334,32 @@ online-player count, matching legacy TitleManager behavior.
 
 ## Custom Placeholder Aliases
 
-`placeholder.yml` can define simple custom aliases. Each key becomes a `%{key}` placeholder and renders the configured
-string value. Names ignore case.
-
-If you already use `health` as an alias, TitleManager keeps its meaning and warns you on startup and during
-offline validation. You can show the alias alongside the player's current health. For example, in `placeholder.yml` use
+Define fixed text or a reusable expression under `aliases` in `placeholder.yml`. Names ignore case.
+TitleManager evaluates each expression for the player receiving the display. You can reference another alias
+even if its definition comes later in the file.
 
 ```yaml
 aliases:
+  status: '%{Health} %{reading} %{unit}'
   HeAlTh: Vitality
+  reading: '%{builtin:health|fixed:2}'
+  unit: points
+  badge: '%{papi:hud_rank|replace:_: |title|default:Guest}'
 ```
 
-With this alias, `%{health} %{builtin:health}` shows `Vitality 15.38` for the same player.
+With this configuration, `%{status}` shows `Vitality 8.50 points` for Alice at 8.5 health and
+`Vitality 20.00 points` for Bob at full health. Use `%{badge|upper}` to display a rank in uppercase.
+Replace `hud_rank` with a request from an installed PlaceholderAPI expansion.
+
+An alias containing a single expression keeps its underlying value for later transformations.
+For example, set `funds: '%{balance}'` to use `%{funds|fixed:3}` with the original Vault balance.
+Adding surrounding text, as in `status`, combines the displayed values into one string.
+
+Validation checks every definition. If `reading` points back to `status`, the error identifies
+`placeholder.yml`, `aliases.status` and the chain `status -> reading -> status`. Fix the reference and run
+`/tm reload`. A failed reload keeps the previous definitions active.
+
+TitleManager warns about the `HeAlTh` alias during startup and offline validation. It keeps its original meaning.
 The `builtin:` prefix is reserved for built-in player values. A misspelled name such as `%{builtin:heath}` fails validation.
 Aliases that duplicate older registered names such as `name` still fail validation.
 

@@ -62,7 +62,7 @@ abstract class RootSubCommand(
         }
 
         val subCommandArgs = args.drop(1).toTypedArray()
-        val childParameters = CommandParameters.fromArguments(subCommandArgs.toList(), subCommand.acceptsDuration)
+        val childParameters = CommandParameters.forCompletion(subCommandArgs, subCommand.acceptsDuration)
         val effectiveParameters = parameters + childParameters
         val effectiveSubCommandArgs = subCommandArgs.drop(childParameters.consumedArgumentCount).toTypedArray()
 

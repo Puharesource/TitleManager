@@ -267,6 +267,12 @@ worlds:
 | `worlds.*.text` | String | — | no |
 | `worlds.*.animationMode` | ActionbarAnimationMode | — | no |
 | `animationMode` | ActionbarAnimationMode | — | no |
+| `messages` | map of object | — | no |
+| `messages.*.text` | String | — | yes |
+| `messages.*.duration` | TitleManagerDuration | ticks or elapsed | no |
+| `messages.*.persistent` | Boolean | — | no |
+| `messages.*.expiration` | Expiration | — | no |
+| `messages.*.animationMode` | ActionbarAnimationMode | — | no |
 
 ```yaml
 # The background is independent of Welcome messages, commands and API sends.
@@ -290,12 +296,18 @@ updateIntervalMilliseconds: 50
 text: "%{name} | %{ping}ms"
 worlds: {}
 animationMode: "loop"
+messages: {}
 ```
 
 The Background Actionbar is off by default. Worlds inherit enabled, text and the positive update interval in milliseconds.
 Worlds also inherit `animationMode: loop`. Set `animationMode: hold` to keep the last frame and refresh its placeholders.
 A hidden background advances without sending frames. It returns with the current frame and fresh values.
 Set enabled to true in just one world to show it there. Commands, Welcomes and API sends work independently.
+Define named foreground messages under `messages`. For example, `reward: {text: 'Thanks %{name}!', duration: 3s}`.
+Set a positive `duration` with optional `expiration: clear` or `fade`, or use `persistent: true`. Omit both for native expiry.
+Only timed and persistent messages support `animationMode: loop` or `hold`.
+Send one with `/tm actionbar show Alice reward` or override its duration once with `/tm actionbar bc -message=reward -duration=10s`.
+Use `/tm actionbar list`, `active Alice`, `clear Alice` or `clearall` to inspect and clear foreground messages.
 
 ## `welcome-actionbar.yml`
 
@@ -585,7 +597,9 @@ combatLogX: true
 
 ## Registered values
 
-Each row lists equivalent spellings. Custom aliases in `placeholder.yml` add literal values.
+Each row lists equivalent spellings. Define literal or computed aliases in `placeholder.yml`.
+Under `aliases`, set `Health: Vitality`, `reading: '%{builtin:health|fixed:2}'` and `status: '%{Health} %{reading}'` to show each player's points with a label.
+Aliases may reference one another in any order. If validation reports a cycle, break the chain at the named key and reload.
 Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `%{builtin:health}` to read the player's health.
 
 The [Player list example](../examples/player-status/player-list.yml) shows all 37 values for the recipient.

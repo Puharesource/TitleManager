@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
+import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -11,8 +13,21 @@ class ActionbarConfiguration(
     @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long = 50,
     val text: String = "%{name} | %{ping}ms",
     val worlds: Map<String, WorldActionbarConfiguration> = emptyMap(),
-    val animationMode: ActionbarAnimationMode = ActionbarAnimationMode.LOOP
+    val animationMode: ActionbarAnimationMode = ActionbarAnimationMode.LOOP,
+    val messages: Map<String, ActionbarMessageConfiguration> = emptyMap()
 ) {
+    init {
+        for ((id, message) in messages) {
+            require(id.isNotBlank() && id.none(Char::isWhitespace)) { "messages.$id needs a name without spaces" }
+            require(message.text.isNotBlank()) { "messages.$id.text must not be blank" }
+            require(!message.persistent || message.duration == null) { "messages.$id needs either persistent or duration" }
+            require(message.expiration == null || message.duration != null) { "messages.$id.expiration requires duration" }
+            require(message.animationMode == null || message.duration != null || message.persistent) {
+                "messages.$id.animationMode requires duration or persistent"
+            }
+        }
+    }
+
     @Transient internal val background = resolve(null)
     @Transient internal val worldBackgrounds = worlds.mapValues { resolve(it.key) }
 
@@ -37,3 +52,21 @@ class WorldActionbarConfiguration(
     val text: String? = null,
     val animationMode: ActionbarAnimationMode? = null
 )
+
+@Serializable
+class ActionbarMessageConfiguration(
+    val text: String,
+    @TimeUnit("ticks or elapsed")
+    @Serializable(with = ActionbarDurationSerializer::class)
+    val duration: TitleManagerDuration? = null,
+    val persistent: Boolean = false,
+    val expiration: ActionbarLifetime.Expiration? = null,
+    val animationMode: ActionbarAnimationMode? = null
+) {
+    val lifetime: ActionbarLifetime
+        get() = when {
+            persistent -> ActionbarLifetime.Persistent
+            duration != null -> ActionbarLifetime.Timed(duration, expiration ?: ActionbarLifetime.Expiration.CLEAR)
+            else -> ActionbarLifetime.Native
+        }
+}

@@ -28,8 +28,7 @@ internal fun playerAnimationParser(
         PlaceholderPipeline(variable, data, emptyList(), invalid = true)
     } ?: return@AnimationParser null
     VariablePlaceholderAnimation(pipeline.variable, timing) { context ->
-        val text = escape(pipeline.render(context, legacyColors))
-        if (pipeline.externalRequest != null && '%' in text) text.replace('%', LITERAL_PERCENT) else text
+        escape(pipeline.resolve(context, legacyColors).display)
     }
 }
 
@@ -38,6 +37,8 @@ internal class Transformation(
     val fallback: String? = null,
     val apply: (PlaceholderValue) -> PlaceholderValue
 )
+
+private val emptyValue = PlaceholderValue("")
 
 internal class PlaceholderPipeline(
     val variable: VariablePlaceholder<PlayerContext, String>,
@@ -49,36 +50,47 @@ internal class PlaceholderPipeline(
     private val provider = if (externalRequest != null) "papi:$externalRequest" else variable.id
     val fallback = operations.firstNotNullOfOrNull { it.fallback }
 
-    fun render(context: PlayerContext, legacyColors: Boolean = true): String {
+    fun resolve(context: PlayerContext, legacyColors: Boolean, hasOuterDefault: Boolean = false): PlaceholderValue {
+        val value = evaluate(context, legacyColors, hasOuterDefault)
+        if (externalRequest == null || '%' !in value.display) return value
+        // Only configured text may introduce ordinary %requests%, even inside a composite alias.
+        return value.copy(display = value.display.replace('%', LITERAL_PERCENT), component = null)
+    }
+
+    private fun evaluate(context: PlayerContext, legacyColors: Boolean, hasOuterDefault: Boolean): PlaceholderValue {
         if (invalid) context.plugin.hudFormatting.transformation(provider, "syntax")
-        var original = ""
+        var original = emptyValue
         var step = "lookup"
         try {
-            if (operations.isEmpty() && externalRequest == null) return variable.processReplace(data, context)
-            var value = if (variable is PlayerVariable) variable.value(data, context)
-                else PlaceholderValue(variable.processReplace(data, context))
-            original = value.display
+            original = when (variable) {
+                is PlayerVariable -> variable.value(data, context)
+                is ComputedAlias -> variable.value(context, legacyColors, hasOuterDefault || fallback != null)
+                else -> PlaceholderValue(variable.processReplace(data, context))
+            }
+            if (operations.isEmpty() && externalRequest == null) return original
+            var value = original
             var first = 0
-            if (!value.available || original.isEmpty()) {
+            if (!value.available || original.display.isEmpty()) {
                 if (fallback == null) {
-                    context.plugin.hudFormatting.transformation(provider, step)
+                    if (!hasOuterDefault) context.plugin.hudFormatting.transformation(provider, step)
                     return original
                 }
                 first = operations.indexOfFirst { it.fallback != null } + 1
                 value = PlaceholderValue(fallback)
-            } else if (legacyColors && '&' in original) {
-                value = value.copy(display = original.color())
+            } else if (legacyColors && '&' in original.display) {
+                value = value.copy(display = original.display.color())
             }
             for (index in first until operations.size) {
                 val operation = operations[index]
                 step = operation.name
                 value = operation.apply(value)
             }
-            return value.display
+            return value
         } catch (failure: CancellationException) {
             throw failure
         } catch (_: Exception) {
-            if (fallback != null) return fallback
+            if (fallback != null) return PlaceholderValue(fallback)
+            if (hasOuterDefault) return original.copy(available = false)
             context.plugin.hudFormatting.transformation(provider, step)
             return original
         }

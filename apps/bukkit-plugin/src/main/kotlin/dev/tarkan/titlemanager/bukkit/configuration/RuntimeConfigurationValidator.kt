@@ -5,6 +5,8 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
+import dev.tarkan.titlemanager.bukkit.plugin.ComputedAlias
+import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderPipeline
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
@@ -71,6 +73,7 @@ class RuntimeConfigurationValidator(
             actionbar.background != null || actionbar.worldBackgrounds.values.any { it != null },
             "actionbar.yml: Background Actionbar"
         )
+        requireCapability(RuntimeCapability.ACTIONBAR, actionbar.messages.isNotEmpty(), "actionbar.yml: Named Actionbar messages")
         requireCapability(
             RuntimeCapability.PLAYER_LIST,
             isPlayerListConfigured(configurationManager.playerListConfiguration),
@@ -104,13 +107,26 @@ class RuntimeConfigurationValidator(
         val variables = variablePlaceholders(configurationManager)
         for ((file, label, text) in values) {
             val names = mutableSetOf<String>()
+            val visited = mutableSetOf<Pair<ComputedAlias, Boolean>>()
+            fun inspect(pipeline: PlaceholderPipeline, name: String, hasDefault: Boolean = false) {
+                val optional = hasDefault || pipeline.fallback != null
+                val alias = pipeline.variable as? ComputedAlias
+                if (alias != null) {
+                    // A surrounding default applies to a single value. Templates handle each part separately.
+                    val inherited = optional && alias.singleExpression != null
+                    if (!visited.add(alias to inherited)) return
+                    for (reference in alias.references) inspect(reference, reference.variable.id, inherited)
+                    return
+                }
+                pipeline.externalRequest?.let {
+                    onUnchecked("$file: Configured $label uses '%$it%'. Verify PlaceholderAPI and its expansion on the server.")
+                }
+                if (!optional) names += name
+            }
             for (node in IntermediaryParsedAnimationLine(Timing.default, text).parse().filterIsInstance<IntermediaryVariablePlaceholderNode>()) {
                 try {
                     val pipeline = variables.compilePipeline(node, configurationManager.placeholderConfiguration)
-                    pipeline?.externalRequest?.let {
-                        onUnchecked("$file: Configured $label uses '%$it%'. Verify PlaceholderAPI and its expansion on the server.")
-                    }
-                    if (pipeline?.fallback == null) names += node.id.substringBefore('|').lowercase()
+                    if (pipeline != null) inspect(pipeline, node.id.substringBefore('|').lowercase())
                 } catch (failure: IllegalArgumentException) {
                     add("$file: $label: ${failure.message}")
                 }
@@ -188,6 +204,9 @@ class RuntimeConfigurationValidator(
         }
 
         val actionbar = configurationManager.actionbarConfiguration
+        actionbar.messages.forEach { (id, message) ->
+            values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "messages.$id.text", message.text)
+        }
         actionbar.background?.let {
             values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "text", it.text)
         }

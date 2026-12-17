@@ -81,6 +81,34 @@ import kotlin.test.assertTrue
 class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
 
     @Test
+    fun `mutable persistent Actionbar updates only its own foreground`() {
+        val server = MockBukkit.mock()
+        try {
+            val api = TitleManagerServices.require(MockBukkit.load(TitleManagerPlugin::class.java))
+            val player = CapturingPlayerMock(server, "Alice")
+            server.addPlayer(player)
+
+            val session = api.showPersistentActionbar(player, "Maintenance")
+            awaitNextActionBar(player, expected = "Maintenance")
+            session.text = "Maintenance ends soon"
+            assertEquals("Maintenance ends soon", session.text)
+            awaitNextActionBar(player, expected = "Maintenance ends soon")
+
+            val replacement = api.showPersistentActionbar(player, "Ready")
+            awaitNextActionBar(player, expected = "Ready")
+            session.text = "Obsolete"
+            session.close()
+            assertNoActionBarWithin(player, unexpected = "Obsolete")
+            replacement.close()
+            awaitNextActionBarRaw(player, expected = "")
+            replacement.close()
+            assertNoActionBarWithin(player, unexpected = "")
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `plugin registers Bukkit API service for managed sends`() {
         val server = MockBukkit.mock()
 

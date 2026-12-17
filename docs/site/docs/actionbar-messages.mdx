@@ -77,3 +77,74 @@ session.close()
 
 </TabItem>
 </Tabs>
+
+## Editing a foreground message
+
+Use a positive `TitleManagerDuration` to choose elapsed time or server ticks.
+At 10 TPS, five seconds pass in 50 ticks, while a 100-tick message lasts ten seconds.
+Kotlin also accepts elapsed durations in whole milliseconds, such as `5.seconds`.
+
+<Tabs>
+<TabItem value="java" label="Java">
+
+```java
+import dev.tarkan.titlemanager.bukkit.api.ActionbarSession;
+import dev.tarkan.titlemanager.time.TitleManagerDuration;
+
+// In a reward handler
+ActionbarSession reward = api.sendActionbar(player, "Quest complete!", TitleManagerDuration.seconds(5));
+reward.setText("Quest complete! +100 coins");
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+import kotlin.time.Duration.Companion.seconds
+
+// In a reward handler
+val reward = api.sendActionbar(player, "Quest complete!", 5.seconds)
+reward.text = "Quest complete! +100 coins"
+```
+
+</TabItem>
+</Tabs>
+
+Changing the text keeps the original deadline. Use `api.showActionbar(player, "reward")`
+to start a definition from `actionbar.yml`, including its formatting and animation mode.
+An unknown name throws `IllegalArgumentException` and leaves the current message alone.
+For a message with no deadline, use `api.showPersistentActionbar(player, "Maintenance")`.
+All three calls return an `ActionbarSession`. Editing or closing an obsolete session
+leaves the replacement intact.
+
+## Suspending output for one player
+
+Call these methods on the Bukkit server thread. Keep the handle while your plugin controls
+the display and close it when your display ends.
+
+<Tabs>
+<TabItem value="java" label="Java">
+
+```java
+ActionbarSuspension suspension = api.suspendActionbar(plugin, player);
+// When the display ends
+suspension.close();
+```
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin
+val suspension = api.suspendActionbar(plugin, player)
+// When the display ends
+suspension.close()
+```
+
+</TabItem>
+</Tabs>
+
+Each call creates an independent request. Disabling a plugin releases all its requests.
+Until the last request ends, TitleManager sends no Actionbar packets, including clears.
+Messages still replace one another and timers keep running. A five-second reward that expires
+during a ten-second suspension stays gone. On release the player sees the current eligible
+foreground or background, if any. Use `/tm actionbar active <player>` to inspect suspended output.
