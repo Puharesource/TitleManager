@@ -61,7 +61,7 @@ internal fun TextFormat.compose(
     val protected = inlineTag.replace(markup) { tag ->
         slot.replace(tag.value) { "%{" + it.groupValues[1] + "}" }
     }
-    if (protected != markup) slots.resolver(inlineTags(values, unavailable) { formatting?.spriteIssue(it) })
+    if (protected != markup) slots.resolver(inlineTags(values, unavailable) { formatting?.inlineIssue(it) })
     return styles.parser.deserialize(legacyTags(protected), legacyColor, slots.build())
 }
 
