@@ -125,15 +125,23 @@ internal fun variablePlaceholders(
         add(qualified, placeholder = variable)
     }
 
+    val computed = mutableListOf<ComputedAlias>()
     aliases.forEach { (alias, value) ->
         try {
             check(!alias.startsWith("builtin:", ignoreCase = true)) {
                 "Alias '$alias' uses the reserved builtin: prefix"
             }
-            addSimple(alias) { value }
+            if ("%{" in value) {
+                val expression = ComputedAlias(alias, value)
+                add(alias, placeholder = expression)
+                computed += expression
+            } else addSimple(alias) { value }
         } catch (failure: IllegalStateException) {
             throw ConfigurationLoadException(ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME, failure)
         }
+    }
+    if (computed.isNotEmpty()) {
+        compileAliases(computed, build(), configurationManager.placeholderConfiguration)
     }
 }
 
