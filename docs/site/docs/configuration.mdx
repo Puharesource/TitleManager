@@ -283,7 +283,7 @@ maintenance:
 
 A timed bar takes a positive duration such as `10m` for elapsed time or `20t` for server ticks.
 Bare whole numbers count ticks. Use `progress: remaining` on a timed bar to drain its fill as the deadline approaches.
-A controlled bar stays active until stopped. Omit its duration.
+A controlled bar stays active until stopped or until its linked Countdown ends. Omit its duration.
 
 A server-wide broadcast includes late arrivals. Players joining seven minutes into a ten-minute event see three minutes left.
 A targeted broadcast keeps its original recipients even if players move. Personal bars remain private.
@@ -318,6 +318,8 @@ event-time:
 The bar appears when the Countdown starts. Its fill tracks the remaining percentage, including pauses,
 extensions and late joins. Resuming continues from the paused value. Cancellation, reset or completion
 removes the bar. Omit `duration` because the Countdown controls the lifetime.
+World overrides must keep the same followed Countdown. A personal Countdown controls a separate bar
+for each player. Manually showing a following bar requires an active Countdown for the chosen audience.
 
 Use `progress: { countdown: event }` to read the same value on a bar with its own lifetime.
 Reading the value leaves both the bar and Countdown under their usual start and stop rules.

@@ -335,6 +335,8 @@ Try **Environment → Suspend Actionbar output**. Deadlines still advance while 
 | `bars.*.progress.value` | String | — | no |
 | `bars.*.progress.current` | String | — | no |
 | `bars.*.progress.max` | String | — | no |
+| `bars.*.progress.countdown` | String | — | no |
+| `bars.*.progress.follow` | Boolean | — | no |
 | `bars.*.progress.inverted` | Boolean | — | no |
 | `bars.*.progress.transition` | TitleManagerDuration | ticks or elapsed | no |
 | `bars.*.effects` | object | — | no |
@@ -352,6 +354,8 @@ Try **Environment → Suspend Actionbar output**. Deadlines still advance while 
 | `bars.*.worlds.*.progress.value` | String | — | no |
 | `bars.*.worlds.*.progress.current` | String | — | no |
 | `bars.*.worlds.*.progress.max` | String | — | no |
+| `bars.*.worlds.*.progress.countdown` | String | — | no |
+| `bars.*.worlds.*.progress.follow` | Boolean | — | no |
 | `bars.*.worlds.*.progress.inverted` | Boolean | — | no |
 | `bars.*.worlds.*.progress.transition` | TitleManagerDuration | ticks or elapsed | no |
 | `bars.*.worlds.*.effects` | object | — | no |
