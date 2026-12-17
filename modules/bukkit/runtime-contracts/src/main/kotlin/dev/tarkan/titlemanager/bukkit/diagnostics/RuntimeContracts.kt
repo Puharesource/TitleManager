@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.diagnostics
 
+import dev.tarkan.titlemanager.bukkit.runtime.hudTextSerializer
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.Style
 import net.kyori.adventure.title.Title
@@ -67,6 +68,7 @@ interface RuntimeVersionModule {
 
     /** True when the actual route to this player can carry font keys in Title components. */
     fun supportsTitleFonts(player: Player): Boolean = false
+    fun supportsPlayerListFonts(player: Player): Boolean = supportsTitleFonts(player)
 
     fun sendTitleTimes(player: Player, times: Title.Times)
 
@@ -177,7 +179,25 @@ sealed interface SidebarScore {
     data class Fixed(val value: Component) : SidebarScore
 }
 
+/** Keep exact legacy escapes for string APIs and component identity for duplicate suppression. */
+sealed interface SidebarText {
+    val legacy: String
+    val component: Component
+
+    data class Legacy(override val legacy: String) : SidebarText {
+        override val component get() = hudTextSerializer.deserialize(legacy)
+    }
+
+    data class Styled(override val component: Component) : SidebarText {
+        override val legacy get() = hudTextSerializer.serialize(component)
+    }
+}
+
 interface RuntimeSidebar {
+    val supportsFonts: Boolean get() = false
+    fun heading(text: SidebarText) { title = text.legacy }
+    fun set(index: Int, text: SidebarText, score: SidebarScore) = set(index, text.legacy, score)
+
     val supportsCustomScores: Boolean get() = false
 
     var title: String
