@@ -1,0 +1,7 @@
+# Replace the empty map below with named timers. For example:
+# countdowns:
+#   double-xp: { duration: 2h, start: automatic, format: compact }
+#   christmas:
+#     deadline: "2027-12-24T18:00:00"
+#     timezone: Europe/Copenhagen
+countdowns: {}

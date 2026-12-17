@@ -59,6 +59,7 @@ class ConfigurationManager private constructor(
     val gradientsConfiguration: GradientsConfiguration
     val announcerConfiguration: AnnouncerConfiguration
     val hooksConfiguration: HooksConfiguration
+    val countdownsConfiguration: CountdownConfiguration
     internal val formattingWarnings: List<String>
 
     init {
@@ -85,6 +86,7 @@ class ConfigurationManager private constructor(
         gradientsConfiguration = readConfiguration(GRADIENTS_CONFIGURATION_FILE_NAME)
         announcerConfiguration = readConfiguration(ANNOUNCER_CONFIGURATION_FILE_NAME, legacy)
         hooksConfiguration = readConfiguration(HOOKS_CONFIGURATION_FILE_NAME)
+        countdownsConfiguration = readConfiguration(ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME)
         formattingWarnings = formattingWarnings(dataFolder)
     }
 

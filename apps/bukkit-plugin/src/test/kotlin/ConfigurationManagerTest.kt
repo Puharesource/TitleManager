@@ -335,6 +335,7 @@ class ConfigurationManagerTest {
         folder.resolve("config.yml").writeText(LEGACY_CONFIG)
         ConfigurationManager(classpathResourceProvider(), folder)
         Files.delete(folder.resolve("actionbar.yml"))
+        Files.delete(folder.resolve("countdowns.yml"))
         val welcome = folder.resolve("welcome-actionbar.yml")
         val original = Files.readString(welcome)
         val upgraded = ConfigurationManager(classpathResourceProvider(), folder)
@@ -342,6 +343,7 @@ class ConfigurationManagerTest {
         assertEquals(LEGACY_CONFIG, Files.readString(folder.resolve("config.yml")))
         assertEquals(original, Files.readString(welcome))
         assertFalse(upgraded.actionbarConfiguration.enabled)
+        assertTrue(upgraded.countdownsConfiguration.definitions.isEmpty())
         assertTrue("&b%{name}" in upgraded.actionbarConfiguration.text)
     }
 
@@ -603,6 +605,7 @@ class ConfigurationManagerTest {
             "scoreboard.yml",
             "gradients.yml",
             "announcer.yml",
+            "countdowns.yml",
             "hooks.yml"
         )
 

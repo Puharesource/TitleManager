@@ -62,6 +62,13 @@ fun hudConfigurationGuide(version: String): String = buildString {
     section<AnnouncerConfiguration>(files.ANNOUNCER_CONFIGURATION_FILE_NAME, resources)
     fallback<AnnouncerEntryConfiguration>("For each named announcement, omitted keys use these values.")
     section<HooksConfiguration>(files.HOOKS_CONFIGURATION_FILE_NAME, resources)
+    section<CountdownConfiguration>(files.COUNTDOWNS_CONFIGURATION_FILE_NAME, resources)
+    appendLine()
+    appendLine("Use one positive `duration` or one `deadline` per Countdown. Bare durations count server ticks.")
+    appendLine("Server-wide timers use `scope: global`. Durations default to `start: manual` and deadlines to `start: automatic`.")
+    appendLine("Give each timestamp an offset or set `timezone`. Use `startsAt` before the deadline to measure progress from a fixed origin.")
+    appendLine("Only `scope: player` accepts `onDisconnect`. Choose `continue` (default), `cancel` or, for durations, `pause`.")
+    appendLine("Use `format: mm:ss` (default), `compact`, `verbose` or a duration pattern. Inactive text defaults to empty and completed text to formatted zero.")
     dynamicHudGuide()
 }
 

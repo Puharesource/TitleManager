@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
@@ -52,12 +53,19 @@ import net.kyori.adventure.title.TitlePart
 import me.clip.placeholderapi.PlaceholderAPI
 import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.permission.Permission
+import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
+import dev.tarkan.titlemanager.time.CountdownState
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.InputStreamReader
 import java.net.InetAddress
 import java.nio.file.Path
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.util.TimeZone
 import java.sql.DriverManager
 import java.sql.SQLException
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -67,6 +75,8 @@ import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
 import kotlin.io.path.writeText
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -79,6 +89,98 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport() {
+    open class FixedClockPlugin : TitleManagerPlugin() {
+        override val elapsedTimeSource = TestTimeSource()
+        override fun serverClock(): Clock = Clock.fixed(Instant.parse("2027-12-24T16:30:00Z"), ZoneId.systemDefault())
+    }
+
+    @Test
+    fun `invalid Countdown reload leaves automatic elapsed timers running through lag`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
+            val file = plugin.dataFolder.toPath().resolve("countdowns.yml")
+            file.writeText(buildString {
+                appendLine("countdowns:")
+                repeat(1000) { appendLine("  timer-$it: { duration: 1h, start: automatic }") }
+            })
+            server.pluginManager.enablePlugin(plugin)
+            plugin.elapsedTimeSource += 45.seconds
+            file.writeText("""
+                countdowns:
+                  timer-0: { duration: 10m, start: automatic }
+                  invalid: { deadline: '2027-10-31T02:30:00', timezone: Europe/Copenhagen }
+            """.trimIndent())
+            val error = assertFailsWith<ConfigurationLoadException> { plugin.reload() }
+            assertTrue(error.message!!.contains("countdowns.invalid.deadline"))
+            plugin.elapsedTimeSource += 15.seconds
+            val timers = GlobalContext.get().get<CountdownService>()
+            for (id in listOf("timer-0", "timer-999")) {
+                assertEquals(TitleManagerDuration.minutes(59), assertNotNull(timers.global(id)).snapshot().remaining)
+            }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `absolute Countdown uses Copenhagen or offset and measures progress from startsAt or activation`() {
+        val original = TimeZone.getDefault()
+        for (host in listOf("Asia/Tokyo", "America/New_York")) {
+            val server = MockBukkit.mock()
+            try {
+                TimeZone.setDefault(TimeZone.getTimeZone(host))
+                val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray())
+                plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                    countdowns:
+                      christmas:
+                        deadline: "2027-12-24T18:00:00"
+                        startsAt: "2027-12-24T17:00:00"
+                        timezone: Europe/Copenhagen
+                      offset: { deadline: "2027-12-24T18:00:00+01:00" }
+                      manual: { deadline: "2027-12-24T17:00:00Z", start: manual }
+                """.trimIndent())
+                server.pluginManager.enablePlugin(plugin)
+                val timers = GlobalContext.get().get<CountdownService>()
+                val named = assertNotNull(timers.global("christmas")).snapshot()
+                val offset = assertNotNull(timers.global("offset")).snapshot()
+                assertEquals(TitleManagerDuration.minutes(30), named.remaining, host)
+                assertEquals(named.remaining, offset.remaining, host)
+                assertEquals(0.5, named.progress)
+                assertEquals(1.0, offset.progress)
+                assertEquals(CountdownState.IDLE, assertNotNull(timers.global("manual")).snapshot().state)
+            } finally {
+                TimeZone.setDefault(original)
+                MockBukkit.unmock()
+            }
+        }
+    }
+
+    @Test
+    fun `automatic server-wide Countdown starts at enable and bare durations follow ticks`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                countdowns:
+                  restart: { duration: 10m }
+                  warmup: { duration: 40, start: automatic }
+                  personal: { duration: 40, start: automatic, scope: player }
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            server.scheduler.performTicks(15)
+            val timers = GlobalContext.get().get<CountdownService>()
+            assertEquals(CountdownState.IDLE, assertNotNull(timers.global("restart")).snapshot().state)
+            assertNull(timers.global("personal"))
+            val warmup = assertNotNull(timers.global("warmup"))
+            assertEquals(TitleManagerDuration.ticks(25), warmup.snapshot().remaining)
+            server.scheduler.performTicks(25)
+            assertEquals(CountdownState.COMPLETED, warmup.snapshot().state)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
     @Test
     fun `plugin enables successfully through Bukkit startup with default configs`() {
         val server = MockBukkit.mock()

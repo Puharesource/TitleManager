@@ -17,6 +17,7 @@ const files = [
   "DefaultConfigs/gradients.yml",
   "DefaultConfigs/announcer.yml",
   "DefaultConfigs/hooks.yml",
+  "DefaultConfigs/countdowns.yml",
   "DefaultAnimations/left-to-right.txt",
   "DefaultAnimations/right-to-left.txt",
 ];
