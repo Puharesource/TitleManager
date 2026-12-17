@@ -204,6 +204,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::RuntimeDiagnosticsService)
                     singleOf(::MetricsService)
 
+                    singleOf(::AnnounceSubCommand)
                     singleOf(::TitleSubCommand)
                     singleOf(::ActionbarSubCommand)
                     singleOf(::SidebarSubCommand)
