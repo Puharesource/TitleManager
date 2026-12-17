@@ -862,15 +862,28 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val portrait = RecipientPortrait(player)
 
     // Protocol and server API are stable for a connection. Read only on the first override.
-    private val shadowLimitation = lazy {
-        val paper = plugin.paperComponents
-        val protocol = try {
+    private val clientProtocol by lazy {
+        try {
             player.protocolVersion
         } catch (_: LinkageError) {
             null // Spigot does not expose Paper's client protocol.
         } catch (_: RuntimeException) {
             null // Some API implementations expose no handshake information.
         }
+    }
+
+    private val objectLimitation = lazy {
+        val protocol = clientProtocol
+        when {
+            protocol != null && protocol in 1..772 -> "Client protocol $protocol"
+            plugin.paperComponents?.supportsObjects != true -> "This server's component API"
+            else -> null
+        }
+    }
+
+    private val shadowLimitation = lazy {
+        val protocol = clientProtocol
+        val paper = plugin.paperComponents
         when {
             protocol != null && protocol in 1..768 -> "Client protocol $protocol"
             !(paper?.supportsShadows ?: spigotSupportsShadows) -> "This server's component API"
@@ -879,7 +892,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     private fun delivery(text: Component, surface: String, fonts: Boolean) =
-        plugin.hudFormatting.delivery(text, surface, fonts, advancedConfiguration.fontFallbacks, loadedPacks.value, portrait, shadowLimitation)
+        plugin.hudFormatting.delivery(text, surface, fonts, advancedConfiguration.fontFallbacks, loadedPacks.value,
+            portrait, objectLimitation, shadowLimitation)
 
     internal fun bossBarText(frame: HudFrame, format: TextFormat?) =
         delivery(frame.component(format), "Boss bar", plugin.paperComponents != null)

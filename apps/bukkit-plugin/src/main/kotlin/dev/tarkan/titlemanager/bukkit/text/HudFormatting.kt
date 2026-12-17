@@ -112,14 +112,14 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         return portrait.resolve(head)?.let { contents(it) } ?: this
     }
 
-    private fun ObjectComponent.asText(surface: String, fallback: String?, portrait: RecipientPortrait): Component {
+    private fun ObjectComponent.asText(surface: String, limitation: String, fallback: String?, portrait: RecipientPortrait): Component {
         val label = fallback ?: when (val image = contents()) {
             is PlayerHeadObjectContents -> portrait.label(image)
             is SpriteObjectContents -> image.sprite().takeIf { it.namespace() == "minecraft" }?.value()
                 ?.substringAfterLast('/')?.replace('_', ' ')?.replaceFirstChar { it.uppercase() }
         }
         val reason = if (label == null) "No readable alternative available." else "Using fallback text."
-        report("object:$surface:$reason", "This $surface adapter cannot display the inline object. $reason")
+        report("object:$surface:$reason", "$limitation cannot display an inline object on $surface. $reason")
         return Component.text(label.orEmpty(), style()).children(children())
     }
 
@@ -130,27 +130,29 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         fallbacks: Map<String, FontFallback>,
         loadedPacks: Map<String, Boolean>,
         portrait: RecipientPortrait,
+        objectLimitation: Lazy<String?>,
         shadowLimitation: Lazy<String?>
     ): Component {
         if (!text.needsAdaptation()) return text
-        val objects = nativeObjects && fonts && (surface == "Title" || surface == "subtitle")
+        fun limitation(supported: Boolean, adapter: Lazy<String?>) = when {
+            !supported -> "Minecraft ${version.minecraftVersion}"
+            !fonts -> "This text adapter"
+            else -> adapter.value
+        }
+
         fun visit(part: Component, inherited: String?): Component {
             val key = part.font()?.asString()
             val font = key ?: inherited
             val icon = (part as? TranslatableComponent)?.takeIf { it.key() == "titlemanager.icon" }
             val image = if (icon == null) part as? ObjectComponent else
                 (icon.arguments().single().value() as ObjectComponent).style(part.style()).children(part.children())
-            var result = when {
-                image == null -> part
-                objects -> image.native(portrait)
-                else -> image.asText(surface, icon?.fallback(), portrait)
+            var result = if (image == null) part else {
+                val limitation = limitation(nativeObjects, objectLimitation)
+                if (limitation == null) image.native(portrait)
+                else image.asText(surface, limitation, icon?.fallback(), portrait)
             }
             if (part.shadowColor() != null) {
-                val limitation = when {
-                    !nativeShadows -> "Minecraft ${version.minecraftVersion}"
-                    !fonts -> "This text adapter"
-                    else -> shadowLimitation.value
-                }
+                val limitation = limitation(nativeShadows, shadowLimitation)
                 if (limitation != null) {
                     report("shadow:$surface", "$limitation cannot apply the shadow override to $surface. " +
                         "Using normal rendering. Custom shading requires a component adapter and Minecraft 1.21.4 or newer.")
@@ -165,14 +167,14 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
                         else "$surface cannot use $font because the required pack is unavailable."
                     report("font:$surface", "$reason Using the default font.")
                     if (fonts && key != null) result = result.font(Key.key("minecraft:default"))
-                    if (part is TextComponent && privateGlyph.containsMatchIn(part.content())) {
+                    if (result is TextComponent && privateGlyph.containsMatchIn(result.content())) {
                         val replacement = rule?.text
                         if (replacement == null) {
                             report("glyph:$surface", "$surface rejected private-use glyphs in $font. Supply readable fallback text.")
                         } else {
                             report("fallback:$surface", "$surface used fallback text for private-use glyphs in $font.")
                         }
-                        result = (result as TextComponent).content(privateGlyph.replace(part.content()) { replacement.orEmpty() })
+                        result = result.content(privateGlyph.replace(result.content()) { replacement.orEmpty() })
                     }
                 } else if (loaded == null && key != null && font != "minecraft:uniform") {
                     report("pack:$surface", "$surface sent $font but resource pack status is unknown. Verify glyphs in game.")

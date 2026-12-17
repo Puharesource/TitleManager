@@ -1,6 +1,6 @@
 # Modern API coverage
 
-All 16 targets below run the plugin with automatic selection and a matching
+All 17 targets below run the plugin with automatic selection and a matching
 client in tests and the viewer. Both 1.20.2 and 1.20.4 must select
 `bukkit-api` even with the direct module installed. Force that API to repeat
 the same scenario. The [Hello check](src/test/kotlin/TargetTest.kt) compares
@@ -25,7 +25,8 @@ overflow rejection, duplicate suppression and cleanup.
 | 1.21.2–1.21.3 | 1.21.3 | List order on join |
 | 1.21.4 | 1.21.4 | Hat field after list order and custom text shadows |
 | 1.21.5–1.21.8 | 1.21.5 | Team visibility and collision become VarInts |
-| 1.21.9–1.21.11 | 1.21.11 | Changed IDs before 26.x |
+| 1.21.9–1.21.10 | 1.21.9 | Native Sprite and Player head components |
+| 1.21.11 | 1.21.11 | Vanilla item sprites move to the items atlas |
 | 26.1–26.1.2 | 26.1.2 | Last team format with color before prefix and suffix |
 | 26.2 | 26.2 | Same IDs, reordered team parameters and optional color |
 | 26.3 | 26.3 | Latest Play IDs |
@@ -65,6 +66,13 @@ A [protocol 769 reference](REFERENCES.md#shadow-colour-on-a-1214-title)
 checks the channel order, absent field and explicit zero independently.
 The formatting tests also check the delivered fields across the 1.21.3
 and 1.21.4 boundary and both later team layouts.
+
+From protocol 773, the isolated writer receives Adventure's object JSON as
+a marked text run. NetworkBuffer converts just the object fields to NBT,
+including 32-bit UUID words. The [object references](REFERENCES.md#inline-graphics)
+check this conversion independently. Protocols 773 and 774 share the same
+packet IDs and ordinary HUD fixtures. They use separate object references
+to check the change of atlas.
 
 ### Reproduce the reference packets
 

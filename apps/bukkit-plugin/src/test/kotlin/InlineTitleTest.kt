@@ -14,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.ShadowColor
 import net.kyori.adventure.text.`object`.ObjectContents
 import net.kyori.adventure.text.`object`.PlayerHeadObjectContents
 import net.kyori.adventure.title.Title
@@ -23,6 +24,37 @@ import org.mockbukkit.mockbukkit.ServerMock
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 
 class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
+    @Test
+    fun `a player on an older protocol sees the styled alternative on a modern server`() {
+        val server = MockBukkit.mock()
+        try {
+            MockBukkit.load(TitleManagerPlugin::class.java)
+            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val title = HudText.parse("<font:hud:heading><!shadow>A<sprite:block/stone>B</!shadow></font>")
+            for (protocol in listOf(772, 773)) {
+                val titles = ConcurrentLinkedQueue<Component>()
+                val player = object : PlayerMock(server, "Player$protocol") {
+                    override fun getProtocolVersion() = protocol
+                    override fun showTitle(title: Title) { titles.add(title.title()) }
+                }
+                server.addPlayer(player)
+                api.showTitle(player, title)
+                val image = Component.`object`(ObjectContents.sprite(Key.key("block/stone")))
+                val expected = if (protocol == 772) Component.text("AStoneB")
+                    else Component.text("A").append(image).append(Component.text("B"))
+                assertEventually {
+                    assertEquals(expected.font(Key.key("hud:heading")).shadowColor(ShadowColor.none()),
+                        titles.firstOrNull()?.compact())
+                }
+            }
+            val warning = assertNotNull(GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning)
+            assertContains(warning, "Client protocol 772")
+            assertContains(warning, "Title")
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
     @Test
     fun `named icons keep unverified art on Paper while a missing source uses its alternative`() {
         val server = MockBukkit.mock()

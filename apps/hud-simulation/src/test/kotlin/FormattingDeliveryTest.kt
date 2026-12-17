@@ -7,6 +7,7 @@ import dev.tarkan.titlemanager.hud.*
 import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.RichStyle
 import dev.tarkan.titlemanager.text.RichText
+import dev.tarkan.titlemanager.text.TextShadow
 import dev.tarkan.titlemanager.text.richText
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.serialization.json.buildJsonObject
@@ -18,12 +19,99 @@ import org.bukkit.event.player.PlayerResourcePackStatusEvent.Status
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickEvent
+import net.kyori.adventure.text.`object`.ObjectContents
 import net.kyori.adventure.text.format.NamedTextColor
 import org.junit.jupiter.api.io.TempDir
 import org.koin.core.context.GlobalContext
 import kotlin.test.*
 
 class FormattingDeliveryTest {
+    @Test
+    fun `older Sidebar uses inline graphics alternatives even after a font pack fails`(@TempDir folder: File) {
+        val pack = UUID.randomUUID()
+        folder.resolve("advanced.yml").writeText("""
+            textFormat: minimessage
+            fontFallbacks:
+              hud:coins: {packId: $pack, text: Coin}
+        """.trimIndent())
+        folder.resolve("icons.yml").writeText("""
+            icons:
+              coin: {sprite: "hud:item/coin", fallback: "\uE001"}
+              portrait: {head: "%{player}", fallback: ""}
+        """.trimIndent())
+        folder.resolve("scoreboard.yml").writeText("""
+            rows:
+              - {text: '<gold><!shadow>A<bold><font:hud:coins><icon:coin></font></bold>B</!shadow></gold>', value: '<sprite:item/diamond>'}
+              - {text: '<icon:portrait>%{player}', value: 'Below'}
+        """.trimIndent())
+        scenario("1.21.5", folder) {
+            val alice = join("Alice")
+            advanceTo(5)
+            fun checkRows(label: String, font: String) {
+                val rows = assertNotNull(client("Alice").sidebar).rows
+                assertEquals(listOf("Diamond", "Below"), rows.map { it.value })
+                assertEquals("Alice", rows.last().text)
+                val style = RichStyle("gold", shadow = TextShadow.disabled())
+                assertEquals(listOf(RichText("A", style), RichText(label, style.copy(font = font, bold = true)),
+                    RichText("B", style)), rows.first().richText?.runs())
+            }
+            checkRows("\uE001", "hud:coins")
+            alice.server.pluginManager.callEvent(PlayerResourcePackStatusEvent(alice, pack, Status.FAILED_DOWNLOAD))
+            advanceTo(30)
+            checkRows("Coin", "minecraft:default")
+            assertContains(assertNotNull(hudWarning), "Sidebar row")
+            assertContains(assertNotNull(hudWarning), "Sidebar value")
+        }
+    }
+
+    @Test
+    fun `native inline graphics reach every component display with their shadow`(@TempDir folder: File) {
+        val span = "<shadow:#1267AB95><head:%{player}:false></shadow>"
+        folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+        folder.resolve("welcome-title.yml").writeText("title: '$span'\nsubtitle: '$span'\ndelayMilliseconds: 0")
+        folder.resolve("welcome-actionbar.yml").writeText("title: '$span'\ndelayMilliseconds: 0")
+        folder.resolve("player-list.yml").writeText("header: '$span'\nfooter: '$span'")
+        folder.resolve("scoreboard.yml").writeText("title: '$span'\nrows: [{text: '$span', value: '$span'}]")
+        folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {roles: {text: '$span'}}")
+        folder.resolve("announcer.yml").writeText("""
+            enabled: true
+            schedules:
+              greet: {initialDelay: 2t, interval: 1m, messages: [{chat: ['$span']}]}
+        """.trimIndent())
+        scenario("1.21.9", folder) {
+            val alice = join("Alice", returning = true)
+            advanceTo(5)
+            // Protocol 773. Match the component inside packets with generated team and bar identifiers.
+            val head = Regex(checkNotNull(javaClass.getResource("/formatting/1.21.9-head.hex")).readText().trim().drop(2))
+            val expected = mapOf(0x70 to 1, 0x6e to 1, 0x55 to 1, 0x78 to 2, 0x68 to 1, 0x6b to 1, 0x6c to 1, 0x09 to 1)
+            for ((id, count) in expected) {
+                val packets = packets("Alice").filter { it.id == id }.map { it.payload.toHexString() }
+                assertEquals(count, packets.sumOf { head.findAll(it).count() }, "0x${id.toString(16)} $packets")
+            }
+            val chat = assertNotNull(alice.nextComponentMessage()).compact()
+            assertEquals(0x951267AB.toInt(), chat.shadowColor()?.value())
+            assertEquals(Component.`object`(ObjectContents.playerHead().name("Alice").hat(false).build()),
+                chat.shadowColor(null))
+            assertNull(hudWarning)
+        }
+    }
+
+    @Test
+    fun `native inline graphics match independent Title packets across the item atlas change`() {
+        val title = HudText.parse(
+            """A<sprite:item/diamond><sprite:"hud:art":"hud:item/ruby"><head:Alice:false>""" +
+                "<head:12345678-1234-1234-1234-123456789abc><head:entity/player/wide/steve>"
+        )
+        for (version in listOf("1.21.11", "1.21.9")) scenario(version) {
+            api.showTitle(join("Alice"), title)
+            advanceTo(2)
+            val packet = packets("Alice").single { it.id == 0x70 }
+            val reference = checkNotNull(javaClass.getResource("/formatting/$version-objects.hex")).readText().trim()
+            assertEquals(reference, packet.id.toString(16) + packet.payload.toHexString())
+            assertContains(assertNotNull(hudWarning), "Cannot verify hud:item/ruby")
+        }
+    }
+
     @Test
     fun `a styled Sidebar score drops just the shadow on older servers`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
