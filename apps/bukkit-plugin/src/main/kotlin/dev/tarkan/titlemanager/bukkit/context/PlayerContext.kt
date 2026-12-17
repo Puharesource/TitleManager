@@ -1,11 +1,15 @@
 package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.animation.Animation
+import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
+import dev.tarkan.titlemanager.bukkit.text.parse
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfigurationPart
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarRow
 import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
@@ -38,7 +42,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.format.Style
 import net.kyori.adventure.title.Title
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
@@ -50,6 +53,7 @@ import java.time.Duration
 data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : Closeable {
     private val coroutineScopeManager: CoroutineScopeManager by inject(CoroutineScopeManager::class.java)
     private val intermediaryParser: IntermediaryParser by inject(IntermediaryParser::class.java)
+    private val miniMessageAnimations: MiniMessageAnimations by inject(MiniMessageAnimations::class.java)
     private val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
     private val advancedConfiguration: AdvancedConfiguration by inject(AdvancedConfiguration::class.java)
     private val scoreboardConfiguration: ScoreboardConfiguration by inject(ScoreboardConfiguration::class.java)
@@ -64,7 +68,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private var titleSessionId = 0L
     private var subtitleSessionId = 0L
     private var actionbarSessionId = 0L
-    private var lastPlayerListHeaderAndFooter: Pair<String, String>? = null
+    private var lastPlayerListHeaderAndFooter: Pair<Component, Component>? = null
     private var lastScoreboardTitle: String? = null
     private data class RenderedRow(val text: String, val score: SidebarScore)
     private val lastScoreboardValues = mutableMapOf<Int, RenderedRow>()
@@ -176,10 +180,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return sessionId
     }
 
-    fun sendTitle(title: String, timing: Timing = Timing.default, delay: Long = 0, exactTiming: Boolean = false): Long {
+    // String APIs and commands stay legacy. Configuration callers pass their
+    // feature override, with null meaning the global setting in advanced.yml.
+    fun sendTitle(title: String, timing: Timing = Timing.default, delay: Long = 0, exactTiming: Boolean = false, format: TextFormat? = TextFormat.LEGACY): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
-        val titleAnimation: Animation<PlayerContext, String> = createAnimation(title, timing)
+        val titleAnimation: Animation<PlayerContext, String> = createAnimation(title, format, timing)
         val sessionId = nextTitleSessionId()
 
         cancelTitleJob()
@@ -197,17 +203,17 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 }
                 .collect { (timings, title) ->
                     sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
-                    sendTitle(ComponentSerializer.deserialize(title.hudText()))
+                    sendTitle(title.component(format))
                 }
         }
 
         return sessionId
     }
 
-    fun sendSubtitle(subtitle: String, timing: Timing = Timing.default, delay: Long = 0, exactTiming: Boolean = false): Long {
+    fun sendSubtitle(subtitle: String, timing: Timing = Timing.default, delay: Long = 0, exactTiming: Boolean = false, format: TextFormat? = TextFormat.LEGACY): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
-        val subtitleAnimation: Animation<PlayerContext, String> = createAnimation(subtitle, timing)
+        val subtitleAnimation: Animation<PlayerContext, String> = createAnimation(subtitle, format, timing)
         val sessionId = nextSubtitleSessionId()
 
         cancelSubtitleJob()
@@ -225,14 +231,14 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 }
                 .collect { (timings, title) ->
                     sendTitleTimes(timings.toTitleTimes(timing.takeIf { exactTiming }))
-                    sendSubtitle(ComponentSerializer.deserialize(title.hudText()))
+                    sendSubtitle(title.component(format))
                 }
         }
 
         return sessionId
     }
 
-    fun sendTitleAndSubtitle(title: String, subtitle: String, timing: Timing, delay: Long = 0, exactTiming: Boolean = false): Long {
+    fun sendTitleAndSubtitle(title: String, subtitle: String, timing: Timing, delay: Long = 0, exactTiming: Boolean = false, format: TextFormat? = TextFormat.LEGACY): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
         val sessionId = nextTitleSessionId()
@@ -240,8 +246,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         cancelTitleJob()
         cancelSubtitleJob()
         titleJob = coroutineScopeManager.scope.launch {
-            val titleAnimation = createAnimation(title, timing)
-            val subtitleAnimation = createAnimation(subtitle, timing)
+            val titleAnimation = createAnimation(title, format, timing)
+            val subtitleAnimation = createAnimation(subtitle, format, timing)
 
             var firstValue = true
 
@@ -257,8 +263,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 }
                 .collect { (title, subtitle) ->
                     showTitle(Title.title(
-                        ComponentSerializer.deserialize(title.item.hudText()),
-                        ComponentSerializer.deserialize(subtitle.item.hudText()),
+                        title.item.component(format),
+                        subtitle.item.component(format),
                         maxOf(title.timing, subtitle.timing).toTitleTimes(timing.takeIf { exactTiming })))
                 }
         }
@@ -268,10 +274,15 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return sessionId
     }
 
-    fun sendActionbar(message: String, delay: Long = 0, duration: TitleManagerDuration? = null): Long {
+    fun sendActionbar(
+        message: String,
+        delay: Long = 0,
+        format: TextFormat? = TextFormat.LEGACY,
+        duration: TitleManagerDuration? = null
+    ): Long {
         requireRuntimeCapability(RuntimeCapability.ACTIONBAR)
 
-        val animation: Animation<PlayerContext, String> = createAnimation(message)
+        val animation: Animation<PlayerContext, String> = createAnimation(message, format)
         val sessionId = nextActionbarSessionId()
 
         // An immediate replacement refreshes the client directly. Clearing first causes a blank frame.
@@ -289,7 +300,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect {
-                    sendActionBar(ComponentSerializer.deserialize(it.hudText()), duration, sessionId)
+                    sendActionBar(it.component(format), duration, sessionId)
                 }
         }
 
@@ -299,18 +310,16 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     fun setPlayerListHeaderAndFooter(
         header: String,
         footer: String,
-        updateIntervalMilliseconds: Long = playerListConfiguration.updateIntervalMilliseconds
+        updateIntervalMilliseconds: Long = playerListConfiguration.updateIntervalMilliseconds,
+        format: TextFormat? = TextFormat.LEGACY
     ): Long {
         requirePlayerListCapability()
 
         val sessionId = nextPlayerListSessionId()
 
         playerListJob = coroutineScopeManager.scope.launch {
-            val parsedHeaderValue = intermediaryParser.parseLine(header)
-            val headerAnimation = animationParser.parseAnimation(parsedHeaderValue)
-
-            val parsedFooterValue = intermediaryParser.parseLine(footer)
-            val footerAnimation = animationParser.parseAnimation(parsedFooterValue)
+            val headerAnimation = createAnimation(header, format)
+            val footerAnimation = createAnimation(footer, format)
 
             var firstValue = true
 
@@ -325,8 +334,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { (headerText, footerText) ->
-                    val headerLine = headerText.hudText()
-                    val footerLine = footerText.hudText()
+                    val headerLine = headerText.component(format)
+                    val footerLine = footerText.component(format)
                     val playerListState = headerLine to footerLine
 
                     if (advancedConfiguration.preventDuplicatePackets && playerListState == lastPlayerListHeaderAndFooter) {
@@ -335,10 +344,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
                     lastPlayerListHeaderAndFooter = playerListState
 
-                    sendPlayerListHeaderAndFooter(
-                        ComponentSerializer.deserialize(headerLine),
-                        ComponentSerializer.deserialize(footerLine)
-                    )
+                    sendPlayerListHeaderAndFooter(headerLine, footerLine)
                 }
         }
 
@@ -350,15 +356,14 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         content: List<String>,
         updateIntervalMilliseconds: Long = scoreboardConfiguration.updateIntervalMilliseconds
     ): Long {
-        return startSidebar(title, content.map { SidebarRow(it) }, updateIntervalMilliseconds, showScores = true)
+        return startSidebar(title, content.map { SidebarRow(it) }, updateIntervalMilliseconds, config = null)
     }
 
     private fun startSidebar(
         title: String,
         content: List<SidebarRow>,
         updateIntervalMilliseconds: Long,
-        showScores: Boolean,
-        scoreStyle: Style? = null
+        config: ScoreboardConfigurationPart?
     ): Long {
         requireSidebarCapability()
         require(content.size <= MAX_SCOREBOARD_LINES) {
@@ -377,15 +382,14 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 this.launch {
                     // A continuously changing column may never leave a quiet interval.
                     // Keep the latest frame while the previous update is on screen.
-                    sidebarRows(line, showScores, scoreStyle).conflate().collect { row ->
+                    sidebarRows(line, config).conflate().collect { row ->
                         setScoreboardValueAsync(index + 1, row)
                         delay(updateIntervalMilliseconds)
                     }
                 }
             }
 
-            val parsedTitleValue = intermediaryParser.parseLine(title)
-            val titleAnimation = animationParser.parseAnimation(parsedTitleValue)
+            val titleAnimation = createAnimation(title, config?.textFormat ?: TextFormat.LEGACY)
             var firstValue = true
 
             titleAnimation.flow(this@PlayerContext, isInfinite = true)
@@ -398,16 +402,16 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     }
                 }
                 .collect { titleText ->
-                    setScoreboardTitleAsync(titleText.hudText())
+                    setScoreboardTitleAsync(titleText.sidebarText(config))
                 }
         }
 
         return sessionId
     }
 
-    private fun sidebarRows(line: SidebarRow, showScores: Boolean, scoreStyle: Style?): Flow<RenderedRow> {
+    private fun sidebarRows(line: SidebarRow, config: ScoreboardConfigurationPart?): Flow<RenderedRow> {
         fun column(input: String): Flow<String> {
-            val frames = createAnimation(input).flow(this, isInfinite = true).map { it.hudText() }
+            val frames = createAnimation(input, config?.textFormat ?: TextFormat.LEGACY).flow(this, isInfinite = true).map { it.sidebarText(config) }
             return if (advancedConfiguration.preventDuplicatePackets) frames.distinctUntilChanged() else frames
         }
 
@@ -429,9 +433,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             }
         }
 
-        val style = line.parsedScoreStyle ?: scoreStyle
+        val style = config?.rowStyles?.get(line.scoreStyle) ?: config?.parsedScoreStyle
         val score = when {
-            !(line.showScore ?: showScores) -> SidebarScore.Blank
+            !(line.showScore ?: config?.showScores ?: true) -> SidebarScore.Blank
             style == null -> SidebarScore.Native
             custom -> SidebarScore.Styled(style)
             else -> {
@@ -561,7 +565,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
 
         val lines = config.rows?.asReversed() ?: config.content.lines().map { SidebarRow(it) }
-        startSidebar(config.title, lines, config.updateIntervalMilliseconds, config.showScores, config.parsedScoreStyle)
+        startSidebar(config.title, lines, config.updateIntervalMilliseconds, config)
     }
 
     fun setConfigPlayerList() {
@@ -574,13 +578,33 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             return
         }
 
-        setPlayerListHeaderAndFooter(config.header, config.footer, config.updateIntervalMilliseconds)
+        setPlayerListHeaderAndFooter(config.header, config.footer, config.updateIntervalMilliseconds, playerListConfiguration.textFormat)
     }
 
-    private fun createAnimation(line: String, timing: Timing = Timing.default): Animation<PlayerContext, String> {
+    private fun createAnimation(line: String, format: TextFormat?, timing: Timing = Timing.default): Animation<PlayerContext, String> {
         val parsedLine = intermediaryParser.parseLine(line, timing)
 
-        return animationParser.parseAnimation(parsedLine)
+        val parser = when (format ?: advancedConfiguration.textFormat) {
+            TextFormat.LEGACY -> animationParser
+            else -> miniMessageAnimations.parser
+        }
+        return parser.parseAnimation(parsedLine)
+    }
+
+    private fun String.sidebarText(config: ScoreboardConfigurationPart?): String =
+        if (config == null || config.textFormat == TextFormat.LEGACY) hudText()
+        else ComponentSerializer.serialize(component(config.textFormat))
+
+    private fun String.component(override: TextFormat?): Component {
+        val format = override ?: advancedConfiguration.textFormat
+        if (format == TextFormat.LEGACY) return ComponentSerializer.deserialize(hudText())
+        val component = format.parse(this).toComponent(plugin.hudFormatting)
+        if ('%' !in this) return component
+        return component.replaceText { builder ->
+            builder.match("%[^% ]+%").replacement { match, _ ->
+                Component.text(externalPlaceholderIntegration.replace(player, match.group()))
+            }
+        }
     }
 
     private fun String.hudText(): String =

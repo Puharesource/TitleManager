@@ -2,6 +2,11 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.hud.paperProtocols
 import dev.tarkan.titlemanager.hud.TeamEncoding
+import io.papermc.paper.scoreboard.numbers.FixedFormat
+import io.papermc.paper.scoreboard.numbers.NumberFormat
+import io.papermc.paper.scoreboard.numbers.StyledFormat
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import org.bukkit.craftbukkit.v1_17_R1.Spigot17Runtime
 import org.bukkit.craftbukkit.v1_20_R3.JsonPaperRuntime
 import org.bukkit.craftbukkit.v1_20_R3.PaperRuntime
@@ -123,12 +128,14 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
 
     val scoreFormats get() = paper && !json
 
-    fun score(name: String, entry: String, value: Int, first: Boolean, blank: Boolean) {
+    fun score(name: String, entry: String, value: Int, first: Boolean, format: NumberFormat?) {
         when {
             scoreFormats -> {
-                val format = if (blank) loader.loadClass("net.minecraft.network.chat.numbers.BlankFormat")
-                    .getField("INSTANCE").get(null) else null
-                send(game("SetScore").constructors.single { it.parameterCount == 5 }.newInstance(entry, name, value, null, format))
+                val fixed = (format as? FixedFormat)?.component()
+                val styled = (format as? StyledFormat)?.let { Component.text("0").style(it.style()) }
+                val serializer = GsonComponentSerializer.gson()
+                send(PaperRuntime.scoreWriter.invoke(null, entry, name, value, format != null,
+                    fixed?.let(serializer::serialize), styled?.let(serializer::serialize)))
             }
             json -> {
                 if (first && value != 0) scorePacket(name, entry, 0)

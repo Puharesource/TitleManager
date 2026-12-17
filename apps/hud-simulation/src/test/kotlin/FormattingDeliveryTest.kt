@@ -10,6 +10,177 @@ import kotlin.test.*
 
 class FormattingDeliveryTest {
     @Test
+    fun `a legacy colour change inside a mixed span clears decorations without consuming its closing tag`() {
+        val folder = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            folder.resolve("advanced.yml").writeText("textFormat: mixed")
+            folder.resolve("welcome-title.yml").writeText("""
+                title: '<gold><bold>A&aB</bold>C</gold>!'
+                delayMilliseconds: 0
+            """.trimIndent())
+            scenario("1.20.4", folder) {
+                join("Alice", returning = true)
+                advanceTo(2)
+                assertEquals("§6§lA§aB§6C§r!", client("Alice").title)
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `fresh MiniMessage defaults render styled text and animations without showing formatting codes`() {
+        val folder = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+            scenario("1.20.4", folder) {
+                join("Alice")
+                advanceTo(4)
+                val alice = client("Alice").apply { playerListOpen = true }
+                val list = assertNotNull(alice.playerList)
+                assertContains(list.header, "§3My Server")
+                assertContains(list.footer, "§7World time: §b")
+                assertContains(list.footer, "§b-")
+                assertTrue(alice.sidebar!!.rows.any { it.text == "§bAlice" })
+                advanceTo(40)
+                assertFalse(alice.playerList!!.footer.contains("&7"))
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `HUD authoring grants no interaction tags or markup privileges to replacement text`() {
+        val folder = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+            folder.resolve("welcome-title.yml").writeText("""
+                title: '<gold>%{nick} %hud_rank%</gold>'
+                subtitle: '<click:run_command:/test>Test</click>'
+                delayMilliseconds: 0
+            """.trimIndent())
+            val replies = IntegrationResponses(ranks = mapOf("Alice" to "<red>Rank"))
+            scenario("1.20.4", folder, integrations = replies) {
+                val alice = join("Alice", returning = true)
+                updatePlayer("Alice", displayName = "<green>A")
+                advanceTo(3)
+                assertEquals("§6<green>A <red>Rank", client("Alice").title)
+                assertEquals("<click:run_command:/test>Test</click>", client("Alice").subtitle)
+                api.showTitle(alice, "&a<red>API", "")
+                advanceTo(6)
+                assertEquals("§a<red>API", client("Alice").title)
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `announcements split before reading animation frames and retain named gradients`() {
+        val folder = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            folder.resolve("advanced.yml").writeText("usingConfig: true")
+            folder.resolve("announcer.yml").writeText("""
+                textFormat: minimessage
+                enabled: true
+                announcements:
+                  news:
+                    interval: 1
+                    titles: ['${'$'}{banner}<nl><rainbow>AB</rainbow>']
+                    actionbar: ['${'$'}{gradient:[sunset]A}']
+            """.trimIndent())
+            folder.resolve("animations/banner.txt").apply {
+                parentFile.mkdirs()
+                writeText("[0;20;0]<#ABCDEF><strikethrough><obfuscated>%{name}</obfuscated></strikethrough></#ABCDEF>")
+            }
+            scenario("1.20.4", folder) {
+                val viewers = List(8) { join("Player$it") }
+                advanceTo(65)
+                for (viewer in viewers) {
+                    val state = client(viewer.name)
+                    assertEquals("§x§a§b§c§d§e§f§k§m" + viewer.name, state.title)
+                    assertEquals("§x§f§f§0§0§0§0A§x§0§0§f§f§f§fB", state.subtitle)
+                    assertTrue(assertNotNull(state.actionbar).startsWith("§x"))
+                    assertTrue(state.actionbar!!.endsWith("A"))
+                }
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `a legacy HUD can opt into mixed authoring one feature at a time`() {
+        val folder = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            folder.resolve("advanced.yml").writeText("usingConfig: true")
+            folder.resolve("welcome-title.yml").writeText("title: '&e<red>Hi'\ndelayMilliseconds: 0")
+            folder.resolve("welcome-actionbar.yml").writeText("""
+                textFormat: mixed
+                title: '&a<bold>Hello</bold> &c%{name}<reset>!'
+                delayMilliseconds: 0
+            """.trimIndent())
+            folder.resolve("player-list.yml").writeText("""
+                textFormat: minimessage
+                header: |-
+                  <gold>First</gold>
+                  <green>Second
+                footer: '<gradient:red:blue>AB</gradient>'
+            """.trimIndent())
+            folder.resolve("scoreboard.yml").writeText("""
+                textFormat: mixed
+                title: '<underlined>Stats</underlined>'
+                rows:
+                  - { text: '<gray>World</gray>', value: '&b<italic>%{world}</italic>' }
+                  - { text: 'Online', showScore: true, scoreStyle: '<gold><bold>' }
+            """.trimIndent())
+            scenario("1.20.4", folder, adapter = "nms-v1_20_R3") {
+                join("Alice", returning = true)
+                advanceTo(3)
+                val alice = client("Alice").apply { playerListOpen = true }
+                assertEquals("§e<red>Hi", alice.title)
+                assertEquals("§a§lHello§a §cAlice§r!", alice.actionbar)
+                assertEquals("§6First§r\n§aSecond", alice.playerList?.header)
+                assertEquals("§cA§9B", alice.playerList?.footer)
+                val sidebar = assertNotNull(alice.sidebar)
+                assertEquals("§nStats", sidebar.title)
+                assertEquals("§7World", sidebar.rows.first().text)
+                assertEquals("§b§oworld", sidebar.rows.first().value)
+                assertEquals("§6§l0", sidebar.rows.last().value)
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `MiniMessage welcome preserves nested formatting fonts and escapes on a direct Title`() {
+        val folder = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            folder.resolve("advanced.yml").writeText("textFormat: minimessage")
+            folder.resolve("welcome-title.yml").writeText("""
+                title: '<gold><bold><font:hud:heading>A<green><!bold>B</!bold></green>!</font></bold></gold>'
+                subtitle: '<italic>Hi<reset> &b \<red>'
+                delayMilliseconds: 0
+            """.trimIndent())
+            scenario("1.20.4", folder, adapter = "nms-v1_20_R3") {
+                join("Alice", returning = true)
+                advanceTo(2)
+                val gold = RichStyle("gold", font = "hud:heading", bold = true)
+                assertEquals(listOf(
+                    RichText("A", gold),
+                    RichText("B", gold.copy(color = "green", bold = false)),
+                    RichText("!", gold)
+                ), assertNotNull(client("Alice").richTitle).runs())
+                assertEquals("§oHi§r &b <red>", client("Alice").subtitle)
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `a nested greeting retains local styles and fonts through direct Title delivery and replay`() {
         val heading = RichStyle(color = "gold", font = "myserver:heading", bold = true, italic = true)
         val badge = RichText("☆", RichStyle(

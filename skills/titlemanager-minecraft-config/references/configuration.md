@@ -2,6 +2,9 @@
 
 Use these split files under `plugins/TitleManager/`. Each YAML block is the shipped file.
 A star represents a map key such as a world name. Int and Long are whole numbers.
+Fresh installs use `textFormat: minimessage` in `advanced.yml`. Omit the key on upgrades to keep `legacy`.
+Override `textFormat` in an individual feature file. Use `mixed` while moving from ampersand codes to paired tags.
+For example, write `title: '<gold><bold>Welcome</bold> %{player}!</gold>'`. Keep animation arguments unchanged.
 
 ## `advanced.yml`
 
@@ -15,8 +18,10 @@ A star represents a map key such as a world name. Int and Long are whole numbers
 | `checkForUpdates` | Boolean | — | no |
 | `preventDuplicatePackets` | Boolean | — | no |
 | `databaseConnectionString` | String | — | no |
+| `textFormat` | TextFormat | — | no |
 
 ```yaml
+textFormat: minimessage
 threadPoolSize: 4
 debug: false
 usingConfig: true
@@ -37,6 +42,7 @@ usingBungeeCord: false
 checkForUpdates: false
 preventDuplicatePackets: true
 databaseConnectionString: ""
+textFormat: "legacy"
 ```
 
 ## `player-list.yml`
@@ -47,6 +53,7 @@ databaseConnectionString: ""
 | `updateIntervalMilliseconds` | Long | milliseconds | no |
 | `header` | String | — | no |
 | `footer` | String | — | no |
+| `textFormat` | TextFormat | — | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
 | `worlds.*.updateIntervalMilliseconds` | Long | milliseconds | no |
@@ -70,16 +77,16 @@ updateIntervalMilliseconds: 50
 header: |-
 
   ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-  &r
+  <reset>
 
 # Sets the footer of the player list.
 footer: |-
 
-  &7World time: &b%{12h-world-time}
-  &7Server time: &b%{server-time}
+  <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
+  <gray>Server time: <aqua>%{server-time}</aqua></gray>
 
 
-  ${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}
+  ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
 
 ############################################################
 # +------------------------------------------------------+ #
@@ -97,15 +104,15 @@ worlds:
     header: |-
 
       ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-      &r
+      <reset>
 
     footer: |-
 
-      &7World time: &b%{12h-world-time}
-      &7Server time: &b%{server-time}
+      <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
+      <gray>Server time: <aqua>%{server-time}</aqua></gray>
 
 
-      ${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}
+      ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
 ```
 
 When you omit keys from an existing file, the plugin uses these values.
@@ -116,6 +123,7 @@ updateIntervalMilliseconds: 50
 header: "\n${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}\n"
 footer: "\n&7World time: &b%{12h-world-time}\n&7Server time: &b%{server-time}\n\n\
   ${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}"
+textFormat: null
 worlds:
   "world_nether":
     enabled: true
@@ -156,6 +164,7 @@ aliases: {}
 | `fadeIn` | Int | ticks | no |
 | `stay` | Int | ticks | no |
 | `fadeOut` | Int | ticks | no |
+| `textFormat` | TextFormat | — | no |
 | `firstJoin` | object | — | no |
 | `firstJoin.enabled` | Boolean | — | no |
 | `firstJoin.delayMilliseconds` | Long | milliseconds | no |
@@ -194,7 +203,7 @@ worlds:
     enabled: true
     delayMilliseconds: 1000
     title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
-    subtitle: "&cHope you enjoy your stay"
+    subtitle: "<red>Hope you enjoy your stay</red>"
     fadeIn: 20
     stay: 40
     fadeOut: 20
@@ -202,8 +211,8 @@ worlds:
   "world_the_end":
     enabled: true
     delayMilliseconds: 1000
-    title: "&5Welcome to the End!"
-    subtitle: "&dHope you enjoy your stay"
+    title: "<dark_purple>Welcome to the End!</dark_purple>"
+    subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
     fadeIn: 20
     stay: 40
     fadeOut: 20
@@ -219,6 +228,7 @@ subtitle: "Hope you enjoy your stay"
 fadeIn: 20
 stay: 40
 fadeOut: 20
+textFormat: null
 firstJoin:
   enabled: true
   delayMilliseconds: 1000
@@ -246,6 +256,7 @@ worlds:
 | `delayMilliseconds` | Long | milliseconds | no |
 | `title` | String | — | no |
 | `duration` | TitleManagerDuration | ticks or elapsed | no |
+| `textFormat` | TextFormat | — | no |
 | `firstJoin` | object | — | no |
 | `firstJoin.enabled` | Boolean | — | no |
 | `firstJoin.delayMilliseconds` | Long | milliseconds | no |
@@ -279,6 +290,7 @@ enabled: true
 delayMilliseconds: 1000
 title: "Welcome to My Server"
 duration: null
+textFormat: null
 firstJoin:
   enabled: true
   delayMilliseconds: 1000
@@ -313,6 +325,7 @@ This build still uses native expiry for Welcome Actionbars. Omit `duration` in l
 | `rows[].fallback` | String | — | no |
 | `showScores` | Boolean | — | no |
 | `scoreStyle` | String | — | no |
+| `textFormat` | TextFormat | — | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
 | `worlds.*.updateIntervalMilliseconds` | Long | milliseconds | no |
@@ -337,21 +350,21 @@ title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
 # Older servers may still display the ordering numbers.
 showScores: false
 rows:
-  - "${cycle:sunset}&m----------------------------------"
-  - text: "&b> &3&lPlayer Name:"
-  - "&b%{name}"
+  - "${cycle:sunset}<strikethrough>----------------------------------</strikethrough>"
+  - text: "<aqua>> </aqua><dark_aqua><bold>Player Name:</bold></dark_aqua>"
+  - "<aqua>%{name}</aqua>"
   - ""
-  - "&b> &3&lOnline:"
-  - "&b%{online} players"
+  - "<aqua>> </aqua><dark_aqua><bold>Online:</bold></dark_aqua>"
+  - "<aqua>%{online} players</aqua>"
   - ""
-  - "&b> &3&lServer Time:"
-  - "&b%{server-time}"
-  - "${cycle:sunset}&m----------------------------------"
+  - "<aqua>> </aqua><dark_aqua><bold>Server Time:</bold></dark_aqua>"
+  - "<aqua>%{server-time}</aqua>"
+  - "${cycle:sunset}<strikethrough>----------------------------------</strikethrough>"
 
 # Worlds inherit the main Sidebar. A new rows list replaces the entire list.
 # worlds:
 #   world_nether:
-#     title: "&cThe Nether"
+#     title: "<red>The Nether</red>"
 #   world_the_end:
 #     enabled: false
 ```
@@ -442,6 +455,7 @@ gradients:
 
 | Key | Type | Unit | Required |
 | --- | --- | --- | --- |
+| `textFormat` | TextFormat | — | no |
 | `enabled` | Boolean | — | no |
 | `announcements` | map of object | — | no |
 | `announcements.*.interval` | Long | seconds | no |
@@ -476,16 +490,17 @@ announcements:
       stay: 40
       fadeOut: 20
     titles:
-      - "&aThis is the 1st title announcement<nl>&aThis is the subtitle"
-      - "&bThis is the 2nd title announcement<nl>&bThis is the subtitle"
+      - "<green>This is the 1st title announcement</green><nl><green>This is the subtitle</green>"
+      - "<aqua>This is the 2nd title announcement</aqua><nl><aqua>This is the subtitle</aqua>"
     actionbar:
-      - "&aThis is the 1st actionbar announcement"
-      - "&bThis is the 2nd actionbar announcement"
+      - "<green>This is the 1st actionbar announcement</green>"
+      - "<aqua>This is the 2nd actionbar announcement</aqua>"
 ```
 
 When you omit keys from an existing file, the plugin uses these values.
 
 ```text
+textFormat: null
 enabled: false
 announcements: {}
 ```

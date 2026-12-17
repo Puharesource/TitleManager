@@ -49,7 +49,9 @@ rows:
 
 For rows without a `value`, `showScore` overrides `showScores`. Visible numbers use the row's `scoreStyle`, then the layout's `scoreStyle`, then Minecraft's default red. Use only colours and decorations in a score style, such as `&6&l` for bold gold or `%{color:#fe5555}&o` for italic RGB text. Use `value` for words or units.
 
-When the server cannot display a custom value, `fallback` replaces the entire row. Without a fallback, TitleManager joins the two nonempty sides with one space. A value alone gets no leading space. Check `/tm diagnostics` for formatting limitations.
+Minecraft 1.20.3 introduced score formatting. TitleManager checks whether the running server supports per-score formatting. On Paper 1.20.4, for example, the Ping row above shows a green value on the right. On Paper 1.20.2 it shows the inline text `Latency 24ms` for a ping of 24 ms, with the ordering number still visible.
+
+When the server cannot display a custom value, `fallback` replaces the entire row. Without a fallback, TitleManager joins the two nonempty sides with one space. A value alone gets no leading space. Keep the whole inline row short enough for the server’s text limit. On 1.12.2 it fits at most 32 UTF-16 units including colour codes. Check `/tm diagnostics` for formatting limitations.
 
 ### Existing layouts
 

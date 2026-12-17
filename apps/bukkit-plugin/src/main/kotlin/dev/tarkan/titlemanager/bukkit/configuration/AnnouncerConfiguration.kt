@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class AnnouncerConfiguration(
+    val textFormat: TextFormat? = null,
     val enabled: Boolean = false,
     val announcements: Map<String, AnnouncerEntryConfiguration> = emptyMap()
 )

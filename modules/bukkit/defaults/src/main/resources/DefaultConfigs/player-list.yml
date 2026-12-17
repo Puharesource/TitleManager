@@ -14,16 +14,16 @@ updateIntervalMilliseconds: 50
 header: |-
   
   ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-  &r
+  <reset>
 
 # Sets the footer of the player list.
 footer: |-
   
-  &7World time: &b%{12h-world-time}
-  &7Server time: &b%{server-time}
+  <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
+  <gray>Server time: <aqua>%{server-time}</aqua></gray>
   
   
-  ${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}
+  ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
 
 ############################################################
 # +------------------------------------------------------+ #
@@ -41,12 +41,12 @@ worlds:
     header: |-
       
       ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-      &r
+      <reset>
 
     footer: |-
       
-      &7World time: &b%{12h-world-time}
-      &7Server time: &b%{server-time}
+      <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
+      <gray>Server time: <aqua>%{server-time}</aqua></gray>
       
       
-      ${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}
+      ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}

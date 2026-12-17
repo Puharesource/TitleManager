@@ -11,6 +11,37 @@ TitleManager stores configuration in `plugins/TitleManager/` as split YAML files
 
 Back up affected files before editing. After saving, run [`/tm reload`](./reload-command) and check `/tm diagnostics` for safe mode.
 
+## Choose a text format
+
+Set `textFormat` in `advanced.yml`. To switch one feature at a time, put the same key at the top of
+`welcome-title.yml`, `welcome-actionbar.yml`, `announcer.yml`, `player-list.yml` or `scoreboard.yml`.
+The feature setting applies to its worlds, first visits and animation frames.
+
+| Mode | When to use it |
+| --- | --- |
+| `legacy` | Existing installations keep ampersand codes when the key is absent. Upgrades leave your text intact. |
+| `minimessage` | Fresh installations use [MiniMessage](https://docs.papermc.io/adventure/minimessage/format/). An ampersand in ordinary text stays literal. |
+| `mixed` | Use both styles while migrating. Legacy colour changes clear decorations, just as they do in legacy mode. |
+
+For example, try this in `welcome-title.yml` while keeping the rest of the server in legacy mode.
+
+```yaml
+textFormat: mixed
+title: '<gold><bold>Welcome <green><!bold>%{player}</!bold></green>!</bold></gold>'
+subtitle: '&bOnline <font:minecraft:uniform>%{online}</font>'
+```
+
+The name is green and the exclamation mark returns to bold gold. Use named colours or
+`<#12AB34>RGB</#12AB34>`, bold, italic, underlined, strikethrough, obfuscated, gradients,
+rainbows and fonts. A custom font needs its resource pack and a compatible delivery path.
+Interactive chat actions are unavailable in these fields. String API calls and commands retain legacy formatting.
+
+Close spans from the inside out. Shorthand that continues to the end of a string and `<reset>`
+are accepted. A reset ends all active formatting. Escape a literal tag with a backslash,
+for example `title: '\<gold>'` in single-quoted YAML. Use `|-` for multiline Player list text.
+The [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline)
+and server log identify malformed arguments and warn when a span appears to be missing its closing tag.
+
 ## Placeholder syntax
 
 - `%{name}` inserts a TitleManager placeholder.
@@ -23,7 +54,7 @@ Examples:
 ```yaml
 header: |-
   ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-  &7Online: &b%{online}&7/&b%{max}
+  <gray>Online: <aqua>%{online}</aqua>/<aqua>%{max}</aqua></gray>
 ```
 
 <AnimationPreview
@@ -52,6 +83,7 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 ## `advanced.yml`
 
 ```yaml
+textFormat: minimessage
 threadPoolSize: 4
 debug: false
 usingConfig: true
@@ -67,18 +99,23 @@ databaseConnectionString: "username"
 
 ```yaml
 enabled: true
+
 updateIntervalMilliseconds: 50
+
 header: |-
 
   ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-  &r
+  <reset>
+
 footer: |-
 
-  &7World time: &b%{12h-world-time}
-  &7Server time: &b%{server-time}
+  <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
+  <gray>Server time: <aqua>%{server-time}</aqua></gray>
 
 
-  ${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}
+  ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
+
+
 worlds:
   "world_nether":
     enabled: true
@@ -86,14 +123,15 @@ worlds:
     header: |-
 
       ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-      &r
+      <reset>
+
     footer: |-
 
-      &7World time: &b%{12h-world-time}
-      &7Server time: &b%{server-time}
+      <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
+      <gray>Server time: <aqua>%{server-time}</aqua></gray>
 
 
-      ${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}
+      ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
 ```
 
 Fresh installs include `left-to-right.txt` and `right-to-left.txt` in `plugins/TitleManager/animations/`, so the default footer works without extra files.
@@ -127,7 +165,16 @@ worlds:
     enabled: true
     delayMilliseconds: 1000
     title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
-    subtitle: "&cHope you enjoy your stay"
+    subtitle: "<red>Hope you enjoy your stay</red>"
+    fadeIn: 20
+    stay: 40
+    fadeOut: 20
+
+  "world_the_end":
+    enabled: true
+    delayMilliseconds: 1000
+    title: "<dark_purple>Welcome to the End!</dark_purple>"
+    subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
     fadeIn: 20
     stay: 40
     fadeOut: 20
@@ -170,7 +217,10 @@ firstJoin:
 
 ## `scoreboard.yml`
 
+This older layout uses legacy codes. See [Sidebar](./scoreboard) for structured rows.
+
 ```yaml
+textFormat: legacy
 enabled: true
 updateIntervalMilliseconds: 50
 title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
@@ -246,6 +296,7 @@ Gradient names are used by `${cycle:name}`, `${gradient:[name]text}`, and `${cgr
 
 ```yaml
 enabled: false
+
 announcements:
   example:
     interval: 60
@@ -254,11 +305,11 @@ announcements:
       stay: 40
       fadeOut: 20
     titles:
-      - "&aThis is the 1st title announcement<nl>&aThis is the subtitle"
-      - "&bThis is the 2nd title announcement<nl>&bThis is the subtitle"
+      - "<green>This is the 1st title announcement</green><nl><green>This is the subtitle</green>"
+      - "<aqua>This is the 2nd title announcement</aqua><nl><aqua>This is the subtitle</aqua>"
     actionbar:
-      - "&aThis is the 1st actionbar announcement"
-      - "&bThis is the 2nd actionbar announcement"
+      - "<green>This is the 1st actionbar announcement</green>"
+      - "<aqua>This is the 2nd actionbar announcement</aqua>"
 ```
 
 Announcements are disabled by default so fresh installs do not broadcast example messages unexpectedly.
