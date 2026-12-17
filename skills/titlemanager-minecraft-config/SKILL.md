@@ -93,6 +93,8 @@ Use `actionbar.yml` for a live display. The background starts disabled. Set `ena
 
 Set `enabled: true` in `boss-bars.yml` when requested. Name each greeting under `bars`. Use `type: persistent`, formatted `text`, a native bar `color` and `style`, and `progress` from 0 to 100. Effects default to off. Minecraft 1.8 skips Boss bars. Check `/tm diagnostics` for native support.
 
+For live progress, use a raw number such as `%{xp-percentage}` or a ratio such as `progress: {current: "%{online}", max: "%{max}"}`. Add `inverted: true` to reverse the fill or `transition: 300ms` to smooth changes. Use separate animation files for text, color, style and progress, with each frame valid for its setting.
+
 Timed and controlled bars wait for activation. Use `type: timed` with a positive duration such as `10m` and `progress: remaining` to drain a bar over time. For a notice that lasts until stopped, use `type: controlled` and omit the duration. Reconnects and reloads preserve the original deadline. A server restart discards temporary bars.
 
 ## Player status

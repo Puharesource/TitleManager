@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.plugin
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
+import dev.tarkan.titlemanager.bukkit.animation.BossBarAnimations
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.api.DefaultTitleManagerApi
@@ -198,6 +199,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     }
 
                     single<AnimationParser<PlayerContext>>(createdAtStart = true) { playerAnimationParser(get(), get(), get()) }
+                    single { BossBarAnimations(get(), get(), get(), animationFiles, get()) }
                     single { MiniMessageAnimations(get(), get(), get(), animationFiles, get()) }
                     single { RuntimeAnimationDiagnostics(animationFiles.size) }
                     single<VersionModuleSelector> { versionModuleSelector }
@@ -285,7 +287,6 @@ open class TitleManagerPlugin : JavaPlugin() {
                 val context = playerContextManager.getContext(player)
                 context.refreshBackgroundActionbar()
 
-                context.setConfigBossBars(configuredBars.takeIf { showBars })
                 bossBars.join(context)
 
                 if (advancedConfiguration.usingConfig && playerInfo.isPlayerListEnabled) {

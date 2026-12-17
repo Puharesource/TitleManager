@@ -46,6 +46,11 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Timed and controlled bars wait for activation. Use `type: timed` with `duration: 10m` and `progress: remaining` for a draining bar.")
     appendLine("Use `20t` for server ticks or `1s` for elapsed time. Omit duration for `type: controlled` to keep the bar until stopped.")
     appendLine("Reconnection and reload preserve deadlines. A restart discards temporary bars.")
+    appendLine("Set `progress: '%{xp-percentage}'` for a live percentage or `progress: {current: '%{online}', max: '%{max}'}` for capacity.")
+    appendLine("For health use `progress: {current: '%{health}', max: '%{max-health}', transition: 300ms}`. Supply raw numbers without a percent sign.")
+    appendLine("Use `elapsed` to fill over a timed bar's lifetime. Reverse any source with `inverted: true`, for example `progress: {value: 75, inverted: true}`.")
+    appendLine("Use placeholders or animation files independently for text, color, style and progress. For `color: '\${event-colors}'`, write `[20]green` and `[20]blue` on separate lines in `animations/event-colors.txt`.")
+    appendLine("Transitions default to off. Live values clamp to 0–100. Invalid frames retain the last good property. Check `/tm diagnostics` for the setting.")
     appendLine("Choose pink, blue, red, green, yellow, purple or white. Styles are solid, segmented-6, segmented-10, segmented-12 and segmented-20.")
     appendLine("Effects default to off. Minecraft 1.8 skips Boss bars. Fog and music are linked on 1.9 through 1.13.0.")
     section<WelcomeActionbarConfiguration>(files.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, resources)
@@ -122,6 +127,11 @@ private fun StringBuilder.fields(model: SerialDescriptor, prefix: String) {
         val field = model.getElementDescriptor(index)
         val unit = model.getElementAnnotations(index).filterIsInstance<TimeUnit>().singleOrNull()?.name ?: "—"
         val required = if (model.isElementOptional(index)) "no" else "yes"
+        if (key == "bars.*.progress") {
+            appendLine("| `$key` | percentage, source or object | $unit | $required |")
+            fields(serializer<BossBarProgress>().descriptor, "$key.")
+            continue
+        }
         if (model.getElementName(index) == "rows" && field.kind == StructureKind.LIST) {
             appendLine("| `$key` | list of strings or objects | $unit | $required |")
             fields(serializer<SidebarRow>().descriptor, "$key[].")
