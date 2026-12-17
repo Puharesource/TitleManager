@@ -36,7 +36,8 @@ class ValidationReport internal constructor(
     val warnings: MutableList<String> = mutableListOf(),
     val runtimeChecks: MutableList<String> = mutableListOf(),
     var sidebarConversion: SidebarConversion? = null,
-    var announcementConversion: AnnouncementConversion? = null
+    var announcementConversion: AnnouncementConversion? = null,
+    var welcomeConversion: WelcomeConversion? = null
 )
 
 internal fun invocationError(error: String) = ValidationReport(exitCode = 2, errors = mutableListOf(error))
@@ -52,7 +53,11 @@ fun convertSidebarOffline(candidate: Path, evidence: Map<String, String> = empty
 fun convertAnnouncementsOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport =
     runOffline(candidate, evidence, Conversion.ANNOUNCEMENTS, apply)
 
+fun convertWelcomeOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport =
+    runOffline(candidate, evidence, Conversion.WELCOME, apply)
+
 private enum class Conversion(val file: String) {
+    WELCOME(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME),
     SIDEBAR(ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME),
     ANNOUNCEMENTS(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME)
 }
@@ -111,8 +116,19 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversion: 
         // Only convert a user-supplied 3.x file, never defaults or a staged 2.x migration.
         val file = conversion?.let { copy.resolve(it.file) }?.takeIf { it.exists() && it.fileSize() > 0 }
         val original = file?.readText()
+        val split = if (conversion == Conversion.WELCOME && original == null) {
+            splitWelcomeSources(copy)
+        } else null
         val resources = ConfigurationResourceProvider { ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }
         var config = ConfigurationManager(resources, copy)
+        val welcome = split?.let { convertWelcome(config) }
+        if (welcome != null) {
+            copy.resolve(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME).writeText(welcome)
+            config = ConfigurationManager(resources, copy)
+            report.warnings += "welcome.yml: The converted Welcome waits for each configured delay from the event. " +
+                "Legacy animations and native Actionbars can appear earlier. In the bundled Nether example at 20 TPS, " +
+                "the Title and Actionbar move from ticks 3 and 1 to tick 20. Compare the first frames in the Viewer."
+        }
         val proposed = if (conversion == Conversion.ANNOUNCEMENTS && original != null && config.announcerConfiguration.announcements.isNotEmpty()) {
             try {
                 convertAnnouncements(original, config.announcerConfiguration)
@@ -156,6 +172,10 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversion: 
         val folder = DefaultAnimationFiles.copyMissingTo(copy, resources::openResource, config.advancedConfiguration.textFormat == TextFormat.LEGACY)
         val frames = validateAnimations(config, folder.listDirectoryEntries("*.txt"), validator.configuredTextValues(config), report.warnings::add)
         report.errors += validator.inspectPlaceholders(config, frames, report.runtimeChecks::add)
+        if (report.errors.isEmpty() && welcome != null) {
+            if (apply) writeWelcome(candidate, split, welcome)
+            report.welcomeConversion = WelcomeConversion(welcome, apply)
+        }
         if (report.errors.isEmpty() && original != null) {
             val target = candidate.resolve(file.name)
             if (conversion == Conversion.SIDEBAR) {

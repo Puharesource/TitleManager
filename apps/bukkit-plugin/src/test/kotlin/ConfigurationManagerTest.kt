@@ -46,9 +46,9 @@ class ConfigurationManagerTest {
             assertEquals(false, configurationManager.advancedConfiguration.usingBungeeCord)
             assertEquals(true, configurationManager.advancedConfiguration.preventDuplicatePackets)
             assertEquals("en-US", configurationManager.placeholderConfiguration.locale)
-            assertEquals(2, configurationManager.welcomeTitleConfiguration.worlds.size)
-            assertEquals("<dark_purple>Welcome to the End!</dark_purple>", configurationManager.welcomeTitleConfiguration.worlds["world_the_end"]?.title)
-            assertEquals("Welcome to My Server", configurationManager.welcomeActionbarConfiguration.firstJoin.title)
+            assertFalse(tempDirectory.resolve("welcome-title.yml").exists())
+            assertFalse(tempDirectory.resolve("welcome-actionbar.yml").exists())
+            assertTrue(Files.readString(tempDirectory.resolve("welcome.yml")).contains("Welcome to My Server"))
             assertEquals(50L, configurationManager.playerListConfiguration.updateIntervalMilliseconds)
             assertEquals(50L, configurationManager.scoreboardConfiguration.updateIntervalMilliseconds)
             assertTrue(configurationManager.playerListConfiguration.footer.contains("%{server-time}"))
@@ -61,7 +61,7 @@ class ConfigurationManagerTest {
             assertTrue(configurationManager.announcerConfiguration.schedules.containsKey("example"))
             assertTrue(configurationManager.hooksConfiguration.combatLogX)
 
-            for (fileName in DEFAULT_CONFIG_FILES) {
+            for (fileName in DEFAULT_CONFIG_FILES.filterNot { it.startsWith("welcome-") } + "welcome.yml") {
                 val configFile = tempDirectory.resolve(fileName)
                 assertTrue(configFile.exists(), "$fileName should be copied to the data folder")
                 assertTrue(configFile.fileSize() > 0L, "$fileName should not be empty")

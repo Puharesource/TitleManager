@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.configuration.convertWelcomeOffline
 import dev.tarkan.titlemanager.hud.ActionbarPacket
 import dev.tarkan.titlemanager.hud.TitlePacket
 import java.io.File
@@ -10,6 +11,52 @@ import org.junit.jupiter.api.io.TempDir
 import org.mockbukkit.mockbukkit.MockBukkit
 
 class WelcomeScenarioTest {
+    @Test
+    fun `conversion keeps disabled displays separate from first visits and exact world fallbacks`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("welcome-title.yml").writeText("""
+            enabled: false
+            firstJoin: {title: "", subtitle: First, delayMilliseconds: 150, fadeIn: 4, stay: 60, fadeOut: 0}
+            worlds:
+              Arena: {title: Enter, subtitle: "", delayMilliseconds: 100}
+              quiet: {enabled: false}
+        """.trimIndent())
+        folder.resolve("welcome-actionbar.yml").writeText("""
+            title: Default
+            delayMilliseconds: 300
+            duration: 5t
+            firstJoin: {enabled: false}
+            worlds:
+              quiet: {enabled: false}
+        """.trimIndent())
+        val result = convertWelcomeOffline(folder.toPath(), apply = true)
+        assertEquals(0, result.exitCode, result.errors.joinToString())
+        scenario("1.20.4", folder) {
+            join("Alice", world = "Arena")
+            join("Bob", world = "Arena", returning = true)
+            join("Chris", world = "arena", returning = true)
+            join("Dee", world = "quiet", returning = true)
+            advanceTo(6)
+            assertEquals(listOf(3L, 3L, 3L), packets("Alice").map { it.tick })
+            assertEquals(TitlePacket.Times(4, 60, 0), decoded("Alice").filterIsInstance<TitlePacket.Times>().single())
+            assertEquals("First", client("Alice").subtitle)
+            assertEquals(listOf(2L, 2L, 2L, 6L), packets("Bob").map { it.tick })
+            assertEquals("Enter", client("Bob").title)
+            assertEquals("Default", client("Bob").actionbar)
+            assertEquals(listOf(6L), packets("Chris").map { it.tick })
+            assertEquals(emptyList(), packets("Dee"))
+            advanceTo(11)
+            assertEquals(null, client("Bob").actionbar)
+            changeWorld("Dee", "Arena")
+            advanceTo(40)
+            assertEquals(listOf(13L, 13L, 13L), packets("Dee").map { it.tick })
+            assertEquals("Enter", client("Dee").title)
+            assertEquals(null, client("Alice").actionbar)
+        }
+    }
+
     @Test
     fun `preferences narrow a visit at selection and again when each part is due`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
@@ -589,28 +636,36 @@ class WelcomeScenarioTest {
         for (file in listOf("welcome-title.yml", "welcome-actionbar.yml")) {
             folder.resolve(file).writeText(checkNotNull(javaClass.getResource("/DefaultConfigs/$file")).readText())
         }
-        scenario("1.20.4", folder) {
-            join("Alice", returning = true, world = "world_nether")
-            join("Bob", returning = true)
-            advanceTo(21)
-            // Compare each legacy display against the same message on the other visit.
-            fun firstTitleDelay(name: String, after: Long = 0) = packets(name).zip(decoded(name)).first { (packet, part) ->
-                packet.tick > after && part is TitlePacket.Title && part.text.isNotEmpty()
-            }.first.tick - after
-            fun actionbarTick(name: String) = packets(name).zip(decoded(name))
-                .single { it.second is ActionbarPacket }.first.tick
+        for (converted in listOf(false, true)) {
+            if (converted) {
+                val report = convertWelcomeOffline(folder.toPath(), apply = true)
+                assertEquals(0, report.exitCode, report.errors.joinToString())
+                assertTrue(report.welcomeConversion?.applied == true)
+            }
+            scenario("1.20.4", folder) {
+                join("Alice", returning = true, world = "world_nether")
+                join("Bob", returning = true)
+                advanceTo(21)
+                fun firstTitleDelay(name: String, after: Long = 0) = packets(name).zip(decoded(name)).first { (packet, part) ->
+                    packet.tick > after && part is TitlePacket.Title && part.text.isNotEmpty()
+                }.first.tick - after
+                fun actionbarTick(name: String) = packets(name).zip(decoded(name))
+                    .single { it.second is ActionbarPacket }.first.tick
 
-            assertEquals(actionbarTick("Bob"), actionbarTick("Alice"))
-            assertEquals("§cHope you enjoy your stay", client("Alice").subtitle)
-            assertEquals("Welcome to My Server", client("Alice").actionbar)
-            assertEquals("Welcome to My Server", client("Bob").actionbar)
-            advanceTo(130)
-            changeWorld("Bob", "world_nether")
-            advanceTo(151)
-            assertEquals(firstTitleDelay("Alice"), firstTitleDelay("Bob", 130))
-            assertEquals("§cHope you enjoy your stay", client("Bob").subtitle)
-            assertEquals(null, client("Bob").actionbar)
-            assertEquals(1, decoded("Bob").filterIsInstance<ActionbarPacket>().size)
+                assertEquals(if (converted) 20L else 1L, actionbarTick("Alice"))
+                assertEquals(if (converted) 20L else 3L, firstTitleDelay("Alice"))
+                assertEquals(actionbarTick("Bob"), actionbarTick("Alice"))
+                assertEquals("§cHope you enjoy your stay", client("Alice").subtitle)
+                assertEquals("Welcome to My Server", client("Alice").actionbar)
+                assertEquals("Welcome to My Server", client("Bob").actionbar)
+                advanceTo(130)
+                changeWorld("Bob", "world_nether")
+                advanceTo(151)
+                assertEquals(firstTitleDelay("Alice"), firstTitleDelay("Bob", 130))
+                assertEquals("§cHope you enjoy your stay", client("Bob").subtitle)
+                assertEquals(null, client("Bob").actionbar)
+                assertEquals(1, decoded("Bob").filterIsInstance<ActionbarPacket>().size)
+            }
         }
     }
 

@@ -31,7 +31,8 @@ open class MessageFields(
         bars: BossBarsConfiguration,
         actionbars: ActionbarConfiguration,
         base: DisplayMessage = DisplayMessage(),
-        rotationSlot: Boolean = false
+        rotationSlot: Boolean = false,
+        allowEmptyActionbar: Boolean = false
     ): DisplayMessage {
         val action = when (actionbar) {
             null -> null
@@ -48,7 +49,10 @@ open class MessageFields(
             (subtitle ?: base.subtitle)?.takeUnless { rotationSlot && it.isEmpty() },
             timings?.resolve("$path.timings", base.timings) ?: base.timings,
             delay?.durationAt("$path.delay") ?: base.delay,
-            action?.resolve("$path.actionbar", actionbars, base.actionbar, rotationSlot && actionbar is YamlScalar) ?: base.actionbar,
+            action?.resolve(
+                "$path.actionbar", actionbars, base.actionbar,
+                allowBlank = (rotationSlot && actionbar is YamlScalar) || (allowEmptyActionbar && action.text == "")
+            ) ?: base.actionbar,
             boss?.resolve("$path.bossBar", bars, base.bossBar) ?: base.bossBar
         )
     }

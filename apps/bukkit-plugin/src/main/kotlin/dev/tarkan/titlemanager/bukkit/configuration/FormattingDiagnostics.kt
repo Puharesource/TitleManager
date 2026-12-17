@@ -81,7 +81,10 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
             }
             if (usage == ConfiguredText.Usage.CLICK_VALUE) continue
         }
-        if ((overrides[file] ?: advancedConfiguration.textFormat) == TextFormat.LEGACY) continue
+        val format = if (file == ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME && setting.endsWith(".actionbar.text")) {
+            welcomes?.actionbarTextFormat
+        } else overrides[file]
+        if ((format ?: advancedConfiguration.textFormat) == TextFormat.LEGACY) continue
         if (file == ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME && " title " in setting) {
             text.splitTypedLineBreak(2).forEach { inspect("$file: $setting", it) }
         } else inspect("$file: $setting", text)
