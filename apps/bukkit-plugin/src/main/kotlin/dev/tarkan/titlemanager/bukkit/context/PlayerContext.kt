@@ -23,6 +23,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementChatLine
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ChatClick
+import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
@@ -36,6 +37,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
 import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarText
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
+import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.hasFont
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
@@ -56,6 +58,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
@@ -807,8 +810,29 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return modern(format) || (runtime.announcer.enabled && modern(runtime.announcer.textFormat))
     }
 
+    // A report concerns one pack on this connection, never an individual glyph.
+    private val loadedPacks = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+
+    internal fun resourcePackStatus(id: String, loaded: Boolean?) {
+        if (advancedConfiguration.fontFallbacks.values.none { it.packId == id }) return
+        val previous = loadedPacks.value
+        if (previous[id] == loaded) return
+        loadedPacks.value = if (loaded == null) previous - id else previous + (id to loaded)
+        // Only a switch to or from known absence changes what the player sees.
+        if (previous[id] != false && loaded != false) return
+        lastPlayerListHeaderAndFooter?.let { (header, footer) ->
+            if (header.hasFont() || footer.hasFont()) callRuntimeBlocking(runtimeVersionModule.threadingPolicy.playerList) {
+                deliverPlayerList(header, footer)
+            }
+        }
+        plugin.bossBars.refreshFonts(player.uniqueId)
+    }
+
+    private fun delivery(text: Component, surface: String, fonts: Boolean) =
+        plugin.hudFormatting.delivery(text, surface, fonts, advancedConfiguration.fontFallbacks, loadedPacks.value)
+
     internal fun bossBarText(frame: HudFrame, format: TextFormat?) =
-        plugin.hudFormatting.delivery(frame.component(format), "Boss bar", plugin.paperComponents != null)
+        delivery(frame.component(format), "Boss bar", plugin.paperComponents != null)
 
     internal var optionalBossBarsVisible = true
     private val bossBars = mutableSetOf<BossBarSession>()
@@ -854,6 +878,16 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
 
         startSidebar(config.layout, config.updateIntervalMilliseconds)
+    }
+
+    internal fun sendWelcomeActionbar(bar: MessageActionbar, format: TextFormat?) {
+        welcomeSessionId = sendActionbar(
+            bar.text,
+            format = if (bar.reference == null) format else bar.namedFormat,
+            lifetime = bar.definition.lifetime,
+            animationMode = bar.definition.animationMode ?: ActionbarAnimationMode.LOOP,
+            messageId = bar.reference
+        )
     }
 
     internal fun sendWelcomeActionbar(config: WelcomeActionbarConfigurationPart, format: TextFormat?) {
@@ -941,7 +975,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     internal fun sendChatFrame(line: AnnouncementChatLine, format: TextFormat) {
         val formatting = plugin.hudFormatting
-        fun render(source: String) = formatting.delivery(
+        fun render(source: String) = delivery(
             renderChatFrame(source, format).toComponent(formatting),
             "Announcement chat",
             plugin.paperComponents != null || formatting.modernColors
@@ -996,11 +1030,18 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             }
     }
 
-    private fun sidebarText(input: Sidebar.Content, config: SidebarLayout, field: String = "Sidebar row"): SidebarFrames<SidebarText> =
-        sidebarFrames(input, config).map { text ->
-            if (text is SidebarText.Legacy || sidebar?.supportsFonts == true) text
-            else SidebarText.Styled(plugin.hudFormatting.delivery(text.component, field, false))
+    private fun sidebarText(input: Sidebar.Content, config: SidebarLayout, field: String = "Sidebar row"): SidebarFrames<SidebarText> {
+        val source = sidebarFrames(input, config)
+        val fonts = sidebar?.supportsFonts == true
+        // Static columns keep their last frame so a late pack report can change the font.
+        val frames = if (!source.live && fonts && advancedConfiguration.fontFallbacks.values.any { it.packId != null }) {
+            SidebarFrames(source.frames.combine(loadedPacks) { text, _ -> text }, false, source.current)
+        } else source
+        return frames.map { text ->
+            if (text is SidebarText.Legacy) text
+            else SidebarText.Styled(delivery(text.component, field, fonts))
         }
+    }
 
     private fun sidebarFrames(input: Sidebar.Content, config: SidebarLayout): SidebarFrames<SidebarText> = when (input) {
         is Sidebar.Literal -> SidebarFrames(SidebarText.Styled(config.literals.getValue(input)))
@@ -1059,7 +1100,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     }
 
     private fun Component.titleLine(surface: String) =
-        plugin.hudFormatting.delivery(this, surface, runtimeVersionModule.supportsTitleFonts(player))
+        delivery(this, surface, runtimeVersionModule.supportsTitleFonts(player))
 
     private fun deliverTitle(title: Title) {
         runtimeVersionModule.showTitle(player, Title.title(
@@ -1195,7 +1236,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         fun present(frame: Component) {
             if (!actionbarSuspended) runtimeVersionModule.sendActionBar(
-                player, plugin.hudFormatting.delivery(frame, "Actionbar", plugin.hudFormatting.modernColors)
+                player, delivery(frame, "Actionbar", plugin.hudFormatting.modernColors)
             )
             lastSent = frame
             lastUpdate = start.elapsedNow().inWholeMilliseconds
@@ -1256,8 +1297,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private fun deliverPlayerList(header: Component, footer: Component) {
         val fonts = runtimeVersionModule.supportsPlayerListFonts(player)
         runtimeVersionModule.sendPlayerListHeaderAndFooter(player,
-            plugin.hudFormatting.delivery(header, "Player list header", fonts),
-            plugin.hudFormatting.delivery(footer, "Player list footer", fonts)
+            delivery(header, "Player list header", fonts),
+            delivery(footer, "Player list footer", fonts)
         )
     }
 

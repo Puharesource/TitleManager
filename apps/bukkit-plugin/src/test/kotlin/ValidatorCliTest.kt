@@ -24,6 +24,27 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `font fallback diagnostics identify the key and reject unreadable replacements`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val advanced = candidate.resolve("advanced.yml")
+        for ((key, rule, detail) in listOf(
+            Triple("HUD:logo", "text: My Server", "namespace:path"),
+            Triple("hud:", "text: My Server", "namespace:path"),
+            Triple("logo", "text: My Server", "namespace:path"),
+            Triple("myserver:logo", "packId: wrong", "packId"),
+            Triple("myserver:logo", "text: '  '", "text"),
+            Triple("myserver:logo", "text: '\uE001'", "text"),
+            Triple("myserver:logo", "font: another:logo, text: My Server", "font")
+        )) {
+            advanced.writeText("fontFallbacks:\n  '$key': {$rule}")
+            val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+            assertContains(error, "advanced.yml")
+            assertContains(error, "fontFallbacks.$key")
+            assertContains(error, detail)
+        }
+    }
+
+    @Test
     fun `offline checks flag undeclared Countdown names without requiring live timer state`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("player-list.yml").writeText("header: '%{countdown:round:HH:mm:ss} %{extra} %{countdown}'")
@@ -369,7 +390,10 @@ class ValidatorCliTest {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("advanced.yml").writeText("textFormat: minimessage")
         val welcome = candidate.resolve("welcome-title.yml")
-        for (invalid in listOf("<color:missing>Hi</color>", "<font:HUD:bad>Hi</font>", "<gradient:red:nope>X</gradient>")) {
+        for (invalid in listOf(
+            "<color:missing>Hi</color>", "<font:HUD:bad>Hi</font>", "<gradient:red:nope>X</gradient>",
+            "<font:hud:bad:key>Hi</font>", "<font::label>Hi</font>", "<font:hud:>Hi</font>"
+        )) {
             welcome.writeText("firstJoin:\n  title: '$invalid'")
             val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
             assertEquals(1, result.exitCode)
