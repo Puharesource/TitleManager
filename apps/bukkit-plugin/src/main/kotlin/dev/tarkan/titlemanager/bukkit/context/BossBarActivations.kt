@@ -413,7 +413,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             val playback = BossBarPlayback(context, definition, format, lastDisplays.remove(context.player.uniqueId))
             playback.applyEdits(edits)
             val display = playback.render(sample)
-            val session = existing?.also { it.update(display) } ?: context.showBar(display, context.modernBar(format))
+            val session = existing?.also { it.update(display) } ?: context.showBar(display, context.modernBar(config?.textFormat))
             val view = View(session, playback)
             views[context.player.uniqueId] = view
             if (playback.dynamic) dynamicViews.add(view)

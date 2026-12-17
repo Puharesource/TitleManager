@@ -20,6 +20,7 @@ import dev.tarkan.titlemanager.bukkit.api.ActionbarSuspension
 import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfigurationPart
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
@@ -85,6 +86,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val miniMessageAnimations: MiniMessageAnimations by inject(MiniMessageAnimations::class.java)
         val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
         val actionbarConfiguration: ActionbarConfiguration by inject(ActionbarConfiguration::class.java)
+        val announcer: AnnouncerConfiguration by inject(AnnouncerConfiguration::class.java)
         val advancedConfiguration: AdvancedConfiguration by inject(AdvancedConfiguration::class.java)
         val scoreboardConfiguration: ScoreboardConfiguration by inject(ScoreboardConfiguration::class.java)
         val playerListConfiguration: PlayerListConfiguration by inject(PlayerListConfiguration::class.java)
@@ -794,7 +796,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     internal fun bossBarAnimation(source: String, format: TextFormat?, numeric: Boolean) =
         runtime.bossBarAnimations.timeline(this, source, format ?: advancedConfiguration.textFormat, numeric)
 
-    internal fun modernBar(format: TextFormat?) = (format ?: advancedConfiguration.textFormat) != TextFormat.LEGACY
+    // A named Boss bar and its Announcement replacement share the same native bar.
+    // Choose a transport that can carry either label before showing the first one.
+    internal fun modernBar(format: TextFormat?): Boolean {
+        fun modern(mode: TextFormat?) = (mode ?: advancedConfiguration.textFormat) != TextFormat.LEGACY
+        return modern(format) || (runtime.announcer.enabled && modern(runtime.announcer.textFormat))
+    }
 
     internal fun bossBarText(frame: HudFrame, format: TextFormat?) =
         plugin.hudFormatting.delivery(frame.component(format), "Boss bar", plugin.paperComponents != null)
