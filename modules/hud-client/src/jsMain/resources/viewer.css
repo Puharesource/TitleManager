@@ -35,6 +35,51 @@ button:hover, select:hover { background: #2e313d; }
 select { padding: 6px 9px; }
 label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
 .hud-controls { height: auto; min-height: 60px; flex-wrap: wrap; padding-block: 10px; }
+#bossEffects { color: var(--muted); font-size: 13px; padding: 12px 20px 0; }
+#viewport::before { content: ""; position: absolute; inset: 0; }
+#viewport.dark-sky::before { background-color: #120e3066; }
+#viewport.fog::before { background-image: linear-gradient(transparent, #d6cee399 58%, transparent); }
+/* Eight GUI pixels per em. A 182 by 5 track starts at y=12 and repeats every 19 pixels. */
+#bossBars {
+    position: absolute;
+    top: .375em;
+    width: 100%;
+    font: var(--gui-font) / 1.125 Minecraft, monospace;
+    text-align: center;
+    color: white;
+    white-space: pre;
+    text-shadow: .125em .125em #0009;
+}
+#bossBars > div { position: relative; height: 2.375em; }
+#bossBars [role=progressbar] {
+    position: absolute;
+    top: 1.125em;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 22.75em;
+    height: .625em;
+    background: color-mix(in srgb, currentColor 35%, black);
+}
+#bossBars [data-color=PINK] { color: #f65bbc; }
+#bossBars [data-color=BLUE] { color: #397cff; }
+#bossBars [data-color=RED] { color: #ff4242; }
+#bossBars [data-color=GREEN] { color: #4cd52f; }
+#bossBars [data-color=YELLOW] { color: #ffdf32; }
+#bossBars [data-color=PURPLE] { color: #a64cff; }
+#bossBars [role=progressbar] > div { height: 100%; background: currentColor; }
+#bossBars [role=progressbar]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 .125em #0009, inset 0 .25em #fff5;
+}
+#bossBars [role=progressbar] > span {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: .125em;
+    background: #000a;
+}
 #sidebar {
     position: absolute;
     top: 50%;
