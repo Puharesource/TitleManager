@@ -635,6 +635,51 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
     }
 
     @Test
+    fun `Announcement permissions restrict both commands and contextual completion`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.toPath().createDirectories().resolve("announcer.yml").writeText("""
+                enabled: true
+                messages: {event: {chat: [Hello]}}
+                schedules:
+                  reminders:
+                    interval: 1h
+                    messages: [event, event, {id: finale, title: Done}]
+            """.trimIndent())
+            server.pluginManager.enablePlugin(plugin)
+            val player = server.addPlayer("Bob")
+            val command = requireNotNull(server.getPluginCommand("titlemanager"))
+            fun complete(vararg args: String) = command.tabComplete(player, "tm", arrayOf("ann", *args))
+
+            player.addAttachment(plugin, "titlemanager.command.announce.preview", true)
+            assertEquals(listOf("preview"), complete(""))
+            assertTrue(complete("send", "").isEmpty())
+            server.execute("titlemanager", player, "announce", "broadcast", "event")
+            assertTrue("titlemanager.command.announce.broadcast" in player.nextMessage().orEmpty())
+            assertNull(player.nextMessage())
+            assertEquals(listOf("event"), complete("preview", "e"))
+            assertEquals(listOf("-schedule=reminders"), complete("preview", "-schedule=r"))
+            assertEquals(listOf("finale"), complete("preview", "-schedule=reminders", "f"))
+            assertEquals(listOf("#1", "#2", "#3"), complete("preview", "-schedule=reminders", "#"))
+            assertTrue(complete("preview", "-schedule=reminders", "e").isEmpty())
+            server.execute("titlemanager", player, "ann", "preview", "-schedule=reminders", "event")
+            assertTrue("#<position>" in player.nextMessage().orEmpty())
+
+            player.setOp(true)
+            assertEquals(listOf("Bob"), complete("send", "B"))
+            assertEquals(listOf("event"), complete("send", "Bob", ""))
+            assertEquals(listOf("reminders"), complete("pause", "r"))
+            assertEquals(listOf("-silent"), complete("resume", "-s"))
+            assertEquals(listOf("-radius"), complete("broadcast", "-r"))
+            assertEquals(listOf("-world=world"), complete("broadcast", "-world=wo"))
+            assertTrue(complete("broadcast", "-world=world", "-r").isEmpty())
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `named Actionbar completion follows permissions and stops at literal message text`() {
         val server = MockBukkit.mock()
         try {

@@ -11,12 +11,32 @@ All TitleManager commands start with `/tm` or `/titlemanager`.
 - `[argument]`: optional argument.
 - `[parameters]`: optional flags such as `-silent`, `-world`, or timing values.
 
-## Announcement previews
+## Announcements
 
-Use `/tm announce preview <id>` for a named Announcement or `/tm ann preview -schedule=<name> <id>`
-for an entry with local overrides. Use a one-based position such as `#2` for
-an anonymous entry. Only the requesting player sees the preview, including
-when automatic scheduling is off. See the [configuration example](./configuration.mdx#reusable-announcement-previews).
+Use `/tm announce` or `/tm ann` with the [definitions and schedules in announcer.yml](./configuration.mdx#reusable-announcement-previews).
+Put options before the player or ID. Add `-silent` to suppress command feedback. Errors still appear.
+
+| Command | Effect |
+| --- | --- |
+| `/tm ann list` | List named Announcements. |
+| `/tm ann send Alice event` | Send `event` to the exact online player Alice. |
+| `/tm ann broadcast event` | Send `event` server-wide. |
+| `/tm ann broadcast -world=arena event` | Select everyone in the loaded world `arena`. |
+| `/tm ann broadcast -radius=25 event` | Select players within 25 blocks of the sender, including the sender if playing. |
+| `/tm ann preview event` | Privately preview the definition with your own placeholders and its configured delays. |
+| `/tm ann preview -schedule=reminders event` | Privately preview the entry with its local overrides. Use a position like `#2` for anonymous or repeated entries. |
+| `/tm ann schedules` | Show the time until each next start in server ticks or elapsed milliseconds, including time held while paused. |
+| `/tm ann pause promotions` | Hold the remaining time. Current deliveries finish. |
+| `/tm ann resume promotions` | Continue from the remaining time. |
+| `/tm ann next promotions` | Start the next selection now and restart the full interval. A paused schedule stays paused. |
+| `/tm ann reset promotions` | Restore the initial delay and clear selection history. |
+| `/tm ann cancel promotions` | Cancel pending parts of the latest activation and remove displays it still owns. Delivered chat, selection history and future starts remain intact. |
+
+Supply at most one audience option on a broadcast. A radius must be positive and requires a location, so use a world name from the console.
+Scoped broadcasts keep the audience selected when the command runs. Invalid targets stop delivery.
+
+Previews, sends and broadcasts work with automatic scheduling disabled. They leave the clock and rotation untouched.
+Each [operation has its own permission](./permissions.mdx).
 
 ## Timed Actionbars
 

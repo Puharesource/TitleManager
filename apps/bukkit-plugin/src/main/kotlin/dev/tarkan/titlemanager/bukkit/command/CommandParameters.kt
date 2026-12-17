@@ -39,9 +39,8 @@ class CommandParameters(
         }
 
         fun forCompletion(args: Array<out String>, acceptsDuration: Boolean): CommandParameters {
-            // The final token can be a partially entered value such as -message=rew.
-            val complete = if (acceptsDuration) args.dropLast(1) else args.toList()
-            return fromArguments(complete, acceptsDuration)
+            // Keep the token being edited, including partial values such as -world=ar or -message=rew.
+            return fromArguments(args.dropLast(1), acceptsDuration)
         }
 
         fun isParameterArgument(input: String): Boolean {
