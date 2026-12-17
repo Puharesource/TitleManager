@@ -37,6 +37,9 @@ internal class MiniMessageAnimations(
         listOfNotNull(icon.sprite, icon.head, icon.fallback).any { '%' in it }
     }.keys
     private val iconReference = Regex("""(?<!\\)<icon:['"]?([^:'">]+)['"]?>""", RegexOption.IGNORE_CASE)
+    fun hasLiveIcon(source: String) =
+        liveIcons.isNotEmpty() && iconReference.findAll(source).any { it.groupValues[1] in liveIcons }
+
     private val icons = namedStyles.icons.mapValues { (name, icon) -> icon.compile(name, variables, placeholders) }
     fun icons(context: PlayerContext) = iconTag { name -> icons[name]?.invoke(context) }
 
@@ -73,7 +76,7 @@ internal class MiniMessageAnimations(
     ): TimelineAnimation<PlayerContext, HudFrame> {
         fun literal(text: String): TimelineAnimation<PlayerContext, HudFrame> {
             // A named icon can be the only source of live values on an otherwise static line.
-            val live = liveIcons.isNotEmpty() && iconReference.findAll(text).any { it.groupValues[1] in liveIcons }
+            val live = hasLiveIcon(text)
             val frame = StaticAnimation<PlayerContext, HudFrame>(TimedItem(line.timing, HudFrame(text, live)))
             if (!live) return frame
             return object : TimelineAnimation<PlayerContext, HudFrame> by frame {

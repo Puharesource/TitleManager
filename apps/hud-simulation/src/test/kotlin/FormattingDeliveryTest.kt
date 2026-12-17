@@ -342,6 +342,7 @@ class FormattingDeliveryTest {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         folder.resolve("icons.yml").writeText("icons: {status: {sprite: item/clock, fallback: '%{ping} ms'}}")
         folder.resolve("player-list.yml").writeText("header: '<icon:status>'\nfooter: 'Online'")
+        folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {live: {type: persistent, text: '<icon:status>'}}")
         scenario("1.20.4", folder) {
             join("Alice")
             updatePlayer("Alice", ping = 33)
@@ -351,6 +352,7 @@ class FormattingDeliveryTest {
             updatePlayer("Alice", ping = 70)
             advanceTo(10)
             assertEquals("70 ms", header())
+            assertEquals("70 ms", client("Alice").bossBars.single().text)
         }
     }
 

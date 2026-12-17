@@ -30,7 +30,7 @@ internal class BossBarPlayback(
     previous: BossFrame? = null
 ) {
     private var edits = BossBarEdits()
-    val dynamic get() = text.source.dynamic() || bar.style.dynamic() ||
+    val dynamic get() = text.dynamic || bar.style.dynamic() ||
         (edits.color == null && bar.color.dynamic()) ||
         (edits.progress == null && presentation.dynamicProgress)
 
@@ -54,7 +54,8 @@ internal class BossBarPlayback(
     private var lastText: HudFrame? = null
 
     private inner class Frame(val source: String, format: TextFormat? = TextFormat.LEGACY, numeric: Boolean = false) {
-        private val timeline = if (source.dynamic()) context.bossBarAnimation(source, format, numeric) else null
+        val dynamic = source.dynamic() || context.liveIcon(source, format)
+        private val timeline = if (dynamic) context.bossBarAnimation(source, format, numeric) else null
 
         fun frame(elapsed: Long): HudFrame {
             val frames = timeline ?: return HudFrame(source)
