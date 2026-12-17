@@ -35,7 +35,8 @@ class ValidationReport internal constructor(
     val errors: MutableList<String> = mutableListOf(),
     val warnings: MutableList<String> = mutableListOf(),
     val runtimeChecks: MutableList<String> = mutableListOf(),
-    var sidebarConversion: SidebarConversion? = null
+    var sidebarConversion: SidebarConversion? = null,
+    var announcementConversion: AnnouncementConversion? = null
 )
 
 internal fun invocationError(error: String) = ValidationReport(exitCode = 2, errors = mutableListOf(error))
@@ -46,11 +47,17 @@ fun validateOffline(candidate: Path, evidence: Map<String, String> = emptyMap())
 
 /** Preview by default. Only an explicit apply may replace an existing scoreboard.yml. */
 fun convertSidebarOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport =
-    runOffline(candidate, evidence, if (apply) SidebarAction.APPLY else SidebarAction.PREVIEW)
+    runOffline(candidate, evidence, Conversion.SIDEBAR, apply)
 
-private enum class SidebarAction { PREVIEW, APPLY }
+fun convertAnnouncementsOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport =
+    runOffline(candidate, evidence, Conversion.ANNOUNCEMENTS, apply)
 
-private fun runOffline(candidate: Path, evidence: Map<String, String>, sidebarAction: SidebarAction?): ValidationReport {
+private enum class Conversion(val file: String) {
+    SIDEBAR(ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME),
+    ANNOUNCEMENTS(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME)
+}
+
+private fun runOffline(candidate: Path, evidence: Map<String, String>, conversion: Conversion?, apply: Boolean = false): ValidationReport {
     for ((key, value) in evidence) {
         if (key == "server-version") {
             if (value != UNKNOWN && RuntimeServerVersion.parseMinecraftVersion(value) != value) {
@@ -63,7 +70,7 @@ private fun runOffline(candidate: Path, evidence: Map<String, String>, sidebarAc
     val report = ValidationReport((availabilityOptions + "server-version").associateWith { evidence[it] ?: UNKNOWN })
     try {
         if (!candidate.isDirectory()) return invocationError("Configuration directory does not exist or is unreadable: $candidate")
-        validateCopy(candidate.toRealPath(), report, sidebarAction)
+        validateCopy(candidate.toRealPath(), report, conversion, apply)
         report.runtimeChecks += "Verify live placeholder values and HUD appearance in game."
     } catch (failure: ConfigurationException) {
         report.errors += failure.message.orEmpty()
@@ -79,7 +86,7 @@ private fun runOffline(candidate: Path, evidence: Map<String, String>, sidebarAc
 private fun fileError(failure: Exception) =
     invocationError("Cannot read the candidate or create its temporary copy: ${failure.message}")
 
-private fun validateCopy(candidate: Path, report: ValidationReport, sidebarAction: SidebarAction?) {
+private fun validateCopy(candidate: Path, report: ValidationReport, conversion: Conversion?, apply: Boolean = false) {
     val temp = Path(System.getProperty("java.io.tmpdir")).toRealPath()
     if (temp.startsWith(candidate)) throw IOException("The candidate contains the temporary directory. Set -Djava.io.tmpdir to a directory outside the candidate.")
     val copy = Files.createTempDirectory("titlemanager-validator-")
@@ -102,10 +109,24 @@ private fun validateCopy(candidate: Path, report: ValidationReport, sidebarActio
             }
         }
         // Only convert a user-supplied 3.x file, never defaults or a staged 2.x migration.
-        val file = copy.resolve(ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME)
-        val originalSidebar = if (sidebarAction != null && file.exists()) file.readText().takeIf { it.isNotEmpty() } else null
+        val file = conversion?.let { copy.resolve(it.file) }?.takeIf { it.exists() && it.fileSize() > 0 }
+        val original = file?.readText()
         val resources = ConfigurationResourceProvider { ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }
-        val config = ConfigurationManager(resources, copy)
+        var config = ConfigurationManager(resources, copy)
+        val proposed = if (conversion == Conversion.ANNOUNCEMENTS && original != null && config.announcerConfiguration.announcements.isNotEmpty()) {
+            try {
+                convertAnnouncements(original, config.announcerConfiguration)
+            } catch (failure: Exception) {
+                throw ConfigurationLoadException(file.name, failure)
+            }
+        } else null
+        if (file != null && proposed != null) {
+            file.writeText(proposed)
+            config = ConfigurationManager(resources, copy)
+            report.warnings += "announcer.yml: At 20 TPS both interval: 60 and interval: 60s take one minute. " +
+                "At 10 TPS the legacy interval takes 120 seconds. The converted interval takes 60 seconds, " +
+                "subject to the next server update. Title phases still count ticks."
+        }
         report.warnings += config.warnings
         // The plugin only checks for script files. Never copy or open their contents.
         rejectLegacyScriptsDirectory(candidate)
@@ -135,9 +156,20 @@ private fun validateCopy(candidate: Path, report: ValidationReport, sidebarActio
         val folder = DefaultAnimationFiles.copyMissingTo(copy, resources::openResource, config.advancedConfiguration.textFormat == TextFormat.LEGACY)
         val frames = validateAnimations(config, folder.listDirectoryEntries("*.txt"), validator.configuredTextValues(config), report.warnings::add)
         report.errors += validator.inspectPlaceholders(config, frames, report.runtimeChecks::add)
-        if (report.errors.isEmpty() && originalSidebar != null) {
-            report.sidebarConversion = convertSidebar(candidate.resolve(file.name), originalSidebar,
-                config.scoreboardConfiguration, sidebarAction == SidebarAction.APPLY)
+        if (report.errors.isEmpty() && original != null) {
+            val target = candidate.resolve(file.name)
+            if (conversion == Conversion.SIDEBAR) {
+                report.sidebarConversion = convertSidebar(target, original, config.scoreboardConfiguration, apply)
+            } else if (proposed != null) {
+                if (apply) {
+                    try {
+                        target.replaceValidated(original, proposed)
+                    } catch (failure: Exception) {
+                        throw ConfigurationLoadException(file.name, failure)
+                    }
+                }
+                report.announcementConversion = AnnouncementConversion(proposed, apply)
+            }
         }
     } finally {
         copy.toFile().deleteRecursively()

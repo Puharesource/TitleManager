@@ -372,6 +372,48 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `Announcement conversion rejects name collisions and competing requests without writing`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("announcer.yml").writeText("""
+            announcements: {news: {titles: [Legacy]}}
+            schedules: {news: {interval: 1m, messages: [{title: Existing}]}}
+        """.trimIndent())
+        val result = report(candidate, 1, "--announcements=apply")
+        assertContains(result.getValue("errors").toString(), "schedules.news already exists")
+        report(candidate, 2, "--announcements=apply", "--sidebar-rows=apply")
+    }
+
+    @Test
+    fun `Announcement preview preserves declared units and apply replaces only the selected legacy lists once`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val file = candidate.resolve("announcer.yml")
+        file.writeText("""
+            enabled: true
+            textFormat: legacy
+            announcements:
+              event:
+                interval: 60
+                timings: {fadeIn: 20, stay: 75, fadeOut: 0}
+                titles: ["&aHello<nl>World"]
+                actionbar: [Welcome]
+            messages: {info: {chat: [Tip]}}
+            schedules: {tips: {interval: 1h, messages: [info]}}
+        """.trimIndent())
+        val result = report(candidate, 0, "--announcements=preview")
+        val proposed = result.getValue("announcementConversion").jsonObject.getValue("proposed").jsonPrimitive.content
+        for (field in listOf("interval: 60s", "fadeIn: 20t", "stay: 75t", "fadeOut: 0t", "&aHello", "World", "Welcome")) {
+            assertContains(proposed, field)
+        }
+        assertTrue("announcements:" !in proposed)
+        val warning = result.getValue("warnings").toString()
+        for (term in listOf("20 TPS", "10 TPS", "120 seconds", "60 seconds")) assertContains(warning, term)
+        assertContains(invokeCli(candidate, 0, "--announcements=apply"), "Applied announcer.yml")
+        assertEquals(proposed, file.readText())
+        assertContains(validate(candidate, 0, "--announcements=apply"), "No legacy Announcement")
+        report(candidate, 0)
+    }
+
+    @Test
     fun `applying the preview changes only the Sidebar once and reports each effective world`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val file = candidate.resolve("scoreboard.yml")

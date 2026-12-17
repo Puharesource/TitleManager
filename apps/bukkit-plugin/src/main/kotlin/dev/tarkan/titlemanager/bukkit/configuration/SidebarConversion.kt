@@ -3,18 +3,10 @@ package dev.tarkan.titlemanager.bukkit.configuration
 import com.charleskorn.kaml.Yaml
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
-import org.snakeyaml.engine.v2.api.Dump
-import org.snakeyaml.engine.v2.api.DumpSettings
-import org.snakeyaml.engine.v2.api.LoadSettings
-import org.snakeyaml.engine.v2.api.StreamDataWriter
-import org.snakeyaml.engine.v2.api.lowlevel.Compose
 import org.snakeyaml.engine.v2.common.FlowStyle
 import org.snakeyaml.engine.v2.common.ScalarStyle
 import org.snakeyaml.engine.v2.nodes.*
-import java.io.StringWriter
-import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption.*
 import kotlin.io.path.*
 
 @Serializable
@@ -32,17 +24,7 @@ internal fun convertSidebar(file: Path, source: String, sidebar: ScoreboardConfi
                 add(compareLayout("World '$name'", world, converted.worlds.getValue(name)))
             }
         }
-        if (apply) {
-            val staged = Files.createTempFile(file.parent, ".scoreboard-", ".tmp")
-            try {
-                Files.copy(file, staged, REPLACE_EXISTING, COPY_ATTRIBUTES)
-                staged.writeText(proposed)
-                require(!file.isSymbolicLink() && file.readText() == source) { "File changed during validation. Preview again." }
-                Files.move(staged, file, ATOMIC_MOVE, REPLACE_EXISTING)
-            } finally {
-                staged.deleteIfExists()
-            }
-        }
+        if (apply) file.replaceValidated(source, proposed)
         return SidebarConversion(proposed, comparisons, apply)
     } catch (error: Exception) {
         throw ConfigurationLoadException(file.name, error)
@@ -62,7 +44,7 @@ private fun compareLayout(label: String, before: ScoreboardConfigurationPart, af
 }
 
 private fun convertLayouts(source: String, sidebar: ScoreboardConfiguration): String {
-    val root = Compose(LoadSettings.builder().setParseComments(true).build()).composeString(source).get() as MappingNode
+    val root = parseMapping(source)
     root.convertRows(sidebar, "Main Sidebar")
     if (sidebar.worlds.isNotEmpty()) {
         val worlds = root.mapping("worlds")
@@ -74,20 +56,14 @@ private fun convertLayouts(source: String, sidebar: ScoreboardConfiguration): St
                 // before changing the main layout to one that inherits instead.
                 layout.put("enabled", bool(world.enabled))
                 layout.put("updateIntervalMilliseconds", ScalarNode(Tag.INT, world.updateIntervalMilliseconds.toString(), ScalarStyle.PLAIN))
-                layout.put("title", text(world.title))
+                layout.put("title", quotedText(world.title))
                 layout.put("showScores", bool(world.showScores))
                 if (sidebar.scoreStyle != null && world.scoreStyle == null) layout.put("inheritScoreStyle", bool(false))
             }
             layout.convertRows(world, "World '$name'")
         }
     }
-    val settings = DumpSettings.builder().setDumpComments(true).setSplitLines(false)
-        .setIndentWithIndicator(true).setIndicatorIndent(2).build()
-    val writer = object : StringWriter(), StreamDataWriter {
-        override fun flush() = super<StringWriter>.flush()
-    }
-    Dump(settings).dumpNode(root, writer)
-    return writer.toString()
+    return root.renderYaml()
 }
 
 private fun MappingNode.convertRows(layout: ScoreboardConfigurationPart, label: String) {
@@ -98,21 +74,7 @@ private fun MappingNode.convertRows(layout: ScoreboardConfigurationPart, label: 
         "$label has ${lines.size} lines. Reduce it to $MAX_SCOREBOARD_LINES rows before conversion."
     }
     put("showScores", bool(layout.showScores))
-    put("rows", SequenceNode(Tag.SEQ, lines.asReversed().map(::text), FlowStyle.BLOCK))
+    put("rows", SequenceNode(Tag.SEQ, lines.asReversed().map(::quotedText), FlowStyle.BLOCK))
 }
 
 private fun bool(value: Boolean) = ScalarNode(Tag.BOOL, value.toString(), ScalarStyle.PLAIN)
-private fun text(value: String) = ScalarNode(Tag.STR, value, ScalarStyle.DOUBLE_QUOTED)
-
-private fun MappingNode.mapping(name: String) =
-    put(name, MappingNode(Tag.MAP, mutableListOf(), FlowStyle.BLOCK)) as MappingNode
-
-private fun MappingNode.put(name: String, node: Node): Node {
-    val existing = value.firstOrNull { (it.keyNode as ScalarNode).value == name }
-    if (existing != null) {
-        if (existing.valueNode.tag != Tag.NULL) return existing.valueNode
-        value.remove(existing)
-    }
-    value.add(NodeTuple(ScalarNode(Tag.STR, name, ScalarStyle.PLAIN), node))
-    return node
-}

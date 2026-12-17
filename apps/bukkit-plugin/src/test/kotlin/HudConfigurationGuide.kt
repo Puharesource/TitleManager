@@ -125,6 +125,10 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Override `text`, `color`, `style`, `progress` and `duration` locally. Omit duration for a controlled bar. A bar with `follow: true` requires an active Countdown and cannot have a duration.")
     appendLine("Global bars include late arrivals at current progress. Scoped sends keep their original audience. Minecraft 1.8 skips the bar and keeps supported displays.")
     appendLine("The validator also checks Countdown milestone, completion and cancellation messages. Private previews show Titles, subtitles, Actionbars and Boss bars with their configured delays.")
+    appendLine("Reload keeps the next activation and applies new text then. A changed interval starts over. A new schedule uses its initial delay.")
+    appendLine("Removing a schedule drops pending sends and lets visible displays finish. Legacy rotations restart at the first pair after a full interval.")
+    appendLine("For explicit conversion, preview with `--announcements=preview` and compare every pair. Keep `interval: 60` as `60s` and `fadeIn: 20` as `20t`.")
+    appendLine("At 10 TPS the legacy minute takes 120 seconds. The converted interval takes 60 seconds, subject to the next update.")
     fallback<AnnouncerEntryConfiguration>("For each legacy announcement, omitted keys use these values.")
     section<HooksConfiguration>(files.HOOKS_CONFIGURATION_FILE_NAME, resources)
     section<CountdownConfiguration>(files.COUNTDOWNS_CONFIGURATION_FILE_NAME, resources)
@@ -179,7 +183,8 @@ private inline fun <reified T> StringBuilder.fallback(label: String, shipped: T?
     val model = serializer<T>()
     val empty = defaults.decodeFromString(model, "{}")
     val values = defaults.encodeToString(model, empty)
-    if (shipped != null && values == defaults.encodeToString(model, shipped)) return
+    // Kaml can decode the polymorphic message fields but cannot re-encode their YamlNodes.
+    if (shipped != null && shipped !is AnnouncerConfiguration && values == defaults.encodeToString(model, shipped)) return
 
     appendLine()
     appendLine(label)
