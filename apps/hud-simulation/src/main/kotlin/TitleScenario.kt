@@ -230,16 +230,17 @@ class Scenario internal constructor(
         check(server.dispatchCommand(sender, line.removePrefix("/"))) { "Unknown command: $line" }
     }
 
-    internal data class CommandResult(val message: String?, val countdownAccepted: Boolean)
+    internal data class CommandResult(val message: String?, val accepted: Boolean)
 
     internal fun commandWithFeedback(line: String, senderName: String?): CommandResult {
         val sender = senderName?.let(::player) ?: server.consoleSender
         val messages = sender as MessageTarget
         // Discard earlier replies so a failed submission only reports its own diagnostic.
         while (messages.nextMessage() != null) Unit
-        plugin.countdownCommandAccepted = false
+        plugin.commandAccepted = false
         command(line, sender)
-        return CommandResult(messages.nextMessage(), plugin.countdownCommandAccepted)
+        val feedback = generateSequence { messages.nextMessage() }.joinToString("\n").ifEmpty { null }
+        return CommandResult(feedback, plugin.commandAccepted)
     }
 
     internal fun reload(inputs: Map<String, String>) {

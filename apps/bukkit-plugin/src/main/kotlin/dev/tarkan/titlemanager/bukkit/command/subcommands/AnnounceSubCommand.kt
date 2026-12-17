@@ -18,12 +18,13 @@ import org.bukkit.entity.Player
 class AnnounceSubCommand(
     scope: CoroutineScopeManager,
     configuration: ConfigurationManager,
-    announcer: AnnouncerService
+    announcer: AnnouncerService,
+    succeeded: () -> Unit
 ) : RootSubCommand(
     "announce", "ann",
     description = Messages.description,
     runCommand = { type, body -> scope.run(type, body) },
-    subCommands = Operation.entries.map { AnnouncementOperation(it, configuration.announcements, announcer) }
+    subCommands = Operation.entries.map { AnnouncementOperation(it, configuration.announcements, announcer, succeeded) }
 )
 
 private enum class Operation(
@@ -46,7 +47,8 @@ private enum class Operation(
 private class AnnouncementOperation(
     private val operation: Operation,
     private val catalog: AnnouncementCatalog,
-    private val announcer: AnnouncerService
+    private val announcer: AnnouncerService,
+    private val succeeded: () -> Unit
 ) : TitleManagerSubCommand(
     operation.name.lowercase(), description = operation.description,
     permission = "titlemanager.command.announce.${operation.name.lowercase()}", playerOnly = operation == Operation.PREVIEW
@@ -72,7 +74,7 @@ private class AnnouncementOperation(
             }
             Operation.PREVIEW -> {
                 announcer.send(resolve(rest.single(), flags.getValue("schedule")), sender as Player)
-                return
+                null
             }
             Operation.PAUSE -> control(rest.single(), Messages.paused, context, announcer::pause)
             Operation.RESUME -> control(rest.single(), Messages.resumed, context, announcer::resume)
@@ -80,7 +82,8 @@ private class AnnouncementOperation(
             Operation.RESET -> control(rest.single(), Messages.restarted, context, announcer::reset)
             Operation.CANCEL -> control(rest.single(), Messages.cancelled, context, announcer::cancel)
         }
-        sender.sendIfNotSilent(flags, response)
+        if (response != null) sender.sendIfNotSilent(flags, response)
+        succeeded()
     }
 
     private fun control(

@@ -41,10 +41,10 @@ open class SimulatedPlugin : TitleManagerPlugin() {
         else -> super.serverApiClassLoader()
     }
 
-    internal var countdownCommandAccepted = false
+    internal var commandAccepted = false
 
-    override fun countdownCommandSucceeded() {
-        countdownCommandAccepted = true
+    override fun commandSucceeded() {
+        commandAccepted = true
     }
 
     override fun serverClock() = simulation.timeSource
