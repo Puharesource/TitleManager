@@ -24,6 +24,46 @@ import kotlin.test.*
 
 class FormattingDeliveryTest {
     @Test
+    fun `head substitutions accept identities and texture keys but never introduce tags or arguments`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
+        val sources = mapOf(
+            "Alice" to "12345678-1234-1234-1234-123456789abc", "Bob" to "hud:skins/ruby",
+            "Eve" to "Eve:false><click:run_command:/bad><head:Mallory", "Alex" to "", "Sam" to "Bob:false"
+        )
+        scenario("1.21.11", folder, integrations = IntegrationResponses(ranks = sources)) {
+            val people = sources.keys.associateWith { GlobalContext.get().get<PlayerContextManager>().getContext(join(it)) }
+            val requests = placeholderRequests
+            repeat(8) {
+                for ((name, context) in people) {
+                    val runs = context.renderChatFrame("<gold>A<head:%{player}><head:%{papi:hud_rank}:false>B</gold>").runs()
+                    assertEquals("AB", runs.joinToString("") { it.text })
+                    assertTrue(runs.all { it.style.color == "gold" })
+                    val expected = buildList {
+                        add(InlineObject.PlayerHead(name))
+                        if (name == "Alice" || name == "Bob") add(InlineObject.PlayerHead(sources.getValue(name), false))
+                    }
+                    assertEquals(expected, runs.mapNotNull { it.inlineObject }, name)
+                }
+            }
+            assertEquals(people.size, placeholderRequests - requests)
+            assertContains(assertNotNull(hudWarning), "Invalid head identifier")
+            assertContains(assertNotNull(hudWarning), "Head placeholder unavailable")
+        }
+    }
+
+    @Test
+    fun `missing head fragments suppress the whole portrait and diagnose the provider`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
+        scenario("1.21.11", folder) {
+            val context = GlobalContext.get().get<PlayerContextManager>().getContext(join("Alice"))
+            val runs = context.renderChatFrame("A<head:entity/player/wide/%{missing-provider}>B").runs()
+            assertEquals("AB", runs.joinToString("") { it.text })
+            assertTrue(runs.none { it.inlineObject != null })
+            assertContains(assertNotNull(hudWarning), "Head placeholder unavailable")
+        }
+    }
+
+    @Test
     fun `sprite keys resolve once per viewer and missing or unsafe substitutions hide only the object`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
         val ranks = IntegrationResponses(ranks = mapOf(

@@ -73,7 +73,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
     private val items = Key.key("items")
     private val itemAtlas = if (since121(11)) items else blocks
 
-    fun spriteIssue(message: String) = report("sprite:$message", message)
+    fun inlineIssue(message: String) = report("inline:$message", message)
 
     fun spriteAtlas(sprite: Key, explicit: Key?): Key {
         val vanilla = when {
@@ -97,6 +97,18 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
     private fun Component.needsAdaptation(): Boolean =
         this is ObjectComponent || font() != null || children().any { it.needsAdaptation() }
 
+    private fun ObjectComponent.native(portrait: RecipientPortrait): ObjectComponent {
+        val head = contents() as? PlayerHeadObjectContents ?: return this
+        val texture = head.texture()
+        if (texture != null) {
+            if (texture.namespace() != "minecraft") {
+                report("head:pack", "Cannot verify skin texture $texture. Check the player's resource pack.")
+            }
+            return this
+        }
+        return portrait.resolve(head)?.let { contents(it) } ?: this
+    }
+
     private fun ObjectComponent.asText(surface: String): Component {
         val label = when (val image = contents()) {
             is PlayerHeadObjectContents -> image.name()
@@ -113,14 +125,19 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         surface: String,
         fonts: Boolean,
         fallbacks: Map<String, FontFallback>,
-        loadedPacks: Map<String, Boolean>
+        loadedPacks: Map<String, Boolean>,
+        portrait: RecipientPortrait
     ): Component {
         if (!text.needsAdaptation()) return text
         val objects = nativeObjects && fonts && (surface == "Title" || surface == "subtitle")
         fun visit(part: Component, inherited: String?): Component {
             val key = part.font()?.asString()
             val font = key ?: inherited
-            var result = if (part is ObjectComponent && !objects) part.asText(surface) else part
+            var result = when {
+                part !is ObjectComponent -> part
+                objects -> part.native(portrait)
+                else -> part.asText(surface)
+            }
             if (font != null && font != "minecraft:default") {
                 val rule = fallbacks[font]
                 val loaded = rule?.packId?.let(loadedPacks::get)
