@@ -530,7 +530,7 @@ Gradient names are used by `${cycle:name}`, `${gradient:[name]text}`, and `${cgr
 
 Keep automatic scheduling off while preparing a notice. A player with
 `titlemanager.command.announce.preview` can use `/tm announce preview event` to
-see the Title, subtitle, Actionbar and Boss bar with their own placeholders and the configured delays.
+see the Title, subtitle, Actionbar, Boss bar and chat with their own placeholders and the configured delays.
 
 ```yaml
 enabled: false
@@ -576,6 +576,37 @@ single string.
 Previews use the requesting player as their audience. The validator also checks
 Boss bars, chat lines and references in Countdown `milestones`,
 `onComplete` and `onCancel`.
+
+### Interactive Announcement chat
+
+Use a list of strings and structured lines under `chat`. A message can contain
+chat alone. Try `/tm ann preview community` to check the order and interactions.
+
+```yaml
+textFormat: minimessage
+messages:
+  community:
+    chat:
+      - "<gray>Welcome, %{name}!</gray>"
+      - text: "<aqua>Visit our website</aqua>"
+        hover: "<gray>Open the community guide</gray>"
+        click: {action: open_url, value: "https://example.com/guide"}
+      - text: "Invite a friend"
+        click: {action: suggest_command, value: "/invite "}
+      - text: "Copy your code"
+        click: {action: copy_to_clipboard, value: "JOIN-%{name}"}
+```
+
+The message delay applies to every line. TitleManager resolves placeholders
+for each recipient at delivery. Text and hover help use the Announcement's
+formatting mode. Click values are plain text. Links require HTTP or HTTPS.
+Suggestions fill the player's input box and leave sending to the player.
+On servers before Minecraft 1.15, players see the copy value beside the line
+and diagnostics report the fallback.
+
+Chat sends only the first frame of an animation. Validation warns when a chat
+field contains an animation placeholder. Cancelling the Announcement skips
+pending lines and leaves delivered chat in place.
 
 ### Scheduled Actionbars
 

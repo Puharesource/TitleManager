@@ -2,6 +2,7 @@ import dev.tarkan.titlemanager.bukkit.announcer.AnnouncementAudience
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncementDisplays
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
+import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementChatLine
 import dev.tarkan.titlemanager.bukkit.configuration.DisplayMessage
 import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.MessageBossBar
@@ -44,8 +45,8 @@ class AnnouncementDeliveryTest : TitleManagerPluginMockBukkitTestSupport() {
             return AutoCloseable { this.bar = null }
         }
 
-        override fun chat(player: Player, lines: List<String>) {
-            for (line in lines) chat += "${player.name}: $line"
+        override fun chat(player: Player, lines: List<AnnouncementChatLine>) {
+            for (line in lines) chat += "${player.name}: ${line.text}"
         }
     }
 

@@ -20,7 +20,9 @@ import dev.tarkan.titlemanager.bukkit.api.ActionbarSuspension
 import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfigurationPart
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementChatLine
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.ChatClick
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
@@ -41,6 +43,7 @@ import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.sendSpigotChat
+import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.sendLegacySpigotChat
 import dev.tarkan.titlemanager.bukkit.text.toComponent
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
@@ -64,6 +67,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.title.Title
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
@@ -932,8 +936,33 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         else frame.render(mode, ::expandExternal).toRichText()
     }
 
-    fun sendChatFrame(source: String, format: TextFormat? = null) {
-        sendChatComponent(renderChatFrame(source, format).toComponent(plugin.hudFormatting))
+    fun sendChatFrame(source: String, format: TextFormat? = null) =
+        sendChatFrame(AnnouncementChatLine(source), format ?: advancedConfiguration.textFormat)
+
+    internal fun sendChatFrame(line: AnnouncementChatLine, format: TextFormat) {
+        val formatting = plugin.hudFormatting
+        fun render(source: String) = formatting.delivery(
+            renderChatFrame(source, format).toComponent(formatting),
+            "Announcement chat",
+            plugin.paperComponents != null || formatting.modernColors
+        )
+        var message = render(line.text)
+        line.hover?.let { message = message.hoverEvent(render(it)) }
+        line.click?.let { click ->
+            val frame = animationParser.parseAnimation(intermediaryParser.parseLine(click.value)).firstFrame(this)
+            val value = frame?.expandPlaceholders() ?: return@let
+            message = when (click.action) {
+                ChatClick.Action.OPEN_URL -> if (ChatClick.isWebLink(value)) {
+                    message.clickEvent(ClickEvent.openUrl(value))
+                } else {
+                    formatting.invalidChatLink()
+                    message
+                }
+                ChatClick.Action.SUGGEST_COMMAND -> message.clickEvent(ClickEvent.suggestCommand(value))
+                ChatClick.Action.COPY_TO_CLIPBOARD -> formatting.copyChatValue(message, value)
+            }
+        }
+        sendChatComponent(message)
     }
 
     internal fun sendChatComponent(text: Component) {
@@ -941,7 +970,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         when {
             paper != null -> paper.chat(player, text)
             plugin.hudFormatting.modernColors -> player.sendSpigotChat(text)
-            else -> player.sendMessage(ComponentSerializer.serialize(plugin.hudFormatting.delivery(text, "Announcement chat", false)))
+            text.clickEvent() != null || text.hoverEvent() != null -> player.sendLegacySpigotChat(text)
+            else -> player.sendMessage(ComponentSerializer.serialize(text))
         }
     }
 
@@ -994,12 +1024,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private fun String.hudText() = plugin.hudFormatting.adapt(expandLegacy())
 
-    private fun String.expandLegacy(): String {
-        val expanded = if (LITERAL_PERCENT in this) {
-            split(LITERAL_PERCENT).joinToString("%", transform = ::expandExternal)
-        } else expandExternal(this)
-        return expanded.color()
-    }
+    private fun String.expandLegacy(): String = expandPlaceholders().color()
+
+    private fun String.expandPlaceholders(): String =
+        if (LITERAL_PERCENT in this) split(LITERAL_PERCENT).joinToString("%", transform = ::expandExternal)
+        else expandExternal(this)
 
     private fun Timing.toTitleTimes(commandTiming: Timing?): Title.Times {
         // Keep the existing one-second overlap for static animation frames.

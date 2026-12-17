@@ -139,6 +139,12 @@ fun Player.sendSpigotChat(message: Component) {
     spigot().sendMessage(*message.bungee())
 }
 
+/** Before 1.16 the Bungee serializer expects hoverEvent.value instead of contents. */
+fun Player.sendLegacySpigotChat(message: Component) {
+    val json = GsonComponentSerializer.colorDownsamplingGson().serialize(message)
+    spigot().sendMessage(*ComponentSerializer.parse(json))
+}
+
 internal fun Component.toLegacyText(): String {
     return hudTextSerializer.serialize(this)
 }

@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.announcer
 
+import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementChatLine
 import dev.tarkan.titlemanager.bukkit.configuration.DisplayMessage
 import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.MessageBossBar
@@ -39,7 +40,7 @@ internal interface AnnouncementDisplays {
     fun title(player: Player, message: DisplayMessage): AutoCloseable?
     fun actionbar(player: Player, bar: MessageActionbar): AutoCloseable?
     fun bossBar(audience: AnnouncementAudience, bar: MessageBossBar): AutoCloseable?
-    fun chat(player: Player, lines: List<String>)
+    fun chat(player: Player, lines: List<AnnouncementChatLine>)
 }
 
 internal class BukkitAnnouncementDisplays(
@@ -90,7 +91,7 @@ internal class BukkitAnnouncementDisplays(
         return contexts.bossBars.announce(recipients, bar, format)
     }
 
-    override fun chat(player: Player, lines: List<String>) {
+    override fun chat(player: Player, lines: List<AnnouncementChatLine>) {
         val context = contexts.getContext(player)
         for (line in lines) context.sendChatFrame(line, format)
     }
