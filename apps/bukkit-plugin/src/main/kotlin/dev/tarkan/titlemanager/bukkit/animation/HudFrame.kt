@@ -12,11 +12,11 @@ import net.kyori.adventure.text.Component
 internal data class HudFrame private constructor(private val parts: List<Part>) {
     private sealed interface Part
     private data class Source(val text: String) : Part
-    private data class Value(val component: Component) : Part
+    private data class Value(val component: Component, val available: Boolean) : Part
     private data class Nested(val frame: HudFrame) : Part
     fun nested() = HudFrame(listOf(Nested(this)))
     constructor(source: String) : this(listOf(Source(source)))
-    constructor(value: Component) : this(listOf(Value(value)))
+    constructor(value: Component, available: Boolean = true) : this(listOf(Value(value, available)))
 
     val source get() = (parts.single() as Source).text
     val hasRequests: Boolean get() = parts.any { part ->
@@ -30,19 +30,25 @@ internal data class HudFrame private constructor(private val parts: List<Part>) 
 
     fun render(format: TextFormat, context: PlayerContext): Component {
         val values = mutableListOf<Component>()
-        fun insert(value: Component): String {
+        var unavailable: MutableSet<Int>? = null
+        fun insert(value: Component, available: Boolean = true): String {
+            if (!available) {
+                if (unavailable == null) unavailable = mutableSetOf()
+                unavailable.add(values.size)
+            }
             values.add(value)
             return "<tm_${values.lastIndex}>"
         }
         val markup = buildString {
             for (part in parts) append(when (part) {
                 is Source -> if ('%' !in part.text) part.text else externalTokens.replace(part.text) {
-                    insert(ComponentSerializer.deserialize(context.expandExternal(it.value)))
+                    val expanded = context.expandExternal(it.value)
+                    insert(ComponentSerializer.deserialize(expanded), expanded != it.value)
                 }
-                is Value -> insert(part.component)
+                is Value -> insert(part.component, part.available)
                 is Nested -> insert(part.frame.render(format, context))
             })
         }
-        return format.compose(markup, values, context.namedStyles)
+        return format.compose(markup, values, context.namedStyles, unavailable.orEmpty(), context.plugin.hudFormatting)
     }
 }

@@ -51,8 +51,12 @@ fun Component.toRichText(authored: Boolean = true): RichText {
 
 /** @suppress */
 @JvmSynthetic
-fun RichText.toComponent(color: (String) -> TextColor): Component {
-    val builder = inlineObject?.contents()?.let { Component.`object`().contents(it) } ?: Component.text().content(text)
+fun RichText.toComponent(color: (String) -> TextColor): Component = toComponent(color) { _, atlas -> atlas }
+
+/** @suppress */
+@JvmSynthetic
+fun RichText.toComponent(color: (String) -> TextColor, spriteAtlas: (Key, Key?) -> Key?): Component {
+    val builder = inlineObject?.contents(spriteAtlas)?.let { Component.`object`().contents(it) } ?: Component.text().content(text)
     style.color?.let { builder.color(color(it)) }
     style.font?.let { builder.font(Key.key(it)) }
     style.bold?.let { builder.decoration(TextDecoration.BOLD, it) }
@@ -60,6 +64,6 @@ fun RichText.toComponent(color: (String) -> TextColor): Component {
     style.underlined?.let { builder.decoration(TextDecoration.UNDERLINED, it) }
     style.strikethrough?.let { builder.decoration(TextDecoration.STRIKETHROUGH, it) }
     style.obfuscated?.let { builder.decoration(TextDecoration.OBFUSCATED, it) }
-    for (child in children) builder.append(child.toComponent(color))
+    for (child in children) builder.append(child.toComponent(color, spriteAtlas))
     return builder.build()
 }
