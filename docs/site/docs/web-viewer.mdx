@@ -151,6 +151,31 @@ simulated players, worlds, provider responses and playback details. Your own com
 in the files, so review any redactions before installation. Back up your current configuration, then
 extract into the TitleManager plugin folder. Test on a staging server and restore the backup if needed.
 
+### Read formatting in YAML
+
+The Viewer highlights the source as you type. In `player-list.yml`, try this header and footer.
+
+```yaml
+textFormat: mixed
+header: |-
+  <gold>Online</gold> <aqua>%{online|number}</aqua>
+  <style:heading>Team</style>
+footer: '&eWelcome %{player}' # Keep this comment
+worlds: {}
+```
+
+Define `heading` in `styles.yml` or remove the style tags. Look for the two colour tags, the
+`online` placeholder and the `number` transformation. Change `mixed` to `minimessage` and
+`&e` becomes ordinary text. With `legacy`, the angle brackets become ordinary text instead.
+Omit `textFormat` to use the setting from `advanced.yml`. In `welcome.yml`,
+`actionbarTextFormat` can override the format for Actionbar text and its animations.
+
+Try `<head:%{player}>` or `<sprite:"minecraft:items":"minecraft:item/diamond">` in the
+header. In `icons.yml`, look for the atlas and sprite identifiers or a placeholder in a head
+definition. The editor keeps your quotes, indentation and comments when you copy or download
+the file. It uses the browser's text controls, including Undo and keyboard selection. With
+forced colours enabled, you see plain text in your system colours.
+
 ### Read an animation while it plays
 
 Choose **Play**, then **Edit files** and open an animation. The current preview keeps running
