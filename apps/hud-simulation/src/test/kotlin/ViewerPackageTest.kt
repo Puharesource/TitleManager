@@ -193,7 +193,7 @@ class ViewerPackageTest {
         val download = result.getValue("download").jsonPrimitive.content
         val entries = unzip(download)
         assertEquals(setOf(
-            "advanced.yml", "announcer.yml", "gradients.yml", "hooks.yml", "placeholder.yml", "player-list.yml",
+            "actionbar.yml", "advanced.yml", "announcer.yml", "gradients.yml", "hooks.yml", "placeholder.yml", "player-list.yml",
             "scoreboard.yml", "welcome-title.yml", "welcome-actionbar.yml",
             "animations/left-to-right.txt", "animations/right-to-left.txt"
         ), entries.keys)

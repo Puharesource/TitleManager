@@ -1,0 +1,10 @@
+# The background is independent of Welcome messages, commands and API sends.
+enabled: false
+updateIntervalMilliseconds: 50
+text: "&b%{name} &7| &f%{ping}ms"
+# Worlds inherit omitted settings.
+worlds:
+  world_nether:
+    text: "&cThe Nether &7| &f%{ping}ms"
+  world_the_end:
+    enabled: false

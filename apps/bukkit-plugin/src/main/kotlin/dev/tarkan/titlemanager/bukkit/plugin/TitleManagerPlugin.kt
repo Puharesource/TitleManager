@@ -134,6 +134,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single<PlayerListConfiguration>(createdAtStart = true) { configurationManager.playerListConfiguration }
                     single<PlaceholderConfiguration>(createdAtStart = true) { configurationManager.placeholderConfiguration }
                     single<WelcomeTitleConfiguration>(createdAtStart = true) { configurationManager.welcomeTitleConfiguration }
+                    single<ActionbarConfiguration> { configurationManager.actionbarConfiguration }
                     single<WelcomeActionbarConfiguration>(createdAtStart = true) { configurationManager.welcomeActionbarConfiguration }
                     single<ScoreboardConfiguration>(createdAtStart = true) { configurationManager.scoreboardConfiguration }
                     single<GradientsConfiguration>(createdAtStart = true) { configurationManager.gradientsConfiguration }

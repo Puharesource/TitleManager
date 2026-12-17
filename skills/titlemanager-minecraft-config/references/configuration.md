@@ -248,6 +248,45 @@ worlds:
     fadeOut: 20
 ```
 
+## `actionbar.yml`
+
+| Key | Type | Unit | Required |
+| --- | --- | --- | --- |
+| `textFormat` | TextFormat | — | no |
+| `enabled` | Boolean | — | no |
+| `updateIntervalMilliseconds` | Long | milliseconds | no |
+| `text` | String | — | no |
+| `worlds` | map of object | — | no |
+| `worlds.*.enabled` | Boolean | — | no |
+| `worlds.*.updateIntervalMilliseconds` | Long | milliseconds | no |
+| `worlds.*.text` | String | — | no |
+
+```yaml
+# The background is independent of Welcome messages, commands and API sends.
+enabled: false
+updateIntervalMilliseconds: 50
+text: "<aqua>%{name}</aqua> <gray>|</gray> <white>%{ping}ms</white>"
+# Worlds inherit omitted settings.
+worlds:
+  world_nether:
+    text: "<red>The Nether</red> <gray>|</gray> <white>%{ping}ms</white>"
+  world_the_end:
+    enabled: false
+```
+
+When you omit keys from an existing file, the plugin uses these values.
+
+```text
+textFormat: null
+enabled: false
+updateIntervalMilliseconds: 50
+text: "%{name} | %{ping}ms"
+worlds: {}
+```
+
+The Background Actionbar is off by default. Worlds inherit enabled, text and the positive update interval in milliseconds.
+Set enabled to true in just one world to show it there. Commands, Welcomes and API sends work independently.
+
 ## `welcome-actionbar.yml`
 
 | Key | Type | Unit | Required |

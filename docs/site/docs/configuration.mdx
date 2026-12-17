@@ -14,7 +14,7 @@ Back up affected files before editing. After saving, run [`/tm reload`](./reload
 ## Choose a text format
 
 Set `textFormat` in `advanced.yml`. To switch one feature at a time, put the same key at the top of
-`welcome-title.yml`, `welcome-actionbar.yml`, `announcer.yml`, `player-list.yml` or `scoreboard.yml`.
+`welcome-title.yml`, `welcome-actionbar.yml`, `actionbar.yml`, `announcer.yml`, `player-list.yml` or `scoreboard.yml`.
 The feature setting applies to its worlds, first visits and animation frames.
 
 | Mode | When to use it |
@@ -74,6 +74,7 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 | `advanced.yml`          | Global settings, update checks, duplicate-packet prevention, and storage. |
 | `player-list.yml`       | Player-list header and footer shown while holding <kbd>TAB</kbd>.         |
 | `welcome-title.yml`     | Join title and subtitle messages.                                         |
+| `actionbar.yml`         | Optional Background Actionbar with world overrides.                       |
 | `welcome-actionbar.yml` | Join actionbar messages.                                                  |
 | `scoreboard.yml`        | Sidebar title and content.                                                |
 | `gradients.yml`         | Named RGB gradients used by gradient animations.                          |
@@ -181,6 +182,30 @@ worlds:
 ```
 
 Timings are in ticks. `delayMilliseconds` controls how long TitleManager waits after the triggering event before sending the message.
+
+## `actionbar.yml`
+
+The Background Actionbar starts disabled. Set `enabled: true` to show a player's name and ping on join.
+To show it only in one world, keep the top level disabled and set `enabled: true` under that world.
+
+```yaml
+enabled: true
+textFormat: minimessage
+updateIntervalMilliseconds: 50
+text: "<aqua>%{name}</aqua> <gray>|</gray> <white>%{ping}ms</white>"
+worlds:
+  world_nether:
+    text: "<red>The Nether</red> <gray>|</gray> <white>%{ping}ms</white>"
+  world_the_end:
+    enabled: false
+```
+
+World names must match exactly. Each world inherits omitted settings. The Nether replaces the text and keeps
+the 50 ms interval. The End disables the background. You can also use an animation such as `text: "${banner}"`
+with `animations/banner.txt`. Set a positive `updateIntervalMilliseconds` to limit how often changed frames
+appear. TitleManager refreshes unchanged text about once per second to keep it visible.
+
+The switch affects only the background. Welcomes, commands, Announcements and API messages work independently.
 
 ## `welcome-actionbar.yml`
 
