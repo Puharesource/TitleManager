@@ -108,8 +108,9 @@ label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
     text-shadow: none;
     filter: drop-shadow(.125em .125em #0009);
 }
-#fontWarning { color: #ffd68a; padding: 12px 20px 0; overflow-wrap: anywhere; }
+#fontWarning, #objectWarning { color: #ffd68a; padding: 12px 20px 0; overflow-wrap: anywhere; }
 #viewport { --shadow-offset: .125em .125em; position: relative; container-type: inline-size; aspect-ratio: 16/9; overflow: hidden; background: #3b416e url(landscape.svg) center/cover; }
+#viewport canvas { width: 1em; height: 1em; vertical-align: top; image-rendering: pixelated; }
 #actionbar, #hotbar {
     position: absolute;
     left: 50%;

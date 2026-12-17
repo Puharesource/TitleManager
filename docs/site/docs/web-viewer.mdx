@@ -29,6 +29,16 @@ missing and widths can change. Open **Player list** to check its header and foot
 doesn't import resource packs or check whether a player accepted one. Verify custom glyphs and
 line breaks in game with the intended pack.
 
+Try `L<sprite:item/diamond>R` in a MiniMessage Sidebar row and put `<head:%{player}>` in
+its value. Switch between 1.21.9 and 1.21.11 and change **GUI scale**. Both images occupy
+8 × 8 GUI pixels. Bold adds one pixel after the image. Hover over an image to check its
+atlas or the head’s outer layer. The Viewer uses sample artwork for diamonds, emeralds,
+experience bottles and stone. Head colours are repeatable for the same name or UUID.
+
+A checkerboard means the Viewer has no sample for that asset. The player may still see
+their own texture in game. The Viewer never fetches skins or resource packs. Switch to
+1.21.5 to see the actual text alternatives delivered to that client.
+
 To run your own commands, try different settings or inspect a local configuration, follow the
 [local HUD Viewer guide](https://github.com/Puharesource/TitleManager/tree/main/apps/hud-simulation#inspect-titlemanager-packets-locally).
 
