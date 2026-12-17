@@ -15,6 +15,32 @@ class CountdownConfigurationTest {
     @TempDir lateinit var folder: Path
 
     @Test
+    fun `Countdown messages require available HUD displays independently of schedules`() {
+        folder.resolve("countdowns.yml").writeText("""
+            countdowns:
+              home:
+                duration: 10t
+                milestones: {5t: {actionbar: Soon}}
+                onComplete: {title: Done}
+                onCancel: {subtitle: Cancelled}
+        """.trimIndent())
+        val errors = validateOffline(folder, mapOf("titles" to "unavailable", "actionbar" to "unavailable")).errors
+        for (capability in listOf("titles", "actionbar")) {
+            assertEquals(true, errors.any { "countdowns.yml" in it && capability in it }, errors.joinToString())
+        }
+    }
+
+    @Test
+    fun `Milestones require distinct positive thresholds on the timer clock and cannot run commands`() {
+        reject("duration: 1m, milestones: {0s: {title: Soon}}", "milestones.0s")
+        reject("duration: 10t, milestones: {1s: {title: Soon}}", "milestones.1s")
+        reject("deadline: '2027-12-24T18:00:00Z', milestones: {5: {title: Soon}}", "milestones.5")
+        reject("duration: 1m, milestones: {5s: {title: A}, 5000ms: {title: B}}", "milestones.5000ms")
+        reject("duration: 1m, milestones: {5s: {title: Final, command: stop}}", "milestones.5s")
+        reject("duration: 1m, onComplete: {title: End, commands: [stop]}", "onComplete")
+    }
+
+    @Test
     fun `offline checks allow bare aliases and report conflicting names and invalid duration patterns`() {
         val aliases = folder.resolve("placeholder.yml")
         aliases.writeText("aliases: {countdown: Lobby}")

@@ -102,6 +102,13 @@ class RuntimeConfigurationValidator(
             "announcer.yml: Configuration for announcer actionbars"
         )
 
+        for ((id, countdown) in configurationManager.countdownMessages) {
+            val entries = countdown.milestones.values + listOfNotNull(countdown.onComplete, countdown.onCancel)
+            val source = "countdowns.yml: countdowns.$id"
+            requireCapability(RuntimeCapability.TITLES, entries.any { it.message.title != null || it.message.subtitle != null }, source)
+            requireCapability(RuntimeCapability.ACTIONBAR, entries.any { it.message.actionbar != null }, source)
+        }
+
         addAll(inspectPlaceholders(configurationManager, configuredTextValues(configurationManager), onUnchecked))
         addScoreboardLineLimitErrors(configurationManager)
     }
