@@ -842,6 +842,42 @@ Two positions can show identical text. With just two weighted entries,
 avoiding repeats forces them to alternate after the first draw. The
 validator warns when this defeats unequal weights.
 
+### Keeping a rotation across edits and restarts
+
+A successful reload keeps the selection history for each schedule name.
+Sequential selection continues after the last surviving choice in the new
+order. Shuffle skips entries already shown in this cycle and includes new
+entries. Removing an entry forgets its history. Changing `selection` starts
+the new strategy fresh and keeps the last surviving choice for `avoidRepeats`.
+
+Set `persistSelection: true` to save this history in `announcement-history.json`
+on clean shutdown. By default, each restart starts a new rotation. In both
+cases the schedule starts with its configured initial delay. Pending displays
+and pauses end at shutdown.
+
+```yaml
+enabled: true
+messages:
+  shop: {chat: ["Visit /shop"]}
+  tip: {chat: ["Try /help"]}
+schedules:
+  reminders:
+    interval: 5m
+    persistSelection: true
+    messages:
+      - {reference: shop, id: morning}
+      - tip
+      - {reference: shop, id: evening}
+      - {id: map, chat: ["Explore /map"]}
+```
+
+A unique reference like `tip` uses its name as the entry ID. Give each
+occurrence of a repeated reference its own `id` when saving history, even
+if the messages look identical. Keep IDs unique within the schedule and
+unchanged when editing the text. An inline entry without an ID uses its
+position. Validation warns when saving these positions because reordering
+can move history to a different message.
+
 ### Legacy lists
 
 ```yaml

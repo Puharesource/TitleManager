@@ -690,6 +690,7 @@ gradients:
 | `schedules.*.initialDelay` | String | ticks or elapsed | no |
 | `schedules.*.selection` | String | — | no |
 | `schedules.*.avoidRepeats` | Boolean | — | no |
+| `schedules.*.persistSelection` | Boolean | — | no |
 | `schedules.*.defaults` | object | — | no |
 | `schedules.*.defaults.title` | String | — | no |
 | `schedules.*.defaults.subtitle` | String | — | no |

@@ -81,6 +81,46 @@ import kotlin.test.assertTrue
 class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport() {
 
     @Test
+    fun `restart restores only opted in choices with a fresh clock and no pending displays`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            val file = plugin.dataFolder.resolve("announcer.yml")
+            fun configure(rotation: String) = file.writeText("""
+                enabled: true
+                messages: {shop: {chat: [Shop]}}
+                schedules:
+                  saved:
+                    persistSelection: true
+                    initialDelay: 6t
+                    interval: 20t
+                    messages: [$rotation]
+                  fresh:
+                    initialDelay: 6t
+                    interval: 20t
+                    messages: [{chat: [First]}, {chat: [Second]}]
+            """.trimIndent())
+            configure("{reference: shop, id: morning, delay: 4t}, {reference: shop, id: evening}")
+            server.pluginManager.enablePlugin(plugin)
+            val player = server.addPlayer("Bob")
+            server.scheduler.performTicks(7)
+            assertEquals("First", player.nextMessage())
+            assertNull(player.nextMessage())
+            server.pluginManager.disablePlugin(plugin)
+            configure("{id: intro, chat: [New]}, {reference: shop, id: morning}, {reference: shop, id: evening, chat: [Evening]}")
+            server.pluginManager.enablePlugin(plugin)
+            server.scheduler.performTicks(5)
+            assertNull(player.nextMessage())
+            server.scheduler.performTicks(1)
+            assertEquals("Evening", player.nextMessage())
+            assertEquals("First", player.nextMessage())
+            assertNull(player.nextMessage())
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `plugin migrates legacy announcer and sends paired announcements`() {
         val server = MockBukkit.mock()
 
