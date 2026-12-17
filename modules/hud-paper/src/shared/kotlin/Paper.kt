@@ -60,6 +60,31 @@ object Paper {
         send(ClientboundTabListPacket(component(header), component(footer)), deliver)
     }
 
+    private fun adventure(json: String) = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(json)
+
+    @JvmStatic
+    fun rich(json: String) = PaperAdventure.asVanilla(adventure(json))
+
+    @JvmStatic
+    fun richActionbar(message: String, deliver: BiConsumer<Int, ByteArray>) {
+        send(ClientboundSetActionBarTextPacket(net.minecraft.network.chat.Component.empty()).apply { `adventure$text` = adventure(message) }, deliver)
+    }
+
+    @JvmStatic
+    fun richList(header: String, footer: String, deliver: BiConsumer<Int, ByteArray>) {
+        send(ClientboundTabListPacket(null, null).apply {
+            `adventure$header` = adventure(header)
+            `adventure$footer` = adventure(footer)
+        }, deliver)
+    }
+
+    @JvmStatic
+    fun richTitle(title: String, subtitle: String, fadeIn: Int, stay: Int, fadeOut: Int, deliver: BiConsumer<Int, ByteArray>) {
+        send(ClientboundSetTitlesAnimationPacket(fadeIn, stay, fadeOut), deliver)
+        send(ClientboundSetSubtitleTextPacket(net.minecraft.network.chat.Component.empty()).apply { `adventure$text` = adventure(subtitle) }, deliver)
+        send(ClientboundSetTitleTextPacket(net.minecraft.network.chat.Component.empty()).apply { `adventure$text` = adventure(title) }, deliver)
+    }
+
     // Reproduce CraftPlayer.sendTitle's dispatch, retaining Paper's own conversion and writers.
     @JvmStatic
     fun sendTitle(title: String?, subtitle: String?, fadeIn: Int, stay: Int, fadeOut: Int, deliver: BiConsumer<Int, ByteArray>) {

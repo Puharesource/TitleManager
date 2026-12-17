@@ -1,6 +1,9 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.hud.paperProtocols
+import net.kyori.adventure.bossbar.BossBar as AdventureBar
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import org.bukkit.boss.BarColor
 import org.bukkit.boss.BarFlag
 import org.bukkit.boss.BarStyle
@@ -15,7 +18,7 @@ import java.util.function.BiConsumer
 // the list of connected players and the connection's packet dispatch.
 internal class DeliveryBossBar(
     version: String, title: String, color: BarColor, style: BarStyle, flags: Array<out BarFlag>
-) : BossBar {
+) : BossBar, AdventureBar.Listener {
     private val wire = paperProtocols[version]
     private val paper = when (wire?.writerVersion) {
         "1.20.2" -> JsonPaperRuntime
@@ -51,6 +54,34 @@ internal class DeliveryBossBar(
     private fun change(method: String, value: Any, action: String) {
         type.methods.single { it.name == method && it.parameterCount == 1 }.invoke(craft, value)
         if (isVisible) send(action)
+    }
+
+    companion object {
+        private fun AdventureBar.Overlay.style() = BarStyle.valueOf(name.replace("PROGRESS", "SOLID").replace("NOTCHED", "SEGMENTED"))
+        private fun AdventureBar.Flag.flag() = BarFlag.valueOf(name.replace("DARKEN_SCREEN", "DARKEN_SKY").replace("CREATE_WORLD_FOG", "CREATE_FOG"))
+        fun from(version: String, bar: AdventureBar) = DeliveryBossBar(
+            version, "", BarColor.valueOf(bar.color().name), bar.overlay().style(), bar.flags().map { it.flag() }.toTypedArray()
+        ).apply {
+            progress = bar.progress().toDouble()
+            setName(bar.name())
+        }
+    }
+
+    private fun setName(text: Component) {
+        val component = requireNotNull(paper).rich.invoke(null, GsonComponentSerializer.gson().serialize(text))
+        handle.javaClass.getMethod("setName", loader.loadClass("net.minecraft.network.chat.Component")).invoke(handle, component)
+        send("UpdateName")
+    }
+
+    override fun bossBarNameChanged(bar: AdventureBar, oldName: Component, newName: Component) = setName(newName)
+    override fun bossBarProgressChanged(bar: AdventureBar, oldProgress: Float, newProgress: Float) = setProgress(newProgress.toDouble())
+    override fun bossBarColorChanged(bar: AdventureBar, oldColor: AdventureBar.Color, newColor: AdventureBar.Color) =
+        setColor(BarColor.valueOf(newColor.name))
+    override fun bossBarOverlayChanged(bar: AdventureBar, oldOverlay: AdventureBar.Overlay, newOverlay: AdventureBar.Overlay) =
+        setStyle(newOverlay.style())
+    override fun bossBarFlagsChanged(bar: AdventureBar, added: Set<AdventureBar.Flag>, removed: Set<AdventureBar.Flag>) {
+        added.forEach { addFlag(it.flag()) }
+        removed.forEach { removeFlag(it.flag()) }
     }
 
     override fun addPlayer(player: Player) {

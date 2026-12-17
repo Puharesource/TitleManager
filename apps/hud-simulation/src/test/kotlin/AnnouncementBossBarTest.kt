@@ -156,7 +156,7 @@ class AnnouncementBossBarTest {
               temporary:
                 initialDelay: 4t
                 interval: 1h
-                messages: [{bossBar: {reference: event, text: "<green>Hello %{name}</green>"}}]
+                messages: [{bossBar: {reference: event, text: "<green><font:hud:heading>Hello %{name}</font></green>"}}]
         """, """
             textFormat: legacy
             bars: {event: {type: controlled, text: "&cWelcome"}}
@@ -170,6 +170,7 @@ class AnnouncementBossBarTest {
                 val service = GlobalContext.get().get<AnnouncerService>()
                 service.cancel("original")
                 assertEquals(first.copy(text = "§aHello Alice"), client("Alice").bossBars.single())
+                assertEquals("hud:heading", client("Alice").bossBars.single().richText?.runs()?.first()?.style?.font)
                 service.cancel("temporary")
                 assertEquals(emptyList(), client("Alice").bossBars)
             }

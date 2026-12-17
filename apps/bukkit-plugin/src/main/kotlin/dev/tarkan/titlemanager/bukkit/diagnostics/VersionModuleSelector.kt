@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.diagnostics
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.BukkitApiRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
+import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.PaperComponents
 import org.bukkit.Server
 import java.util.ServiceLoader
 
@@ -13,10 +14,12 @@ class VersionModuleSelector(
         return select(server, RuntimeServerVersion.from(server))
     }
 
-    fun select(server: Server, serverVersion: RuntimeServerVersion): RuntimeVersionModule {
+    fun select(server: Server, serverVersion: RuntimeServerVersion) = select(server, serverVersion, PaperComponents.detect())
+
+    internal fun select(server: Server, serverVersion: RuntimeServerVersion, paper: PaperComponents?): RuntimeVersionModule {
         val sortedFactories = directModuleFactories
             .sortedWith(compareByDescending<RuntimeVersionModuleFactory> { it.priority }.thenBy { it.id })
-        val fallbackModule = createFallbackModule(server, serverVersion)
+        val fallbackModule = createFallbackModule(server, serverVersion, paper)
         val compatibleNonNmsFactory = sortedFactories.firstOrNull { factory ->
             factory !is ExactNmsRuntimeVersionModuleFactory && factory.isCompatible(serverVersion)
         }
@@ -35,9 +38,9 @@ class VersionModuleSelector(
             ?: fallbackModule
     }
 
-    private fun createFallbackModule(server: Server, serverVersion: RuntimeServerVersion): RuntimeVersionModule {
+    private fun createFallbackModule(server: Server, serverVersion: RuntimeServerVersion, paper: PaperComponents?): RuntimeVersionModule {
         if (BukkitApiRuntimeAdapter.isCompatible(serverVersion)) {
-            return BukkitApiRuntimeAdapter(server, serverVersion)
+            return BukkitApiRuntimeAdapter(server, serverVersion, paper)
         }
 
         if (LegacySpigotRuntimeAdapter.isCompatible(serverVersion)) {

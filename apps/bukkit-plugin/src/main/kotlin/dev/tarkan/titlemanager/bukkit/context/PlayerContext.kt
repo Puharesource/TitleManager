@@ -20,6 +20,7 @@ import dev.tarkan.titlemanager.bukkit.api.ActionbarSuspension
 import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfigurationPart
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
@@ -31,6 +32,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
+import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarText
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.extensions.color
@@ -38,6 +40,7 @@ import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
 import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
+import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.sendSpigotChat
 import dev.tarkan.titlemanager.bukkit.text.toComponent
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
@@ -83,6 +86,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val miniMessageAnimations: MiniMessageAnimations by inject(MiniMessageAnimations::class.java)
         val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
         val actionbarConfiguration: ActionbarConfiguration by inject(ActionbarConfiguration::class.java)
+        val announcer: AnnouncerConfiguration by inject(AnnouncerConfiguration::class.java)
         val advancedConfiguration: AdvancedConfiguration by inject(AdvancedConfiguration::class.java)
         val scoreboardConfiguration: ScoreboardConfiguration by inject(ScoreboardConfiguration::class.java)
         val playerListConfiguration: PlayerListConfiguration by inject(PlayerListConfiguration::class.java)
@@ -124,8 +128,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private var subtitleSessionId = 0L
     private var actionbarSessionId = 0L
     private var lastPlayerListHeaderAndFooter: Pair<Component, Component>? = null
-    private var lastScoreboardTitle: String? = null
-    private data class RenderedRow(val text: String, val score: SidebarScore)
+    private var lastScoreboardTitle: SidebarText? = null
+    private data class RenderedRow(val text: SidebarText, val score: SidebarScore)
     private val lastScoreboardValues = mutableMapOf<Int, RenderedRow>()
 
     private var playerListJob: Job? = null
@@ -232,8 +236,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         cancelSubtitleJob()
         titleJob = coroutineScopeManager.scope.launch {
             callRuntime(runtimeVersionModule.threadingPolicy.title) {
-                if (!runtimeVersionModule.supportsTitleFonts(player)) plugin.hudFormatting.titleFontFallback(title)
-                runtimeVersionModule.showTitle(player, message)
+                deliverTitle(message)
             }
         }
         subtitleJob = titleJob
@@ -402,11 +405,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 )
                 // Bukkit always writes both lines. Send the pair together even if only one changed.
                 if (current != null && caption != null) {
-                    runtimeVersionModule.showTitle(player, Title.title(current, caption, remaining))
+                    deliverTitle(Title.title(current, caption, remaining))
                 } else {
                     runtimeVersionModule.sendTitleTimes(player, remaining)
-                    current?.let { runtimeVersionModule.sendTitle(player, it) }
-                    caption?.let { runtimeVersionModule.sendSubtitle(player, it) }
+                    current?.let { runtimeVersionModule.sendTitle(player, it.titleLine("Title")) }
+                    caption?.let { runtimeVersionModule.sendSubtitle(player, it.titleLine("subtitle")) }
                 }
                 lastTitle = current
                 lastSubtitle = caption
@@ -491,7 +494,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     val current = top.current() to bottom.current()
                     if (current != lastPlayerListHeaderAndFooter) {
                         lastPlayerListHeaderAndFooter = current
-                        runtimeVersionModule.sendPlayerListHeaderAndFooter(player, current.first, current.second)
+                        deliverPlayerList(current.first, current.second)
                     }
                     true
                 }
@@ -580,11 +583,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 }
             }
 
-            val heading = sidebarText(config.title, config)
+            val heading = sidebarText(config.title, config, "Sidebar heading")
             if (heading.live) updates += {
                 val text = heading.current()
                 if (text != lastScoreboardTitle) {
-                    sidebar?.title = text
+                    sidebar?.heading(text)
                     lastScoreboardTitle = text
                 }
             }
@@ -625,10 +628,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         val text = column(line.text)
         if (right != null) {
-            val values = when (right) {
-                is Sidebar.Formatted -> column(right).map(ComponentSerializer::deserialize)
-                is Sidebar.Literal -> SidebarFrames(config.literals.getValue(right))
-            }
+            val values = column(right).map { it.component }
             return text.combine(values) { label, component ->
                 when {
                     !custom -> RenderedRow(inlineRow(label, component), SidebarScore.Native)
@@ -651,11 +651,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return text.map { RenderedRow(it, score) }
     }
 
-    private fun inlineRow(label: String, value: Component): String {
+    private fun inlineRow(label: SidebarText, value: Component): SidebarText {
         if (value == Component.empty()) return label
-        val text = ComponentSerializer.deserialize(label)
-        if (text == Component.empty()) return ComponentSerializer.serialize(value)
-        return ComponentSerializer.serialize(Component.empty().append(text).appendSpace().append(value))
+        val text = label.component
+        if (text == Component.empty()) return SidebarText.Styled(value)
+        return SidebarText.Styled(Component.empty().append(text).appendSpace().append(value))
     }
 
     fun cancelPlayerListJob() {
@@ -796,7 +796,15 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     internal fun bossBarAnimation(source: String, format: TextFormat?, numeric: Boolean) =
         runtime.bossBarAnimations.timeline(this, source, format ?: advancedConfiguration.textFormat, numeric)
 
-    internal fun bossBarText(frame: HudFrame, format: TextFormat?) = ComponentSerializer.serialize(frame.component(format))
+    // A named Boss bar and its Announcement replacement share the same native bar.
+    // Choose a transport that can carry either label before showing the first one.
+    internal fun modernBar(format: TextFormat?): Boolean {
+        fun modern(mode: TextFormat?) = (mode ?: advancedConfiguration.textFormat) != TextFormat.LEGACY
+        return modern(format) || (runtime.announcer.enabled && modern(runtime.announcer.textFormat))
+    }
+
+    internal fun bossBarText(frame: HudFrame, format: TextFormat?) =
+        plugin.hudFormatting.delivery(frame.component(format), "Boss bar", plugin.paperComponents != null)
 
     internal var optionalBossBarsVisible = true
     private val bossBars = mutableSetOf<BossBarSession>()
@@ -924,6 +932,19 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         else frame.render(mode, ::expandExternal).toRichText()
     }
 
+    fun sendChatFrame(source: String, format: TextFormat? = null) {
+        sendChatComponent(renderChatFrame(source, format).toComponent(plugin.hudFormatting))
+    }
+
+    internal fun sendChatComponent(text: Component) {
+        val paper = plugin.paperComponents
+        when {
+            paper != null -> paper.chat(player, text)
+            plugin.hudFormatting.modernColors -> player.sendSpigotChat(text)
+            else -> player.sendMessage(ComponentSerializer.serialize(plugin.hudFormatting.delivery(text, "Announcement chat", false)))
+        }
+    }
+
     private fun createAnimation(line: String, format: TextFormat?, timing: Timing = Timing.default): TimelineAnimation<PlayerContext, HudFrame> {
         val parsedLine = intermediaryParser.parseLine(line, timing)
 
@@ -945,14 +966,20 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             }
     }
 
-    private fun sidebarText(input: Sidebar.Content, config: SidebarLayout): SidebarFrames<String> = when (input) {
-        is Sidebar.Literal -> SidebarFrames(ComponentSerializer.serialize(config.literals.getValue(input)))
+    private fun sidebarText(input: Sidebar.Content, config: SidebarLayout, field: String = "Sidebar row"): SidebarFrames<SidebarText> =
+        sidebarFrames(input, config).map { text ->
+            if (text is SidebarText.Legacy || sidebar?.supportsFonts == true) text
+            else SidebarText.Styled(plugin.hudFormatting.delivery(text.component, field, false))
+        }
+
+    private fun sidebarFrames(input: Sidebar.Content, config: SidebarLayout): SidebarFrames<SidebarText> = when (input) {
+        is Sidebar.Literal -> SidebarFrames(SidebarText.Styled(config.literals.getValue(input)))
         is Sidebar.Formatted -> {
             val format = config.textFormat
             val animation = createAnimation(input.source, format)
             val playback by lazy { DisplayPlayback(animation, format, loop = true) }
-            fun render(text: HudFrame) = if (format == TextFormat.LEGACY) text.source.hudText()
-                else ComponentSerializer.serialize(text.component(format))
+            fun render(text: HudFrame): SidebarText = if (format == TextFormat.LEGACY) SidebarText.Legacy(text.source.hudText())
+                else SidebarText.Styled(text.component(format))
             val frames = animation.flow(this, isInfinite = true).map { render(it) }
             val filtered = if (advancedConfiguration.preventDuplicatePackets) frames.distinctUntilChanged() else frames
             SidebarFrames(filtered, animation.refreshWhileVisible) { render(playback.currentText()) }
@@ -992,19 +1019,28 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private suspend fun sendTitle(title: Component) {
         callRuntime(runtimeVersionModule.threadingPolicy.title) {
-            runtimeVersionModule.sendTitle(player, title)
+            runtimeVersionModule.sendTitle(player, title.titleLine("Title"))
         }
     }
 
     private suspend fun sendSubtitle(subtitle: Component) {
         callRuntime(runtimeVersionModule.threadingPolicy.title) {
-            runtimeVersionModule.sendSubtitle(player, subtitle)
+            runtimeVersionModule.sendSubtitle(player, subtitle.titleLine("subtitle"))
         }
+    }
+
+    private fun Component.titleLine(surface: String) =
+        plugin.hudFormatting.delivery(this, surface, runtimeVersionModule.supportsTitleFonts(player))
+
+    private fun deliverTitle(title: Title) {
+        runtimeVersionModule.showTitle(player, Title.title(
+            title.title().titleLine("Title"), title.subtitle().titleLine("subtitle"), title.times()
+        ))
     }
 
     private suspend fun showTitle(title: Title) {
         callRuntime(runtimeVersionModule.threadingPolicy.title) {
-            runtimeVersionModule.showTitle(player, title)
+            deliverTitle(title)
         }
     }
 
@@ -1129,7 +1165,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         fun resume() = update(resuming = true)
 
         fun present(frame: Component) {
-            if (!actionbarSuspended) runtimeVersionModule.sendActionBar(player, frame)
+            if (!actionbarSuspended) runtimeVersionModule.sendActionBar(
+                player, plugin.hudFormatting.delivery(frame, "Actionbar", plugin.hudFormatting.modernColors)
+            )
             lastSent = frame
             lastUpdate = start.elapsedNow().inWholeMilliseconds
         }
@@ -1186,20 +1224,28 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
+    private fun deliverPlayerList(header: Component, footer: Component) {
+        val fonts = runtimeVersionModule.supportsPlayerListFonts(player)
+        runtimeVersionModule.sendPlayerListHeaderAndFooter(player,
+            plugin.hudFormatting.delivery(header, "Player list header", fonts),
+            plugin.hudFormatting.delivery(footer, "Player list footer", fonts)
+        )
+    }
+
     private suspend fun sendPlayerListHeaderAndFooter(header: Component, footer: Component) {
         callRuntime(runtimeVersionModule.threadingPolicy.playerList) {
-            runtimeVersionModule.sendPlayerListHeaderAndFooter(player, header, footer)
+            deliverPlayerList(header, footer)
         }
     }
 
-    private suspend fun setScoreboardTitleAsync(title: String) {
+    private suspend fun setScoreboardTitleAsync(title: SidebarText) {
         if (advancedConfiguration.preventDuplicatePackets && title == lastScoreboardTitle) {
             return
         }
         lastScoreboardTitle = title
 
         callRuntime(runtimeVersionModule.threadingPolicy.sidebar) {
-            sidebar?.title = title
+            sidebar?.heading(title)
         }
     }
 

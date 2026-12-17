@@ -58,6 +58,16 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
         objectives.remove(name)
     }
 
+    fun component(name: String, value: Component, heading: Boolean) {
+        val gson = loader.loadClass("net.kyori.adventure.text.serializer.gson.GsonComponentSerializer")
+        val json = GsonComponentSerializer.gson().serialize(value)
+        val text = gson.getMethod("deserialize", Any::class.java).invoke(gson.getMethod("gson").invoke(null), json)
+        val owner = if (heading) objectives.getValue(name) else teams.getValue(name)
+        owner.javaClass.getMethod(if (heading) "displayName" else "prefix", loader.loadClass("net.kyori.adventure.text.Component"))
+            .apply { isAccessible = true }.invoke(owner, text)
+        if (!heading) team(name, 2)
+    }
+
     fun title(name: String, title: String) {
         objectives.getValue(name).call("setDisplayName", title)
     }

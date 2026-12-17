@@ -1,9 +1,14 @@
 package dev.tarkan.titlemanager.hud
 
+import dev.tarkan.titlemanager.text.RichText
+
 data class BossBar(
     val id: String, val text: String, val progress: Float,
     val color: String, val style: String, val effects: BossBarEffects
-)
+) {
+    var richText: RichText? = null
+        internal set
+}
 
 data class BossBarEffects(val darkenSky: Boolean = false, val playMusic: Boolean = false, val fog: Boolean = false)
 
@@ -11,7 +16,10 @@ sealed interface BossBarPacket : HudPacket {
     val id: String
     data class Add(val bar: BossBar) : BossBarPacket { override val id get() = bar.id }
     data class Remove(override val id: String) : BossBarPacket
-    data class Title(override val id: String, val text: String) : BossBarPacket
+    data class Title(override val id: String, val text: String) : BossBarPacket {
+        var richText: RichText? = null
+            internal set
+    }
     data class Style(override val id: String, val color: String, val style: String) : BossBarPacket
     data class Effects(override val id: String, val effects: BossBarEffects) : BossBarPacket
     data class Progress(override val id: String, val progress: Float) : BossBarPacket
@@ -26,15 +34,20 @@ internal class BossBars {
         bars.values.any { it.effects.fog }
     )
 
+    private inline fun update(id: String, change: BossBar.() -> BossBar) {
+        val old = bars.getValue(id)
+        bars[id] = old.change().apply { richText = old.richText }
+    }
+
     fun apply(packet: BossBarPacket) {
         val id = packet.id
         when (packet) {
             is BossBarPacket.Add -> bars[id] = packet.bar
             is BossBarPacket.Remove -> bars.remove(id)
-            is BossBarPacket.Progress -> bars[id] = bars.getValue(id).copy(progress = packet.progress)
-            is BossBarPacket.Title -> bars[id] = bars.getValue(id).copy(text = packet.text)
-            is BossBarPacket.Style -> bars[id] = bars.getValue(id).copy(color = packet.color, style = packet.style)
-            is BossBarPacket.Effects -> bars[id] = bars.getValue(id).copy(effects = packet.effects)
+            is BossBarPacket.Progress -> update(id) { copy(progress = packet.progress) }
+            is BossBarPacket.Title -> bars[id] = bars.getValue(id).copy(text = packet.text).apply { richText = packet.richText }
+            is BossBarPacket.Style -> update(id) { copy(color = packet.color, style = packet.style) }
+            is BossBarPacket.Effects -> update(id) { copy(effects = packet.effects) }
         }
     }
 }
@@ -62,14 +75,14 @@ internal fun Payload.bossBarPacket(version: String, packetId: Int): BossBarPacke
     val id = ByteArray(16) { byte().toByte() }.toHexString()
     return when (val action = varInt()) {
         0 -> {
-            val text = readText(nbt).text
+            val text = readText(nbt)
             val progress = Float.fromBits(int())
 
-            BossBarPacket.Add(BossBar(id, text, progress, barColors[varInt()], barStyles[varInt()], effects()))
+            BossBarPacket.Add(BossBar(id, text.text, progress, barColors[varInt()], barStyles[varInt()], effects()).apply { richText = text.rich })
         }
         1 -> BossBarPacket.Remove(id)
         2 -> BossBarPacket.Progress(id, Float.fromBits(int()))
-        3 -> BossBarPacket.Title(id, readText(nbt).text)
+        3 -> readText(nbt).let { BossBarPacket.Title(id, it.text).apply { richText = it.rich } }
         4 -> BossBarPacket.Style(id, barColors[varInt()], barStyles[varInt()])
         5 -> BossBarPacket.Effects(id, effects())
         else -> error("Unknown Boss bar action $action")

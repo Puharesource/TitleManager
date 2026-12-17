@@ -278,6 +278,31 @@ not reproduce a live server's batching or periodic ping broadcasts.
 
 ## Formatting
 
+### Nested greetings
+
+The two `formatting/greeting-*.hex` files came from a standalone Java
+probe on the mapped Paper 1.20.2 and 1.20.4 server classpaths without
+plugin or simulation classes. Each line contains a PLAY ID and payload
+in hex. The order is Title, subtitle, Actionbar and Player list. Use the
+Paper bootstrap and packet writer above with this Adventure component.
+
+```java
+var greeting = Component.text("Hi ", NamedTextColor.GOLD, TextDecoration.BOLD)
+    .font(Key.key("hud:heading"))
+    .append(Component.text("A", NamedTextColor.GREEN).decoration(TextDecoration.BOLD, false))
+    .append(Component.text("!"));
+```
+
+Following CraftPlayer's Adventure overloads, construct
+`ClientboundSetTitleTextPacket`, `ClientboundSetSubtitleTextPacket` and
+`ClientboundSetActionBarTextPacket` with a null vanilla component. Set
+`adventure$text` to the greeting. For `ClientboundTabListPacket(null, null)`,
+set both `adventure$header` and `adventure$footer` to the greeting. Write
+each packet separately. The JSON and NBT captures exercise both server
+serializers independently of the Viewer decoder.
+
+### Legacy strings
+
 [FormattingDeliveryTest](src/test/kotlin/FormattingDeliveryTest.kt) uses
 [title packets](src/test/resources/formatting) captured independently with
 the five-argument CraftPlayer probe described above. For Spigot, replace
