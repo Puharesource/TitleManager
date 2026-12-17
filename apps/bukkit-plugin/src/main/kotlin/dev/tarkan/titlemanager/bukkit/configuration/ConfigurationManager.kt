@@ -67,6 +67,7 @@ class ConfigurationManager private constructor(
     val hooksConfiguration: HooksConfiguration
     val countdownsConfiguration: CountdownConfiguration
     internal val countdownMessages: Map<String, CountdownMessages>
+    internal val shadowSources = mutableSetOf<String>()
     internal val graphics = mutableSetOf<Pair<String, InlineObject>>()
     internal val warnings: List<String>
 

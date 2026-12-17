@@ -34,15 +34,33 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
         }
     }
     if (!advancedConfiguration.usingConfig) return@buildList
+    // Number styles are compiled separately from text spans. Only an exposed
+    // ordering score can display one, never a custom value or a hidden score.
+    fun inspectScores(sidebar: ScoreboardConfigurationPart, path: String) {
+        if (!sidebar.enabled || sidebar.textFormat == TextFormat.LEGACY) return
+        val layout = sidebar.layout
+        for ((index, row) in layout.lines.asReversed().withIndex()) {
+            if (row.value != null || !(row.showScore ?: layout.showScores)) continue
+            if (layout.style(row)?.shadowColor() == null) continue
+            val field = if (row.scoreStyle == null) "scoreStyle" else "rows[$index].scoreStyle"
+            shadowSources += "scoreboard.yml: $path$field"
+        }
+    }
+    inspectScores(scoreboardConfiguration, "")
+    scoreboardConfiguration.worlds.forEach { (world, settings) -> inspectScores(settings, "worlds.$world.") }
+
     val overrides = featureFormats()
     val sources = FormattingSources(files, placeholderConfiguration)
     allBossBarDisplays.forEach { it.validateFrames(sources.byName, sources.parser) }
     // Record only tags resolved by MiniMessage, including aliases and animation frames.
-    var graphicPath = ""
-    val lint = createLint(namedStyles.validationTags) { graphics += graphicPath to it }
+    var sourcePath = ""
+    val lint = createLint(namedStyles.validationTags) { span ->
+        span.inlineObject?.let { graphics += sourcePath to it }
+        if (span.style.shadow != null) shadowSources += sourcePath
+    }
     fun inspect(location: String, source: String) {
         sources.visit(location, source) { path, text, nested ->
-            graphicPath = path
+            sourcePath = path
             checkSpans(text, path, ::add, lint)
             // An effect may contain its own variables. Check them in the same format as the display.
             for (node in nested) {

@@ -1,0 +1,6 @@
+styles:
+  alert:
+    bold: true
+    shadow: {color: black, opacity: 0.8}
+  flat:
+    shadow: false

@@ -254,3 +254,18 @@ test("offline Welcome guidance includes the three designs and replay instruction
     }
   }
 });
+
+test("the documented shadow pulse ships with both Sidebar columns and every animation frame", () => {
+  const page = read(join(site, "docs/animations.mdx"));
+  const reference = artifact("reference.md");
+  for (const file of ["scoreboard.yml", "styles.yml", "animations/warning.txt", "animations/recipient.txt"]) {
+    const example = read(join(skill, "examples/shadows", file)).trimEnd();
+    assert.ok(page.includes(example), file);
+    assert.ok(reference.includes(example), file);
+  }
+  const api = read(join(site, "docs/developers.mdx"));
+  for (const call of ['HudText.shadow("#663300", 0.8)', "TextShadow.disabled()"]) {
+    assert.ok(api.includes(call));
+    assert.ok(reference.includes(call));
+  }
+});

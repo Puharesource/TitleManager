@@ -1,0 +1,6 @@
+[0;10;0]<shadow:red:0.3>%{player}</shadow>
+[0;10;0]<shadow:red:0.6>%{player}</shadow>
+[0;10;0]<shadow:red:1.0>%{player}</shadow>
+[0;10;0]<shadow:red:0.6>%{player}</shadow>
+[0;10;0]<style:flat>%{player}</style>
+[0;10;0]%{player}
