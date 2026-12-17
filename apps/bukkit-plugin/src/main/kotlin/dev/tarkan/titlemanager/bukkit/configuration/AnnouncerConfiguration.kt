@@ -83,7 +83,7 @@ private fun MessageFields.configuredText(path: String, message: DisplayMessage) 
     }
     addText("title", title)
     addText("subtitle", subtitle)
-    if (actionbar != null) addText("actionbar.text", message.actionbar?.text)
+    if (actionbar != null && message.actionbar?.reference == null) addText("actionbar.text", message.actionbar?.text)
     if (bossBar != null) addText("bossBar.text", message.bossBar?.definition?.text)
     if (this@configuredText is AnnouncementMessage) chat?.forEachIndexed { index, line -> addText("chat[$index]", line) }
 }
@@ -99,17 +99,21 @@ internal class ResolvedSchedule(
 )
 
 /** Load definitions and previewable entries independently of automatic scheduling. */
-internal class AnnouncementCatalog(private val file: AnnouncerConfiguration, private val bars: BossBarsConfiguration) {
+internal class AnnouncementCatalog(
+    private val file: AnnouncerConfiguration,
+    private val bars: BossBarsConfiguration,
+    private val actionbars: ActionbarConfiguration
+) {
     val messages = file.messages.mapValues { (id, fields) ->
         val path = "messages.$id"
         requireId(id, path)
-        AnnouncementEntry(id, fields.resolve(path, bars), fields.chat.orEmpty(), path, fields)
+        AnnouncementEntry(id, fields.resolve(path, bars, actionbars), fields.chat.orEmpty(), path, fields)
     }
 
     val schedules = file.schedules.mapValues { (id, schedule) ->
         val path = "schedules.$id"
         requireId(id, path)
-        val defaults = schedule.defaults.resolve("$path.defaults", bars)
+        val defaults = schedule.defaults.resolve("$path.defaults", bars, actionbars)
         val interval = schedule.interval.durationAt("$path.interval", positive = true)
         val strategy = requireNotNull(SelectionStrategy.entries.find { it.name.equals(schedule.selection, ignoreCase = true) }) {
             "$path.selection has unknown strategy '${schedule.selection}'"
@@ -132,8 +136,9 @@ internal class AnnouncementCatalog(private val file: AnnouncerConfiguration, pri
         val source = fields.reference?.let { name ->
             requireNotNull(file.messages[name]) { "$path.reference: unknown Announcement '$name'" }
         }
-        val base = source?.resolve("messages.${fields.reference}", bars, defaults) ?: defaults
-        return AnnouncementEntry(fields.id ?: fields.reference, fields.resolve(path, bars, base), fields.chat ?: source?.chat.orEmpty(), path, fields)
+        val base = source?.resolve("messages.${fields.reference}", bars, actionbars, defaults) ?: defaults
+        val message = fields.resolve(path, bars, actionbars, base)
+        return AnnouncementEntry(fields.id ?: fields.reference, message, fields.chat ?: source?.chat.orEmpty(), path, fields)
     }
 
     private fun requireId(id: String, path: String) {

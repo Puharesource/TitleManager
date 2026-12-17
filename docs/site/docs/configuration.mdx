@@ -545,6 +545,27 @@ Previews use the requesting player as their audience. The validator also checks
 Boss bars, chat lines and references in Countdown `milestones`,
 `onComplete` and `onCancel`.
 
+### Scheduled Actionbars
+
+Use `actionbar: {reference: reward}` to show the [named Actionbar](#named-actionbars)
+from `actionbar.yml`, even with the background disabled. Its text keeps that file's
+formatting. The short form `actionbar: reward` displays the word “reward”.
+
+For example, these entries in a schedule's `messages` list show a five-second
+reward after a two-second delay, then a persistent inline notice on the next start.
+
+```yaml
+messages:
+  - title: "Quest complete"
+    actionbar: {reference: reward, delay: 2s, duration: 5s, expiration: fade}
+  - actionbar: {text: "Maintenance in progress", persistent: true}
+```
+
+Each entry can override the lifetime and `animationMode` without changing the
+named message. A duration replaces persistence and `persistent: true` replaces
+a duration. A newer Actionbar replaces the notice immediately and leaves the
+Title running. When the current notice ends, the eligible background returns.
+
 ### Automatic schedules
 
 Set the top-level `enabled: true` to schedule Titles and Actionbars. Each schedule

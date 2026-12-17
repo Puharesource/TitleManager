@@ -83,6 +83,8 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("On an empty server the timer continues without selecting an entry. Simultaneous schedules run in file order.")
     appendLine("Run `/tm announce preview event` or `/tm ann preview -schedule=promotions event`, even with scheduling off.")
     appendLine("A schedule entry can be a name, an inline message or an object with `reference` and overrides. Give inline entries an `id` or preview by position, such as `#2`.")
+    appendLine("Use `actionbar: {reference: reward, duration: 5s}` for a named message from `actionbar.yml` with a local duration. `actionbar: reward` displays the literal text.")
+    appendLine("Inline and named Actionbars accept the same lifetime, expiration and animation settings. Replacing an Actionbar leaves the Title running.")
     appendLine("Inherit `defaults`, then the message, then local overrides. Use `20t` or `1s` for durations. Bare numbers count ticks in the new fields.")
     appendLine("Use a short Actionbar string or `{text: Hi, delay: 2s, duration: 5s}`. A Boss bar can use `{text: Hi, duration: 5s}` or `{reference: event}`.")
     appendLine("The validator also checks Countdown milestone, completion and cancellation messages. Private previews show Titles, subtitles and Actionbars with their configured delays.")
