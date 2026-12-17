@@ -77,7 +77,7 @@ Use a positive [Welcome duration](examples/durations/welcome-actionbar.yml) at t
 
 ## Welcome Title and Actionbar
 
-For a fresh install use the [unified Welcome](references/configuration.md#welcomeyml). Use `delay: 1s` for the whole greeting or `actionbar: {text: Ready, delay: 5s}` for a separate delay from the same event. A first visit inherits the root greeting unless overridden. Check whether `welcome.yml` already exists before editing a split design. A non-empty unified file takes precedence.
+For a fresh install use the unified Welcome in `welcome.yml`. Use `delay: 1s` for the whole greeting or `actionbar: {text: Ready, delay: 5s}` for a separate delay from the same event. A first visit inherits the root greeting unless overridden. Check whether `welcome.yml` already exists before editing a split design. A non-empty unified file takes precedence.
 
 ### Existing split designs
 

@@ -175,7 +175,9 @@ test("the release ZIP contains exactly one skill and its complete offline refere
   const defaults = readdirSync(join(site, "../../modules/bukkit/defaults/src/main/resources/DefaultConfigs"))
     .filter(file => file.endsWith(".yml"));
   for (const design of ["cirrus", "clash", "classic", "grove", "orbit", "ravnborg"]) {
+    assert.ok(!files[`${name}/examples/designs/${design}/welcome.yml`], `${design} must keep its split Welcome`);
     for (const file of defaults) {
+      if (file === "welcome.yml") continue;
       const path = `examples/designs/${design}/${file}`;
       linked.add(`${name}/${path}`);
     }
