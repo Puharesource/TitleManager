@@ -65,7 +65,13 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
             }
         }
     }
-    for ((file, setting, text) in RuntimeConfigurationValidator().configuredTextValues(this@formattingWarnings)) {
+    for ((file, setting, text, usage) in RuntimeConfigurationValidator().configuredTextValues(this@formattingWarnings)) {
+        if (usage != ConfiguredText.Usage.DISPLAY) {
+            if (parser.parseLine(text).parse().any { it is IntermediaryAnimationPlaceholderNode }) {
+                add("$file: $setting: chat cannot animate in place. Only the first frame is sent.")
+            }
+            if (usage == ConfiguredText.Usage.CLICK_VALUE) continue
+        }
         if ((overrides[file] ?: advancedConfiguration.textFormat) == TextFormat.LEGACY) continue
         if (file == ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME && " title " in setting) {
             text.splitTypedLineBreak(2).forEach { inspect("$file: $setting", it) }

@@ -203,4 +203,46 @@ class AnnouncementValidationTest {
             assertEquals(enabled, report.errors.any { "announcer.yml" in it && "actionbar" in it })
         }
     }
+
+    @Test
+    fun `chat warns once per animated source even in legacy mode or when reused`(@TempDir folder: Path) {
+        folder.resolve("animations").createDirectory().resolve("offer.txt").writeText("[2]One\n[2]Two")
+        folder.resolve("announcer.yml").writeText("""
+            textFormat: legacy
+            messages:
+              news:
+                title: '${'$'}{offer}'
+                chat:
+                  - '${'$'}{offer}'
+                  - text: Today
+                    hover: '${'$'}{offer}'
+                    click: {action: copy_to_clipboard, value: '${'$'}{offer}'}
+            schedules:
+              greet: {interval: 1h, messages: [news, news]}
+        """.trimIndent())
+        val result = validateOffline(folder)
+        assertEquals(0, result.exitCode, result.errors.joinToString())
+        val warnings = result.warnings.filter { "chat cannot animate in place" in it }
+        assertEquals(3, warnings.size, warnings.joinToString())
+        for (field in listOf("chat[0]", "chat[1].hover", "chat[1].click.value")) {
+            assertContains(warnings.single { field in it }, "announcer.yml: messages.news.")
+        }
+    }
+
+    @Test
+    fun `invalid interactions identify the configured line before a preview`(@TempDir folder: Path) {
+        for ((fields, reason) in listOf(
+            "click: {action: run_command, value: '/op Bob'}" to "run_command",
+            "click: {action: open_url, value: 'file:///local'}" to "http",
+            "click: {action: suggest_command, value: ' '}" to "click.value",
+            "click: {action: copy_to_clipboard, value: '%{name|format:missing}'}" to "click.value",
+            "hover: '%{name|format:missing}'" to "hover"
+        )) {
+            folder.resolve("announcer.yml").writeText("messages: {help: {chat: [Info, {text: Help, $fields}]}}")
+            val error = validateOffline(folder).errors.single()
+            assertContains(error, "announcer.yml")
+            assertContains(error, "messages.help.chat[1]")
+            assertContains(error, reason)
+        }
+    }
 }
