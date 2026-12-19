@@ -14,7 +14,7 @@ Use **TitleManager HUD Designer** in your own chat to design a welcome, change a
 
 Check [`/tm version`](./version-command). This prompt is for **TitleManager {chat.release}**. [Different release?](#match-your-server)
 
-Paste the full prompt into a new chat. You can skip browsing, uploads and the terminal.
+Paste the prompt into an assistant with web access. It reads the current TitleManager instructions and looks up the settings for your request.
 
 <ChatPrompt text={chat.prompt} label="prompt" />
 
@@ -26,19 +26,9 @@ Describe your server and ask for a mockup. Here’s one way to start.
 
 ## Other ways to start
 
-### Chat with web access
-
-Use the shorter prompt if your chat can open links. If it can’t read the guide or the version differs, attach the matching reference.
-
-<ChatPrompt text={chat.browse} label="browsing prompt" />
-
-### Chat with file uploads
-
-<a href={chat.referenceUrl} download>Download the Markdown reference</a> and attach it to the conversation. Say “Use this guide to help me configure my HUD.” If the file is too large, paste the default prompt or the relevant sections instead.
-
 ### A client that imports skills
 
-<a href={chat.skillUrl} download>Download the skill ZIP</a>. Import it intact only if your client supports skill archives with bundled references. Enable `titlemanager-minecraft-config` and ask for TitleManager HUD Designer. If your client accepts ordinary attachments only, use the Markdown file above.
+<a href={chat.skillUrl} download>Download the skill ZIP</a> and import it into your assistant. Enable `titlemanager-minecraft-config` and describe what players should see. The skill reads the [online configuration index](https://titlemanager.tarkan.dev/ai/docs.md) for each request.
 
 ### A local agent with the skills CLI
 
@@ -54,7 +44,7 @@ For the current **development branch** only, you can install directly from the r
 npx skills@latest add Puharesource/TitleManager --skill titlemanager-minecraft-config
 ```
 
-Check the installed `references/configuration.md` against your plugin before asking for edits.
+The <a href={chat.referenceUrl} download>release reference</a> records the files and examples that shipped with this build.
 
 ## Match your server
 
@@ -93,7 +83,7 @@ These text mockups assume Minecraft Java 1.20.4 for both server and players. The
 
 Alice gets an immediate Actionbar hint, “Byg et ly før mørket falder på.” The Title above starts after three seconds. Bob returns to “Porten står åben.” and a shorter welcome after one second. Hold <kbd>Tab</kbd> for seven seconds to see the brackets in `> Ravnborg <` alternate gold and yellow.
 
-Ask for the ten YAML files and `animations/gates.txt` in the default prompt. In the skill ZIP, open `examples/designs/ravnborg/` to find the same files.
+Ask for the ten YAML files and `animations/gates.txt` for this design. In the skill ZIP, open `examples/designs/ravnborg/` to find the same files.
 
 ### One line for returning players
 

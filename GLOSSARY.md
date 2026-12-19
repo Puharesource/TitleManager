@@ -254,3 +254,12 @@ A fresh run of a **Scenario** up to a chosen point in simulated time. The select
 
 **Viewer**:
 The local tool for running a **Scenario**, inspecting the **Packet stream** and seeing how the **HUD** changes for a simulated player.
+
+**HUD preview**:
+An interactive demonstration of a **HUD design** from a player's point of view. A visitor can change an example and see the effect before using it on a server.
+
+**Playground**:
+The website's workspace for trying animations, colors and gradients in a **HUD preview** and copying the result for use on a server.
+
+**Showcase design**:
+A complete example **HUD design** that visitors can preview, customize and download for their own server.

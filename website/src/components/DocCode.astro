@@ -1,0 +1,147 @@
+---
+import Code from "./Code.astro"
+import Choice from "./Choice.astro"
+import Icon from "./Icon.astro"
+import type { Language } from "../lib/syntax"
+interface Props {
+  id: string
+  label: string
+  copyLabel?: string
+  preference?: "language" | "build"
+  samples: { lang: Language; source: string; name?: string }[]
+}
+const { id, label, copyLabel = label, preference, samples } = Astro.props
+const snippet = (i: number) => (i === 0 ? id : id + "-" + samples[i].lang)
+---
+
+<div class="snippet" data-preference={preference}>
+  <div class="tools">
+    {preference ? (
+      <Choice
+        id={id + "-picker"}
+        label={(preference === "build" ? "Build tool" : "Language") + " for " + label}
+        options={samples.map(({ lang, name }) => ({ value: lang, label: name! }))}
+      />
+    ) : (
+      <span class="filename">
+        <Icon name={samples[0].lang === "shellscript" ? "terminal" : "file-code-2"} size={17} />
+        {label}
+      </span>
+    )}
+    <ui-button data-agent-confirm="Replace the clipboard contents with this example?">
+      <button class="plain" aria-label={"Copy " + copyLabel} data-copy={id}>
+        Copy
+      </button>
+    </ui-button>
+  </div>
+  {samples.map(({ lang, source }, i) => (
+    <Code id={snippet(i)} lang={lang} source={source} hidden={i !== 0} />
+  ))}
+</div>
+<script>
+  import "@ui-sdk/web/select"
+  const groups = document.querySelectorAll<HTMLElement>(".snippet[data-preference]")
+  for (const key of ["language", "build"]) {
+    const panels = [...groups].filter((group) => group.dataset.preference === key)
+    if (!panels.length) continue
+    const selects = panels.map((panel) => panel.querySelector("ui-select")!)
+    const storageKey = "tm-docs-" + key
+    const fallback = key === "language" ? "java" : "kotlin"
+    function display(value: string) {
+      for (const [index, panel] of panels.entries()) {
+        const choices = [...panel.querySelectorAll("pre")]
+        const selected = choices.find((pre) => pre.dataset.language === value) ?? choices[0]
+        for (const pre of choices) pre.hidden = pre !== selected
+        selects[index].value = selected.dataset.language!
+        panel.querySelector<HTMLElement>("[data-copy]")!.dataset.copy = selected.id
+      }
+    }
+    function restore() {
+      try {
+        display(localStorage.getItem(storageKey) ?? fallback)
+      } catch {
+        display(fallback)
+      }
+    }
+    for (const select of selects)
+      select.addEventListener("valuechange", (event) => {
+        const value = String(event.detail.value)
+        display(value)
+        try {
+          localStorage.setItem(storageKey, value)
+        } catch {
+          /* Private sessions can still switch examples. */
+        }
+      })
+    window.addEventListener("storage", (event) => {
+      if (event.key === storageKey || event.key === null) restore()
+    })
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) restore()
+    })
+    restore()
+  }
+</script>
+<style>
+  .snippet {
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-panel);
+    min-width: 0;
+  }
+  .tools,
+  .filename {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .tools {
+    justify-content: space-between;
+    padding: 6px 12px 6px 16px;
+    border-bottom: 1px solid var(--edge);
+    min-height: 50px;
+  }
+  .filename {
+    font-size: 0.97rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .filename :global(svg) {
+    color: var(--link);
+    flex: none;
+  }
+  .snippet :global(pre) {
+    margin: 0;
+    padding: 1rem;
+    max-height: 32rem;
+  }
+  .tools :global(ui-select-label) {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .tools :global(ui-select-trigger button) {
+    padding: 0.38rem 0.55rem;
+    gap: 0.65rem;
+    min-height: 36px;
+    font-size: 0.97rem;
+  }
+  .tools :global(ui-select) {
+    width: fit-content;
+    max-width: 100%;
+  }
+  .tools .plain {
+    background: transparent;
+    color: var(--link);
+    padding: 0.4rem;
+    min-height: 36px;
+  }
+  .tools .plain:hover {
+    color: var(--rose);
+  }
+  @media (max-width: 420px) {
+    .tools {
+      padding-inline: 8px;
+    }
+  }
+</style>

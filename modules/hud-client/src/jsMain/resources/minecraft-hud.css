@@ -1,0 +1,175 @@
+@font-face { font-family: Minecraft; src: url("fonts/Minecraft.otf"); }
+@font-face { font-family: Minecraft; font-weight: bold; src: url("fonts/Minecraft-Bold.otf"); }
+/* Eight GUI pixels per em. A 182 by 5 track starts at y=12 and repeats every 19 pixels. */
+.mc-boss {
+    position: absolute;
+    top: .375em;
+    width: 100%;
+    font: var(--gui-font) / 1.125 Minecraft, monospace;
+    text-align: center;
+    color: white;
+    white-space: pre;
+    text-shadow: var(--shadow-offset) #0009;
+}
+.mc-boss > div { position: relative; height: 2.375em; }
+.mc-boss [role=progressbar] {
+    position: absolute;
+    top: 1.125em;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 22.75em;
+    height: .625em;
+    /* Five GUI pixel rows: outline, highlight, face, shadow, outline. */
+    --rim: color-mix(in srgb, currentColor 12%, black);
+    background: linear-gradient(to bottom,
+        var(--rim) 20%,
+        color-mix(in srgb, currentColor 38%, black) 20% 40%,
+        color-mix(in srgb, currentColor 26%, black) 40% 60%,
+        color-mix(in srgb, currentColor 18%, black) 60% 80%,
+        var(--rim) 80%);
+}
+.mc-boss [data-color=PINK] { color: #ff37c5; }
+.mc-boss [data-color=BLUE] { color: #387aff; }
+.mc-boss [data-color=RED] { color: #ff3535; }
+.mc-boss [data-color=GREEN] { color: #34ed23; }
+.mc-boss [data-color=YELLOW] { color: #ffe532; }
+.mc-boss [data-color=PURPLE] { color: #ac3aff; }
+.mc-boss [role=progressbar] > div {
+    height: 100%;
+    background: linear-gradient(to bottom,
+        var(--rim) 20%,
+        color-mix(in srgb, currentColor 50%, white) 20% 40%,
+        currentColor 40% 60%,
+        color-mix(in srgb, currentColor 65%, black) 60% 80%,
+        var(--rim) 80%);
+}
+.mc-boss [role=progressbar]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, var(--rim) .125em, transparent .125em calc(100% - .125em), var(--rim) calc(100% - .125em));
+}
+.mc-boss [role=progressbar] > span {
+    position: absolute;
+    top: 20%;
+    height: 60%;
+    width: .25em;
+    margin-left: -.125em;
+    background: linear-gradient(to right, #0009 50%, #0005 50%);
+}
+.mc-sidebar {
+    position: absolute;
+    top: 50%;
+    right: .125em;
+    transform: translateY(calc(-66.6667% - .5em));
+    font: var(--gui-font) / 1.125 Minecraft, monospace;
+    white-space: pre;
+    color: #fff;
+    text-shadow: var(--shadow-offset) #0009;
+}
+.mc-sidebar > div {
+    height: 1.125em;
+    padding: 0 .25em;
+    display: flex;
+    justify-content: space-between;
+    gap: .75em;
+    background: #0005;
+}
+/* The client measures a six-pixel separator but draws the value flush
+   with the background, two GUI pixels beyond the content edge. */
+.mc-sidebar .score { position: relative; left: .25em; }
+.mc-sidebar > div:first-child { display: block; background: #0008; text-align: center; }
+.struck-dashes {
+    text-decoration-thickness: .125em;
+    text-decoration-skip-ink: none;
+    text-shadow: none;
+    filter: drop-shadow(.125em .125em #0009);
+}
+.mc-action, .mc-hotbar {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font: var(--gui-font) / 1 Minecraft, monospace;
+}
+/* One em represents eight GUI pixels. The overlay is centered 68 pixels above the bottom. */
+.mc-action {
+    bottom: 8em;
+    color: white;
+    text-shadow: var(--shadow-offset) #0009;
+    white-space: pre;
+}
+.mc-hotbar {
+    bottom: 0;
+    width: 22.75em;
+    height: 2.75em;
+    border: .125em solid #bebdd1;
+    background: repeating-linear-gradient(to right, #10101bc4 0 2.375em, #9998af 2.375em 2.5em);
+}
+.mc-hotbar::before {
+    content: "";
+    position: absolute;
+    inset: -.125em auto -.125em -.125em;
+    width: 2.25em;
+    border: .25em solid white;
+}
+.mc-welcome { --shadow-offset: .1em .1em; display: block; height: 0; position: relative; top: 50%; text-align: center; font: calc(4 * var(--gui-font)) / 1 Minecraft, monospace; color: white; text-shadow: var(--shadow-offset) #14131bd1; white-space: pre; }
+.mc-title, .mc-subtitle { display: block; }
+.mc-title { position: absolute; width: 100%; bottom: 0; }
+.mc-subtitle { font-size: .5em; padding-top: .35em; }
+.mc-list {
+    position: absolute;
+    background: #0008;
+    top: 1.25em;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 6.25em);
+    font: var(--gui-font) / 1.125 Minecraft, monospace;
+    text-align: center;
+    color: #fff;
+    text-shadow: var(--shadow-offset) #0009;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.mc-list > div { padding: 0 .125em; }
+.mc-list .roster {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    column-gap: .625em;
+    margin-inline: auto;
+    width: max-content;
+    max-width: 100%;
+    white-space: nowrap;
+}
+.mc-list .roster > div > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .375em;
+    background: #ffffff20;
+    height: 1em;
+    margin-bottom: .125em;
+}
+.mc-list .roster > div > div > :first-child { overflow: hidden; text-overflow: ellipsis; }
+/* Ten by eight GUI pixels, including the one-pixel shadow. */
+.mc-list .signal {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: end;
+    flex: none;
+    width: 1.25em;
+    height: 1em;
+    padding-bottom: .125em;
+}
+.mc-list .signal span {
+    width: .125em;
+    height: .75em;
+    background: #0009;
+    box-shadow: .125em .125em #0005;
+}
+.mc-list .signal span:nth-child(1) { height: .25em; }
+.mc-list .signal span:nth-child(2) { height: .375em; }
+.mc-list .signal span:nth-child(3) { height: .5em; }
+.mc-list .signal span:nth-child(4) { height: .625em; }
+.mc-list .signal .lit { background: #00ff20; box-shadow: .125em .125em #008810; }

@@ -1,0 +1,67 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import Guide from "../../layouts/Guide.astro"
+import Result from "../../components/Result.astro"
+import DocCode from "../../components/DocCode.astro"
+import { message, firstCall } from "../../lib/developer-examples"
+import { bukkit } from "../../lib/bukkit-links"
+---
+
+<Guide>
+  <div data-intro>
+    <div>
+      <h1>Getting Started</h1>
+      <VersionTags features={["java", "actionbar"]} />
+      <p class="lead">
+        Send an Actionbar from a Bukkit event listener in Java or Kotlin. This example displays the
+        player’s level and XP progress when their level increases.
+      </p>
+    </div>
+    <div>
+      <h2>Send an Actionbar</h2>
+      <p>
+        <code>api</code> is the <a href={bukkit.api}>TitleManager service</a> and{" "}
+        <code>player</code> is the player who leveled up.
+      </p>
+      <p>
+        Call{" "}
+        <a href={bukkit.actionbar}>
+          <code>sendActionbar</code>
+        </a>{" "}
+        with the player and message. TitleManager fills in their level and XP.
+      </p>
+      <h2>Run it in a plugin</h2>
+      <p>
+        Start with a Java or Kotlin project that builds against Bukkit or Paper and a server with{" "}
+        <a href="/docs/install/">TitleManager installed</a>.
+      </p>
+      <ol>
+        <li>
+          <a href="/developers/">Add the API dependency</a> with Gradle or Maven.
+        </li>
+        <li>
+          <a href="/developers/bukkit-service/">Connect to the service</a> when Bukkit enables your
+          plugin.
+        </li>
+        <li>
+          <a href="/developers/actionbar/">Copy the complete LevelUp listener</a>, build the JAR and
+          gain a level in game.
+        </li>
+      </ol>
+      <h2>Use TitleManager as a library</h2>
+      <p>
+        If your plugin controls all displays, enable{" "}
+        <a href="/developers/api-only/">API-only mode</a> to turn off automatic messages from
+        TitleManager’s YAML files.
+      </p>
+      <p>
+        For other display methods, see the <a href="/developers/api/">API reference</a>. To clear a
+        display, <a href="/developers/sessions/">close its session</a>.
+      </p>
+    </div>
+  </div>
+  <div>
+    <Result message={message} background="/world-0.svg" />
+    <DocCode id="first-call" label="First Actionbar" preference="language" samples={firstCall} />
+  </div>
+</Guide>

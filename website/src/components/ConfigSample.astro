@@ -1,0 +1,33 @@
+---
+import VersionTags from "./VersionTags.astro"
+import { sampleSupport } from "../lib/compatibility"
+import HudSample from "./HudSample.astro"
+import DocCode from "./DocCode.astro"
+import { guideDraft } from "../lib/guide-examples"
+import { render } from "../lib/examples"
+import { stringify } from "yaml"
+interface Props {
+  id: string
+  name?: string
+}
+const { id, name = "example-" + id } = Astro.props
+const draft = guideDraft(id)
+const source = stringify(render(draft).config, { lineWidth: 0 })
+const backgrounds: Record<string, string> = {
+  sidebar: "3",
+  list: "4",
+  hint: "1",
+  hunt: "2",
+  announce: "5",
+  countdown: "2",
+}
+---
+
+<HudSample
+  id={id}
+  label={draft.file}
+  guide
+  background={backgrounds[id] ? "/world-" + backgrounds[id] + ".svg" : "/valley.svg"}
+/>
+<VersionTags features={sampleSupport(source)} compact />
+<DocCode id={name} label={draft.file} samples={[{ lang: "yaml", source }]} />

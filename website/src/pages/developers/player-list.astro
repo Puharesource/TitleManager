@@ -1,0 +1,43 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { bukkit } from "../../lib/bukkit-links"
+import Guide from "../../layouts/Guide.astro"
+import DocCode from "../../components/DocCode.astro"
+import Result from "../../components/Result.astro"
+import { header, footer, playerListExample } from "../../lib/developer-examples"
+---
+
+<Guide>
+  <div>
+    <h1>Set the Player list header and footer</h1>
+    <VersionTags features={["playerList"]} />
+    <p class="lead">
+      Set the header and footer for one player without changing the list for other viewers.
+    </p>
+    <p>
+      In the <a href="/developers/actionbar/">LevelUp listener</a>, replace the Actionbar call with{" "}
+      <a href={bukkit.playerList}>
+        <code>setPlayerListHeaderAndFooter</code>
+      </a>
+      . Pass the player who should see the change as the first argument.
+    </p>
+    <p>
+      Bukkit supplies the player’s name in the header. TitleManager fills in the online count in the
+      footer.
+    </p>
+    <h2>Check who sees it</h2>
+    <p>
+      Rebuild and restart. Connect two clients and trigger a level increase on one. Hold Tab on both
+      clients. Only the first client’s header and footer should change.
+    </p>
+    <p>
+      To show it as soon as someone joins, move the call to a <code>PlayerJoinEvent</code> listener
+      and pass the joining player.
+    </p>
+    <a href="/reference/player-list/">Player list settings</a>
+  </div>
+  <div>
+    <DocCode id="set-list" preference="language" label="Player list" samples={playerListExample} />
+    <Result header={header} footer={footer} background="/world-4.svg" />
+  </div>
+</Guide>

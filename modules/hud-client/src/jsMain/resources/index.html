@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TitleManager · HUD viewer</title>
+  <link rel="stylesheet" href="minecraft-hud.css">
   <link rel="stylesheet" href="viewer.css">
   <link rel="icon" href="titlemanager_logo.svg" type="image/svg+xml">
 </head>
@@ -53,12 +54,12 @@
             </label>
           </div>
           <div id="viewport">
-            <div id="bossBars" aria-label="Boss bars"></div>
-            <div id="sidebar" aria-label="Sidebar"></div>
-            <div id="hotbar" aria-hidden="true"></div>
-            <output id="actionbar" aria-label="Actionbar"></output>
-            <output id="hud"><span id="title"></span><span id="subtitle"></span></output>
-            <div id="playerList" aria-label="Player list" hidden></div>
+            <div id="bossBars" class="mc-boss" aria-label="Boss bars"></div>
+            <div id="sidebar" class="mc-sidebar" aria-label="Sidebar"></div>
+            <div id="hotbar" class="mc-hotbar" aria-hidden="true"></div>
+            <output id="actionbar" class="mc-action" aria-label="Actionbar"></output>
+            <output id="hud" class="mc-welcome"><span id="title" class="mc-title"></span><span id="subtitle" class="mc-subtitle"></span></output>
+            <div id="playerList" class="mc-list" aria-label="Player list" hidden></div>
           </div>
           <div id="bossEffects" role="status" hidden></div>
           <div id="fontWarning" role="status" hidden></div>
@@ -348,6 +349,7 @@
   <script src="TitleManager-modules-core.js"></script>
   <script src="TitleManager-modules-hud-client.js"></script>
   <script src="objects.js"></script>
+  <script src="hud-dom.js"></script>
   <script src="sidebar.js"></script>
   <script src="player-list.js"></script>
   <script src="scenario.js"></script>

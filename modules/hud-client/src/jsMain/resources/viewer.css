@@ -1,5 +1,3 @@
-@font-face { font-family: Minecraft; src: url("fonts/Minecraft.otf"); }
-@font-face { font-family: Minecraft; font-weight: bold; src: url("fonts/Minecraft-Bold.otf"); }
 :root {
     color-scheme: dark;
     --base: #101117;
@@ -39,109 +37,9 @@ label, #size, #status, #recipient { font-size: 13px; color: var(--muted); }
 #viewport::before { content: ""; position: absolute; inset: 0; }
 #viewport.dark-sky::before { background-color: #120e3066; }
 #viewport.fog::before { background-image: linear-gradient(transparent, #d6cee399 58%, transparent); }
-/* Eight GUI pixels per em. A 182 by 5 track starts at y=12 and repeats every 19 pixels. */
-#bossBars {
-    position: absolute;
-    top: .375em;
-    width: 100%;
-    font: var(--gui-font) / 1.125 Minecraft, monospace;
-    text-align: center;
-    color: white;
-    white-space: pre;
-    text-shadow: var(--shadow-offset) #0009;
-}
-#bossBars > div { position: relative; height: 2.375em; }
-#bossBars [role=progressbar] {
-    position: absolute;
-    top: 1.125em;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 22.75em;
-    height: .625em;
-    background: color-mix(in srgb, currentColor 35%, black);
-}
-#bossBars [data-color=PINK] { color: #f65bbc; }
-#bossBars [data-color=BLUE] { color: #397cff; }
-#bossBars [data-color=RED] { color: #ff4242; }
-#bossBars [data-color=GREEN] { color: #4cd52f; }
-#bossBars [data-color=YELLOW] { color: #ffdf32; }
-#bossBars [data-color=PURPLE] { color: #a64cff; }
-#bossBars [role=progressbar] > div { height: 100%; background: currentColor; }
-#bossBars [role=progressbar]::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    box-shadow: inset 0 0 0 .125em #0009, inset 0 .25em #fff5;
-}
-#bossBars [role=progressbar] > span {
-    position: absolute;
-    top: 0;
-    height: 100%;
-    width: .125em;
-    background: #000a;
-}
-#sidebar {
-    position: absolute;
-    top: 50%;
-    right: .125em;
-    transform: translateY(calc(-66.6667% - .5em));
-    font: var(--gui-font) / 1.125 Minecraft, monospace;
-    white-space: pre;
-    color: #fff;
-    text-shadow: var(--shadow-offset) #0009;
-}
-#sidebar > div {
-    height: 1.125em;
-    padding: 0 .25em;
-    display: flex;
-    justify-content: space-between;
-    gap: .75em;
-    background: #0005;
-}
-/* The client measures a six-pixel separator but draws the value flush
-   with the background, two GUI pixels beyond the content edge. */
-#sidebar .score { position: relative; left: .25em; }
-#sidebar > div:first-child { display: block; background: #0008; text-align: center; }
-.struck-dashes {
-    text-decoration-thickness: .125em;
-    text-decoration-skip-ink: none;
-    text-shadow: none;
-    filter: drop-shadow(.125em .125em #0009);
-}
 #fontWarning, #objectWarning { color: #ffd68a; padding: 12px 20px 0; overflow-wrap: anywhere; }
 #viewport { --shadow-offset: .125em .125em; position: relative; container-type: inline-size; aspect-ratio: 16/9; overflow: hidden; background: #3b416e url(landscape.svg) center/cover; }
 #viewport canvas { width: 1em; height: 1em; vertical-align: top; image-rendering: pixelated; }
-#actionbar, #hotbar {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    font: var(--gui-font) / 1 Minecraft, monospace;
-}
-/* One em represents eight GUI pixels. The overlay is centered 68 pixels above the bottom. */
-#actionbar {
-    bottom: 8em;
-    color: white;
-    text-shadow: var(--shadow-offset) #0009;
-    white-space: pre;
-}
-#hotbar {
-    bottom: 0;
-    width: 22.75em;
-    height: 2.75em;
-    border: .125em solid #bebdd1;
-    background: repeating-linear-gradient(to right, #10101bc4 0 2.375em, #9998af 2.375em 2.5em);
-}
-#hotbar::before {
-    content: "";
-    position: absolute;
-    inset: -.125em auto -.125em -.125em;
-    width: 2.25em;
-    border: .25em solid white;
-}
-#hud { --shadow-offset: .1em .1em; display: block; height: 0; position: relative; top: 50%; text-align: center; font: calc(4 * var(--gui-font)) / 1 Minecraft, monospace; color: white; text-shadow: var(--shadow-offset) #14131bd1; white-space: pre; }
-#title, #subtitle { display: block; }
-#title { position: absolute; width: 100%; bottom: 0; }
-#subtitle { font-size: .5em; padding-top: .35em; }
 .console { padding: 18px 20px; margin-top: 20px; }
 #console { margin: 12px 0 8px; }
 #command, code, dl { font: var(--mono); }
@@ -255,64 +153,6 @@ dialog::backdrop { background: #070811bf; }
 }
 
 #toggleList[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: #1c3736; }
-#playerList {
-    position: absolute;
-    background: #0008;
-    top: 1.25em;
-    left: 50%;
-    transform: translateX(-50%);
-    width: max-content;
-    max-width: calc(100% - 6.25em);
-    font: var(--gui-font) / 1.125 Minecraft, monospace;
-    text-align: center;
-    color: #fff;
-    text-shadow: var(--shadow-offset) #0009;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-#playerList > div { padding: 0 .125em; }
-.roster {
-    display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-    column-gap: .625em;
-    margin-inline: auto;
-    width: max-content;
-    max-width: 100%;
-    white-space: nowrap;
-}
-.roster > div > div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .375em;
-    background: #ffffff20;
-    height: 1em;
-    margin-bottom: .125em;
-}
-.roster > div > div > :first-child { overflow: hidden; text-overflow: ellipsis; }
-/* Ten by eight GUI pixels, including the one-pixel shadow. */
-.signal {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    align-items: end;
-    flex: none;
-    width: 1.25em;
-    height: 1em;
-    padding-bottom: .125em;
-}
-.signal span {
-    width: .125em;
-    height: .75em;
-    background: #0009;
-    box-shadow: .125em .125em #0005;
-}
-.signal span:nth-child(1) { height: .25em; }
-.signal span:nth-child(2) { height: .375em; }
-.signal span:nth-child(3) { height: .5em; }
-.signal span:nth-child(4) { height: .625em; }
-.signal .lit { background: #00ff20; box-shadow: .125em .125em #008810; }
-
 .sample .local-only { display: none; }
 .sample .settings input:disabled { opacity: 1; }
 #sampleInfo p { margin: 8px 0 0; color: var(--muted); }

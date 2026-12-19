@@ -1,0 +1,66 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import Guide from "../../layouts/Guide.astro"
+import Result from "../../components/Result.astro"
+import DocCode from "../../components/DocCode.astro"
+import { levelGoal, bossExample } from "../../lib/developer-examples"
+import { bukkit } from "../../lib/bukkit-links"
+import { sample } from "../../lib/sample"
+const level = Number(sample("%{level}"))
+const bar = {
+  text: "Level " + level + " / " + levelGoal,
+  progress: Math.min(100, (100 * level) / levelGoal),
+  color: "blue",
+  style: "segmented-10",
+}
+---
+
+<Guide>
+  <div>
+    <h1>Show progress in a Boss bar</h1>
+    <VersionTags features={["bossBar"]} />
+    <p class="lead">
+      Calculate Boss bar progress as a percentage of level {levelGoal}. Show the bar for 100 server
+      ticks after each level increase.
+    </p>
+    <h2>Create a bar for one player</h2>
+    <ol>
+      <li>
+        Start with the <a href="/developers/actionbar/">LevelUp listener</a>. Import{" "}
+        <code>BossBarDisplay</code>, <code>BossBarColor</code> and <code>BossBarStyle</code> from{" "}
+        <code>dev.tarkan.titlemanager.bukkit.api</code>.
+      </li>
+      <li>
+        Replace the Actionbar call with this example.{" "}
+        <a href={bukkit.bossBar}>
+          <code>showBossBar</code>
+        </a>{" "}
+        sends the bar to the player who triggered the event.
+      </li>
+      <li>
+        Keep the returned session so you can close the bar. Here the scheduler closes it after 100
+        server ticks.
+      </li>
+    </ol>
+    <h2>Fog and music</h2>
+    <VersionTags features={["effects"]} explain />
+    <h2>Check the fill</h2>
+    <p>
+      Progress is a percentage from 0 to 100. At level {level}, the bar should be {bar.progress}%
+      full. At level {levelGoal} and above, the calculation caps progress at 100%.
+    </p>
+    <p>
+      To keep the bar visible across several events, store its session and call <code>update</code>{" "}
+      with a new display. <a href="/developers/sessions/">Close the session</a> when the goal ends.
+    </p>
+    <p>
+      Without Bukkit’s Boss bar API, <code>showBossBar</code> throws{" "}
+      <code>UnsupportedOperationException</code>. Check <code>/tm diagnostics</code> for native
+      support.
+    </p>
+  </div>
+  <div>
+    <DocCode id="boss-progress" label="Level goal" preference="language" samples={bossExample} />
+    <Result boss={bar} background="/world-2.svg" />
+  </div>
+</Guide>

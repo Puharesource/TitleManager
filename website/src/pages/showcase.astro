@@ -1,0 +1,301 @@
+---
+import Icon from "../components/Icon.astro"
+import FrameControls from "../components/FrameControls.astro"
+import AnimationGallery from "../components/AnimationGallery.astro"
+import { showcaseGallery } from "../lib/showcase-gallery"
+import { builtInTiles } from "../lib/effects"
+import Gameplay from "../components/Gameplay.astro"
+import Page from "../layouts/Page.astro"
+import { designs } from "../lib/content"
+---
+
+<Page title="Showcase">
+  <header class="mb-6 grid items-end gap-3">
+    <h1>Showcase</h1>
+    <ui-field class="min-w-0">
+      <ui-field-label>Server name</ui-field-label>
+      <ui-input>
+        <input id="name" maxlength="32" />
+      </ui-input>
+    </ui-field>
+    <ui-button data-agent-confirm="Download this server setup?">
+      <button class="btn" id="zip">
+        Download setup
+      </button>
+    </ui-button>
+  </header>
+  <ui-toolbar class="chooser mb-4 flex flex-wrap gap-1.5" aria-label="Server designs">
+    {designs.map((name) => (
+      <ui-toolbar-button class="contents">
+        <button class="key flex-1" data-design={name}>
+          {name}
+        </button>
+      </ui-toolbar-button>
+    ))}
+  </ui-toolbar>
+  <div class="preview relative isolate mb-4 overflow-hidden">
+    <div class="vista" style="background-image: url(/showcase/0.svg)"></div>
+    <div id="showcase" class="minecraft"></div>
+    <FrameControls label="Showcase">
+      <ui-button>
+        <button
+          id="playback"
+          type="button"
+          class="cursor-pointer"
+          aria-label="Pause preview"
+          aria-keyshortcuts="ArrowLeft ArrowRight"
+          aria-description="Use the left and right arrow keys to step through the animation."
+        >
+          <Icon name="play" size={16} />
+          <Icon name="pause" size={16} />
+        </button>
+      </ui-button>
+    </FrameControls>
+  </div>
+  <Gameplay />
+  <AnimationGallery
+    label="Built-in animations"
+    presets={[
+      ...showcaseGallery.map(({ id, label, design }) => ({
+        id,
+        label,
+        description: "View in " + design,
+        background: "/showcase/" + designs.indexOf(design) + ".svg",
+      })),
+      ...builtInTiles,
+    ]}
+  >
+    Pick an effect to see it in a server design or try it in the Playground.
+  </AnimationGallery>
+</Page>
+<script>
+  import { onAction, onFrameStep } from "../lib/actions"
+  import { effectClip, mountGallery } from "../lib/animation-gallery"
+  import { showcaseGallery } from "../lib/showcase-gallery"
+  import "@ui-sdk/web/input"
+  import "@ui-sdk/web/field"
+  import { designFiles } from "../lib/designs"
+  import { designIndex, designs } from "../lib/content"
+  import { HudPreview, drawHud, sample, roster } from "../lib/hud"
+  import { showcaseAnimations } from "../lib/showcase-animations"
+  import { download } from "../lib/zip"
+  import { parse } from "yaml"
+  const $ = (id: string) => document.getElementById(id) as HTMLInputElement
+  let current = designIndex(new URLSearchParams(location.search).get("design") ?? "")
+  let files: Record<string, string> = {}
+  let customName: string | undefined
+  let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches
+  let elapsed = 0
+  let display = () => {}
+  const buttons = document.querySelectorAll<HTMLButtonElement>("[data-design]")
+  function draw() {
+    const cfg = (file: string) => parse(files[file + ".yml"])
+    const welcome = cfg("welcome-title").firstJoin,
+      hint = cfg("actionbar"),
+      board = cfg("scoreboard"),
+      list = cfg("player-list")
+    const bars = cfg("boss-bars").bars
+    const bar = bars?.vitality ?? bars?.experience
+    const animate = showcaseAnimations(files)
+    elapsed = 0
+    const resolve = (text: string) => sample(animate(text, elapsed))
+    display = () => {
+      const hud = new HudPreview()
+      if (welcome.enabled) hud.welcome(resolve(welcome.title), resolve(welcome.subtitle))
+      if (hint.enabled) hud.actionbar(resolve(hint.text))
+      if (board.enabled) {
+        const rows: { text: string; value?: string }[] =
+          board.rows ??
+          board.content
+            .split("\n")
+            .reverse()
+            .map((text: string) => ({ text }))
+        hud.sidebar(
+          resolve(board.title),
+          rows.map((r) => resolve(r.text)),
+          rows.map((r) => resolve(r.value ?? "")),
+        )
+      }
+      roster(hud, resolve(list.header), resolve(list.footer))
+      if (bar)
+        hud.bossBar(
+          resolve(bar.text),
+          Number(resolve(bar.progress.current)) / Number(resolve(bar.progress.max)),
+          bar.color,
+          bar.style,
+        )
+      $("showcase").dataset.frame = String(elapsed / 50)
+      drawHud($("showcase"), hud)
+    }
+    display()
+  }
+  const serverName = $("name").closest("ui-input")!
+  const nameField = serverName.closest("ui-field")!
+  const warning = document.createElement("ui-field-error")
+  warning.id = "warning"
+  warning.setAttribute("match", "true")
+  const exportButton = $("zip").closest("ui-button")!
+  function refresh() {
+    try {
+      files = designFiles(current, serverName.value)
+      exportButton.disabled = false
+      warning.remove()
+      nameField.invalid = undefined
+    } catch (err) {
+      warning.textContent = (err as Error).message
+      nameField.append(warning)
+      nameField.invalid = true
+      exportButton.disabled = true
+      files = designFiles(current, designs[current])
+    }
+    draw()
+  }
+  function select(i: number) {
+    current = i
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)))
+    serverName.value = customName ?? designs[i]
+    document.querySelector<HTMLElement>(".vista")!.style.backgroundImage =
+      "url(/showcase/" + i + ".svg)"
+    refresh()
+  }
+  function switchDesign(i: number) {
+    select(i)
+    history.replaceState(null, "", "?design=" + designs[i])
+  }
+  buttons.forEach((b, i) => (b.onclick = () => switchDesign(i)))
+  serverName.addEventListener("valuechange", (event) => {
+    customName = event.detail.value
+    queueMicrotask(refresh)
+  })
+  const playback = $("playback")
+  function setPlaying(value: boolean) {
+    playing = value
+    playback.setAttribute("aria-label", playing ? "Pause preview" : "Play preview")
+  }
+  setPlaying(playing)
+  onAction(playback, () => setPlaying(!playing))
+  onFrameStep(playback, (delta) => {
+    setPlaying(false)
+    elapsed = Math.max(0, elapsed + delta * 50)
+    display()
+  })
+  onAction($("zip"), () => download(files, designs[current]))
+  select(current)
+  const preview = $("showcase")
+  const effects = new Map(showcaseGallery.map((effect) => [effect.id, effect]))
+  const animations = new Map<string, ReturnType<typeof showcaseAnimations>>()
+  mountGallery(
+    (id) => {
+      const effect = effects.get(id)
+      if (!effect) return effectClip(id)
+      const { design, title, subtitle, fullTitle } = effect
+      if (!animations.has(design)) {
+        animations.set(design, showcaseAnimations(designFiles(designs.indexOf(design), design)))
+      }
+      const animate = animations.get(design)!
+      const caption = sample(subtitle)
+      let previous: string | undefined
+      return (root, ms) => {
+        const frame = animate(title, ms + (effect.offset ?? effect.cue))
+        if (previous === frame) return
+        previous = frame
+        const hud = new HudPreview()
+        hud.welcome(frame, caption)
+        drawHud(root, hud, 0, fullTitle)
+      }
+    },
+    (id) => {
+      const effect = effects.get(id)
+      if (!effect) {
+        location.href = "/playground/?effect=" + encodeURIComponent(id)
+        return
+      }
+      const { design, cue } = effect
+      switchDesign(designs.indexOf(design))
+      elapsed = cue
+      display()
+      playback.focus({ preventScroll: true })
+      preview.scrollIntoView({ block: "center" })
+    },
+  )
+  setInterval(() => {
+    if (!playing || document.hidden || exportButton.disabled) return
+    const bounds = preview.getBoundingClientRect()
+    if (bounds.bottom < 0 || bounds.top > innerHeight) return
+    elapsed += 50
+    display()
+  }, 50)
+</script>
+<style>
+  .preview {
+    --scene-height: max(clamp(520px, 108vw, 580px), min(52vw, 670px));
+    height: calc(var(--scene-height) + 44px);
+  }
+  #showcase {
+    bottom: 44px;
+    --gui-font: min(3.55cqw, 2.26cqh);
+  }
+  /* At tablet widths the roster and Sidebar share horizontal space. */
+  #showcase :global(.mc-list) {
+    max-width: 98%;
+    font-size: min(var(--gui-font), 2.15cqh, max(11px, 1.58cqw));
+  }
+  #showcase :global(.mc-boss ~ .mc-list) {
+    top: 2.8em;
+    font-size: min(var(--gui-font), 2.05cqh, max(10.5px, 1.52cqw));
+  }
+  #playback[aria-label^="Play"] :global(svg:last-child),
+  #playback[aria-label^="Pause"] :global(svg:first-child) {
+    display: none;
+  }
+  /* The whole scene still toggles playback. Frame controls sit above the hit area. */
+  #playback::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 100%;
+    height: var(--scene-height);
+  }
+  .vista {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: #040613 center 40% / cover;
+  }
+  header {
+    grid-template-columns: 1fr minmax(12rem, 18rem) auto;
+  }
+  header h1 {
+    margin: 0;
+  }
+  header button {
+    min-height: 3.25rem;
+  }
+  @media (max-width: 930px) {
+    header {
+      grid-template-columns: 1fr auto;
+    }
+    header h1 {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 540px) {
+    header {
+      grid-template-columns: 1fr;
+    }
+  }
+  :global(#warning) {
+    color: var(--rose);
+  }
+  @media (max-width: 820px) {
+    .chooser {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .chooser button,
+    header button {
+      font-size: 0.95rem;
+      padding-inline: 8px;
+      text-wrap: balance;
+    }
+  }
+</style>

@@ -1153,16 +1153,53 @@ Check `/tm diagnostics` for fallback readings and missing APIs. Use `%{is-swimmi
 
 | Syntax | Effect |
 | --- | --- |
+| `${aurora:Aurora}` | Drift mirrored colours through the text |
+| `${bounce:[width=9]Welcome to the lobby}` | Pan to both ends of a long line |
 | `${cgradient:[sunset]Ravenhold}` | Fit a moving gradient to the text length |
+| `${comet:Starfall}` | Sweep a bright point and fading tail across text |
 | `${countdown:10}` | Count down from ten |
+| `${counter:1250;1750}` | Count between two values |
 | `${cycle:sunset}` | Cycle the colour of following text |
+| `${decode:Secret}` | Pass a deciphering light over the letters |
+| `${dissolve:Vanishing}` | Scatter letters and bring them back |
+| `${embers:Nether}` | Flicker between coals and sparks |
+| `${enchanting:Fortune}` | Translate shifting runes into a message |
+| `${equalizer:Music}` | Animate a bank of signal levels |
+| `${flare:Victory}` | Send twin highlights outwards |
+| `${flipboard:ARENA}` | Turn through letters to reach a destination |
+| `${glitch:Signal}` | Break the signal in short bursts |
 | `${gradient:[sunset]Ravenhold}` | Move a named gradient across text |
+| `${heartbeat:Revive}` | Pulse twice and rest |
 | `${left-to-right}` | Shipped file `animations/left-to-right.txt` |
+| `${lightning:Thunder}` | Flash a branching streak, then let it fade |
+| `${loot:Diamond}` | Reveal a hidden reward with a flash |
 | `${marquee:[0;2;0][8]Ravenhold}` | Scroll through eight characters at a time |
+| `${mining:<sprite:item/diamond_pickaxe>}` | Mine a row of blocks |
+| `${morph:Knight;Night}` | Replace a word while keeping matching letters |
+| `${motion:[steps=scramble~sparkle~dissolve]Legendary}` | Sequence effects with ~ and layer lighting with + |
+| `${odometer:198;205}` | Roll the digits into a new number |
+| `${progress:7;10}` | Fill a track toward a target |
+| `${projectile:<sprite:item/ender_pearl>}` | Launch an item and show its impact |
+| `${pulse:Beacon}` | Breathe through a palette |
+| `${radar:2;6}` | Scan a track for marked positions |
+| `${regen:6}` | Refill hearts with a highlight |
 | `${right-to-left}` | Shipped file `animations/right-to-left.txt` |
+| `${ripple:Echo}` | Send successive rings through a word |
+| `${roulette:Gold;Iron;Coal;Diamond}` | Spin through choices and land on the last |
+| `${scramble:Diamond}` | Lock shifting symbols into place |
 | `${shine:[0;2;0][&6;&e]Ravenhold}` | Sweep yellow across gold |
+| `${shuffle:<sprite:item/bow>;<sprite:item/diamond>;<sprite:item/emerald>}` | Shuffle items and return them to their slots |
+| `${sparkle:Enchanted}` | Catch individual letters in the light |
+| `${spinner:N;E;S;W}` | Step through rotating symbols |
+| `${split:Victory}` | Open the text from its centre |
 | `${text_delete:Ravenhold}` | Erase the text |
 | `${text_write:Ravenhold}` | Type the text |
+| `${ticker:Parkour;Sky Wars;Bow Duel}` | Wipe between messages |
+| `${timer:10}` | Count down through warning colours |
+| `${transfer:<sprite:item/emerald>}` | Send an item along a fading trail |
+| `${typewriter:Welcome}` | Write and erase a message with a cursor |
+| `${wave:Ocean}` | Roll a colour wave through the text |
+| `${words:Ready Set Go}` | Reveal one word at a time |
 
 Use tick timings for shine, marquee and file frames. A file line starting with `[0;20;0]` holds for 1000 ms.
 `cycle`, `gradient` and `cgradient` require the referenced name in `gradients.yml`. The shipped example uses `sunset`.

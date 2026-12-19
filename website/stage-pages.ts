@@ -1,0 +1,185 @@
+import {
+  cpSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs"
+import { jar, version } from "./src/generated/bukkit-api.json"
+import { dokkaPage } from "./api-pages"
+
+const legacy = "../docs/site/build"
+const output = "../build/pages"
+const redirects: Record<string, string> = {
+  "actionbar-messages": "docs/actionbar",
+  "animation-playground": "playground",
+  animations: "docs/animations",
+  "api-reference": "developers/api",
+  "broadcast-actionbar-message-command": "docs/commands/actionbar",
+  "broadcast-title-command": "docs/commands/title",
+  "built-in-animation-examples": "showcase",
+  commands: "docs/commands",
+  configuration: "docs/configuration",
+  "configure-with-ai": "ai",
+  dokka: "api/kotlin",
+  "generated-defaults": "reference",
+  "getting-started": "docs/getting-started",
+  "gradient-colors": "reference/gradients",
+  javadoc: "api/javadoc",
+  "list-animations-command": "docs/commands/animations",
+  "list-scripts-command": "docs/migration",
+  "message-actionbar-command": "docs/commands/actionbar",
+  "message-title-command": "docs/commands/title",
+  "migration-2-to-3": "docs/migration",
+  permissions: "docs/commands",
+  placeholders: "docs/placeholders",
+  "player-list": "docs/player-list",
+  "reload-command": "docs/commands/reload",
+  "runtime-support": "reference/compatibility",
+  "scoreboard-toggle-command": "docs/commands/sidebar",
+  scoreboard: "docs/sidebar",
+  scripts: "docs/migration",
+  "server-administrators": "docs/server",
+  setup: "docs/install",
+  "timings-syntax": "docs/animations",
+  timings: "docs/formats",
+  "title-messages": "docs/getting-started",
+  troubleshooting: "docs/troubleshooting",
+  "version-command": "docs/commands/version",
+}
+
+rmSync(output, { recursive: true, force: true })
+cpSync("dist", output, { recursive: true })
+// Astro emits separate module scripts for the components on each page. Let the
+// browser fetch their static dependencies in parallel on a first visit.
+const scan = new Bun.Transpiler({ loader: "js" })
+const imports = new Map<string, string[]>()
+for (const name of readdirSync(output + "/_astro")) {
+  if (!name.endsWith(".js")) continue
+  const file = "/_astro/" + name
+  const modules = scan.scanImports(readFileSync(output + file))
+  imports.set(
+    file,
+    modules
+      .filter((entry) => entry.kind === "import-statement" && entry.path.startsWith("./"))
+      .map((entry) => "/_astro/" + entry.path.slice(2)),
+  )
+}
+for (const name of new Bun.Glob("**/*.html").scanSync(output)) {
+  if (name.startsWith("api/")) continue
+  const file = output + "/" + name
+  const html = readFileSync(file, "utf8")
+  const modules = new Set<string>()
+  for (const [, src] of html.matchAll(/<script type="module" src="(\/_astro\/[^"]+\.js)"/g))
+    modules.add(src)
+  for (const src of modules) {
+    for (const dep of imports.get(src) ?? []) modules.add(dep)
+  }
+  if (!modules.size) continue
+  const hints = Array.from(modules, (src) => `<link rel="modulepreload" href="${src}">`).join("")
+  writeFileSync(file, html.replace("</head>", hints + "</head>"))
+}
+// Keep the full standalone Viewer and existing release and API URLs. Astro owns all other pages.
+for (const asset of [
+  "web-viewer.html",
+  "assets",
+  "fonts",
+  "img",
+  "hud-preview",
+  "hud-designer",
+  "api/kotlin",
+]) {
+  cpSync(legacy + "/" + asset, output + "/" + asset, {
+    recursive: true,
+    force: false,
+    errorOnExist: true,
+  })
+}
+// The old Kotlin links still serve Dokka pages. Give them the same initial
+// tab state and signature layout as the current API docs.
+for (const name of new Bun.Glob("**/*.html").scanSync(output + "/api/kotlin")) {
+  if (name.endsWith("navigation.html")) continue
+  const file = output + "/api/kotlin/" + name
+  writeFileSync(file, dokkaPage(readFileSync(file, "utf8")))
+}
+
+// The legacy Web Viewer header has a fixed logo height but measures its width
+// from the SVG. Reserve its square footprint before the image arrives.
+const webViewer = output + "/web-viewer.html"
+writeFileSync(
+  webViewer,
+  readFileSync(webViewer, "utf8").replace(
+    "</head>",
+    "<style>.navbar__logo { aspect-ratio: 1 }</style></head>",
+  ),
+)
+
+// Pages serves only the sample replay. The standalone viewer can also connect
+// to a live server and must keep its own controls.
+const viewer = output + "/hud-preview/index.html"
+writeFileSync(
+  viewer,
+  readFileSync(viewer, "utf8")
+    .replace("<body>", '<body class="sample">')
+    .replace('id="sampleInfo" hidden', 'id="sampleInfo"')
+    .replace('id="detail"', 'id="detail" hidden')
+    .replace(
+      "</head>",
+      `<style>
+      header h1 { min-inline-size: 8.7em }
+      #connection { min-inline-size: 7rem; text-align: end; line-height: 1.5rem }
+      #count { min-block-size: calc(1.6em + 4px) }
+      #version { min-inline-size: 10.6em }
+      #recipient { min-inline-size: 5em }
+      #position { min-height: 1.6em }
+      #viewport { --gui-font: 1.875cqw }
+    </style></head>`,
+    ),
+)
+for (const file of readdirSync(legacy)) {
+  if (!file.endsWith(".html") || ["404.html", "web-viewer.html"].includes(file)) continue
+  const slug = file.slice(0, -5)
+  if (!(slug in redirects) && !existsSync(output + "/" + slug + "/index.html") && slug !== "index")
+    throw Error("Unmapped legacy page " + file)
+}
+const rules: string[] = []
+for (const [from, to] of Object.entries(redirects)) {
+  if (!existsSync(output + "/" + to + "/index.html")) throw Error("Missing destination " + to)
+  for (const suffix of ["", "/", ".html"]) rules.push("/" + from + suffix + " /" + to + "/ 301")
+}
+rules.push("/developers.html /developers/ 301", "/web-viewer/ /web-viewer 301")
+writeFileSync(output + "/_redirects", rules.join("\n") + "\n")
+if (
+  !jar ||
+  !readFileSync(output + jar).equals(
+    readFileSync("../build/release-assets/TitleManager-" + version + ".jar"),
+  )
+)
+  throw Error("Pages must ship the validated plugin")
+for (const path of [
+  "_headers",
+  "hud-preview/index.html",
+  "hud-designer/titlemanager-minecraft-config.zip",
+  "api/javadoc/index.html",
+  "ai/docs.md",
+  ".well-known/ai-catalog.json",
+  "sitemap.xml",
+  "404.html",
+]) {
+  if (!existsSync(output + "/" + path)) throw Error("Missing " + path)
+}
+for (const file of new Bun.Glob("**/*").scanSync(output)) {
+  if (statSync(output + "/" + file).size > 25 * 1024 * 1024)
+    throw Error("Oversized Pages asset " + file)
+}
+console.log(
+  "Staged TitleManager " +
+    version +
+    " in " +
+    output +
+    " with " +
+    rules.length +
+    " legacy redirects",
+)

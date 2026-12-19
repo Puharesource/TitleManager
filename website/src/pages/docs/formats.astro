@@ -1,0 +1,320 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import Guide from "../../layouts/Guide.astro"
+import DocCode from "../../components/DocCode.astro"
+import { settingsByFile } from "../../lib/settings"
+const [locale, formats] = settingsByFile["placeholder.yml"].groups
+const deadline = settingsByFile["countdowns.yml"].groups.find(
+  (group) => group.id === "example-countdowns-deadline",
+)!
+---
+
+<Guide>
+  <div>
+    <h1>Locales, numbers and dates</h1>
+    <VersionTags features={["minecraft"]} />
+    <p class="lead">
+      In <a href="/reference/placeholder/">placeholder.yml</a>, a locale chooses the language and
+      separators. A pattern chooses which parts of a value appear.
+    </p>
+    <nav aria-label="Format topics" class="grid gap-2">
+      <a href="#locale">Language and region</a>
+      <a href="#numbers">Vault balance patterns</a>
+      <a href="#named">Named number formats</a>
+      <a href="#dates">Date and time patterns</a>
+      <a href="#durations">Ticks, durations and Countdown formats</a>
+      <a href="#zones">Time zones and deadlines</a>
+    </nav>
+  </div>
+  <div>
+    <DocCode
+      id="format-settings"
+      label="placeholder.yml"
+      samples={[{ lang: "yaml", source: locale.source }]}
+    />
+  </div>
+  <Fragment slot="sections">
+    <section id="locale" data-topic>
+      <div>
+        <h2>Language and region</h2>
+        <p>
+          Set <code>locale</code> to a BCP 47 language tag. Start with a language such as{" "}
+          <code>en</code>. Add a hyphen and region to select local conventions, as in{" "}
+          <code>en-GB</code>. Use <code>da-DK</code> for Danish in Denmark.
+        </p>
+        <p>
+          Java uses the locale for decimal separators and the names of months and weekdays. The
+          server clock supplies the time zone separately.
+        </p>
+        <p>
+          See{" "}
+          <a href="https://www.w3.org/International/articles/language-tags/">
+            how to build a language tag
+          </a>{" "}
+          and{" "}
+          <a href="https://www.oracle.com/java/technologies/javase/jdk21-suported-locales.html">
+            Java’s supported locales
+          </a>
+          . Available locale data depends on the server’s Java runtime.
+        </p>
+      </div>
+      <div>
+        <h3>The same balance in three locales</h3>
+        <p>
+          For a balance of <code>1250.5</code>, keep the pattern <code>#,##0.00</code> in all three
+          cases.
+        </p>
+        <dl>
+          <div>
+            <dt>
+              English · <code>en-US</code>
+            </dt>
+            <dd>1,250.50</dd>
+          </div>
+          <div>
+            <dt>
+              German · <code>de-DE</code>
+            </dt>
+            <dd>1.250,50</dd>
+          </div>
+          <div>
+            <dt>
+              Danish · <code>da-DK</code>
+            </dt>
+            <dd>1.250,50</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+    <section id="numbers" data-topic>
+      <div>
+        <h2>Vault balance patterns</h2>
+        <p>
+          With <code>numberFormat.enabled</code> set to <code>true</code>,{" "}
+          <code>numberFormat.format</code> controls how <code>{"%{balance}"}</code> displays a Vault
+          balance.
+        </p>
+        <p>
+          Use <code>0</code> for a required digit and <code>#</code> for an optional digit. The
+          comma groups digits. The dot starts the fractional part. Keep these pattern symbols the
+          same for every locale.
+        </p>
+        <p>
+          Quote a pattern that starts with <code>#</code> in YAML. Without quotes, YAML reads it as
+          a comment.
+        </p>
+        <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/text/DecimalFormat.html">
+          All Java DecimalFormat symbols
+        </a>
+      </div>
+      <div>
+        <h3>Formatting 1250.5 in en-US</h3>
+        <dl>
+          <div>
+            <dt>
+              <code>0.00</code>
+            </dt>
+            <dd>1250.50</dd>
+          </div>
+          <div>
+            <dt>
+              <code>#,##0.##</code>
+            </dt>
+            <dd>1,250.5</dd>
+          </div>
+          <div>
+            <dt>
+              <code>#,##0.00</code>
+            </dt>
+            <dd>1,250.50</dd>
+          </div>
+        </dl>
+        <a href="/docs/placeholders/#example-placeholder-locale">See the balance settings</a>
+      </div>
+    </section>
+    <section id="named" data-topic>
+      <div>
+        <h2>Named number formats</h2>
+        <p>
+          Use <code>{"%{balance|format:coins}"}</code> to apply the <code>coins</code> format to one
+          value. A balance of 1250 becomes <code>$1,250 coins</code>. The plain balance keeps its
+          usual format.
+        </p>
+        <p>Names accept letters A–Z, digits, hyphens and underscores. Names ignore case.</p>
+        <p>
+          For <code>formats.*.pattern</code>, use <code>0</code> or <code>#</code> for digits,
+          optional commas between digit groups and an optional decimal point followed by 1 to 12
+          digit symbols. Put currency signs and units in <code>prefix</code> and <code>suffix</code>
+          .
+        </p>
+      </div>
+      <div>
+        <DocCode
+          id="named-format"
+          label="Named formats in placeholder.yml"
+          samples={[{ lang: "yaml", source: formats.source }]}
+        />
+      </div>
+    </section>
+    <section id="dates" data-topic>
+      <div>
+        <h2>Date and time patterns</h2>
+        <p>
+          Set <code>dateFormat</code> to change <code>{"%{server-time}"}</code>. Use{" "}
+          <code>yyyy</code> for the calendar year, <code>MM</code> for the month and <code>dd</code>{" "}
+          for the day. Use <code>EEE</code> for the short weekday name.
+        </p>
+        <p>
+          Case matters. <code>HH:mm:ss</code> shows a 24-hour time with minutes and seconds. Use{" "}
+          <code>hh:mm a</code> for a 12-hour clock with AM or PM. Put literal words inside single
+          quotes, as in <code>EEE 'at' HH:mm</code>.
+        </p>
+        <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/text/SimpleDateFormat.html">
+          All Java SimpleDateFormat pattern letters
+        </a>
+      </div>
+      <div>
+        <h3>Friday, July 12, 2030 in en-US</h3>
+        <dl>
+          <div>
+            <dt>
+              <code>yyyy-MM-dd</code>
+            </dt>
+            <dd>2030-07-12</dd>
+          </div>
+          <div>
+            <dt>
+              <code>EEE HH:mm</code>
+            </dt>
+            <dd>Fri 18:30</dd>
+          </div>
+          <div>
+            <dt>
+              <code>hh:mm a</code>
+            </dt>
+            <dd>06:30 PM</dd>
+          </div>
+          <div>
+            <dt>
+              <code>dd MMM yyyy</code>
+            </dt>
+            <dd>12 Jul 2030</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+    <section id="durations" data-topic>
+      <div>
+        <h2>Ticks and elapsed time</h2>
+        <p>
+          For a duration, <code>20t</code> means 20 server ticks. At 20 ticks per second this takes
+          one second. If the server slows down, the same tick count takes longer. Use{" "}
+          <code>1s</code> to measure elapsed time.
+        </p>
+        <p>
+          Combine elapsed units from largest to smallest. Use each unit once, in the order{" "}
+          <code>w</code>, <code>d</code>, <code>h</code>, <code>m</code>, <code>s</code>,{" "}
+          <code>ms</code>. For example, <code>1m30s</code> means 90 seconds. Only the last part can
+          have a fraction, down to a whole millisecond.
+        </p>
+        <p>
+          Keep ticks and elapsed units separate. A bare number in a duration field counts ticks.
+          Fields with a fixed unit, such as <code>updateIntervalMilliseconds</code>, take a number
+          in that unit.
+        </p>
+        <a href="/docs/countdown/#example-countdowns-personal">See the player timer example</a>
+      </div>
+      <div>
+        <h3>Displaying time left</h3>
+        <p>
+          Set <code>format</code> in <a href="/reference/countdowns/">countdowns.yml</a> to{" "}
+          <code>compact</code>, <code>verbose</code> or a pattern. These patterns show the same
+          remaining time of one hour, five minutes and nine seconds.
+        </p>
+        <dl>
+          <div>
+            <dt>
+              <code>HH:mm:ss</code>
+            </dt>
+            <dd>01:05:09</dd>
+          </div>
+          <div>
+            <dt>
+              <code>mm:ss</code>
+            </dt>
+            <dd>65:09</dd>
+          </div>
+          <div>
+            <dt>
+              <code>s</code>
+            </dt>
+            <dd>3909</dd>
+          </div>
+        </dl>
+        <p>
+          Use <code>w</code> for weeks, <code>d</code> for days, <code>H</code> for hours,{" "}
+          <code>m</code> for minutes, <code>s</code> for seconds and <code>S</code> for
+          milliseconds. Repeat a letter for zero padding.
+        </p>
+      </div>
+    </section>
+    <section id="zones" data-topic>
+      <div>
+        <h2>Time zones and deadlines</h2>
+        <p>
+          A Countdown uses an ISO timestamp for <code>deadline</code> and <code>startsAt</code>.
+          Separate the date and time with <code>T</code>. For local time, set <code>timezone</code>{" "}
+          to a region ID such as <code>Europe/Copenhagen</code>.
+        </p>
+        <p>
+          Alternatively, give the timestamp an offset such as <code>2030-07-12T19:00:00+02:00</code>{" "}
+          or use <code>2030-07-12T17:00:00Z</code> for UTC. An explicit offset identifies which hour
+          you mean when clocks move back.
+        </p>
+        <p>
+          <a href="https://en.wikipedia.org/wiki/List_of_tz_database_time_zones">
+            Browse time zone IDs
+          </a>{" "}
+          or check{" "}
+          <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZoneId.html">
+            Java’s ZoneId rules
+          </a>
+          .
+        </p>
+      </div>
+      <div>
+        <DocCode
+          id="deadline-format"
+          label="countdowns.yml"
+          samples={[{ lang: "yaml", source: deadline.source }]}
+        />
+        <a href="/docs/countdown/#example-countdowns-deadline">Configure a deadline timer</a>
+      </div>
+    </section>
+  </Fragment>
+</Guide>
+<style>
+  section {
+    border-top: 1px solid var(--edge);
+    padding-top: 2rem;
+  }
+  dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--edge);
+    padding-block: 0.85rem;
+  }
+  dl {
+    margin: 0;
+  }
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  section h3 {
+    margin: 0;
+    font-size: 1.13rem;
+  }
+</style>

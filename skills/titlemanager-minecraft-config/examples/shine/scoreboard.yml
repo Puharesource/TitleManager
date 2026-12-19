@@ -1,0 +1,10 @@
+enabled: true
+textFormat: legacy
+updateIntervalMilliseconds: 50
+title: "${quest-shine}"
+showScores: false
+rows:
+  - "&f%{name}"
+  - "&7Level &e%{level}"
+  - "&7World &b%{world}"
+worlds: {}

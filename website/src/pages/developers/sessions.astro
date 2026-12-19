@@ -1,0 +1,57 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { bukkit } from "../../lib/bukkit-links"
+import Guide from "../../layouts/Guide.astro"
+import DocCode from "../../components/DocCode.astro"
+import Result from "../../components/Result.astro"
+import { cleanup } from "../../lib/developer-examples"
+---
+
+<Guide>
+  <div>
+    <h1>End a temporary display</h1>
+    <VersionTags features={["playerList"]} />
+    <p class="lead">
+      Close a Player list session after 100 ticks. Closing an older session preserves any
+      replacement header and footer.
+    </p>
+    <ol>
+      <li>
+        In the <a href="/developers/actionbar/">LevelUp listener</a>, replace the Actionbar call
+        with the example.
+      </li>
+      <li>
+        Keep the{" "}
+        <a href={bukkit.session}>
+          <code>TitleManagerSession</code>
+        </a>{" "}
+        returned by{" "}
+        <a href={bukkit.playerList}>
+          <code>setPlayerListHeaderAndFooter</code>
+        </a>
+        . Schedule its <code>close()</code> after 100 server ticks.
+      </li>
+    </ol>
+    <h2>Verify overlapping sessions</h2>
+    <p>
+      Rebuild and restart. Hold Tab and gain two levels a few seconds apart. The first timer should
+      leave the second greeting visible. It should disappear about five seconds after the second
+      level gain at 20 ticks per second.
+    </p>
+    <p>
+      For longer displays, store sessions by player UUID. Close and remove them when players leave.
+      Close the rest in <code>onDisable()</code>.
+    </p>
+    <p>
+      Use{" "}
+      <a href={bukkit.clearList}>
+        <code>clearPlayerListHeaderAndFooter</code>
+      </a>{" "}
+      only when you want to clear whichever greeting is visible.
+    </p>
+  </div>
+  <div>
+    <DocCode id="end-session" preference="language" label="Session cleanup" samples={cleanup} />
+    <Result header="&6Level up!" footer="&eLevel %{level}" background="/world-4.svg" />
+  </div>
+</Guide>

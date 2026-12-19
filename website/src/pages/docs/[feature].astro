@@ -1,0 +1,150 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { fileSupport } from "../../lib/compatibility"
+import Guide from "../../layouts/Guide.astro"
+import Code from "../../components/Code.astro"
+import ConfigSample from "../../components/ConfigSample.astro"
+import { featureFor, features } from "../../lib/features"
+import { referenceFiles } from "../../lib/guides"
+import tables from "../../generated/reference.json"
+const examples = [
+  {
+    id: "sidebar",
+    heading: "Build a Sidebar",
+    file: "scoreboard.yml",
+    goal: "Configure the Sidebar title and rows in scoreboard.yml. Each row has a label and an optional value on the right.",
+    edit: "Set the Sidebar heading in title. For each row, set text to the label and value to the data to display beside it.",
+    check:
+      "Verify that the title appears above the player name. The Level row should match the player’s XP level.",
+    help: "To add a line without a value on the right, copy the last row and change its text. The limit is 15 rows, including blank lines.",
+  },
+  {
+    id: "hint",
+    heading: "Show an Actionbar",
+    file: "actionbar.yml",
+    goal: "Set the Actionbar text and update interval in actionbar.yml. Updates replace the previous line above the hotbar.",
+    edit: "Replace Exploring with a label. Keep %{biome} in the text to display the player’s current biome.",
+    check:
+      "Cross a biome boundary. The biome name should update and the label should stay the same.",
+    help: "A temporary Actionbar can cover this message. Wait for it to clear before you test the background text.",
+  },
+  {
+    id: "hunt",
+    heading: "Configure a Boss bar",
+    file: "boss-bars.yml",
+    goal: "Set the title, style and progress of a persistent Boss bar in boss-bars.yml.",
+    edit: "Set the title of the main bar. Leave the style at ten segments and set progress to 70.",
+    check:
+      "Look for a blue bar with seven of its ten segments filled. Change progress to 90 and reload again. Nine segments should fill.",
+    help: "The number you set stays fixed. To track a changing goal, use a placeholder that supplies a percentage.",
+  },
+  {
+    id: "list",
+    heading: "Configure the Player list",
+    file: "player-list.yml",
+    goal: "Set the header and footer in player-list.yml. Both fields accept multiple lines and placeholders.",
+    edit: "Replace TM Example Server in the header with your server name. Use %{name} in the header and %{online} in the footer.",
+    check:
+      "Hold Tab. Check the server name and player name in the header. The footer count should match the number of online players.",
+    help: "Each player sees their own name in place of %{name}. The value of %{online} is shared.",
+  },
+  {
+    id: "announce",
+    heading: "Schedule an Announcement",
+    file: "announcer.yml",
+    goal: "Define a message in announcer.yml and schedule it to repeat every five minutes. Verify the message privately before enabling the schedule.",
+    edit: "Edit the title and subtitle under messages. Keep the same message name, event, in the schedule.",
+    check:
+      "Only the player running the command should see the message. Check that the subtitle contains that player’s name.",
+    help: "To change the interval to ten minutes, replace 5m with 10m and reload.",
+  },
+  {
+    id: "countdown",
+    heading: "Start a shared Countdown",
+    file: "countdowns.yml",
+    goal: "Configure a 60-second global Countdown with Actionbar messages for the final five seconds and a Title at zero.",
+    edit: "Keep the name event and the duration of 60s. Set the title under onComplete to the message to display at zero.",
+    check:
+      "The first Actionbar message should appear after 55 seconds. At zero, the onComplete Title should appear in the center of the screen.",
+    help: "To give each player a separate timer, change the scope from global to player.",
+  },
+]
+export function getStaticPaths() {
+  return features
+    .filter((feature) => feature.id !== "welcome")
+    .map(({ slug, id }) => ({ params: { feature: slug }, props: { id } }))
+}
+const { id } = Astro.props
+const { heading, file, goal, edit, check, help } = examples.find((example) => example.id === id)!
+const ref = tables.findIndex((table) => table.title === file)
+const reference = referenceFiles[ref]
+const commandNames: Record<string, string> = {
+  sidebar: "sidebar",
+  hint: "actionbar",
+  hunt: "bossbar",
+  list: "playerlist",
+  announce: "announce",
+  countdown: "countdown",
+}
+const command = commandNames[id]
+---
+
+<Guide>
+  <div>
+    <h1>{heading}</h1>
+    <VersionTags features={fileSupport(file)} />
+    <p class="lead">{goal}</p>
+    <a href="#settings">{file} settings and examples</a>
+    <h2>Edit the configuration</h2>
+    <ol>
+      <li>
+        Apply the <a href="#example">example settings</a> in{" "}
+        <code>plugins/TitleManager/{file}</code>.
+      </li>
+      {id === "announce" && (
+        <li>
+          For a private preview, set <code>enabled: false</code>. This pauses automatic delivery for
+          all Announcement schedules.
+        </li>
+      )}
+      <li>{edit}</li>
+      <li>
+        Run <Code inline lang="titlemanager" source="/tm reload" /> in game as an operator or enter{" "}
+        <code>tm reload</code> in the server console.
+      </li>
+    </ol>
+    <h2>Verify in game</h2>
+    {id === "announce" && (
+      <p>
+        Run <Code inline lang="titlemanager" source="/tm announce preview event" /> in chat to see a
+        private preview.
+      </p>
+    )}
+    {id === "countdown" && (
+      <p>
+        Run <Code inline lang="titlemanager" source="/tm cd start event" /> in chat. Check the time
+        left with <Code inline lang="titlemanager" source="/tm cd status event" />.
+      </p>
+    )}
+    <p>{check}</p>
+    {id === "announce" && (
+      <p>
+        To enable scheduled delivery, set <code>enabled: true</code>, save and reload. Run{" "}
+        <Code inline lang="titlemanager" source="/tm announce schedules" /> to see when the next
+        reminder goes out.
+      </p>
+    )}
+    <p>{help}</p>
+    <div class="grid gap-3">
+      <a href="/docs/troubleshooting/">Troubleshoot a missing display or reload error</a>
+      <a href={reference.href}>{file} settings</a>
+      <a href={"/docs/commands/" + command + "/"}>/tm {command} commands and permissions</a>
+      <a href={"/playground/?feature=" + featureFor(id).slug + "&source=docs"}>
+        Open in Playground
+      </a>
+    </div>
+  </div>
+  <div id="example">
+    <ConfigSample id={id} />
+  </div>
+</Guide>

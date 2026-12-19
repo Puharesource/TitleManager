@@ -1,0 +1,58 @@
+---
+interface Props {
+  message?: string
+  boss?: { text: string; progress: number; color: string; style: string }
+  header?: string
+  footer?: string
+  title?: string
+  subtitle?: string
+  sidebar?: { title: string; lines: string[] }
+  background?: string
+}
+const {
+  message,
+  boss,
+  header,
+  footer,
+  title,
+  subtitle,
+  sidebar,
+  background = "/world-1.svg",
+} = Astro.props
+---
+
+<div class="code-preview" style={{ backgroundImage: "url(" + background + ")" }}>
+  <div
+    class="minecraft"
+    data-result
+    data-boss={JSON.stringify(boss)}
+    data-message={message}
+    data-header={header}
+    data-footer={footer}
+    data-title={title}
+    data-subtitle={subtitle}
+    data-sidebar={JSON.stringify(sidebar)}
+  ></div>
+</div>
+<script>
+  import { HudPreview, drawHud, sample, roster } from "../lib/hud"
+  for (const root of document.querySelectorAll<HTMLElement>("[data-result]")) {
+    const hud = new HudPreview()
+    const { message, header, footer, title, subtitle, sidebar } = root.dataset
+    if (root.dataset.boss) {
+      const bar = JSON.parse(root.dataset.boss)
+      hud.bossBar(bar.text, bar.progress / 100, bar.color, bar.style)
+    } else if (sidebar) {
+      const board: { title: string; lines: string[] } = JSON.parse(sidebar)
+      const rows = board.lines.reverse().map((line) => sample(line))
+      hud.sidebar(
+        sample(board.title),
+        rows,
+        rows.map((_, i) => "&c" + (rows.length - 1 - i)),
+      )
+    } else if (title) hud.welcome(sample(title), sample(subtitle ?? ""))
+    else if (message) hud.actionbar(sample(message))
+    else roster(hud, sample(header!), sample(footer!))
+    drawHud(root, hud)
+  }
+</script>

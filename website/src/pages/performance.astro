@@ -1,0 +1,113 @@
+---
+import Choice from "../components/Choice.astro"
+import Page from "../layouts/Page.astro"
+import rows from "../generated/performance.json"
+import { repo, revision } from "../lib/content"
+import { benchmark } from "../lib/benchmark"
+const initial = benchmark(rows[2])
+const report = repo + "/blob/" + revision + "/docs/performance/reviewed.md"
+---
+
+<Page title="Performance">
+  <h1>Time per tick</h1>
+  <p class="lead">
+    At 20 ticks per second the server has 50 milliseconds for each tick. Compare the part
+    TitleManager used on the main thread in recorded Paper tests.
+  </p>
+  <Choice
+    id="sample"
+    label="Players and workload"
+    value={rows[2][0] + "-" + rows[2][1]}
+    options={rows.map(([size, phase]) => ({
+      value: size + "-" + phase,
+      label: size + " players · " + phase,
+    }))}
+  />
+  <section aria-live="polite" class="section">
+    <h2 id="mean">{initial.mean}</h2>
+    <p id="description">{initial.description}</p>
+    <div id="chart">
+      {initial.chart.map(({ mean, label, text }) => (
+        <p>
+          {text}
+          <ui-meter aria-label={label} max="50" value={mean}>
+            <ui-meter-track>
+              <ui-meter-indicator />
+            </ui-meter-track>
+          </ui-meter>
+        </p>
+      ))}
+    </div>
+    <p id="limits">{initial.limits}</p>
+  </section>
+  <section class="section">
+    <h2>How to read the results</h2>
+    <p>
+      The 100-player Standard runs compare the pre-review build cb6dc56 to 5469805. The original
+      build failed the stricter checks. The reviewed plugin missed the 0.5 ms steady target in both
+      runs. The other comparisons use 3d1506f as the control. Only the reviewed build completed the
+      1,000-player tier.
+    </p>
+    <p>
+      Steady includes live updates. Static and animated phases isolate different display loads. Join
+      measures arrivals. The 1- and 10-player checks verify welcomes and population only. These
+      measurements describe the recorded server and workload. Other plugins, hardware and
+      configurations change the result.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <a href={report + "#how-to-repeat-the-run"}>Reproduce the runs</a>
+      <a href={report}>Read the review</a>
+      <a href={repo + "/tree/" + revision + "/docs/performance/reviewed"}>Inspect raw JSON</a>
+    </div>
+  </section>
+</Page>
+<script>
+  import { benchmark } from "../lib/benchmark"
+  import rows from "../generated/performance.json"
+  import { choice } from "../lib/choices"
+  import "@ui-sdk/web/meter"
+  const select = choice("sample")
+  function display() {
+    const sample = benchmark(rows.find(([size, phase]) => size + "-" + phase === select.value)!)
+    document.getElementById("mean")!.textContent = sample.mean
+    document.getElementById("description")!.textContent = sample.description
+    document.getElementById("limits")!.textContent = sample.limits
+    document.getElementById("chart")!.replaceChildren(
+      ...sample.chart.map(({ mean, label, text }) => {
+        const p = document.createElement("p")
+        const meter = document.createElement("ui-meter")
+        const track = document.createElement("ui-meter-track")
+        track.append(document.createElement("ui-meter-indicator"))
+        meter.append(track)
+        meter.max = 50
+        meter.value = mean
+        meter.setAttribute("aria-label", label)
+        p.append(text, meter)
+        return p
+      }),
+    )
+  }
+  select.addEventListener("valuechange", () => queueMicrotask(display))
+</script>
+<style>
+  :global(#sample) {
+    max-width: 520px;
+  }
+  #chart :global(ui-meter-track) {
+    background: var(--panel);
+    border-radius: 8px;
+    overflow: hidden;
+    width: 100%;
+    height: 16px;
+    display: block;
+  }
+  #chart :global(ui-meter-indicator) {
+    display: block;
+    height: 100%;
+    background: var(--rose);
+  }
+  #mean {
+    font-size: clamp(2rem, 5vw, 5rem);
+    color: var(--rose);
+  }
+</style>

@@ -460,14 +460,29 @@ class ViewerPackageTest {
 
     @Test
     fun minigameLobbyMovesTheLightsWithoutMovingTheMenu() {
-        val replay = design("orbit")
-        val alice = replay.client("Alice").apply { playerListOpen = true }
+        val replay = design("orbit", tick = 59)
+        val alice = replay.client("Alice", tick = 22).apply { playerListOpen = true }
         assertEquals("§fPick a portal", alice.subtitle)
         assertEquals(listOf("Alice", "", "Here: 2", "Online: 2", "", "Pick a portal"), alice.visibleRows())
-        val arrival = replay.client("Alice", tick = 9).apply { playerListOpen = true }
-        assertEquals("§e> §7> §dOrbit §7< §e<", arrival.playerList?.header)
-        assertEquals("§7> §e> §dOrbit §e< §7<", alice.playerList?.header)
-        assertEquals("§ePlay again, Bob!", replay.client("Bob").actionbar)
+        val rest = "§7> > §dOrbit §7< <"
+        assertEquals(rest, alice.playerList?.header)
+        // Follow every change through the first pulse and back to the resting frame.
+        val lights = buildList {
+            for (tick in 22L..59L) {
+                val viewer = replay.client("Alice", tick).apply { playerListOpen = true }
+                val header = viewer.playerList?.header
+                if (header != lastOrNull()) add(header)
+            }
+        }
+        assertEquals(listOf(
+            rest,
+            "§e> §7> §dOrbit §7< §e<",
+            "§f> §e> §dOrbit §e< §f<",
+            "§e> §f> §dOrbit §f< §e<",
+            "§7> §e> §dOrbit §e< §7<",
+            rest
+        ), lights)
+        assertEquals("§ePlay again, Bob!", replay.client("Bob", tick = 22).actionbar)
     }
 
     @Test

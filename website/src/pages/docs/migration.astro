@@ -1,0 +1,81 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import Guide from "../../layouts/Guide.astro"
+import Code from "../../components/Code.astro"
+---
+
+<Guide>
+  <div>
+    <h1>Move from 2.x to 3.x</h1>
+    <VersionTags features={["minecraft", "java"]} />
+    <p class="lead">
+      On startup, TitleManager 3.x reads <code>plugins/TitleManager/config.yml</code> and converts
+      the 2.x settings into separate files for each feature.
+    </p>
+    <h2>Check for unsupported features</h2>
+    <p>
+      In addition to the <a href="/reference/compatibility/">Minecraft and Java requirements</a>,
+      two legacy features can prevent TitleManager from starting.
+    </p>
+    <ul class="list-disc pl-5">
+      <li>
+        If Minecraft 1.7 Actionbar support is enabled, set <code>legacy-client-support: false</code>{" "}
+        in <code>config.yml</code>.
+      </li>
+      <li>
+        Move legacy scripts out of <code>plugins/TitleManager/scripts/</code>. TitleManager rejects
+        configurations that still contain script files there.
+      </li>
+    </ul>
+    <h2>Run the conversion</h2>
+    <ol>
+      <li>
+        Leave <code>config.yml</code> in place. Replace the 2.x plugin JAR with the{" "}
+        <a href="/docs/install/">3.x JAR</a> and restart the server.
+      </li>
+      <li>
+        Run <Code inline lang="titlemanager" source="/tm diagnostics" /> and check for configuration
+        errors.
+      </li>
+    </ol>
+    <p>
+      The converter only writes to missing or empty files. If a feature file already contains
+      settings, TitleManager keeps them. Apply any changes for that feature directly in its{" "}
+      <a href="/reference/">configuration file</a>.
+    </p>
+  </div>
+  <div>
+    <h2>Where settings move</h2>
+    <dl>
+      <dt>
+        <a href="/reference/welcome-title/">welcome-title.yml</a> and{" "}
+        <a href="/reference/welcome-actionbar/">welcome-actionbar.yml</a>
+      </dt>
+      <dd class="ml-0 mb-5 text-muted">
+        The converter separates the welcome Title and Actionbar. A nonempty{" "}
+        <a href="/reference/welcome/">welcome.yml</a> takes priority over both files.
+      </dd>
+      <dt>
+        <a href="/reference/scoreboard/">scoreboard.yml</a>
+      </dt>
+      <dd class="ml-0 mb-5 text-muted">
+        The first 15 lines of <code>scoreboard.lines</code> become the Sidebar{" "}
+        <a href="/docs/sidebar/#example-scoreboard-content">content in legacy line order</a>.
+      </dd>
+      <dt>
+        <a href="/reference/player-list/">player-list.yml</a>
+      </dt>
+      <dd class="ml-0 mb-5 text-muted">
+        The header and footer come from <code>player-list</code> or its older name,{" "}
+        <code>tabmenu</code>.
+      </dd>
+      <dt>
+        <a href="/reference/announcer/">announcer.yml</a>
+      </dt>
+      <dd class="ml-0 text-muted">
+        Entries under <code>announcer.announcements</code> retain their names and intervals as{" "}
+        <a href="/docs/announcements/#example-announcer-legacy">legacy rotations</a>.
+      </dd>
+    </dl>
+  </div>
+</Guide>

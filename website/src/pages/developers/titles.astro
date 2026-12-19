@@ -1,0 +1,42 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { bukkit } from "../../lib/bukkit-links"
+import Guide from "../../layouts/Guide.astro"
+import DocCode from "../../components/DocCode.astro"
+import Result from "../../components/Result.astro"
+import { title, subtitle, titleExample } from "../../lib/developer-examples"
+---
+
+<Guide>
+  <div>
+    <h1>Show a Title on level up</h1>
+    <VersionTags features={["title"]} />
+    <p class="lead">
+      Send a Title and subtitle together and set the fade-in, display and fade-out durations.
+    </p>
+    <ol>
+      <li>
+        Start with the <a href="/developers/actionbar/">LevelUp listener</a>. Import{" "}
+        <code>dev.tarkan.titlemanager.time.Timing</code> at the top of the class.
+      </li>
+      <li>
+        Replace the Actionbar call in <code>onLevelChange</code> with the example. Pass the Title,
+        subtitle and timing together to{" "}
+        <a href={bukkit.title}>
+          <code>showTitle</code>
+        </a>
+        .
+      </li>
+    </ol>
+    <h2>Check the timing</h2>
+    <p>
+      Rebuild and restart with the new JAR. Gain a level. The Title should fade in over 200
+      milliseconds, stay for 2.4 seconds and fade out over 400 milliseconds. Change the middle value
+      to adjust how long players can read it.
+    </p>
+  </div>
+  <div>
+    <DocCode id="send-title" preference="language" label="Level Title" samples={titleExample} />
+    <Result title={title} subtitle={subtitle} background="/world-3.svg" />
+  </div>
+</Guide>

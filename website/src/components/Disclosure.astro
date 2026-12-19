@@ -1,0 +1,24 @@
+---
+import Icon from "./Icon.astro"
+interface Props {
+  id?: string
+  title?: string
+  titleId?: string
+}
+const { id, title, titleId } = Astro.props
+---
+
+<ui-collapsible id={id}>
+  <ui-collapsible-trigger>
+    <button type="button">
+      <Icon name="chevron-right" size={18} />
+      <span id={titleId}>{title}</span>
+    </button>
+  </ui-collapsible-trigger>
+  <ui-collapsible-panel hidden keep-mounted>
+    <slot />
+  </ui-collapsible-panel>
+</ui-collapsible>
+<script>
+  import "@ui-sdk/web/collapsible"
+</script>

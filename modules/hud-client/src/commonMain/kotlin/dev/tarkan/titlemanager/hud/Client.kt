@@ -113,6 +113,12 @@ class Client(private val version: String) {
     fun receive(packet: Packet, clientTick: Double = packet.tick.toDouble()): HudPacket {
         val decoded = decode(packet)
         advanceTo(clientTick)
+        applyHud(decoded)
+        return decoded
+    }
+
+    /** Preview frames can supply typed HUD events without inventing a network packet. */
+    internal fun applyHud(decoded: HudPacket) {
         when (decoded) {
             is PlayerListPacket -> roster.apply(decoded)
             is ActionbarPacket -> {
@@ -136,7 +142,6 @@ class Client(private val version: String) {
                 started = tick
             }
         }
-        return decoded
     }
 
     internal fun decode(packet: Packet): HudPacket {

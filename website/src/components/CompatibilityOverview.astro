@@ -1,0 +1,74 @@
+---
+import SettingText from "./SettingText.astro"
+import VersionTags from "./VersionTags.astro"
+import { support, type Capability } from "../lib/compatibility"
+
+const sections: Record<string, Capability[]> = {
+  "Server requirements": ["minecraft", "java"],
+  Displays: ["title", "actionbar", "playerList", "bossBar", "effects"],
+  Sidebar: ["sidebar", "lengths", "scores"],
+  "Text and graphics": ["rgb", "fonts", "shadows", "icons", "atlas"],
+  "Placeholders and chat": ["swimming", "clipboard"],
+}
+---
+
+<a href="#server-versions">Check a specific server release</a>
+{Object.entries(sections).map(([name, features]) => (
+  <section>
+    <h2>{name}</h2>
+    <dl>
+      {features.map((id) => (
+        <div id={"support-" + id}>
+          <dt>
+            <VersionTags features={[id]} reference />
+          </dt>
+          <dd>
+            <SettingText text={support[id].detail} />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+))}
+<h2 id="server-versions">Server versions</h2>
+<p>
+  Find your exact server release to check the Player list, Actionbar and color palette. Titles and
+  the Sidebar are available on every listed release.
+</p>
+<style>
+  section,
+  #server-versions {
+    margin-top: 2rem;
+  }
+  dl {
+    margin: 0;
+  }
+  dl > div {
+    display: grid;
+    grid-template-columns: minmax(16rem, 27%) minmax(0, 1fr);
+    gap: 0.6rem 1.5rem;
+    align-items: start;
+    padding-block: 1.1rem;
+    border-top: 1px solid var(--edge);
+    scroll-margin-top: 15vh;
+  }
+  dl > div:target {
+    background: color-mix(in srgb, var(--syntax-string) 6%, transparent);
+    box-shadow: inset 3px 0 var(--syntax-string);
+    padding-inline: 1rem;
+  }
+  dd {
+    margin: 0;
+    max-width: 70ch;
+    color: var(--dim);
+    overflow-wrap: anywhere;
+  }
+  #server-versions {
+    scroll-margin-top: 2rem;
+  }
+  @media (max-width: 950px) {
+    dl > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

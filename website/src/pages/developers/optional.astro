@@ -1,0 +1,55 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { bukkit } from "../../lib/bukkit-links"
+import Guide from "../../layouts/Guide.astro"
+import DocCode from "../../components/DocCode.astro"
+import { optional } from "../../lib/developer-examples"
+---
+
+<Guide>
+  <div>
+    <h1>Make TitleManager optional</h1>
+    <VersionTags features={["actionbar"]} />
+    <p class="lead">Send a level-up message in chat when a server doesn’t have TitleManager.</p>
+    <ol>
+      <li>
+        In <a href="/developers/bukkit-service/">plugin.yml</a>, move TitleManager from{" "}
+        <code>depend</code> to <code>softdepend</code>. Preserve the other entries.
+      </li>
+      <li>
+        In the <a href="/developers/actionbar/">LevelUp class</a>, remove the <code>api</code> field
+        and the{" "}
+        <a href={bukkit.require}>
+          <code>require</code>
+        </a>{" "}
+        call. Keep the listener registration.
+      </li>
+      <li>
+        Replace the Actionbar call with the example. It checks that TitleManager is enabled before
+        calling{" "}
+        <a href={bukkit.get}>
+          <code>TitleManagerServices.get</code>
+        </a>
+        . If the service is missing, the lookup returns <code>null</code>.
+      </li>
+    </ol>
+    <h2>Test both paths</h2>
+    <p>
+      Trigger a level increase with and without TitleManager installed. With TitleManager, “Level
+      up!” appears above the hotbar. Without it, the same message appears in chat.
+    </p>
+  </div>
+  <div>
+    <DocCode
+      id="soft-depend"
+      label="Optional plugin.yml"
+      samples={[{ lang: "yaml", source: "softdepend: [TitleManager]" }]}
+    />
+    <DocCode
+      id="optional-service"
+      preference="language"
+      label="Optional service"
+      samples={optional}
+    />
+  </div>
+</Guide>

@@ -1,0 +1,35 @@
+---
+import { initial, render } from "../lib/examples"
+import { exampleHud } from "../lib/example-hud"
+import { textRuns } from "../lib/engine"
+
+// Render the first frame with the same TitleManager timeline as the live story.
+const hud = exampleHud(render(initial("welcome", true)), 0)
+const lines = { title: hud.title, subtitle: hud.subtitle }
+---
+
+<div class="mc-welcome">
+  {Object.entries(lines).map(([name, text]) => (
+    <div class={"mc-" + name}>
+      {Array.from(textRuns(text ?? ""), (run) =>
+        run.sprite ? (
+          <img
+            class={run.sprite.startsWith("item/") ? "mc-item" : "mc-heart"}
+            alt={run.sprite.split("/")[1].replaceAll("_", " ")}
+            src={"/minecraft/" + run.sprite + ".png"}
+          />
+        ) : (
+          <span style={run.style}>{run.text ?? run.head}</span>
+        ),
+      )}
+    </div>
+  ))}
+</div>
+
+<style>
+  /* “TitleManager” spans 7⅔ em in the bundled font. Match fitText’s 94% limit
+     until the client can measure the animated text. */
+  .mc-title {
+    font-size: min(4 * var(--gui-font), 94cqw * 3 / 23);
+  }
+</style>

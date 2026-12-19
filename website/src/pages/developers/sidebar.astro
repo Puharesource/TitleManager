@@ -1,0 +1,42 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { bukkit } from "../../lib/bukkit-links"
+import Guide from "../../layouts/Guide.astro"
+import DocCode from "../../components/DocCode.astro"
+import Result from "../../components/Result.astro"
+import { sidebar, sidebarExample } from "../../lib/developer-examples"
+---
+
+<Guide>
+  <div>
+    <h1>Show player stats in a Sidebar</h1>
+    <VersionTags features={["sidebar"]} />
+    <p class="lead">
+      Use <code>setSidebar</code> to update one player’s scoreboard after a level increase.
+    </p>
+    <p>
+      In the <a href="/developers/actionbar/">LevelUp listener</a>, replace the Actionbar call with
+      the list of lines and{" "}
+      <a href={bukkit.sidebar}>
+        <code>setSidebar</code>
+      </a>
+      . This overload takes a heading and up to 15 lines.
+    </p>
+    <h2>Row limits and values</h2>
+    <VersionTags features={["lengths", "scores"]} explain />
+    <h2>Check the row order</h2>
+    <p>
+      Rebuild, restart and gain a level. You should see your name at the top, then your level, then
+      XP. The first list entry goes at the bottom next to score zero, so the example puts the name
+      last.
+    </p>
+    <p>
+      For a match scoreboard, keep the returned session and{" "}
+      <a href="/developers/sessions/">close it when the match ends</a>.
+    </p>
+  </div>
+  <div>
+    <DocCode id="set-sidebar" preference="language" label="Player stats" samples={sidebarExample} />
+    <Result sidebar={sidebar} background="/world-5.svg" />
+  </div>
+</Guide>

@@ -1,0 +1,131 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { fileSupport, sampleSupport } from "../../lib/compatibility"
+import Guide from "../../layouts/Guide.astro"
+import Choice from "../../components/Choice.astro"
+import HudSample from "../../components/HudSample.astro"
+import { backdrop, featureFor } from "../../lib/features"
+import { render } from "../../lib/examples"
+import { stringify } from "yaml"
+import { guideDraft } from "../../lib/guide-examples"
+
+const displays = [
+  {
+    id: "welcome",
+    label: "Title",
+    icon: "type",
+    detail: "A Title appears in the center of the screen. An optional subtitle appears below it.",
+    href: "/docs/install/",
+    link: "Set up a welcome",
+  },
+  {
+    id: "sidebar",
+    label: "Sidebar",
+    detail: "A Sidebar displays up to 15 rows on the right side of the screen.",
+    href: "/docs/sidebar/",
+    link: "Build a Sidebar",
+  },
+  {
+    id: "hint",
+    label: "Actionbar",
+    detail:
+      "An Actionbar displays a single line above the hotbar. This example uses the player’s current biome.",
+    href: "/docs/actionbar/",
+    link: "Show the current biome",
+  },
+  {
+    id: "hunt",
+    label: "Boss bar",
+    detail: "A Boss bar displays text and a progress indicator at the top of the screen.",
+    href: "/docs/boss-bar/",
+    link: "Set Boss bar progress",
+  },
+  {
+    id: "list",
+    label: "Player list",
+    detail:
+      "The Player list shows a header above the roster and a footer below it. The default key is Tab.",
+    href: "/docs/player-list/",
+    link: "Configure the Player list",
+  },
+].map((display) => {
+  const draft = guideDraft(display.id)
+  return {
+    ...display,
+    file: draft.file,
+    requirements: [...fileSupport(draft.file), ...sampleSupport(stringify(render(draft).config))],
+  }
+})
+---
+
+<Guide>
+  <div data-intro>
+    <div>
+      <h1>How displays work</h1>
+      <p class="lead">
+        Each display has a position on the Minecraft screen and a YAML configuration file in{" "}
+        <code>plugins/TitleManager/</code>. Select a display to identify its file.
+      </p>
+    </div>
+    <div>
+      <h2>Display timing</h2>
+      <p>
+        A <a href="/docs/getting-started/">welcome</a> runs when a player joins. An{" "}
+        <a href="/docs/announcements/">Announcement</a> runs on a schedule. A{" "}
+        <a href="/docs/countdown/">Countdown</a> sends messages at specific times before it ends and
+        can display a final message at zero.
+      </p>
+      <h2>Player data</h2>
+      <p>
+        TitleManager resolves <a href="/docs/placeholders/">placeholders</a> for each viewer. For
+        example, <code>{"%{name}"}</code> in a Player list header displays the name of the player
+        viewing the list.
+      </p>
+      <h2>Configuration</h2>
+      <p>
+        Check the <a href="/reference/">settings reference</a> for field names and default values.
+        After editing a file, <a href="/docs/configuration/">reload the configuration</a> to apply
+        the changes.
+      </p>
+    </div>
+  </div>
+  <div>
+    <Choice
+      id="display"
+      label="Preview a display"
+      options={displays.map(({ id, label, icon }) => ({
+        value: id,
+        label,
+        icon: icon ?? featureFor(id).icon,
+      }))}
+    />
+    {displays.map(({ id, label, detail, file, href, link, requirements }, index) => (
+      <div data-display={id} hidden={index !== 0}>
+        <HudSample
+          id={id}
+          label={label}
+          background={backdrop(id === "welcome" ? "return" : id)}
+          guide
+        />
+        <p class="pt-4">{detail}</p>
+        <VersionTags features={requirements} />
+        <p>
+          Edit{" "}
+          <a href={"/reference/" + file.replace(/\.yml$/, "") + "/"}>
+            <code>{file}</code>
+          </a>{" "}
+          to change this display.
+        </p>
+        <a href={href}>{link}</a>
+      </div>
+    ))}
+  </div>
+</Guide>
+<script>
+  import { choice } from "../../lib/choices"
+  const display = choice("display")
+  const previews = document.querySelectorAll<HTMLElement>("[data-display]")
+  display.addEventListener("valuechange", (event) => {
+    for (const preview of previews) preview.hidden = preview.dataset.display !== event.detail.value
+  })
+</script>

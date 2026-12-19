@@ -15,9 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment: production
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -43,10 +44,48 @@ jobs:
         id: context
         run: python3 .github/scripts/derive-release-context.py >> "$GITHUB_OUTPUT"
 
-      - name: Build docs
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+
+      - name: Build the plugin, Viewer and API references
         env:
           TITLEMANAGER_RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
-        run: ./gradlew buildDocsSite
+        run: |
+          ./gradlew buildDocsSite preparePluginReleaseJar :modules:core:verifyJsPackageMetadata \
+            :modules:core:dokkaGeneratePublicationHtml :modules:bukkit:api:dokkaGeneratePublicationHtml \
+            :modules:bukkit:api:dokkaGeneratePublicationJavadoc :modules:hud-client:compileProductionExecutableKotlinJs
+          sh website/import-plugin.sh
+
+      - name: Verify the website and its examples against this build
+        working-directory: website
+        env:
+          TITLEMANAGER_SITE_BUILD: '1'
+        run: |
+          bun install --frozen-lockfile
+          bunx playwright install --with-deps chromium
+          bun run verify
+          bun verify-snippets.ts
+          ../gradlew -p .. -PwebsiteSnippets :modules:bukkit:api:testClasses
+          bun stage-pages.ts
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pages
+          path: build/pages
+          if-no-files-found: error
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: pages
+          path: build/pages
 
       - name: Check publishing gate
         id: publishing-gate
@@ -74,7 +113,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy docs/site/build --project-name titlemanager-docs --branch ${{ github.head_ref || github.ref_name }}
+          command: pages deploy build/pages --project-name titlemanager-docs --branch ${{ github.event_name == 'push' && 'main' || format('pr-{0}', github.event.number) }}
 
       - name: Comment docs preview
         if: steps.publishing-gate.outputs.enabled == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository

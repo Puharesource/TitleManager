@@ -1,0 +1,30 @@
+---
+import { guides } from "../lib/guides"
+const path = Astro.url.pathname.replace(/\/?$/, "/")
+const current = guides.find(({ url }) => url === path)!
+const legacy = Object.fromEntries(current.sections.map(({ id, href }) => [id, href]))
+if (path === "/docs/") {
+  legacy["welcome-example"] = "/docs/install/"
+  legacy["example-welcome"] = "/docs/install/"
+  legacy["bukkit-api"] = "/developers/"
+  legacy.service = "/developers/bukkit-service/"
+}
+---
+
+<script is:inline define:vars={{ legacy }}>
+  function followBookmark() {
+    const id = location.hash.slice(1)
+    const row = /^r-(\d+)-\d+$/.exec(id)
+    const key = row ? "file-" + row[1] : /^command-\d+$/.test(id) ? "commands" : id
+    const url = Object.hasOwn(legacy, key) && legacy[key]
+    if (url && url !== location.pathname.replace(/\/?$/, "/")) {
+      location.replace(
+        url +
+          location.search +
+          (key !== id || id === "welcome-example" || id === "example-welcome" ? location.hash : ""),
+      )
+    }
+  }
+  followBookmark()
+  addEventListener("hashchange", followBookmark)
+</script>

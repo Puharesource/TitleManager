@@ -1,0 +1,382 @@
+---
+import "@fontsource-variable/manrope"
+import manrope from "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url"
+import "@fontsource/jetbrains-mono/500.css"
+import "@fontsource/bricolage-grotesque/latin-800.css"
+import bricolage from "@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-800-normal.woff2?url"
+import "../generated/minecraft-hud.css"
+import minecraft from "../generated/fonts/Minecraft.otf?url"
+import minecraftBold from "../generated/fonts/Minecraft-Bold.otf?url"
+import "../style.css"
+import { primaryDestinations, destinations, repo, revision } from "../lib/content"
+import { backdrop } from "../lib/features"
+import { guides } from "../lib/guides"
+import { descriptions } from "../lib/discovery"
+import { version } from "../generated/bukkit-api.json"
+import Icon from "../components/Icon.astro"
+interface Props {
+  title: string
+  home?: boolean
+}
+const { title, home } = Astro.props
+const nav = Object.entries(destinations)
+const path = Astro.url.pathname.replace(/\/?$/, "/")
+const inGuide = guides.some(({ url }) => path.startsWith(url))
+const description =
+  title === "Page not found" ? "Find TitleManager settings and documentation." : descriptions[path]
+const canonical = new URL(path, Astro.site).href
+const image =
+  path === "/showcase/"
+    ? "/showcase/0.svg"
+    : path === "/docs/server/"
+      ? backdrop("return")
+      : path === "/playground/"
+        ? backdrop("welcome")
+        : null
+const metadata = {
+  "@context": "https://schema.org",
+  "@type": home
+    ? "SoftwareApplication"
+    : path === "/docs/"
+      ? "CollectionPage"
+      : inGuide
+        ? "TechArticle"
+        : "WebPage",
+  name: home ? "TitleManager" : title,
+  url: canonical,
+  description,
+  ...(home
+    ? {
+        applicationCategory: "GameApplication",
+        operatingSystem: "Java",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        downloadUrl: new URL("/download/", Astro.site).href,
+        sameAs: repo,
+      }
+    : { isPartOf: { "@type": "WebSite", name: "TitleManager", url: Astro.site!.href } }),
+}
+const section = inGuide ? "/docs/" : path
+const primary = Object.entries(primaryDestinations)
+const sectionName = primary.find(([, url]) => url === section)?.[0]
+function current(url: string) {
+  if (path === url) return "page"
+  if (section === url) return "location"
+}
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {[manrope, bricolage].map((font) => (
+      <link rel="preload" href={font} as="font" type="font/woff2" crossorigin="anonymous" />
+    ))}
+    {image && <link rel="preload" href={image} as="image" fetchpriority="high" />}
+    {home &&
+      [minecraft, minecraftBold].map((font) => (
+        <link rel="preload" href={font} as="font" type="font/otf" crossorigin="anonymous" />
+      ))}
+    <link rel="expect" href="#site-footer" blocking="render" />
+    <script
+      is:inline
+      type="speculationrules"
+      set:html={JSON.stringify({
+        prefetch: [
+          {
+            where: { selector_matches: 'a[href^="/"][href$="/"]:not([download])' },
+            eagerness: "moderate",
+          },
+        ],
+      })}
+    />
+    <slot name="head" />
+    <title>{title} · TitleManager</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="ai-catalog" type="application/ai-catalog+json" href="/.well-known/ai-catalog.json" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title + " · TitleManager"} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="TitleManager" />
+    <script
+      type="application/ld+json"
+      is:inline
+      set:html={JSON.stringify(metadata).replaceAll("<", "\\u003c")}
+    />
+    <link rel="icon" href="/logo.svg" />
+    <script is:inline>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem("tm-theme") || "dark"
+      } catch {}
+    </script>
+  </head>
+  <body class:list={{ home }}>
+    <a href="#main" class="absolute left-4 -top-37.5 z-20 bg-panel p-4 focus:top-0">
+      Skip to content
+    </a>
+    <header class="relative z-5 border-b border-edge">
+      <div class="wrap bar flex items-center">
+        <div class="relative mr-auto">
+          <a class="brand flex items-center" href="/" aria-current={current("/")}>
+            <img src="/logo.svg" width="46" height="46" alt="" />
+            <span data-wordmark>
+              TitleManager
+              <small>{version}</small>
+            </span>
+          </a>
+          <span id="current-section" data-in-menu={home || !!sectionName || path === "/download/"}>
+            {home ? "Home" : (sectionName ?? title)}
+          </span>
+        </div>
+        <nav id="menu">
+          {primary.map(([text, url]) => (
+            <a href={url} aria-current={current(url)}>
+              {text}
+            </a>
+          ))}
+        </nav>
+        <ui-dialog-trigger for="finder" shortcut="/ ctrl+k meta+k">
+          <button class="icon" id="search" aria-label="Search site" title="Search (/)">
+            <Icon name="search" />
+          </button>
+        </ui-dialog-trigger>
+        <ui-toggle>
+          <button class="icon" id="theme" aria-label="Switch theme" title="Switch theme">
+            <Icon name="sun" />
+            <Icon name="moon" />
+          </button>
+        </ui-toggle>
+        <a
+          href={repo}
+          class="icon inline-flex min-h-11 items-center justify-center"
+          aria-label="TitleManager on GitHub"
+          title="TitleManager on GitHub"
+        >
+          <Icon name="simple-icons:github" size={21} />
+        </a>
+        <a class="btn" href="/download/" aria-current={current("/download/")}>
+          <Icon name="download" size={18} />
+          <span>Download</span>
+        </a>
+        <ui-popover id="navigation">
+          <ui-popover-trigger>
+            <button id="burger" class="icon" aria-label="Menu">
+              <Icon name="menu" />
+            </button>
+          </ui-popover-trigger>
+          <ui-popover-content hidden align="end" aria-label="Navigation">
+            <nav id="mobile-menu">
+              {primary.map(([text, url]) => (
+                <a href={url} aria-current={current(url)}>
+                  {text}
+                </a>
+              ))}
+            </nav>
+          </ui-popover-content>
+        </ui-popover>
+      </div>
+    </header>
+    <main id="main" class:list={{ wrap: !home, inner: !home }}>
+      <slot />
+    </main>
+    <footer
+      id="site-footer"
+      class:list={["border-t border-edge py-13.5", { "mt-20": !inGuide || path === "/docs/" }]}
+    >
+      <div class="wrap">
+        <a class="brand flex items-center" href="/">
+          <img src="/logo.svg" alt="" width="38" height="38" />
+          TitleManager
+        </a>
+        <div class="links flex flex-wrap items-center gap-4">
+          {nav.map(([text, url]) => (
+            <a href={url}>{text}</a>
+          ))}
+          <a href={repo} class="inline-flex items-center gap-2">
+            <Icon name="simple-icons:github" size={18} />
+            GitHub
+          </a>
+        </div>
+        <p class="max-w-none text-balance">
+          TitleManager is licensed under the{" "}
+          <a class="whitespace-nowrap" href={repo + "/blob/" + revision + "/LICENSE.md"}>
+            Apache License 2.0
+          </a>
+          .
+          <span class="block mt-1">
+            Not an official Minecraft product. Not approved by or affiliated with Mojang or
+            Microsoft.
+          </span>
+        </p>
+      </div>
+    </footer>
+    <ui-dialog id="finder">
+      <ui-dialog-backdrop hidden></ui-dialog-backdrop>
+      <ui-dialog-content hidden keep-mounted aria-label="Search TitleManager">
+        <ui-command filter="false">
+          <div class="flex flex-wrap items-center gap-4">
+            <ui-command-input class="min-w-0 flex-1">
+              <input
+                aria-label="Search TitleManager"
+                type="search"
+                placeholder="Search guides, settings, commands…"
+              />
+            </ui-command-input>
+            <ui-dialog-close>
+              <button class="icon" aria-label="Close search">
+                <Icon name="x" />
+              </button>
+            </ui-dialog-close>
+          </div>
+          <ui-command-empty>No results. Try “welcome” or “online”.</ui-command-empty>
+          <ui-command-list
+            class="results mt-4 overflow-auto"
+            data-guide={inGuide || undefined}
+          ></ui-command-list>
+        </ui-command>
+      </ui-dialog-content>
+    </ui-dialog>
+    <script>
+      import "@ui-sdk/web/dialog"
+      import "@ui-sdk/web/popover"
+      import "@ui-sdk/web/command"
+      import "@ui-sdk/web/toggle"
+      import "@ui-sdk/web/button"
+      import type { ButtonEvents } from "@ui-sdk/web/button"
+      import { announce } from "@ui-sdk/core"
+      import { fuzzyScore } from "@ui-sdk/core/text-match"
+
+      import searchIndex from "../generated/search-index.json"
+
+      // Give keyboard users a scroll target only when content actually overflows.
+      const scrollRegions = document.querySelectorAll("pre.shiki, [data-table-scroll], #yaml")
+      const observer = new ResizeObserver((entries) => {
+        for (const { target } of entries) {
+          if (target.scrollWidth > target.clientWidth || target.scrollHeight > target.clientHeight)
+            target.setAttribute("tabindex", "0")
+          else target.removeAttribute("tabindex")
+        }
+      })
+      for (const region of scrollRegions) observer.observe(region)
+
+      // Start the preview separately from navigation. An agent's first snapshot
+      // must include the controls that the preview registers on this page.
+      const preview = document.querySelector(".editor")
+        ? import("../lib/editor")
+        : document.querySelector("#features-heading")
+          ? import("../lib/feature-scenes")
+          : undefined
+      if ("modelContext" in document) {
+        void Promise.all([import("@ui-sdk/web/agent"), preview]).then(
+          ([{ createAgent, registerTools }]) => {
+            registerTools(createAgent(), {
+              allow: (step) => !step.confirm || window.confirm(step.confirm),
+            })
+          },
+        )
+      }
+      const byId = (id: string) => document.getElementById(id)!
+      const navigation = document.querySelector<HTMLElementTagNameMap["ui-popover"]>("#navigation")!
+      matchMedia("(max-width: 1180px)").addEventListener("change", () => {
+        navigation.open = false
+      })
+      const theme = byId("theme").closest("ui-toggle")!
+      theme.pressed = document.documentElement.dataset.theme === "light"
+      theme.addEventListener("pressedchange", (e) => {
+        const root = document.documentElement
+        root.dataset.theme = e.detail.value ? "light" : "dark"
+        try {
+          localStorage.setItem("tm-theme", root.dataset.theme)
+        } catch {}
+      })
+      const modal = document.querySelector("ui-dialog")!
+      modal.addEventListener("openchange", (e) => {
+        if (e.detail.value) navigation.open = false
+      })
+      const command = modal.querySelector("ui-command")!
+      const field = modal.querySelector("input")!,
+        results = modal.querySelector<HTMLElement>(".results")!
+      const { topics, versions, pages, settings } = searchIndex
+      const index = results.hasAttribute("data-guide")
+        ? [...topics, ...versions, ...pages, ...settings]
+        : [...pages, ...topics, ...settings]
+      function search(text: string) {
+        const query = text
+          .trim()
+          .toLowerCase()
+          .replace(/tab[ -]?list/g, "player list")
+          .replace("scoreboard", "sidebar")
+        const words = query.split(/\s+/)
+        let hits = index
+          .filter(([name, , kind]) =>
+            words.every((word) =>
+              (kind + " " + name)
+                .toLowerCase()
+                .replace("scoreboard", "sidebar")
+                .replace("player-list", "player list")
+                .includes(word),
+            ),
+          )
+          .slice(0, 35)
+        // Preserve exact alias and keyword matches before trying abbreviations.
+        if (!hits.length && query.length >= 3) {
+          hits = index
+            .map((item) => ({ item, score: fuzzyScore(item[0], query) }))
+            .filter(({ score }) => score > 0)
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 35)
+            .map(({ item }) => item)
+        }
+        // A guide's opening topic can also match its entry in the site navigation.
+        hits = hits.filter(([, url], i) => hits.findIndex((entry) => entry[1] === url) === i)
+        results.replaceChildren(
+          ...hits.map(([name, url, kind]) => {
+            const a = document.createElement("ui-command-item")
+            a.textContent = name
+            a.setAttribute("value", url)
+            const s = document.createElement("small")
+            s.textContent = kind
+            a.append(s)
+            return a
+          }),
+        )
+      }
+      search("")
+      command.addEventListener("querychange", (e) => search(e.detail.value))
+      command.addEventListener("action", (e) => {
+        modal.open = false
+        location.assign(e.detail.value)
+      })
+      modal.addEventListener("openchangecomplete", (e) => {
+        if (e.detail.value) field.select()
+      })
+      document.addEventListener(
+        "action",
+        (e) => {
+          const b = (e.target as Element).querySelector<HTMLButtonElement>(
+            ":scope > button[data-copy]",
+          )
+          if (b) (e as ButtonEvents["action"]).detail.waitUntil(copyText(b))
+        },
+        true,
+      )
+      async function copyText(b: HTMLButtonElement) {
+        const value = byId(b.dataset.copy!).textContent || ""
+        const old = b.textContent
+        try {
+          await navigator.clipboard.writeText(value)
+          b.textContent = "Copied"
+          announce("Copied to clipboard")
+        } catch {
+          window.getSelection()?.selectAllChildren(byId(b.dataset.copy!))
+          b.textContent = "Select and copy"
+          announce("Text selected. Copy it using your keyboard or device menu.")
+        }
+        await new Promise((resolve) => setTimeout(resolve, 900))
+        b.textContent = old
+      }
+    </script>
+  </body>
+</html>

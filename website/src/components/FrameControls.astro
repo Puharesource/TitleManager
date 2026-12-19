@@ -1,0 +1,51 @@
+---
+import Icon from "./Icon.astro"
+interface Props {
+  label: string
+}
+const { label } = Astro.props
+---
+
+<div data-frames>
+  <ui-button>
+    <button type="button" data-step="-1" aria-label={"Previous frame of " + label}>
+      <Icon name="step-back" size={16} />
+    </button>
+  </ui-button>
+  <slot />
+  <ui-button>
+    <button type="button" data-step="1" aria-label={"Next frame of " + label}>
+      <Icon name="step-forward" size={16} />
+    </button>
+  </ui-button>
+</div>
+<style>
+  [data-frames] {
+    position: absolute;
+    inset: auto 0 0;
+    height: 44px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    background: #040613;
+  }
+  [data-frames] :global(button) {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    min-height: 36px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    color: white;
+    background: transparent;
+  }
+  [data-step] {
+    position: relative;
+    z-index: 1;
+  }
+  [data-frames] :global(button:hover) {
+    background: #ffffff24;
+  }
+</style>

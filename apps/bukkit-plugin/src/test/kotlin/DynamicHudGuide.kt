@@ -124,7 +124,8 @@ private fun StringBuilder.animations(registry: AnimationPlaceholderRegistry<Play
     appendLine("| Syntax | Effect |")
     appendLine("| --- | --- |")
     for (key in registry.keys.sorted()) {
-        val (data, effect) = when (key) {
+        val motion = dev.tarkan.titlemanager.animation.Motion.byId[key]
+        val (data, effect) = if (motion != null) ":" + motion.example to motion.description else when (key) {
             "countdown" -> ":10" to "Count down from ten"
             "text_write" -> ":Ravenhold" to "Type the text"
             "text_delete" -> ":Ravenhold" to "Erase the text"

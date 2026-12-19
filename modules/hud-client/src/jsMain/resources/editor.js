@@ -443,7 +443,9 @@ function showSource(files, path) {
         edit.onclick = () => pickColour(lineStart, range,
             range.tag && closingColour(previous, lines.length - 1, range, gradients));
     }
-    text.onkeyup = text.onclick = text.onselect = showColour;
+    // Clicking inside a range restored by Undo can collapse it after the click
+    // handler runs. A collapsed caret fires selectionchange without a new select.
+    text.onselectionchange = text.onkeyup = text.onclick = text.onselect = showColour;
     function syncScroll() {
         mirror.scrollTop = text.scrollTop;
         mirror.scrollLeft = text.scrollLeft;

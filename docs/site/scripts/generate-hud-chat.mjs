@@ -25,8 +25,8 @@ if (tag && (snapshot ? !/^snapshot-[0-9a-f]+$/.test(tag) : tag.replace(/^v/, "")
 }
 const release = snapshot && tag ? `${version} (${tag})` : version;
 
-// Only publish files reached from SKILL.md. Ignore local drafts and backups.
-const linked = new Set(["SKILL.md"]);
+// Keep release examples reproducible without making them the source for new requests.
+const linked = new Set(["SKILL.md", "references/workflows.md"]);
 const markdown = new Map();
 for (const file of linked) {
   if (!file.endsWith(".md")) continue;
@@ -55,28 +55,15 @@ function fileBlock(file, label) {
   return ["`" + label + "`", "```" + language, read(file), "```"].join("\n");
 }
 
-// The first paragraph under each skill heading is the standalone chat instruction.
-// Keep detailed explanations and links to skill files in subsequent paragraphs.
 const instructions = markdown.get("SKILL.md").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
-const essentials = instructions.split(/(?=^#{2,3} )/m).slice(1)
-  .map((section) => section.trim().split("\n\n").slice(0, 2).join("\n\n"));
-const compatibility = configuration.slice(configuration.indexOf("## Minecraft compatibility"));
-const example = "examples/designs/ravnborg";
-const prompt = [
-  `Act as TitleManager HUD Designer for TitleManager ${release}. Use this inline guide offline. Ask what I want to change or create. Use only documented or verified syntax. If details are missing, ask for matching redacted examples.`,
-  ...essentials,
-  compatibility,
-  "## Fresh install example\n\nAdapt these files under `plugins/TitleManager/` to my design and language.",
-  ...attachments.filter((file) => file.startsWith(example + "/")).map((file) => fileBlock(file, file.slice(example.length + 1))),
-].join("\n\n") + "\n";
+const prompt = `Use https://titlemanager.tarkan.dev/ai/prompt.md to help me configure TitleManager ${release} for my server.\n`;
 
 mkdirSync(output, { recursive: true });
 writeFileSync(join(output, "titlemanager-hud-prompt.txt"), prompt);
 
 const reference = [
   `# TitleManager HUD Designer · TitleManager ${release}`,
-  "Attach this reference to your chat and ask “Use this guide to help me configure my HUD.” Describe your goal and installed release. If uploads are unavailable, paste the offline prompt or the relevant sections. Redact private details first.",
-  "All referenced files are included below. Search for their paths within this document.",
+  "This archive records the settings and examples for this release. For current instructions, use https://titlemanager.tarkan.dev/ai/prompt.md with a web-enabled assistant.",
   instructions,
   ...attachments.map((file) => file.endsWith(".md")
     ? `## ${file}\n\n${markdown.get(file)}`
@@ -91,16 +78,8 @@ for (const file of attachments) files[`${name}/${file}`] = readFileSync(join(ski
 writeFileSync(join(output, name + ".zip"), zipSync(files, { mtime: new Date(2000, 0, 1) }));
 
 const referenceUrl = "/hud-designer/titlemanager-hud-reference.md";
-const releases = "https://github.com/Puharesource/TitleManager/releases/download";
-const source = tag
-  ? `${releases}/${tag}/titlemanager-hud-reference.md`
-  : `https://titlemanager.tarkan.dev${referenceUrl}`;
-
-const browse = [
-  `Act as TitleManager HUD Designer for TitleManager ${release}. Before suggesting files, follow this guide.\n${source}`,
-  "Confirm my plugin release (/tm version), Minecraft server and clients. Verify the guide matches, including the snapshot build. If the link fails or releases differ, say so and ask me to attach or paste the matching reference or offline prompt before version-sensitive edits.",
-  "Request only redacted data. Get explicit permission before live server access or external transfers. Offer local Viewer Replay with consent or a text mockup. Revise from feedback and revalidate the export when possible. Without tools give complete labelled text and manual steps. Report only edits, previews and checks actually performed.",
-].join("\n") + "\n";
+// Keep the previous filename available for existing release links.
+const browse = prompt;
 writeFileSync(join(output, "titlemanager-hud-browse.txt"), browse);
 mkdirSync(join(site, ".generated"), { recursive: true });
 writeFileSync(join(site, ".generated/hud-chat.json"), JSON.stringify({ version, release, prompt, browse, referenceUrl, skillUrl }));

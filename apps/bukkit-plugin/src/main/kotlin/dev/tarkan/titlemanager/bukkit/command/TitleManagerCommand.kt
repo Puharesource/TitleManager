@@ -9,7 +9,6 @@ import dev.tarkan.titlemanager.bukkit.command.sidebar.SidebarSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.AnnounceSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.DiagnosticsSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.ListAnimationsSubCommand
-import dev.tarkan.titlemanager.bukkit.command.subcommands.ListScriptsSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.ReloadSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.VersionSubCommand
 import dev.tarkan.titlemanager.bukkit.command.title.TitleSubCommand
@@ -35,7 +34,6 @@ class TitleManagerCommand(
     actionbarBroadcastSubCommand: ActionbarBroadcastSubCommand,
     actionbarMessageSubCommand: ActionbarMessageSubCommand,
     listAnimationsSubCommand: ListAnimationsSubCommand,
-    listScriptsSubCommand: ListScriptsSubCommand,
     diagnosticsSubCommand: DiagnosticsSubCommand,
     reloadSubCommand: ReloadSubCommand,
     versionSubCommand: VersionSubCommand,
@@ -55,7 +53,6 @@ class TitleManagerCommand(
             sidebarSubCommand,
             playerListSubCommand,
             listAnimationsSubCommand,
-            listScriptsSubCommand,
             AliasedSubCommand("broadcast", "bc", delegate = titleBroadcastSubCommand),
             AliasedSubCommand("message", "msg", delegate = titleMessageSubCommand),
             AliasedSubCommand("abroadcast", "abc", delegate = actionbarBroadcastSubCommand),

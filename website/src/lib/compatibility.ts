@@ -1,0 +1,246 @@
+import tables from "../generated/reference.json"
+
+// Use the same selector results as the published server table. These two displays
+// shipped in 1.8, but availability isn't continuous across early patch releases.
+const matrix = tables.find((table) => table.title === "Minecraft compatibility")!
+const compare = new Intl.Collator("en", { numeric: true }).compare
+const releases = matrix.rows
+  .flatMap(([versions, list, bar]) =>
+    versions
+      .split(", ")
+      .map((version) => ({ version, playerList: list === "yes", actionbar: bar === "yes" })),
+  )
+  .sort((a, b) => compare(a.version, b.version))
+
+function minimum(since: string) {
+  return { since, range: since + "+" }
+}
+function displaySupport(name: "Actionbar" | "Player list", key: "actionbar" | "playerList") {
+  const first = releases.findIndex((entry) => entry[key])
+  const gaps = releases.slice(first).filter((entry) => !entry[key])
+  const continuous = releases[releases.findLastIndex((entry) => !entry[key]) + 1].version
+  const since = releases[first].version
+  return {
+    name,
+    since,
+    continuous,
+    range: since + "+" + (gaps.length ? " (exceptions)" : ""),
+    detail: gaps.length
+      ? "Every listed server from " +
+        continuous +
+        " supports this display. Earlier exceptions are " +
+        gaps.map(({ version }) => version).join(", ") +
+        "."
+      : "Available on all listed servers from this release.",
+  }
+}
+
+// See BossBarSupport, PlayerContext, the runtime scoreboard adapters and
+// apps/hud-simulation/MODERN.md. A protocol threshold alone doesn't select an adapter.
+export const support = {
+  minecraft: {
+    name: "Minecraft",
+    ...minimum("1.8"),
+    detail:
+      "TitleManager checks the APIs available on your Minecraft Java Edition server. Server forks can expose different APIs for the same release. Run `/tm diagnostics` to check the selected adapter and available displays.",
+  },
+  java: {
+    name: "Java",
+    ...minimum("25"),
+    detail:
+      "The server must run on this Java version or newer. An older Minecraft build may have a matching adapter but be unable to start on this Java runtime.",
+  },
+  title: {
+    name: "Titles",
+    ...minimum("1.8"),
+    detail:
+      "Every listed server supports Titles, subtitles and their fade-in, stay and fade-out timings.",
+  },
+  actionbar: displaySupport("Actionbar", "actionbar"),
+  playerList: displaySupport("Player list", "playerList"),
+  bossBar: {
+    name: "Boss bars",
+    ...minimum("1.9"),
+    detail:
+      "Requires Bukkit’s Boss bar API. On 1.8, TitleManager skips configured bars and continues delivering the other parts of a message.",
+  },
+  effects: {
+    name: "Separate fog and music",
+    ...minimum("1.13.1"),
+    detail:
+      "On 1.9 through 1.13.0, turning on either effect turns on both. Darkening the sky is independent.",
+  },
+  sidebar: {
+    name: "Sidebar",
+    ...minimum("1.8"),
+    detail: "Every listed server supports a heading and up to 15 rows, including blank lines.",
+  },
+  lengths: {
+    name: "Longer text",
+    ...minimum("1.13"),
+    detail:
+      "Through 1.12.2, the heading fits 32 UTF-16 units and each row has two fields of 16, including formatting codes. From 1.13 the string adapter allows 128 for the heading and 64 per field.",
+  },
+  scores: {
+    name: "Score formatting",
+    ...minimum("1.20.3"),
+    detail:
+      "Right-aligned values and hidden or styled numbers need Paper’s per-score number formats. Without them, the ordering number stays visible and TitleManager uses the fallback row or joins the label and value inline.",
+  },
+  rgb: {
+    name: "RGB colors",
+    ...minimum("1.16"),
+    detail:
+      "Both server and client need RGB support for exact hex colors and gradients. Earlier versions use the nearest of Minecraft’s 16 legacy colors.",
+  },
+  fonts: {
+    name: "Custom fonts",
+    ...minimum("1.16"),
+    detail:
+      "The client needs the font and the display must preserve font keys. Paper components do. On Spigot, Actionbars and chat can keep fonts, as can direct Player list packets on 1.16.1. String-only displays use the default font or the configured fallback.",
+  },
+  shadows: {
+    name: "Text shadows",
+    ...minimum("1.21.4"),
+    detail:
+      "Custom shadows need this version on both server and client, plus an adapter that carries shadow colors. Otherwise Minecraft draws its usual shadow and keeps the supported text styles.",
+  },
+  icons: {
+    name: "Native icons",
+    ...minimum("1.21.9"),
+    detail:
+      "Sprites and player heads need this version on both server and client, plus a Paper adapter with object components. Otherwise players see the configured fallback, an available player name or a readable vanilla sprite name.",
+  },
+  atlas: {
+    name: "Items atlas",
+    ...minimum("1.21.11"),
+    detail:
+      "Vanilla item sprites use `minecraft:blocks` on 1.21.9 and 1.21.10, then `minecraft:items`. Omit `atlas` for automatic selection. An explicit atlas stays fixed.",
+  },
+  swimming: {
+    name: "Swimming state",
+    ...minimum("1.13"),
+    detail:
+      "The %{is-swimming} placeholder returns `unavailable` when the server lacks the swimming API. Use %{is-swimming|default:Unknown} to supply a label.",
+  },
+  clipboard: {
+    name: "Copy to clipboard",
+    ...minimum("1.15"),
+    detail:
+      "For Announcement chat, `copy_to_clipboard` copies the value when clicked. Earlier servers show the value beside the line. Chat sends only the first frame of an animation on every version.",
+  },
+}
+export type Capability = keyof typeof support
+export const compatibilityUrl = "/reference/compatibility/"
+export function supportLink(id: Capability) {
+  return compatibilityUrl + "#support-" + id
+}
+
+const fileFeatures: Record<string, Capability[]> = {
+  "welcome.yml": ["title"],
+  "scoreboard.yml": ["sidebar"],
+  "player-list.yml": ["playerList"],
+  "actionbar.yml": ["actionbar"],
+  "welcome-actionbar.yml": ["actionbar"],
+  "boss-bars.yml": ["bossBar"],
+  "welcome-title.yml": ["title"],
+  "gradients.yml": ["rgb"],
+}
+export function fileSupport(file: string): Capability[] {
+  return fileFeatures[file] ?? ["minecraft"]
+}
+
+export function commandSupport(command: string): Capability[] {
+  const displays: Record<string, Capability> = {
+    title: "title",
+    sidebar: "sidebar",
+    actionbar: "actionbar",
+    bossbar: "bossBar",
+    playerlist: "playerList",
+  }
+  return [displays[command] ?? "minecraft"]
+}
+
+// Additional constraints only. Common requirements are shown once per file.
+export function fieldSupport(file: string, path: string): Capability[] {
+  const key = path.split(".").at(-1)!
+  if (key === "actionbar" || key === "bossBar") return [key]
+  if (file === "boss-bars.yml" && (key === "playMusic" || key === "fog")) return ["effects"]
+  if (file === "scoreboard.yml") {
+    if (key === "title" || key === "content") return ["lengths"]
+    if (["value", "showScore", "showScores", "scoreStyle", "inheritScoreStyle"].includes(key))
+      return ["scores"]
+  }
+  if (file === "announcer.yml" && key === "chat") return ["clipboard"]
+  if (file === "advanced.yml" && path === "fontFallbacks") return ["fonts"]
+  if (file === "icons.yml") {
+    if (key === "atlas") return ["atlas"]
+    if (key === "sprite" || key === "head") return ["icons"]
+  }
+  if (file === "styles.yml") {
+    if (path === "styles.*.color") return ["rgb"]
+    if (path.startsWith("styles.*.shadow")) return ["shadows"]
+    if (path === "styles.*.font") return ["fonts"]
+  }
+  if (file === "Registered values") {
+    if (path.includes("%{is-swimming}")) return ["swimming"]
+    if (path.includes("%{gradient:") || path.includes("%{color:")) return ["rgb"]
+  }
+  if (file === "Registered animations") {
+    if (path.includes("<sprite:") || path.includes("<head:")) return ["icons"]
+    if (/^\$\{(c?gradient|cycle):/.test(path)) return ["rgb"]
+  }
+  return []
+}
+
+// A rendered example can use optional effects beyond the display's minimum.
+export function sampleSupport(source: string): Capability[] {
+  const features: Capability[] = []
+  if (/^\s*actionbar:/m.test(source)) features.push("actionbar")
+  if (/^\s*bossBar:/m.test(source)) features.push("bossBar")
+  if (/#[a-f\d]{6}/i.test(source)) features.push("rgb")
+  if (/^\s*showScores:/m.test(source)) features.push("scores")
+  if (/<shadow:/i.test(source)) features.push("shadows")
+  if (/<(sprite|head|icon):/.test(source)) features.push("icons")
+  return features
+}
+
+type Release = (typeof releases)[number]
+function unavailable(release: Release) {
+  return (Object.keys(support) as Capability[]).filter((key) => {
+    if (key === "java") return false
+    if (key === "actionbar" || key === "playerList") return !release[key]
+    return compare(release.version, support[key].since) < 0
+  })
+}
+
+// Early adapters can alternate from patch to patch. Keep those runs together
+// and offer a precise choice only when the two displays depend on it.
+function groupReleases() {
+  const groups: Release[][] = []
+  const boundaries = new Set(Object.values(support).map((rule) => rule.since))
+  for (const [index, release] of releases.entries()) {
+    const previous = releases[index - 1]
+    const patchChange =
+      previous &&
+      compare(release.version, support.actionbar.continuous) >= 0 &&
+      (release.actionbar !== previous.actionbar || release.playerList !== previous.playerList)
+    if (!previous || boundaries.has(release.version) || patchChange) groups.push([])
+    groups.at(-1)!.push(release)
+  }
+  return groups.reverse().map((group) => {
+    const first = group[0].version
+    const last = group.at(-1)!.version
+    const mixed = (["actionbar", "playerList"] as const).filter((key) =>
+      group.some((row) => row[key] !== group[0][key]),
+    )
+    return {
+      value: first,
+      label: first === last ? first : first + " – " + last,
+      missing: unavailable(group[0]).filter((key) => !mixed.some((id) => id === key)),
+      mixed,
+      patches: mixed.length ? group.slice().reverse() : [],
+    }
+  })
+}
+export const minecraftGroups = groupReleases()

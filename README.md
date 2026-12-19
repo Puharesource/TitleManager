@@ -39,7 +39,7 @@ TitleManager targets Minecraft **1.8 through 26.3**. The plugin requires **Java 
 - Minecraft 1.8 through 1.16 uses explicit per-version legacy NMS modules only where the API cannot cover the feature.
 - Minecraft 1.7 is intentionally no longer supported in the 3.x line.
 
-See the [runtime support matrix](https://titlemanager.tarkan.dev/runtime-support) for the exact behavior by server version.
+See the [runtime support matrix](https://titlemanager.tarkan.dev/reference/compatibility/) for the exact behavior by server version.
 
 ## Install
 
@@ -53,27 +53,19 @@ Fresh installs include default configs and animation files, so the default playe
 
 ## TitleManager HUD Designer
 
-Run `/tm version` in Minecraft or check the startup log. Find that version on [GitHub Releases](https://github.com/Puharesource/TitleManager/releases). For a snapshot, match the build commit too. Use **Assets** from the same release as your JAR. The GitHub source archives can contain a development reference.
+Use an assistant with web access. Copy the short prompt from [Configure with AI](https://titlemanager.tarkan.dev/ai/) or import the [skill ZIP](https://titlemanager.tarkan.dev/titlemanager-minecraft-config.zip). Both use the [online Markdown reference](https://titlemanager.tarkan.dev/ai/docs.md) for current settings, examples, commands and compatibility.
 
-- **Skill upload** — Import `titlemanager-minecraft-config.zip` intact in a client that supports skill ZIPs and bundled files.
-- **Chat** — Paste `titlemanager-hud-prompt.txt` offline, attach `titlemanager-hud-reference.md` or paste `titlemanager-hud-browse.txt` in a chat that can open links.
-- **Skills CLI** — With Node.js and npm installed, extract the skill ZIP into your agent project. From the directory containing the extracted folder, install only HUD Designer.
-
-```sh
-npx skills@latest add ./titlemanager-minecraft-config --skill titlemanager-minecraft-config
-```
-
-For the current development snapshot, install directly from the default branch.
+To install just this skill from the repository with the Skills CLI, run
 
 ```sh
 npx skills@latest add Puharesource/TitleManager --skill titlemanager-minecraft-config
 ```
 
-Check the installed `references/configuration.md` against your plugin. If the release predates these assets or you cannot confirm a match, share the exact version and redacted shipped files. Ask for a mockup until release-specific settings can be verified. For 2.x, back up and let the plugin migrate first. Give the assistant your Minecraft server and client versions and describe what players should see.
+Include your plugin build (`/tm version`) and Minecraft server and client versions when they affect the request. For example, ask your assistant to do the following.
 
-> Wait 1.5 seconds after joining. Show “Welcome to Ravenhold” on the first visit and “Welcome back” on later visits. Hold for three seconds with a half-second fade on each end.
+> Greet every player by name. Show a short welcome on the first visit and “Welcome back” on later visits.
 
-See the [example welcome file](skills/titlemanager-minecraft-config/examples/welcome-title.yml). The installed skill includes its own references and works without browsing or a checkout.
+Release assets include the matching reference and examples for comparing older builds. Check the build commit for snapshots.
 
 ## Validate a configuration offline
 
@@ -131,9 +123,9 @@ footer: |-
 
 The docs site includes local animation previews and a playground, so you can tune animation timing before putting a config on a live server:
 
-- [Animation playground](https://titlemanager.tarkan.dev/animation-playground)
-- [Configuration guide](https://titlemanager.tarkan.dev/configuration)
-- [Built-in animation examples](https://titlemanager.tarkan.dev/built-in-animation-examples)
+- [Animation playground](https://titlemanager.tarkan.dev/playground/)
+- [Configuration guide](https://titlemanager.tarkan.dev/docs/configuration/)
+- [Built-in animation examples](https://titlemanager.tarkan.dev/showcase/)
 
 ## Commands
 
@@ -143,7 +135,6 @@ The docs site includes local animation previews and a playground, so you can tun
 | `/tm reload` | Reload configuration and animations. |
 | `/tm diagnostics` | Inspect runtime modules, integrations, and safe-mode details. |
 | `/tm animations` | List registered animation placeholders. |
-| `/tm scripts` | Check legacy script support. |
 | `/tm title ...` | Send or broadcast title messages. |
 | `/tm actionbar ...` | Send or broadcast actionbar messages. |
 | `/tm scoreboard toggle` | Toggle your sidebar. |
@@ -167,11 +158,11 @@ Use `TitleManagerServices.get(plugin)` for optional integrations, or `TitleManag
 
 API references are generated with both JavaDoc and Dokka:
 
-- [API overview](https://titlemanager.tarkan.dev/api-reference)
-- [JavaDoc](https://titlemanager.tarkan.dev/javadoc)
-- [Dokka Kotlin docs](https://titlemanager.tarkan.dev/dokka)
+- [API overview](https://titlemanager.tarkan.dev/developers/api/)
+- [JavaDoc](https://titlemanager.tarkan.dev/api/javadoc/)
+- [Dokka Kotlin docs](https://titlemanager.tarkan.dev/api/kotlin/)
 
-For migration details, see the [2.x to 3.0 migration guide](https://titlemanager.tarkan.dev/migration-2-to-3).
+For migration details, see the [2.x to 3.0 migration guide](https://titlemanager.tarkan.dev/docs/migration/).
 
 ## Build locally
 
@@ -184,7 +175,8 @@ Use JDK 25 and Node.js 26 with npm. The Gradle wrapper downloads the project's G
 Useful outputs:
 
 - Plugin jar: `apps/bukkit-plugin/build/libs/bukkit-plugin-<version>-all.jar`
-- Documentation site: `docs/site/build/`
+- [Website and Pages build](website/README.md): `build/pages/`
+- Legacy documentation release bundle: `docs/site/build/`
 - Browser preview bundle: `docs/site/vite-dist/`
 - HUD Designer skill ZIP and chat downloads: `build/release-assets/hud-designer/`
 - Local public Maven repository bundle: `build/maven-repository/`

@@ -1,5 +1,5 @@
 enabled: true
-updateIntervalMilliseconds: 250
+updateIntervalMilliseconds: 100
 header: "${portals}"
 footer: "&bMinigames &f/ &ePick a portal"
 worlds: {}

@@ -81,24 +81,6 @@ import kotlin.test.assertTrue
 class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport() {
 
     @Test
-    fun `scripts command reports legacy scripting is unsupported`() {
-        val server = MockBukkit.mock()
-
-        try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
-
-            server.executeConsole("titlemanager", "scripts").apply {
-                assertTrue(hasSucceeded())
-                assertTrue(sender.nextMessage()!!.contains("Legacy TitleManager scripts are not supported in TitleManager Next because arbitrary script execution is disabled."))
-                assertNull(sender.nextMessage())
-            }
-        } finally {
-            MockBukkit.unmock()
-        }
-    }
-
-
-    @Test
     fun `plugin enters safe mode when legacy script files are present`() {
         val server = MockBukkit.mock()
 

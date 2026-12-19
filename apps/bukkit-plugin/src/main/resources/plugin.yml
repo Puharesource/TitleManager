@@ -21,9 +21,6 @@ permissions:
   titlemanager.command.animations:
     description: 'Allows listing registered TitleManager animations.'
     default: op
-  titlemanager.command.scripts:
-    description: 'Allows checking legacy TitleManager script support.'
-    default: op
   titlemanager.command.diagnostics:
     description: 'Allows viewing TitleManager runtime diagnostics.'
     default: op

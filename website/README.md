@@ -1,0 +1,73 @@
+# TitleManager website
+
+Run `bun install --frozen-lockfile` and `bun run dev` from this directory. The Astro site reads the configuration skill and reviewed performance report from the parent checkout. Local website work needs no JDK. Without the release JAR, the install page explains how to build it from source.
+
+## Pages publication
+
+The Docs workflow checks pull requests and main. It bundles the plugin, builds the Viewer and regenerates the Kotlin/JS and API inputs from the same commit. It keeps stable selected by default and adds a download for the exact build used by the examples. To reproduce the publication checks after regenerating the plugin inputs below, run from the repository root with Java 25, Node and Bun installed.
+
+```sh
+./gradlew buildDocsSite preparePluginReleaseJar
+cd website
+bun install --frozen-lockfile
+bunx playwright install chromium
+TITLEMANAGER_SITE_BUILD=1 bun run verify
+bun verify-snippets.ts
+../gradlew -p .. -PwebsiteSnippets :modules:bukkit:api:testClasses
+bun stage-pages.ts
+```
+
+The snippet check extracts the rendered examples, validates the configuration packages with the plugin CLI and prepares Java and Kotlin sources for the API compiler. Companion settings follow the linked examples. The Pages artifact in `build/pages/` contains Astro, the standalone Viewer, HUD Designer downloads, previous Kotlin API paths and redirects. Run `bunx wrangler@4 pages dev ../build/pages` from this directory for a local preview. Only the gated workflow publishes it.
+
+## Development tools
+
+Use Bun with a Node.js release supported by Astro and [Vite+](https://viteplus.dev/guide/). Install Chromium once with `bunx playwright install chromium`. Run `bun run verify` for the full check, unit test and browser test sequence. Vite Task runs these scripts in order.
+
+- `bun run format` formats the website with Oxfmt.
+- `bun run lint` runs Oxlint with type information and the [shadcn rules](https://github.com/shadcn-ui/lint).
+- `bun run check` checks Astro components, formatting, types, lint rules and template classes.
+- `bun run test` runs the example and asset tests with Vitest.
+- `bun run test:browser` builds the site and runs Playwright against a local Vite preview.
+
+Astro handles routing and static page generation. Its Vite dependency resolves to the same Vite and Rolldown build as Vite+. Keep the Vite alias in `package.json` aligned with `bunx vp toolchain` when upgrading Vite+. The project config lives in `vite.config.ts`.
+
+## Lighthouse
+
+Run `bun run build` first. Then run `bun run lighthouse` to check all main site pages on mobile and desktop. The command starts a local production preview, runs Lighthouse through Bunx with Playwright Chromium, and exits with a failure if any category scores below 100. Run on an idle machine to reduce timing variation.
+
+Pass sitemap paths to focus on specific pages, for example `bun run lighthouse / /playground/ /api/core/`. Use `bun run lighthouse --all` for every sitemap entry including generated API pages. A full run takes several hours. The browser suite also checks the sitemap, metadata, local links and AI discovery files on every build it tests.
+
+## Website UI
+
+[Tailwind CSS](https://tailwindcss.com/docs/installation/framework-guides/astro) runs through the Vite plugin. Keep the shared theme and reusable control styles in `src/style.css`. The build loads Tailwind’s theme and utilities without Preflight so the site keeps its element defaults and the shared Minecraft HUD keeps its pixel measurements.
+
+[UI SDK Web Components](https://ui-sdk.dev/docs/web-components) provide the controls across the site. Use `Choice.astro`, `Range.astro` and `Disclosure.astro` for selections, sliders and expandable sections. Use the SDK trigger for dialogs and popovers, `ui-toolbar-button` for grouped actions, and `ui-button` with `onAction` for standalone actions. The command palette uses the site index and the SDK text matcher to preserve aliases and abbreviations. Keep Minecraft rendering and plugin configuration in the preview modules.
+
+In browsers with WebMCP, the site registers UI SDK’s snapshot, query and action tools. The browser asks before an agent overwrites the clipboard or downloads a setup. The browser tests simulate the WebMCP host in an isolated context and exercise the real SDK bridge.
+
+Choose icons in [Icones](https://icones.js.org/collection/lucide). Use `<Icon name="search" />` for Lucide and an explicit collection prefix for a fallback, such as `<Icon name="simple-icons:github" />` for a brand. The Astro component renders SVGs from local Iconify packages at build time. Give the containing control an accessible name.
+
+Oxlint checks script code directly. To check Astro markup, `lint-templates.ts` uses Astro’s editor converter to produce temporary TSX, runs the same shadcn rules and maps diagnostics back to the original files. Use the package scripts above to include this step. When a component needs a scoped CSS selector, add its exact name to the matching template in `scopedStyles` in `lint-templates.config.ts`.
+
+## Versioned inputs
+
+The versioned Kotlin/JS HUD bundle includes both the multiplatform client and core. Rebuild it after changing either module with `./gradlew :modules:hud-client:compileProductionExecutableKotlinJs && sh website/import-hud.sh` from the repository root. The core declarations and three compressed API references in vendor come from TitleManager 3.0.0-SNAPSHOT in this checkout. Website builds use those files directly. The optional plugin release process regenerates them from the repository root with the following commands.
+
+```sh
+./gradlew :modules:hud-client:compileProductionExecutableKotlinJs :modules:core:verifyJsPackageMetadata :modules:core:dokkaGeneratePublicationHtml :modules:bukkit:api:dokkaGeneratePublicationHtml :modules:bukkit:api:dokkaGeneratePublicationJavadoc
+sh website/import-plugin.sh
+```
+
+Update version imports and the displayed revision together when changing releases. Run `bun run releases` from website to refresh the GitHub release snapshot. Review the diff before publishing. Release channels without a JAR remain unavailable. API and configuration files belong to their own build.
+
+The home illustration is original vector artwork from the approved First light sketch. The six other voxel landscapes are generated with `bun scenery.ts`. The existing TitleManager logo is unchanged. HUD typography uses the Viewer’s Minecraft font files and OFL license. The other fonts are self-hosted from Fontsource. Editor changes stay in memory while the page is open. The browser remembers the theme, documentation language, build tool and Minecraft version. No site code sends settings to an external service.
+
+## Plugin stats
+
+The [stats page](https://titlemanager.tarkan.dev/stats/) reads the public [bStats API](https://bstats.org/docs/rest-api) for [TitleManager on Bukkit](https://bstats.org/plugin/bukkit/TitleManager/7318). The homepage requests one server reading when the stats link scrolls into view. The stats page requests 30 days of half-hour server and player counts and loads each breakdown on demand. Requests omit credentials and referrers. Counts reflect participating servers. Builds and automated tests need no bStats connection.
+
+## Minecraft textures
+
+The HUD uses unmodified PNGs from [mc-api](https://mc-api.bisai.dev/). Run `bun run assets` from the website directory to refresh the bundled textures. Review the PNGs and [manifest](public/minecraft/manifest.json) together. The manifest records the Minecraft version, source URLs and SHA-256 hashes. Builds and visitor previews read the local files without sending player names or edits to the API.
+
+The roster pairs all nine default Minecraft characters with their skins and includes a snapshot of Puharesource’s skin. Portraits use the face and outer layer of each texture. The asset refresh uses a fixed UUID for Puharesource. The spare hotbar items and roster are sample game state. TitleManager still controls the text, animations, display positions and progress bars. The website imports the HUD layout independently of the standalone viewer’s offline artwork.

@@ -57,7 +57,7 @@ class AnimationPlaceholderRegistryTest {
         }
 
         assertEquals(
-            setOf("countdown", "text_write", "text_delete", "marquee", "shine"),
+            setOf("countdown", "text_write", "text_delete", "marquee", "shine") + dev.tarkan.titlemanager.animation.Motion.byId.keys,
             registry.keys
         )
     }

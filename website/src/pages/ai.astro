@@ -1,0 +1,111 @@
+---
+import Page from "../layouts/Page.astro"
+import ExampleSwitch from "../components/ExampleSwitch.astro"
+import DocCode from "../components/DocCode.astro"
+import { personalWelcome } from "../lib/settings/welcomes"
+import { releases, docsBuild } from "../lib/releases"
+---
+
+<Page title="Configure with AI">
+  <h1>Configure with AI</h1>
+  <p class="lead">
+    Describe what players should see and when. Your assistant needs web access to look up
+    TitleManager’s current settings and examples.
+  </p>
+  <div class="split">
+    <div class="flex flex-col">
+      <h2>Start a chat</h2>
+      <p>Paste this prompt into your assistant, then add your request.</p>
+      <p id="prompt" data-tags={JSON.stringify(releases.map((r) => r.tag))}>
+        Use {Astro.site!.origin}/<wbr />
+        ai/prompt.md to help me configure TitleManager for my server.
+      </p>
+      <div class="mt-auto flex flex-wrap items-center gap-4">
+        <ui-button data-agent-confirm="Replace the clipboard contents with the starting prompt?">
+          <button class="key" data-copy="prompt">
+            Copy prompt
+          </button>
+        </ui-button>
+        <a href="/ai/prompt.md">Read the instructions</a>
+      </div>
+    </div>
+    <div class="flex flex-col">
+      <h2>Install the skill</h2>
+      <p>
+        If your assistant supports skills, import the ZIP once. Then ask it to configure
+        TitleManager in your own words. The skill looks up the relevant documentation each time.
+      </p>
+      <div class="mt-auto flex flex-wrap items-center gap-4">
+        <a class="btn" id="skill" href="/titlemanager-minecraft-config.zip" download>
+          Download skill
+        </a>
+        <a href="/ai/docs.md">Browse the AI reference</a>
+      </div>
+    </div>
+  </div>
+  <section class="section split items-start">
+    <div>
+      <h2>Welcome every player</h2>
+      <p id="build-note" data-build={docsBuild?.tag} hidden>
+        Your selected version may use different files. Use the{" "}
+        <a href="/download/#examples">documentation build</a> for this example or ask your assistant
+        to adapt it to your installed version.
+      </p>
+      <p>
+        “Greet players by name when they join. Show an emerald on their first visit and their player
+        head with ‘Welcome back’ when they return.”
+      </p>
+      <p>
+        In <code>welcome.yml</code>, <code>{"%{name}"}</code> uses each player’s own name. The{" "}
+        <code>firstJoin</code> block replaces the usual greeting on their first visit.
+      </p>
+      <ExampleSwitch label="Player visit" options={["First visit", "Returning player"]}>
+        {["first", "second"].map((slot) => (
+          <div slot={slot} class="code-preview overflow-hidden rounded-panel">
+            <div class="minecraft" data-greeting={slot}></div>
+          </div>
+        ))}
+      </ExampleSwitch>
+      <p class="pt-4">
+        <a href="/docs/getting-started/">Configure a welcome</a>
+      </p>
+    </div>
+    <DocCode
+      id="answer"
+      label="welcome.yml"
+      copyLabel="example"
+      samples={[{ lang: "yaml", source: personalWelcome }]}
+    />
+  </section>
+</Page>
+<script>
+  import { parse } from "yaml"
+  import { HudPreview, drawHud, sample } from "../lib/hud"
+  const prompt = document.getElementById("prompt")!
+  const tag = new URLSearchParams(location.search).get("version")
+  if (tag && JSON.parse(prompt.dataset.tags!).includes(tag)) {
+    const note = document.getElementById("build-note")!
+    note.hidden = tag === note.dataset.build
+    prompt.textContent = prompt.textContent.replace(
+      "TitleManager for",
+      "TitleManager " + tag + " for",
+    )
+  }
+  const greeting = parse(document.getElementById("answer")!.textContent!)
+  for (const root of document.querySelectorAll<HTMLElement>("[data-greeting]")) {
+    const message = root.dataset.greeting === "first" ? greeting.firstJoin : greeting
+    const hud = new HudPreview()
+    hud.welcome(sample(message.title, true), sample(message.subtitle, true))
+    drawHud(root, hud)
+  }
+</script>
+<style>
+  #prompt {
+    font-size: clamp(0.875rem, 3.75vw, 1rem);
+    background: var(--panel);
+    border-inline-start: 3px solid var(--rose);
+    padding: 1rem;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+</style>

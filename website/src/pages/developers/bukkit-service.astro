@@ -1,0 +1,56 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { bukkit } from "../../lib/bukkit-links"
+import Guide from "../../layouts/Guide.astro"
+import DocCode from "../../components/DocCode.astro"
+import { serviceSamples } from "../../lib/snippets"
+import { descriptor } from "../../lib/developer-examples"
+---
+
+<Guide>
+  <div>
+    <h1>Connect to the Bukkit service</h1>
+    <VersionTags features={["minecraft", "java"]} />
+    <p class="lead">
+      Make Bukkit load TitleManager before your plugin, then get the API instance you’ll use to send
+      messages.
+    </p>
+    <p>
+      Start with the <a href="/developers/">build dependency</a>. If the plugin should also run on
+      servers without TitleManager, use the{" "}
+      <a href="/developers/optional/">optional integration guide</a>.
+    </p>
+    <h2>Set the load order</h2>
+    <p>
+      For a new plugin, save the descriptor as <code>src/main/resources/plugin.yml</code>. Its{" "}
+      <code>main</code> points to the <a href="/developers/actionbar/">LevelUp class</a>. For an
+      existing plugin, keep your own name and main class and add TitleManager to the{" "}
+      <code>depend</code> list.
+    </p>
+    <h2>Get the service</h2>
+    <p>
+      Put the import at the top of your class. Call{" "}
+      <a href={bukkit.require}>
+        <code>TitleManagerServices.require(this)</code>
+      </a>{" "}
+      inside <code>onEnable()</code>. Store the result in a field if your event handlers need it.
+    </p>
+    <p>
+      On startup, TitleManager should enable first. If the lookup fails,{" "}
+      <a href="/developers/troubleshooting/">check the packaged descriptor and load order</a>.
+    </p>
+  </div>
+  <div>
+    <DocCode
+      id="plugin-depend"
+      label="plugin.yml"
+      samples={[{ lang: "yaml", source: descriptor }]}
+    />
+    <DocCode
+      id="service"
+      preference="language"
+      label="Bukkit service"
+      samples={serviceSamples("this")}
+    />
+  </div>
+</Guide>

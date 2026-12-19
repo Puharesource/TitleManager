@@ -1,0 +1,165 @@
+---
+import { fieldSupport, support } from "../../lib/compatibility"
+import VersionTags from "../../components/VersionTags.astro"
+import Guide from "../../layouts/Guide.astro"
+import Icon from "../../components/Icon.astro"
+import { optionalFiles } from "../../lib/settings"
+import tables from "../../generated/reference.json"
+import { referenceFiles } from "../../lib/guides"
+function indexedRow(file: string, row: string[]) {
+  return [
+    ...row,
+    ...fieldSupport(file, row[0]).map((id) => support[id].name + " " + support[id].range),
+  ]
+}
+---
+
+<Guide>
+  <h1>Settings reference</h1>
+  <VersionTags features={["minecraft", "java"]} />
+  <p class="lead">
+    Search for a setting, a message or a Minecraft version. Select a result to jump straight to its
+    entry.
+  </p>
+  <ui-field>
+    <ui-field-label>Filter settings and examples</ui-field-label>
+    <ui-input>
+      <input type="search" id="filter" placeholder="firstJoin, tab list or online" />
+    </ui-input>
+  </ui-field>
+  <p id="count" role="status"></p>
+  <ul id="files">
+    {referenceFiles.map(({ name, href }, i) => (
+      <li data-rows={JSON.stringify(tables[i].rows.map((row) => indexedRow(tables[i].title, row)))}>
+        <a href={href}>
+          <Icon name={tables[i].example ? "file-code-2" : "book-open"} size={18} />
+          {name}
+          <Icon name="arrow-right" size={16} />
+        </a>
+        <div></div>
+      </li>
+    ))}
+    {optionalFiles.map(([name, { entries }]) => (
+      <li
+        data-rows={JSON.stringify(entries.map((entry) => indexedRow(name, [entry.path])))}
+        data-examples={JSON.stringify(entries.map((entry) => entry.href))}
+      >
+        <a href={entries[0].href}>
+          <Icon name="file-code-2" size={18} />
+          {name}
+          <Icon name="arrow-right" size={16} />
+        </a>
+        <div></div>
+      </li>
+    ))}
+  </ul>
+  <h2>How to read a setting</h2>
+  <p>
+    A dot takes you one level deeper in the file. In <code>bars.*.progress</code>, the star stands
+    for the name of your Boss bar. For a bar named <code>main</code>, look under <code>bars</code>,
+    then <code>main</code>, then <code>progress</code>.
+  </p>
+  <p>
+    Square brackets mean a list. For example, <code>rows[].text</code> is the text of one Sidebar
+    row. Shipped values come from the files included with TitleManager.
+  </p>
+  <div class="flex flex-wrap items-center gap-4">
+    <a href="/configuration.md" download>
+      Download the full reference
+    </a>
+    <a href="/docs/getting-started/">Server guide</a>
+  </div>
+</Guide>
+<script>
+  import "@ui-sdk/web/input"
+  import "@ui-sdk/web/field"
+  const input = document.getElementById("filter")!.closest("ui-input")!
+  const files = Array.from(document.querySelectorAll<HTMLElement>("#files li"), (item) => ({
+    item,
+    link: item.querySelector("a")!,
+    results: item.querySelector("div")!,
+    examples: JSON.parse(item.dataset.examples ?? "[]") as string[],
+    rows: JSON.parse(item.dataset.rows!) as string[][],
+  }))
+  function filter(text: string) {
+    const query = text
+      .trim()
+      .toLowerCase()
+      .replace(/tab[ -]?list/g, "player-list")
+      .replace("sidebar", "scoreboard")
+    const terms = query.split(/\s+/)
+    let count = 0
+    files.forEach(({ item, link, rows, results, examples }, i) => {
+      const title = link.textContent.toLowerCase()
+      const full = terms.every((term) => title.includes(term))
+      item.hidden = !full
+      results.replaceChildren()
+      if (full) {
+        count += rows.length
+        return
+      }
+      rows.forEach((row, j) => {
+        const value = (title + " " + row.join(" ")).toLowerCase()
+        if (!terms.every((term) => value.includes(term))) return
+        count++
+        item.hidden = false
+        const hit = document.createElement("a")
+        hit.href = examples[j] ?? link.pathname + "#r-" + i + "-" + j
+        hit.textContent = row[0].replaceAll("\\|", "|")
+        results.append(hit)
+      })
+    })
+    document.getElementById("count")!.textContent = query
+      ? count
+        ? count === 1
+          ? "1 match"
+          : count + " matches"
+        : "No matches. Try a shorter name."
+      : ""
+  }
+  input.addEventListener("valuechange", (event) => filter(event.detail.value))
+  addEventListener("pageshow", () => filter(input.value))
+</script>
+<style>
+  #files {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 2.5rem;
+    margin: 0 0 2rem;
+    padding: 0;
+    list-style: none;
+  }
+  #files li {
+    margin: 0;
+    border-top: 1px solid var(--edge);
+  }
+  #files li > a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 700;
+    color: var(--ink);
+    padding: 1rem 0;
+    text-decoration: none;
+  }
+  #files li > a:hover {
+    color: var(--rose);
+  }
+  #files :global(svg) {
+    color: var(--dim);
+    flex-shrink: 0;
+  }
+  #files :global(svg:last-child) {
+    margin-left: auto;
+  }
+  #files div :global(a) {
+    display: block;
+    padding-bottom: 0.6rem;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 850px) {
+    #files {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

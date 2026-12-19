@@ -1,0 +1,94 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import Guide from "../../layouts/Guide.astro"
+import Code from "../../components/Code.astro"
+import Disclosure from "../../components/Disclosure.astro"
+---
+
+<Guide>
+  <div>
+    <h1>Troubleshoot TitleManager</h1>
+    <VersionTags features={["minecraft", "java"]} />
+    <p>
+      Run <Code inline lang="titlemanager" source="tm version" /> in the console to identify the
+      installed build. Run <Code inline lang="titlemanager" source="tm diagnostics" /> to check
+      which features and integrations are active.
+    </p>
+    <h2>No automatic displays</h2>
+    <p>
+      If diagnostics reports <strong>Config</strong> as <strong>inactive</strong>, check{" "}
+      <code>usingConfig</code> in <a href="/reference/advanced/">advanced.yml</a>. A value of{" "}
+      <code>false</code> enables <a href="/developers/api-only/">API-only mode</a>.
+    </p>
+    <p>
+      If only one display is missing, check its <code>enabled</code> setting and any{" "}
+      <a href="/docs/configuration/">world override</a>.
+    </p>
+    <a href="/developers/troubleshooting/">Troubleshoot a plugin you’re writing</a>
+  </div>
+  <div>
+    <Disclosure title="The console says “Unknown command”">
+      <p>
+        In the console, enter <code>tm version</code> without a slash. In Minecraft chat, use{" "}
+        <code>/tm version</code> as an operator.
+      </p>
+      <p>
+        If the console doesn’t recognize <code>tm</code>, check the TitleManager startup error
+        against the <a href="/reference/compatibility/">Java and Minecraft requirements</a>.
+      </p>
+    </Disclosure>
+    <Disclosure title="My folder has config.yml but no welcome.yml">
+      <p>
+        Check <code>tm version</code>. Older installations keep their settings in a single file.
+        Follow the <a href="/docs/migration/">migration steps</a> before adding any new files. The
+        first successful migration creates a separate file for each feature.
+      </p>
+    </Disclosure>
+    <Disclosure title="Settings fail to load">
+      <p>
+        Find the file and setting named in the first TitleManager error. Check the field’s type and
+        accepted values in the <a href="/reference/">settings reference</a>.
+      </p>
+      <p>
+        After correcting the setting, run <Code inline lang="titlemanager" source="tm reload" />. If
+        validation fails, TitleManager keeps the previous configuration active.
+      </p>
+    </Disclosure>
+    <Disclosure title="No welcome after joining">
+      <p>
+        A nonempty <a href="/reference/welcome/">welcome.yml</a> takes priority over{" "}
+        <code>welcome-title.yml</code> and <code>welcome-actionbar.yml</code>. Edit the active file.
+        Check <code>enabled</code>, the delay and any override for your world.
+      </p>
+      <p>
+        A player who has joined before won’t trigger <code>firstJoin</code> again. Reconnect to
+        check the returning greeting. Ask someone new to join to test the first greeting. If it only
+        fails for one player, check whether they turned off their own welcome.
+      </p>
+    </Disclosure>
+    <Disclosure title="My animation name appears as text">
+      <p>
+        For a built-in effect, compare the expression with the{" "}
+        <a href="/reference/animations/">animation syntax</a>. For a saved animation, compare its
+        name in <code>animations/</code> with{" "}
+        <Code inline lang="titlemanager" source="/tm animations" />. Correct the name, reload and
+        replay the message. You should see the effect in place of its name.
+      </p>
+    </Disclosure>
+    <Disclosure title="Color codes or placeholders appear as text">
+      <p>
+        If players see <code>&amp;a</code>, check <code>textFormat</code> in that feature’s file.
+        Set it to <code>mixed</code> for messages that combine ampersand codes and MiniMessage tags.
+        Otherwise the file can inherit the format from{" "}
+        <a href="/reference/advanced/">advanced.yml</a>.
+      </p>
+      <p>
+        For a missing value, compare the spelling with the{" "}
+        <a href="/reference/placeholders/">placeholder list</a>. Check diagnostics for any required
+        plugin. For external values,{" "}
+        <a href="/docs/placeholderapi/">test the PlaceholderAPI expansion</a> before reloading
+        TitleManager.
+      </p>
+    </Disclosure>
+  </div>
+</Guide>
