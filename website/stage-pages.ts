@@ -88,6 +88,7 @@ if (
 )
   throw Error("Pages must ship the validated plugin")
 for (const path of [
+  "_headers",
   "hud-preview/index.html",
   "hud-designer/titlemanager-minecraft-config.zip",
   "api/javadoc/index.html",

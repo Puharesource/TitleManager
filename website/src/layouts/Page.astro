@@ -3,6 +3,7 @@ import "@fontsource-variable/manrope"
 import manrope from "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url"
 import "@fontsource/jetbrains-mono/500.css"
 import "@fontsource/bricolage-grotesque/latin-800.css"
+import bricolage from "@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-800-normal.woff2?url"
 import "../generated/minecraft-hud.css"
 import minecraft from "../generated/fonts/Minecraft.otf?url"
 import minecraftBold from "../generated/fonts/Minecraft-Bold.otf?url"
@@ -110,7 +111,9 @@ const index = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="preload" href={manrope} as="font" type="font/woff2" crossorigin="anonymous" />
+    {[manrope, bricolage].map((font) => (
+      <link rel="preload" href={font} as="font" type="font/woff2" crossorigin="anonymous" />
+    ))}
     {image && <link rel="preload" href={image} as="image" fetchpriority="high" />}
     {home &&
       [minecraft, minecraftBold].map((font) => (
