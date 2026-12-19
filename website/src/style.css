@@ -24,7 +24,7 @@
 
 :root {
   color-scheme: dark;
-  scrollbar-gutter: stable;
+  overflow-y: scroll;
   --bar-height: 92px;
   --bg: #040613;
   --panel: #101630;
@@ -278,10 +278,10 @@ input::placeholder {
 }
 /* Reserve space for Manrope while the fallback font is visible. */
 .bar [data-wordmark] {
-  min-inline-size: 6.1em;
+  min-inline-size: 6.25em;
 }
 .bar .btn span {
-  min-inline-size: 4.8em;
+  min-inline-size: 5em;
   text-align: center;
 }
 .bar .icon {
@@ -344,12 +344,12 @@ input::placeholder {
   display: grid;
   /* Keep each link anchored during font loading and let longer labels expand. */
   grid-template-columns:
-    minmax(5em, max-content) minmax(5.6em, max-content)
-    minmax(7.7em, max-content) minmax(8.5em, max-content);
+    minmax(5.1em, max-content) minmax(5.8em, max-content)
+    minmax(7.9em, max-content) minmax(8.6em, max-content);
   align-items: center;
   flex: 1;
   margin-left: 4%;
-  gap: clamp(14px, 2vw - 3px, 37px);
+  gap: clamp(14px, 2vw - 7px, 33px);
   font-size: 0.97rem;
   font-weight: 700;
 }

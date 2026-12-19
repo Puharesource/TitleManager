@@ -775,7 +775,9 @@ test("the market counts down to each new offer while a highlight sweeps across t
 test("The Minigames lobby changes the portal prompt and roster news together without resizing the Player list", async ({
   page,
 }) => {
-  await page.clock.install()
+  // Only advance the live roster between measurements, never during a layout read.
+  await page.clock.install({ time: 0 })
+  await page.clock.pauseAt(1000)
   await page.goto("/showcase/?design=Minigames")
   const list = page.locator(".mc-list")
   const preview = page.getByRole("button", { name: "Play preview" })
