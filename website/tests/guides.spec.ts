@@ -147,6 +147,9 @@ test("the sidebar restores its position before the components load and keeps vis
   }
   await page.waitForLoadState("load")
   expect(await link.boundingBox()).toEqual(before)
+  await page.goBack()
+  await expect(admins).toHaveAttribute("aria-expanded", "false")
+  expect(await link.boundingBox()).toEqual(before)
 })
 
 test("the sidebar keeps collapsed groups between topics and opens the destination group", async ({

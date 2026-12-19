@@ -19,7 +19,10 @@ const title = topic.name + " · " + current.label
 ---
 
 <Page title={title}>
-  <Fragment slot="head">{path === current.url && <GuideBookmarks />}</Fragment>
+  <Fragment slot="head">
+    <link rel="expect" href="#guide-pages" blocking="render" />
+    {path === current.url && <GuideBookmarks />}
+  </Fragment>
   <div class="guide">
     <aside>
       <nav aria-label="Documentation" id="contents">
@@ -71,9 +74,11 @@ const title = topic.name + " · " + current.label
             const group = active.closest("ui-accordion-item")
             const key = "tm-docs-sidebar"
             try {
-              const saved = JSON.parse(sessionStorage.getItem(key) ?? "null")
+              const previous = history.state?.[key]
+              const saved = previous ?? JSON.parse(sessionStorage.getItem(key) ?? "null")
               if (saved && rail.offsetWidth) {
-                const open = new Set([...saved.open, group.getAttribute("value")])
+                const open = new Set(saved.open)
+                if (!previous) open.add(group.getAttribute("value"))
                 rail.setAttribute("default-value", [...open].join(","))
                 for (const item of rail.querySelectorAll("ui-accordion-item")) {
                   const expanded = open.has(item.getAttribute("value"))
@@ -105,7 +110,9 @@ const title = topic.name + " · " + current.label
               if (!rail.offsetWidth) return
               try {
                 const open = rail.value ?? rail.getAttribute("default-value").split(",")
-                sessionStorage.setItem(key, JSON.stringify({ open, top: rail.scrollTop }))
+                const state = { open, top: rail.scrollTop }
+                sessionStorage.setItem(key, JSON.stringify(state))
+                history.replaceState({ ...history.state, [key]: state }, "")
               } catch {
                 // Storage is optional.
               }
@@ -220,6 +227,10 @@ const title = topic.name + " · " + current.label
     flex-direction: column;
     padding-block: 1.25rem;
     gap: 0.75rem;
+  }
+  /* A streamed response can paint halfway through the list in browsers without rel=expect. */
+  #contents:not(:has(+ #guide-pages)) {
+    visibility: hidden;
   }
   ui-accordion {
     overflow: auto;
