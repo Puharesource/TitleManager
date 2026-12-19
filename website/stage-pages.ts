@@ -105,6 +105,17 @@ for (const name of new Bun.Glob("**/*.html").scanSync(output + "/api/kotlin")) {
   writeFileSync(file, dokkaPage(readFileSync(file, "utf8")))
 }
 
+// The legacy Web Viewer header has a fixed logo height but measures its width
+// from the SVG. Reserve its square footprint before the image arrives.
+const webViewer = output + "/web-viewer.html"
+writeFileSync(
+  webViewer,
+  readFileSync(webViewer, "utf8").replace(
+    "</head>",
+    "<style>.navbar__logo { aspect-ratio: 1 }</style></head>",
+  ),
+)
+
 // Pages serves only the sample replay. The standalone viewer can also connect
 // to a live server and must keep its own controls.
 const viewer = output + "/hud-preview/index.html"
