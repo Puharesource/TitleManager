@@ -1,0 +1,85 @@
+{
+  "version": "26.4.1",
+  "files": {
+    "item/diamond.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/item/diamond.png",
+      "sha256": "fd11635ec666c3febb9e6dd6d3ec49cdfb4d16a2a1d595ebd10e56b302417d08"
+    },
+    "item/emerald.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/item/emerald.png",
+      "sha256": "7aa1f12ee48666b2c3ae56fd9884ee95bf315795bfd1fd6e4ac3d3811ae3aacb"
+    },
+    "item/experience_bottle.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/item/experience_bottle.png",
+      "sha256": "bf824bc91dc620010fed8c7ae9da9f91d4ce7910317b1a056029fd2dad4b3a8c"
+    },
+    "particle/heart.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/particle/heart.png",
+      "sha256": "eb9c9376bd97b623aaba23fcd37fdfe921eb0890b563dec5fedb1df805ad9fcf"
+    },
+    "item/diamond_sword.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/item/diamond_sword.png",
+      "sha256": "5634a8cb79a70beb306210de9ec492fc2d4dc8f739372683e9882ef06bf63008"
+    },
+    "item/diamond_pickaxe.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/item/diamond_pickaxe.png",
+      "sha256": "dfec8e1467b335133521a42c8fde0f124ba7b5c45c0a84fba789736df4f92325"
+    },
+    "item/bow.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/item/bow.png",
+      "sha256": "1e2cb18545e4ed9286e1120686c3f835d6619b8bd853970f1011163b68426a54"
+    },
+    "item/compass_16.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/item/compass_16.png",
+      "sha256": "f0c1a41cc50cf5e2a3e2bc0477ab063c682cc8498e41ab0b643b4719e8d80ea8"
+    },
+    "item/ender_pearl.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/item/ender_pearl.png",
+      "sha256": "ff40529856c82317ce24cec4ba384971f56aec0f8ce3756e059d2eb17f3b310a"
+    },
+    "item/golden_apple.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/item/golden_apple.png",
+      "sha256": "a5880840585b9e8bf3e50e8002500d81204028215e341500d30ac31c8f0e96d6"
+    },
+    "entity/player/wide/steve.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/entity/player/wide/steve.png",
+      "sha256": "06628f9cef88520da742ab280a01677ce17c99717f964ed89ed791673121094c"
+    },
+    "entity/player/slim/alex.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/entity/player/slim/alex.png",
+      "sha256": "99391ed9dff9581ec88daf23b9b028adc9ac91f52889edcff1c982d0923c0cff"
+    },
+    "entity/player/wide/ari.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/entity/player/wide/ari.png",
+      "sha256": "b77bfca4ff607c1d72ad26867549fb7f0a9317c0811424a189d72cd0d47ca32a"
+    },
+    "entity/player/slim/efe.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/entity/player/slim/efe.png",
+      "sha256": "fa3569f027caadcc17efbb1b46f8d0f2830c408cafc774e1f3bf573f4bb7c419"
+    },
+    "entity/player/wide/kai.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/entity/player/wide/kai.png",
+      "sha256": "f5b3af3440257759f074ae07b630a65195d7222241dc7af1189b954cf7fc3f76"
+    },
+    "entity/player/slim/makena.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/entity/player/slim/makena.png",
+      "sha256": "197307bf92fb9d3adb5808593c88e48ab152335cc4276db4127ccb82d010ca68"
+    },
+    "entity/player/slim/noor.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/entity/player/slim/noor.png",
+      "sha256": "09f9306ed924b1adbb97837d4ca8d09d7057731a26cdecd2076bc8601f752589"
+    },
+    "entity/player/wide/sunny.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/entity/player/wide/sunny.png",
+      "sha256": "c1cf854c5c244a9f07e84b2faba067c20d3cb1156899ca43f85f0efc9a954270"
+    },
+    "entity/player/wide/zuri.png": {
+      "url": "https://mc-api.bisai.dev/v1/assets/textures/entity/player/wide/zuri.png",
+      "sha256": "adc7f1b62cdf791096493d14c3edc8b36fd940e4bf10093fc48f461b0f0a3dba"
+    },
+    "entity/player/custom/puharesource.png": {
+      "url": "https://mc-api.bisai.dev/v1/skin/143b3b133d37419193f8cc9df4dee85f",
+      "sha256": "320c264399a9f2cd0c9f6d383b697e2b5d1806df10fc7db09bd00f8f44899f84"
+    }
+  }
+}

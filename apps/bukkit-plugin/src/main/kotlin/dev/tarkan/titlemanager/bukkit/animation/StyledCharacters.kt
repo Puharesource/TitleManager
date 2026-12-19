@@ -59,6 +59,7 @@ internal fun List<Component>.window(start: Int, width: Int): Component {
 /** Build only the frame being displayed, including when a caller samples a timeline. */
 internal class CharacterAnimation(
     private val readsPlayer: Boolean = false,
+    private val readsFrame: Boolean = false,
     private val frames: (PlayerContext, Boolean) -> List<TimedItem<() -> HudFrame>>
 ) : TimelineAnimation<PlayerContext, HudFrame> {
     override fun singleIterationRenderers(context: PlayerContext, loop: Boolean) = frames(context, loop)
@@ -69,7 +70,7 @@ internal class CharacterAnimation(
     override fun singleIterationFlowWithTimings(context: PlayerContext, isInfinite: Boolean) = flow {
         val cycle = if (readsPlayer) context.readVariables { frames(context, isInfinite) } else frames(context, isInfinite)
         for (frame in cycle) {
-            emit(TimedItem(frame.timing, frame.item()))
+            emit(TimedItem(frame.timing, if (readsFrame) context.readVariables { frame.item() } else frame.item()))
             delay(frame.timing.totalMilliseconds.toLong())
         }
     }

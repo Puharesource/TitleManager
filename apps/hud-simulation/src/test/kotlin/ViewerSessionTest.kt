@@ -972,15 +972,19 @@ class ViewerSessionTest {
             val replay = viewer.submit(buildJsonObject {
                 put("action", "version")
                 put("version", version)
-                put("tick", 30)
+                put("tick", 77)
             })
             val client = Client(version).apply { playerListOpen = true }
             val headers = replay.packets().mapNotNull {
                 client.receive(it)
                 client.playerList?.header
             }
-            assertContains(headers, "§6Ravenhold")
-            assertContains(headers, "§eRavenhold")
+            val visible = headers.filter { it.isNotBlank() }
+            assertEquals("§6Ravenhold", visible.first())
+            assertEquals("§6Ravenhold", visible.last())
+            assertEquals(setOf("Ravenhold"), visible.map { it.replace(Regex("§."), "") }.toSet())
+            val highlights = visible.mapNotNull { Regex("§f(.)").find(it)?.groupValues?.get(1) }
+            assertEquals("Ravenhold", highlights.distinct().joinToString(""))
             assertEquals("§6Ravenhold", client.sidebar?.title)
             assertEquals(listOf("Alice", "", bottom),
                 client.sidebar?.rows?.map { it.text.replace(Regex("§."), "") })

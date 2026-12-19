@@ -1,0 +1,75 @@
+---
+import VersionTags from "./VersionTags.astro"
+import { fieldSupport } from "../lib/compatibility"
+interface Props {
+  file: string
+  path: string
+}
+const { file, path } = Astro.props
+const features = fieldSupport(file, path)
+const explain = [
+  "bars.*.effects.playMusic",
+  "rows[].value",
+  "title",
+  "messages.*.chat",
+  "styles.*.font",
+  "styles.*.shadow",
+  "icons.*.sprite",
+  "icons.*.atlas",
+  "fontFallbacks",
+].includes(path)
+const help: Record<string, [string, string]> = {
+  "placeholder.yml:locale": ["locale", "Language tags and supported locales"],
+  "placeholder.yml:numberFormat": ["numbers", "How number patterns work"],
+  "placeholder.yml:numberFormat.format": ["numbers", "Decimal symbols and examples"],
+  "placeholder.yml:dateFormat": ["dates", "Date and time pattern letters"],
+  "placeholder.yml:formats.*.pattern": ["named", "Allowed number patterns"],
+  "countdowns.yml:countdowns.*.format": ["durations", "Countdown pattern letters"],
+  "countdowns.yml:countdowns.*.timezone": ["zones", "Time zone IDs and offsets"],
+  "countdowns.yml:countdowns.*.deadline": ["zones", "How to write a deadline"],
+}
+const link =
+  help[file + ":" + path] ??
+  (path.endsWith(".duration") ||
+  path === "duration" ||
+  path === "schedules.*.interval" ||
+  path === "timings" ||
+  path === "messages.*.timings"
+    ? ["durations", "Ticks and elapsed time"]
+    : undefined)
+const related: Record<string, [string, string]> = {
+  "advanced.yml:usingConfig": ["/developers/api-only/", "How API-only mode works"],
+  "placeholder.yml:refreshIntervalsMilliseconds": [
+    "/docs/placeholderapi/",
+    "Use a PlaceholderAPI expansion",
+  ],
+  "boss-bars.yml:bars.*.progress.countdown": [
+    "/docs/countdown/#example-countdowns-warnings",
+    "Set up the event Countdown",
+  ],
+  "advanced.yml:fontFallbacks": [
+    "/docs/formatting/#example-styles-font",
+    "Use a resource pack font",
+  ],
+  "announcer.yml:schedules": ["/docs/commands/announce/#schedules", "Inspect active schedules"],
+}
+const other =
+  related[file + ":" + path] ??
+  (path === "textFormat"
+    ? ["/docs/formatting/", "Compare MiniMessage and legacy codes"]
+    : undefined)
+---
+
+<VersionTags features={features} compact explain={explain} />
+
+{link && (
+  <a class="block mt-1" href={"/docs/formats/#" + link[0]}>
+    {link[1]}
+  </a>
+)}
+
+{other && (
+  <a class="block mt-1" href={other[0]}>
+    {other[1]}
+  </a>
+)}

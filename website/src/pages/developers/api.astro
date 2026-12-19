@@ -1,0 +1,29 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import Guide from "../../layouts/Guide.astro"
+import { repo, revision } from "../../lib/content"
+import { bukkit } from "../../lib/bukkit-links"
+---
+
+<Guide>
+  <div>
+    <h1>API reference</h1>
+    <VersionTags features={["minecraft", "java"]} />
+    <p>
+      Start with the Bukkit API for player displays. Use the shared core for text parsing, animation
+      timelines and other work outside a running server.
+    </p>
+    <p>
+      For a Bukkit integration, <a href="/developers/">add the dependency</a>, then{" "}
+      <a href="/developers/actionbar/">send an Actionbar</a> from a player event.
+    </p>
+  </div>
+  <div>
+    <a href={bukkit.api}>TitleManagerApi methods</a>
+    <a href={bukkit.session}>TitleManagerSession lifecycle</a>
+    <a href="/api/javadoc/index.html">Bukkit Javadoc</a>
+    <a href="/api/bukkit/index.html">Bukkit Dokka</a>
+    <a href="/api/core/index.html">Core Dokka</a>
+    <a href={repo + "/tree/" + revision + "/modules/core"}>Core source code</a>
+  </div>
+</Guide>

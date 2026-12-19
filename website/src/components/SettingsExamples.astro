@@ -1,0 +1,130 @@
+---
+import VersionTags from "./VersionTags.astro"
+import { fieldSupport, sampleSupport, fileSupport } from "../lib/compatibility"
+import type { examplesFor } from "../lib/settings"
+import SettingText from "./SettingText.astro"
+import SettingsCode from "./SettingsCode.astro"
+import SettingHelp from "./SettingHelp.astro"
+interface Props {
+  examples: ReturnType<typeof examplesFor>
+}
+const { examples } = Astro.props
+function extraFeatures(example: Props["examples"][number]) {
+  const covered = example.fields.flatMap(({ path }) => fieldSupport(example.file, path))
+  const features = sampleSupport(example.source)
+  if (["welcome-actionbar.yml", "welcome-title.yml", "gradients.yml"].includes(example.file))
+    features.push(...fileSupport(example.file))
+  return [...new Set(features)].filter((feature) => !covered.includes(feature))
+}
+---
+
+<section id="settings" aria-labelledby="settings-heading">
+  <h2 id="settings-heading">Settings and examples</h2>
+  {examples.length > 1 && (
+    <nav aria-label="Settings on this page">
+      {examples.map(({ id, name }) => (
+        <a href={"#" + id}>{name}</a>
+      ))}
+    </nav>
+  )}
+  {examples.map((example) => (
+    <section
+      id={example.id}
+      data-settings-example
+      data-topic
+      aria-labelledby={example.id + "-heading"}
+    >
+      <div>
+        <div>
+          <h3 id={example.id + "-heading"}>{example.name}</h3>
+          <VersionTags features={extraFeatures(example)} />
+          <p>
+            <SettingText text={example.summary} />
+          </p>
+          {example.related && (
+            <p>
+              <a href={example.related.href}>{example.related.label}</a>
+            </p>
+          )}
+        </div>
+        <dl>
+          {example.fields.map(({ path, detail, reference }) => (
+            <div data-setting-path={path}>
+              <dt>
+                {reference ? (
+                  <a href={reference}>
+                    <code>{path}</code>
+                  </a>
+                ) : (
+                  <a href={"#" + example.id + "-yaml"}>
+                    <code>{path}</code>
+                  </a>
+                )}
+              </dt>
+              <dd>
+                <SettingText text={detail} />
+                <SettingHelp file={example.file} path={path} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <SettingsCode example={example} />
+    </section>
+  ))}
+</section>
+<style>
+  #settings {
+    border-top: 1px solid var(--edge);
+    padding-top: 2rem;
+    scroll-margin-top: 1.5rem;
+  }
+  #settings h2,
+  #settings h3 {
+    margin: 0 0 0.8rem;
+  }
+  #settings h3 {
+    font-size: clamp(1.35rem, 1.8vw, 1.65rem);
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem 1.5rem;
+    margin-block: 1.2rem 2rem;
+  }
+  [data-settings-example] {
+    padding-top: 2rem;
+    border-top: 1px solid var(--edge);
+    scroll-margin-top: 0.5rem;
+  }
+  [data-settings-example] + [data-settings-example] {
+    margin-top: 2.5rem;
+  }
+  #settings > h2 + [data-settings-example] {
+    border: 0;
+    padding-top: 1rem;
+  }
+  dl {
+    margin: 1rem 0 0;
+  }
+  dl > div {
+    border-top: 1px solid var(--edge);
+    padding: 0.85rem 0.7rem;
+  }
+  dt {
+    overflow-wrap: anywhere;
+  }
+  dd {
+    margin: 0.35rem 0 0;
+    color: var(--dim);
+  }
+  @media (max-width: 800px) {
+    [data-topic] > div:first-child {
+      display: contents;
+    }
+    dl {
+      order: 1;
+      margin: 0;
+    }
+  }
+</style>

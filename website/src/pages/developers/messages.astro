@@ -1,0 +1,60 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { bukkit } from "../../lib/bukkit-links"
+import Guide from "../../layouts/Guide.astro"
+import DocCode from "../../components/DocCode.astro"
+import Result from "../../components/Result.astro"
+import { configurable, fromConfig } from "../../lib/developer-examples"
+---
+
+<Guide>
+  <div>
+    <h1>Let admins edit a message</h1>
+    <VersionTags features={["actionbar"]} />
+    <p class="lead">
+      Move the level-up greeting into your plugin’s configuration so admins can change the wording
+      without rebuilding the JAR.
+    </p>
+    <ol>
+      <li>
+        Save the YAML as <code>src/main/resources/config.yml</code> in your plugin project.
+      </li>
+      <li>
+        Call <code>saveDefaultConfig()</code> in <code>onEnable()</code>. If the plugin already has
+        a configuration on the server, add <code>level-message</code> to that file too.
+      </li>
+      <li>
+        In the <a href="/developers/actionbar/">LevelUp listener</a>, replace the{" "}
+        <a href={bukkit.actionbar}>
+          <code>sendActionbar</code>
+        </a>{" "}
+        call with the configuration lookup. Keep the <code>player</code> variable.
+      </li>
+    </ol>
+    <h2>Verify the change</h2>
+    <p>
+      Build and install your plugin. Gain a level and look for “LEVEL UP!” with your name. Change
+      those words in <code>plugins/LevelUp/config.yml</code>, restart and gain another level. You
+      should see your edit.
+    </p>
+    <p>
+      To apply future edits from your own reload command, call <code>reloadConfig()</code>. If the
+      key is missing, this listener skips the message.
+    </p>
+    <a href="/reference/placeholders/">Browse player placeholders</a>
+  </div>
+  <div>
+    <DocCode
+      id="level"
+      label="config.yml"
+      samples={[{ lang: "yaml", source: 'level-message: "' + configurable + '"' }]}
+    />
+    <DocCode
+      id="read-message"
+      preference="language"
+      label="Configured Actionbar"
+      samples={fromConfig}
+    />
+    <Result message={configurable} background="/world-2.svg" />
+  </div>
+</Guide>

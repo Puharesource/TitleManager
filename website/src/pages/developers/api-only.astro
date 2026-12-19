@@ -1,0 +1,64 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import Guide from "../../layouts/Guide.astro"
+import Result from "../../components/Result.astro"
+import DocCode from "../../components/DocCode.astro"
+import { message, firstCall } from "../../lib/developer-examples"
+---
+
+<Guide>
+  <div data-intro>
+    <div>
+      <h1>Use TitleManager as a library</h1>
+      <VersionTags features={["actionbar"]} />
+      <p class="lead">
+        Set <code>usingConfig: false</code> to let your plugin control the displays. TitleManager
+        keeps its Bukkit API available and stops sending automatic messages from configuration
+        files.
+      </p>
+    </div>
+    <div>
+      <h2>Disable automatic displays</h2>
+      <ol>
+        <li>
+          Keep <a href="/docs/install/">TitleManager installed</a> on the server. Add the{" "}
+          <a href="/developers/">API dependency</a> to your build and connect to the{" "}
+          <a href="/developers/bukkit-service/">Bukkit service</a> in <code>onEnable()</code>.
+        </li>
+        <li>
+          Open <code>plugins/TitleManager/advanced.yml</code>. Change only <code>usingConfig</code>{" "}
+          from <code>true</code> to <code>false</code>. Keep the other settings and files in place.
+        </li>
+        <li>
+          Run <code>tm reload</code> in the console. Run <code>tm diagnostics</code> and check that{" "}
+          <strong>Config</strong> is <strong>inactive</strong>.
+        </li>
+      </ol>
+      <h2>What changes</h2>
+      <p>
+        This setting applies to the whole server. It disables configured welcomes, Sidebars, Player
+        lists, background Actionbars, Boss bars, scheduled Announcements and configured Countdowns.
+        TitleManager still reads its configuration files. Commands and API calls remain available.
+      </p>
+      <h2>Verify an API call</h2>
+      <p>
+        With the <a href="/developers/actionbar/">LevelUp listener</a> installed, join the server.
+        The configured welcome should stay hidden. Gain a level and check that the Actionbar shows
+        the updated level and XP progress.
+      </p>
+      <p>
+        To restore automatic displays, set <code>usingConfig: true</code> in{" "}
+        <a href="/reference/advanced/">advanced.yml</a> and reload.
+      </p>
+    </div>
+  </div>
+  <div>
+    <DocCode
+      id="using-config"
+      label="advanced.yml"
+      samples={[{ lang: "yaml", source: "usingConfig: false" }]}
+    />
+    <DocCode id="api-actionbar" label="API Actionbar" preference="language" samples={firstCall} />
+    <Result message={message} background="/world-0.svg" />
+  </div>
+</Guide>

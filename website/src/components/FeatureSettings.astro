@@ -1,0 +1,170 @@
+---
+import Choice from "./Choice.astro"
+import Icon from "./Icon.astro"
+import Range from "./Range.astro"
+import { locationReadings } from "../lib/examples"
+const styles = ["solid", "segmented-6", "segmented-10", "segmented-12", "segmented-20"].map(
+  (value) => ({
+    value,
+    label: value === "solid" ? "Solid" : value.split("-")[1] + " segments",
+  }),
+)
+const colors = ["pink", "blue", "red", "green", "yellow", "purple", "white"].map((value) => ({
+  value,
+  label: value[0].toUpperCase() + value.slice(1),
+}))
+---
+
+<div id="featureSettings"></div>
+<template id="settings-welcome">
+  <div class="grid grid-cols-2 gap-3">
+    <Choice
+      id="decoration"
+      label="Subtitle icons"
+      options={[
+        { value: "none", label: "None" },
+        { value: "diamond", label: "Diamonds" },
+        { value: "gems", label: "Rotating gems" },
+      ]}
+    />
+    <ui-field>
+      <ui-field-label>Stay (ticks)</ui-field-label>
+      <ui-number-input id="stay" min="1" max="12000">
+        <ui-number-input-group>
+          <ui-number-input-control>
+            <input />
+          </ui-number-input-control>
+        </ui-number-input-group>
+      </ui-number-input>
+    </ui-field>
+  </div>
+</template>
+<template id="settings-sidebar">
+  <div data-row class="mb-1 grid gap-2 font-bold" aria-hidden="true">
+    <span>Row label</span>
+    <span>Value</span>
+    <span></span>
+  </div>
+  <div id="rows" class="grid gap-2"></div>
+  <div class="my-4 flex items-center gap-3">
+    <ui-button>
+      <button id="addRow" class="key">
+        <Icon name="plus" size={17} /> Add row
+      </button>
+    </ui-button>
+    <output id="rowCount" class="text-sm"></output>
+  </div>
+</template>
+<template id="sidebarRow">
+  <div data-row class="grid items-center gap-2">
+    <ui-input>
+      <input placeholder="Label" maxlength="120" />
+    </ui-input>
+    <ui-input>
+      <input placeholder="Value" maxlength="80" />
+    </ui-input>
+    <ui-button>
+      <button class="key" type="button">
+        <Icon name="trash-2" size={16} />
+      </button>
+    </ui-button>
+  </div>
+</template>
+<template id="settings-actionbar">
+  <Choice
+    id="reading"
+    label="After the message"
+    options={[
+      { value: "none", label: "Nothing" },
+      ...Object.keys(locationReadings).map((value) => ({
+        value,
+        label: value === "Coords" ? "Coordinates" : value,
+      })),
+      { value: "rotate", label: "Rotate location details" },
+    ]}
+  />
+</template>
+<template id="settings-boss-bar">
+  <div class="grid grid-cols-2 gap-x-3">
+    <Choice id="barColor" label="Bar color" options={colors} />
+    <Choice id="barStyle" label="Bar style" options={styles} />
+  </div>
+  <Choice
+    id="barType"
+    label="Progress"
+    options={[
+      { value: "persistent", label: "Fixed" },
+      { value: "timed", label: "Time remaining" },
+    ]}
+  />
+  <div id="fillControl" class="mb-5">
+    <div class="mb-2 flex justify-between font-bold">
+      <span>Fill</span>
+      <output id="percent"></output>
+    </div>
+    <Range id="fill" max={100} value={70} label="Fill percentage" />
+  </div>
+  <div id="barDuration"></div>
+</template>
+<template id="settings-player-list">
+  <ui-field>
+    <ui-field-label>Second header line</ui-field-label>
+    <ui-input>
+      <input id="line" maxlength="80" />
+    </ui-input>
+  </ui-field>
+</template>
+<template id="settings-announcements">
+  <ui-field>
+    <ui-field-label>Repeat every (minutes)</ui-field-label>
+    <ui-number-input id="interval" min="1" max="1440">
+      <ui-number-input-group>
+        <ui-number-input-control>
+          <input />
+        </ui-number-input-control>
+      </ui-number-input-group>
+    </ui-number-input>
+  </ui-field>
+</template>
+<template id="durationField">
+  <ui-field>
+    <ui-field-label>Duration (seconds)</ui-field-label>
+    <ui-number-input id="seconds" min="6" max="86400">
+      <ui-number-input-group>
+        <ui-number-input-control>
+          <input />
+        </ui-number-input-control>
+      </ui-number-input-group>
+    </ui-number-input>
+  </ui-field>
+</template>
+<template id="settings-countdown">
+  <ui-field>
+    <ui-field-label>Final subtitle</ui-field-label>
+    <ui-input>
+      <input id="finish" maxlength="80" />
+    </ui-input>
+  </ui-field>
+  <div class="grid grid-cols-2 gap-3">
+    <div id="countdownDuration"></div>
+    <Choice
+      id="scope"
+      label="Scope"
+      options={[
+        { value: "global", label: "Global" },
+        { value: "player", label: "Personal" },
+      ]}
+    />
+  </div>
+</template>
+<style>
+  ui-field {
+    margin-bottom: 1rem;
+  }
+  [data-row] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px;
+  }
+  #rows button {
+    padding-inline: 0.9rem;
+  }
+</style>

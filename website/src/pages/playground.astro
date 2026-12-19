@@ -1,0 +1,46 @@
+---
+import Page from "../layouts/Page.astro"
+import Editor from "../components/Editor.astro"
+import Icon from "../components/Icon.astro"
+import Choice from "../components/Choice.astro"
+import { features } from "../lib/features"
+---
+
+<Page title="Playground">
+  <h1>Playground</h1>
+  <p class="lead">
+    Choose a feature, preview your changes, then copy or download the YAML for the{" "}
+    <a href="/download/#examples">documentation build</a>.
+  </p>
+  <ui-segmented-control
+    id="features"
+    aria-label="Feature"
+    default-value="welcome"
+    class="mb-7 hidden gap-1.5 lg:flex"
+  >
+    {features.map(({ slug, label, icon }) => (
+      <ui-segmented-control-item value={slug} class="grow">
+        <Icon name={icon} size={19} />
+        {label}
+      </ui-segmented-control-item>
+    ))}
+  </ui-segmented-control>
+  <div class="mb-5 lg:hidden">
+    <Choice
+      id="feature"
+      label="Feature"
+      options={features.map(({ slug, label, icon }) => ({ value: slug, label, icon }))}
+    />
+  </div>
+  <Editor />
+</Page>
+<style>
+  /* Keep the roster steady when an animated header briefly shrinks. */
+  :global(#scene .mc-list) {
+    min-width: min(14em, 100% - 6.25em);
+  }
+  #features ui-segmented-control-item {
+    padding-inline: clamp(6px, 1vw, 18px);
+    font-size: 0.97rem;
+  }
+</style>

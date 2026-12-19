@@ -1,0 +1,330 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import CompatibilityOverview from "../../components/CompatibilityOverview.astro"
+import { fileSupport, fieldSupport } from "../../lib/compatibility"
+import SettingsCode from "../../components/SettingsCode.astro"
+import SettingHelp from "../../components/SettingHelp.astro"
+import SettingText from "../../components/SettingText.astro"
+import Disclosure from "../../components/Disclosure.astro"
+import HudSample from "../../components/HudSample.astro"
+import { featureFor } from "../../lib/features"
+import Guide from "../../layouts/Guide.astro"
+import ConfigSample from "../../components/ConfigSample.astro"
+import Code from "../../components/Code.astro"
+import DocCode from "../../components/DocCode.astro"
+import { settingsByFile } from "../../lib/settings"
+import tables from "../../generated/reference.json"
+import { referenceFiles, referenceDetails } from "../../lib/guides"
+export function getStaticPaths() {
+  return referenceFiles.map(({ href }, i) => ({
+    params: { file: href.split("/")[2] },
+    props: { i },
+  }))
+}
+const { i } = Astro.props
+const { title, rows, head, example } = tables[i]
+const compatibility = title === "Minecraft compatibility"
+const settings = settingsByFile[title]
+const groups = settings?.groups ?? [undefined]
+const { note, guideUrl, guideName, sample } = referenceDetails[i]
+---
+
+<Guide>
+  <div class:list={{ "setting-pair": example }}>
+    <div class="setting-details">
+      <div>
+        <h1>{title}</h1>
+        {!compatibility && <VersionTags features={fileSupport(title)} />}
+        <p>{note}</p>
+        <p>
+          <a href={guideUrl}>{guideName}</a>
+        </p>
+        {title === "advanced.yml" && (
+          <p>
+            <a href="/developers/api-only/">Use TitleManager as a library</a>
+          </p>
+        )}
+        {title === "Registered values" && (
+          <p>
+            <a href="/docs/placeholderapi/">Use PlaceholderAPI expansions</a>
+          </p>
+        )}
+      </div>
+      <div>
+        {rows.length > 20 && (
+          <ui-field>
+            <ui-field-label>Filter {title}</ui-field-label>
+            <ui-input>
+              <input type="search" id="filter" />
+            </ui-input>
+          </ui-field>
+        )}
+        <p id="count" role="status"></p>
+        {settings && (
+          <nav aria-label="Settings on this page" class="grid gap-2">
+            {settings.groups.map((group) => (
+              <a href={"#" + group.id}>{group.name}</a>
+            ))}
+          </nav>
+        )}
+      </div>
+    </div>
+    {example && (
+      <div class="reference-sample">
+        {sample && (
+          <>
+            {featureFor(sample).id === sample ? (
+              <ConfigSample id={sample} name={"example-file-" + i} />
+            ) : (
+              <HudSample id={sample} label={title} />
+            )}
+            <a href={"/playground/?feature=" + featureFor(sample).slug + "&source=docs"}>
+              Open in Playground
+            </a>
+          </>
+        )}
+        {sample ? (
+          <Disclosure title={"Shipped " + title}>
+            <DocCode
+              id={"code-" + i}
+              label={"Default " + title}
+              samples={[{ lang: "yaml", source: example }]}
+            />
+          </Disclosure>
+        ) : (
+          <DocCode id={"code-" + i} label={title} samples={[{ lang: "yaml", source: example }]} />
+        )}
+      </div>
+    )}
+  </div>
+  {compatibility && <CompatibilityOverview />}
+  {groups.map((group) => (
+    <section
+      data-settings-example={group ? true : undefined}
+      id={group?.id}
+      class:list={{ "setting-pair": group }}
+    >
+      <div>
+        {group && <h2>{group.name}</h2>}
+        <div class="overflow-auto" data-table-scroll>
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr>
+                {[...head, ...(example ? ["Shipped value", "Description and example"] : [])].map(
+                  (h) => (
+                    <th>{h}</th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {(group ? group.entries.map((entry) => entry.index) : rows.map((_, j) => j)).map(
+                (j) => {
+                  const row = rows[j]
+                  return (
+                    <tr id={"r-" + i + "-" + j} data-setting-path={group ? row[0] : undefined}>
+                      {row.map((cell, column) => (
+                        <td hidden={!!example && column === 2 && cell === "—"}>
+                          {column === 0 && head[0] === "Syntax" ? (
+                            <Code inline lang="titlemanager" source={cell.replaceAll("\\|", "|")} />
+                          ) : (
+                            cell.replaceAll("\\|", "|")
+                          )}
+                          {!settings && column === row.length - 1 && (
+                            <VersionTags features={fieldSupport(title, row[0])} compact />
+                          )}
+                        </td>
+                      ))}
+                      {settings && (
+                        <td data-explanation>
+                          <SettingText text={settings.entries[j].detail} />{" "}
+                          <SettingHelp file={title} path={row[0]} />
+                          <a href={settings.entries[j].href}>
+                            Example · {settings.entries[j].example}
+                          </a>
+                        </td>
+                      )}
+                    </tr>
+                  )
+                },
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {group && <SettingsCode example={group} />}
+    </section>
+  ))}
+</Guide>
+<script>
+  import "@ui-sdk/web/input"
+  import "@ui-sdk/web/field"
+  const input = document.getElementById("filter")?.closest("ui-input")
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>("article tr[id]")]
+  const count = document.getElementById("count")!
+  function filter(text: string) {
+    const terms = text.trim().toLowerCase().split(/\s+/)
+    let matches = 0
+    for (const row of rows) {
+      row.hidden = !terms.every((term) => row.textContent.toLowerCase().includes(term))
+      if (!row.hidden) matches++
+    }
+    for (const section of document.querySelectorAll<HTMLElement>("[data-settings-example]")) {
+      section.hidden = !section.querySelector("tr[id]:not([hidden])")
+    }
+    count.textContent = text.trim()
+      ? matches
+        ? matches === 1
+          ? "1 match"
+          : matches + " matches"
+        : "No matches. Try a shorter name."
+      : ""
+  }
+  input?.addEventListener("valuechange", (event) => filter(event.detail.value))
+  function reveal() {
+    const target = document.getElementById(location.hash.slice(1))
+    if (!target?.matches("tr, [data-settings-example]")) return
+    if (input) input.value = ""
+    filter("")
+    target.scrollIntoView({ block: target.matches("tr") ? "center" : "start" })
+  }
+  reveal()
+  addEventListener("hashchange", reveal)
+  addEventListener("pageshow", reveal)
+</script>
+<style>
+  th,
+  td {
+    border-bottom: 1px solid var(--edge);
+    padding: 0.8rem;
+    vertical-align: top;
+  }
+  td:first-child {
+    color: var(--link);
+    overflow-wrap: anywhere;
+    min-width: 12rem;
+  }
+  tr {
+    scroll-margin-block: 20vh;
+  }
+  tr:target {
+    background: var(--panel);
+  }
+  p {
+    max-width: 75ch;
+  }
+  input {
+    max-width: 620px;
+  }
+</style>
+
+<style>
+  .setting-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+    gap: clamp(1.5rem, 3vw, 4rem);
+    align-items: start;
+    padding-bottom: 2.5rem;
+  }
+  section.setting-pair {
+    scroll-margin-top: 1.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--edge);
+  }
+  section.setting-pair h2 {
+    margin-top: 0;
+    font-size: 1.55rem;
+  }
+  .setting-pair :global([data-setting-code]) {
+    position: sticky;
+    top: 1.5rem;
+  }
+  .reference-sample {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100svh - 2rem);
+    overflow: auto;
+    scrollbar-width: thin;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .reference-sample :global(.sample) {
+    border-radius: var(--radius-panel);
+    overflow: hidden;
+  }
+  .setting-pair table,
+  .setting-pair tbody {
+    display: block;
+  }
+  .setting-pair thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    overflow: hidden;
+  }
+  .setting-pair tr:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1rem;
+    padding: 1rem 0.7rem;
+    border-bottom: 1px solid var(--edge);
+  }
+  .setting-pair td {
+    border: 0;
+    padding: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    color: var(--dim);
+    font-size: 0.97rem;
+  }
+  .setting-pair td:first-child {
+    width: 100%;
+    font-weight: 500;
+    color: var(--link);
+    font-family: var(--font-mono);
+  }
+  .setting-pair td[data-explanation] {
+    width: 100%;
+    color: var(--ink);
+    margin-top: 0.3rem;
+  }
+  [data-explanation] a {
+    display: block;
+    width: fit-content;
+    margin-top: 0.3rem;
+    font-weight: 600;
+  }
+  .setting-pair td:nth-child(2)::before {
+    content: "Type ";
+  }
+  .setting-pair td:nth-child(3)::before {
+    content: "Unit ";
+  }
+  .setting-pair td:nth-child(4)::before {
+    content: "Required ";
+  }
+  .setting-pair td:nth-child(5)::before {
+    content: "Shipped value ";
+  }
+  @media (max-width: 800px) {
+    .setting-pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .setting-pair :global([data-setting-code]) {
+      position: static;
+      grid-row: 2;
+    }
+    section.setting-pair > div:first-child {
+      display: contents;
+    }
+    .setting-pair .setting-details {
+      display: contents;
+    }
+    .reference-sample {
+      position: static;
+      max-height: none;
+      grid-row: 2;
+    }
+  }
+</style>

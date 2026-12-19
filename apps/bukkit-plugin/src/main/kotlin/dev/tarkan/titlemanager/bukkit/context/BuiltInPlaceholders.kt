@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.bukkit.extensions.formatWorldMinute
 import dev.tarkan.titlemanager.bukkit.extensions.worldMinute
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
+import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.IntermediaryTextNode
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
@@ -219,6 +220,13 @@ internal class BuiltInPlaceholders(
             for (node in parser.parseLine(source).parse()) {
                 val part = when (node) {
                     is IntermediaryVariablePlaceholderNode -> bind(node)
+                    is IntermediaryAnimationPlaceholderNode -> {
+                        if (node.id.lowercase() in setOf("counter", "odometer", "progress")) {
+                            parser.parseLine(node.data.orEmpty()).parseVariables()
+                                .filterIsInstance<IntermediaryVariablePlaceholderNode>().forEach { bind(it) }
+                        }
+                        Refresh.EXTERNAL
+                    }
                     is IntermediaryTextNode -> if ('%' in node.text) Refresh.EXTERNAL else Refresh.ONCE
                     else -> Refresh.EXTERNAL
                 }

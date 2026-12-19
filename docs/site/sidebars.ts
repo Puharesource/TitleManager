@@ -22,7 +22,6 @@ const sidebars: SidebarsConfig = {
         "message-actionbar-command",
         "scoreboard-toggle-command",
         "list-animations-command",
-        "list-scripts-command",
         "reload-command",
         "version-command",
       ],

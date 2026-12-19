@@ -55,7 +55,7 @@ class BrowserClient(version: String, clock: BrowserClock, recipient: String, fir
 
     val bossBars: dynamic get() = client.bossBars.map {
         json("text" to it.text, "runs" to it.richText.browserRuns(), "progress" to it.progress,
-            "color" to it.color, "segments" to it.style.substringAfter('_').toIntOrNull())
+            "color" to it.color, "segments" to it.segments)
     }.toTypedArray()
 
     val sidebar: dynamic get() = client.sidebar?.let { sidebar ->
@@ -118,3 +118,5 @@ class BrowserClient(version: String, clock: BrowserClock, recipient: String, fir
         }
     }
 }
+
+internal val BossBar.segments: Int? get() = style.substringAfter('_').toIntOrNull()

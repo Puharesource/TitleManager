@@ -1,0 +1,48 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import Guide from "../../layouts/Guide.astro"
+import Result from "../../components/Result.astro"
+import DocCode from "../../components/DocCode.astro"
+import ExampleSwitch from "../../components/ExampleSwitch.astro"
+import { timedExample, timedText } from "../../lib/developer-examples"
+import { bukkit } from "../../lib/bukkit-links"
+---
+
+<Guide>
+  <div>
+    <h1>Time an Actionbar message</h1>
+    <VersionTags features={["actionbar"]} />
+    <p class="lead">Update an Actionbar after 40 ticks without restarting its five-second timer.</p>
+    <h2>Set the duration</h2>
+    <p>
+      Import <code>dev.tarkan.titlemanager.time.TitleManagerDuration</code>. In the{" "}
+      <a href="/developers/actionbar/">LevelUp listener</a>, replace the Actionbar call with the
+      example.
+    </p>
+    <p>
+      The third argument to{" "}
+      <a href={bukkit.timedActionbar}>
+        <code>sendActionbar</code>
+      </a>{" "}
+      controls how long the message stays visible. Use <code>seconds(5)</code> for elapsed time or{" "}
+      <code>ticks(100)</code> to follow the server’s clock. Both durations must be positive.
+    </p>
+    <h2>Change the text</h2>
+    <p>
+      Update the returned session after 40 ticks. At 20 ticks per second the first message lasts two
+      seconds, leaving three seconds for the second. Changing the text keeps the original deadline.
+    </p>
+    <p>
+      If the server slows down, the scheduled update can arrive later. Choose a duration in ticks
+      when the two parts need to stay in sync with gameplay.
+    </p>
+    <a href="/developers/sessions/">End a message early</a>
+  </div>
+  <div>
+    <DocCode id="timed-bar" label="Timed Actionbar" preference="language" samples={timedExample} />
+    <ExampleSwitch label="Actionbar timing" options={["On level up", "After 40 ticks"]}>
+      <Result slot="first" message={timedText[0]} background="/world-1.svg" />
+      <Result slot="second" message={timedText[1]} background="/world-1.svg" />
+    </ExampleSwitch>
+  </div>
+</Guide>

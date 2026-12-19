@@ -1,0 +1,53 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import Guide from "../../layouts/Guide.astro"
+import Code from "../../components/Code.astro"
+import DocCode from "../../components/DocCode.astro"
+import Result from "../../components/Result.astro"
+import { exampleServer } from "../../lib/content"
+import { designFiles } from "../../lib/designs"
+import { parse } from "yaml"
+const classic = designFiles(5, exampleServer)["actionbar.yml"]
+---
+
+<Guide>
+  <div>
+    <h1>Use a Showcase design</h1>
+    <VersionTags features={["actionbar", "playerList"]} />
+    <p>
+      A Showcase ZIP contains configuration and animation files. Install all files or merge
+      individual settings into an existing configuration.
+    </p>
+    <p>
+      Choose a design in the <a href="/showcase/">Showcase</a>. Enter your server name and select{" "}
+      <strong>Download setup</strong>.
+    </p>
+    <h2>Install the whole design</h2>
+    <p>
+      Extract the ZIP into <code>plugins/TitleManager/</code>. Move the generated{" "}
+      <code>welcome.yml</code> out of that folder so TitleManager reads the design’s separate{" "}
+      <code>welcome-title.yml</code> and <code>welcome-actionbar.yml</code> files.
+    </p>
+    <h2>Merge individual settings</h2>
+    <p>
+      Copy the settings from the ZIP into the corresponding TitleManager files. For example, copy
+      the Classic message into <a href="/reference/actionbar/">actionbar.yml</a>. Copy any animation
+      files it uses into <code>animations/</code>.
+    </p>
+    <h2>Check the result</h2>
+    <p>
+      Run <Code inline lang="titlemanager" source="/tm reload" /> and check{" "}
+      <Code inline lang="titlemanager" source="/tm diagnostics" />. For the full design, reconnect
+      and press Tab to check the greeting and Player list. For the Actionbar, look just above the
+      hotbar.
+    </p>
+  </div>
+  <div>
+    <Result message={parse(classic).text} background="/showcase/5.svg" />
+    <DocCode
+      id="classic-actionbar"
+      label="Classic · actionbar.yml"
+      samples={[{ lang: "yaml", source: classic }]}
+    />
+  </div>
+</Guide>

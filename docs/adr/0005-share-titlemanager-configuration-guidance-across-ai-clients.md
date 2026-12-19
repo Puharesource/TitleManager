@@ -6,7 +6,7 @@ Publish the skill alongside each TitleManager release. Generate technical refere
 
 ## Consequences
 
-The installed skill and default copyable prompt must work without browsing. The documentation site also offers a downloadable reference file and a short prompt for clients with browsing. Match references to the installed TitleManager version. Admins may be running an older release than the one the assistant knows.
+The installed skill and short prompt use the [online Markdown index](https://titlemanager.tarkan.dev/ai/docs.md). The skill describes the workflow and loads the relevant rules, examples and compatibility tables on demand. This supersedes the original offline prompt. Match references to the installed TitleManager version. Admins may be running an older release than the one the assistant knows.
 
 A chat can return a complete configuration for a fresh installation or just the affected files for an existing one. An agent with file access can back up and edit relevant files, preserving unrelated settings. For 2.x upgrades, let the plugin migrate first. Installing a complete 3.x configuration up front can cause the migrator to skip the admin's settings.
 

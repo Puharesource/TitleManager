@@ -1,0 +1,40 @@
+---
+import Choice from "./Choice.astro"
+import { scenarios } from "../lib/scenarios"
+---
+
+<section id="gameplay" class="section">
+  <h2>Beyond the welcome message</h2>
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="min-w-0 grow">
+      <Choice id="scenario" label="Gameplay" options={scenarios.map(([name]) => name)} />
+    </div>
+    <ui-button>
+      <button class="btn" id="trigger">
+        {scenarios[0][1]}
+      </button>
+    </ui-button>
+    <ui-button>
+      <button class="key" id="pauseGame" hidden>
+        Pause scene
+      </button>
+    </ui-button>
+  </div>
+  <p id="premise" aria-live="polite">
+    {scenarios[0][2]}
+  </p>
+  <div class="relative isolate overflow-hidden rounded-xl">
+    <div id="game" class="minecraft"></div>
+  </div>
+</section>
+<style>
+  #game {
+    position: relative;
+    height: clamp(320px, 40vw, 480px);
+    background: center / cover;
+    --gui-font: min(3.2cqw, 3.1cqh);
+  }
+</style>
+<script>
+  import "../lib/gameplay"
+</script>

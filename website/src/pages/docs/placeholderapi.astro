@@ -1,0 +1,83 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { stringify } from "yaml"
+import Guide from "../../layouts/Guide.astro"
+import Result from "../../components/Result.astro"
+import DocCode from "../../components/DocCode.astro"
+const token = "%statistic_mob_kills%"
+const actionbar = {
+  enabled: true,
+  textFormat: "legacy",
+  updateIntervalMilliseconds: 1000,
+  text: "&b%{name}  &fMob kills: &a" + token,
+}
+const kills = 42
+---
+
+<Guide>
+  <div data-intro>
+    <div>
+      <h1>PlaceholderAPI</h1>
+      <VersionTags features={["actionbar"]} />
+      <p class="lead">
+        Use PlaceholderAPI expansions to display values from other plugins or Minecraft statistics.
+        In this Actionbar, TitleManager supplies the player’s name and the Statistic expansion
+        supplies their mob kill count.
+      </p>
+    </div>
+    <div>
+      <h2>Install the expansion</h2>
+      <ol>
+        <li>
+          Install <a href="https://wiki.placeholderapi.com/">PlaceholderAPI</a> on the same server
+          as TitleManager and restart the server.
+        </li>
+        <li>
+          Run <code>/papi ecloud download Statistic</code> and then <code>/papi reload</code> as an
+          operator.
+        </li>
+        <li>
+          In game, run <code>/papi parse me {token}</code>. Check that the result is a number. Zero
+          is a valid result.
+        </li>
+      </ol>
+      <h2>Use the value in a message</h2>
+      <p>
+        Copy the token with both percent signs into the <code>text</code> field in{" "}
+        <a href="/reference/actionbar/">actionbar.yml</a>. Keep the braces around TitleManager’s{" "}
+        <code>{"%{name}"}</code> placeholder. Run <code>tm reload</code> in the console and compare
+        the Actionbar with the result from PlaceholderAPI.
+      </p>
+      <p>
+        To change how often TitleManager requests this value, set the{" "}
+        <a href="/docs/placeholders/#example-placeholder-refresh">refresh interval for the token</a>{" "}
+        in <code>placeholder.yml</code>.
+      </p>
+      <h2>Handle missing values</h2>
+      <p>
+        If the token appears unchanged, check <code>/papi list</code> for the expansion and{" "}
+        <code>/tm diagnostics</code> for the PlaceholderAPI integration. To show a fallback, replace{" "}
+        <code>{token}</code> with <code>{"%{papi:statistic_mob_kills|default:N/A}"}</code>. Inside{" "}
+        <code>papi:</code>, omit the surrounding percent signs.
+      </p>
+      <p>
+        For other values, check the{" "}
+        <a href="https://wiki.placeholderapi.com/users/placeholder-list/minecraft/">
+          PlaceholderAPI expansion list
+        </a>{" "}
+        for the token and any required plugins. Some plugins register their own placeholders.
+      </p>
+    </div>
+  </div>
+  <div>
+    <Result message={actionbar.text.replace(token, String(kills))} background="/world-3.svg" />
+    <DocCode
+      id="statistic-actionbar"
+      label="actionbar.yml"
+      samples={[{ lang: "yaml", source: stringify(actionbar) }]}
+    />
+    <p>
+      The preview uses a sample count of {kills}. On the server, each player sees their own count.
+    </p>
+  </div>
+</Guide>

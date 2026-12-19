@@ -33,15 +33,17 @@ internal fun <TContext> animationPlaceholders(
     shineColor: (String) -> String = { it },
     animationParser: () -> AnimationParser<TContext>
 ) = AnimationPlaceholderRegistry.build<TContext> {
-    addBuiltinAnimations(gradients, shineColor)
+    // Existing server files keep their names when a new effect ships.
+    addBuiltinAnimations(gradients, shineColor, animationFiles.map { it.nameWithoutExtension.lowercase() }.toSet())
     addAnimationFilePlaceholders(animationFiles, intermediaryParser, animationParser)
 }
 
 internal fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addBuiltinAnimations(
     gradients: GradientsConfiguration,
-    shineColor: (String) -> String
+    shineColor: (String) -> String,
+    existing: Set<String> = emptySet()
 ) {
-    addCoreAnimationPlaceholders(shineColor)
+    addCoreAnimationPlaceholders(shineColor, existing)
     addSimple("cycle", dataSerializer = ColorCycleAnimation.DataSerializer(gradients)) {
         ColorCycleAnimation(it?.timing, it!!.gradient)
     }

@@ -1,0 +1,853 @@
+@import "@ui-sdk/core/layer.css";
+/* Keep the site's element defaults and the shared Minecraft HUD out of Preflight. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./**/*.{astro,ts}";
+
+@theme inline {
+  --color-surface: var(--bg);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--dim);
+  --color-edge: var(--edge);
+  --color-link: var(--link);
+  --color-accent: var(--rose);
+  --color-primary: var(--key-rose);
+  --font-display: var(--display);
+  --font-sans: "Manrope Variable", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+  --radius-dialog: 14px;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #040613;
+  --panel: #101630;
+  --ink: #f7f8ff;
+  --dim: #bfc8ec;
+  --edge: #303859;
+  --link: #9abfff;
+  --syntax-string: #8ceade;
+  --syntax-value: #ffd899;
+  --syntax-comment: #9daacb;
+  --key-rose: #ff859a;
+  --key-highlight: #ffb5c2;
+  --key-base: #b2234e;
+  --key-ink: #10163b;
+  --rose: var(--key-rose);
+  --blue: #385de3;
+  --control-edge: #68769c;
+  --display: "Bricolage Grotesque", "Manrope Variable", sans-serif;
+  accent-color: var(--rose);
+  scrollbar-color: #556294 var(--bg);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f6ff;
+  --panel: #fff;
+  --ink: #10163b;
+  --dim: #404d71;
+  --edge: #c4cce1;
+  --link: #204ac4;
+  --syntax-string: #006758;
+  --syntax-value: #8b4700;
+  --syntax-comment: #546186;
+  --rose: var(--key-base);
+  --key-outline: 1px;
+  --control-edge: #727f9a;
+}
+* {
+  box-sizing: border-box;
+}
+::selection {
+  background: var(--key-highlight);
+  color: #110d28;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--bg);
+  font:
+    550 1rem/1.6 "Manrope Variable",
+    sans-serif;
+}
+a {
+  color: var(--link);
+  text-underline-offset: 0.23em;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  color: var(--rose);
+}
+:focus-visible {
+  outline: 3px solid var(--rose);
+  outline-offset: 4px;
+}
+body,
+button,
+input {
+  font-variant-numeric: tabular-nums;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  caret-color: var(--rose);
+}
+button {
+  cursor: pointer;
+}
+button,
+ui-segmented-control-item,
+.btn {
+  @apply inline-flex min-h-11 items-center justify-center rounded-control border-0 bg-panel font-extrabold text-ink no-underline;
+  padding: 0.75em 1.15em;
+  gap: 0.55rem;
+  line-height: 1.35;
+}
+button:where(:not(.btn, .key, .bar .icon, :disabled, [data-disabled])):hover {
+  background: #374675;
+  color: white;
+}
+button:disabled,
+button[data-disabled] {
+  cursor: default;
+  color: var(--dim);
+}
+[data-preset],
+ui-color-picker ui-popover-trigger button {
+  box-shadow: inset 0 0 0 1px var(--control-edge);
+}
+
+/* Keep the hit area and focus outline fixed as the key face moves. */
+:is(.btn, .key, ui-segmented-control-item) {
+  --face: var(--panel);
+  --rim: var(--control-edge);
+  --shine: transparent;
+  --depth: 2px;
+  --stroke: 1px;
+  --travel: 0px;
+  --pad: 0.75em;
+  position: relative;
+  isolation: isolate;
+  background: none;
+  border-radius: 0;
+  letter-spacing: -0.02em;
+  padding-block: calc(var(--pad) + var(--travel)) calc(var(--pad) + var(--depth) - var(--travel));
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: var(--travel) 0 0;
+    z-index: -1;
+    background: var(--rim);
+    clip-path: polygon(
+      0 6px,
+      3px 6px,
+      3px 3px,
+      6px 3px,
+      6px 0,
+      calc(100% - 6px) 0,
+      calc(100% - 6px) 3px,
+      calc(100% - 3px) 3px,
+      calc(100% - 3px) 6px,
+      100% 6px,
+      100% calc(100% - 6px),
+      calc(100% - 3px) calc(100% - 6px),
+      calc(100% - 3px) calc(100% - 3px),
+      calc(100% - 6px) calc(100% - 3px),
+      calc(100% - 6px) 100%,
+      6px 100%,
+      6px calc(100% - 3px),
+      3px calc(100% - 3px),
+      3px calc(100% - 6px),
+      0 calc(100% - 6px)
+    );
+  }
+  &::after {
+    inset: calc(var(--travel) + var(--stroke)) var(--stroke) calc(var(--depth) - var(--travel));
+    background: linear-gradient(var(--shine) 3px, transparent 3px), var(--face);
+  }
+  &:is(:hover, :focus-visible) {
+    --rim: var(--rose);
+    --face: color-mix(in srgb, var(--panel), var(--rose) 10%);
+  }
+  &:is(.btn, [aria-pressed="true"], [data-checked]) {
+    --face: var(--key-rose);
+    --shine: var(--key-highlight);
+    --rim: var(--key-base);
+    --stroke: var(--key-outline, 0px);
+    color: var(--key-ink);
+
+    &:is(:hover, :focus-visible) {
+      --face: var(--key-highlight);
+      --shine: white;
+    }
+  }
+  &:is(:disabled, [data-disabled]) {
+    --face: var(--panel);
+    --rim: var(--control-edge);
+    --shine: transparent;
+    --stroke: 1px;
+    color: var(--dim);
+    cursor: default;
+  }
+  &:not(:disabled, [data-disabled]):active {
+    --travel: calc(var(--depth) - 1px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: padding-block 80ms ease-out;
+    &::before,
+    &::after {
+      transition:
+        top 80ms ease-out,
+        bottom 80ms ease-out;
+    }
+  }
+  @media (forced-colors: active) {
+    border: 2px solid ButtonText;
+    &::before,
+    &::after {
+      display: none;
+    }
+    &:is([aria-pressed="true"], [data-checked]) {
+      border-color: Highlight;
+    }
+  }
+}
+.btn {
+  --depth: 4px;
+}
+.btn svg * {
+  stroke-width: 2.5;
+}
+ui-segmented-control-item {
+  cursor: pointer;
+}
+input::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+.home header,
+.hero {
+  --rose: var(--key-rose);
+  --key-outline: 0px;
+}
+
+.icon {
+  background: none;
+  color: inherit;
+  padding: 9px;
+  min-width: 42px;
+}
+.icon svg {
+  width: 21px;
+}
+.plain {
+  background: none;
+  color: var(--link);
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.23em;
+}
+.plain:hover {
+  color: var(--rose);
+  background: none;
+}
+.wrap {
+  width: min(91%, 1460px);
+  margin-inline: auto;
+}
+header nav {
+  @apply flex items-center;
+}
+.home header {
+  @apply absolute inset-x-0 top-0 border-0 text-white;
+  background: linear-gradient(#030619bd, transparent);
+}
+.bar {
+  min-height: 92px;
+  gap: 12px;
+}
+.bar .icon {
+  border-radius: 0;
+}
+.brand,
+.bar a:not(.btn),
+.links a:not(.btn) {
+  color: inherit;
+  text-decoration: none;
+}
+.brand {
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  gap: 0.52rem;
+}
+[data-wordmark] {
+  display: grid;
+  justify-items: start;
+  gap: 0.18rem;
+  line-height: 1.1;
+}
+[data-wordmark] small {
+  font-size: clamp(0.625rem, 0.54em, 0.75rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--dim);
+}
+.bar :is(a:not(.btn), .icon):hover,
+.links a:not(.btn):hover,
+:is(#menu, #mobile-menu) a[aria-current] {
+  color: var(--rose);
+}
+:is(#menu, #mobile-menu) a[aria-current],
+.bar .btn[aria-current] span {
+  text-decoration: underline 3px;
+  text-underline-offset: 0.35em;
+  text-decoration-skip-ink: none;
+}
+#current-section {
+  display: block;
+  color: var(--rose);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+@media (width > 1180px) {
+  #current-section[data-in-menu="true"] {
+    display: none;
+  }
+}
+header nav {
+  flex: 1;
+  margin-left: 4%;
+  gap: clamp(14px, 2vw, 40px);
+  font-size: 0.97rem;
+  font-weight: 700;
+}
+#burger,
+[data-theme="light"] #theme svg:first-child,
+:root:not([data-theme="light"]) #theme svg:last-child {
+  display: none;
+}
+footer .links {
+  margin: 1.8rem 0;
+}
+footer p,
+footer button {
+  font-size: 0.9rem;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0 0 1.15rem;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.12;
+  text-wrap: balance;
+  letter-spacing: -0.035em;
+}
+h1,
+.display {
+  font: 800 clamp(2.375rem, 5.5vw, 5.5rem)/1.04 var(--display);
+  letter-spacing: -0.037em;
+}
+h2 {
+  font-size: clamp(1.7rem, 3vw, 3rem);
+}
+h3 {
+  font-size: 1.45rem;
+}
+p,
+li {
+  color: var(--dim);
+  max-width: 68ch;
+}
+li + li {
+  margin-top: 0.7rem;
+}
+.lead {
+  font-size: clamp(1.1rem, 1.6vw, 1.35rem);
+  margin-bottom: 2rem;
+}
+.inner {
+  padding-top: clamp(2rem, 5vw, 5rem);
+  max-width: 1220px;
+}
+.section {
+  @apply mt-16 border-t border-edge pt-12;
+}
+.split {
+  @apply grid grid-cols-2;
+  gap: clamp(1.25rem, 4vw, 5rem);
+}
+.split > * {
+  min-width: 0;
+}
+label,
+ui-field {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+input:not([type="range"]) {
+  @apply w-full min-w-0 rounded-control border border-solid border-edge bg-panel p-3;
+}
+pre,
+code {
+  @apply font-mono;
+  font-weight: 500;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+code:not(pre code) {
+  font-size: 0.9em;
+  background: color-mix(in srgb, var(--edge) 52%, var(--bg));
+  padding: 0.1em 0.32em;
+  border-radius: 0.3em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+pre {
+  font-size: 0.95rem;
+  line-height: 1.65;
+  padding: 1.3rem;
+  @apply overflow-auto rounded-panel bg-panel whitespace-pre-wrap;
+  max-height: 30rem;
+}
+.shiki {
+  color: var(--ink);
+  tab-size: 2;
+}
+/* Keep commands together when they fit on a line. */
+p code.shiki {
+  display: inline-block;
+  max-width: 100%;
+  line-height: 1.32;
+}
+pre.shiki {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+[hidden] {
+  display: none !important;
+}
+:target {
+  scroll-margin: 20px;
+}
+ui-dialog-content {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  max-height: 90svh;
+  overflow: auto;
+  @apply rounded-dialog border-none bg-surface p-5.5 text-ink;
+  width: min(92vw, 660px);
+}
+ui-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: #01051ec9;
+}
+ui-command-input input {
+  flex: 1;
+}
+ui-command-list {
+  display: block;
+}
+.results {
+  max-height: 55vh;
+}
+.results ui-command-item {
+  cursor: pointer;
+  color: var(--link);
+  @apply flex items-center justify-between gap-4 border-t border-edge px-2.5 py-3.25 no-underline wrap-anywhere;
+}
+.results ui-command-item[data-highlighted] {
+  background: var(--panel);
+  outline: 2px solid var(--rose);
+  outline-offset: -2px;
+}
+.results small {
+  @apply shrink-0 text-muted;
+}
+@media (max-width: 480px) {
+  .results ui-command-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+}
+@media (max-width: 1180px) {
+  header nav {
+    display: none;
+  }
+  #mobile-menu {
+    display: grid;
+    margin: 0;
+    padding: 16px 30px;
+    gap: 22px;
+  }
+  #burger {
+    display: flex;
+  }
+  .bar {
+    gap: 4px;
+    min-height: 76px;
+  }
+  .bar .btn {
+    margin-inline: 8px;
+  }
+}
+@media (max-width: 800px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+  .section {
+    margin-top: 2.5rem;
+    padding-top: 2.2rem;
+  }
+  .bar {
+    min-height: 68px;
+  }
+  .bar .brand {
+    font-size: 1.15rem;
+  }
+  .bar img {
+    width: 33px;
+    height: 33px;
+  }
+  .bar .btn {
+    padding-inline: 0.65rem;
+    --pad: 0.65rem;
+    font-size: 0.86rem;
+    margin: 0;
+  }
+  .bar .btn svg {
+    display: none;
+  }
+  .bar .icon {
+    min-width: 36px;
+    padding: 5px;
+  }
+  .bar {
+    width: 95%;
+  }
+  .inner {
+    width: 90%;
+  }
+}
+@media (max-width: 430px) {
+  .bar .brand {
+    font-size: 1rem;
+    gap: 3px;
+  }
+  .bar img {
+    width: 28px;
+    height: 28px;
+  }
+  .bar .icon {
+    min-width: 31px;
+  }
+  .bar .btn {
+    padding-inline: 0.5rem;
+    --pad: 0.5rem;
+  }
+  .bar {
+    gap: 1px;
+  }
+}
+@media (max-width: 365px) {
+  .bar .btn {
+    width: 44px;
+  }
+  .bar .btn svg {
+    display: block;
+  }
+  .bar .btn span {
+    @apply sr-only;
+  }
+}
+
+@property --boss-fill {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 100%;
+}
+/* Cancel any in-flight transition as soon as playback stops. */
+.minecraft,
+ui-slider-indicator,
+ui-slider-thumb {
+  transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .minecraft[data-advancing] {
+    transition: --boss-fill var(--progress-step) linear;
+  }
+  [data-advancing] ui-slider-indicator {
+    transition: width var(--progress-step) linear;
+  }
+  [data-advancing] ui-slider-thumb {
+    transition:
+      left var(--progress-step) linear,
+      right var(--progress-step) linear;
+  }
+}
+.minecraft {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  --gui-font: min(3.3cqw, 5.25cqh);
+  --shadow-offset: 0.125em 0.125em;
+  overflow: hidden;
+  pointer-events: none;
+  text-align: left;
+  font-variant-numeric: normal;
+}
+.minecraft .mc-title,
+.minecraft .mc-subtitle,
+.minecraft .mc-boss > div {
+  width: max-content;
+  left: 50%;
+  translate: -50% 0;
+}
+.minecraft .mc-subtitle {
+  position: absolute;
+}
+.minecraft .mc-title {
+  transform-origin: center bottom;
+}
+/* Size every typing frame against the full title, even when only one letter remains. */
+.minecraft .mc-title[data-full-title]::after {
+  content: attr(data-full-title);
+  display: block;
+  height: 0;
+  visibility: hidden;
+}
+.minecraft .mc-subtitle,
+.minecraft .mc-boss > div {
+  transform-origin: center top;
+}
+.minecraft .mc-sidebar {
+  transform-origin: right center;
+}
+
+.code-preview {
+  position: relative;
+  max-width: 640px;
+  aspect-ratio: 16/9;
+  background: #040613 url(/valley.svg) center/cover;
+}
+
+.minecraft .mc-item,
+.minecraft .mc-heart,
+.minecraft .mc-head {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  image-rendering: pixelated;
+  vertical-align: top;
+}
+/* Face and outer layer are the 8x8 patches at (8,8) and (40,8) on both 64×64 and legacy 64×32 skins. */
+.minecraft .mc-head {
+  background:
+    var(--skin) -5em -1em/8em auto no-repeat,
+    var(--skin) -1em -1em/8em auto no-repeat;
+}
+/* Reserve room for ten player rows, two header and footer lines each, and the hotbar. */
+.minecraft .mc-list {
+  font-size: min(var(--gui-font), 4.65cqh);
+}
+.minecraft .mc-sidebar ~ .mc-list {
+  max-width: 50%;
+}
+.minecraft .mc-list .mc-head {
+  margin-right: 0.25em;
+}
+.minecraft .mc-list .roster > div > div > :first-child {
+  line-height: 1;
+}
+.minecraft .mc-hotbar {
+  /* Use padding for the frame. CSS borders snap to device pixels and shift the grid. */
+  --pixel: calc(1em / 8);
+  border: 0;
+  padding: var(--pixel);
+  box-shadow: inset 0 0 0 var(--pixel) #bebdd1;
+  background-origin: content-box;
+  display: grid;
+  grid-template-columns: repeat(9, calc(20 * var(--pixel)));
+  place-items: center;
+}
+.minecraft .mc-hotbar::before {
+  inset: calc(-1 * var(--pixel)) auto auto calc(-1 * var(--pixel));
+  width: calc(24 * var(--pixel));
+  height: calc(23 * var(--pixel));
+  border: 0;
+  box-shadow: inset 0 0 0 calc(2 * var(--pixel)) white;
+}
+.minecraft .mc-hotbar .mc-item {
+  width: calc(16 * var(--pixel));
+  height: calc(16 * var(--pixel));
+}
+.minecraft .mc-sidebar .score {
+  padding-right: 0.25em;
+}
+
+ui-button,
+ui-input,
+ui-toggle,
+ui-select-trigger,
+ui-toolbar-button,
+ui-dialog-trigger,
+ui-dialog-close,
+ui-popover-trigger {
+  display: contents;
+}
+ui-select {
+  display: grid;
+  min-width: 0;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+ui-select-trigger button {
+  @apply min-w-0 w-full justify-between rounded-control border border-solid border-edge bg-panel p-3 text-left font-bold;
+  line-height: inherit;
+}
+ui-select-trigger svg {
+  flex: none;
+}
+ui-select-item-icon,
+ui-select-value-icon {
+  display: flex;
+  flex: none;
+}
+ui-select-value-icon + ui-select-value {
+  margin-inline-end: auto;
+}
+ui-select-value {
+  overflow-wrap: anywhere;
+}
+ui-select:not(:defined) ui-select-value:empty::before {
+  content: attr(data-initial);
+}
+ui-select-content,
+ui-popover-content {
+  @apply rounded-control border border-solid border-edge bg-panel p-1 text-ink shadow-lg;
+  max-height: min(45svh, var(--available-height, 45svh));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+ui-select-content {
+  width: var(--anchor-width);
+  min-width: min(13rem, 90vw);
+  max-width: 92vw;
+}
+ui-select-item {
+  display: block;
+  padding: 0.65rem;
+  cursor: pointer;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+ui-select-item:has(ui-select-item-icon) {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+ui-select-item[data-selected] {
+  color: var(--link);
+  font-weight: 800;
+}
+ui-select-item[data-highlighted],
+ui-select-item:hover {
+  background: var(--blue);
+  color: white;
+}
+ui-slider {
+  display: block;
+  flex: 1;
+  min-width: 40px;
+  color: var(--rose);
+}
+ui-slider-control {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  touch-action: none;
+  cursor: pointer;
+}
+ui-slider-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 5px;
+  border-radius: 5px;
+  background: var(--control-edge);
+}
+ui-slider-indicator {
+  background: currentColor;
+  height: 100%;
+  border-radius: inherit;
+}
+ui-slider-thumb {
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  border-radius: 50%;
+}
+ui-slider-thumb:has(:focus-visible),
+ui-color-picker-area-thumb:focus-visible,
+ui-color-picker-slider-thumb:focus-visible {
+  outline: 3px solid var(--rose);
+  outline-offset: 3px;
+}
+ui-slider[data-disabled] {
+  color: var(--dim);
+}
+ui-collapsible {
+  display: block;
+  border-block-start: 1px solid var(--edge);
+}
+ui-collapsible-trigger button {
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  background: none;
+  font-size: 1.2rem;
+  padding: 1.1rem 0;
+  overflow-wrap: anywhere;
+}
+ui-collapsible-trigger button:hover {
+  color: var(--link);
+  background: none;
+}
+ui-collapsible-trigger svg {
+  flex: none;
+}
+ui-collapsible-trigger [data-open] svg {
+  transform: rotate(90deg);
+}
+ui-collapsible-panel {
+  display: block;
+}
+input:not([type="range"]),
+ui-select-trigger button,
+ui-popover-content,
+ui-select-content {
+  border-color: var(--control-edge);
+}
+
+ui-field[data-invalid] input {
+  border-color: var(--rose);
+}

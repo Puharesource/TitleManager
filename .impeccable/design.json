@@ -1,0 +1,457 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T14:53:42.247Z",
+  "title": "TitleManager design system",
+  "extensions": {
+    "colorMeta": {
+      "blue": {
+        "role": "secondary",
+        "displayName": "Cobalt",
+        "canonical": "#385de3",
+        "tonalRamp": [
+          "oklch(15% 0.0494 266.91)",
+          "oklch(26% 0.0924 266.91)",
+          "oklch(38% 0.1483 266.91)",
+          "oklch(49% 0.1956 266.91)",
+          "oklch(61% 0.2149 266.91)",
+          "oklch(72% 0.1483 266.91)",
+          "oklch(84% 0.0817 266.91)",
+          "oklch(95% 0.0215 266.91)"
+        ]
+      },
+      "rose": {
+        "role": "primary",
+        "displayName": "Rose",
+        "canonical": "#ff859a",
+        "tonalRamp": [
+          "oklch(15% 0.0342 10.39)",
+          "oklch(26% 0.0640 10.39)",
+          "oklch(38% 0.1027 10.39)",
+          "oklch(49% 0.1354 10.39)",
+          "oklch(61% 0.1488 10.39)",
+          "oklch(72% 0.1027 10.39)",
+          "oklch(84% 0.0566 10.39)",
+          "oklch(95% 0.0149 10.39)"
+        ]
+      },
+      "progress": {
+        "role": "secondary",
+        "displayName": "Played red",
+        "canonical": "#ff4265",
+        "tonalRamp": [
+          "oklch(15% 0.0513 15.61)",
+          "oklch(26% 0.0959 15.61)",
+          "oklch(38% 0.1539 15.61)",
+          "oklch(49% 0.2029 15.61)",
+          "oklch(61% 0.2230 15.61)",
+          "oklch(72% 0.1539 15.61)",
+          "oklch(84% 0.0847 15.61)",
+          "oklch(95% 0.0223 15.61)"
+        ]
+      },
+      "link": {
+        "role": "secondary",
+        "displayName": "Sky link",
+        "canonical": "#9abfff",
+        "tonalRamp": [
+          "oklch(15% 0.0230 261.13)",
+          "oklch(26% 0.0429 261.13)",
+          "oklch(38% 0.0689 261.13)",
+          "oklch(49% 0.0908 261.13)",
+          "oklch(61% 0.0998 261.13)",
+          "oklch(72% 0.0689 261.13)",
+          "oklch(84% 0.0379 261.13)",
+          "oklch(95% 0.0100 261.13)"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Midnight",
+        "canonical": "#040613",
+        "tonalRamp": [
+          "oklch(15% 0.0071 271.99)",
+          "oklch(26% 0.0132 271.99)",
+          "oklch(38% 0.0212 271.99)",
+          "oklch(49% 0.0280 271.99)",
+          "oklch(61% 0.0308 271.99)",
+          "oklch(72% 0.0212 271.99)",
+          "oklch(84% 0.0117 271.99)",
+          "oklch(95% 0.0031 271.99)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Night panel",
+        "canonical": "#101630",
+        "tonalRamp": [
+          "oklch(15% 0.0120 271.51)",
+          "oklch(26% 0.0224 271.51)",
+          "oklch(38% 0.0359 271.51)",
+          "oklch(49% 0.0473 271.51)",
+          "oklch(61% 0.0520 271.51)",
+          "oklch(72% 0.0359 271.51)",
+          "oklch(84% 0.0198 271.51)",
+          "oklch(95% 0.0052 271.51)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Daylight ink",
+        "canonical": "#f7f8ff",
+        "tonalRamp": [
+          "oklch(15% 0.0022 279.69)",
+          "oklch(26% 0.0040 279.69)",
+          "oklch(38% 0.0065 279.69)",
+          "oklch(49% 0.0085 279.69)",
+          "oklch(61% 0.0093 279.69)",
+          "oklch(72% 0.0065 279.69)",
+          "oklch(84% 0.0036 279.69)",
+          "oklch(95% 0.0009 279.69)"
+        ]
+      },
+      "dim": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "#bfc8ec",
+        "tonalRamp": [
+          "oklch(15% 0.0118 274.20)",
+          "oklch(26% 0.0221 274.20)",
+          "oklch(38% 0.0354 274.20)",
+          "oklch(49% 0.0467 274.20)",
+          "oklch(61% 0.0513 274.20)",
+          "oklch(72% 0.0354 274.20)",
+          "oklch(84% 0.0195 274.20)",
+          "oklch(95% 0.0051 274.20)"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Blue divider",
+        "canonical": "#303859",
+        "tonalRamp": [
+          "oklch(15% 0.0135 272.66)",
+          "oklch(26% 0.0253 272.66)",
+          "oklch(38% 0.0405 272.66)",
+          "oklch(49% 0.0534 272.66)",
+          "oklch(61% 0.0587 272.66)",
+          "oklch(72% 0.0405 272.66)",
+          "oklch(84% 0.0223 272.66)",
+          "oklch(95% 0.0059 272.66)"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.00)",
+          "oklch(26% 0.0000 0.00)",
+          "oklch(38% 0.0000 0.00)",
+          "oklch(49% 0.0000 0.00)",
+          "oklch(61% 0.0000 0.00)",
+          "oklch(72% 0.0000 0.00)",
+          "oklch(84% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
+        ]
+      },
+      "light-bg": {
+        "role": "neutral",
+        "displayName": "Pale sky",
+        "canonical": "#f4f6ff",
+        "tonalRamp": [
+          "oklch(15% 0.0028 276.10)",
+          "oklch(26% 0.0052 276.10)",
+          "oklch(38% 0.0084 276.10)",
+          "oklch(49% 0.0111 276.10)",
+          "oklch(61% 0.0122 276.10)",
+          "oklch(72% 0.0084 276.10)",
+          "oklch(84% 0.0046 276.10)",
+          "oklch(95% 0.0012 276.10)"
+        ]
+      },
+      "light-ink": {
+        "role": "neutral",
+        "displayName": "Midnight ink",
+        "canonical": "#10163b",
+        "tonalRamp": [
+          "oklch(15% 0.0164 272.25)",
+          "oklch(26% 0.0307 272.25)",
+          "oklch(38% 0.0492 272.25)",
+          "oklch(49% 0.0649 272.25)",
+          "oklch(61% 0.0713 272.25)",
+          "oklch(72% 0.0492 272.25)",
+          "oklch(84% 0.0271 272.25)",
+          "oklch(95% 0.0071 272.25)"
+        ]
+      },
+      "light-dim": {
+        "role": "neutral",
+        "displayName": "Slate copy",
+        "canonical": "#404d71",
+        "tonalRamp": [
+          "oklch(15% 0.0144 268.49)",
+          "oklch(26% 0.0268 268.49)",
+          "oklch(38% 0.0431 268.49)",
+          "oklch(49% 0.0568 268.49)",
+          "oklch(61% 0.0624 268.49)",
+          "oklch(72% 0.0431 268.49)",
+          "oklch(84% 0.0237 268.49)",
+          "oklch(95% 0.0062 268.49)"
+        ]
+      },
+      "light-edge": {
+        "role": "neutral",
+        "displayName": "Light divider",
+        "canonical": "#c4cce1",
+        "tonalRamp": [
+          "oklch(15% 0.0070 269.08)",
+          "oklch(26% 0.0131 269.08)",
+          "oklch(38% 0.0211 269.08)",
+          "oklch(49% 0.0278 269.08)",
+          "oklch(61% 0.0305 269.08)",
+          "oklch(72% 0.0211 269.08)",
+          "oklch(84% 0.0116 269.08)",
+          "oklch(95% 0.0031 269.08)"
+        ]
+      },
+      "light-link": {
+        "role": "secondary",
+        "displayName": "Cobalt link",
+        "canonical": "#204ac4",
+        "tonalRamp": [
+          "oklch(15% 0.0450 264.84)",
+          "oklch(26% 0.0842 264.84)",
+          "oklch(38% 0.1351 264.84)",
+          "oklch(49% 0.1782 264.84)",
+          "oklch(61% 0.1959 264.84)",
+          "oklch(72% 0.1351 264.84)",
+          "oklch(84% 0.0744 264.84)",
+          "oklch(95% 0.0196 264.84)"
+        ]
+      },
+      "light-rose": {
+        "role": "secondary",
+        "displayName": "Deep rose",
+        "canonical": "#b2234e",
+        "tonalRamp": [
+          "oklch(15% 0.0410 9.51)",
+          "oklch(26% 0.0767 9.51)",
+          "oklch(38% 0.1230 9.51)",
+          "oklch(49% 0.1623 9.51)",
+          "oklch(61% 0.1783 9.51)",
+          "oklch(72% 0.1230 9.51)",
+          "oklch(84% 0.0678 9.51)",
+          "oklch(95% 0.0178 9.51)"
+        ]
+      },
+      "rose-highlight": {
+        "role": "primary",
+        "displayName": "Rose highlight",
+        "canonical": "#ffb5c2",
+        "tonalRamp": [
+          "oklch(15% 0.0342 10.39)",
+          "oklch(26% 0.0640 10.39)",
+          "oklch(38% 0.1027 10.39)",
+          "oklch(49% 0.1354 10.39)",
+          "oklch(61% 0.1488 10.39)",
+          "oklch(72% 0.1027 10.39)",
+          "oklch(84% 0.0566 10.39)",
+          "oklch(95% 0.0149 10.39)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page headings and feature introductions."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings and questions."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Subsections."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Guides and descriptions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Action captions."
+      },
+      "navigation": {
+        "displayName": "Navigation",
+        "purpose": "Site destinations."
+      },
+      "hud": {
+        "displayName": "Game HUD",
+        "purpose": "Messages inside the story."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Configuration and command samples."
+      }
+    },
+    "shadows": [
+      {
+        "name": "hud-soft",
+        "value": "0 2px 20px #130a4d",
+        "purpose": "Soft drop shadow behind the game message over bright sky."
+      }
+    ],
+    "motion": [
+      {
+        "name": "daylight",
+        "value": "filter 1.4s",
+        "purpose": "Shift the valley lighting as the story advances."
+      },
+      {
+        "name": "showcase",
+        "value": "background-position 0.6s",
+        "purpose": "Move the artwork slightly on hover."
+      },
+      {
+        "name": "key-press",
+        "value": "80ms ease-out",
+        "purpose": "Depress the face and label together while the base stays in place."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "navigation",
+        "value": "1180px"
+      },
+      {
+        "name": "story",
+        "value": "1000px"
+      },
+      {
+        "name": "columns",
+        "value": "800px"
+      },
+      {
+        "name": "phone",
+        "value": "650px"
+      },
+      {
+        "name": "compact",
+        "value": "405px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Rose key",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Open the Playground from the homepage.",
+      "html": "<a class=\"ds-button-primary\" href=\"/playground/\">Open Playground <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 17 17 7M7 7h10v10\"/></svg></a>",
+      "css": ".ds-button-primary{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:44px;border:0;padding:.75em 1.15em;font:800 1rem/1.35 \"Manrope Variable\", sans-serif;letter-spacing:-.02em;cursor:pointer;text-decoration:none;background:none;position:relative;isolation:isolate;--travel:0px;--face:var(--rose,#ff859a);--shine:var(--rose-highlight,#ffb5c2);--rim:var(--light-rose,#b2234e);color:var(--light-ink,#10163b);--depth:4px;--stroke:0px;padding-block:calc(.75em + var(--travel)) calc(.75em + var(--depth) - var(--travel))}.ds-button-primary::before,.ds-button-primary::after{content:\"\";position:absolute;inset:var(--travel) 0 0;z-index:-1;background:var(--rim);clip-path:polygon( 0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px) )}.ds-button-primary::after{inset:calc(var(--travel) + var(--stroke)) var(--stroke) calc(var(--depth) - var(--travel));background:linear-gradient(var(--shine) 3px,transparent 3px),var(--face)}.ds-button-primary:is(:hover,:focus-visible){--face:var(--rose-highlight,#ffb5c2);--shine:white}.ds-button-primary:focus-visible{outline:3px solid var(--rose,#ff859a);outline-offset:4px}.ds-button-primary:not(:disabled):active{--travel:calc(var(--depth) - 1px)}.ds-button-primary:disabled{--face:var(--panel,#101630);--rim:#68769c;--shine:transparent;--stroke:1px;cursor:default;color:var(--dim,#bfc8ec)}@media(prefers-reduced-motion:no-preference){.ds-button-primary{transition:padding-block 80ms ease-out}.ds-button-primary::before,.ds-button-primary::after{transition:top 80ms ease-out,bottom 80ms ease-out}}"
+    },
+    {
+      "name": "Secondary action",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Keep a local control quieter than the main action.",
+      "html": "<button class=\"ds-button-secondary\" type=\"button\">Copy YAML</button>",
+      "css": ".ds-button-secondary{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:44px;border:0;padding:.75em 1.15em;font:800 1rem/1.35 \"Manrope Variable\", sans-serif;letter-spacing:-.02em;cursor:pointer;text-decoration:none;background:none;position:relative;isolation:isolate;--travel:0px;--face:var(--panel,#101630);--shine:transparent;--rim:#68769c;color:var(--ink,#f7f8ff);--depth:2px;--stroke:1px;padding-block:calc(.75em + var(--travel)) calc(.75em + var(--depth) - var(--travel))}.ds-button-secondary::before,.ds-button-secondary::after{content:\"\";position:absolute;inset:var(--travel) 0 0;z-index:-1;background:var(--rim);clip-path:polygon( 0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px) )}.ds-button-secondary::after{inset:calc(var(--travel) + var(--stroke)) var(--stroke) calc(var(--depth) - var(--travel));background:linear-gradient(var(--shine) 3px,transparent 3px),var(--face)}.ds-button-secondary:is(:hover,:focus-visible){--rim:var(--rose,#ff859a);--face:color-mix(in srgb,var(--panel,#101630),var(--rose,#ff859a) 10%)}.ds-button-secondary:focus-visible{outline:3px solid var(--rose,#ff859a);outline-offset:4px}.ds-button-secondary:not(:disabled):active{--travel:calc(var(--depth) - 1px)}.ds-button-secondary:disabled{--face:var(--panel,#101630);--rim:#68769c;--shine:transparent;--stroke:1px;cursor:default;color:var(--dim,#bfc8ec)}@media(prefers-reduced-motion:no-preference){.ds-button-secondary{transition:padding-block 80ms ease-out}.ds-button-secondary::before,.ds-button-secondary::after{transition:top 80ms ease-out,bottom 80ms ease-out}}"
+    },
+    {
+      "name": "Text action",
+      "kind": "button",
+      "refersTo": "button-plain",
+      "description": "Offer a secondary preference action in the footer.",
+      "html": "<button class=\"ds-button-plain\" type=\"button\">Clear local drafts and preferences</button>",
+      "css": ".ds-button-plain{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:44px;border:0;border-radius:6px;padding:.75em 1.15em;font:800 1rem/1.35 \"Manrope Variable\", sans-serif;cursor:pointer;text-decoration:none;background:none;color:var(--link,#9abfff);padding:0;text-decoration:underline;text-underline-offset:.23em} .ds-button-plain:hover,.ds-button-plain:active{color:var(--rose,#ff859a)} .ds-button-plain:focus-visible{outline:3px solid var(--rose,#ff859a);outline-offset:4px} .ds-button-plain:disabled{opacity:.55;cursor:default}"
+    },
+    {
+      "name": "Icon action",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "Open site search from the header.",
+      "html": "<button class=\"ds-button-icon\" type=\"button\" aria-label=\"Search site\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 21l-4.34-4.34M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0\"/></svg></button>",
+      "css": ".ds-button-icon{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:44px;border:0;border-radius:6px;padding:.75em 1.15em;font:800 1rem/1.35 \"Manrope Variable\", sans-serif;cursor:pointer;text-decoration:none;background:none;color:var(--ink,#f7f8ff);padding:9px;min-width:42px} .ds-button-icon:hover,.ds-button-icon:active{background:#374675;color:white} .ds-button-icon:focus-visible{outline:3px solid var(--rose,#ff859a);outline-offset:4px} .ds-button-icon svg{width:21px;height:21px} .ds-button-icon:disabled{opacity:.55;cursor:default}"
+    },
+    {
+      "name": "Search field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Search by topic, setting or command.",
+      "html": "<input class=\"ds-field\" type=\"search\" aria-label=\"Search TitleManager\" placeholder=\"Search guides, settings, commands…\">",
+      "css": ".ds-field{box-sizing:border-box;width:100%;padding:12px;border:1px solid var(--edge,#303859);border-radius:6px;color:var(--ink,#f7f8ff);background:var(--panel,#101630);caret-color:var(--rose,#ff859a);font:550 1rem/1.6 \"Manrope Variable\", sans-serif} .ds-field:hover,.ds-field:active{background:var(--panel,#101630)} .ds-field:focus-visible{outline:3px solid var(--rose,#ff859a);outline-offset:4px} "
+    },
+    {
+      "name": "Site navigation",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Highlight the current destination in rose.",
+      "html": "<nav class=\"ds-navigation\"><a href=\"/features/\" aria-current=\"page\">Features</a><a href=\"/showcase/\">Showcase</a><a href=\"/playground/\">Playground</a></nav>",
+      "css": ".ds-navigation a{font:700 .97rem/1.6 \"Manrope Variable\", sans-serif;text-decoration:none;color:var(--ink,#f7f8ff)} .ds-navigation a:hover,.ds-navigation a:active{color:var(--rose,#ff859a)} .ds-navigation a:focus-visible{outline:3px solid var(--rose,#ff859a);outline-offset:4px} .ds-navigation{display:flex;align-items:center;gap:clamp(14px,2vw,40px);flex-wrap:wrap} .ds-navigation a[aria-current]{color:var(--rose,#ff859a)}"
+    },
+    {
+      "name": "Story playback",
+      "kind": "button",
+      "refersTo": "story-playback",
+      "description": "Pause the changing scene.",
+      "html": "<button class=\"ds-story-playback\" type=\"button\" aria-label=\"Pause story\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 4h3v16H6zM15 4h3v16h-3z\"/></svg></button>",
+      "css": ".ds-story-playback{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:44px;border:0;border-radius:6px;padding:.75em 1.15em;font:800 1rem/1.35 \"Manrope Variable\", sans-serif;cursor:pointer;text-decoration:none;border:1px solid #fff9;border-radius:50%;width:54px;height:54px;padding:0;color:white;background:transparent} .ds-story-playback:hover,.ds-story-playback:active{color:white} .ds-story-playback:focus-visible{outline:3px solid var(--rose,#ff859a);outline-offset:4px} .ds-story-playback svg{width:24px;height:24px}"
+    },
+    {
+      "name": "Story cue",
+      "kind": "button",
+      "refersTo": "story-cue",
+      "description": "Jump to a moment in the player’s day.",
+      "html": "<button class=\"ds-story-cue\" type=\"button\" aria-pressed=\"true\"><i></i><small>01</small>Welcome</button>",
+      "css": ".ds-story-cue{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:44px;border:0;border-radius:6px;padding:.75em 1.15em;font:800 1rem/1.35 \"Manrope Variable\", sans-serif;cursor:pointer;text-decoration:none;position:relative;width:100%;justify-content:start;padding:19px 0 0;border-radius:0;background:none;color:#c5c6e2;font-size:17px} .ds-story-cue:hover,.ds-story-cue:active{color:white} .ds-story-cue:focus-visible{outline:3px solid var(--rose,#ff859a);outline-offset:4px} .ds-story-cue i{position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(to right,#ff4265 var(--played,32%),#acb6dc55 var(--played,32%))} .ds-story-cue small{font-size:13px;letter-spacing:1px;color:#b1bad6} .ds-story-cue[aria-pressed=true]{color:white} .ds-story-cue[aria-pressed=true] small{color:#ff879c}"
+    },
+    {
+      "name": "Lesson link",
+      "kind": "custom",
+      "refersTo": "lesson",
+      "description": "Open one guide in the lesson sequence.",
+      "html": "<a class=\"ds-lesson\" href=\"/docs/#guide-2\"><small>01</small>Welcome Steve<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 17 17 7M7 7h10v10\"/></svg></a>",
+      "css": ".ds-lesson{display:flex;gap:16px;align-items:center;border-top:1px solid var(--edge,#303859);padding:16px 0;font:550 1.18rem/1.6 \"Manrope Variable\", sans-serif;text-decoration:none;color:var(--link,#9abfff)} .ds-lesson:hover,.ds-lesson:active{color:var(--rose,#ff859a)} .ds-lesson:focus-visible{outline:3px solid var(--rose,#ff859a);outline-offset:4px} .ds-lesson svg{margin-left:auto;width:24px;height:24px} .ds-lesson small{font-size:13px;letter-spacing:1px;color:#ff879c}"
+    },
+    {
+      "name": "Configuration sample",
+      "kind": "custom",
+      "refersTo": "code-block",
+      "description": "Keep command examples selectable.",
+      "html": "<pre class=\"ds-code-block\"><code>/tm version</code></pre>",
+      "css": ".ds-code-block{max-height:30rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:1.3rem;background:var(--panel,#101630);color:var(--ink,#f7f8ff);border-radius:10px;font:.95rem/1.65 ui-monospace,monospace} .ds-code-block:hover,.ds-code-block:active{background:var(--panel,#101630)} .ds-code-block:focus-visible{outline:3px solid var(--rose,#ff859a);outline-offset:4px} .ds-code-block code{font:inherit}"
+    }
+  ],
+  "narrative": {
+    "northStar": "First light",
+    "overview": "The first thing a player sees is their server name suspended above a valley at dawn. The landscape works like a theater backdrop. The square sun and its reflection draw the eye toward the center, while darker trees on both banks frame the message.\n\nAs daylight moves across the valley, the player sees a different effect at each stop. The same blue, rose and white carry over into the controls. On guides and settings pages, a steady text column and fine rules give the reader room to work.",
+    "keyCharacteristics": [
+      "A luminous horizon between stepped silhouettes.",
+      "Three distinct voices for page headings, instructions and game messages.",
+      "Visible playback controls and direct access to every moment."
+    ],
+    "rules": [
+      {
+        "name": "The Horizon Rule",
+        "body": "Keep the valley dark at its edges in both themes so white game messages and playback controls remain visible.",
+        "section": "colors"
+      },
+      {
+        "name": "The Player Rule",
+        "body": "Use Minecraft only for text a player would see in the game. Keep the controls around the preview in Manrope.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep all five moments directly selectable, including on phones.",
+      "Do start with a visible, paused example when reduced motion is enabled.",
+      "Do keep a single 1px rule between adjacent lesson rows."
+    ],
+    "donts": [
+      "Don't use the pixel face for instructions, navigation or configuration values.",
+      "Don't recolor or stretch the TitleManager logo when switching themes.",
+      "Don't hide the current effect behind an automatic transition while someone focuses its Playground link."
+    ]
+  }
+}

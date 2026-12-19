@@ -1,0 +1,50 @@
+{
+  "name": "titlemanager-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun prepare.ts && astro dev",
+    "build": "bun prepare.ts && astro build",
+    "preview": "vp preview",
+    "lighthouse": "node lighthouse.mjs",
+    "test": "bun prepare.ts && vp test run",
+    "lint": "bun prepare.ts && vp lint --deny-warnings && bun lint-templates.ts",
+    "check": "bun prepare.ts && astro check && vp check --deny-warnings && bun lint-templates.ts",
+    "assets": "bun refresh-assets.ts",
+    "releases": "bun refresh-releases.ts",
+    "test:browser": "vp run build && playwright test",
+    "format": "vp fmt",
+    "verify": "vp run check && vp run test && vp run test:browser"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource/bricolage-grotesque": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@iconify-json/lucide": "^1.2.168",
+    "@iconify-json/simple-icons": "^1.2.107",
+    "@iconify/utils": "^3.1.8",
+    "@tailwindcss/vite": "^4.3.5",
+    "@ui-sdk/core": "^0.1.0-beta.25",
+    "@ui-sdk/web": "^0.1.0-beta.25",
+    "astro": "^7.5.2",
+    "fflate": "^0.8.4",
+    "shiki": "4.6.1",
+    "tailwindcss": "^4.3.5",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@astrojs/astro2tsx": "0.1.6",
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/compiler-rs": "0.5.3",
+    "@playwright/test": "^1.66.0",
+    "@shadcn/lint": "^0.2.5",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.12",
+    "entities": "4.5.0",
+    "typescript": "6",
+    "vite-plus": "1.11.1"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001"
+  }
+}

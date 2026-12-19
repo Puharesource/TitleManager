@@ -1,0 +1,55 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { bukkit } from "../../lib/bukkit-links"
+import Guide from "../../layouts/Guide.astro"
+import DocCode from "../../components/DocCode.astro"
+import Result from "../../components/Result.astro"
+import { listener, message } from "../../lib/developer-examples"
+---
+
+<Guide>
+  <div>
+    <h1>Send an Actionbar on level up</h1>
+    <VersionTags features={["actionbar"]} />
+    <p class="lead">
+      Show the player their new level and XP progress when they gain a level. Spending XP at an
+      enchanting table won’t trigger the message.
+    </p>
+    <h2>Register the listener</h2>
+    <ol>
+      <li>
+        Add the <a href="/developers/">API dependency</a> and the{" "}
+        <a href="/developers/bukkit-service/">plugin.yml descriptor</a>.
+      </li>
+      <li>
+        Create <code>LevelUp.java</code> or <code>LevelUp.kt</code> in the{" "}
+        <code>dev.example.levels</code> package. Copy the complete class, including the listener
+        registration.
+      </li>
+      <li>
+        Build the JAR. For Kotlin, include the Kotlin standard library in your plugin or provide it
+        at runtime.
+      </li>
+    </ol>
+    <h2>Verify the listener</h2>
+    <p>
+      With your plugin and <a href="/docs/install/">TitleManager installed</a>, gain a level to
+      trigger the listener.
+    </p>
+    <p>
+      Look above the hotbar for <strong>LEVEL</strong> followed by your new level. If nothing
+      appears, <a href="/developers/troubleshooting/">check the listener</a>.
+    </p>
+    <p>
+      To change the display type, replace the{" "}
+      <a href={bukkit.actionbar}>
+        <code>sendActionbar</code>
+      </a>{" "}
+      call in <code>onLevelChange</code>. Keep display calls on the server thread.
+    </p>
+  </div>
+  <div>
+    <DocCode id="send-level" preference="language" label="XP Actionbar" samples={listener} />
+    <Result message={message} background="/world-4.svg" />
+  </div>
+</Guide>

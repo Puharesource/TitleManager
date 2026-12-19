@@ -1,0 +1,74 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import Guide from "../../layouts/Guide.astro"
+import Code from "../../components/Code.astro"
+import ConfigSample from "../../components/ConfigSample.astro"
+import { docsBuild } from "../../lib/releases"
+---
+
+<Guide>
+  <div>
+    <h1>Install TitleManager</h1>
+    <VersionTags features={["minecraft", "java"]} />
+    <p class="lead">
+      Check that your server build runs on the required Java runtime. Look up your release in the{" "}
+      <a href="/reference/compatibility/">Minecraft compatibility table</a>.
+    </p>
+    <p>
+      For an existing 2.x installation, follow the <a href="/docs/migration/">migration guide</a>.
+    </p>
+    <h2>Install the plugin JAR</h2>
+    <ol>
+      <li>
+        {docsBuild ? (
+          <>
+            <a href={docsBuild.jar} download>
+              Download TitleManager {docsBuild.tag}
+            </a>
+            . This JAR matches the examples.
+          </>
+        ) : (
+          <>
+            From the repository root, run <code>./gradlew preparePluginReleaseJar</code>. Use the
+            JAR in <code>build/release-assets/</code> to match the examples.
+          </>
+        )}{" "}
+        For other versions, see <a href="/download/">all downloads</a>.
+      </li>
+      <li>
+        Place the JAR in <code>plugins/</code> and restart the server. TitleManager creates its
+        configuration files in <code>plugins/TitleManager/</code>.
+      </li>
+      <li>
+        Run <Code inline lang="titlemanager" source="tm version" /> in the console to confirm the
+        installed version.
+      </li>
+    </ol>
+    <h2>Verify the welcome configuration</h2>
+    <ol>
+      <li>
+        In <code>plugins/TitleManager/welcome.yml</code>, set the default greeting and the{" "}
+        <code>firstJoin</code> override as shown in the <a href="#welcome-example">example</a>.
+      </li>
+      <li>
+        In the <code>title</code> line, replace <strong>TM Example Server</strong> with your server
+        name. Leave <code>{"%{name}"}</code> in the subtitles. TitleManager fills it in for each
+        player.
+      </li>
+      <li>
+        Run <Code inline lang="titlemanager" source="tm reload" /> in the console.
+      </li>
+    </ol>
+    <p>
+      Join the server, wait a second, then reconnect. You should see your server name and “Welcome
+      back” with your Minecraft name. A new player sees “Welcome” on their first visit.
+    </p>
+    <a href="/docs/troubleshooting/">Troubleshoot missing messages and console errors</a>
+  </div>
+  <div id="welcome-example">
+    <ConfigSample id="welcome" />
+    <a href="/playground/?feature=welcome&source=docs">Edit welcome.yml in the Playground</a>
+    <a href="/docs/getting-started/#settings">Welcome timing, variants and world overrides</a>
+    <a href="/reference/welcome/">All welcome.yml settings</a>
+  </div>
+</Guide>

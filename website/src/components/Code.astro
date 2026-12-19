@@ -1,0 +1,28 @@
+---
+import groovy from "shiki/langs/groovy.mjs"
+import xml from "shiki/langs/xml.mjs"
+import java from "shiki/langs/java.mjs"
+import kotlin from "shiki/langs/kotlin.mjs"
+import shell from "shiki/langs/shellscript.mjs"
+import { highlighter, tokens, type Language } from "../lib/syntax"
+
+interface Props {
+  id?: string
+  lang: Language
+  hidden?: boolean
+  source: string
+  inline?: boolean
+}
+const { id, lang, source, inline, hidden } = Astro.props
+// Only the static build needs these languages.
+if (!highlighter.getLoadedLanguages().includes(lang)) {
+  highlighter.loadLanguageSync(java, kotlin, shell, groovy, xml)
+}
+const Tag = inline ? "code" : "pre"
+---
+
+<Tag id={id} hidden={hidden} class="shiki" data-language={lang}>
+  {tokens(source, lang).map(({ content, color }) =>
+    color ? <span style={{ color }}>{content}</span> : content,
+  )}
+</Tag>

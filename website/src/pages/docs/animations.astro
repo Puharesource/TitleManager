@@ -1,0 +1,57 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import Guide from "../../layouts/Guide.astro"
+import ConfigSample from "../../components/ConfigSample.astro"
+---
+
+<Guide>
+  <div data-intro>
+    <div>
+      <h1>Animations</h1>
+      <VersionTags features={["actionbar"]} />
+      <p class="lead">
+        Use an animation expression in a YAML text field to animate part of a message. This
+        Actionbar applies <code>wave</code> to a single word.
+      </p>
+    </div>
+    <div>
+      <h2>Read the expression</h2>
+      <p>
+        The example animates just the word <strong>Exploring</strong>. The effect name is{" "}
+        <code>wave</code>. The square brackets hold its settings. The words after the brackets are
+        the text it animates.
+      </p>
+      <p>
+        Place <code>{"%{biome}"}</code> outside the closing brace to update the biome name without
+        animating it.
+      </p>
+      <h2>Adjust the effect</h2>
+      <ol>
+        <li>
+          Open{" "}
+          <a href="/playground/?feature=actionbar&source=docs">this example in the Playground</a>.
+          Change Exploring to a short phrase.
+        </li>
+        <li>
+          Change <strong>Step time (ticks)</strong> from 3 to 6. Each color now takes twice as long
+          to move to the next position.
+        </li>
+        <li>
+          Choose colors that differ in brightness so the wave stays visible against both sky and
+          stone.
+        </li>
+        <li>
+          Apply the YAML in <a href="/reference/actionbar/">actionbar.yml</a> and{" "}
+          <a href="/docs/configuration/">reload the file</a>.
+        </li>
+      </ol>
+      <p>
+        <a href="/showcase/#animation-gallery">Preview built-in animations</a> or look up the{" "}
+        <a href="/reference/animations/">syntax for each animation</a>.
+      </p>
+    </div>
+  </div>
+  <div>
+    <ConfigSample id="hint" />
+  </div>
+</Guide>

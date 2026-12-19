@@ -1,0 +1,229 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import Page from "../../layouts/Page.astro"
+import Icon from "../../components/Icon.astro"
+import GuideBookmarks from "../../components/GuideBookmarks.astro"
+import { repo } from "../../lib/content"
+
+const audiences = [
+  {
+    label: "Server admins",
+    href: "/docs/getting-started/",
+    scene: "/world-5.svg",
+    intro: "Install the plugin, configure displays in YAML and troubleshoot errors.",
+  },
+  {
+    label: "Developers",
+    href: "/developers/getting-started/",
+    scene: "/world-4.svg",
+    intro: "Add the Bukkit API to a Java or Kotlin plugin and manage player displays.",
+  },
+]
+const shortcuts = [
+  {
+    group: "Server guides",
+    links: [
+      ["download", "Install TitleManager", "/docs/install/"],
+      ["file-pen-line", "Edit a configuration file", "/docs/configuration/"],
+      ["wrench", "Troubleshoot TitleManager", "/docs/troubleshooting/"],
+    ],
+  },
+  {
+    group: "Developer guides",
+    links: [
+      ["package-plus", "Add the Bukkit API", "/developers/"],
+      ["zap", "Send an Actionbar", "/developers/actionbar/"],
+      ["braces", "API reference", "/developers/api/"],
+    ],
+  },
+  {
+    group: "Quick reference",
+    links: [
+      ["file-code-2", "Settings and placeholders", "/reference/"],
+      ["terminal", "Commands and permissions", "/docs/commands/"],
+      ["blocks", "Minecraft compatibility", "/reference/compatibility/"],
+    ],
+  },
+]
+---
+
+<Page title="Documentation">
+  <GuideBookmarks slot="head" />
+  <div class="directory">
+    <div class="flex flex-wrap items-center justify-between gap-5">
+      <h1>Documentation</h1>
+      <ui-dialog-trigger for="finder">
+        <button type="button">
+          <Icon name="search" size={18} />
+          Search docs
+          <kbd aria-hidden="true">/</kbd>
+        </button>
+      </ui-dialog-trigger>
+    </div>
+    <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span class="text-sm">Server requirements</span>
+      <VersionTags features={["minecraft", "java"]} compact />
+    </div>
+    <nav aria-label="Choose your documentation" class="audiences">
+      {audiences.map(({ label, href, scene, intro }) => (
+        <a href={href}>
+          <img src={scene} alt="" width="640" height="180" />
+          <div>
+            <h2>
+              {label}
+              <Icon name="arrow-right" size={28} />
+            </h2>
+            <p>{intro}</p>
+          </div>
+        </a>
+      ))}
+    </nav>
+    <div class="shortcuts">
+      {shortcuts.map(({ group, links }) => (
+        <nav aria-label={group}>
+          <h2>{group}</h2>
+          {links.map(([icon, name, url]) => (
+            <a href={url}>
+              <Icon name={icon} size={18} />
+              {name}
+            </a>
+          ))}
+        </nav>
+      ))}
+    </div>
+    <nav
+      aria-label="Project resources"
+      class="flex flex-wrap gap-x-7 gap-y-3 border-t border-edge pt-6"
+    >
+      <a href={repo + "/releases"}>
+        Release notes <Icon name="arrow-up-right" size={16} />
+      </a>
+      <a href={repo + "#readme"}>
+        Project README <Icon name="arrow-up-right" size={16} />
+      </a>
+    </nav>
+  </div>
+</Page>
+<style>
+  .directory {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding-top: clamp(0.75rem, 2.4vw, 2rem);
+    padding-bottom: 2rem;
+  }
+  h1 {
+    font-size: clamp(2.4rem, 5vw, 4.25rem);
+    margin: 0;
+  }
+  ui-dialog-trigger {
+    display: block;
+    width: min(100%, 20rem);
+  }
+  button {
+    width: 100%;
+    justify-content: flex-start;
+    border: 1px solid var(--control-edge);
+    padding: 0.65rem 1rem;
+    color: var(--dim);
+    font-weight: 600;
+  }
+  kbd {
+    margin-inline-start: auto;
+    border: 1px solid var(--control-edge);
+    border-radius: 4px;
+    padding: 0 0.45rem;
+  }
+  .audiences {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1rem, 2.2vw, 2rem);
+    margin-block: clamp(1.5rem, 3vw, 2.75rem);
+  }
+  .audiences a {
+    display: block;
+    background: var(--panel);
+    border-radius: var(--radius-panel);
+    overflow: hidden;
+    border: 1px solid var(--edge);
+    color: var(--ink);
+  }
+  .audiences a:is(:hover, :focus-visible) {
+    border-color: var(--rose);
+    color: var(--rose);
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: clamp(8rem, 13vw, 11rem);
+    object-fit: cover;
+    object-position: center 52%;
+  }
+  .audiences a > div {
+    padding: clamp(1.1rem, 2.3vw, 1.8rem);
+  }
+  .audiences h2 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: clamp(1.6rem, 2.8vw, 2.25rem);
+    margin-bottom: 0.6rem;
+  }
+  .audiences :global(svg) {
+    color: var(--rose);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .audiences :global(svg) {
+      transition: translate 180ms ease-out;
+    }
+    .audiences a:is(:hover, :focus-visible) :global(svg) {
+      translate: 4px 0;
+    }
+  }
+  p {
+    margin: 0;
+    max-width: 42ch;
+  }
+  .shortcuts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .shortcuts h2 {
+    font-size: 1.35rem;
+    margin-bottom: 0.65rem;
+  }
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    text-decoration: none;
+  }
+  .shortcuts a {
+    gap: 0.7rem;
+    min-height: 2.65rem;
+  }
+  nav:not(.audiences) a:hover {
+    text-decoration: underline;
+  }
+  @media (max-width: 820px) {
+    .shortcuts {
+      grid-template-columns: 1fr 1fr;
+    }
+    ui-dialog-trigger {
+      width: 100%;
+    }
+  }
+  @media (max-width: 640px) {
+    .audiences,
+    .shortcuts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .audiences img {
+      height: 6rem;
+    }
+    .audiences p {
+      font-size: 0.9375rem;
+    }
+  }
+</style>

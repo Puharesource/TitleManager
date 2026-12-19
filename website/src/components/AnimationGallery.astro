@@ -1,0 +1,69 @@
+---
+import { category } from "../lib/effects"
+interface Props {
+  label: string
+  presets: { id: string; label: string; background?: string; description?: string }[]
+}
+const { label, presets } = Astro.props
+---
+
+<section class="section" id="animation-gallery">
+  <h2>Animation gallery</h2>
+  <p>
+    <slot />
+  </p>
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <ui-toolbar class="flex flex-wrap gap-1" aria-label="Filter animations">
+      {["All", "Text", "Lighting", "Motion", "Numbers", "Minecraft"].map((group) => (
+        <ui-toolbar-button class="contents">
+          <button class="key" data-category={group} aria-pressed={group === "All"}>
+            {group}
+          </button>
+        </ui-toolbar-button>
+      ))}
+    </ui-toolbar>
+    <ui-button>
+      <button id="galleryToggle" class="key">
+        Play gallery
+      </button>
+    </ui-button>
+  </div>
+  <ui-toolbar class="grid grid-cols-2 gap-4 lg:grid-cols-5" aria-label={label}>
+    {presets.map(({ id, label: name, background, description }) => (
+      <ui-toolbar-button class="contents">
+        <button
+          data-group={category(id.toLowerCase())}
+          data-preset={id}
+          aria-description={description}
+        >
+          <span
+            class="minecraft"
+            style={background ? "--landscape:url(" + background + ")" : undefined}
+            aria-hidden="true"
+          ></span>
+          {name}
+        </button>
+      </ui-toolbar-button>
+    ))}
+  </ui-toolbar>
+</section>
+<style>
+  [data-preset] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 6px 6px 12px;
+    min-width: 0;
+    align-content: start;
+  }
+  [data-preset] .minecraft {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 16/9;
+    --shade: color-mix(in srgb, var(--key-ink) 35%, transparent);
+    background:
+      linear-gradient(var(--shade), var(--shade)),
+      var(--landscape, url(/valley.svg)) center / cover;
+  }
+</style>

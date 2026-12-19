@@ -35,6 +35,13 @@ dependencies {
     testImplementation("org.jetbrains.kotlin:kotlin-test")
 }
 
+// The Pages build extracts the rendered Java and Kotlin snippets before compiling them.
+if (providers.gradleProperty("websiteSnippets").isPresent) {
+    val snippets = rootProject.layout.buildDirectory.dir("site-snippets")
+    kotlin.sourceSets["test"].kotlin.srcDir(snippets.map { it.dir("kotlin") })
+    sourceSets["test"].java.srcDir(snippets.map { it.dir("java") })
+}
+
 tasks.test {
     useJUnitPlatform()
 }

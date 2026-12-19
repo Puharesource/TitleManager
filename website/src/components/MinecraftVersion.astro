@@ -1,0 +1,139 @@
+---
+import Choice from "./Choice.astro"
+import Icon from "./Icon.astro"
+import { minecraftGroups } from "../lib/compatibility"
+const options = [
+  { value: "all", label: "All versions" },
+  ...minecraftGroups.map(({ value, label }) => ({ value, label })),
+]
+---
+
+<div data-minecraft-groups={JSON.stringify(minecraftGroups)}>
+  <Choice id="minecraft-version" label="Minecraft version" options={options} />
+  <div hidden data-patch>
+    <Choice id="minecraft-patch" label="Exact release" />
+  </div>
+  <template>
+    <Icon name="check" size={14} />
+    <span class="sr-only">Meets Minecraft version requirement</span>
+  </template>
+</div>
+<script>
+  import { choice } from "../lib/choices"
+  import type { minecraftGroups, Capability } from "../lib/compatibility"
+  const root = document.querySelector<HTMLElement>("[data-minecraft-groups]")!
+  const groups: typeof minecraftGroups = JSON.parse(root.dataset.minecraftGroups!)
+  const version = choice("minecraft-version")
+  const patch = choice("minecraft-patch")
+  const patchField = root.querySelector<HTMLElement>("[data-patch]")!
+  const check = root.querySelector("template")!.content
+  const key = "tm-docs-minecraft"
+  const tags = document.querySelectorAll<HTMLElement>("article [data-support]")
+  const unavailable = new Set(["bossBar", "actionbar", "playerList", "swimming"])
+  function show(value: string, exact?: string) {
+    const group = groups.find((item) => item.value === value)
+    const release = group?.patches.find((item) => item.version === exact)
+    version.value = group?.value ?? "all"
+    patchField.hidden = !group?.patches.length
+    if (group?.patches.length) {
+      patch.items = [
+        { value: "any", label: "Choose a patch" },
+        ...group.patches.map(({ version }) => ({ value: version, label: version })),
+      ]
+      patch.value = release?.version ?? "any"
+    }
+    for (const tag of tags) {
+      const id = tag.dataset.support as Capability
+      if (id === "java") continue
+      const result = tag.querySelector<HTMLElement>("[data-version-status]")!
+      if (!group) {
+        delete tag.dataset.match
+        result.hidden = true
+        result.replaceChildren()
+        continue
+      }
+      const mixed = group.mixed.find((item) => item === id)
+      const missing = mixed && release ? !release[mixed] : group.missing.includes(id)
+      result.hidden = false
+      if (mixed && !release) {
+        tag.dataset.match = "mixed"
+        result.textContent = "Check patch"
+      } else if (missing) {
+        tag.dataset.match = "missing"
+        const noDisplay = id === "effects" && group.missing.includes("bossBar")
+        result.textContent = unavailable.has(id) || noDisplay ? "Unavailable" : "Fallback"
+      } else {
+        tag.dataset.match = "met"
+        result.replaceChildren(check.cloneNode(true))
+      }
+    }
+  }
+  function select(value: string, exact?: string) {
+    show(value, exact)
+    try {
+      if (value === "all") localStorage.removeItem(key)
+      else localStorage.setItem(key, JSON.stringify({ value, exact }))
+    } catch {
+      // The current page still reflects the selection without browser storage.
+    }
+  }
+  function restore() {
+    let stored
+    try {
+      stored = JSON.parse(localStorage.getItem(key) ?? "null")
+    } catch {
+      // Invalid or unavailable preferences use the unfiltered view.
+    }
+    show(stored?.value ?? "all", stored?.exact)
+  }
+  version.addEventListener("valuechange", (event) => select(String(event.detail.value)))
+  patch.addEventListener("valuechange", (event) =>
+    select(String(version.value), String(event.detail.value)),
+  )
+  window.addEventListener("storage", (event) => {
+    if (event.key === key || event.key === null) restore()
+  })
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) restore()
+  })
+  restore()
+</script>
+<style>
+  [data-minecraft-groups] {
+    display: grid;
+    gap: 0.6rem;
+    margin-inline: 1.25rem;
+  }
+  [data-minecraft-groups] :global(ui-select) {
+    gap: 0.28rem;
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+  }
+  [data-minecraft-groups] :global(ui-select-label) {
+    font-size: 0.78rem;
+    color: var(--dim);
+  }
+  [data-minecraft-groups] :global(ui-select-trigger button) {
+    border-color: var(--control-edge);
+    padding: 0.4rem 0.7rem;
+    min-height: 38px;
+  }
+  [data-minecraft-groups] :global(ui-select-trigger button:is(:hover, [aria-expanded="true"])) {
+    border-color: var(--rose);
+  }
+  [data-minecraft-groups] :global(ui-select-item) {
+    padding: 0.4rem 0.65rem;
+  }
+  @media (max-width: 1099px) {
+    [data-minecraft-groups] {
+      margin-inline: 0;
+    }
+  }
+  @media (max-width: 800px) {
+    [data-minecraft-groups] :global(ui-select) {
+      grid-template-columns: 6.7rem minmax(0, 1fr);
+      align-items: center;
+      gap: 0.6rem;
+    }
+  }
+</style>

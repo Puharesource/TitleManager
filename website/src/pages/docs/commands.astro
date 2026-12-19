@@ -1,0 +1,131 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import Guide from "../../layouts/Guide.astro"
+import { commandSupport } from "../../lib/compatibility"
+import { commandPages } from "../../lib/commands"
+
+// Preserve the original bookmarks from the combined command list.
+const bookmarks = [
+  "version",
+  "diagnostics",
+  "reload",
+  "animations",
+  "actionbar list",
+  "bossbar broadcast",
+  "announce preview",
+  "countdown start",
+  "countdown status",
+  "announce schedules",
+]
+function anchor(command: string) {
+  const key = command.slice(4)
+  const previous = bookmarks.indexOf(key)
+  return "command-" + (previous < 0 ? key.replace(" ", "-") : previous)
+}
+---
+
+<Guide>
+  <div>
+    <h1>Commands and permissions</h1>
+    <VersionTags features={["minecraft"]} />
+    <p class="lead">
+      Run <code>/tm</code> in chat to see your available commands. For a list of actions under one
+      command, enter its name, for example <code>/tm bossbar</code>.
+    </p>
+    <p>
+      <code>/tm</code> is short for <code>/titlemanager</code>. In the server console, omit the
+      leading slash. For example, enter <code>tm version</code>.
+    </p>
+    <a href="#permissions">Find a permission by command</a>
+    <h2>Grant a permission</h2>
+    <p>
+      Operators have these permissions by default. In your permissions plugin, assign the exact node
+      for the action to the player or group. For example,{" "}
+      <code>titlemanager.command.sidebar.toggle</code> lets players switch their own Sidebar on or
+      off.
+    </p>
+    <p>
+      Some actions share a permission. Granting <code>titlemanager.command.actionbar.message</code>{" "}
+      gives access to listing, inspecting, sending and clearing individual Actionbars.
+    </p>
+    <p id="update-notify">
+      The separate permission <code>titlemanager.update.notify</code> controls who receives update
+      notices when <a href="/docs/configuration/#example-advanced-runtime">update checks</a> are
+      enabled.
+    </p>
+  </div>
+  <div>
+    <nav aria-label="Command guides">
+      {commandPages.map((page) => (
+        <a href={page.href}>
+          <code>/tm {page.name}</code>
+          <span>{page.summary}</span>
+        </a>
+      ))}
+    </nav>
+  </div>
+  <Fragment slot="sections">
+    <h2 id="permissions">Permission index</h2>
+    {commandPages.map((page) => (
+      <section data-topic>
+        <div>
+          <h3>
+            <a href={page.href}>/tm {page.name}</a>
+          </h3>
+          <VersionTags features={commandSupport(page.name)} />
+          {page.aliases.length > 0 && (
+            <p>
+              Also available as{" "}
+              {page.aliases.map((alias) => (
+                <code class="mr-2">/tm {alias}</code>
+              ))}
+            </p>
+          )}
+        </div>
+        <div>
+          {page.actions.map((action) => (
+            <div id={anchor(action.command)} class="border-b border-edge pb-4">
+              <a href={action.href}>{action.command}</a>
+              {action.playerOnly && <span class="ml-2 text-muted">In game only</span>}
+              <code class="block w-fit mt-2 text-sm">{action.permission}</code>
+            </div>
+          ))}
+        </div>
+      </section>
+    ))}
+  </Fragment>
+</Guide>
+<style>
+  nav a {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--edge);
+    text-decoration: none;
+  }
+  nav a:hover code {
+    text-decoration: underline;
+  }
+  nav code {
+    width: fit-content;
+  }
+  nav span {
+    color: var(--dim);
+    font-size: 0.96rem;
+  }
+  #permissions,
+  section h3 {
+    margin: 0;
+  }
+  section h3 {
+    font-size: 1.28rem;
+  }
+  section :target,
+  p:target {
+    scroll-margin-top: 25vh;
+    background: var(--panel);
+  }
+  section > div:last-child {
+    position: static;
+  }
+</style>

@@ -1,0 +1,113 @@
+---
+import Choice from "../components/Choice.astro"
+import Page from "../layouts/Page.astro"
+import { docsBuild } from "../lib/releases"
+import { repo } from "../lib/content"
+import published from "../releases.json"
+const stable = published.find((r) => r.channel === "stable")!
+---
+
+<Page title="Download">
+  <h1>Download</h1>
+  <p class="lead">
+    Download the latest stable release or try upcoming features in a development build.
+  </p>
+  <div class="split">
+    <div>
+      <Choice
+        id="channel"
+        label="Release channel"
+        options={["stable", "beta", "alpha", "snapshot", "preview"].map((key) => ({
+          value: key,
+          label: key === "preview" ? "Older previews" : key[0].toUpperCase() + key.slice(1),
+        }))}
+      />
+      <Choice id="release" label="Version" />
+      <p id="info" class="empty:hidden" role="status"></p>
+      <div class="row flex flex-wrap items-center gap-4" id="actions">
+        <a id="jar" class="btn" href={stable.jar}>
+          Download {stable.tag}
+        </a>
+        <a id="notes" href={stable.page}>
+          Release notes
+        </a>
+        <a id="help" href="/ai/">
+          Configure with AI
+        </a>
+      </div>
+      <p>
+        <a href={repo + "/releases/"}>All releases on GitHub</a>
+      </p>
+    </div>
+    <div>
+      <h2 id="examples">Using the examples?</h2>
+      <p>
+        The documentation, Showcase and Playground use the same plugin build.
+        {docsBuild ? (
+          <>
+            {" "}
+            <a href={docsBuild.jar} download>
+              Download the matching {docsBuild.channel === "snapshot" ? "snapshot" : "build"}
+            </a>{" "}
+            to follow along.
+          </>
+        ) : (
+          <>
+            {" "}
+            <a href="/docs/install/">Build it from source</a> to follow along.
+          </>
+        )}
+      </p>
+      <h2>Which build fits?</h2>
+      <p>
+        Stable releases are the default for a live server. Beta builds are for testing upcoming
+        changes. Alpha builds are earlier previews. Snapshots can differ from one commit to the
+        next.
+      </p>
+      <div class="row flex flex-wrap items-center gap-4">
+        <a href="/docs/install/">Install and verify</a>
+        <a href="/docs/migration/">Migration guide</a>
+      </div>
+    </div>
+  </div>
+</Page>
+<script>
+  import { releases, docsBuild } from "../lib/releases"
+  import { choice, replaceChoices } from "../lib/choices"
+  const channel = choice("channel"),
+    version = choice("release")
+  const link = (id: string) => document.getElementById(id) as HTMLAnchorElement
+  function select() {
+    const r = releases.find((x) => x.tag === version.value)
+    link("actions").hidden = !r
+    link("info").textContent = !r
+      ? "No builds in this channel in the current release index. Check GitHub for updates."
+      : r === docsBuild
+        ? "This build matches the site examples."
+        : /^v?2\./.test(r.tag)
+          ? "This release uses config.yml. For the separate files in the examples, use the documentation build."
+          : "This build may use different settings. Check its release notes before copying examples."
+    if (!r) return
+    link("jar").href = r.jar!
+    link("jar").textContent = "Download " + r.tag + " .jar"
+    link("notes").href = r.page
+    link("notes").textContent = r === docsBuild ? "Installation guide" : "Release notes"
+    link("help").href = "/ai/?version=" + encodeURIComponent(r.tag)
+  }
+  function loadVersions() {
+    replaceChoices(
+      "release",
+      releases.filter((r) => r.channel === channel.value).map((r) => r.tag),
+    )
+    select()
+  }
+  channel.addEventListener("valuechange", () => queueMicrotask(loadVersions))
+  version.addEventListener("valuechange", () => queueMicrotask(select))
+  loadVersions()
+</script>
+<style>
+  .split :global(ui-select),
+  .row {
+    margin-bottom: 20px;
+  }
+</style>

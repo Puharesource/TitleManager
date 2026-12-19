@@ -1,0 +1,19 @@
+---
+interface Props {
+  text: string
+}
+const { text } = Astro.props
+// Preserve syntax in prose, including placeholder modifiers and literal MiniMessage tags.
+const parts = text.split(/([%$]\{[^}]+\}|<\/?[\w:-]+>|[\w-]+\.yml|`[^`]+`)/g)
+---
+
+{parts.map((part, index) => (index % 2 === 0 ? part : <code>{part.replaceAll("`", "")}</code>))}
+
+<style>
+  code {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: baseline;
+    line-height: 1.42;
+  }
+</style>

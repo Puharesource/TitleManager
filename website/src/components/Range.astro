@@ -1,0 +1,27 @@
+---
+interface Props {
+  id: string
+  label: string
+  max: number
+  value?: number
+}
+const { id, label, max, value = 0 } = Astro.props
+---
+
+<ui-slider
+  id={id}
+  min="0"
+  max={max}
+  large-step={Math.max(1, Math.round(max / 10))}
+  default-value={value}
+>
+  <ui-slider-control>
+    <ui-slider-track>
+      <ui-slider-indicator></ui-slider-indicator>
+      <ui-slider-thumb aria-label={label}></ui-slider-thumb>
+    </ui-slider-track>
+  </ui-slider-control>
+</ui-slider>
+<script>
+  import "@ui-sdk/web/slider"
+</script>

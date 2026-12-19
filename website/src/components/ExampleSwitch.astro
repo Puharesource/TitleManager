@@ -1,0 +1,39 @@
+---
+interface Props {
+  label: string
+  options: [string, string]
+}
+const { label, options } = Astro.props
+---
+
+<div data-comparison class="grid min-w-0 grid-cols-1 gap-4">
+  <ui-segmented-control aria-label={label} default-value="first" class="flex flex-wrap gap-2">
+    <ui-segmented-control-item value="first">{options[0]}</ui-segmented-control-item>
+    <ui-segmented-control-item value="second">{options[1]}</ui-segmented-control-item>
+  </ui-segmented-control>
+  <div class="min-w-0" data-option="first">
+    <slot name="first" />
+  </div>
+  <div class="min-w-0" data-option="second" hidden>
+    <slot name="second" />
+  </div>
+</div>
+<script>
+  import "@ui-sdk/web/segmented-control"
+  for (const comparison of document.querySelectorAll("[data-comparison]")) {
+    const options = comparison.querySelectorAll<HTMLElement>("[data-option]")
+    comparison
+      .querySelector("ui-segmented-control")!
+      .addEventListener("valuechange", ({ detail }) => {
+        if (!detail.value) return
+        for (const option of options) option.hidden = option.dataset.option !== detail.value
+      })
+  }
+</script>
+<style>
+  ui-segmented-control-item {
+    --pad: 0.5rem;
+    padding-inline: 0.8rem;
+    font-size: 0.925rem;
+  }
+</style>
