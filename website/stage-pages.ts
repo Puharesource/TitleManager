@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { jar, version } from "./src/generated/bukkit-api.json"
+import { dokkaPage } from "./api-pages"
 
 const legacy = "../docs/site/build"
 const output = "../build/pages"
@@ -51,6 +52,35 @@ const redirects: Record<string, string> = {
 
 rmSync(output, { recursive: true, force: true })
 cpSync("dist", output, { recursive: true })
+// Astro emits separate module scripts for the components on each page. Let the
+// browser fetch their static dependencies in parallel on a first visit.
+const scan = new Bun.Transpiler({ loader: "js" })
+const imports = new Map<string, string[]>()
+for (const name of readdirSync(output + "/_astro")) {
+  if (!name.endsWith(".js")) continue
+  const file = "/_astro/" + name
+  const modules = scan.scanImports(readFileSync(output + file))
+  imports.set(
+    file,
+    modules
+      .filter((entry) => entry.kind === "import-statement" && entry.path.startsWith("./"))
+      .map((entry) => "/_astro/" + entry.path.slice(2)),
+  )
+}
+for (const name of new Bun.Glob("**/*.html").scanSync(output)) {
+  if (name.startsWith("api/")) continue
+  const file = output + "/" + name
+  const html = readFileSync(file, "utf8")
+  const modules = new Set<string>()
+  for (const [, src] of html.matchAll(/<script type="module" src="(\/_astro\/[^"]+\.js)"/g))
+    modules.add(src)
+  for (const src of modules) {
+    for (const dep of imports.get(src) ?? []) modules.add(dep)
+  }
+  if (!modules.size) continue
+  const hints = Array.from(modules, (src) => `<link rel="modulepreload" href="${src}">`).join("")
+  writeFileSync(file, html.replace("</head>", hints + "</head>"))
+}
 // Keep the full standalone Viewer and existing release and API URLs. Astro owns all other pages.
 for (const asset of [
   "web-viewer.html",
@@ -67,6 +97,36 @@ for (const asset of [
     errorOnExist: true,
   })
 }
+// The old Kotlin links still serve Dokka pages. Give them the same initial
+// tab state and signature layout as the current API docs.
+for (const name of new Bun.Glob("**/*.html").scanSync(output + "/api/kotlin")) {
+  if (name.endsWith("navigation.html")) continue
+  const file = output + "/api/kotlin/" + name
+  writeFileSync(file, dokkaPage(readFileSync(file, "utf8")))
+}
+
+// Pages serves only the sample replay. The standalone viewer can also connect
+// to a live server and must keep its own controls.
+const viewer = output + "/hud-preview/index.html"
+writeFileSync(
+  viewer,
+  readFileSync(viewer, "utf8")
+    .replace("<body>", '<body class="sample">')
+    .replace('id="sampleInfo" hidden', 'id="sampleInfo"')
+    .replace('id="detail"', 'id="detail" hidden')
+    .replace(
+      "</head>",
+      `<style>
+      header h1 { min-inline-size: 8.7em }
+      #connection { min-inline-size: 7rem; text-align: end; line-height: 1.5rem }
+      #count { min-block-size: calc(1.6em + 4px) }
+      #version { min-inline-size: 10.6em }
+      #recipient { min-inline-size: 5em }
+      #position { min-height: 1.6em }
+      #viewport { --gui-font: 1.875cqw }
+    </style></head>`,
+    ),
+)
 for (const file of readdirSync(legacy)) {
   if (!file.endsWith(".html") || ["404.html", "web-viewer.html"].includes(file)) continue
   const slug = file.slice(0, -5)

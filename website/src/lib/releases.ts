@@ -14,3 +14,13 @@ export const releases = docsBuild
     ? [docsBuild, ...published]
     : [...published, docsBuild]
   : published
+
+export function releaseNote(r: (typeof releases)[number] | undefined) {
+  return !r
+    ? "No builds in this channel in the current release index. Check GitHub for updates."
+    : r === docsBuild
+      ? "This build matches the site examples."
+      : /^v?2\./.test(r.tag)
+        ? "This release uses config.yml. For the separate files in the examples, use the documentation build."
+        : "This build may use different settings. Check its release notes before copying examples."
+}

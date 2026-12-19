@@ -756,6 +756,9 @@ ui-select-value-icon {
   display: flex;
   flex: none;
 }
+ui-select-value-icon {
+  min-width: 19px;
+}
 ui-select-value-icon + ui-select-value {
   margin-inline-end: auto;
 }

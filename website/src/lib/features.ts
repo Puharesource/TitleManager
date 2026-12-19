@@ -37,6 +37,10 @@ export function featureFor(value: string | null) {
   return features.find((feature) => feature.slug === value || feature.id === value) ?? features[0]
 }
 
+export function hasSecondLine(id: string) {
+  return !["hunt", "hint", "sidebar"].includes(id)
+}
+
 export function featureSettings() {
   return {
     visit: "first",

@@ -19,10 +19,7 @@ const title = topic.name + " · " + current.label
 ---
 
 <Page title={title}>
-  <Fragment slot="head">
-    <link rel="expect" href="#guide-pages" blocking="render" />
-    {path === current.url && <GuideBookmarks />}
-  </Fragment>
+  <Fragment slot="head">{path === current.url && <GuideBookmarks />}</Fragment>
   <div class="guide">
     <aside>
       <nav aria-label="Documentation" id="contents">

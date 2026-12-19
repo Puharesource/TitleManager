@@ -1,3 +1,25 @@
 # Astro fingerprints these assets, so changed files get new URLs.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Reuse shared artwork during a visit. These paths can change between builds.
+/logo.svg
+  Cache-Control: public, max-age=3600
+/minecraft/*
+  Cache-Control: public, max-age=3600
+/valley.svg
+  Cache-Control: public, max-age=3600
+/world-*.svg
+  Cache-Control: public, max-age=3600
+/showcase/*.svg
+  Cache-Control: public, max-age=3600
+
+# Dokka and Javadoc share these files across thousands of declarations.
+/api/*.css
+  Cache-Control: public, max-age=3600
+/api/*.js
+  Cache-Control: public, max-age=3600
+/api/*.woff2
+  Cache-Control: public, max-age=3600
+/api/*.svg
+  Cache-Control: public, max-age=3600

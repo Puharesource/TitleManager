@@ -1,4 +1,4 @@
-import { backdrop, featureFor } from "./features"
+import { backdrop, featureFor, hasSecondLine } from "./features"
 import { guideDraft } from "./guide-examples"
 import { detailOf, featurePicker } from "./feature-settings"
 import { defaultSettings, effectById, inputLabels, usesDisplayText, usesSetting } from "./effects"
@@ -209,7 +209,7 @@ function controls() {
   const scene = backdrop(d.id)
   if (image.getAttribute("src") !== scene) image.setAttribute("src", scene)
   $("detail").closest("ui-input")!.value = detailOf(d)
-  $("second").hidden = ["hunt", "hint"].includes(d.id) || (!!d.feature && d.id === "sidebar")
+  $("second").hidden = !hasSecondLine(d.id)
   ticks.value = d.ticks
   for (const key of ["space", "motion"] as const) choice(key).value = d[key]
   for (const key of ["bold", "italic", "underline"] as const) checkbox(key).checked = d[key]

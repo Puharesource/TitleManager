@@ -8,14 +8,10 @@ import "../generated/minecraft-hud.css"
 import minecraft from "../generated/fonts/Minecraft.otf?url"
 import minecraftBold from "../generated/fonts/Minecraft-Bold.otf?url"
 import "../style.css"
-import { commandActions, commandPages } from "../lib/commands"
-import { primaryDestinations, destinations, repo, revision, designs } from "../lib/content"
-import { backdrop, features } from "../lib/features"
-import { guides, referenceFiles } from "../lib/guides"
+import { primaryDestinations, destinations, repo, revision } from "../lib/content"
+import { backdrop } from "../lib/features"
+import { guides } from "../lib/guides"
 import { descriptions } from "../lib/discovery"
-import { optionalFiles } from "../lib/settings"
-import { support, supportLink, type Capability } from "../lib/compatibility"
-import ref from "../generated/reference.json"
 import { version } from "../generated/bukkit-api.json"
 import Icon from "../components/Icon.astro"
 interface Props {
@@ -66,44 +62,6 @@ function current(url: string) {
   if (path === url) return "page"
   if (section === url) return "location"
 }
-const guideIndex = guides.flatMap(({ label, sections }) =>
-  sections.map(({ href, name }) => [name, href, label]),
-)
-const index = [
-  ...(inGuide ? guideIndex : []),
-  ...(inGuide
-    ? Object.entries(support).map(([id, { name, range }]) => [
-        name + " · " + range,
-        supportLink(id as Capability),
-        "Compatibility",
-      ])
-    : []),
-  ...nav.map(([text, url]) => [text, url, "Page"]),
-  ...features.map(({ label, slug }) => [label, "/playground/?feature=" + slug, "Playground"]),
-  ["Language tags and locales", "/docs/formats/#locale", "Guide"],
-  ["Number patterns and Vault balances", "/docs/formats/#numbers", "Guide"],
-  ["Date and time patterns", "/docs/formats/#dates", "Guide"],
-  ["Time zones and deadlines", "/docs/formats/#zones", "Guide"],
-  ["Ticks and duration formats", "/docs/formats/#durations", "Guide"],
-  ...commandActions.map((action) => [action.command, action.href, "Command"]),
-  ...commandPages.flatMap((page) =>
-    page.aliases.map((alias) => ["/tm " + alias + " · /tm " + page.name, page.href, "Command"]),
-  ),
-  ...commandActions.map((action) => [action.permission, action.href, "Permission"]),
-  ["titlemanager.update.notify", "/docs/commands/#update-notify", "Permission"],
-  ...designs.map((name) => [name, "/showcase/?design=" + name, "Showcase"]),
-  ...(inGuide ? [] : guideIndex),
-  ...optionalFiles.flatMap(([file, { entries }]) =>
-    entries.map((entry) => [entry.path + " · " + file, entry.href, "Reference"]),
-  ),
-  ...ref.flatMap((f, i) =>
-    f.rows.map((row, j) => [
-      row[0] + " · " + f.title,
-      referenceFiles[i].href + "#r-" + i + "-" + j,
-      f.title === "Registered values" ? "Placeholder" : "Reference",
-    ]),
-  ),
-]
 ---
 
 <!doctype html>
@@ -119,6 +77,19 @@ const index = [
       [minecraft, minecraftBold].map((font) => (
         <link rel="preload" href={font} as="font" type="font/otf" crossorigin="anonymous" />
       ))}
+    <link rel="expect" href="#site-footer" blocking="render" />
+    <script
+      is:inline
+      type="speculationrules"
+      set:html={JSON.stringify({
+        prefetch: [
+          {
+            where: { selector_matches: 'a[href^="/"][href$="/"]:not([download])' },
+            eagerness: "moderate",
+          },
+        ],
+      })}
+    />
     <slot name="head" />
     <title>{title} · TitleManager</title>
     <meta name="description" content={description} />
@@ -210,7 +181,7 @@ const index = [
     <main id="main" class:list={{ wrap: !home, inner: !home }}>
       <slot />
     </main>
-    <footer class:list={["border-t border-edge py-13.5", { "mt-20": !inGuide }]}>
+    <footer id="site-footer" class:list={["border-t border-edge py-13.5", { "mt-20": !inGuide }]}>
       <div class="wrap">
         <a class="brand flex items-center" href="/">
           <img src="/logo.svg" alt="" width="38" height="38" />
@@ -259,7 +230,7 @@ const index = [
           <ui-command-empty>No results. Try “welcome” or “online”.</ui-command-empty>
           <ui-command-list
             class="results mt-4 overflow-auto"
-            data-index={JSON.stringify(index)}
+            data-guide={inGuide || undefined}
           ></ui-command-list>
         </ui-command>
       </ui-dialog-content>
@@ -273,6 +244,8 @@ const index = [
       import type { ButtonEvents } from "@ui-sdk/web/button"
       import { announce } from "@ui-sdk/core"
       import { fuzzyScore } from "@ui-sdk/core/text-match"
+
+      import searchIndex from "../generated/search-index.json"
 
       // Give keyboard users a scroll target only when content actually overflows.
       const scrollRegions = document.querySelectorAll("pre.shiki, [data-table-scroll], #yaml")
@@ -322,7 +295,10 @@ const index = [
       const command = modal.querySelector("ui-command")!
       const field = modal.querySelector("input")!,
         results = modal.querySelector<HTMLElement>(".results")!
-      const index: string[][] = JSON.parse(results.dataset.index!)
+      const { topics, versions, pages, settings } = searchIndex
+      const index = results.hasAttribute("data-guide")
+        ? [...topics, ...versions, ...pages, ...settings]
+        : [...pages, ...topics, ...settings]
       function search(text: string) {
         const query = text
           .trim()

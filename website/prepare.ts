@@ -65,6 +65,12 @@ for (const part of ["javadoc", "core", "bukkit"]) {
         this.widget().menu("option", "items", "> :not(.ui-autocomplete-category)");`,
       )
       writeFileSync(file, search)
+    } else if (part === "javadoc" && name === "stylesheet.css") {
+      // Dokka does not ship the optional DejaVu stylesheet referenced by Javadoc.
+      writeFileSync(
+        file,
+        new TextDecoder().decode(bytes).replace("@import url('resources/fonts/dejavu.css');", ""),
+      )
     } else {
       writeFileSync(
         file,
@@ -187,3 +193,8 @@ const perf = read("../docs/performance/reviewed.md")
       .map((s) => s.replace(/^\| /, "")),
   )
 save("performance", perf)
+
+// Build once after the reference tables have been generated. Vite bundles the
+// index with the search UI so navigating to another topic reuses it.
+const { searchIndex } = await import("./src/lib/search-index")
+save("search-index", searchIndex)

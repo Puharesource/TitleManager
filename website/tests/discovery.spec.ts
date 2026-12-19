@@ -116,8 +116,41 @@ test("Dokka mobile contents open and close with the generated navigation", async
   await expect(link).toBeHidden()
 })
 
+test("Playground deep links lay out the right controls before the editor loads", async ({
+  page,
+}) => {
+  await page.route("**/_astro/*.js", (route) => route.abort())
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/playground/?feature=boss-bar")
+  await expect(page.locator("#visits")).toBeHidden()
+  await expect(page.locator("#second")).toBeHidden()
+  await expect(page.locator("#fillControl")).toBeVisible()
+  await page.goto("/playground/?feature=sidebar&source=docs")
+  await expect(page.locator("#rows [data-row]")).toHaveCount(5)
+  await page.goto("/playground/")
+  await expect(page.locator("#visits")).toBeVisible()
+  await expect(page.locator("#stay")).toBeVisible()
+})
+
 test.describe("Initial HTML", () => {
   test.use({ javaScriptEnabled: false })
+  test("Download reserves the stable release details before the picker loads", async ({ page }) => {
+    await page.goto("/download/")
+    const tag = await page.locator("#release ui-select-value").getAttribute("data-initial")
+    expect(tag).toBeTruthy()
+    await expect(page.locator("#jar")).toHaveText("Download " + tag + " .jar")
+    await expect(page.locator("#info")).not.toBeEmpty()
+  })
+
+  test("Dokka lays out constructors and their parameters before the scripts run", async ({
+    page,
+  }) => {
+    await page.goto("/api/bukkit/api/dev.tarkan.titlemanager.bukkit.api/-countdown-complete-event/")
+    const constructor = page.locator('.table-row[data-togglable="CONSTRUCTOR"]').first()
+    await expect(constructor).toHaveAttribute("data-active", "")
+    await expect(constructor.locator(".parameter").first()).toHaveCSS("display", "block")
+  })
+
   test("the first story frame fits the viewport before JavaScript loads", async ({ page }) => {
     await page.goto("/")
     await page.evaluate(() => document.fonts.ready)

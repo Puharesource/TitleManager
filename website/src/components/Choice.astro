@@ -5,8 +5,9 @@ interface Props {
   label: string
   options?: (string | { value: string; label: string; icon?: string })[]
   value?: string
+  initialLabel?: string
 }
-const { id, label, options = [], value } = Astro.props
+const { id, label, options = [], value, initialLabel } = Astro.props
 const items = options.map((option) =>
   typeof option === "string" ? { label: option, value: option } : option,
 )
@@ -18,7 +19,9 @@ const items = options.map((option) =>
     <button type="button">
       {items.some((item) => item.icon) && <ui-select-value-icon></ui-select-value-icon>}
       <ui-select-value
-        data-initial={items.find((item) => item.value === (value ?? items[0]?.value))?.label}
+        data-initial={
+          initialLabel ?? items.find((item) => item.value === (value ?? items[0]?.value))?.label
+        }
       ></ui-select-value>
       <Icon name="chevron-down" size={18} />
     </button>

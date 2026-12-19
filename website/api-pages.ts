@@ -44,7 +44,7 @@ function javaPage(html: string, path: string) {
     .replaceAll(/<li><a href="(?:package|overview)-tree.html">Tree<\/a><\/li>/g, "")
 }
 
-function dokkaPage(html: string) {
+export function dokkaPage(html: string) {
   const tabs = html
     .match(/<button class="section-tab" data-active="" data-togglable="([^"]+)"/)?.[1]
     .split(",")
@@ -56,9 +56,14 @@ function dokkaPage(html: string) {
         #sideMenu { --color-key-blue: #204ac4; --color-key-blue-hover: #254fa9 }
         :root.theme-dark { --code-area-keyword: #ffa663; --code-area-punctuation: #c2c6d1 }
         .main-content h2.api-subheading { font-size: 16px; line-height: 24px; margin-block: 24px }
+        /* Lay out signatures before Dokka measures them and inserts indentation. */
+        .symbol .parameters.wrapped > .parameter { display: inline }
+        .symbol .parameters:has(.parameter + .parameter) > .parameter { display: block; padding-inline-start: 2ch }
+        .symbol .parameters .nbsp-indent { display: none }
         @media (max-width: 700px) {
-          .symbol .parameters > .parameter { display: block; padding-inline-start: 2ch }
-          .symbol .parameters .nbsp-indent { display: none }
+          .symbol .parameters > .parameter, .symbol .parameters.wrapped > .parameter {
+            display: block; padding-inline-start: 2ch
+          }
         }
       </style></head>`,
     )
@@ -77,8 +82,8 @@ function dokkaPage(html: string) {
       '<div role="group" class="filter-section $1>$2</ul>$3</div>',
     )
     .replaceAll(/<h4 class="([^"]*)">([^<]+)<\/h4>/g, '<h2 class="api-subheading $1">$2</h2>')
-    .replaceAll(/<div data-togglable="([^"]+)">/g, (original, group) =>
-      tabs?.includes(group) ? `<div data-active="" data-togglable="${group}">` : original,
+    .replaceAll(/<div(?: class="[^"]*")? data-togglable="([^"]+)"/g, (original, group) =>
+      tabs?.includes(group) ? original.replace("<div ", '<div data-active="" ') : original,
     )
 }
 

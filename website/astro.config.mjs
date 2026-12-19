@@ -2,7 +2,7 @@ import { defineConfig } from "astro/config"
 import tailwindcss from "@tailwindcss/vite"
 
 export default defineConfig({
-  build: { inlineStylesheets: "always" },
+  build: { inlineStylesheets: "auto" },
   redirects: {
     "/learn/welcome": "/playground/?feature=welcome",
     "/learn/return": "/playground/?example=return",

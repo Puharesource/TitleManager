@@ -1,16 +1,27 @@
 ---
-import { backdrop } from "../lib/features"
+import { guideDraft } from "../lib/guide-examples"
+import { backdrop, features, hasSecondLine } from "../lib/features"
 import { playgroundDraft, render } from "../lib/examples"
 import { stringify } from "yaml"
 import Range from "./Range.astro"
 import Code from "./Code.astro"
 import Choice from "./Choice.astro"
 import Disclosure from "./Disclosure.astro"
-import { effects, playgroundEffects } from "../lib/effects"
+import { effects, playgroundEffects, effectById } from "../lib/effects"
 import FeatureSettings from "./FeatureSettings.astro"
 const draft = playgroundDraft("welcome")
 const background = backdrop(draft.id)
 const { config } = render(draft)
+const layouts = features.map(({ id, slug, label, field }) => ({
+  id,
+  slug,
+  label,
+  field,
+  image: backdrop(id),
+  second: hasSecondLine(id),
+}))
+const rows = draft.feature!.rows.length
+const guideRows = guideDraft("sidebar").feature!.rows.length
 ---
 
 <div class="editor split">
@@ -32,7 +43,7 @@ const { config } = render(draft)
       </ui-input>
     </ui-field>
     <ui-field id="second">
-      <ui-field-label id="detailLabel">Second line</ui-field-label>
+      <ui-field-label id="detailLabel">Subtitle</ui-field-label>
       <ui-input>
         <input id="detail" maxlength="80" />
       </ui-input>
@@ -62,6 +73,7 @@ const { config } = render(draft)
       <Choice
         id="motion"
         label="Animation"
+        value={draft.motion}
         options={[
           { value: "Still", label: "None" },
           ...playgroundEffects.map(({ id, label }) => ({ value: id, label })),
@@ -78,9 +90,9 @@ const { config } = render(draft)
         </ui-number-input>
       </ui-field>
     </div>
-    <div id="motionOptions" hidden>
-      <p id="effectHelp"></p>
-      <ui-field id="effectInput">
+    <div id="motionOptions">
+      <p id="effectHelp">{effectById.get(draft.motion)?.description}.</p>
+      <ui-field id="effectInput" hidden>
         <ui-field-label id="inputLabel">Values</ui-field-label>
         <ui-input>
           <input id="payload" maxlength="160" />
@@ -263,6 +275,35 @@ const { config } = render(draft)
     </div>
   </div>
 </div>
+<script define:vars={{ layouts, rows, guideRows }}>
+  // Match deep links before the interactive editor and its rendering engine load.
+  const params = new URLSearchParams(location.search)
+  const key = params.get("feature") ?? params.get("example")
+  const layout = layouts.find(({ id, slug }) => key === id || key === slug) ?? layouts[0]
+  const element = (id) => document.getElementById(id)
+  const copy = (id) => element(id).content.cloneNode(true)
+  element("feature").querySelector("ui-select-value").dataset.initial = layout.label
+  element("visits").hidden = layout.id !== "welcome"
+  element("textLabel").textContent = layout.field
+  element("second").hidden = !layout.second
+  element("featureSettings").append(copy("settings-" + layout.slug))
+  if (layout.id === "sidebar") {
+    const count = params.get("source") === "docs" ? guideRows : rows
+    for (let i = 0; i < count; i++) element("rows").append(copy("sidebarRow"))
+  }
+  if (layout.id === "countdown") {
+    element("countdownDuration").append(copy("durationField"))
+    element("milestone").hidden = false
+  }
+  if (
+    layout.id === "hunt" &&
+    (params.get("example") === "hunt" || params.get("demo") === "titlemanager")
+  ) {
+    element("fillControl").hidden = true
+    element("barDuration").append(copy("durationField"))
+  }
+  if (layout.id !== "welcome") element("scene-background").src = layout.image
+</script>
 <style>
   ui-field,
   .editor :global(ui-select),

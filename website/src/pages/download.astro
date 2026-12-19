@@ -1,7 +1,7 @@
 ---
 import Choice from "../components/Choice.astro"
 import Page from "../layouts/Page.astro"
-import { docsBuild } from "../lib/releases"
+import { docsBuild, releaseNote } from "../lib/releases"
 import { repo } from "../lib/content"
 import published from "../releases.json"
 const stable = published.find((r) => r.channel === "stable")!
@@ -22,16 +22,18 @@ const stable = published.find((r) => r.channel === "stable")!
           label: key === "preview" ? "Older previews" : key[0].toUpperCase() + key.slice(1),
         }))}
       />
-      <Choice id="release" label="Version" />
-      <p id="info" class="empty:hidden" role="status"></p>
+      <Choice id="release" label="Version" initialLabel={stable.tag} />
+      <p id="info" role="status">
+        {releaseNote(stable)}
+      </p>
       <div class="row flex flex-wrap items-center gap-4" id="actions">
         <a id="jar" class="btn" href={stable.jar}>
-          Download {stable.tag}
+          Download {stable.tag} .jar
         </a>
         <a id="notes" href={stable.page}>
           Release notes
         </a>
-        <a id="help" href="/ai/">
+        <a id="help" href={"/ai/?version=" + encodeURIComponent(stable.tag)}>
           Configure with AI
         </a>
       </div>
@@ -72,7 +74,7 @@ const stable = published.find((r) => r.channel === "stable")!
   </div>
 </Page>
 <script>
-  import { releases, docsBuild } from "../lib/releases"
+  import { releases, docsBuild, releaseNote } from "../lib/releases"
   import { choice, replaceChoices } from "../lib/choices"
   const channel = choice("channel"),
     version = choice("release")
@@ -80,13 +82,7 @@ const stable = published.find((r) => r.channel === "stable")!
   function select() {
     const r = releases.find((x) => x.tag === version.value)
     link("actions").hidden = !r
-    link("info").textContent = !r
-      ? "No builds in this channel in the current release index. Check GitHub for updates."
-      : r === docsBuild
-        ? "This build matches the site examples."
-        : /^v?2\./.test(r.tag)
-          ? "This release uses config.yml. For the separate files in the examples, use the documentation build."
-          : "This build may use different settings. Check its release notes before copying examples."
+    link("info").textContent = releaseNote(r)
     if (!r) return
     link("jar").href = r.jar!
     link("jar").textContent = "Download " + r.tag + " .jar"
