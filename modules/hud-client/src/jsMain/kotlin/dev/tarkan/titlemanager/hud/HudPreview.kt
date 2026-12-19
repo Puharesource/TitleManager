@@ -52,10 +52,10 @@ class HudPreview {
     val boardTitle get() = client.sidebar?.title
     val rows get() = client.sidebar?.rows?.map { it.text }?.toTypedArray()
     val rowValues get() = client.sidebar?.rows?.map { it.value }?.toTypedArray()
-    val barText get() = client.bossBars.firstOrNull()?.text
-    val barColor get() = client.bossBars.firstOrNull()?.color
+    val barText: String? get() = client.bossBars.firstOrNull()?.text
+    val barColor: String? get() = client.bossBars.firstOrNull()?.color
     val barSegments get() = client.bossBars.firstOrNull()?.segments
-    val progress get() = client.bossBars.firstOrNull()?.progress
+    val progress: Float? get() = client.bossBars.firstOrNull()?.progress
     val header get() = client.playerList?.header
     val footer get() = client.playerList?.footer
     val players get() = client.playerList?.columns?.flatten()?.map { it.name }?.toTypedArray()
@@ -132,7 +132,8 @@ fun previewAnimation(
         val line = if (motion == "Pulse") {
             sample((1 - cos(2 * PI * phase)) / 2) + format + text
         } else buildString {
-            for ((i, glyph) in glyphs.withIndex()) {
+            for (i in glyphs.indices) {
+                val glyph = glyphs[i]
                 var letter = glyph
                 val color = when (motion) {
                     "Shine" -> {

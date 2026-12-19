@@ -11,8 +11,8 @@ class WorkScenarioTest {
     fun `live input does not extend the pulse cycle and spinner reads the selected location`() {
         val inputs = mapOf(
             "advanced.yml" to "usingConfig: true\ntextFormat: mixed",
-            "player-list.yml" to "header: '\${counter:%{online}} \${pulse:Lobby}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
-            "actionbar.yml" to "enabled: true\nupdateIntervalMilliseconds: 50\ntext: '\${spinner:[ticks=32]%{biome};%{coordinates};Facing %{direction};%{dimension}}'",
+            "player-list.yml" to $$"header: '${counter:%{online}} ${pulse:Lobby}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
+            "actionbar.yml" to $$"enabled: true\nupdateIntervalMilliseconds: 50\ntext: '${spinner:[ticks=32]%{biome};%{coordinates};Facing %{direction};%{dimension}}'",
             "scoreboard.yml" to "enabled: false"
         )
         val trace = withViewerFiles(inputs) { folder ->
@@ -45,7 +45,7 @@ class WorkScenarioTest {
     fun `a live counter settles on the new player count without replaying or polling`() {
         val inputs = mapOf(
             "advanced.yml" to "usingConfig: true\ntextFormat: mixed",
-            "player-list.yml" to "header: '\${counter:[ticks=1,hold=0]%{online}}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
+            "player-list.yml" to $$"header: '${counter:[ticks=1,hold=0]%{online}}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
             "scoreboard.yml" to "enabled: false"
         )
         val trace = withViewerFiles(inputs) { folder ->
@@ -230,7 +230,7 @@ class WorkScenarioTest {
         val trace = withViewerFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
-                val frame = "\${repeat}"
+                val frame = $$"${repeat}"
                 api.setPlayerListHeaderAndFooter(alice, frame, "")
                 api.setSidebar(alice, frame, listOf(frame))
                 advanceTo(12)

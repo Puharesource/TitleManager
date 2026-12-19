@@ -201,7 +201,7 @@ class AnimationStallTest {
         withViewerFiles(files) { folder ->
             scenario("1.20.4", folder, pauseWorkersDuringLag = true) {
                 val alice = join("Alice")
-                api.setPlayerListHeaderAndFooter(alice, "\${pulse} %{name}", "\${pulse}")
+                api.setPlayerListHeaderAndFooter(alice, $$"${pulse} %{name}", $$"${pulse}")
                 api.sendActionbar(alice, "\${pulse}")
                 api.setSidebar(alice, "\${greeting}", emptyList())
                 advanceTo(1)

@@ -653,6 +653,10 @@ worlds: {}
         '<head:%{player}> <gold>%{name}</gold></blue> <gold>Next</gold>');
     await input.press('ControlOrMeta+z');
     assert.equal(await input.inputValue(), tags);
+    // Flush Undo's queued select events before the click. Otherwise those events
+    // can refresh the colour picker on behalf of the later caret change.
+    await input.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.ok(await edit.isDisabled(), 'Undo selects text spanning more than one colour tag');
     await clickSource(page, 'gold');
     await edit.click();
     await palette.selectOption('yellow');
