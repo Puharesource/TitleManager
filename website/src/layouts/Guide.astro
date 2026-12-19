@@ -55,7 +55,7 @@ const title = topic.name + " · " + current.label
                   <>
                     {group && <h3>{group}</h3>}
                     <a href={href} aria-current={path === href ? "page" : undefined}>
-                      {name}
+                      <span>{name}</span>
                     </a>
                   </>
                 ))}
@@ -63,6 +63,55 @@ const title = topic.name + " · " + current.label
             </ui-accordion-item>
           ))}
         </ui-accordion>
+        <script is:inline>
+          // Restore the server-rendered index before deferred UI SDK modules run.
+          ;(() => {
+            const rail = document.querySelector("#contents ui-accordion")
+            const active = rail.querySelector("a[aria-current]")
+            const group = active.closest("ui-accordion-item")
+            const key = "tm-docs-sidebar"
+            try {
+              const saved = JSON.parse(sessionStorage.getItem(key) ?? "null")
+              if (saved && rail.offsetWidth) {
+                const open = new Set([...saved.open, group.getAttribute("value")])
+                rail.setAttribute("default-value", [...open].join(","))
+                for (const item of rail.querySelectorAll("ui-accordion-item")) {
+                  const expanded = open.has(item.getAttribute("value"))
+                  item.querySelector("button").setAttribute("aria-expanded", String(expanded))
+                  item.querySelector("ui-accordion-panel").hidden = !expanded
+                }
+                rail.scrollTop = saved.top
+              }
+            } catch {
+              // The full index is usable when browser storage is disabled.
+            }
+            function showCurrent() {
+              const bounds = rail.getBoundingClientRect()
+              const row = active.getBoundingClientRect()
+              if (!row.height || (row.top >= bounds.top && row.bottom <= bounds.bottom)) return
+              if (row.bottom > bounds.top && row.top < bounds.bottom) {
+                rail.scrollTop +=
+                  row.top < bounds.top ? row.top - bounds.top : row.bottom - bounds.bottom
+                return
+              }
+              const start = active.pathname.endsWith("/getting-started/")
+                ? group.getBoundingClientRect().top
+                : row.top - rail.clientHeight / 3
+              rail.scrollTop += start - bounds.top
+            }
+            showCurrent()
+            new ResizeObserver(showCurrent).observe(rail)
+            addEventListener("pagehide", () => {
+              if (!rail.offsetWidth) return
+              try {
+                const open = rail.value ?? rail.getAttribute("default-value").split(",")
+                sessionStorage.setItem(key, JSON.stringify({ open, top: rail.scrollTop }))
+              } catch {
+                // Storage is optional.
+              }
+            })
+          })()
+        </script>
       </nav>
       <nav aria-label="Documentation" id="guide-pages">
         {guides.map(({ label, url, icon, sections }) => (
@@ -121,40 +170,6 @@ const title = topic.name + " · " + current.label
   window.addEventListener("pageshow", () => {
     jump.value = location.pathname.replace(/\/?$/, "/")
   })
-  const contents = document.getElementById("contents")!
-  const rail = contents.querySelector("ui-accordion")!
-  const active = rail.querySelector<HTMLAnchorElement>("a[aria-current]")!
-  const sidebarKey = "tm-docs-sidebar"
-  try {
-    const saved = sessionStorage.getItem(sidebarKey)
-    if (saved && rail.offsetWidth) {
-      const { open, top } = JSON.parse(saved)
-      const current = active.closest("ui-accordion-item")!.value
-      rail.value = [...new Set<string>([...open, current])]
-      rail.scrollTop = top
-    }
-  } catch {
-    // The full index is usable when browser storage is disabled.
-  }
-  addEventListener("pagehide", () => {
-    if (!rail.offsetWidth) return
-    try {
-      sessionStorage.setItem(sidebarKey, JSON.stringify({ open: rail.value, top: rail.scrollTop }))
-    } catch {
-      // Storage is optional.
-    }
-  })
-  function showCurrent() {
-    const bounds = rail.getBoundingClientRect()
-    const row = active.getBoundingClientRect()
-    if (row.height && active.pathname.endsWith("/getting-started/")) {
-      rail.scrollTop +=
-        active.closest("ui-accordion-item")!.getBoundingClientRect().top - bounds.top
-    } else if (row.height && (row.top < bounds.top || row.bottom > bounds.bottom))
-      rail.scrollTop += row.top - bounds.top - rail.clientHeight / 3
-  }
-  new ResizeObserver(showCurrent).observe(rail)
-  showCurrent()
 </script>
 <style>
   :global(main.inner:has(.guide)) {
@@ -172,6 +187,15 @@ const title = topic.name + " · " + current.label
     gap: 3rem;
   }
   @media (min-width: 1100px) {
+    :global(html:has(.guide)) {
+      --guide-offset: calc(var(--bar-height) + 1px);
+      scroll-padding-top: var(--guide-offset);
+    }
+    :global(body:has(.guide) > header) {
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+    }
     :global(main.inner:has(.guide)) {
       width: 100%;
       padding-top: 0;
@@ -186,12 +210,12 @@ const title = topic.name + " · " + current.label
   }
   aside {
     border-inline-end: 1px solid var(--edge);
-    min-height: calc(100svh - var(--bar-height) - 1px);
+    min-height: calc(100svh - var(--guide-offset));
   }
   #contents {
     position: sticky;
-    top: 0;
-    height: calc(100svh - var(--bar-height) - 1px);
+    top: var(--guide-offset);
+    height: calc(100svh - var(--guide-offset));
     display: flex;
     flex-direction: column;
     padding-block: 1.25rem;
@@ -199,8 +223,14 @@ const title = topic.name + " · " + current.label
   }
   ui-accordion {
     overflow: auto;
+    /* Keep the restored offset when a font loads or a panel upgrades. */
+    overflow-anchor: none;
     scrollbar-width: thin;
     padding: 4px 0.875rem;
+  }
+  ui-accordion-item,
+  ui-accordion-panel {
+    display: block;
   }
   ui-accordion-item + ui-accordion-item {
     margin-top: 1rem;
@@ -316,10 +346,15 @@ const title = topic.name + " · " + current.label
     font-size: 0.95rem;
     font-weight: 550;
   }
+  /* Keep long topic names on two balanced lines in both the fallback and loaded fonts. */
+  #contents a span {
+    max-inline-size: 11.5rem;
+    text-wrap: balance;
+  }
   #contents a[aria-current] {
     color: var(--rose);
     background-color: color-mix(in srgb, var(--rose) 11%, var(--bg));
-    font-weight: 800;
+    box-shadow: inset 3px 0 var(--rose);
   }
   #contents :focus-visible {
     outline-offset: 0;
@@ -362,7 +397,7 @@ const title = topic.name + " · " + current.label
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     position: sticky;
-    top: 1.5rem;
+    top: calc(var(--guide-offset, 0px) + 1.5rem);
   }
   article :global([data-topic] h2) {
     font-size: clamp(1.35rem, 1.8vw, 1.65rem);

@@ -18,6 +18,28 @@ const options = [
     <span class="sr-only">Meets Minecraft version requirement</span>
   </template>
 </div>
+<script is:inline>
+  // Give the sidebar its final height before restoring its scroll position.
+  try {
+    const stored = JSON.parse(localStorage.getItem("tm-docs-minecraft") ?? "null")
+    if (stored) {
+      const root = document.querySelector("[data-minecraft-groups]")
+      const groups = JSON.parse(root.dataset.minecraftGroups)
+      const group = groups.find((item) => item.value === stored.value)
+      if (group) {
+        root.querySelector("#minecraft-version ui-select-value").dataset.initial = group.label
+        if (group.patches.length) {
+          const release = group.patches.find((item) => item.version === stored.exact)
+          root.querySelector("[data-patch]").hidden = false
+          root.querySelector("#minecraft-patch ui-select-value").dataset.initial =
+            release?.version ?? "Choose a patch"
+        }
+      }
+    }
+  } catch {
+    // Keep the unfiltered view if the preference is unavailable.
+  }
+</script>
 <script>
   import { choice } from "../lib/choices"
   import type { minecraftGroups, Capability } from "../lib/compatibility"

@@ -237,12 +237,12 @@ const { note, guideUrl, guideName, sample } = referenceDetails[i]
   }
   .setting-pair :global([data-setting-code]) {
     position: sticky;
-    top: 1.5rem;
+    top: calc(var(--guide-offset, 0px) + 1.5rem);
   }
   .reference-sample {
     position: sticky;
-    top: 1rem;
-    max-height: calc(100svh - 2rem);
+    top: calc(var(--guide-offset, 0px) + 1rem);
+    max-height: calc(100svh - var(--guide-offset, 0px) - 2rem);
     overflow: auto;
     scrollbar-width: thin;
     display: grid;

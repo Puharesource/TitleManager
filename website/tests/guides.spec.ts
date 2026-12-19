@@ -111,6 +111,44 @@ test("the guide sidebar and page navigation meet the footer", async ({ page }) =
   }
 })
 
+test("the sidebar restores its position before the components load and keeps visible links still", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto("/docs/install/")
+  const rail = page.locator("#contents ui-accordion")
+  const admins = rail.getByRole("button", { name: "Server admins" })
+  await admins.click()
+  await page.locator("#minecraft-version button").click()
+  await page.locator('#minecraft-version ui-select-item[value="1.8"]').click()
+  const link = rail.locator('a[href="/developers/getting-started/"]')
+  await rail.evaluate((el) => (el.scrollTop = 16))
+  const before = await link.boundingBox()
+  await page.evaluate(() => window.scrollTo(0, 130))
+  expect(await link.boundingBox()).toEqual(before)
+
+  // Hold back deferred modules to inspect the first layout a reader sees.
+  let release!: () => void
+  const waiting = new Promise<void>((resolve) => (release = resolve))
+  await page.route("**/*.js", async (route) => {
+    await waiting
+    await route.continue()
+  })
+  try {
+    await link.click({ noWaitAfter: true })
+    await page.waitForURL("/developers/getting-started/", { waitUntil: "commit" })
+    await page.locator("article").waitFor({ state: "attached" })
+    await page.evaluate(() => document.fonts.ready)
+    await expect(admins).toHaveAttribute("aria-expanded", "false")
+    await expect(page.locator("#minecraft-patch")).toBeVisible()
+    expect(await link.boundingBox()).toEqual(before)
+  } finally {
+    release()
+  }
+  await page.waitForLoadState("load")
+  expect(await link.boundingBox()).toEqual(before)
+})
+
 test("the sidebar keeps collapsed groups between topics and opens the destination group", async ({
   page,
 }) => {
