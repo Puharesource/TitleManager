@@ -12,7 +12,7 @@ import FeatureSettings from "./FeatureSettings.astro"
 const draft = playgroundDraft("welcome")
 const background = backdrop(draft.id)
 const { config } = render(draft)
-const layouts = features.map(({ id, slug, label, field }) => ({
+const featureLayouts = features.map(({ id, slug, label, field }) => ({
   id,
   slug,
   label,
@@ -275,11 +275,12 @@ const guideRows = guideDraft("sidebar").feature!.rows.length
     </div>
   </div>
 </div>
-<script define:vars={{ layouts, rows, guideRows }}>
+<script define:vars={{ featureLayouts, rows, guideRows }}>
   // Match deep links before the interactive editor and its rendering engine load.
   const params = new URLSearchParams(location.search)
   const key = params.get("feature") ?? params.get("example")
-  const layout = layouts.find(({ id, slug }) => key === id || key === slug) ?? layouts[0]
+  const layout =
+    featureLayouts.find(({ id, slug }) => key === id || key === slug) ?? featureLayouts[0]
   const element = (id) => document.getElementById(id)
   const copy = (id) => element(id).content.cloneNode(true)
   element("feature").querySelector("ui-select-value").dataset.initial = layout.label

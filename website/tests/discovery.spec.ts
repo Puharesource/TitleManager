@@ -146,6 +146,12 @@ test.describe("Initial HTML", () => {
     page,
   }) => {
     await page.goto("/api/bukkit/api/dev.tarkan.titlemanager.bukkit.api/-countdown-complete-event/")
+    const fonts = page.locator('head link[rel="preload"][as="font"][crossorigin]')
+    await expect(fonts).toHaveCount(3)
+    for (const font of await fonts.all()) {
+      const url = await font.evaluate((link: HTMLLinkElement) => link.href)
+      expect((await page.request.get(url)).ok()).toBe(true)
+    }
     const constructor = page.locator('.table-row[data-togglable="CONSTRUCTOR"]').first()
     await expect(constructor).toHaveAttribute("data-active", "")
     await expect(constructor.locator(".parameter").first()).toHaveCSS("display", "block")

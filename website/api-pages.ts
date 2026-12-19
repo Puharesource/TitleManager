@@ -45,10 +45,23 @@ function javaPage(html: string, path: string) {
 }
 
 export function dokkaPage(html: string) {
+  // Start loading the fonts alongside Dokka's blocking styles and scripts.
+  // A late font swap can wrap a package name and move every row below it.
+  const root = html.match(/<link href="([^"]*ui-kit\/)ui-kit\.min\.css"/)?.[1]
+  if (!root) throw new Error("Missing Dokka UI kit stylesheet")
+  const fonts = ["inter-latin-400-normal", "inter-latin-600-normal"]
+  if (html.includes('class="symbol monospace"')) fonts.push("jetbrains-mono-latin-400-normal")
+  const preloads = fonts
+    .map(
+      (font) =>
+        `<link rel="preload" as="font" type="font/woff2" crossorigin href="${root}fonts/${font}.woff2">`,
+    )
+    .join("\n")
   const tabs = html
     .match(/<button class="section-tab" data-active="" data-togglable="([^"]+)"/)?.[1]
     .split(",")
   return html
+    .replace("<head>", "<head>\n" + preloads)
     .replace(
       "</head>",
       `<style>
