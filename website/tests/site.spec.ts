@@ -189,11 +189,18 @@ test("gameplay runs all scenes with real HUD tracks and a timed catch", async ({
     if (name !== "Trading") await choose(page, "scenario", name)
     await expect(page.locator("#trigger")).toHaveText(action)
     await page.locator("#trigger").click()
+    await expect(game).toBeInViewport()
     await page.clock.runFor(1200)
     await expect(game).not.toContainText(/Unknown-|Invalid-Data|<sprite:|\$\{/)
     if (name === "Trading") {
       await expect(game.locator(".mc-title .mc-head")).toHaveCount(2)
       await expect(game.locator(".mc-title .mc-item")).toHaveAttribute("src", /emerald/)
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await expect(game).not.toBeInViewport()
+      await page.clock.runFor(3000)
+      await expect(game.locator(".mc-title .mc-item")).toHaveAttribute("src", /emerald/)
+      await game.scrollIntoViewIfNeeded()
+      await expect(game).toBeInViewport()
       await page.clock.runFor(1200)
       await expect(game.locator(".mc-title .mc-item")).toHaveAttribute("src", /diamond/)
     }

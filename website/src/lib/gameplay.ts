@@ -24,7 +24,6 @@ let time = -1
 let playing = false
 let catchAt = -1
 let last = 0
-let visible = false
 
 function effect(expression: string, ms: number) {
   let track = tracks.get(expression)
@@ -254,18 +253,18 @@ onAction(pause, () => {
   last = performance.now()
   controls()
 })
-new IntersectionObserver(([entry]) => {
-  visible = entry.isIntersecting
-  last = performance.now()
-}).observe(game)
 document.addEventListener("visibilitychange", () => {
   last = performance.now()
 })
 window.setInterval(() => {
-  if (!playing || !visible || document.hidden) return
+  if (!playing || document.hidden) return
   const now = performance.now()
-  time = Math.min(duration, time + now - last)
+  const delta = now - last
   last = now
+  // A scene can start before the first intersection notification after a deep link.
+  const bounds = game.getBoundingClientRect()
+  if (bounds.bottom <= 0 || bounds.top >= innerHeight) return
+  time = Math.min(duration, time + delta)
   if (time === duration) {
     playing = false
     controls()
