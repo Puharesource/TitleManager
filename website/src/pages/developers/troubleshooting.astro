@@ -1,0 +1,56 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import Guide from "../../layouts/Guide.astro"
+import Disclosure from "../../components/Disclosure.astro"
+---
+
+<Guide>
+  <div>
+    <h1>Troubleshoot your integration</h1>
+    <VersionTags features={["minecraft", "java"]} />
+    <p>
+      Start with the first failure. If the build succeeds, check the server log for both plugins. If
+      both start, test the event that calls TitleManager.
+    </p>
+    <p>
+      Run <code>tm version</code> in the server console. If that fails, follow the{" "}
+      <a href="/docs/troubleshooting/">server troubleshooting guide</a> first.
+    </p>
+  </div>
+  <div>
+    <Disclosure title="Gradle or Maven can’t find the API">
+      <p>
+        Check that the module compiling your plugin uses the{" "}
+        <a href="/developers/">TitleManager repository and dependency</a>. A repository listed only
+        under Gradle’s <code>pluginManagement</code> won’t resolve a library dependency.
+      </p>
+      <p>
+        Reload the build in your IDE. The import for <code>TitleManagerApi</code> should resolve. If
+        the compiler reports missing Bukkit types, check your Bukkit or Paper dependency too.
+      </p>
+    </Disclosure>
+    <Disclosure title="TitleManager API is not registered">
+      <p>
+        Check the <code>plugin.yml</code> inside your built JAR. A required integration needs
+        TitleManager under <code>depend</code>. Move the{" "}
+        <a href="/developers/bukkit-service/">service lookup</a> into <code>onEnable()</code>.
+      </p>
+      <p>
+        Restart the server. TitleManager should enable before your plugin. If the dependency is{" "}
+        <a href="/developers/optional/">optional</a>, handle a missing service instead of calling{" "}
+        <code>require</code>.
+      </p>
+    </Disclosure>
+    <Disclosure title="No message after gaining XP">
+      <p>
+        The <a href="/developers/actionbar/">LevelUp listener</a> ignores XP changes within a level.
+        Earn enough XP to raise the number over the hotbar.
+      </p>
+      <p>
+        If there’s still no message, set a breakpoint in <code>onLevelChange</code>. If it never
+        fires, check the listener registration in <code>onEnable()</code>. If it fires, step past
+        the level check and confirm the display call receives the player who leveled up.
+      </p>
+    </Disclosure>
+  </div>
+</Guide>

@@ -1,2 +1,13 @@
 [0;20;0]&6Ravenhold
-[0;20;0]&eRavenhold
+[0;3;0]&eR&6avenhold
+[0;3;0]&fR&ea&6venhold
+[0;3;0]&eR&fa&ev&6enhold
+[0;3;0]&6R&ea&fv&ee&6nhold
+[0;3;0]&6Ra&ev&fe&en&6hold
+[0;3;0]&6Rav&ee&fn&eh&6old
+[0;3;0]&6Rave&en&fh&eo&6ld
+[0;3;0]&6Raven&eh&fo&el&6d
+[0;3;0]&6Ravenh&eo&fl&ed
+[0;3;0]&6Ravenho&el&fd
+[0;3;0]&6Ravenhol&ed
+[0;20;0]&6Ravenhold

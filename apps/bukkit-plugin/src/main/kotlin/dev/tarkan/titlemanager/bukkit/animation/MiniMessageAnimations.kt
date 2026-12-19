@@ -31,6 +31,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.TextComponent
+import net.kyori.adventure.text.format.TextColor
+import net.kyori.adventure.text.format.TextDecoration
 
 internal class MiniMessageAnimations(
     private val variables: VariablePlaceholderRegistry<PlayerContext>,
@@ -141,7 +144,7 @@ internal class MiniMessageAnimations(
                     if (source != null) {
                         FrameSequence(source.value.map { parse(it, format, requireAvailable, persistent = persistent) })
                             .mapFrames(HudFrame::nested)
-                    } else characterAnimation(node, format, requireAvailable) ?: animations[node.id]?.compile(node.data)?.mapFrames {
+                    } else characterAnimation(node, format, requireAvailable, persistent, line.timing) ?: animations[node.id]?.compile(node.data)?.mapFrames {
                         if (node.id.equals("cycle", true)) HudFrame(it) else HudFrame(format.parseComponent(it, namedStyles))
                     } ?: literal("Unknown-Animation-Placeholder")
                 }
@@ -154,8 +157,10 @@ internal class MiniMessageAnimations(
     private fun characterAnimation(
         node: IntermediaryAnimationPlaceholderNode,
         format: TextFormat,
-        requireAvailable: Boolean
-    ): CharacterAnimation? {
+        requireAvailable: Boolean,
+        persistent: Boolean,
+        timing: Timing
+    ): TimelineAnimation<PlayerContext, HudFrame>? {
         // Resolve insertions as components before measuring the text. A variable can
         // change its length between iterations, so each pass takes its own snapshot.
         fun animate(
@@ -172,6 +177,85 @@ internal class MiniMessageAnimations(
                 val value = checkNotNull(template.firstFrame(context)).render(format, context)
                 frames(value.characters(), loop)
             }
+        }
+
+        val motion = Motion.byId[node.id.lowercase()]
+        if (motion != null) {
+            val spec = MotionSpec(motion.id, node.data ?: motion.example)
+            fun styledFrame(text: List<Component>, frame: MotionLine): HudFrame {
+                val result = Component.text()
+                for (glyph in frame) {
+                    val original = text.getOrNull(glyph.source) ?: Component.text(glyph.text)
+                    val color = glyph.rgb
+                    var styled = if (color == null || original !is TextComponent) original
+                        else original.colorIfAbsent(TextColor.color(color))
+                    if ('l' in spec.style) styled = styled.decorate(TextDecoration.BOLD)
+                    if ('o' in spec.style) styled = styled.decorate(TextDecoration.ITALIC)
+                    if ('n' in spec.style) styled = styled.decorate(TextDecoration.UNDERLINED)
+                    result.append(styled)
+                }
+                return HudFrame(result.build().compact())
+            }
+            fun render(text: List<Component>, previous: Int? = null): List<TimedItem<() -> HudFrame>> {
+                val glyphs = text.mapIndexed { index, component ->
+                    MotionGlyph((component as? TextComponent)?.content() ?: "<object>", index)
+                }
+                return MotionPlan(spec, glyphs, previous).frames { styledFrame(text, it) }
+            }
+            if (motion == Motion.SPINNER && '%' in spec.source && ';' in spec.source) {
+                // Compile entries once. Separators inside placeholder arguments belong to the variable.
+                val line = IntermediaryParsedAnimationLine(Timing.default, spec.source)
+                val entries = mutableListOf(mutableListOf<IntermediaryLineNode>())
+                for (part in line.parseVariables()) {
+                    if (part !is IntermediaryTextNode) entries.last().add(part)
+                    else part.text.split(';').forEachIndexed { index, text ->
+                        if (index > 0) entries.add(mutableListOf())
+                        entries.last().add(IntermediaryTextNode(text))
+                    }
+                }
+                if (entries.size > 1) {
+                    val templates = entries.map { parse(line, format, requireAvailable, it) }
+                    val plan = MotionPlan(spec, entries.indices.map { MotionGlyph("#", it) })
+                    val choices = plan.frames { it.single().source }.map { TimedItem(it.timing, it.item()) }
+                    return CharacterAnimation(readsFrame = true) { context, _ ->
+                        var last = -1
+                        var expires = Long.MIN_VALUE
+                        var cached = HudFrame("")
+                        choices.map { choice ->
+                            TimedItem(choice.timing) {
+                                val now = context.elapsedMilliseconds()
+                                if (last != choice.item || now >= expires) {
+                                    val value = checkNotNull(templates[choice.item].firstFrame(context))
+                                    val text = value.render(format, context).characters()
+                                    cached = styledFrame(text, text.indices.map { i ->
+                                        MotionGlyph("", i, spec.color(i.toDouble() / maxOf(1, text.lastIndex)))
+                                    })
+                                    last = choice.item
+                                    expires = now + choice.timing.totalMilliseconds.toLong()
+                                }
+                                cached
+                            }
+                        }
+                    }
+                }
+            }
+            val base = animate(spec.source) { text, _ -> render(text) }
+            if (!persistent || motion !in setOf(Motion.COUNTER, Motion.ODOMETER, Motion.PROGRESS)) return base
+            val line = IntermediaryParsedAnimationLine(Timing.default, spec.source)
+            val nodes = line.parseVariables()
+            val variable = nodes.firstOrNull() as? IntermediaryVariablePlaceholderNode ?: return base
+            if (nodes.size > 1 && (motion != Motion.PROGRESS || nodes.size != 2 ||
+                (nodes[1] as? IntermediaryTextNode)?.text?.matches(Regex(";[0-9]+")) != true)) return base
+            val pipeline = variables.compilePipeline(variable, placeholders, recoverInvalidSteps = !requireAvailable) ?: return base
+            val bound = pipeline.takeIf { it.direct }?.variable?.id
+            fun number(context: PlayerContext): Int? {
+                context.plugin.hudObserver?.lookup()
+                val value = pipeline.resolve(context, format, hasOuterDefault = requireAvailable)
+                if (requireAvailable) require(value.available)
+                return value.number?.stripTrailingZeros()?.toPlainString()?.toIntOrNull() ?: value.display.trim().toIntOrNull()
+            }
+            val interval = placeholders.refreshIntervalsMilliseconds["%{$bound}"] ?: 1000L
+            return LiveNumberAnimation(base, timing, ::number, interval, bound, variable.data, spec.source.substringAfter('}', ""), ::render)
         }
 
         return when (node.id.lowercase()) {

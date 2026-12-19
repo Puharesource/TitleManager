@@ -1,0 +1,395 @@
+---
+import { backdrop } from "../lib/features"
+import { playgroundDraft, render } from "../lib/examples"
+import { stringify } from "yaml"
+import Range from "./Range.astro"
+import Code from "./Code.astro"
+import Choice from "./Choice.astro"
+import Disclosure from "./Disclosure.astro"
+import { effects, playgroundEffects } from "../lib/effects"
+import FeatureSettings from "./FeatureSettings.astro"
+const draft = playgroundDraft("welcome")
+const background = backdrop(draft.id)
+const { config } = render(draft)
+---
+
+<div class="editor split">
+  <div>
+    <div id="visits" class="mb-4">
+      <Choice
+        id="visit"
+        label="Player visit"
+        options={[
+          { value: "first", label: "First visit" },
+          { value: "return", label: "Returning player" },
+        ]}
+      />
+    </div>
+    <ui-field id="textField">
+      <ui-field-label id="textLabel">Display text</ui-field-label>
+      <ui-input>
+        <input id="message" maxlength="48" />
+      </ui-input>
+    </ui-field>
+    <ui-field id="second">
+      <ui-field-label id="detailLabel">Second line</ui-field-label>
+      <ui-input>
+        <input id="detail" maxlength="80" />
+      </ui-input>
+    </ui-field>
+    <FeatureSettings />
+    <div class="row flex flex-wrap items-center gap-4">
+      <label>
+        <ui-checkbox id="bold">
+          <ui-checkbox-indicator>✓</ui-checkbox-indicator>
+        </ui-checkbox>
+        Bold
+      </label>
+      <label>
+        <ui-checkbox id="italic">
+          <ui-checkbox-indicator>✓</ui-checkbox-indicator>
+        </ui-checkbox>
+        Italic
+      </label>
+      <label>
+        <ui-checkbox id="underline">
+          <ui-checkbox-indicator>✓</ui-checkbox-indicator>
+        </ui-checkbox>
+        Underline
+      </label>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <Choice
+        id="motion"
+        label="Animation"
+        options={[
+          { value: "Still", label: "None" },
+          ...playgroundEffects.map(({ id, label }) => ({ value: id, label })),
+        ]}
+      />
+      <ui-field id="speed">
+        <ui-field-label>Step time (ticks)</ui-field-label>
+        <ui-number-input id="ticks" min="1" max="100">
+          <ui-number-input-group>
+            <ui-number-input-control>
+              <input />
+            </ui-number-input-control>
+          </ui-number-input-group>
+        </ui-number-input>
+      </ui-field>
+    </div>
+    <div id="motionOptions" hidden>
+      <p id="effectHelp"></p>
+      <ui-field id="effectInput">
+        <ui-field-label id="inputLabel">Values</ui-field-label>
+        <ui-input>
+          <input id="payload" maxlength="160" />
+        </ui-input>
+      </ui-field>
+      <div id="composer" hidden>
+        <ui-field>
+          <ui-field-label>Animation sequence</ui-field-label>
+          <ui-input>
+            <input data-setting="steps" maxlength="160" />
+          </ui-input>
+        </ui-field>
+        <p>
+          Use <code>~</code> for the next step and <code>+</code> to layer light. Try{" "}
+          <Code inline lang="titlemanager" source="split+flare~sparkle~dissolve" />.
+        </p>
+        <div class="grid grid-cols-2 gap-3">
+          <Choice
+            id="nextEffect"
+            label="Next step"
+            options={effects.filter((e) => e.id !== "motion").map((e) => e.id)}
+          />
+          <Choice
+            id="nextLight"
+            label="Light layer"
+            options={[
+              "shine",
+              "sparkle",
+              "aurora",
+              "comet",
+              "wave",
+              "gradient",
+              "cycle",
+              "flare",
+              "pulse",
+              "embers",
+              "ripple",
+              "heartbeat",
+              "lightning",
+            ]}
+          />
+          <ui-button>
+            <button class="key" id="appendStep">
+              Add step
+            </button>
+          </ui-button>
+          <ui-button>
+            <button class="key" id="appendLight">
+              Add light
+            </button>
+          </ui-button>
+        </div>
+      </div>
+      <Disclosure title="Motion controls">
+        <div class="grid grid-cols-2 gap-3">
+          <Choice id="direction" label="Direction" options={["forward", "reverse"]} />
+          <Choice id="ease" label="Easing" options={["linear", "smooth", "in", "out"]} />
+          {Object.entries({
+            delay: "Start delay (ticks)",
+            hold: "End hold (ticks)",
+            repeat: "Repetitions",
+            width: "Track width",
+            intensity: "Intensity (%)",
+            symbols: "Scramble symbols",
+          }).map(([key, title]) => (
+            <ui-field>
+              <ui-field-label>{title}</ui-field-label>
+              <ui-input>
+                <input
+                  data-setting={key}
+                  maxlength={key === "symbols" ? 48 : 3}
+                  inputmode={key === "symbols" ? "text" : "numeric"}
+                />
+              </ui-input>
+            </ui-field>
+          ))}
+          <Choice id="cursor" label="Typing cursor" options={["on", "off"]} />
+        </div>
+      </Disclosure>
+    </div>
+    <p id="duration"></p>
+    <div id="palette">
+      <Choice
+        id="space"
+        label="Color interpolation"
+        options={["OKLCH", "OKLCH Long", "HSL", "HSL Long"]}
+      />
+      <div class="row flex flex-wrap items-center gap-4">
+        <b>Color stops</b>
+        <ui-button>
+          <button class="key" id="add">
+            Add stop
+          </button>
+        </ui-button>
+      </div>
+      <template id="color-stop">
+        <div>
+          <ui-color-picker format="hex">
+            <ui-popover>
+              <ui-popover-trigger>
+                <button type="button">
+                  <ui-color-picker-swatch aria-hidden="true"></ui-color-picker-swatch>
+                </button>
+              </ui-popover-trigger>
+              <ui-popover-content hidden keep-mounted>
+                <ui-color-picker-area>
+                  <ui-color-picker-area-thumb></ui-color-picker-area-thumb>
+                </ui-color-picker-area>
+                <ui-color-picker-slider channel="hue">
+                  <ui-color-picker-slider-thumb></ui-color-picker-slider-thumb>
+                </ui-color-picker-slider>
+              </ui-popover-content>
+            </ui-popover>
+          </ui-color-picker>
+          <ui-field>
+            <ui-input>
+              <input maxlength="50" />
+            </ui-input>
+          </ui-field>
+          <ui-button>
+            <button class="key">Remove</button>
+          </ui-button>
+        </div>
+      </template>
+      <div id="stops" class="my-3 grid gap-1.5"></div>
+      <p>
+        Enter hex or OKLCH, such as <code>oklch(0.8 0.1 155)</code>. Long takes the longer path
+        around the hue circle.
+      </p>
+    </div>
+  </div>
+  <div>
+    <div class="sticky top-4">
+      <div class="monitor">
+        <div class="stage relative overflow-hidden rounded-xl">
+          <img
+            id="scene-background"
+            alt=""
+            src={background}
+            fetchpriority="high"
+            class="absolute inset-0 w-full"
+          />
+          <div class="minecraft" id="scene"></div>
+        </div>
+        <div class="row flex flex-wrap items-center gap-4 playback">
+          <ui-button>
+            <button class="key" id="toggle" aria-label="Pause animation">
+              Pause
+            </button>
+          </ui-button>
+          <Range id="frame" label="Preview position" max={1} />
+          <output id="number" aria-label="Preview time" aria-live="off"></output>
+        </div>
+        <ui-toggle>
+          <button class="key" id="milestone" type="button" aria-pressed="false" hidden>
+            Show 5-second warning
+          </button>
+        </ui-toggle>
+        <p id="problem" class="text-accent empty:hidden" role="alert"></p>
+      </div>
+      <div id="exports">
+        <div class="row flex flex-wrap items-center gap-4">
+          <ui-button data-agent-confirm="Download the YAML configuration?">
+            <button id="download" class="btn">
+              Download YAML
+            </button>
+          </ui-button>
+          <ui-button data-agent-confirm="Replace the clipboard contents with this configuration?">
+            <button class="key" data-copy="yaml">
+              Copy YAML
+            </button>
+          </ui-button>
+        </div>
+        <Disclosure titleId="filename" title={draft.file}>
+          <pre id="yaml" set:text={stringify(config, { lineWidth: 0 })}></pre>
+        </Disclosure>
+        <p id="test"></p>
+        <a href="/docs/install/">Installation guide</a>
+      </div>
+    </div>
+  </div>
+</div>
+<style>
+  ui-field,
+  .editor :global(ui-select),
+  label {
+    margin-bottom: 1rem;
+  }
+  .row label {
+    display: flex;
+    align-items: center;
+  }
+  .stage > img {
+    height: 120%;
+  }
+  .stage {
+    background: #040613;
+    aspect-ratio: 1.75;
+  }
+  .playback {
+    margin: 16px 0;
+  }
+  #stops ui-field {
+    margin: 0;
+    min-width: 0;
+  }
+  #stops > :global(div) {
+    display: grid;
+    grid-template-columns: 55px 1fr auto;
+    gap: 7px;
+  }
+  #stops :global(ui-popover-trigger button) {
+    width: 100%;
+    height: 100%;
+    padding: 4px;
+  }
+  ui-color-picker-swatch {
+    display: block;
+    width: 100%;
+    min-height: 38px;
+    border-radius: var(--radius-control);
+    background: var(--color-picker-color);
+  }
+  ui-color-picker ui-popover-content {
+    display: grid;
+    gap: 14px;
+    width: min(240px, 72vw);
+    padding: 12px;
+  }
+  ui-color-picker-area,
+  ui-color-picker-slider {
+    display: block;
+    position: relative;
+    border-radius: var(--radius-control);
+    touch-action: none;
+  }
+  ui-color-picker-area {
+    background: var(--color-area-background);
+    height: 155px;
+  }
+  ui-color-picker-slider {
+    background: var(--color-slider-background);
+    height: 18px;
+  }
+  ui-color-picker-area-thumb,
+  ui-color-picker-slider-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--color-picker-color);
+    border: 2px solid white;
+    box-shadow: 0 0 0 1px black;
+  }
+  ui-checkbox {
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    line-height: 1;
+    background: var(--panel);
+    border: 1px solid var(--control-edge);
+    border-radius: var(--radius-control);
+    cursor: pointer;
+  }
+  ui-checkbox[data-checked] {
+    background: var(--blue);
+    color: white;
+  }
+
+  #exports {
+    min-width: 0;
+  }
+  #exports > .row {
+    margin-bottom: 1rem;
+  }
+  @media (max-width: 800px) {
+    .editor > div:nth-child(2),
+    .sticky {
+      display: contents;
+    }
+    .editor {
+      gap: 1rem;
+    }
+    .monitor {
+      grid-row: 1;
+      background: var(--bg);
+      z-index: 2;
+      min-width: 0;
+    }
+    .stage {
+      margin-inline: auto;
+      max-width: 460px;
+    }
+    .playback {
+      margin-block: 8px;
+    }
+    .editor :global(input),
+    .editor button,
+    .editor :global(ui-select-trigger button) {
+      scroll-margin-top: 38svh;
+    }
+  }
+  @media (max-width: 800px) and (min-height: 640px) {
+    .monitor {
+      position: sticky;
+      top: 0;
+    }
+    .stage {
+      max-height: 25svh;
+    }
+  }
+</style>

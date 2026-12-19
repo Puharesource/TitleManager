@@ -8,6 +8,66 @@ import kotlin.test.assertEquals
 
 class WorkScenarioTest {
     @Test
+    fun `live input does not extend the pulse cycle and spinner reads the selected location`() {
+        val inputs = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: mixed",
+            "player-list.yml" to $$"header: '${counter:%{online}} ${pulse:Lobby}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
+            "actionbar.yml" to $$"enabled: true\nupdateIntervalMilliseconds: 50\ntext: '${spinner:[ticks=32]%{biome};%{coordinates};Facing %{direction};%{dimension}}'",
+            "scoreboard.yml" to "enabled: false"
+        )
+        val trace = withViewerFiles(inputs) { folder ->
+            scenario("1.20.4", folder) {
+                val alice = join("Alice")
+                val colors = Regex("§.")
+                fun action(tick: Long): String? {
+                    advanceTo(tick)
+                    return client("Alice").actionbar?.replace(colors, "")
+                }
+                assertEquals("0, 5, 0", action(125))
+                val caves = join("Bob", world = "caves").world as org.mockbukkit.mockbukkit.world.WorldMock
+                caves.environment = org.bukkit.World.Environment.NETHER
+                val headers = (230L..270L step 5).map {
+                    advanceTo(it)
+                    client("Alice").apply { playerListOpen = true }.playerList!!.header
+                }
+                assertEquals(setOf("2 Lobby"), headers.map { it.replace(colors, "") }.toSet())
+                check(headers.distinct().size > 1) { "Pulse stopped after the first cycle" }
+                alice.setLocation(org.bukkit.Location(alice.world, 234.0, 85.0, 777.0))
+                assertEquals("234, 85, 777", action(510))
+                check(alice.teleport(org.bukkit.Location(caves, 3.0, 70.0, 3.0)))
+                assertEquals("Nether", action(830))
+            }
+        }
+        assertEquals(0, trace.work(126L..180, "Alice", Display.ACTIONBAR).lookups)
+    }
+
+    @Test
+    fun `a live counter settles on the new player count without replaying or polling`() {
+        val inputs = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: mixed",
+            "player-list.yml" to $$"header: '${counter:[ticks=1,hold=0]%{online}}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
+            "scoreboard.yml" to "enabled: false"
+        )
+        val trace = withViewerFiles(inputs) { folder ->
+            scenario("1.20.4", folder) {
+                fun count() = client("Alice").apply { playerListOpen = true }.playerList!!.header.replace(Regex("§."), "")
+                join("Alice")
+                advanceTo(5)
+                assertEquals("1", count())
+                join("Bob")
+                advanceTo(50)
+                assertEquals("2", count())
+                advanceTo(90)
+                assertEquals("2", count())
+            }
+        }
+        val idle = trace.work(55L..90, "Alice", Display.PLAYER_LIST)
+        assertEquals(0, idle.packets)
+        assertEquals(0, idle.renders)
+        assertEquals(0, idle.lookups)
+    }
+
+    @Test
     fun `shipped animation work tracks actual changes`() {
         val trace = BenchmarkWorkload("shipped", 2).run { files ->
             reload(files)
@@ -170,7 +230,7 @@ class WorkScenarioTest {
         val trace = withViewerFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
-                val frame = "\${repeat}"
+                val frame = $$"${repeat}"
                 api.setPlayerListHeaderAndFooter(alice, frame, "")
                 api.setSidebar(alice, frame, listOf(frame))
                 advanceTo(12)

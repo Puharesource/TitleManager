@@ -11,6 +11,27 @@ class AnimationStallTest {
     )
 
     @Test
+    fun `composed effects skip stale frames and preserve player values after a stall`() {
+        val inputs = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: mixed",
+            "player-list.yml" to "header: 'Hi \${motion:[steps=split+sparkle,ticks=2,hold=20]%{name}}'\nfooter: Lobby\nupdateIntervalMilliseconds: 100"
+        )
+        withViewerFiles(inputs) { folder ->
+            scenario("1.20.4", folder, pauseWorkersDuringLag = true) {
+                join("Alice")
+                join("Steve")
+                advanceTo(1)
+                timing(lagMillis = 750)
+                advanceTo(3)
+                for (name in listOf("Alice", "Steve")) {
+                    val view = client(name).apply { playerListOpen = true }
+                    assertEquals("Hi $name", view.playerList!!.header.replace(Regex("§."), ""))
+                }
+            }
+        }
+    }
+
+    @Test
     fun `rich headings sample fast loops on delivery and skip stalled frames`() {
         val inputs = mapOf(
             "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
@@ -180,7 +201,7 @@ class AnimationStallTest {
         withViewerFiles(files) { folder ->
             scenario("1.20.4", folder, pauseWorkersDuringLag = true) {
                 val alice = join("Alice")
-                api.setPlayerListHeaderAndFooter(alice, "\${pulse} %{name}", "\${pulse}")
+                api.setPlayerListHeaderAndFooter(alice, $$"${pulse} %{name}", $$"${pulse}")
                 api.sendActionbar(alice, "\${pulse}")
                 api.setSidebar(alice, "\${greeting}", emptyList())
                 advanceTo(1)

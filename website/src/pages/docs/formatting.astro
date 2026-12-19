@@ -1,0 +1,80 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { stringify } from "yaml"
+import Guide from "../../layouts/Guide.astro"
+import Result from "../../components/Result.astro"
+import DocCode from "../../components/DocCode.astro"
+import ExampleSwitch from "../../components/ExampleSwitch.astro"
+const legacy = "&6&lTreasure hunt &fstarts at &bspawn!"
+const minimessage =
+  "<gold><bold>Treasure hunt</bold></gold> <white>starts at</white> <aqua>spawn!</aqua>"
+const yaml = (textFormat: string, text: string) =>
+  stringify({ textFormat, enabled: true, text }, { lineWidth: 0 })
+---
+
+<Guide>
+  <div data-intro>
+    <div>
+      <h1>Colors and formatting</h1>
+      <VersionTags features={["actionbar"]} />
+      <p class="lead">
+        The <code>textFormat</code> setting controls how TitleManager reads colors and styles. The
+        MiniMessage and legacy examples produce the same Actionbar.
+      </p>
+    </div>
+    <div>
+      <h2>MiniMessage tags</h2>
+      <p>
+        New installations use MiniMessage by default. Wrap the words you want to color in tags.{" "}
+        <code>{"<gold>"}</code> starts the color and <code>{"</gold>"}</code> ends it. Close the
+        bold tag first because it starts inside the gold one.
+      </p>
+      <h2>Legacy codes</h2>
+      <p>
+        If your files use ampersands, choose <code>legacy</code>. Write the color before the style.
+        In the example, <code>&amp;6</code> selects gold and <code>&amp;l</code> turns on bold. The
+        next color, <code>&amp;f</code>, starts plain white text.
+      </p>
+      <h2>Hex colors and gradients</h2>
+      <VersionTags features={["rgb"]} />
+      <p>
+        Use a hex tag such as <code>{"<#55c9ef>"}</code> for a precise color. Older servers and
+        clients approximate it with the closest of the 16 legacy colors.
+      </p>
+      <h2>Reuse formatting across displays</h2>
+      <p>
+        Define <a href="#example-styles-decoration">named styles</a> in <code>styles.yml</code> and{" "}
+        <a href="#example-icons-icons">icons</a> in <code>icons.yml</code>. Use the names in any
+        file that reads MiniMessage tags. For custom fonts, set a{" "}
+        <a href="/docs/configuration/#example-advanced-fonts">resource pack fallback</a>.
+      </p>
+      <h2>Change one file at a time</h2>
+      <p>
+        Set <code>textFormat</code> at the top of <a href="/reference/actionbar/">actionbar.yml</a>{" "}
+        to override the default from <a href="/reference/advanced/">advanced.yml</a>. Choose{" "}
+        <code>mixed</code> while a file contains both styles.
+      </p>
+      <p>
+        <a href="/docs/configuration/">Save and reload</a>. If you see tags or codes above the
+        hotbar, check which format the file uses.
+      </p>
+    </div>
+  </div>
+  <div>
+    <Result message={legacy} background="/world-0.svg" />
+    <ExampleSwitch label="Text format" options={["MiniMessage", "Legacy"]}>
+      <DocCode
+        slot="first"
+        id="mini-example"
+        label="actionbar.yml"
+        samples={[{ lang: "yaml", source: yaml("minimessage", minimessage) }]}
+      />
+      <DocCode
+        slot="second"
+        id="legacy-example"
+        label="actionbar.yml"
+        samples={[{ lang: "yaml", source: yaml("legacy", legacy) }]}
+      />
+    </ExampleSwitch>
+  </div>
+</Guide>

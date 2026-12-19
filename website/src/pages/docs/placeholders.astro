@@ -1,0 +1,85 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { stringify } from "yaml"
+import Guide from "../../layouts/Guide.astro"
+import Result from "../../components/Result.astro"
+import DocCode from "../../components/DocCode.astro"
+import ExampleSwitch from "../../components/ExampleSwitch.astro"
+const config = (value: string) => ({
+  textFormat: "legacy",
+  enabled: true,
+  updateIntervalMilliseconds: 1000,
+  text: "&b%{name}  &f" + value + "  &a%{online} online",
+})
+const ping = config("%{ping} ms")
+const level = config("Level %{level}")
+---
+
+<Guide>
+  <div data-intro>
+    <div>
+      <h1>Placeholders</h1>
+      <VersionTags features={["actionbar"]} />
+      <p class="lead">
+        A placeholder inserts a value into a message. Combine TitleManager’s built-in values with
+        data from other plugins using <a href="/docs/placeholderapi/">PlaceholderAPI</a>.
+      </p>
+    </div>
+    <div>
+      <h2>Player and server values</h2>
+      <p>
+        TitleManager resolves the name, ping in milliseconds and XP level for each player. The
+        server’s online count, <code>{"%{online}"}</code>, is the same for everyone.
+      </p>
+      <h2>Replace ping with level</h2>
+      <ol>
+        <li>
+          In <a href="/reference/actionbar/">actionbar.yml</a>, use the <code>text</code> field from
+          the Ping example.
+        </li>
+        <li>
+          Replace <code>{"%{ping} ms"}</code> with <code>{"Level %{level}"}</code>.
+        </li>
+        <li>
+          <a href="/docs/configuration/">Save and reload</a>. Check the level above the hotbar
+          against the XP bar. The example refreshes once per second.
+        </li>
+      </ol>
+      <a href="/reference/placeholders/">Placeholder names and required plugins</a>
+      <p>
+        In <a href="/reference/placeholder/">placeholder.yml</a>, set the{" "}
+        <a href="#example-placeholder-locale">date and number formats</a> or give a frequently used
+        expression an <a href="#example-placeholder-formats">alias</a>.
+      </p>
+      <h2>Swimming state</h2>
+      <VersionTags features={["swimming"]} explain />
+      <h2>PlaceholderAPI expansions</h2>
+      <p>
+        Use the token from the expansion directly in the same message. For example,{" "}
+        <code>{"%{name} · Mob kills: %statistic_mob_kills%"}</code> combines a built-in name with a
+        kill count from the Statistic expansion.
+      </p>
+      <a href="/docs/placeholderapi/">Install and test a PlaceholderAPI expansion</a>
+    </div>
+  </div>
+  <div>
+    <ExampleSwitch label="Actionbar value" options={["Ping", "Level"]}>
+      <div slot="first" class="grid min-w-0 grid-cols-1 gap-4">
+        <Result message={ping.text} background="/world-3.svg" />
+        <DocCode
+          id="player-values"
+          label="actionbar.yml"
+          samples={[{ lang: "yaml", source: stringify(ping) }]}
+        />
+      </div>
+      <div slot="second" class="grid min-w-0 grid-cols-1 gap-4">
+        <Result message={level.text} background="/world-3.svg" />
+        <DocCode
+          id="player-level"
+          label="actionbar.yml"
+          samples={[{ lang: "yaml", source: stringify(level) }]}
+        />
+      </div>
+    </ExampleSwitch>
+  </div>
+</Guide>

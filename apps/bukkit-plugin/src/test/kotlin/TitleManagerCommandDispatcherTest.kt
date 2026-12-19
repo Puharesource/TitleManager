@@ -3,7 +3,6 @@ import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerCommandDispatcher
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerSubCommand
-import dev.tarkan.titlemanager.bukkit.command.subcommands.ListScriptsSubCommand
 import dev.tarkan.titlemanager.bukkit.concurrency.ConcurrencyType
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.localization.ReloadCommandMessages
@@ -158,46 +157,6 @@ class TitleManagerCommandDispatcherTest {
         val helpText = messages.joinToString("\n") { ComponentSerializer.serialize(it) }
         assertTrue(helpText.contains("/tm version"))
         assertFalse(helpText.contains("/tm reload"))
-    }
-
-    @Test
-    fun `scripts command reports unsupported scripting through dispatcher`() {
-        val messages = mutableListOf<Component>()
-        val sender = senderCapturing(messages)
-        val dispatcher = dispatcher(ListScriptsSubCommand())
-
-        assertTrue(dispatcher.onCommand(sender, mockk(), "tm", arrayOf("scripts")))
-
-        assertEquals(1, messages.size)
-        assertTrue(ComponentSerializer.serialize(messages.single()).contains("Legacy TitleManager scripts are not supported"))
-    }
-
-    @Test
-    fun `scripts command suppresses informational output when silent`() {
-        val messages = mutableListOf<Component>()
-        val sender = senderCapturing(messages)
-        val dispatcher = dispatcher(ListScriptsSubCommand())
-
-        assertTrue(dispatcher.onCommand(sender, mockk(), "tm", arrayOf("scripts", "-silent")))
-
-        assertEquals(0, messages.size)
-    }
-
-    @Test
-    fun `scripts command is permission gated in dispatcher help and completion`() {
-        val messages = mutableListOf<Component>()
-        val sender = senderCapturing(messages, hasPermission = false)
-        val dispatcher = dispatcher(ListScriptsSubCommand())
-
-        assertTrue(dispatcher.onCommand(sender, mockk(), "tm", arrayOf("scripts")))
-
-        assertEquals(1, messages.size)
-        assertTrue(ComponentSerializer.serialize(messages.single()).contains("titlemanager.command.scripts"))
-
-        messages.clear()
-        assertTrue(dispatcher.onCommand(sender, mockk(), "tm", emptyArray()))
-        assertFalse(messages.joinToString("\n") { ComponentSerializer.serialize(it) }.contains("/tm scripts"))
-        assertContentEquals(emptyList(), dispatcher.onTabComplete(sender, mockk(), "tm", arrayOf("s")))
     }
 
     @Test

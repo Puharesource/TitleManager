@@ -1,0 +1,32 @@
+---
+import { icons as lucide } from "@iconify-json/lucide"
+import { icons as brands } from "@iconify-json/simple-icons"
+import { getIconData, iconToSVG } from "@iconify/utils"
+import { hudIcons } from "../lib/hud-icons"
+
+interface Props {
+  name: string
+  size?: number
+}
+
+// Use Icones names. Unqualified names always select Lucide.
+const { name, size = 24 } = Astro.props
+const [set, key] = name.includes(":") ? name.split(":") : ["lucide", name]
+const collections = new Map([
+  ["lucide", lucide],
+  ["simple-icons", brands],
+  [hudIcons.prefix, hudIcons],
+])
+const collection = collections.get(set)
+const icon = collection && getIconData(collection, key)
+if (!icon) throw new Error("Unknown icon " + name)
+const { attributes, body } = iconToSVG(icon, { width: size, height: size })
+---
+
+<svg
+  {...attributes}
+  aria-hidden="true"
+  focusable="false"
+  data-icon={set + ":" + key}
+  set:html={body}
+/>

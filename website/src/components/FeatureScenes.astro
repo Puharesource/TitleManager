@@ -1,0 +1,268 @@
+---
+import Range from "./Range.astro"
+import Choice from "./Choice.astro"
+import Icon from "./Icon.astro"
+import { cues } from "../lib/content"
+import { announcements, sidebarLayouts, locationReadings } from "../lib/examples"
+
+const scenes = {
+  welcome: {
+    world: 0,
+    title: "Welcome titles",
+    copy: "Make every arrival feel personal. Create animated greetings for first visits, welcome players back and give each world its own introduction.",
+  },
+  sidebar: {
+    world: 3,
+    title: "Sidebar",
+    copy: "Keep the information your players care about in view. Customize each row with live data, animations, icons and your own formatting.",
+  },
+  hint: {
+    world: 1,
+    title: "Actionbar",
+    copy: "Reach players without interrupting play. Show live information or cycle through messages above the hotbar. When an alert ends, the regular display returns.",
+  },
+  hunt: {
+    world: 2,
+    title: "Boss bar",
+    copy: "Show progress at the top of the screen. Choose each bar’s color and style, animate its text and link it to a countdown or a changing value.",
+  },
+  list: {
+    world: 4,
+    title: "Player list",
+    copy: "Choose what players see when they press Tab. Customize the header and footer with animated text, live data and personal messages that can vary by world.",
+  },
+}
+---
+
+<section id="features" aria-labelledby="features-heading">
+  <div class="wrap border-t border-edge py-10">
+    <h2 class="display" id="features-heading">
+      What players see
+    </h2>
+  </div>
+  {cues.map(({ id, label }) => (
+    <article id={id} data-feature={id} aria-labelledby={id + "-title"} class="relative isolate">
+      <div class="panorama absolute inset-y-0 -z-1">
+        <img
+          alt=""
+          src={"/world-" + scenes[id].world + ".svg"}
+          loading="lazy"
+          decoding="async"
+          class="absolute inset-0 h-full w-full object-cover"
+        />
+      </div>
+      <div class="wrap encounter grid items-center">
+        <div class="description">
+          <h3 id={id + "-title"} class="display">
+            {scenes[id].title}
+          </h3>
+          <p>{scenes[id].copy}</p>
+          <div class="interaction">
+            {id === "welcome" && (
+              <ui-segmented-control
+                aria-label="Player visit"
+                default-value="welcome"
+                class="flex flex-wrap gap-2"
+              >
+                <ui-segmented-control-item value="welcome">Steve joins</ui-segmented-control-item>
+                <ui-segmented-control-item value="return">Alex returns</ui-segmented-control-item>
+              </ui-segmented-control>
+            )}
+            {id === "sidebar" && (
+              <ui-segmented-control
+                aria-label="Sidebar layout"
+                default-value={sidebarLayouts[0].layout}
+                class="flex flex-wrap gap-1.5"
+              >
+                {sidebarLayouts.map(({ layout }) => (
+                  <ui-segmented-control-item value={layout}>{layout}</ui-segmented-control-item>
+                ))}
+              </ui-segmented-control>
+            )}
+            {id === "hint" && (
+              <ui-segmented-control
+                aria-label="Location details"
+                default-value="Biome"
+                class="flex flex-wrap gap-1.5"
+              >
+                {Object.keys(locationReadings).map((item) => (
+                  <ui-segmented-control-item value={item}>{item}</ui-segmented-control-item>
+                ))}
+              </ui-segmented-control>
+            )}
+            {id === "hunt" && (
+              <div>
+                Time remaining
+                <span class="flex items-center gap-4">
+                  <Range id="time" max={60} value={45} label="Time remaining" />
+                  <output aria-live="off">45s</output>
+                </span>
+              </div>
+            )}
+            {id === "list" && (
+              <Choice id="announcement" label="Footer announcement" options={announcements} />
+            )}
+          </div>
+        </div>
+        <div class="view relative">
+          <div class="minecraft"></div>
+          <ui-button>
+            <button data-play aria-label={"Play " + label + " preview"}>
+              <Icon name="play" size={16} />
+              <Icon name="pause" size={16} />
+            </button>
+          </ui-button>
+        </div>
+      </div>
+    </article>
+  ))}
+</section>
+<style>
+  #features-heading {
+    margin: 0;
+    font-size: clamp(2rem, 4vw, 4.2rem);
+  }
+  article {
+    --edge-fade: to right;
+    --side: 0;
+    --opposite: auto;
+  }
+  .encounter {
+    grid-template-columns: 35% 58%;
+    justify-content: space-between;
+    min-height: clamp(420px, 36vw, 610px);
+  }
+  .panorama {
+    right: var(--side);
+    left: var(--opposite);
+    width: min(69%, 50% + 270px);
+    mask-image: linear-gradient(var(--edge-fade), transparent, black min(30%, 23rem));
+  }
+  .panorama:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(#04061345, transparent 50%, #04061360);
+  }
+  #sidebar :global(.mc-sidebar > div:first-child) {
+    background: #000c;
+  }
+  .description {
+    padding-block: 3rem;
+  }
+  .description h3 {
+    font-size: clamp(2rem, 3.8vw, 4.5rem);
+  }
+  .description p {
+    max-width: 39ch;
+    font-size: clamp(1rem, 1.22vw, 1.2rem);
+  }
+  .interaction {
+    margin-top: 1.55rem;
+  }
+  .interaction ui-segmented-control-item {
+    --pad: 0.55em;
+    padding-inline: 0.88em;
+  }
+  :is(#hint, #sidebar) .interaction ui-segmented-control-item {
+    font-size: 0.9rem;
+    padding-inline: 0.5em;
+  }
+  #hint .interaction {
+    container-type: inline-size;
+  }
+  @container (width < 19.25rem) {
+    #hint ui-segmented-control {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @container (width >= 21.5rem) {
+    #hint .interaction ui-segmented-control-item {
+      padding-inline: 0.8em;
+    }
+  }
+  @media (min-width: 1000px) {
+    #sidebar .interaction ui-segmented-control-item {
+      padding-inline: 0.8em;
+    }
+  }
+  .interaction output {
+    min-width: 3ch;
+    font-weight: 800;
+  }
+  .interaction > :global(ui-select),
+  #hunt .interaction > div {
+    max-width: 22rem;
+  }
+  .view {
+    height: calc(100% - 4rem);
+  }
+  [data-play] {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    border-radius: 50%;
+    background: #040613aa;
+    color: white;
+    padding: 0;
+    width: 42px;
+    min-height: 42px;
+  }
+  [data-play]:hover {
+    background: var(--key-rose);
+    color: var(--key-ink);
+  }
+  [data-playing] :global(svg:first-child),
+  [data-play]:not([data-playing]) :global(svg:last-child) {
+    display: none;
+  }
+  @media (min-width: 901px) {
+    article:nth-of-type(even) {
+      --edge-fade: to left;
+      --side: auto;
+      --opposite: 0;
+    }
+    article:nth-of-type(even) .encounter {
+      grid-template-columns: 58% 35%;
+    }
+    article:nth-of-type(even) .view {
+      grid-column: 1;
+      grid-row: 1;
+    }
+  }
+  @media (max-width: 900px) {
+    .encounter {
+      grid-template-columns: 1fr;
+      min-height: 0;
+    }
+    .view {
+      grid-row: 1;
+      height: clamp(216px, 55vw, 390px);
+      margin-block: 20px;
+    }
+    .panorama {
+      width: 100%;
+      height: clamp(256px, 55vw + 40px, 430px);
+      mask-image: linear-gradient(black 85%, transparent);
+    }
+    .description {
+      padding: 1.25rem 0 2.5rem;
+    }
+    .description p {
+      max-width: 55ch;
+    }
+    .description h3 {
+      margin-bottom: 0.65rem;
+      font-size: clamp(2.15rem, 6vw, 3rem);
+    }
+    .interaction {
+      margin-top: 1rem;
+    }
+    [data-play] {
+      width: 34px;
+      min-height: 34px;
+      bottom: 15%;
+    }
+  }
+</style>

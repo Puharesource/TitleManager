@@ -1,0 +1,506 @@
+---
+import Range from "../components/Range.astro"
+import Page from "../layouts/Page.astro"
+import WelcomeFrame from "../components/WelcomeFrame.astro"
+import { valley } from "../lib/valley"
+import { cues, designs } from "../lib/content"
+import Icon from "../components/Icon.astro"
+import FeatureScenes from "../components/FeatureScenes.astro"
+import reference from "../generated/reference.json"
+
+const compatibility = reference.findIndex((table) => table.title === "Minecraft compatibility")
+const versions = [
+  ...new Set(reference[compatibility].rows.flatMap(([group]) => group.split(/,\s*/))),
+].sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
+const range = versions[0] + " through " + versions.at(-1)
+---
+
+<Page title="Customize what players see on your Minecraft server" home>
+  <div class="hero relative isolate overflow-hidden text-white">
+    <div
+      class="landscape pointer-events-none absolute top-0 left-1/2 -z-1 w-full -translate-x-1/2"
+      aria-hidden="true"
+      set:html={valley}
+    ></div>
+    <div class="daylight pointer-events-none absolute inset-0 mix-blend-screen"></div>
+    <div class="minecraft" id="hud" data-clip="welcome">
+      <WelcomeFrame />
+    </div>
+    <div class="story wrap">
+      <ui-button>
+        <button class="round" aria-label="Pause story">
+          <Icon name="pause" />
+          <Icon name="play" />
+        </button>
+      </ui-button>
+      <div class="track relative flex flex-1">
+        <ui-toolbar class="flex flex-1 gap-1.5" aria-label="Story moments">
+          {cues.map(({ label }, i) => (
+            <ui-toolbar-button class="contents">
+              <button data-index={label} aria-pressed={i === 0}>
+                <i></i>
+                {label}
+              </button>
+            </ui-toolbar-button>
+          ))}
+        </ui-toolbar>
+        <Range id="position" label="Story position" max={499} />
+      </div>
+    </div>
+  </div>
+  <div class="hook wrap">
+    <h1>Your server, on screen.</h1>
+    <p>
+      TitleManager is a free plugin for <strong>Minecraft {range}</strong>. Customize what each
+      player sees with animated text and live data.
+    </p>
+    <a class="btn" href="/playground/">
+      Open Playground <Icon name="arrow-up-right" size={20} />
+    </a>
+    <a class="phone-ai" href="/ai/">
+      Configure with AI
+    </a>
+  </div>
+  <FeatureScenes />
+  <div class="wrap">
+    <section class="section">
+      <div class="flex flex-wrap items-center justify-between gap-5 mb-7">
+        <div>
+          <h2 class="display">Find your server’s style</h2>
+          <p class="mb-0">Play with your own ideas or start with a design below.</p>
+        </div>
+        <a class="btn" href="/playground/">
+          Try the Playground <Icon name="arrow-up-right" size={20} />
+        </a>
+      </div>
+      <div class="worlds flex gap-1.5 overflow-auto">
+        {designs.map((name, i) => (
+          <a href={"/showcase/?design=" + name}>
+            <img
+              class="absolute inset-0 -z-2 h-full w-full object-cover"
+              alt=""
+              src={"/world-" + i + ".svg"}
+              loading="lazy"
+              decoding="async"
+            />
+            {name}
+          </a>
+        ))}
+      </div>
+    </section>
+    <section class="section split">
+      <div>
+        <h2>Built for {versions.length} Minecraft versions</h2>
+        <p>
+          <a id="server-count" href="/stats/">
+            Explore TitleManager usage
+          </a>
+          .
+        </p>
+        <div class="flex flex-wrap items-center gap-4">
+          <a href="/reference/compatibility/">Compare Minecraft versions</a>
+          <a href="/performance/">Explore performance</a>
+        </div>
+      </div>
+      <div>
+        <h2>Building a plugin?</h2>
+        <p>
+          Use the TitleManager API to control what players see from your own Java or Kotlin plugin.
+        </p>
+        <a href="/developers/getting-started/">Developer guides and API</a>
+      </div>
+    </section>
+  </div>
+</Page>
+<script>
+  import { formatCount, halfHour, historyFor } from "../lib/bstats"
+  const countLink = document.querySelector<HTMLAnchorElement>("#server-count")!
+  const fallback = countLink.textContent
+  let visible = false
+  let checked = 0
+  async function updateCount() {
+    if (!visible || document.hidden || Date.now() - checked < halfHour) return
+    checked = Date.now()
+    try {
+      const { count, time } = (await historyFor("servers", 1)).at(-1)!
+      const age = Date.now() - time
+      if (age > 2 * halfHour) throw Error("Outdated count")
+      countLink.textContent =
+        "See stats from " +
+        formatCount(count) +
+        (count === 1 ? " server" : " servers") +
+        " running TitleManager"
+    } catch {
+      countLink.textContent = fallback
+    }
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    void updateCount()
+  })
+  observer.observe(countLink)
+  document.addEventListener("visibilitychange", updateCount)
+  setInterval(updateCount, 60000)
+</script>
+<script>
+  import { onAction } from "../lib/actions"
+  import "@ui-sdk/web/toolbar"
+  import "@ui-sdk/web/slider"
+  import { cues } from "../lib/content"
+  const { clip, progressStep } = await import("../lib/hud")
+  const $ = (s: string) => document.querySelector<HTMLElement>(s)!
+  const tabs = document.querySelectorAll<HTMLButtonElement>(".track button")
+  const range = document.querySelector("ui-slider")!
+  range.format = (value: number) => cues[Math.floor(value / 100)].label
+  const pause = $(".round")
+  const sky = $(".landscape")
+  const light = $(".daylight")
+  const clips: ReturnType<typeof clip>[] = []
+  const sceneDuration = 8000
+  const tickDuration = sceneDuration / 100
+  const start = Number(location.hash.slice(1))
+  let tick = Number.isInteger(start) && start >= 0 && start < cues.length ? start * 100 : 0
+  let current = -1
+  let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches
+  function draw(step = 0) {
+    const position = tick / 100
+    const index = Math.floor(position)
+    const part = (tick % 100) / 100
+    if (current !== index) {
+      current = index
+      tabs.forEach((tab, i) => {
+        tab.setAttribute("aria-pressed", String(index === i))
+      })
+    }
+    progressStep($(".track"), step)
+    range.value = tick
+    tabs.forEach((tab, i) =>
+      tab.style.setProperty("--played", String(Math.max(0, Math.min(1, position - i)))),
+    )
+    const sun = Math.sin((Math.PI * position) / 5)
+    light.style.opacity = String(Math.pow(sun, 2) * 0.74)
+    light.style.backgroundPosition = position * 20 + "% 50%"
+    sky.style.filter =
+      "brightness(" +
+      (1 + 0.25 * sun - 0.26 * Math.max(0, position - 3.5)) +
+      ") hue-rotate(" +
+      (-26 * sun + Math.max(0, position - 3) * 20) +
+      "deg)"
+    const show = (clips[index] ??= clip(cues[index].id, { productDemo: true }))
+    show($("#hud"), Math.round(part * sceneDuration), 1 - part, step)
+    pause.setAttribute("aria-label", playing ? "Pause story" : "Play story")
+    pause.classList.toggle("paused", !playing)
+  }
+  function jump(n: number) {
+    tick = n * 100
+    draw()
+  }
+  window.addEventListener("hashchange", () => {
+    const n = Number(location.hash.slice(1))
+    if (location.hash && Number.isInteger(n) && n >= 0 && n < cues.length) jump(n)
+  })
+  tabs.forEach((t, i) => (t.onclick = () => jump(i)))
+  range.addEventListener("valuechange", (e) => {
+    playing = false
+    tick = Number(e.detail.value)
+    draw()
+  })
+  onAction(pause, () => {
+    playing = !playing
+    draw()
+  })
+  draw()
+  setInterval(() => {
+    if (!playing || document.hidden || $(".hero").getBoundingClientRect().bottom <= 0) return
+    tick = (tick + 1) % (cues.length * 100)
+    draw(tick === 0 ? 0 : tickDuration)
+  }, tickDuration)
+</script>
+<style>
+  .hero {
+    height: clamp(580px, min(52.22vw, 84svh), 900px);
+    background: #040613;
+  }
+  .landscape {
+    height: 120%;
+    transition: filter 1.4s;
+  }
+  .daylight {
+    background: radial-gradient(ellipse at 50% 46%, #ffbba8 0%, #4972d6 23%, transparent 53%) 0
+      50%/180% 150%;
+    opacity: 0;
+  }
+  .hero .minecraft {
+    inset: 14% 0 17%;
+    --gui-font: min(3.35cqw, 5cqh);
+    --night: #040613;
+    overflow: visible;
+  }
+  /* Match the shade to each HUD anchor in game units as the sun moves behind it. */
+  .hero .minecraft:not([data-clip="hint"])::before {
+    content: "";
+    position: absolute;
+    inset: -5em 0;
+    font-size: var(--gui-font);
+    background: radial-gradient(
+      var(--focus),
+      color-mix(in srgb, var(--night) var(--shade), transparent) 48%,
+      transparent
+    );
+  }
+  .hero .minecraft[data-clip="welcome"]::before {
+    background: radial-gradient(
+      ellipse 52em 8em at 50% calc(50% - 2em),
+      color-mix(in srgb, var(--night) 79%, transparent) 23%,
+      color-mix(in srgb, var(--night) 74%, transparent) 43%,
+      color-mix(in srgb, var(--night) 9%, transparent) 83%,
+      transparent
+    );
+  }
+  .hero .minecraft[data-clip="sidebar"] {
+    --focus: ellipse 26em 16em at 100% calc(50% - 4em);
+    --shade: 72%;
+  }
+  .hero .minecraft[data-clip="hunt"]::before {
+    inset: -25% 0 0;
+    background: linear-gradient(
+      color-mix(in srgb, var(--night) 86%, transparent) 29%,
+      transparent 57%
+    );
+  }
+  .hero .minecraft[data-clip="list"] {
+    --focus: ellipse 20em 12em at 50% 9em;
+    --shade: 57%;
+  }
+  .story {
+    position: absolute;
+    bottom: 5%;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 40px;
+  }
+  .round {
+    width: 54px;
+    height: 54px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 1px solid #fff9;
+    background: transparent;
+    color: white;
+    padding: 0;
+  }
+  .round:not(.paused) :global(svg:last-child),
+  .round.paused :global(svg:first-child) {
+    display: none;
+  }
+  .track button {
+    background: none;
+    position: relative;
+    flex: 1;
+    justify-content: start;
+    padding: 19px 0 0;
+    color: #c5c6e2;
+    font-size: 17px;
+    border-radius: 0;
+  }
+  .track button i {
+    position: absolute;
+    height: 3px;
+    inset: 0 0 auto;
+    background: #8995bb;
+  }
+  .track button i::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #ff5575;
+    transform-origin: left;
+    transform: scaleX(var(--played, 0));
+    transition: none;
+  }
+  .track:dir(rtl) button i::before {
+    transform-origin: right;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .track[data-advancing] button i::before {
+      transition: transform var(--progress-step) linear;
+    }
+  }
+  .track button:hover,
+  .track [aria-pressed="true"] {
+    color: white;
+  }
+  .track :global(ui-slider) {
+    position: absolute;
+    inset: -10px 0 auto;
+    color: white;
+  }
+  .track :global(ui-slider-control) {
+    height: 22px;
+  }
+  .track :global(ui-slider-track) {
+    background: none;
+    height: 3px;
+  }
+  .track :global(ui-slider-indicator) {
+    display: none;
+  }
+  .track :global(ui-slider-thumb) {
+    width: 13px;
+    height: 13px;
+  }
+  .hook {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2%;
+    border-top: 1px solid var(--edge);
+    padding: 34px 0;
+  }
+  .hook h1 {
+    flex: 1;
+    font-size: clamp(2rem, 3.85vw, 4.1rem);
+    margin: 0;
+    color: transparent;
+    background: linear-gradient(95deg, #9ebeff, #fff 50%, #ff9da7);
+    background-clip: text;
+  }
+  .hook p {
+    font-size: clamp(1rem, 1.3vw, 1.3rem);
+    margin: 0;
+    max-width: 32%;
+  }
+  .hook a {
+    white-space: nowrap;
+  }
+  .phone-ai {
+    display: none;
+  }
+  @media (max-width: 1180px) {
+    .phone-ai {
+      display: inline-flex;
+      font-size: 0.88rem;
+    }
+  }
+  @media (max-width: 1180px) and (min-width: 1001px) {
+    .hook {
+      flex-wrap: wrap;
+    }
+    .hook h1 {
+      flex-basis: 100%;
+    }
+    .hook p {
+      max-width: 54%;
+    }
+  }
+
+  .worlds a {
+    flex: 1;
+    min-width: 165px;
+    position: relative;
+    isolation: isolate;
+    padding: 160px 0 26px;
+    text-align: center;
+    color: #fff;
+    text-decoration: none;
+    font:
+      800 1.35rem "Manrope Variable",
+      sans-serif;
+  }
+  .worlds a:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 54%, #040613 100%);
+    z-index: -1;
+  }
+  .worlds img {
+    transition: object-position 0.6s;
+  }
+  .worlds a:hover img {
+    object-position: 54% center;
+  }
+  :global([data-theme="light"]) .hook h1 {
+    color: var(--ink);
+  }
+  @media (max-width: 1000px) {
+    .hero {
+      height: clamp(500px, 70svh, 650px);
+    }
+    .landscape {
+      aspect-ratio: 8 / 5;
+      width: auto;
+    }
+    .hook {
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .hook h1 {
+      flex-basis: 100%;
+      font-size: 6.48vw;
+    }
+    .hook p {
+      max-width: 52%;
+    }
+    .story {
+      gap: 20px;
+    }
+    .track button {
+      font-size: 15px;
+    }
+  }
+  @media (max-width: 650px) {
+    .hero {
+      height: clamp(410px, 65svh, 590px);
+    }
+    .story {
+      width: 96%;
+      gap: 8px;
+    }
+    .round {
+      width: 37px;
+      height: 37px;
+      min-height: 37px;
+    }
+    .round :global(svg) {
+      width: 17px;
+    }
+    .track ui-toolbar {
+      gap: 3px;
+    }
+    .track button {
+      justify-content: center;
+      letter-spacing: -0.025em;
+      font-size: clamp(10px, 2.85vw, 14px);
+      padding-top: 12px;
+    }
+    .hook {
+      padding: 22px 0;
+      gap: 12px;
+    }
+    .hook h1 {
+      flex-basis: 100%;
+      font-size: 8.3vw;
+    }
+    .hook p {
+      max-width: none;
+    }
+
+    .landscape {
+      width: 165%;
+    }
+  }
+  @media (max-width: 390px) {
+    .hero .minecraft {
+      --gui-font: 3.08cqw;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .landscape,
+    .worlds img {
+      transition: none;
+    }
+  }
+</style>

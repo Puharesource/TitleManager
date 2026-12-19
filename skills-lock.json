@@ -224,6 +224,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "ui-sdk": {
+      "commit": "c6507be6c850ecf69147101ec01d8b8aeff181c6",
+      "computedHash": "68067a014d29174e27b80de46e3525dae8c5c9930a33d70b1a6aa9b6ddd50abd",
+      "skillPath": "packages/core/skills/ui-sdk/SKILL.md",
+      "source": "vercel-labs/ui",
+      "sourceType": "github"
+    },
     "wait-what": {
       "commit": "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3",
       "computedHash": "70c9bf9f5a84b6849760f9492f569d5aa12307a0310323fde5f583144730c26c",

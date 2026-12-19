@@ -1,0 +1,149 @@
+---
+import VersionTags from "../../../components/VersionTags.astro"
+import { commandSupport } from "../../../lib/compatibility"
+import Guide from "../../../layouts/Guide.astro"
+import DocCode from "../../../components/DocCode.astro"
+import SettingText from "../../../components/SettingText.astro"
+import { commandPages } from "../../../lib/commands"
+
+export function getStaticPaths() {
+  return commandPages.map((page) => ({ params: { command: page.name }, props: { page } }))
+}
+const { page } = Astro.props
+const single = page.actions.length === 1
+const first = page.actions[0]
+const shortcut = first.examples[0].replace("/tm " + page.name + " ", "/tm " + page.aliases[0] + " ")
+---
+
+<Guide>
+  <div>
+    <h1>/tm {page.name}</h1>
+    <VersionTags features={commandSupport(page.name)} />
+    <p class="lead">{page.summary}</p>
+    {page.aliases.length > 0 && (
+      <p>
+        Also available as{" "}
+        {page.aliases.map((alias) => (
+          <code class="mr-2">/tm {alias}</code>
+        ))}
+      </p>
+    )}
+    {page.notes.map((note) => (
+      <p>
+        <SettingText text={note} />
+      </p>
+    ))}
+    <div class="grid gap-2">
+      <a href={page.related[1]}>{page.related[0]}</a>
+      {["actionbar", "bossbar", "countdown"].includes(page.name) && (
+        <a href="/docs/formats/#durations">Write durations in ticks or elapsed time</a>
+      )}
+      {page.name === "countdown" && <a href="/docs/formats/#zones">Write a deadline timestamp</a>}
+      <a href="/docs/commands/">Commands and permissions</a>
+    </div>
+  </div>
+  {single ? (
+    <div id={first.id}>
+      {first.examples.map((source, i) => (
+        <DocCode
+          id={"run-" + page.name + "-" + i}
+          label={first.command}
+          copyLabel={source}
+          samples={[{ lang: "titlemanager", source }]}
+        />
+      ))}
+      <p>
+        <SettingText text={first.help} />
+      </p>
+      <div>
+        <h2>Permission</h2>
+        <p>
+          <code>{first.permission}</code>
+        </p>
+        <p>
+          Operators have this permission by default.
+          {first.playerOnly ? " Run this command in game." : ""}
+        </p>
+      </div>
+    </div>
+  ) : (
+    <div>
+      <DocCode
+        id="shortcut"
+        label="Short form"
+        copyLabel={shortcut}
+        samples={[{ lang: "titlemanager", source: shortcut }]}
+      />
+      <p>
+        Requires <code>{first.permission}</code>
+      </p>
+      <h2>Actions</h2>
+      <nav aria-label="Command actions">
+        {page.actions.map((action) => (
+          <a href={"#" + action.id}>
+            <code>{action.name}</code>
+          </a>
+        ))}
+      </nav>
+      <p>
+        Replace values in <code>&lt;angle brackets&gt;</code> with your own. Square brackets mark
+        optional arguments. Place options before names and message text.
+      </p>
+      <p>
+        Operators have the permissions below by default. Use <code>-silent</code> to suppress
+        confirmations.
+      </p>
+    </div>
+  )}
+  <Fragment slot="sections">
+    {!single &&
+      page.actions.map((action) => (
+        <section id={action.id} data-topic>
+          <div>
+            <h2>{action.command}</h2>
+            {action.args && (
+              <p>
+                <code>
+                  {action.command} {action.args}
+                </code>
+              </p>
+            )}
+            <p>
+              <SettingText text={action.help} />
+            </p>
+            {action.playerOnly && <p>Run this command in game.</p>}
+            <p>
+              <strong>Permission</strong>
+              <br />
+              <code>{action.permission}</code>
+            </p>
+          </div>
+          <div>
+            {action.examples.map((source, i) => (
+              <DocCode
+                id={"run-" + action.id + "-" + i}
+                label={action.command}
+                copyLabel={source}
+                samples={[{ lang: "titlemanager", source }]}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+  </Fragment>
+</Guide>
+<style>
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+  section {
+    border-top: 1px solid var(--edge);
+    padding-block-start: 2rem;
+  }
+  #usage,
+  #toggle {
+    scroll-margin-top: 2rem;
+  }
+</style>

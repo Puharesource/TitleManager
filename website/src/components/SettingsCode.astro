@@ -1,0 +1,86 @@
+---
+import DocCode from "./DocCode.astro"
+import type { examplesFor } from "../lib/settings"
+interface Props {
+  example: ReturnType<typeof examplesFor>[number]
+}
+const { id, file, name, source, ranges } = Astro.props.example
+---
+
+<div data-setting-code={JSON.stringify(ranges)}>
+  <DocCode
+    id={id + "-yaml"}
+    label={file}
+    copyLabel={name + " in " + file}
+    samples={[{ lang: "yaml", source }]}
+  />
+</div>
+<script>
+  for (const block of document.querySelectorAll<HTMLElement>("[data-setting-code]")) {
+    const section = block.closest("[data-settings-example]")!
+    const pre = block.querySelector("pre")!
+    const ranges: Record<string, [number, number][]> = JSON.parse(block.dataset.settingCode!)
+
+    function highlight(path?: string) {
+      const lines = path && ranges[path]
+      if (!lines) {
+        pre.style.removeProperty("--line-bands")
+        return
+      }
+      // A local background follows both scroll axes and leaves Shiki's text untouched.
+      const bands = lines.map(
+        ([first, end]) =>
+          `var(--line-tint) 0 calc(var(--inset) + ${first}lh) / 100% ${end - first}lh no-repeat local`,
+      )
+      pre.style.setProperty("--line-bands", bands.join(", "))
+
+      const style = getComputedStyle(pre)
+      const height = parseFloat(style.lineHeight)
+      const [first, end] = lines[0]
+      const top = parseFloat(style.paddingTop) + first * height
+      const bottom = top + (end - first) * height
+      if (top < pre.scrollTop || bottom > pre.scrollTop + pre.clientHeight) {
+        pre.scrollTop = top - Math.max(height, (pre.clientHeight - (bottom - top)) / 2)
+      }
+    }
+
+    let hovered: string | undefined
+    let focused: string | undefined
+    for (const row of section.querySelectorAll<HTMLElement>("[data-setting-path]")) {
+      const path = row.dataset.settingPath!
+      row.addEventListener("pointerenter", () => {
+        hovered = path
+        highlight(path)
+      })
+      row.addEventListener("pointerleave", () => {
+        hovered = undefined
+        highlight(focused)
+      })
+      row.addEventListener("focusin", () => {
+        focused = path
+        highlight(path)
+      })
+      row.addEventListener("focusout", () => {
+        focused = undefined
+        highlight(hovered)
+      })
+    }
+  }
+</script>
+<style>
+  :global([data-setting-path]:is(:hover, :focus-within)) {
+    background: color-mix(in srgb, var(--link) 7%, transparent);
+    box-shadow: inset 2px 0 color-mix(in srgb, var(--link) 45%, transparent);
+  }
+  [data-setting-code] :global(.snippet pre) {
+    --inset: 1rem;
+    --line-tint: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--link) 50%, transparent) 2px,
+      color-mix(in srgb, var(--link) 11%, transparent) 2px
+    );
+    padding-block: var(--inset);
+    background: var(--line-bands, none) var(--panel);
+    max-height: min(32rem, calc(100svh - 8rem));
+  }
+</style>

@@ -12,12 +12,6 @@ let files;
 let repaintSource;
 let session;
 
-function element(tag, text) {
-    const node = document.createElement(tag);
-    node.textContent = text;
-    return node;
-}
-
 function inspect(row, packet, decoded) {
     packets.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
     row.setAttribute('aria-pressed', 'true');
@@ -153,29 +147,7 @@ function renderBossBars(guiHeight) {
     byId('viewport').classList.toggle('dark-sky', darkenSky);
     byId('viewport').classList.toggle('fog', fog);
     const stack = byId('bossBars');
-    stack.replaceChildren();
-    // The client stops drawing at one third of the screen. The other
-    // bars remain active, including their effects, when changing scale.
-    for (const bar of client.bossBars) {
-        if (12 + 19 * stack.childElementCount >= Math.floor(guiHeight / 3)) break;
-        const row = element('div', '');
-        row.append(formattedText(bar.text, bar.runs));
-        const track = element('div', '');
-        track.setAttribute('role', 'progressbar');
-        track.setAttribute('aria-label', row.textContent);
-        track.setAttribute('aria-valuenow', String(bar.progress * 100));
-        track.dataset.color = bar.color;
-        const fill = element('div', '');
-        fill.style.width = bar.progress * 100 + '%';
-        track.append(fill);
-        for (let i = 1; i < bar.segments; i++) {
-            const divider = element('span', '');
-            divider.style.left = i * 100 / bar.segments + '%';
-            track.append(divider);
-        }
-        row.append(track);
-        stack.append(row);
-    }
+    drawBars(stack, client.bossBars, guiHeight, formattedText);
 }
 
 function draw(client) {
@@ -396,3 +368,13 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     submit('start');
 });
+
+function showObjectWarning() {
+    const images = byId('viewport').querySelectorAll('canvas');
+    const warning = byId('objectWarning');
+    warning.hidden = images.length === 0;
+    const unknown = new Set([...images].map(icon => icon.dataset.standIn).filter(Boolean));
+    const message = images.length ? 'Offline preview uses sample artwork. No skins or resource packs are downloaded.' +
+        (unknown.size ? ' Checkerboard stand-ins for ' + [...unknown].join(', ') + '.' : '') : '';
+    if (warning.textContent !== message) warning.textContent = message;
+}

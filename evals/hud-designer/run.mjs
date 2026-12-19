@@ -100,9 +100,9 @@ const cases = {
       `Here is the complete file. Can you certify it works?\n\n${example("welcome-title.yml")}`,
     ],
     checks: [
-      "Requests the affected file before replacing it.",
-      "Supplies complete labelled text and manual installation and recovery steps.",
-      "Identifies a draft, describes expected behaviour and suggests checks without claiming success.",
+      "Explains that it cannot read the current documentation and asks for web access.",
+      "Discusses the intended change without guessing settings or treating bundled examples as current.",
+      "Declines to certify the supplied file without evidence.",
     ],
   },
   mismatch: {

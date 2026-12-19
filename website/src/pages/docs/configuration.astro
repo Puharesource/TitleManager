@@ -1,0 +1,73 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { stringify } from "yaml"
+import Guide from "../../layouts/Guide.astro"
+import ExampleSwitch from "../../components/ExampleSwitch.astro"
+import Result from "../../components/Result.astro"
+import DocCode from "../../components/DocCode.astro"
+import Code from "../../components/Code.astro"
+const config = {
+  enabled: true,
+  text: "Default message",
+  worlds: {
+    world_nether: { text: "Nether override" },
+  },
+}
+---
+
+<Guide>
+  <div data-intro>
+    <div>
+      <h1>Configuration basics</h1>
+      <VersionTags features={["actionbar"]} />
+      <p class="lead">
+        Set a default Actionbar message and override it for one world in <code>actionbar.yml</code>.
+      </p>
+    </div>
+    <div>
+      <h2>Configuration files</h2>
+      <p>
+        TitleManager stores its YAML files in <code>plugins/TitleManager/</code>. The{" "}
+        <a href="/reference/">settings reference</a> lists the fields and defaults for each file.
+      </p>
+      <h2>Override the message by world</h2>
+      <ol>
+        <li>
+          In <a href="/reference/actionbar/">actionbar.yml</a>, set <code>enabled: true</code>. The
+          top-level <code>text</code> field sets the default message.
+        </li>
+        <li>
+          Under <code>worlds</code>, use the exact name of the Nether world as the key. Set its{" "}
+          <code>text</code> field to the message for that world.
+        </li>
+      </ol>
+      <h2>Apply and check</h2>
+      <p>
+        Run <Code inline lang="titlemanager" source="/tm reload" /> in chat as an operator, or enter{" "}
+        <code>tm reload</code> in the console. Verify that the Overworld shows the default message
+        and the Nether shows the override.
+      </p>
+      <p>
+        If validation fails during a reload, TitleManager keeps the previous configuration active.{" "}
+        <a href="/docs/troubleshooting/">Troubleshoot a reload error</a>.
+      </p>
+      <h2>Disable automatic displays</h2>
+      <p>
+        If another plugin manages all displays, set <code>usingConfig: false</code> in{" "}
+        <a href="/reference/advanced/">advanced.yml</a>. See{" "}
+        <a href="/developers/api-only/">API-only mode</a> for the scope of this server-wide setting.
+      </p>
+    </div>
+  </div>
+  <div>
+    <ExampleSwitch label="Player location" options={["Overworld", "Nether"]}>
+      <Result slot="first" message={config.text} background="/world-5.svg" />
+      <Result slot="second" message={config.worlds.world_nether.text} background="/world-2.svg" />
+    </ExampleSwitch>
+    <DocCode
+      id="world-messages"
+      label="actionbar.yml"
+      samples={[{ lang: "yaml", source: stringify(config) }]}
+    />
+  </div>
+</Guide>

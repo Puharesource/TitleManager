@@ -5,27 +5,14 @@ import { load } from "cheerio";
 
 const built = (file) => readFileSync(new URL("../build/" + file, import.meta.url), "utf8");
 
-test("admins can find Configure with AI and inspect both release prompts before copying", () => {
+test("admins can inspect the short online prompt before copying", () => {
   const home = load(built("index.html"));
   assert.ok(home('a[href="/configure-with-ai"]').text().includes("Configure with AI"));
   const guide = load(built("configure-with-ai.html"));
   const prompts = guide("article textarea").map((_, field) => guide(field).val()).get();
-  for (const kind of ["prompt", "browse"]) {
-    assert.ok(prompts.includes(built(`hud-designer/titlemanager-hud-${kind}.txt`)), kind);
-  }
-});
-
-test("the published browsing prompt pins the matching release download", {
-  skip: process.env.GITHUB_REF !== "refs/heads/main" && !process.env.TITLEMANAGER_RELEASE_TAG,
-}, () => {
-  const tag = process.env.GITHUB_REF === "refs/heads/main"
-    ? "snapshot-" + process.env.GITHUB_SHA.slice(0, 7)
-    : process.env.TITLEMANAGER_RELEASE_TAG;
-  const guide = load(built("configure-with-ai.html"));
-  const prompts = guide("article textarea").map((_, field) => guide(field).val()).get();
-  const link = "https://github.com/Puharesource/TitleManager/releases/download/" + tag + "/titlemanager-hud-reference.md";
-  assert.ok(prompts.some((text) => text.includes(link)), link);
-  if (tag.startsWith("snapshot-")) assert.ok(prompts.every((text) => text.includes(tag)));
+  assert.deepEqual(prompts, [built("hud-designer/titlemanager-hud-prompt.txt")]);
+  assert.ok(prompts[0].includes("https://titlemanager.tarkan.dev/ai/prompt.md"));
+  assert.ok(guide('article a[href="https://titlemanager.tarkan.dev/ai/docs.md"]').length);
 });
 
 test("the guide offers the downloadable reference and skill, with both targeted installs", () => {

@@ -1,0 +1,45 @@
+---
+import Icon from "./Icon.astro"
+interface Props {
+  id: string
+  label: string
+  options?: (string | { value: string; label: string; icon?: string })[]
+  value?: string
+}
+const { id, label, options = [], value } = Astro.props
+const items = options.map((option) =>
+  typeof option === "string" ? { label: option, value: option } : option,
+)
+---
+
+<ui-select id={id} default-value={value ?? items[0]?.value} placeholder="No options available">
+  <ui-select-label>{label}</ui-select-label>
+  <ui-select-trigger>
+    <button type="button">
+      {items.some((item) => item.icon) && <ui-select-value-icon></ui-select-value-icon>}
+      <ui-select-value
+        data-initial={items.find((item) => item.value === (value ?? items[0]?.value))?.label}
+      ></ui-select-value>
+      <Icon name="chevron-down" size={18} />
+    </button>
+  </ui-select-trigger>
+  <ui-select-content hidden keep-mounted>
+    {items.length === 0 ? (
+      <ui-select-list></ui-select-list>
+    ) : (
+      items.map((item) => (
+        <ui-select-item value={item.value}>
+          {item.icon && (
+            <ui-select-item-icon>
+              <Icon name={item.icon} size={19} />
+            </ui-select-item-icon>
+          )}
+          {item.label}
+        </ui-select-item>
+      ))
+    )}
+  </ui-select-content>
+</ui-select>
+<script>
+  import "@ui-sdk/web/select"
+</script>

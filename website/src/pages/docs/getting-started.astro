@@ -1,0 +1,83 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { stringify } from "yaml"
+import Guide from "../../layouts/Guide.astro"
+import Result from "../../components/Result.astro"
+import DocCode from "../../components/DocCode.astro"
+import ExampleSwitch from "../../components/ExampleSwitch.astro"
+const welcome = {
+  textFormat: "legacy",
+  enabled: true,
+  title: "&bWelcome back!",
+  subtitle: "&fPlayers online: &a%{online}",
+  firstJoin: {
+    title: "&aWelcome!",
+    subtitle: "&fType &e/help &ffor commands.",
+  },
+}
+---
+
+<Guide>
+  <div data-intro>
+    <div>
+      <h1>Getting Started</h1>
+      <VersionTags features={["title"]} />
+      <p class="lead">
+        Configure a Title that appears when a player joins the server. Use <code>firstJoin</code> to
+        override the default message on the first connection.
+      </p>
+    </div>
+    <div>
+      <h2>Configure the welcome message</h2>
+      <ol>
+        <li>
+          Open <code>plugins/TitleManager/welcome.yml</code>. TitleManager generates this file on
+          the first startup after a <a href="/docs/install/">new installation</a>.
+        </li>
+        <li>
+          Set the default <code>title</code> and <code>subtitle</code>. Under <code>firstJoin</code>
+          , set the values to use for new players.
+        </li>
+        <li>
+          Set <code>textFormat: legacy</code> for the example’s color codes, enable the welcome with{" "}
+          <code>enabled: true</code> and run <code>tm reload</code> in the console.
+        </li>
+      </ol>
+      <h2>Verify both messages</h2>
+      <p>
+        Join with an account that has never connected to this server. The subtitle should show the{" "}
+        <code>/help</code> command from <code>firstJoin.subtitle</code>.
+      </p>
+      <p>
+        Reconnect with the same account. The top-level <code>title</code> and <code>subtitle</code>{" "}
+        now apply. The{" "}
+        <a href="/docs/placeholders/">
+          <code>{"%{online}"}</code> placeholder
+        </a>{" "}
+        shows the current player count.
+      </p>
+      <p>
+        To change the greeting on subsequent visits, use{" "}
+        <a href="#example-welcome-rotation">weighted variants</a> or set a{" "}
+        <a href="#example-welcome-world">greeting by world</a>.
+      </p>
+      <a href="/reference/welcome/">All welcome.yml settings</a>
+    </div>
+  </div>
+  <div>
+    <ExampleSwitch label="Join type" options={["First join", "Rejoin"]}>
+      <Result slot="first" {...welcome.firstJoin} background="/world-0.svg" />
+      <Result
+        slot="second"
+        title={welcome.title}
+        subtitle={welcome.subtitle}
+        background="/world-0.svg"
+      />
+    </ExampleSwitch>
+    <DocCode
+      id="starter-welcome"
+      label="welcome.yml"
+      samples={[{ lang: "yaml", source: stringify(welcome) }]}
+    />
+  </div>
+</Guide>

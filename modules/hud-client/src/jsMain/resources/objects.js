@@ -36,8 +36,9 @@ function headPreview(player, hat) {
     ];
 }
 
-function previewObject({image: {sprite, atlas, player, hat}, shadow, bold}) {
-    const itemAtlas = version.value === '1.21.9' ? 'minecraft:blocks' : 'minecraft:items';
+function previewObject(run, clientVersion = version.value) {
+    const {image: {sprite, atlas, player, hat}, shadow, bold} = run;
+    const itemAtlas = clientVersion === '1.21.9' ? 'minecraft:blocks' : 'minecraft:items';
     const expected = sprite?.startsWith('minecraft:item/') ? itemAtlas : 'minecraft:blocks';
     const preview = player ? headPreview(player, hat) : atlas === expected && spritePreviews.get(sprite);
     const description = player ? player + ', outer layer ' + (hat ? 'on' : 'off') : sprite + ' in ' + atlas;
@@ -62,14 +63,4 @@ function previewObject({image: {sprite, atlas, player, hat}, shadow, bold}) {
         }
     }
     return icon;
-}
-
-function showObjectWarning() {
-    const images = byId('viewport').querySelectorAll('canvas');
-    const warning = byId('objectWarning');
-    warning.hidden = images.length === 0;
-    const unknown = new Set([...images].map(icon => icon.dataset.standIn).filter(Boolean));
-    const message = images.length ? 'Offline preview uses sample artwork. No skins or resource packs are downloaded.' +
-        (unknown.size ? ' Checkerboard stand-ins for ' + [...unknown].join(', ') + '.' : '') : '';
-    if (warning.textContent !== message) warning.textContent = message;
 }

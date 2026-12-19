@@ -268,7 +268,6 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::TitleMessageSubCommand)
                     singleOf(::ActionbarBroadcastSubCommand)
                     singleOf(::ListAnimationsSubCommand)
-                    singleOf(::ListScriptsSubCommand)
                     single { ActionbarMessageSubCommand(get(), get(), get()) }
                     singleOf(::DiagnosticsSubCommand)
                     singleOf(::ReloadSubCommand)

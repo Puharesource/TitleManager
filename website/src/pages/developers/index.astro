@@ -1,0 +1,46 @@
+---
+import VersionTags from "../../components/VersionTags.astro"
+import { bukkit } from "../../lib/bukkit-links"
+import Guide from "../../layouts/Guide.astro"
+import { buildSamples } from "../../lib/snippets"
+import DocCode from "../../components/DocCode.astro"
+---
+
+<Guide>
+  <div>
+    <h1>Add the Bukkit API</h1>
+    <VersionTags features={["minecraft", "java"]} />
+    <p class="lead">Add the TitleManager repository and API dependency to your plugin’s build.</p>
+    <p>
+      Start with a Java or Kotlin project that already builds against Bukkit or Paper. For YAML
+      configuration, see the <a href="/docs/getting-started/">server guide</a>.
+    </p>
+    <h2>Add the dependency</h2>
+    <ol>
+      <li>
+        Choose your build tool. For <code>build.gradle.kts</code> use Gradle Kotlin DSL, for{" "}
+        <code>build.gradle</code> use Gradle Groovy DSL, and for <code>pom.xml</code> use Maven.
+      </li>
+      <li>
+        Merge the repository and dependency into the module that builds your plugin. Keep any
+        existing entries.
+      </li>
+      <li>
+        Reload the project in your IDE. Build with <code>./gradlew build</code> or{" "}
+        <code>mvn package</code>.
+      </li>
+    </ol>
+    <p>
+      Check that your IDE resolves{" "}
+      <a href={bukkit.api}>
+        <code>TitleManagerApi</code>
+      </a>
+      . The server supplies the API at runtime, so keep <code>compileOnly</code> or{" "}
+      <code>provided</code>.
+    </p>
+    <a href="/developers/troubleshooting/">Troubleshoot dependency resolution</a>
+  </div>
+  <div>
+    <DocCode id="gradle" label="Bukkit API dependency" preference="build" samples={buildSamples} />
+  </div>
+</Guide>

@@ -1,0 +1,108 @@
+---
+import SettingText from "./SettingText.astro"
+import { support, supportLink, type Capability } from "../lib/compatibility"
+interface Props {
+  features: Capability[]
+  compact?: boolean
+  explain?: boolean
+  reference?: boolean
+}
+const { features, compact, explain, reference } = Astro.props
+const Tag = reference ? "span" : "a"
+---
+
+{features.length > 0 && (
+  <span data-versions data-compact={compact} data-reference={reference} data-explain={explain}>
+    {features.map((id) => {
+      const { name, range, detail } = support[id]
+      return (
+        <span class="block min-w-0">
+          <Tag
+            data-support={id}
+            href={reference ? undefined : supportLink(id)}
+            title={reference || explain ? undefined : detail.replaceAll("`", "")}
+          >
+            {name + " "}
+            <strong>{range}</strong>
+            <span data-version-status hidden></span>
+          </Tag>
+          {explain && (
+            <span data-detail>
+              <SettingText text={detail} />
+            </span>
+          )}
+        </span>
+      )
+    })}
+  </span>
+)}
+<style>
+  [data-versions] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-block: 0 1.05rem;
+  }
+  [data-compact] {
+    margin-block: 0.4rem 0.2rem;
+  }
+  [data-reference] {
+    margin: 0;
+  }
+  [data-support] {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.4rem;
+    padding: 0.24rem 0.65rem;
+    max-width: 100%;
+    border: 1px solid color-mix(in srgb, var(--syntax-string) 30%, var(--edge));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--syntax-string) 7%, var(--bg));
+    color: var(--ink);
+    font-size: 0.78rem;
+    line-height: 1.35;
+    font-weight: 650;
+    letter-spacing: 0;
+    text-decoration: none;
+    vertical-align: middle;
+  }
+  [data-support] strong {
+    color: var(--syntax-string);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  a[data-support]:is(:hover, :focus-visible) {
+    border-color: var(--syntax-string);
+    background: color-mix(in srgb, var(--syntax-string) 14%, var(--bg));
+  }
+  [data-version-status] {
+    display: inline-flex;
+    align-self: center;
+    color: var(--syntax-string);
+    font-weight: 750;
+  }
+  [data-match]:not([data-match="met"]) {
+    background: color-mix(in srgb, var(--syntax-value) 8%, var(--bg));
+    border-color: color-mix(in srgb, var(--syntax-value) 45%, var(--edge));
+  }
+  [data-match]:not([data-match="met"]) :is(strong, [data-version-status]) {
+    color: var(--syntax-value);
+  }
+  [data-match]:not([data-match="met"]) [data-version-status] {
+    border-inline-start: 1px solid var(--control-edge);
+    padding-inline-start: 0.4rem;
+  }
+  [data-detail] {
+    display: block;
+    margin-top: 0.4rem;
+    max-width: 68ch;
+    color: var(--dim);
+    font-size: 0.95rem;
+    line-height: 1.55;
+  }
+  [data-explain] {
+    display: grid;
+    gap: 0.9rem;
+  }
+</style>
