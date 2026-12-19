@@ -181,7 +181,10 @@ function current(url: string) {
     <main id="main" class:list={{ wrap: !home, inner: !home }}>
       <slot />
     </main>
-    <footer id="site-footer" class:list={["border-t border-edge py-13.5", { "mt-20": !inGuide }]}>
+    <footer
+      id="site-footer"
+      class:list={["border-t border-edge py-13.5", { "mt-20": !inGuide || path === "/docs/" }]}
+    >
       <div class="wrap">
         <a class="brand flex items-center" href="/">
           <img src="/logo.svg" alt="" width="38" height="38" />

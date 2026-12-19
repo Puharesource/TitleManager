@@ -91,6 +91,28 @@ test("mobile reference pages lead with the topic and open matching settings dire
   await expect(page.locator("tr:target td").first()).toHaveText("firstJoin")
 })
 
+test("the docs landing page uses the standard page gutters and vertical spacing", async ({
+  page,
+}) => {
+  for (const width of [390, 821, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto("/download/")
+    const heading = page.locator("main h1")
+    const origin = await heading.boundingBox()
+    const footer = page.locator("footer")
+    const margin = await footer.evaluate((el) => getComputedStyle(el).marginTop)
+    await page.goto("/docs/")
+    await expect(footer).toHaveCSS("margin-top", margin)
+    const title = await heading.boundingBox()
+    expect(title!.x).toBe(origin!.x)
+    expect(title!.y).toBe(origin!.y)
+    const choices = page.getByRole("navigation", { name: "Choose your documentation" })
+    const bounds = await choices.boundingBox()
+    expect(bounds!.x).toBe(origin!.x)
+    expect(bounds!.width).toBe(origin!.width)
+  }
+})
+
 test("the guide sidebar and page navigation meet the footer", async ({ page }) => {
   for (const [width, path] of [
     [1280, "/docs/install/"],
@@ -117,6 +139,9 @@ test("the sidebar restores its position before the components load and keeps vis
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto("/docs/install/")
   const rail = page.locator("#contents ui-accordion")
+  const selected = rail.locator('a[aria-current="page"]')
+  await expect(selected).toHaveCSS("box-shadow", "none")
+  await expect(selected).toHaveCSS("border-inline-start-width", "0px")
   const admins = rail.getByRole("button", { name: "Server admins" })
   await admins.click()
   await page.locator("#minecraft-version button").click()

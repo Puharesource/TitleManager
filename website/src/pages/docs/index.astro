@@ -49,68 +49,60 @@ const shortcuts = [
 
 <Page title="Documentation">
   <GuideBookmarks slot="head" />
-  <div class="directory">
-    <div class="flex flex-wrap items-center justify-between gap-5">
-      <h1>Documentation</h1>
-      <ui-dialog-trigger for="finder">
-        <button type="button">
-          <Icon name="search" size={18} />
-          Search docs
-          <kbd aria-hidden="true">/</kbd>
-        </button>
-      </ui-dialog-trigger>
-    </div>
-    <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span class="text-sm">Server requirements</span>
-      <VersionTags features={["minecraft", "java"]} compact />
-    </div>
-    <nav aria-label="Choose your documentation" class="audiences">
-      {audiences.map(({ label, href, scene, intro }) => (
-        <a href={href}>
-          <img src={scene} alt="" width="640" height="180" />
-          <div>
-            <h2>
-              {label}
-              <Icon name="arrow-right" size={28} />
-            </h2>
-            <p>{intro}</p>
-          </div>
-        </a>
-      ))}
-    </nav>
-    <div class="shortcuts">
-      {shortcuts.map(({ group, links }) => (
-        <nav aria-label={group}>
-          <h2>{group}</h2>
-          {links.map(([icon, name, url]) => (
-            <a href={url}>
-              <Icon name={icon} size={18} />
-              {name}
-            </a>
-          ))}
-        </nav>
-      ))}
-    </div>
-    <nav
-      aria-label="Project resources"
-      class="flex flex-wrap gap-x-7 gap-y-3 border-t border-edge pt-6"
-    >
-      <a href={repo + "/releases"}>
-        Release notes <Icon name="arrow-up-right" size={16} />
-      </a>
-      <a href={repo + "#readme"}>
-        Project README <Icon name="arrow-up-right" size={16} />
-      </a>
-    </nav>
+  <div class="flex flex-wrap items-center justify-between gap-5">
+    <h1 class="self-start">Documentation</h1>
+    <ui-dialog-trigger for="finder">
+      <button type="button">
+        <Icon name="search" size={18} />
+        Search docs
+        <kbd aria-hidden="true">/</kbd>
+      </button>
+    </ui-dialog-trigger>
   </div>
+  <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+    <span class="text-sm">Server requirements</span>
+    <VersionTags features={["minecraft", "java"]} compact />
+  </div>
+  <nav aria-label="Choose your documentation" class="audiences">
+    {audiences.map(({ label, href, scene, intro }) => (
+      <a href={href}>
+        <img src={scene} alt="" width="640" height="180" />
+        <div>
+          <h2>
+            {label}
+            <Icon name="arrow-right" size={28} />
+          </h2>
+          <p>{intro}</p>
+        </div>
+      </a>
+    ))}
+  </nav>
+  <div class="shortcuts">
+    {shortcuts.map(({ group, links }) => (
+      <nav aria-label={group}>
+        <h2>{group}</h2>
+        {links.map(([icon, name, url]) => (
+          <a href={url}>
+            <Icon name={icon} size={18} />
+            {name}
+          </a>
+        ))}
+      </nav>
+    ))}
+  </div>
+  <nav
+    aria-label="Project resources"
+    class="flex flex-wrap gap-x-7 gap-y-3 border-t border-edge pt-6"
+  >
+    <a href={repo + "/releases"}>
+      Release notes <Icon name="arrow-up-right" size={16} />
+    </a>
+    <a href={repo + "#readme"}>
+      Project README <Icon name="arrow-up-right" size={16} />
+    </a>
+  </nav>
 </Page>
 <style>
-  .directory {
-    max-width: 1080px;
-    margin: 0 auto;
-    padding-top: clamp(0.75rem, 2.4vw, 2rem);
-    padding-bottom: 2rem;
-  }
   h1 {
     font-size: clamp(2.4rem, 5vw, 4.25rem);
     margin: 0;
