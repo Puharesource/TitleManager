@@ -1,5 +1,6 @@
 ---
 import "@fontsource-variable/manrope"
+import manrope from "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url"
 import "@fontsource/jetbrains-mono/500.css"
 import "@fontsource/bricolage-grotesque/latin-800.css"
 import "../generated/minecraft-hud.css"
@@ -109,6 +110,7 @@ const index = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" href={manrope} as="font" type="font/woff2" crossorigin="anonymous" />
     {image && <link rel="preload" href={image} as="image" fetchpriority="high" />}
     {home &&
       [minecraft, minecraftBold].map((font) => (
@@ -142,7 +144,7 @@ const index = [
     </a>
     <header class="relative z-5 border-b border-edge">
       <div class="wrap bar flex items-center">
-        <div class="mr-auto">
+        <div class="relative mr-auto">
           <a class="brand flex items-center" href="/" aria-current={current("/")}>
             <img src="/logo.svg" width="46" height="46" alt="" />
             <span data-wordmark>
@@ -150,11 +152,9 @@ const index = [
               <small>{version}</small>
             </span>
           </a>
-          {!home && (
-            <span id="current-section" data-in-menu={!!sectionName || path === "/download/"}>
-              {sectionName ?? title}
-            </span>
-          )}
+          <span id="current-section" data-in-menu={home || !!sectionName || path === "/download/"}>
+            {home ? "Home" : (sectionName ?? title)}
+          </span>
         </div>
         <nav id="menu">
           {primary.map(([text, url]) => (

@@ -24,6 +24,8 @@
 
 :root {
   color-scheme: dark;
+  scrollbar-gutter: stable;
+  --bar-height: 92px;
   --bg: #040613;
   --panel: #101630;
   --ink: #f7f8ff;
@@ -262,16 +264,25 @@ input::placeholder {
   width: min(91%, 1460px);
   margin-inline: auto;
 }
-header nav {
-  @apply flex items-center;
-}
 .home header {
   @apply absolute inset-x-0 top-0 border-0 text-white;
   background: linear-gradient(#030619bd, transparent);
 }
 .bar {
-  min-height: 92px;
+  min-height: var(--bar-height);
   gap: 12px;
+}
+/* Match the menu's layout before UI SDK registers the popover. */
+#navigation {
+  display: contents;
+}
+/* Reserve space for Manrope while the fallback font is visible. */
+.bar [data-wordmark] {
+  min-inline-size: 6.1em;
+}
+.bar .btn span {
+  min-inline-size: 4.8em;
+  text-align: center;
 }
 .bar .icon {
   border-radius: 0;
@@ -321,14 +332,24 @@ header nav {
   text-align: center;
 }
 @media (width > 1180px) {
+  #current-section {
+    position: absolute;
+    inset-inline: 0;
+  }
   #current-section[data-in-menu="true"] {
     display: none;
   }
 }
-header nav {
+#menu {
+  display: grid;
+  /* Keep each link anchored during font loading and let longer labels expand. */
+  grid-template-columns:
+    minmax(5em, max-content) minmax(5.6em, max-content)
+    minmax(7.7em, max-content) minmax(8.5em, max-content);
+  align-items: center;
   flex: 1;
   margin-left: 4%;
-  gap: clamp(14px, 2vw, 40px);
+  gap: clamp(14px, 2vw - 3px, 37px);
   font-size: 0.97rem;
   font-weight: 700;
 }
@@ -490,7 +511,10 @@ ui-command-list {
   }
 }
 @media (max-width: 1180px) {
-  header nav {
+  :root {
+    --bar-height: 76px;
+  }
+  #menu {
     display: none;
   }
   #mobile-menu {
@@ -504,7 +528,6 @@ ui-command-list {
   }
   .bar {
     gap: 4px;
-    min-height: 76px;
   }
   .bar .btn {
     margin-inline: 8px;
@@ -518,8 +541,8 @@ ui-command-list {
     margin-top: 2.5rem;
     padding-top: 2.2rem;
   }
-  .bar {
-    min-height: 68px;
+  :root {
+    --bar-height: 68px;
   }
   .bar .brand {
     font-size: 1.15rem;
@@ -548,7 +571,7 @@ ui-command-list {
     width: 90%;
   }
 }
-@media (max-width: 430px) {
+@media (max-width: 450px) {
   .bar .brand {
     font-size: 1rem;
     gap: 3px;
@@ -568,7 +591,7 @@ ui-command-list {
     gap: 1px;
   }
 }
-@media (max-width: 365px) {
+@media (width < 375px) {
   .bar .btn {
     width: 44px;
   }
@@ -576,6 +599,7 @@ ui-command-list {
     display: block;
   }
   .bar .btn span {
+    min-inline-size: 0;
     @apply sr-only;
   }
 }

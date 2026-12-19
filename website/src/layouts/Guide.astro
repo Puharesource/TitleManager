@@ -176,11 +176,6 @@ const title = topic.name + " · " + current.label
       width: 100%;
       padding-top: 0;
     }
-    :global(body:has(.guide) .bar) {
-      width: auto;
-      margin-inline: 1.5rem;
-      min-height: 74px;
-    }
     article {
       width: 100%;
       max-width: 1360px;
@@ -191,12 +186,12 @@ const title = topic.name + " · " + current.label
   }
   aside {
     border-inline-end: 1px solid var(--edge);
-    min-height: calc(100svh - 75px);
+    min-height: calc(100svh - var(--bar-height) - 1px);
   }
   #contents {
     position: sticky;
     top: 0;
-    height: calc(100svh - 75px);
+    height: calc(100svh - var(--bar-height) - 1px);
     display: flex;
     flex-direction: column;
     padding-block: 1.25rem;

@@ -964,6 +964,31 @@ test("site icons are inline and abbreviated search finds Download", async ({ pag
   await expect(page).toHaveURL(/\/download\/$/)
 })
 
+test("header controls stay in place as fonts and menus load and pages change", async ({ page }) => {
+  const positions = () =>
+    page.locator(".bar, .bar .brand, #menu a, .bar .icon, .bar .btn").evaluateAll((elements) =>
+      elements.map((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect()
+        return [x, y, width, height].map(Math.round)
+      }),
+    )
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    const assets = /\.(js|woff2)$/
+    await page.route(assets, (route) => route.abort())
+    await page.goto("/")
+    const initial = await positions()
+    await page.unroute(assets)
+    for (const path of ["/", "/showcase/", "/developers/", "/stats/", "/ai/"]) {
+      await page.goto(path)
+      await page.evaluate(async () => {
+        await Promise.all([document.fonts.ready, customElements.whenDefined("ui-popover")])
+      })
+      expect(await positions(), path + " at " + width).toEqual(initial)
+    }
+  }
+})
+
 test("the header shows the plugin build directly beneath the wordmark", async ({ page }) => {
   const properties = readFileSync("../gradle.properties", "utf8")
   const version = properties.match(/^titleManagerJvmVersion=(\S+)/m)![1]
