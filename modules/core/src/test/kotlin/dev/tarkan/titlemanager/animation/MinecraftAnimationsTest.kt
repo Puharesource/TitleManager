@@ -47,6 +47,17 @@ class MinecraftAnimationsTest {
     }
 
     @Test
+    fun aPlayerHeadUsesOneStepAndInheritsTheOuterColor() {
+        val files = MinecraftAnimations(TextMode.MINIMESSAGE)
+        val inputs = Placeholders<Unit>().evaluate(Unit, mapOf("name" to "Alice"))
+        val animation = files.compile("<gold>\${text_write:<head:%{name}:false>!}</gold>", true, inputs)
+        val head = animation.frameAt(1000).content.runs().single()
+        assertEquals(InlineObject.PlayerHead("Alice", false), head.element)
+        assertEquals("gold", head.style.color)
+        assertEquals("!", animation.frameAt(2000).content.runs().last().text)
+    }
+
+    @Test
     fun qualifiedRevealKeepsLegacyArgumentsAndInputsLiteral() {
         val engine = AnimationEngine()
         val files = MinecraftAnimations(TextMode.LEGACY, engine)

@@ -19,3 +19,6 @@ if (name.text !== "A" || name.style.color !== "gold") throw Error("Wrong reveal"
 if (header.frameAt(2100).remainingMillis !== 250) throw Error("Missed restart")
 const legacy = TitleManagerCoreApi.getInstance().createAnimationTimelineWithTimingScale("[4]Blue\nGold\n[2]Pink", 50)
 if (legacy.frameAt(450).text !== "Pink" || legacy.frameAt(0).text !== "Blue") throw Error("Wrong seek")
+const portrait = files.compile("${text_write:<head:%{name}:false>}", true, inputs)
+const head = runs(portrait.frameAt(1000).content)[0].element
+if (head?.source !== "Alice" || head.hat !== false) throw Error("Split or lost the player's head")

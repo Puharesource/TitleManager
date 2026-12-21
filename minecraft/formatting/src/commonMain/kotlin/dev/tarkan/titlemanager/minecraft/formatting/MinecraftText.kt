@@ -51,7 +51,7 @@ private class Parser(private val mode: TextMode, private val values: Array<RichT
 
     private fun tag(source: String, offset: Int): Int {
         if (mode == TextMode.LEGACY && (values.isEmpty() || !source.startsWith("tm_", offset))) return offset
-        return readTag(source, offset)?.takeIf(::apply)?.end ?: offset
+        return readTag(source, offset, values)?.takeIf(::apply)?.end ?: offset
     }
 
     private fun escape(source: String, offset: Int): Int {
