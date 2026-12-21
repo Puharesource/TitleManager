@@ -81,7 +81,43 @@ The checked-in `api/*.api` files are **pre-release snapshots**. Review public an
 2. For an intentional change only, update the affected module explicitly, for example `./gradlew :minecraft:core:updateKotlinAbi`. Inspect the tracked diff and any new files under its `api/` directory. Include the references, changed examples and rationale with the API change. Never run an update task in CI or cleanup.
 3. Rerun the complete CI check. A successful comparison alone cannot establish source compatibility, generic type safety or behaviour.
 
-The first **stable 3.0.0** release establishes the compatibility baseline under [ADR 0016](adr/0016-define-stable-consumer-and-extension-contracts.md). At that release retain immutable signatures, consumer and provider binaries, and their original source. Throughout 3.x, compare against those released contracts, run those binaries against the candidate and recompile the original sources. Today's examples exercise the current candidate only.
+The first **stable 3.0.0** release establishes the compatibility baseline under [ADR 0016](adr/0016-define-stable-consumer-and-extension-contracts.md). Keep pre-release rehearsals separate from that release archive.
+
+## Rehearse a JVM upgrade
+
+Run `python3 scripts/contracts/check.py` from a Git checkout. Add `--offline` with warm caches. The [compatibility check](../scripts/contracts/compatibility.py) keeps seven JARs from the external builds, including two test launchers. It copies tracked working files into a temporary build, adds overloads of `AnimationEngine.define` and `BukkitTitles.show`, and stages a new Maven repository and plugin. It checks both overloads in the release JAR with `javap`.
+
+The [replay build](../scripts/contracts/replay/build.gradle.kts) verifies file hashes and runs five separate JVMs before recompilation. Each resolves TitleManager only from the candidate or the explicitly embedded copy.
+
+| Gradle task | What must work |
+| --- | --- |
+| `runEffects` | [Java and Kotlin effects](../scripts/contracts/consumer/animation) receive shared RichText from the new engine. Registration, default construction, playback and cleanup still work. |
+| `runPlatform` | The [external platform](../scripts/contracts/consumer/conformance) implements delivery and scheduling for the candidate [conformance suite](../testing/platform-conformance/README.md) without Bukkit. |
+| `runInstalled` | [Java and Kotlin consumers](../scripts/contracts/consumer/bukkit) load in a child classloader. The packaged plugin supplies the service API, including builders, overloads and callbacks across Kotlin relocation. |
+| `runEmbedded` | Unshaded [Arena](../scripts/contracts/embedded) bytecode delivers and clears Titles through the candidate library with no installed TitleManager. |
+| `runCoexistence` | The original shaded Arena with its own relocated libraries coexists with the new installed plugin without replacing its provider. |
+
+The check recompiles and runs the original sources in fresh builds with Gradle's build cache disabled. It then changes the JVM name of the two-argument `show` and renames the provider method `AnimationEffect.create`. The incompatible build must still package successfully. Expect `AbstractMethodError` on the provider call and `NoSuchMethodError` for the installed and embedded consumers. A generic build failure fails CI.
+
+On macOS ARM64 with Temurin 25, the rehearsal against the #814 layout passed all five runs and both source builds. The incompatible build failed in all three expected tasks. The console records each version, task and detected failure. The temporary builds are discarded. These probes cover selected JVM calls and MockBukkit service loading. Keep the ABI, browser, native and actual server packet checks separate.
+
+## Compare against a released JVM fixture
+
+At stable release, use a clean checkout of the reviewed tag and a new archive directory outside the checkout. Supply the same version as the publish build. For example, once 3.0.0 is stable, run
+
+```sh
+python3 scripts/contracts/compatibility.py --version 3.0.0 --record ../fixtures-3.0.0
+```
+
+Store the directory immutably with the release commit, repository ZIP and plugin. It contains original sources and builds, binaries, JVM and JS API dumps and a SHA-256 manifest. Retain the manifest digest separately with the release evidence. Only replay trusted archives since they contain executable code and Gradle scripts. Recording refuses an existing directory.
+
+From each candidate checkout, run the following against each retained release. The version defaults to the checkout's JVM version. Pass `--version` for a release build.
+
+```sh
+python3 scripts/contracts/compatibility.py --against ../fixtures-3.0.0
+```
+
+Both commands run `checkKotlinAbi` and stage the Maven repository and release JAR. A comparison verifies archive contents, runs the binaries, recompiles the archived source, then prints a signature diff and exits nonzero for any differences, including additions. Review these separately against each release and retain the output. Neither command changes a reference or accepts an API difference.
 
 ## Adding a module
 

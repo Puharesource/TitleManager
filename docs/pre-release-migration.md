@@ -2,6 +2,8 @@
 
 Recompile integrations that used the earlier snapshots. Keep the same Maven coordinates, including `dev.tarkan.titlemanager:titlemanager-core`, `titlemanager-core-jvm` for Maven JVM builds and `titlemanager-bukkit-api` for installed Bukkit plugins. The [BOM and examples](contracts.md) use the published names. Gradle project paths are local to this checkout.
 
+The [JVM upgrade rehearsal](contracts.md#rehearse-a-jvm-upgrade) compiles integrations after these moves. Use the first stable 3.0.0 archive for later release comparisons.
+
 ## Change imports
 
 All names below share the prefix `dev.tarkan.titlemanager.`. The [packaged Kotlin consumer](../scripts/contracts/consumer/bukkit/src/main/kotlin/KotlinPlugin.kt) uses the replacements. The [Java example](../scripts/contracts/consumer/bukkit/src/main/java/JavaPlugin.java) checks a qualified animation.

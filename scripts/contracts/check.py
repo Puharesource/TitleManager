@@ -9,6 +9,8 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from compatibility import rehearse
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 GROUP = Path("dev/tarkan/titlemanager")
@@ -105,11 +107,11 @@ def check_consumer(gradle, work):
     subprocess.run(
         [
             *command, f"-Prepository={repository}", ":compileKotlinJs", ":jvmRun",
-            ":animation:compileKotlinJs", ":animation:jvmRun", ":animation:verifyPortableDependencies",
+            ":animation:compileKotlinJs", ":animation:jvmJar", ":animation:jvmRun", ":animation:verifyPortableDependencies",
             ":time:compileKotlinJs", ":time:jvmRun", ":time:verifyPortableDependencies",
             ":authoring:compileKotlinJs", ":authoring:jvmRun", ":authoring:verifyPortableDependencies",
             ":color:compileKotlinJs", ":color:jvmRun", ":color:verifyPortableDependencies",
-            ":conformance:compileKotlinJs", ":conformance:jvmRun", ":conformance:verifyPortableDependencies",
+            ":conformance:compileKotlinJs", ":conformance:jvmJar", ":conformance:jvmRun", ":conformance:verifyPortableDependencies",
             ":engine:compileKotlinJs", ":engine:jvmRun", ":engine:verifyPortableDependencies",
             ":expressions:compileKotlinJs", ":expressions:jvmRun", ":expressions:verifyPortableDependencies",
             ":formatting:compileKotlinJs", ":formatting:jvmRun", ":formatting:verifyPortableDependencies",
@@ -142,10 +144,12 @@ def check_consumer(gradle, work):
             *gradle, "-p", embedded, f"-Prepository={repository}",
             f"-PtitleManagerJvmVersion={version}",
             f"-PtitleManagerPaperApiVersion={properties['titleManagerPaperApiVersion']}",
-            f"-PpluginJar={plugin}", "verifyArena", "verifyCoexistence",
+            f"-PpluginJar={plugin}", "jar", "verifyArena", "verifyCoexistence",
         ],
         cwd=ROOT, check=True,
     )
+
+    rehearse(gradle, work, reject)
 
     broken = work / "missing-artifacts"
     shutil.copytree(repository, broken)
