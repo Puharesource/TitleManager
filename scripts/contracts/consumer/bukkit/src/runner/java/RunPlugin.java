@@ -11,9 +11,14 @@ public final class RunPlugin {
         try {
             var installed = MockBukkit.loadJar(new File(args[0]));
             URL[] consumer = {new File(args[1]).toURI().toURL()};
-            try (var loader = new URLClassLoader(consumer, installed.getClass().getClassLoader())) {
-                loader.loadClass("consumer.JavaPlugin").getMethod("check", ServerMock.class, Plugin.class)
-                    .invoke(null, server, installed);
+            var provider = installed.getClass().getClassLoader();
+            try (var loader = new URLClassLoader(consumer, provider)) {
+                var entry = loader.loadClass("consumer.JavaPlugin");
+                var service = loader.loadClass("dev.tarkan.titlemanager.bukkit.api.TitleManagerServices");
+                if (entry.getClassLoader() != loader || service.getClassLoader() != provider) {
+                    throw new AssertionError("Consumer must use the installed plugin's API classes");
+                }
+                entry.getMethod("check", ServerMock.class, Plugin.class).invoke(null, server, installed);
             }
         } finally {
             MockBukkit.unmock();
