@@ -1,0 +1,52 @@
+name: CodeQL
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  scan:
+    name: ${{ matrix.language }} extraction and analysis
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, java-kotlin, javascript-typescript, python]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        if: matrix.language == 'java-kotlin'
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@v4
+        id: analyze
+        with:
+          category: /language:${{ matrix.language }}
+
+      - name: Report successfully extracted files
+        if: always()
+        shell: bash
+        env:
+          LANGUAGE: ${{ matrix.language }}
+          SARIF: ${{ steps.analyze.outputs.sarif-output }}
+        run: |
+          if [[ -z "$SARIF" ]]; then
+            echo "CodeQL extraction unavailable for $LANGUAGE" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          python3 .github/scripts/codeql-coverage.py "$LANGUAGE" "$SARIF" | tee -a "$GITHUB_STEP_SUMMARY"

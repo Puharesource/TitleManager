@@ -78,6 +78,8 @@ The [catalog](../settings.gradle.kts) includes unused Okio and datetime aliases 
 
 ## Which checks earn their place
 
+See the [dependency review](dependency-review.md) for the JVM pilot, staged verification, update coverage and measured CodeQL extraction gaps from #770.
+
 ### Qodana
 
 **We retired the advisory workflow, starter profile and unused Gradle plugin declaration.** The [workflow at the audited revision](https://github.com/Puharesource/TitleManager/blob/4154eea5bf1e5474a3462918cf8bed8c275d2754/.github/workflows/qodana_code_quality.yml) used action 2026.3.2 and a floating JVM Community image. Two successful jobs set project JDK 25 and then continued past the same failed Gradle import.

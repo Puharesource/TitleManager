@@ -47,6 +47,12 @@ jobs:
           echo "$PWD/build/native-tools/bin" >> "$GITHUB_PATH"
           (cd website && bun install --frozen-lockfile)
 
+      - name: Verify SQLite JDBC and reject a modified copy
+        run: scripts/test-dependency-verification.sh
+
+      - name: Check CodeQL extraction reporting
+        run: python3 .github/scripts/test_codeql_coverage.py
+
       - name: Check HUD performance comparison rules
         run: python3 .github/scripts/test_compare_hud.py
 
