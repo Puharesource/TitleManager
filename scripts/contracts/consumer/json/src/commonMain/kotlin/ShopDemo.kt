@@ -1,6 +1,8 @@
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
 import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
+import dev.tarkan.titlemanager.minecraft.authoring.BossBarSource
+import dev.tarkan.titlemanager.minecraft.authoring.CountdownSource
 import dev.tarkan.titlemanager.minecraft.authoring.ExtensionField
 import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSection
 import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSettings
@@ -12,6 +14,10 @@ import dev.tarkan.titlemanager.minecraft.json.JsonWriter
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 
 fun main() {
+    val countdowns = CountdownSource(JsonReader.read("events.json", """{"countdowns":{"race":{"duration":80}}}""")).resolve()
+    val linked = JsonReader.read("bars.json", """{"bars":{"round":{"type":"controlled","text":"Race","progress":{"countdown":"race","follow":true}}}}""")
+    check(BossBarSource(linked).resolve(countdowns).bars.getValue("round").inWorld("arena").progress?.countdown == "race")
+
     val bars = JsonReader.read("actionbar.json", """{"messages":{"offer":{"text":"Deal","duration":"5s"}}}""")
     val offer = ActionbarSource(bars).resolve(TextMode.MIXED).messages.getValue("offer")
     check(offer.duration?.clock == TitleManagerDuration.Clock.ELAPSED && offer.duration?.quantity == 5000L)
