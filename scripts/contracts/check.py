@@ -68,6 +68,7 @@ def check_consumer(gradle, work):
             ":color:compileKotlinJs", ":color:jvmRun", ":color:verifyPortableDependencies",
             ":placeholder:compileKotlinJs", ":placeholder:jvmRun", ":placeholder:verifyPortableDependencies",
             ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
+            ":platform:compileKotlinJs", ":platform:jvmRun", ":platform:verifyPortableDependencies",
             ":bukkit:runPackaged",
         ],
         cwd=ROOT, check=True,

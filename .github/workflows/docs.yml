@@ -65,6 +65,7 @@ jobs:
           bun install --frozen-lockfile
           bunx playwright install --with-deps chromium
           bun verify-gradients.ts
+          python3 ../scripts/contracts/presentation.py --jvm-browser
           bun run verify
           bun verify-snippets.ts
           ../gradlew -p .. -PwebsiteSnippets :modules:bukkit:api:testClasses

@@ -13,6 +13,13 @@ val dokkaHtmlJar = tasks.register<Jar>("dokkaHtmlJar") {
 
 extensions.configure<PublishingExtension> {
     repositories {
+        // Keep verification-only native artifacts out of the release repository.
+        providers.gradleProperty("presentationRepository").orNull?.let { directory ->
+            maven {
+                name = "presentation"
+                url = uri(directory)
+            }
+        }
         maven {
             name = "titleManagerLocal"
             url = layout.buildDirectory.dir("titlemanager-local-maven").get().asFile.toURI()

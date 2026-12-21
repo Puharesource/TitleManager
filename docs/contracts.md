@@ -9,16 +9,36 @@ python3 scripts/contracts/check.py
 
 The first command runs the checks included in `./gradlew check`. The second runs the [complete CI check](../scripts/contracts/check.py), including the first command, publishing to a local repository, building the release JAR and running the [external examples](../scripts/contracts/consumer). Add `--offline` once dependencies are cached. Neither command updates tracked references.
 
+## Compare playback on macOS ARM64, JVM and Chromium
+
+Use an Apple silicon Mac with Xcode selected, Bun and the prerequisites above. The first run downloads Kotlin/Native and its toolchain. From the repository root run
+
+```sh
+(cd website && bun install --frozen-lockfile && bunx playwright install chromium)
+python3 scripts/contracts/presentation.py
+```
+
+The [check](../scripts/contracts/presentation.py) publishes Animation, Color and Text to a disposable Maven repository. An external [Kotlin program](../scripts/contracts/consumer/presentation/src/commonMain/kotlin/Replay.kt) runs on the JVM and as a native release executable. The native process starts directly without Java. Gradle checks the dependency graphs for unwanted libraries. A [TypeScript program](../scripts/contracts/presentation.ts) compiles in strict mode against the packaged declarations, then runs in Chromium. The examples supply all times directly and need no scheduler, Minecraft platform or server.
+
+All three programs must match the [same five rows](../scripts/contracts/presentation.txt). Each row records start and sample time, delay until the next frame, grapheme count, fallback text and styled runs. The label starts with a combining accent across a style boundary, then a joined emoji, a key icon and punctuation. The key must retain its identity and inherited gradient colour. At 1173 ms the first Instance has skipped ahead to the icon with 27 ms left before the next change. The second started 100 ms later and shows only the accented letter. Seeking the first backwards and closing it leaves the second free to finish.
+
+The default command fails if a target is unavailable. The Linux docs job explicitly runs `python3 scripts/contracts/presentation.py --jvm-browser` for partial evidence. Run the full comparison before freezing the API. The verification build enables `macosArm64()` with `-PverifyMacosArm64` only. Keep the production JVM and JS ABI checks and release publications separate. For a quick native test of the common fixtures use
+
+```sh
+./gradlew -PverifyMacosArm64 :engine:text:macosArm64Test :engine:animation:macosArm64Test
+```
+
 ## What CI proves
 
 - Gradle supplies the production project dependencies from non-test configurations. The [architecture check](../scripts/contracts/architecture.py) rejects cycles, directions outside [ADR 0020](adr/0020-organize-titlemanager-by-dependency-direction.md) and published libraries depending on private projects. It reads package declarations in maintained Java and Kotlin files under each project's `src` tree, excluding test source sets. Generated sources and external Maven coordinates are outside this graph.
 - Four packages already have multiple owners. Bukkit API and diagnostics overlap with the plugin, legacy NMS adapters share one package, and the simulator shares another with both Paper test builds. Only the listed owners are allowed. Shrink `LEGACY_SPLITS` as those files move.
-- Kotlin compares Animation, Color, Placeholder, Text and Core's JVM and JS KLib signatures and the Bukkit API's JVM signatures. The JDK's `jdeps --api-only` checks the JVM JARs for references to TitleManager internal packages, including generic return types.
+- Kotlin compares JVM and JS KLib signatures for Animation, Color, Placeholder, Text, Minecraft Platform and Core. It also checks the Bukkit API's JVM signatures. The JDK's `jdeps --api-only` checks the JVM JARs for references to TitleManager internal packages, including generic return types.
 - Gradle resolves TitleManager coordinates exclusively from `build/maven-repository` in a temporary build outside this repository. A [Color-only consumer](../scripts/contracts/consumer/color) samples mixed stops and checks both JVM and JS compile and runtime graphs against the Kotlin platform dependencies and Color coordinates. A [Text-only consumer](../scripts/contracts/consumer/text) checks a custom icon and inherited styles under the same dependency restrictions. A Core-only animation compiles for JVM and JS and runs on JVM. Java and Kotlin plugin examples compile with only the published Bukkit API as a compile-only dependency. They need Core transitively. They then run against the shaded plugin JAR with the consumer's Kotlin runtime and no TitleManager library JARs. This checks linkage, gradients and text behaviour without starting a Minecraft server.
 - The [standalone quest panel](../engine/animation/README.md#run-the-standalone-game) uses only the Animation coordinate. It verifies the top row after seeking, a one-step icon reveal and independent playback. The JVM and JS dependency checks also allow Text. The [Animation ES module consumer](../scripts/contracts/animation.mjs) checks the re-exported Text types, icon identity, style and next frame timing.
 - The [Placeholder consumer](../scripts/contracts/consumer/placeholder) resolves only Placeholder, Text and Kotlin platform dependencies. Java and Kotlin calculate with the original balance after formatting it. The [ES module consumer](../scripts/contracts/placeholder.mjs) verifies callbacks, literal input, missing values and structured aliases.
 - [Packaged ES modules](../scripts/contracts/color.mjs) exercise Color, the Core forwards, inline endpoints and a named animation in Node. The docs job repeats the colour imports in Chromium. A [Text ES module consumer](../scripts/contracts/text.mjs) checks the same visible result as the JVM example in Node. To rerun after the contract check, run `bun install --frozen-lockfile`, `bunx playwright install chromium` and `bun verify-gradients.ts` from `website/`.
 - [Failing fixtures](../scripts/contracts/test_architecture.py) exercise each architecture rule. The complete check also compares the real API against a disposable reference containing a removed type and deletes Core's JVM artifact from a copy of the repository. Each failure must report the expected cause.
+- The [Titles-only server](../minecraft/platform/README.md) consumes the published Minecraft platform SPI. The external build runs it on the JVM, compiles it for JavaScript and checks both dependency graphs for server or unrelated dependencies. Run `./gradlew :minecraft:platform:allTests` for the shared JVM and Node checks.
 
 ## Calls from an installed plugin
 

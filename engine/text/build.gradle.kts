@@ -20,6 +20,7 @@ repositories {
 
 kotlin {
     jvm()
+    if (providers.gradleProperty("verifyMacosArm64").isPresent) macosArm64()
 
     js {
         binaries.library()
