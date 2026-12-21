@@ -1,0 +1,129 @@
+public final class dev/tarkan/titlemanager/minecraft/hud/title/ActiveTitle {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/hud/title/Title;J)V
+	public final fun at (J)Ldev/tarkan/titlemanager/minecraft/hud/title/Title;
+	public final fun getStartedAt ()J
+	public final fun getTitle ()Ldev/tarkan/titlemanager/minecraft/hud/title/Title;
+	public final fun opacityAt (J)D
+}
+
+public final class dev/tarkan/titlemanager/minecraft/hud/title/Title {
+	public fun <init> (Ldev/tarkan/titlemanager/engine/text/RichText;)V
+	public fun <init> (Ldev/tarkan/titlemanager/engine/text/RichText;Ldev/tarkan/titlemanager/engine/text/RichText;III)V
+	public final fun getFadeIn ()I
+	public final fun getFadeOut ()I
+	public final fun getStay ()I
+	public final fun getSubtitle ()Ldev/tarkan/titlemanager/engine/text/RichText;
+	public final fun getText ()Ldev/tarkan/titlemanager/engine/text/RichText;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/platform/Capabilities {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/minecraft/platform/Capabilities;
+	public static final field commands Ldev/tarkan/titlemanager/minecraft/platform/Capability;
+	public static final field events Ldev/tarkan/titlemanager/minecraft/platform/Capability;
+	public static final field permissions Ldev/tarkan/titlemanager/minecraft/platform/Capability;
+	public static final field playerData Ldev/tarkan/titlemanager/minecraft/platform/Capability;
+	public static final field scheduling Ldev/tarkan/titlemanager/minecraft/platform/Capability;
+	public static final field titles Ldev/tarkan/titlemanager/minecraft/platform/Capability;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/platform/Capability {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getName ()Ljava/lang/String;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/platform/Commands {
+	public abstract fun dispatch (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ljava/lang/String;)V
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/platform/DisconnectListener {
+	public abstract fun disconnected (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)V
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/platform/Events {
+	public abstract fun onDisconnect (Ldev/tarkan/titlemanager/minecraft/platform/DisconnectListener;)Ljava/lang/AutoCloseable;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform {
+	public static final field Companion Ldev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform$Companion;
+	public static final fun builder ()Ldev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform$Builder;
+	public final fun getTitles ()Ldev/tarkan/titlemanager/minecraft/platform/Titles;
+	public final fun request (Ldev/tarkan/titlemanager/minecraft/platform/Capability;Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ldev/tarkan/titlemanager/minecraft/platform/Operation;)Ldev/tarkan/titlemanager/minecraft/platform/Support;
+	public final fun support (Ldev/tarkan/titlemanager/minecraft/platform/Capability;)Ldev/tarkan/titlemanager/minecraft/platform/Support;
+	public final fun support (Ldev/tarkan/titlemanager/minecraft/platform/Capability;Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)Ldev/tarkan/titlemanager/minecraft/platform/Support;
+	public static synthetic fun support$default (Ldev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform;Ldev/tarkan/titlemanager/minecraft/platform/Capability;Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;ILjava/lang/Object;)Ldev/tarkan/titlemanager/minecraft/platform/Support;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform$Builder {
+	public fun <init> ()V
+	public final fun build ()Ldev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform;
+	public final fun provide (Ldev/tarkan/titlemanager/minecraft/platform/Capability;Ljava/lang/Object;)Ldev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform$Builder;
+	public final fun provide (Ldev/tarkan/titlemanager/minecraft/platform/Capability;Ljava/lang/Object;Ldev/tarkan/titlemanager/minecraft/platform/SupportProbe;)Ldev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform$Builder;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform$Companion {
+	public final fun builder ()Ldev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform$Builder;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/platform/Operation {
+	public abstract fun run (Ljava/lang/Object;)V
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/platform/Permissions {
+	public abstract fun allows (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ljava/lang/String;)Z
+}
+
+public final class dev/tarkan/titlemanager/minecraft/platform/PlayerConnection {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConnectionId ()Ljava/lang/String;
+	public final fun getPlayerId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/platform/PlayerData {
+	public abstract fun name (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)Ljava/lang/String;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/platform/Scheduler {
+	public abstract fun schedule (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;JLdev/tarkan/titlemanager/minecraft/platform/Task;)Ljava/lang/AutoCloseable;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/platform/Support {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/platform/SupportLevel;Ljava/lang/String;)V
+	public final fun getLevel ()Ldev/tarkan/titlemanager/minecraft/platform/SupportLevel;
+	public final fun getReason ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/platform/SupportLevel : java/lang/Enum {
+	public static final field DEGRADED Ldev/tarkan/titlemanager/minecraft/platform/SupportLevel;
+	public static final field FULL Ldev/tarkan/titlemanager/minecraft/platform/SupportLevel;
+	public static final field UNAVAILABLE Ldev/tarkan/titlemanager/minecraft/platform/SupportLevel;
+	public static final field UNKNOWN Ldev/tarkan/titlemanager/minecraft/platform/SupportLevel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/platform/SupportLevel;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/platform/SupportLevel;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/platform/SupportProbe {
+	public abstract fun check (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)Ldev/tarkan/titlemanager/minecraft/platform/Support;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/platform/Task {
+	public abstract fun run ()V
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/platform/TitleDelivery {
+	public abstract fun clear (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)V
+	public abstract fun show (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ldev/tarkan/titlemanager/minecraft/hud/title/ActiveTitle;)V
+}
+
+public final class dev/tarkan/titlemanager/minecraft/platform/Titles {
+	public final fun clear (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)Ldev/tarkan/titlemanager/minecraft/platform/Support;
+	public final fun show (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ldev/tarkan/titlemanager/minecraft/hud/title/Title;J)Ldev/tarkan/titlemanager/minecraft/platform/Support;
+}
+
