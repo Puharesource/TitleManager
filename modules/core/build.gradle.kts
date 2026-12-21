@@ -52,7 +52,7 @@ kotlin {
             kotlin.srcDir("src/main/kotlin")
 
             dependencies {
-                implementation(libs.kotlinx.coroutines.core)
+                api(libs.kotlinx.coroutines.core)
             }
         }
 
