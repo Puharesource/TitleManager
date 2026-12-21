@@ -112,14 +112,6 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         return message.append(Component.text(" ($value)"))
     }
 
-    fun inlineValues() {
-        report("values", "This server displays Sidebar values inline. Ordering scores remain visible.")
-    }
-
-    fun nativeScores() {
-        report("style", "This server cannot style Sidebar numbers. Ordering scores use their native colour.")
-    }
-
     fun visibleScores() {
         report("scores", "This server cannot hide Sidebar numbers. Ordering scores remain visible.")
     }

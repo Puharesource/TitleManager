@@ -10,7 +10,6 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
@@ -1286,7 +1285,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertEquals(7, GlobalContext.get().get<AdvancedConfiguration>().configVersion)
             assertEquals("da-DK", GlobalContext.get().get<PlaceholderConfiguration>().locale)
             assertEquals("\n\${shine:[0;2;0][&3;&b]Legacy Server}\n", GlobalContext.get().get<PlayerListConfiguration>().header)
-            assertEquals(false, GlobalContext.get().get<ScoreboardConfiguration>().worlds["legacy-disabled-world"]?.enabled)
+            assertEquals(false, GlobalContext.get().get<ConfigurationManager>().scoreboardConfiguration.worlds["legacy-disabled-world"]?.enabled)
 
             val player = server.addPlayer("Migrated")
             val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)

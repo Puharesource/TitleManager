@@ -761,8 +761,9 @@ class ViewerSessionTest {
         val modern = Sidebar(
             "§cThe Nether",
             listOf(
-                SidebarRow("§7Player", 3, "§bAlice"),
-                SidebarRow("§7Ping", 2, "§a24ms"),
+                SidebarRow("§7Player", 4, "§bAlice"),
+                SidebarRow("§7Ping", 3, "§a24ms"),
+                SidebarRow("§7Rank", 2, "§6§l2"),
                 SidebarRow("", null),
                 SidebarRow("", 0, "§eplay.example.com"),
             ),
@@ -777,8 +778,9 @@ class ViewerSessionTest {
             Sidebar(
                 "§cThe Nether",
                 listOf(
-                    SidebarRow("§7Player§r §bAlice", 3),
-                    SidebarRow("§7Latency§r §a24ms", 2),
+                    SidebarRow("§7Player§r §bAlice", 4),
+                    SidebarRow("§7Latency§r §a24ms", 3),
+                    SidebarRow("§7Rank", 2),
                     SidebarRow("", 1),
                     SidebarRow("§eplay.example.com", 0),
                 ),
