@@ -32,6 +32,7 @@ import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
+import dev.tarkan.titlemanager.bukkit.storage.SqlitePlayerStorage
 import dev.tarkan.titlemanager.selection.SelectionHistory
 import dev.tarkan.titlemanager.selection.SelectionStrategy
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
@@ -828,29 +829,101 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         }
     }
 
-    @Test
-    fun `plugin migrates old sqlite playerinfo schema during startup`() {
-        val server = MockBukkit.mock()
+    private fun TitleManagerPlugin.prepareSQLite(vararg statements: String) {
+        Class.forName("org.sqlite.JDBC")
+        val database = dataFolder.toPath().resolve("playerinfo.sqlite")
+        database.parent.createDirectories()
+        DriverManager.getConnection("jdbc:sqlite:${database.toAbsolutePath()}").use { connection ->
+            connection.createStatement().use { sql ->
+                for (statement in statements) sql.executeUpdate(statement)
+            }
+        }
+    }
 
+    private fun TitleManagerPlugin.prepareLegacySQLite(playerId: UUID) {
+        prepareSQLite(
+            "CREATE TABLE playerinfo (uuid VARCHAR(36) NOT NULL, scoreboard_toggled INTEGER NOT NULL)",
+            "INSERT INTO playerinfo (uuid, scoreboard_toggled) VALUES ('$playerId', 0)"
+        )
+    }
+
+    @Test
+    fun `SQLite databases already upgraded by 3_x keep newer preferences and accept new players`() {
+        val server = MockBukkit.mock()
         try {
-            Class.forName("org.sqlite.JDBC")
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             val playerId = UUID.randomUUID()
-            val databaseFile = plugin.dataFolder.toPath().resolve("playerinfo.sqlite")
-            databaseFile.parent.createDirectories()
-            DriverManager.getConnection("jdbc:sqlite:${databaseFile.toAbsolutePath()}").use { connection ->
-                connection.createStatement().use { statement ->
-                    statement.executeUpdate(
-                        """
-                            CREATE TABLE playerinfo (
-                                uuid VARCHAR(36) NOT NULL,
-                                scoreboard_toggled INTEGER NOT NULL
-                            );
-                        """.trimIndent()
-                    )
-                    statement.executeUpdate("INSERT INTO playerinfo (uuid, scoreboard_toggled) VALUES ('$playerId', 0);")
-                }
-            }
+            plugin.prepareLegacySQLite(playerId)
+            plugin.prepareSQLite(
+                "ALTER TABLE playerinfo ADD COLUMN is_sidebar_enabled INTEGER NOT NULL DEFAULT 1",
+                "ALTER TABLE playerinfo ADD COLUMN is_player_list_enabled INTEGER NOT NULL DEFAULT 1",
+                "ALTER TABLE playerinfo ADD COLUMN is_welcome_title_enabled INTEGER NOT NULL DEFAULT 1",
+                "ALTER TABLE playerinfo ADD COLUMN is_welcome_actionbar_enabled INTEGER NOT NULL DEFAULT 1",
+                "ALTER TABLE playerinfo ADD COLUMN is_background_actionbar_enabled INTEGER NOT NULL DEFAULT 1",
+                "ALTER TABLE playerinfo ADD COLUMN is_boss_bar_enabled INTEGER NOT NULL DEFAULT 1",
+                "UPDATE playerinfo SET is_sidebar_enabled = 1, is_player_list_enabled = 0, is_boss_bar_enabled = 0"
+            )
+
+            server.pluginManager.enablePlugin(plugin)
+            val storage = GlobalContext.get().get<PlayerStorage>()
+            val saved = runBlocking { storage.load(playerId) }
+            assertTrue(saved.isSidebarEnabled)
+            assertFalse(saved.isPlayerListEnabled)
+            assertFalse(saved.isBossBarEnabled)
+            assertTrue(runBlocking { storage.load(UUID.randomUUID()) }.isSidebarEnabled)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `fresh SQLite installs persist the Sidebar toggle across restarts`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            val player = server.addPlayer("Newcomer")
+            val storage = GlobalContext.get().get<PlayerStorage>()
+            assertTrue(storage.get(player).isSidebarEnabled)
+            runBlocking { storage.setSidebarEnabled(player.uniqueId, false) }
+
+            server.pluginManager.disablePlugin(plugin)
+            server.pluginManager.enablePlugin(plugin)
+            assertFalse(GlobalContext.get().get<PlayerStorage>().get(player).isSidebarEnabled)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `SQLite upgrade can retry after a failed copy without losing the saved Sidebar preference`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            val playerId = UUID.randomUUID()
+            plugin.prepareLegacySQLite(playerId)
+            plugin.prepareSQLite("""
+                CREATE TRIGGER block_copy BEFORE UPDATE ON playerinfo
+                BEGIN SELECT RAISE(ABORT, 'copy interrupted'); END
+            """.trimIndent())
+
+            val failure = assertFailsWith<SQLException> { SqlitePlayerStorage(plugin).close() }
+            assertTrue("copy interrupted" in failure.message.orEmpty())
+            plugin.prepareSQLite("DROP TRIGGER block_copy")
+            server.pluginManager.enablePlugin(plugin)
+            val storage = GlobalContext.get().get<PlayerStorage>()
+            assertFalse(runBlocking { storage.load(playerId) }.isSidebarEnabled)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `SQLite upgrade from 2_3_6 keeps saved preferences and accepts players without a row`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            val playerId = UUID.randomUUID()
+            plugin.prepareLegacySQLite(playerId)
 
             server.pluginManager.enablePlugin(plugin)
             val player = CapturingPlayerMock(server, "Migrated", playerId)
@@ -863,17 +936,18 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertTrue(migratedInfo.isWelcomeTitleEnabled)
             assertTrue(migratedInfo.isWelcomeActionbarEnabled)
 
-            DriverManager.getConnection("jdbc:sqlite:${databaseFile.toAbsolutePath()}").use { connection ->
-                connection.prepareStatement("SELECT is_sidebar_enabled, is_player_list_enabled, is_welcome_title_enabled, is_welcome_actionbar_enabled FROM playerinfo WHERE uuid = ?;").use { statement ->
-                    statement.setString(1, playerId.toString())
-                    statement.executeQuery().use { resultSet ->
-                        assertTrue(resultSet.next())
-                        assertFalse(resultSet.getBoolean("is_sidebar_enabled"))
-                        assertTrue(resultSet.getBoolean("is_player_list_enabled"))
-                        assertTrue(resultSet.getBoolean("is_welcome_title_enabled"))
-                        assertTrue(resultSet.getBoolean("is_welcome_actionbar_enabled"))
-                    }
-                }
+            val unsaved = UUID.randomUUID()
+            runBlocking {
+                assertTrue(playerStorage.load(unsaved).isSidebarEnabled)
+                playerStorage.setSidebarEnabled(unsaved, false)
+                playerStorage.setSidebarEnabled(playerId, true)
+            }
+            repeat(2) {
+                server.pluginManager.disablePlugin(plugin)
+                server.pluginManager.enablePlugin(plugin)
+                val reopened = GlobalContext.get().get<PlayerStorage>()
+                assertTrue(reopened.get(playerId).isSidebarEnabled)
+                assertFalse(runBlocking { reopened.load(unsaved) }.isSidebarEnabled)
             }
         } finally {
             MockBukkit.unmock()

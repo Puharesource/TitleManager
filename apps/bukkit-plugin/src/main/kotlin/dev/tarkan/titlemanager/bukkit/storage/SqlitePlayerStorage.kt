@@ -25,6 +25,7 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
     private val databaseFile: File = File(plugin.dataFolder, "playerinfo.sqlite")
 
     private val connection: Connection
+    private val insertPlayerSql: String
     private val connectionLock: Lock = ReentrantLock()
 
     private val cache: MutableMap<UUID, PlayerInfo> = mutableMapOf()
@@ -43,7 +44,28 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
 
         ensureDatabaseFile()
         connection = DriverManager.getConnection("jdbc:sqlite:${databaseFile.absolutePath}")
-        createDatabaseSchema()
+        val columns: Set<String>
+        try {
+            // Adding the Sidebar column and copying its values must succeed together.
+            connection.autoCommit = false
+            columns = createDatabaseSchema()
+            connection.commit()
+            connection.autoCommit = true
+        } catch (failure: Throwable) {
+            runCatching { connection.rollback() }.onFailure(failure::addSuppressed)
+            runCatching { connection.close() }.onFailure(failure::addSuppressed)
+            throw failure
+        }
+
+        // 2.3.6 requires the old column even after migration. Reuse the Sidebar binding
+        // for new rows, but never read the old preference again after the first upgrade.
+        val legacy = "scoreboard_toggled" in columns
+        insertPlayerSql = """
+            INSERT INTO playerinfo (
+                uuid, is_sidebar_enabled, is_player_list_enabled, is_welcome_title_enabled,
+                is_welcome_actionbar_enabled, is_background_actionbar_enabled${if (legacy) ", scoreboard_toggled" else ""}
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6${if (legacy) ", ?2" else ""})
+        """.trimIndent()
     }
 
     override fun get(player: Player) = get(player.uniqueId)
@@ -255,7 +277,7 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
     }
 
     private fun insertPlayerInfo(playerInfo: PlayerInfo) {
-        connection.prepareStatement("INSERT INTO playerinfo (uuid, is_sidebar_enabled, is_player_list_enabled, is_welcome_title_enabled, is_welcome_actionbar_enabled, is_background_actionbar_enabled) VALUES (?, ?, ?, ?, ?, ?);").use { statement ->
+        connection.prepareStatement(insertPlayerSql).use { statement ->
             statement.setString(1, playerInfo.uuid.toString())
             statement.setBoolean(2, playerInfo.isSidebarEnabled)
             statement.setBoolean(3, playerInfo.isPlayerListEnabled)
@@ -300,7 +322,7 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
         }
     }
 
-    private fun createDatabaseSchema() {
+    private fun createDatabaseSchema(): Set<String> {
         val createStatement = requireNotNull(plugin.getResource("Schema/SQLite/create_database.sql")) {
             "Missing SQLite schema resource"
         }.reader().use { it.readText() }
@@ -317,19 +339,18 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
                 """.trimIndent())
             }
 
-            migratePlayerInfoSchema()
+            val columns = playerInfoColumns()
+            migratePlayerInfoSchema(columns)
+            return columns
         }
     }
 
-    private fun migratePlayerInfoSchema() {
-        var columns = playerInfoColumns()
-
+    private fun migratePlayerInfoSchema(columns: Set<String>) {
         if ("scoreboard_toggled" in columns && "is_sidebar_enabled" !in columns) {
             addBooleanColumn("is_sidebar_enabled")
             connection.createStatement().use { statement ->
                 statement.executeUpdate("UPDATE playerinfo SET is_sidebar_enabled = scoreboard_toggled;")
             }
-            columns = playerInfoColumns()
         }
 
         for (column in listOf("is_player_list_enabled", "is_welcome_title_enabled", "is_welcome_actionbar_enabled", "is_background_actionbar_enabled", "is_boss_bar_enabled")) {
