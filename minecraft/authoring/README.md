@@ -97,3 +97,27 @@ The reader checks required fields, types and unknown keys before invoking the de
 - Editors can use the release schema for the envelope and `ExtensionSettings.schema(engine)` for known providers. Save changes against the original document. Preserve unedited YAML subtrees and use [JsonWriter](../json/README.md#validation-and-editing) for JSON. Combine two sections only when their identifiers differ. Validate the result before replacing a file.
 
 Loading scales with document size and the fields supplied. Only documents with sections require a second parse in the older Bukkit readers. Shared readers reuse the same source tree. No provider lookup or decoding belongs in a player update.
+
+## Player list and Actionbar designs
+
+Use `PlayerListSource` or `ActionbarSource` with a document from `YamlReader.read`, `JsonReader.read` or a custom reader. Supply the global text mode to `resolve`. A file-level `textFormat` overrides that mode for every world and animation. Keep the resolved settings for playback. The original source remains available for editing.
+
+```kotlin
+import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
+import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
+import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
+import dev.tarkan.titlemanager.minecraft.formatting.TextMode
+import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
+
+val lists = PlayerListSource(YamlReader.read("player-list.yml", "header: Hi\nfooter: ''\nworlds: {}"))
+    .resolve(TextMode.LEGACY)
+val bars = ActionbarSource(YamlReader.read("actionbar.yml", "text: '\${offer}'\nworlds: {shop: {enabled: true}}"))
+    .resolve(TextMode.MIXED)
+val findings = DesignValidator().animation("animations/offer.txt", "[2]%{balance}")
+    .expressions(lists.activeFields + bars.activeFields)
+check(findings.single().code == "provider.unknown")
+```
+
+A Player list world replaces the complete layout. Use `worlds: {}` to remove the implicit Nether layout. An Actionbar world inherits omitted settings. If several worlds enable the same inherited background, `activeFields` includes the authored text once at its original location. Named foreground messages remain available with the background disabled.
+
+Both update intervals count milliseconds. A named Actionbar duration accepts bare whole ticks, `20t` or elapsed units such as `1.5s`. Keep its `clock` when scheduling expiry. Omit the lifetime for native expiry or set `persistent: true` without a duration. [The packaged JSON example](../../scripts/contracts/consumer/json/src/commonMain/kotlin/ShopDemo.kt) checks both readers.

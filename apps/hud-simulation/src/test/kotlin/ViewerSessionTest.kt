@@ -1133,8 +1133,9 @@ class ViewerSessionTest {
             replay.packets().filter { it.tick <= 10 }.forEach { receive(it) }
         }.playerList!!
 
-        val broken = assertFailsWith<IllegalStateException> { onJoin() }
-        assertContains(broken.message.orEmpty(), "animations/ravenhold.txt")
+        val broken = ViewerSession(null, folder).send("""{"action":"start"}""").getValue("warning").jsonPrimitive.content
+        assertContains(broken, "player-list.yml")
+        assertContains(broken, "animations/ravenhold.txt")
         val asset = "animations/ravenhold.txt"
         example.resolve(asset).copyTo(folder.resolve(asset))
         val repaired = onJoin()

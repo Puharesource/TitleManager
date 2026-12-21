@@ -45,11 +45,7 @@ internal fun configurationHelp(model: String, key: String, unit: String?): Strin
 
         "combatLogX" -> "Enable the CombatLogX integration."
 
-        "worlds" -> when (model) {
-            "PlayerListFile" -> "Replace the entire Player list per world. Use worlds: {} to remove the default Nether layout."
-            "ActionbarFile" -> "Inherit the background and override individual settings per world."
-            else -> "Override settings by world name."
-        }
+        "worlds" -> worldsHelp(model)
 
         "header" -> "Text above the Player list."
 
@@ -264,4 +260,10 @@ internal fun configurationHelp(model: String, key: String, unit: String?): Strin
         "ticks or elapsed" -> "$help in server ticks (20 or 20t) or elapsed time (1s or 1m30s)."
         else -> "$help in $unit."
     }
+}
+
+private fun worldsHelp(model: String) = when (model) {
+    "PlayerListFile" -> "Replace the entire Player list per world. Use worlds: {} to remove the default Nether layout."
+    "ActionbarFile" -> "Inherit the background and override individual settings per world."
+    else -> "Override settings by world name."
 }
