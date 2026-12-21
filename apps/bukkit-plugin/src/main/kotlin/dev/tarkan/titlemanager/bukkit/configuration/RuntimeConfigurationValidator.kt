@@ -244,20 +244,53 @@ class RuntimeConfigurationValidator(
     internal fun configuredTextValues(configurationManager: ConfigurationManager): List<ConfiguredText> {
         val values = mutableListOf<ConfiguredText>()
 
+        values += welcomeFields(configurationManager)
+        for (field in configurationManager.actionbarConfiguration.design.activeFields) {
+            values += ConfiguredText(field.location.name, field.location.path, field.value, location = field.location)
+        }
+
+        values += bossBarFields(configurationManager)
+        for (field in configurationManager.playerListConfiguration.design.activeFields) {
+            values += ConfiguredText(field.location.name, "player-list ${field.location.path}", field.value, location = field.location)
+        }
+
+        values += configurationManager.loadedSidebar?.text.orEmpty()
+
+        values += announcementFields(configurationManager)
+
+        return values.map { text ->
+            val file = configurationManager.inputs[text.file]
+            if (file == text.file) text else text.copy(file = file)
+        }
+    }
+
+    private fun bossBarFields(configurationManager: ConfigurationManager) = buildList<ConfiguredText> {
+        val bossBars = configurationManager.bossBarsConfiguration
+        if (bossBars.enabled) {
+            for (display in bossBars.allDisplays) {
+                if (!display.bar.enabled) continue
+                for ((field, source) in display.sources) {
+                    this += ConfiguredText(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, "${display.path}.$field", source)
+                }
+            }
+        }
+    }
+
+    private fun welcomeFields(configurationManager: ConfigurationManager) = buildList<ConfiguredText> {
         fun addWelcomeTitle(label: String, configuration: WelcomeTitleConfigurationPart) {
             if (configuration.enabled) {
-                values += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
-                values += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label subtitle", configuration.subtitle)
+                this += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
+                this += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label subtitle", configuration.subtitle)
             }
         }
 
         fun addWelcomeActionbar(label: String, configuration: WelcomeActionbarConfigurationPart) {
             if (configuration.enabled) {
-                values += ConfiguredText(ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
+                this += ConfiguredText(ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
             }
         }
 
-        values += configurationManager.welcomes?.text.orEmpty()
+        this += configurationManager.welcomes?.text.orEmpty()
         val welcomeTitle = configurationManager.welcomeTitleConfiguration
         addWelcomeTitle("welcome-title", welcomeTitle)
         addWelcomeTitle("welcome-title firstJoin", welcomeTitle.firstJoin)
@@ -271,54 +304,31 @@ class RuntimeConfigurationValidator(
         welcomeActionbar.worlds.forEach { (world, worldConfiguration) ->
             addWelcomeActionbar("welcome-actionbar world '$world'", worldConfiguration)
         }
+    }
 
-        for (field in configurationManager.actionbarConfiguration.design.activeFields) {
-            values += ConfiguredText(field.location.name, field.location.path, field.value, location = field.location)
-        }
-
-        val bossBars = configurationManager.bossBarsConfiguration
-        if (bossBars.enabled) {
-            for (display in bossBars.allDisplays) {
-                if (!display.bar.enabled) continue
-                for ((field, source) in display.sources) {
-                    values += ConfiguredText(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, "${display.path}.$field", source)
-                }
-            }
-        }
-
-        for (field in configurationManager.playerListConfiguration.design.activeFields) {
-            values += ConfiguredText(field.location.name, "player-list ${field.location.path}", field.value, location = field.location)
-        }
-
-        values += configurationManager.loadedSidebar?.text.orEmpty()
-
+    private fun announcementFields(configurationManager: ConfigurationManager) = buildList<ConfiguredText> {
         val catalog = configurationManager.announcements
-        catalog.messages.values.forEach { values += it.text }
+        catalog.messages.values.forEach { this += it.text }
         catalog.schedules.values.forEach { schedule ->
-            values += schedule.defaultText
-            schedule.messages.forEach { values += it.text }
+            this += schedule.defaultText
+            schedule.messages.forEach { this += it.text }
         }
         configurationManager.countdownMessages.values.forEach { countdown ->
-            countdown.milestones.values.forEach { values += it.text }
-            countdown.onComplete?.let { values += it.text }
-            countdown.onCancel?.let { values += it.text }
+            countdown.milestones.values.forEach { this += it.text }
+            countdown.onComplete?.let { this += it.text }
+            countdown.onCancel?.let { this += it.text }
         }
 
         val announcer = configurationManager.announcerConfiguration
         if (announcer.enabled) {
             announcer.announcements.forEach { (name, announcement) ->
                 announcement.titles.forEachIndexed { index, title ->
-                    values += ConfiguredText(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME, "announcer '$name' title ${index + 1}", title)
+                    this += ConfiguredText(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME, "announcer '$name' title ${index + 1}", title)
                 }
                 announcement.actionbar.forEachIndexed { index, actionbar ->
-                    values += ConfiguredText(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME, "announcer '$name' actionbar ${index + 1}", actionbar)
+                    this += ConfiguredText(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME, "announcer '$name' actionbar ${index + 1}", actionbar)
                 }
             }
-        }
-
-        return values.map { text ->
-            val file = configurationManager.inputs[text.file]
-            if (file == text.file) text else text.copy(file = file)
         }
     }
 

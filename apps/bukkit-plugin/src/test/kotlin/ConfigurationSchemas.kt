@@ -160,10 +160,14 @@ private fun JsonObjectBuilder.integerSchema(field: String) {
     if (field == "schemaVersion") put("const", 1)
 }
 
+private fun JsonObjectBuilder.sidebarInterval(model: SerialDescriptor, key: String) {
+    if (key == "updateIntervalMilliseconds" && "rows" in model.elementNames) put("minimum", 1)
+}
+
 private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject = buildJsonObject {
     val key = getElementName(i)
     val unit = getElementAnnotations(i).filterIsInstance<TimeUnit>().singleOrNull()?.name
-    if (key == "updateIntervalMilliseconds" && "rows" in elementNames) put("minimum", 1)
+    sidebarInterval(this@propertySchema, key)
     // Fresh-install values can differ from the fallback used when an existing file omits a key.
     when (example) {
         is String -> putJsonArray("examples") { add(example) }
