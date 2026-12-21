@@ -63,7 +63,9 @@ import dev.tarkan.titlemanager.bukkit.text.RecipientPortrait
 import dev.tarkan.titlemanager.bukkit.text.toComponent
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitleRoute
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles
+import dev.tarkan.titlemanager.engine.placeholder.Placeholders
 import dev.tarkan.titlemanager.minecraft.hud.actionbar.ActionbarTimeline
+import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.hud.title.ActiveTitle
 import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
@@ -190,6 +192,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     }
 
     private var sidebar: RuntimeSidebar? = null
+    private var installedSidebar: InstalledSidebar? = null
     private var playerListSessionId = 0L
     private var scoreboardSessionId = 0L
     private var titleSessionId = 0L
@@ -231,6 +234,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     }
 
     fun removeScoreboard() {
+        installedSidebar?.close()
+        installedSidebar = null
         scoreboardJob?.cancel()
         scoreboardJob = null
         val activeSidebar = sidebar ?: return
@@ -283,6 +288,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         }
     }
 
+    private fun PortableText.hasCustomElement(): Boolean = (element != null && element !is InlineObject) || children.any { it.hasCustomElement() }
+
     private var titles: BukkitTitles? = null
 
     private inner class InstalledTitles : BukkitTitleRoute {
@@ -311,8 +318,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
             deliverTitle(Title.title(top, bottom, times))
         }
 
-        private fun PortableText.hasCustomElement(): Boolean = (element != null && element !is InlineObject) || children.any { it.hasCustomElement() }
-
         override fun clear(player: Player) = runtimeVersionModule.clearTitleAndSubtitle(player)
     }
 
@@ -322,7 +327,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     }
 
     internal fun showTitle(title: PortableTitle): Pair<Long, Support> {
-        val result = plugin.hudFormatting.titleReport { deliverTitle(title) }
+        val result = plugin.hudFormatting.deliveryReport { deliverTitle(title) }
         check(result.level == SupportLevel.FULL || result.level == SupportLevel.DEGRADED) { result.reason }
         titleJob?.cancel()
         if (subtitleJob !== titleJob) subtitleJob?.cancel()
@@ -1137,6 +1142,29 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         )
         return startSidebar(layout, updateIntervalMilliseconds)
     }
+
+    internal fun showSidebar(definition: SidebarDefinition, inputs: Placeholders<Player>): Pair<Long, Support> {
+        requireSidebarCapability()
+        val id = nextScoreboardSessionId()
+        cancelScoreboardJob()
+        giveScoreboard()
+        val board = checkNotNull(sidebar)
+        val display = InstalledSidebar(player, plugin, board, runtimeVersionModule.displayName, inputs, coroutineScopeManager) { text, field ->
+            val component = literal(text.toMinecraft())
+            if (text.hasCustomElement()) plugin.hudFormatting.inlineIssue("Using fallback text for a custom inline element in a Sidebar.")
+            delivery(component, field, board.supportsFonts)
+        }
+        installedSidebar = display
+        return try {
+            id to display.update(definition)
+        } catch (failure: Throwable) {
+            if (installedSidebar === display) removeScoreboard()
+            throw failure
+        }
+    }
+
+    internal fun currentSidebar(id: Long): InstalledSidebar? =
+        if (closed || id != scoreboardSessionId) null else installedSidebar
 
     fun setScoreboard(layout: Sidebar): Long {
         val settings = layout.prepare(scoreboardConfiguration, ::literal, plugin.logger::warning)

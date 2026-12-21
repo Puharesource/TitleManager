@@ -17,6 +17,23 @@ descending score. Structured `rows` start at the top and hide scores where suppo
 The first legacy `content` line and the first string API line (score zero) appear at the
 bottom. A blank line still occupies its own score.
 
+## Installed Definitions
+
+[InstalledSidebarTest](src/test/kotlin/InstalledSidebarTest.kt) shows the shared
+[Shop](../../scripts/contracts/sidebar.txt) through the installed owner API.
+At 175 ms the Viewer and the server both show “Sho”. The stall sends only one
+heading update. Once the animation settles, changing 10 coins to 35 reads
+one provider, renders one Sidebar state and converts one value. The single
+score packet uses 31 unframed bytes on Paper 1.20.4 and 27 with forced NMS,
+whose seeded objective name is four bytes shorter. Notifying again with the
+same value reads the provider once and sends nothing. The static two-owner
+case has no work from ticks 3 through 1199.
+
+The fixed text packet check uses the independent 61ms format bytes from
+[SidebarValueTest](../../modules/hud-client/src/commonTest/kotlin/dev/tarkan/titlemanager/hud/SidebarValueTest.kt).
+The client also checks removals, repeated rows, replacement and the Spigot
+1.12.2 to 1.13 clipping boundary.
+
 ## Check changed fields
 
 [SidebarUpdateTest](src/test/kotlin/SidebarUpdateTest.kt) animates one row
