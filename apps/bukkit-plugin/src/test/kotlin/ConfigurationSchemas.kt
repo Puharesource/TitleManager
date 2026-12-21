@@ -16,6 +16,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.ShadowSettings
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarRow
 import dev.tarkan.titlemanager.bukkit.configuration.TimeUnit
 import dev.tarkan.titlemanager.bukkit.configuration.dynamic
+import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.selection.SelectionStrategy
 import dev.tarkan.titlemanager.time.DisconnectPolicy
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -69,13 +70,13 @@ fun generateConfigurationSchemas(version: String, output: Path) {
         val schema = buildJsonObject {
             put("\$schema", "http://json-schema.org/draft-07/schema#")
             put("title", "TitleManager $version $file")
-            model.descriptor.schema(example = example).forEach(::put)
+            model.descriptor.schema(example = example, root = true).forEach(::put)
         }
         output.resolve(schemaName(file)).writeText(json.encodeToString(schema) + "\n")
     }
 }
 
-private fun SerialDescriptor.schema(field: String = "", example: Any? = null): JsonObject = buildJsonObject {
+private fun SerialDescriptor.schema(field: String = "", example: Any? = null, root: Boolean = false): JsonObject = buildJsonObject {
     if (serialName.removeSuffix("?").substringAfterLast('.') == "YamlNode") {
         yamlAlternatives(field)
         return@buildJsonObject
@@ -113,6 +114,14 @@ private fun SerialDescriptor.schema(field: String = "", example: Any? = null): J
                 }
             }
             putJsonObject("properties") {
+                if (root) putJsonObject("extensions") {
+                    put("description", "Provider settings keyed by namespace:name. Unavailable providers are preserved without evaluation.")
+                    put("type", "object")
+                    put("additionalProperties", false)
+                    putJsonObject("patternProperties") {
+                        putJsonObject("^${AnimationEngine.IDENTIFIER_PATTERN}$") {}
+                    }
+                }
                 for (i in 0 until elementsCount) {
                     val key = getElementName(i)
                     put(key, propertySchema(i, (example as? Map<*, *>)?.get(key)))

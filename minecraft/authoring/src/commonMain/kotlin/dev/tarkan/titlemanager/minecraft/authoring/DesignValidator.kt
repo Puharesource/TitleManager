@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.minecraft.authoring
 
+import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.engine.animation.AnimationFrame
 import dev.tarkan.titlemanager.engine.placeholder.AnimationCall
 import dev.tarkan.titlemanager.engine.placeholder.Expression
@@ -25,7 +26,9 @@ fun interface SidebarReader {
 }
 
 /** A host supplies document contents. Names are used for identification only. */
-class DesignValidator {
+class DesignValidator(private val engine: AnimationEngine?) {
+    constructor() : this(null)
+
     private val animations = mutableMapOf<String, List<SourceValue.Scalar>>()
     private val effects = builtinEffects.toMutableSet()
     private val evidence = mutableMapOf<String, Support>()
@@ -53,6 +56,7 @@ class DesignValidator {
     fun sidebar(reader: SidebarReader): List<Diagnostic> = buildList {
         try {
             val source = reader.read()
+            addAll(ExtensionSettings(source.source, engine).diagnostics)
             val fields = mutableListOf<SourceValue.Scalar>()
             val active = mutableSetOf<SourceValue.Scalar>()
             val frame = AnimationFrame(RichText(""), null)
@@ -138,7 +142,7 @@ class DesignValidator {
                 add(error("expression.malformed", at(part.offset + offset), field.location.path, message, "Use %{name} or \${animation}"))
             } else if (value is AnimationCall) {
                 val id = value.id.lowercase()
-                if (id in animations || id in effects) continue
+                if (id in animations || id in effects || engine?.effect(id) != null) continue
                 val correction = "Include animations/${value.id}.txt"
                 add(error("animation.missing", at(part.offset), value.id, "Missing animation '${value.id}'. $correction", correction))
             }

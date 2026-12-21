@@ -113,6 +113,7 @@ private fun Node.editFields(path: String = "", key: String = "", edit: (String, 
     when (this) {
         is MappingNode -> value.replaceAll { tuple ->
             val field = (tuple.keyNode as ScalarNode).value
+            if (path.isEmpty() && field == "extensions") return@replaceAll tuple
             val location = if (path.isEmpty()) field else "$path.$field"
             NodeTuple(tuple.keyNode, tuple.valueNode.editFields(location, field, edit))
         }

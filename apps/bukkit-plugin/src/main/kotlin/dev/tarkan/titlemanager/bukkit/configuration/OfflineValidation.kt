@@ -170,6 +170,7 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
         val staged = StagedConfiguration(copy, resources, report, conversions)
         val config = staged.config
         config.warnings.forEach(report::warning)
+        config.extensionDiagnostics.forEach { report.record(it, "${it.location}: ${it.message}") }
         // The plugin only checks for script files. Never copy or open their contents.
         rejectLegacyScriptsDirectory(candidate)
         report.checkPlatform(config)
@@ -215,7 +216,7 @@ private class StagedConfiguration(
     init {
         if (sidebar != null) structural[boardFile] = sidebar.proposed
         if (split != null) {
-            structural[welcomeFile] = convertWelcome(config)
+            structural[welcomeFile] = convertWelcome(config, split)
             val note = "welcome.yml: Conversion preserves each configured delay. " +
                 "In the bundled Nether example at 20 TPS, the Title and Actionbar " +
                 "start on tick 20 both before and after conversion. Entering from another world shows only the Title. " +
@@ -324,6 +325,7 @@ private fun ValidationReport.checkRuntime(config: ConfigurationManager, copy: Pa
 }
 
 private fun ConfigurationLoadException.diagnostic(copy: Path): Diagnostic {
+    (cause as? SourceException)?.let { return it.diagnostic }
     val sidebar = ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME
     if (fileName == sidebar || fileName == ConfigurationFiles.historicalNames[sidebar]) {
         val file = copy.resolve(fileName)

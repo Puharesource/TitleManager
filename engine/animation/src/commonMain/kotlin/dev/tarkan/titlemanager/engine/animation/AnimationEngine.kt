@@ -18,6 +18,11 @@ class ExtensionPoint<T : Any>
 class AnimationEngine(private var scheduler: AnimationScheduler?) : AutoCloseable {
     constructor() : this(null)
 
+    companion object {
+        /** Match the entire setting key. Short aliases are never qualified identifiers. */
+        const val IDENTIFIER_PATTERN = "[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+"
+    }
+
     private val runs = mutableSetOf<Run>()
     private val effects = ExtensionPoint<AnimationEffect>()
     private val providers = mutableMapOf<ExtensionPoint<*>, MutableMap<String, Entry<*>>>()
@@ -37,6 +42,12 @@ class AnimationEngine(private var scheduler: AnimationScheduler?) : AutoCloseabl
 
     /** Look up an exact identifier or explicit alias. Never search across namespaces. */
     fun <T : Any> find(point: ExtensionPoint<T>, name: String): T? = entry(point, name)?.provider
+
+    /** Snapshot of canonical identifiers for discovery and completion. Excludes short aliases. */
+    fun identifiers(point: ExtensionPoint<*>): Set<String> {
+        checkOpen()
+        return providers[point]?.keys.orEmpty().filterTo(mutableSetOf()) { ':' in it }
+    }
 
     private fun <T : Any> entry(point: ExtensionPoint<T>, name: String): Entry<T>? {
         checkOpen()
@@ -148,4 +159,4 @@ class AnimationEngine(private var scheduler: AnimationScheduler?) : AutoCloseabl
 }
 
 private val short = Regex("[a-zA-Z0-9._-]+")
-private val qualified = Regex("${short.pattern}:${short.pattern}")
+private val qualified = Regex(AnimationEngine.IDENTIFIER_PATTERN)

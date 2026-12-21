@@ -2,7 +2,6 @@ package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.Yaml
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.decodeFromString
 import org.snakeyaml.engine.v2.common.FlowStyle
 import org.snakeyaml.engine.v2.common.ScalarStyle
 import org.snakeyaml.engine.v2.nodes.MappingNode
@@ -18,7 +17,7 @@ internal fun convertSidebar(source: String, sidebar: ScoreboardConfiguration, fi
     if (sidebar.rows != null && sidebar.worlds.values.all { it.rows != null }) return null
     try {
         val proposed = convertLayouts(source, sidebar)
-        val converted = ScoreboardConfiguration(Yaml.default.decodeFromString<ScoreboardFile>(proposed), sidebar.textFormat, sidebar.namedStyles)
+        val converted = ScoreboardConfiguration(Yaml.default.decodeFromYamlNode<ScoreboardFile>(builtInSettings(proposed) {}), sidebar.textFormat, sidebar.namedStyles)
         val comparisons = buildList {
             add(compareLayout("Main", sidebar, converted))
             require(sidebar.worlds.keys == converted.worlds.keys) { "Conversion changed the set of Sidebar worlds." }

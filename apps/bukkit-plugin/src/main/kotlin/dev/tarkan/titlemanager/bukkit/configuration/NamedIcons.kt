@@ -1,7 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.Yaml
-import com.charleskorn.kaml.decodeFromStream
+import com.charleskorn.kaml.YamlMap
 import dev.tarkan.titlemanager.bukkit.api.internal.inlineMarker
 import dev.tarkan.titlemanager.bukkit.api.internal.validHeadSource
 import dev.tarkan.titlemanager.bukkit.api.internal.validSpriteKey
@@ -22,7 +22,6 @@ import net.kyori.adventure.text.minimessage.tag.Tag
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import java.nio.file.Path
-import kotlin.io.path.inputStream
 import kotlin.io.path.name
 import kotlin.io.path.notExists
 
@@ -115,11 +114,11 @@ internal class NamedIcon(
     }
 }
 
-internal fun loadIcons(folder: Path): Map<String, NamedIcon> {
+internal fun loadIcons(folder: Path, settings: (Path) -> YamlMap): Map<String, NamedIcon> {
     val file = folder.resolve(ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME)
     if (file.notExists()) return emptyMap()
     try {
-        val icons = file.inputStream().use { Yaml.default.decodeFromStream<IconsConfiguration>(it).icons }
+        val icons = Yaml.default.decodeFromYamlNode<IconsConfiguration>(settings(file)).icons
         for ((name, icon) in icons) icon.validate("icons.$name")
         return icons
     } catch (error: Exception) {

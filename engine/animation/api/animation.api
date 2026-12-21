@@ -14,14 +14,20 @@ public abstract interface class dev/tarkan/titlemanager/engine/animation/Animati
 }
 
 public final class dev/tarkan/titlemanager/engine/animation/AnimationEngine : java/lang/AutoCloseable {
+	public static final field Companion Ldev/tarkan/titlemanager/engine/animation/AnimationEngine$Companion;
+	public static final field IDENTIFIER_PATTERN Ljava/lang/String;
 	public fun <init> ()V
 	public fun <init> (Ldev/tarkan/titlemanager/engine/animation/AnimationScheduler;)V
 	public fun close ()V
 	public final fun define (Ljava/lang/String;Ldev/tarkan/titlemanager/engine/text/RichText;J)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
 	public final fun effect (Ljava/lang/String;)Ldev/tarkan/titlemanager/engine/animation/AnimationEffect;
 	public final fun find (Ldev/tarkan/titlemanager/engine/animation/ExtensionPoint;Ljava/lang/String;)Ljava/lang/Object;
+	public final fun identifiers (Ldev/tarkan/titlemanager/engine/animation/ExtensionPoint;)Ljava/util/Set;
 	public final fun owner ()Ldev/tarkan/titlemanager/engine/animation/AnimationEngine$Owner;
 	public final fun play (Ljava/lang/String;Ldev/tarkan/titlemanager/engine/text/RichText;JJLdev/tarkan/titlemanager/engine/animation/FrameSink;)Ljava/lang/AutoCloseable;
+}
+
+public final class dev/tarkan/titlemanager/engine/animation/AnimationEngine$Companion {
 }
 
 public final class dev/tarkan/titlemanager/engine/animation/AnimationEngine$Owner : java/lang/AutoCloseable {

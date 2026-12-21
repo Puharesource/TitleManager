@@ -12,8 +12,9 @@ object JsonReader {
     fun read(name: String, source: String): SourceValue = Document(name, source).read()
 }
 
-private const val MAX_DEPTH = 64
-private val primitive = Regex("""true|false|null|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?""")
+internal const val MAX_DEPTH = 64
+internal val number = Regex("""-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?""")
+private val primitive = Regex("true|false|null|${number.pattern}")
 
 private class Document(private val name: String, private val source: String) {
     private var offset = 0
