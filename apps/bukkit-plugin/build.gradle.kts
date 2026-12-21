@@ -74,7 +74,6 @@ tasks {
             include(dependency("com.squareup.okio:.*"))
             include(dependency("io.insert-koin:.*"))
             include(dependency("de.comahe.i18n4k:.*"))
-            include(dependency("org.apache.commons:.*"))
             include(dependency("org.xerial:.*"))
             include(dependency("org.slf4j:.*"))
             include(dependency("dev.tarkan.titlemanager:.*"))
@@ -102,7 +101,7 @@ tasks {
         relocate("okio", "dev.tarkan.titlemanager.shaded.okio")
         relocate("org.koin", "dev.tarkan.titlemanager.shaded.org.koin")
         relocate("de.comahe.i18n4k", "dev.tarkan.titlemanager.shaded.de.comahe.i18n4k")
-        relocate("org.apache.commons", "dev.tarkan.titlemanager.shaded.org.apache.commons")
+        relocate("org.apache.commons.logging", "dev.tarkan.titlemanager.shaded.org.apache.commons.logging")
         // SQLite stays bundled under org.sqlite. Its JNI symbols require the original package.
         relocate("org.slf4j", "dev.tarkan.titlemanager.shaded.org.slf4j")
         relocate("net.kyori", "dev.tarkan.titlemanager.shaded.net.kyori")
@@ -159,6 +158,14 @@ tasks {
                 "Shadow jar contains HUD simulation or test classes: ${simulationClasses.take(20)}"
             }
             val versionPrefix = Regex("^META-INF/versions/[0-9]+/")
+            // The SLF4J logging bridge is the only Apache Commons package the plugin ships.
+            val commonsPrefix = "dev/tarkan/titlemanager/shaded/org/apache/commons/"
+            val unexpectedCommons = classEntries
+                .map { it.replaceFirst(versionPrefix, "") }
+                .filter { it.startsWith(commonsPrefix) && !it.startsWith("${commonsPrefix}logging/") }
+            check(unexpectedCommons.isEmpty()) {
+                "Shadow jar contains unexpected Apache Commons classes: ${unexpectedCommons.take(20)}"
+            }
             val unexpectedClassEntries = classEntries
                 .filterNot { entry ->
                     val path = entry.replaceFirst(versionPrefix, "")
@@ -412,7 +419,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation(libs.snakeyaml)
     implementation(libs.i18n4k)
-    implementation(libs.commons.imaging)
     implementation(libs.koin)
     implementation(libs.sqlite.jdbc)
     implementation(libs.slf4j.nop)
