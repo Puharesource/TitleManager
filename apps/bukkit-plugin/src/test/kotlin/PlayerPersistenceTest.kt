@@ -4,8 +4,13 @@ import dev.tarkan.titlemanager.minecraft.storage.PlayerData
 import dev.tarkan.titlemanager.minecraft.storage.PlayerPersistence
 import dev.tarkan.titlemanager.minecraft.storage.PlayerStore
 import dev.tarkan.titlemanager.selection.SelectionHistory
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
 import org.mockbukkit.mockbukkit.MockBukkit
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
@@ -15,10 +20,14 @@ import kotlin.test.assertTrue
 class PlayerPersistenceTest {
     class Store : PlayerStore<PlayerInfo, SelectionHistory> {
         val players = mutableMapOf<String, PlayerInfo>()
+        val reading = CountDownLatch(1)
+        var release = CountDownLatch(0)
         var fail = false
         var closes = 0
 
         override fun load(player: String): PlayerData<PlayerInfo, SelectionHistory> {
+            reading.countDown()
+            check(release.await(5, TimeUnit.SECONDS)) { "Player read blocked" }
             check(!fail) { "Unavailable player store" }
             return PlayerData(players.getOrPut(player) { PlayerInfo(UUID.fromString(player)) }, emptyMap())
         }
@@ -42,6 +51,31 @@ class PlayerPersistenceTest {
             PlayerPersistence.owned({ store }) { throw it }
         } else {
             PlayerPersistence.borrowed(store) { throw it }
+        }
+    }
+
+    @Test
+    fun `a pending read cannot repopulate preferences after the connection closes`() {
+        val server = MockBukkit.mock()
+        try {
+            val host = server.pluginManager.loadPlugin(Host::class.java, emptyArray()) as Host
+            server.pluginManager.enablePlugin(host)
+            val storage = host.runtime.storage
+            val player = UUID.randomUUID()
+            host.store.release = CountDownLatch(1)
+            runBlocking {
+                val read = async(start = CoroutineStart.UNDISPATCHED) { storage.load(player) }
+                assertTrue(host.store.reading.await(5, TimeUnit.SECONDS))
+                storage.unload(player)
+                host.store.release.countDown()
+                read.await()
+            }
+            assertFails { storage.get(player) }
+            host.store.players[player.toString()] = PlayerInfo(player, isSidebarEnabled = false)
+            runBlocking { storage.load(player) }
+            assertFalse(storage.get(player).isSidebarEnabled)
+        } finally {
+            MockBukkit.unmock()
         }
     }
 
