@@ -1,3 +1,12 @@
+public final class dev/tarkan/titlemanager/minecraft/hud/actionbar/ActionbarTimeline {
+	public fun <init> ()V
+	public final fun delivered (J)V
+	public final fun nativeFrame (J)V
+	public final fun nativeRemaining (J)J
+	public final fun refreshDue (J)Z
+	public final fun visible (J)Z
+}
+
 public final class dev/tarkan/titlemanager/minecraft/hud/title/ActiveTitle {
 	public fun <init> (Ldev/tarkan/titlemanager/minecraft/hud/title/Title;J)V
 	public final fun at (J)Ldev/tarkan/titlemanager/minecraft/hud/title/Title;

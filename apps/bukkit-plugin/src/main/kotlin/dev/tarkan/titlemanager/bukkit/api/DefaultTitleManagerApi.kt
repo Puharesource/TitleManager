@@ -70,14 +70,14 @@ class DefaultTitleManagerApi internal constructor(
         progress = YamlScalar(progress.toString(), YamlPath.root),
     )
 
-    private fun titleContext(player: Player): PlayerContext {
+    private fun connectedContext(player: Player): PlayerContext {
         check(player.isOnline) { "Offline Bukkit player" }
         return playerContextManager.getContext(player).also { check(it.player === player) { "Stale Bukkit player connection" } }
     }
 
     override fun showTitle(player: Player, title: Title): TitleSession {
         check(Bukkit.isPrimaryThread()) { "Show a Title on the server thread" }
-        val context = titleContext(player)
+        val context = connectedContext(player)
         val (id, result) = context.showTitle(title)
         return object : DefaultTitleManagerSession(context, TitleManagerSessionType.TITLE, id), TitleSession {
             override val support = result
@@ -85,26 +85,26 @@ class DefaultTitleManagerApi internal constructor(
     }
 
     override fun showTitle(player: Player, title: String, subtitle: String, timing: Timing): TitleManagerSession {
-        val context = titleContext(player)
+        val context = connectedContext(player)
         val sessionId = context.sendTitleAndSubtitle(title, subtitle, timing)
 
         return DefaultTitleManagerSession(context, TitleManagerSessionType.TITLE, sessionId)
     }
 
     override fun showTitle(player: Player, title: RichText, timing: Timing): TitleManagerSession {
-        val context = titleContext(player)
+        val context = connectedContext(player)
         val sessionId = context.sendTitle(title, timing)
         return DefaultTitleManagerSession(context, TitleManagerSessionType.TITLE, sessionId)
     }
 
     override fun sendActionbar(player: Player, message: String): TitleManagerSession {
-        val context = playerContextManager.getContext(player)
+        val context = connectedContext(player)
         val sessionId = context.sendActionbar(message)
 
         return DefaultTitleManagerSession(context, TitleManagerSessionType.ACTIONBAR, sessionId)
     }
 
-    override fun suspendActionbar(owner: Plugin, player: Player): ActionbarSuspension = playerContextManager.getContext(player).suspendActionbar(owner)
+    override fun suspendActionbar(owner: Plugin, player: Player): ActionbarSuspension = connectedContext(player).suspendActionbar(owner)
 
     override fun showPersistentActionbar(player: Player, message: String): ActionbarSession = managedActionbar(player, message, ActionbarLifetime.Persistent)
 
@@ -114,7 +114,7 @@ class DefaultTitleManagerApi internal constructor(
     }
 
     override fun showActionbar(player: Player, id: String): ActionbarSession {
-        val config = playerContextManager.getContext(player).actionbarConfiguration
+        val config = connectedContext(player).actionbarConfiguration
         val definition = requireNotNull(config.messages[id]) { "Unknown Actionbar message '$id'." }
         return managedActionbar(
             player,
@@ -134,7 +134,7 @@ class DefaultTitleManagerApi internal constructor(
         mode: ActionbarAnimationMode = ActionbarAnimationMode.LOOP,
         id: String? = null,
     ): ActionbarSession {
-        val context = playerContextManager.getContext(player)
+        val context = connectedContext(player)
         val sessionId = context.sendActionbar(message, format = format, lifetime = lifetime, animationMode = mode, messageId = id)
         return object : DefaultTitleManagerSession(context, TitleManagerSessionType.ACTIONBAR, sessionId), ActionbarSession {
             override var text = message
@@ -172,7 +172,7 @@ class DefaultTitleManagerApi internal constructor(
     }
 
     override fun clearActionbar(player: Player) {
-        playerContextManager.getContext(player).cancelActionbarJob()
+        playerContextManager.current(player)?.cancelActionbarJob()
     }
 
     override fun clearPlayerListHeaderAndFooter(player: Player) {

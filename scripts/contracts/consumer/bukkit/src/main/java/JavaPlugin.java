@@ -57,6 +57,11 @@ public final class JavaPlugin {
             }
             KotlinPluginKt.checkInstalled(owner, player, manager);
         }
+        var quest = manager.getActionbars().send(player, "Quest");
+        KotlinActionbarsKt.checkActionbars(manager, player);
+        if (!quest.isClosed()) {
+            throw new AssertionError("Replaced Java Actionbar is still open");
+        }
         if (player.nextTitle() != null) {
             throw new AssertionError("Replaced Java Title cleared its successor");
         }
