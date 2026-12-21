@@ -32,7 +32,7 @@ class FrameTimes(durationsMillis: LongArray) {
     /** Time to the end of the current frame. No wake is needed for an indefinite final hold. */
     fun remainingMillis(elapsedMillis: Long, loop: Boolean): Long? {
         val index = indexAt(elapsedMillis, loop)
-        if (periodMillis == 0L || !loop && index == ends.lastIndex) return null
+        if (periodMillis == 0L || (!loop && index == ends.lastIndex)) return null
         return ends[index] - offset(elapsedMillis, loop)
     }
 

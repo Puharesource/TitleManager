@@ -83,7 +83,9 @@ class MinecraftAnimations(private val mode: TextMode, private val engine: Animat
         val parts = nodes.map { node ->
             when (node) {
                 is Literal -> StaticAnimation<Unit, List<Part>>(TimedItem(line.timing, listOf(Part(node.text))))
+
                 is Variable -> StaticAnimation<Unit, List<Part>>(TimedItem(line.timing, listOf(Part(value = node.read(inputs)))))
+
                 is AnimationCall if node.id.equals("cycle", true) && "cycle" !in files -> {
                     val data = GradientArgument(node.data, cycle = true)
                     val (colors, precision) = palette(data)
@@ -93,6 +95,7 @@ class MinecraftAnimations(private val mode: TextMode, private val engine: Animat
                 }
 
                 is AnimationCall -> effect(node, line, inputs, path, loop).mapFrames { listOf(Part(value = it)) }
+
                 else -> error("Unsupported expression")
             }
         }
