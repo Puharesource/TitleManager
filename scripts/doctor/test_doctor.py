@@ -41,6 +41,8 @@ class DoctorTest(unittest.TestCase):
         self.write("Restored.kt")
         self.write("Old.kt")
         self.write("Deleted.kt", "val gone=2")
+        self.write("apps/demo/build.gradle.kts", "")
+        self.write("apps/demo/Consumer.kt")
         self.commit("Release")
         self.git("switch", "-c", "candidate")
 
@@ -63,8 +65,8 @@ class DoctorTest(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
 
-    def doctor(self, mode, *args, status=0):
-        target = [] if mode == "initial-cleanup" else ["--target", "release/3"]
+    def doctor(self, mode, *args, target="release/3", status=0):
+        target = [] if target is None else ["--target", target]
         result = subprocess.run(
             [sys.executable, DOCTOR, mode, *target, *args],
             check=False,
@@ -77,15 +79,10 @@ class DoctorTest(unittest.TestCase):
         self.assertEqual(status, result.returncode, result.stdout)
         return result.stdout
 
-    def test_initial_cleanup_is_explicit_scoped_and_repeatable(self):
+    def test_retired_cleanup_cannot_write_from_a_manifest(self):
         manifest = self.root.parent / "files"
         manifest.write_bytes(b"Old.kt\0")
-        args = ("initial-cleanup", "--files-from", manifest)
-        self.doctor(*args)
-        self.assertEqual("val x = 1\n", (self.root / "Old.kt").read_text())
-        self.assertEqual("val x=1", (self.root / "Restored.kt").read_text())
-        self.commit("First pass")
-        self.doctor(*args)
+        self.doctor("initial-cleanup", "--files-from", manifest, target=None, status=2)
         self.assertEqual("", self.git("status", "--porcelain"))
 
     def test_draft_against_release(self):
@@ -97,11 +94,15 @@ class DoctorTest(unittest.TestCase):
         (self.root / "website/node_modules").symlink_to(ROOT / "website/node_modules")
         self.write("website/test.ts", "const x={ a:1 }   \n")
         self.commit("First change")
+        self.assertEqual("val x=1", self.git("show", "HEAD:Moved.kt"))
         self.write("Restored.kt")
+        self.write("modules/core/Contract.kt", "val api=0")
         self.write("fixtures/Bad.kt")
         self.write(SAMPLE, "val value=3")
         self.commit("Second change")
         self.write("Local.kt")
+        self.git("add", "Local.kt")
+        self.write("Scratch.kt")
         self.write("Pending.kt")
         self.assertEqual("val x=1", (self.root / "Moved.kt").read_text())
         index = self.git("write-tree")
@@ -109,7 +110,16 @@ class DoctorTest(unittest.TestCase):
         self.assertEqual(index, self.git("write-tree"))
         for path in ["Moved.kt", "Pending.kt"]:
             self.assertEqual("val x = 1\n", (self.root / path).read_text())
-        for path in ["Local.kt", "Restored.kt", "fixtures/Bad.kt"]:
+        self.assertEqual(
+            "val api = 0\n", (self.root / "modules/core/Contract.kt").read_text()
+        )
+        for path in [
+            "Local.kt",
+            "Scratch.kt",
+            "Restored.kt",
+            "fixtures/Bad.kt",
+            "apps/demo/Consumer.kt",
+        ]:
             self.assertEqual("val x=1", (self.root / path).read_text())
         self.assertEqual(
             "const x = { a: 1 }\n", (self.root / "website/test.ts").read_text()
@@ -129,9 +139,25 @@ class DoctorTest(unittest.TestCase):
         self.commit("First change")
         self.write("website/selected.ts", "const x=2")
         self.assertIn("Protected", self.doctor("fix", status=2))
-        self.assertIn("merge base", self.doctor("fix", "--target", "missing", status=2))
+        self.assertIn("--target", self.doctor("fix", target=None, status=2))
+        self.assertIn("merge base", self.doctor("fix", target="missing", status=2))
         self.assertEqual("val x=1", (self.root / "Added.kt").read_text())
         self.assertEqual("const x=2", (self.root / "website/selected.ts").read_text())
+
+    def test_ambiguous_release_target_cannot_select_an_older_tag_for_cleanup(self):
+        self.git("switch", "release/3")
+        self.git("tag", "release/3")
+        self.write("ReleaseOnly.kt")
+        self.commit("Advance release beyond the tag")
+        self.git("switch", "candidate")
+        self.git("merge", "--ff-only", "refs/heads/release/3")
+        self.write("Added.kt")
+        self.commit("Candidate")
+        self.doctor("fix", status=2)
+        self.assertEqual("", self.git("status", "--porcelain"))
+        self.doctor("fix", target="refs/heads/release/3")
+        self.assertEqual("val x=1", (self.root / "ReleaseOnly.kt").read_text())
+        self.assertEqual("val x = 1\n", (self.root / "Added.kt").read_text())
 
     def test_readonly_check_classifies_failures(self):
         self.write("new.py", "print(undefined)\n")
@@ -149,6 +175,16 @@ class DoctorTest(unittest.TestCase):
         self.assertEqual("", self.git("status", "--porcelain"))
         self.env["DETEKT_JAR"] = "missing.jar"
         self.assertIn("Unavailable", self.doctor("check", status=2))
+        report = json.loads((self.root / "build/reports/detekt.json").read_text())
+        self.assertEqual("unavailable", report["status"])
+
+    def test_committed_violation_blocks_readonly_pr_update(self):
+        self.write(SAMPLE, "val value=3")
+        self.commit("Unformatted PR update")
+        output = self.doctor("check", status=1)
+        self.assertIn("spotlessKotlinCheck", output)
+        self.assertIn("Blocker", output)
+        self.assertEqual("", self.git("status", "--porcelain"))
 
     def test_deep_finds_untouched_formatting_without_editing(self):
         output = self.doctor("deep", status=1)

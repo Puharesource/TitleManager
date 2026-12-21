@@ -73,8 +73,9 @@ def run(command, *, cwd=None, tools=()):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--all", action="store_true", help="Check all tracked files")
-    parser.add_argument(
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--all", action="store_true", help="Check all tracked files")
+    scope.add_argument(
         "--fix", action="store_true", help="Format eligible website sources only"
     )
     parser.add_argument("paths", nargs="*", type=Path)

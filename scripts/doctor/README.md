@@ -12,13 +12,20 @@ For example, with a release branch and all proposed work committed, run the foll
 
 ```sh
 git fetch origin
-target=origin/release/3
+target=refs/remotes/origin/release/3
 python3 scripts/doctor/scope.py --target "$target"
+```
+
+Check the merge base, net changes across all commits and writable lists. A
+restored file should be absent. Stop on protected paths or an unexpected scope.
+If a tag and branch share a name, use the full branch ref as above. For pending
+work, repeat the same [explicit selections](#preview-pending-work) on both commands.
+
+```sh
 python3 scripts/doctor/main.py fix --target "$target"
 ```
 
-Check the preview first. For pending work, repeat the same [explicit selections](#preview-pending-work)
-on both commands. Fix records the proposed diff as `before.patch` in a private
+Fix records the proposed diff as `before.patch` in a private
 temporary directory, runs one pass on eligible files and shows the resulting
 `after.patch`, even if a formatter fails. The printed directory contains both
 patches, which may include sensitive content. Review them locally. Fix never
@@ -31,13 +38,16 @@ python3 scripts/doctor/main.py check --target "$target"
 
 Use `runtime` below for runtime PRs. Verify again after any changes to the candidate.
 CI and subsequent PR updates use read-only checks. Do not repeat automatic fixes.
+You can explicitly request a scoped fix at other times. The same target and
+path protections apply. The [initial cleanup](../../docs/cleanup/README.md)
+is complete and the manifest-based cleanup mode has been retired.
 For an early read-only check, `--include` works with pending work too. Use a
 separate clean checkout when unrelated edits could affect the build.
 
 All verification modes run `./gradlew check` for compilation and tests,
 Spotless for selected Kotlin files, [native checks](native.md) for affected
 files and consumers, and detekt across maintained source sets. CI also runs
-the packaging, browser and schema jobs. For explicit repository-wide formatting
+the packaging, browser and schema jobs. For read-only repository-wide formatting checks
 and native analysis use `python3 scripts/doctor/main.py deep --target "$target"`.
 Shared inputs can broaden checks without expanding write access.
 
@@ -66,23 +76,6 @@ It never starts Paper or accepts the EULA. Only run Standard separately with
 the operator's EULA acceptance. Preserve run logs and report conditions, order,
 uncertainty and before/after results in PR Evidence. For non-runtime PRs
 explain the exemption and include the full check result.
-
-## One-time initial cleanup
-
-For the initial maintenance batches only, make a NUL-separated manifest of
-exact tracked paths. For example, to select only the shared library directory
-in its scheduled batch, use the following commands.
-
-```sh
-manifest=$(mktemp)
-git ls-files -z -- modules/core > "$manifest"
-python3 scripts/doctor/main.py initial-cleanup --files-from "$manifest"
-```
-
-This separate mode requires clean selected files unless explicitly included.
-Keep mechanical changes in their own commit. Repeat with the same manifest
-to confirm an empty diff. Run read-only verification and review findings
-individually. Never use this mode to compensate for a missing PR base.
 
 ## Preview pending work
 

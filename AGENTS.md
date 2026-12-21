@@ -18,4 +18,4 @@ Before designing a runtime change, follow [the performance requirements](docs/ag
 
 ### Pull requests
 
-Use the [TitleManager Doctor skill](.agents/skills/titlemanager-doctor/SKILL.md) before opening a PR, including drafts. Run one scoped fix pass, inspect the diff and verify the final candidate read-only. Keep later updates read-only. No automatic Doctor run on commits, pushes or ready-to-commit handoffs.
+Use the [TitleManager Doctor skill](.agents/skills/titlemanager-doctor/SKILL.md) before opening a PR, including drafts. Preview the net changes from the actual target's merge base. Stop if the target or scope is unclear. Run one scoped fix pass, inspect the diff and verify the final candidate read-only. Explicit Doctor requests use the same scope protections. Keep later updates read-only. No automatic Doctor run on commits, pushes or ready-to-commit handoffs.

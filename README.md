@@ -185,7 +185,7 @@ Run the [HUD Designer conversation evaluations](evals/hud-designer/README.md) se
 
 ## Contributing
 
-Before opening a pull request or draft, run [TitleManager Doctor](scripts/doctor/README.md) once in fix mode, inspect the changes and verify the final candidate. CI and subsequent updates use read-only verification.
+Commit freely. Immediately before opening a pull request or draft, preview the net changes from your target's merge base with [TitleManager Doctor](scripts/doctor/README.md). Run one scoped fix pass, inspect the changes and verify the final candidate. CI and subsequent updates use read-only verification.
 
 Use the [scoped Kotlin formatter](scripts/formatting/README.md) to check or fix selected Kotlin files and Gradle scripts.
 

@@ -25,3 +25,24 @@ The [detekt pilot](../detekt.md) reported these twelve existing cyclomatic compl
 | `runClients` | 20 | Keep worker failures observable while pacing stress joins and waiting for clients. Preserve shutdown on timeout. |
 | `QuickHud.receive` | 23 | Distinguish readiness from later packet collection. A Sidebar containing another player's name must still fail immediately. |
 | `Snapshot.matches` | 38 | Each phase checks content, formatting and ordering. Preserve Nether membership across reload and check animated fields independently. |
+
+## Simulation compiler warnings
+
+These fixtures exercise routes still used by the plugin. Retain the warnings
+until replacements can demonstrate the same delivery or failure behaviour.
+
+| Fixture | Compatibility case |
+| --- | --- |
+| `DeliveryBossBar` | `show` and `hide` forward legacy calls to the visibility setter. |
+| `DeliveryScoreboard` | Both String overloads of `registerNewObjective` and the objective's `setDisplayName` capture the Sidebar path on older servers. |
+| `ModernServer` | The String `sendTitle` and `sendActionBar` methods capture adapter calls alongside component delivery. |
+| `SimulatedIntegrations` | `dispatchIncomingMessage` sends the lobby count through the server messenger so plugin listeners receive the actual channel payload. |
+| `SimulatedPlayer` | `Registry.BIOME` validates the requested key against the simulated server before applying it to the destination block. Test both valid and unknown biomes before changing registry access. |
+| `Spigot17Server` | The String Actionbar throws a missing-method error to force fallback. Both component `sendMessage` overloads and the String Title exercise legacy delivery. |
+| `SpigotPlayer` | The `BaseComponent` input and `ComponentSerializer.toString` call preserve the Bungee representation across the target class loader boundary. |
+| `ActionbarDeliveryTest` | Sending `Hello`, an empty String and a reset through the deprecated overload verifies that only the first and last produce Reference packets. |
+
+The load harness has one unused-result warning in `Quick.runClients`.
+After all players have joined, the `verifyWorkload` callback polls for
+worker failures. It intentionally discards a successful player name.
+Retain `getOrThrow` so a failed session interrupts the workload.

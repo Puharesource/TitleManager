@@ -116,6 +116,10 @@ class NativeTest(unittest.TestCase):
         for name in (*protected, literal, other):
             (site / name).parent.mkdir(exist_ok=True, parents=True)
             (site / name).write_text("const x={ a:1 }   \n")
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        subprocess.run(["git", "add", "website/src"], cwd=self.root, check=True)
+        self.scan("--fix", "--all", status=2)
+        self.assertEqual("const x={ a:1 }   \n", (site / literal).read_text())
         args = [
             "--fix",
             "--",
