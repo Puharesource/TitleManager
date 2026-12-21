@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.minecraft.hud.welcome.Welcome
 import dev.tarkan.titlemanager.selection.SelectionEntry
 import dev.tarkan.titlemanager.selection.SelectionStrategy
 import dev.tarkan.titlemanager.selection.SelectionWarning
@@ -44,6 +45,8 @@ internal class WelcomeContext(
     val variants: Map<String, WelcomeVariantFields>?,
     val entries: List<SelectionEntry<DisplayMessage>>,
 ) {
+    val welcome = Welcome(entries, selection, avoidRepeats)
+
     // Keep unavailable identifiers in the selector's history across temporary disablement.
     fun isEnabled(entry: SelectionEntry<DisplayMessage>) = variants?.get(entry.id)?.enabled != false
     val enabledEntries = entries.filter(::isEnabled)
