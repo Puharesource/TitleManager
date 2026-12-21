@@ -83,69 +83,7 @@ private fun SerialDescriptor.schema(field: String = "", example: Any? = null, ro
         return@buildJsonObject
     }
     when (kind) {
-        StructureKind.CLASS -> {
-            put("type", "object")
-            put("additionalProperties", false)
-            val required = (0 until elementsCount).filterNot(::isElementOptional)
-            if (required.isNotEmpty()) putJsonArray("required") { required.forEach { add(getElementName(it)) } }
-            if (isModel<CountdownSettings>()) {
-                exactlyOne("duration", "deadline")
-                putJsonObject("dependencies") {
-                    putJsonArray("timezone") { add("deadline") }
-                    putJsonArray("startsAt") { add("deadline") }
-                }
-            }
-            if (isModel<BossBarDefinitionFile>()) timedLifetime()
-            if (isModel<NamedIcon>()) {
-                exactlyOne("sprite", "head")
-                putJsonObject("dependencies") { putJsonArray("atlas") { add("sprite") } }
-            }
-            if (isModel<BossBarProgress>()) {
-                exactlyOne("value", "countdown", "current")
-                putJsonObject("dependencies") {
-                    putJsonArray("current") { add("max") }
-                    putJsonArray("max") { add("current") }
-                }
-            }
-            if ("variants" in elementNames) {
-                putJsonObject("not") {
-                    putJsonArray("required") { add("variants") }
-                    putJsonArray("anyOf") {
-                        for (part in listOf("title", "subtitle", "actionbar", "bossBar")) {
-                            addJsonObject { putJsonArray("required") { add(part) } }
-                        }
-                    }
-                }
-            }
-            if ("rows" in elementNames && "content" in elementNames) {
-                putJsonObject("not") {
-                    putJsonArray("required") {
-                        add("rows")
-                        add("content")
-                    }
-                }
-            }
-            // Accept retired settings in existing files without suggesting them on completion.
-            if (isModel<AdvancedConfiguration>()) {
-                putJsonObject("patternProperties") {
-                    putJsonObject("^(threadPoolSize|preventDuplicatePackets)$") { put("deprecated", true) }
-                }
-            }
-            putJsonObject("properties") {
-                if (root) putJsonObject("extensions") {
-                    put("description", extensionHelp)
-                    put("type", "object")
-                    put("additionalProperties", false)
-                    putJsonObject("patternProperties") {
-                        putJsonObject("^${AnimationEngine.IDENTIFIER_PATTERN}$") {}
-                    }
-                }
-                for (i in 0 until elementsCount) {
-                    val key = getElementName(i)
-                    put(key, propertySchema(i, (example as? Map<*, *>)?.get(key)))
-                }
-            }
-        }
+        StructureKind.CLASS -> objectSchema(this@schema, example, root)
 
         StructureKind.MAP -> {
             put("type", "object")
@@ -173,6 +111,76 @@ private fun SerialDescriptor.schema(field: String = "", example: Any? = null, ro
     }
 }
 
+private fun JsonObjectBuilder.objectSchema(model: SerialDescriptor, example: Any?, root: Boolean) = with(model) {
+    put("type", "object")
+    put("additionalProperties", false)
+    val required = (0 until elementsCount).filterNot(::isElementOptional)
+    if (required.isNotEmpty()) putJsonArray("required") { required.forEach { add(getElementName(it)) } }
+    objectConstraints(model)
+    putJsonObject("properties") {
+        if (root) {
+            putJsonObject("extensions") {
+                put("description", extensionHelp)
+                put("type", "object")
+                put("additionalProperties", false)
+                putJsonObject("patternProperties") {
+                    putJsonObject("^${AnimationEngine.IDENTIFIER_PATTERN}$") {}
+                }
+            }
+        }
+        for (i in 0 until elementsCount) {
+            val key = getElementName(i)
+            put(key, propertySchema(i, (example as? Map<*, *>)?.get(key)))
+        }
+    }
+}
+
+private fun JsonObjectBuilder.objectConstraints(model: SerialDescriptor) = with(model) {
+    if (isModel<CountdownSettings>()) {
+        exactlyOne("duration", "deadline")
+        putJsonObject("dependencies") {
+            putJsonArray("timezone") { add("deadline") }
+            putJsonArray("startsAt") { add("deadline") }
+        }
+    }
+    if (isModel<BossBarDefinitionFile>()) timedLifetime()
+    if (isModel<NamedIcon>()) {
+        exactlyOne("sprite", "head")
+        putJsonObject("dependencies") { putJsonArray("atlas") { add("sprite") } }
+    }
+    if (isModel<BossBarProgress>()) {
+        exactlyOne("value", "countdown", "current")
+        putJsonObject("dependencies") {
+            putJsonArray("current") { add("max") }
+            putJsonArray("max") { add("current") }
+        }
+    }
+    if ("variants" in elementNames) {
+        putJsonObject("not") {
+            putJsonArray("required") { add("variants") }
+            putJsonArray("anyOf") {
+                for (part in listOf("title", "subtitle", "actionbar", "bossBar")) {
+                    addJsonObject { putJsonArray("required") { add(part) } }
+                }
+            }
+        }
+    }
+    if ("rows" in elementNames && "content" in elementNames) {
+        putJsonObject("not") {
+            putJsonArray("required") {
+                add("rows")
+                add("content")
+            }
+        }
+    }
+    // Accept retired settings in existing files without suggesting them on completion.
+    if (isModel<AdvancedConfiguration>()) {
+        putJsonObject("patternProperties") {
+            putJsonObject("^(threadPoolSize|preventDuplicatePackets)$") { put("deprecated", true) }
+        }
+    }
+}
+
 private fun JsonObjectBuilder.integerSchema(field: String) {
     put("type", "integer")
     if (field == "schemaVersion") put("const", sidebarVersion)
@@ -195,6 +203,10 @@ private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject =
         is Number -> putJsonArray("examples") { add(example) }
     }
     put("description", configurationHelp(serialName.substringAfterLast('.').removeSuffix("?"), key, unit))
+    propertyType(this@propertySchema, key, unit, i, example)
+}
+
+private fun JsonObjectBuilder.propertyType(model: SerialDescriptor, key: String, unit: String?, i: Int, example: Any?) {
     when {
         unit == "ticks or elapsed" -> {
             putJsonArray("type") {
@@ -217,6 +229,12 @@ private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject =
 
         key == "onDisconnect" -> putJsonArray("enum") { DisconnectPolicy.entries.forEach { add(it.name.lowercase()) } }
 
+        else -> displayProperty(model, key, i, example)
+    }
+}
+
+private fun JsonObjectBuilder.displayProperty(model: SerialDescriptor, key: String, i: Int, example: Any?) = with(model) {
+    when {
         key == "color" && "progress" in elementNames ->
             choices(BossBarColor.entries.map { it.name.lowercase() }, dynamic = true)
 

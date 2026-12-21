@@ -121,18 +121,7 @@ internal class InstalledSidebar(
         val size = old?.rowCount ?: 0
         // A bad font or missing Inline element alternative must fail before any visible mutation.
         val heading = if (old?.heading == state.heading) null else SidebarText.Styled(component(state.heading, "Sidebar heading"))
-        var updates: Array<RenderedRow?>? = null
-        for (row in state.rows) {
-            val index = row.score
-            val before = old?.rows?.getOrNull(size - index - 1)
-            if (before === row) continue
-            val cached = rows[index]
-            val text = if (cached != null && before?.text == row.text) cached.text else SidebarText.Styled(component(row.text, "Sidebar row"))
-            val score = if (cached != null && before?.value == row.value && before?.custom == row.custom) cached.score else score(row)
-            if (cached != null && cached.text == text && cached.score == score) continue
-            if (updates == null) updates = arrayOfNulls(state.rowCount)
-            updates[index] = RenderedRow(text, score)
-        }
+        val updates = changedRows(state, old, size)
         for (index in state.rowCount until size) {
             target.remove(index + 1)
             rows[index] = null
@@ -146,6 +135,26 @@ internal class InstalledSidebar(
         }
         if (heading != null) target.heading(heading)
         previous = state
+    }
+
+    private fun changedRows(state: SidebarState, old: SidebarState?, size: Int): Array<RenderedRow?>? {
+        var updates: Array<RenderedRow?>? = null
+        for (row in state.rows) {
+            val index = row.score
+            val before = old?.rows?.getOrNull(size - index - 1)
+            if (before === row) continue
+            val update = changedRow(row, before, rows[index]) ?: continue
+            if (updates == null) updates = arrayOfNulls(state.rowCount)
+            updates[index] = update
+        }
+        return updates
+    }
+
+    private fun changedRow(row: SidebarRow, before: SidebarRow?, cached: RenderedRow?): RenderedRow? {
+        val text = if (cached != null && before?.text == row.text) cached.text else SidebarText.Styled(component(row.text, "Sidebar row"))
+        val score = if (cached != null && before?.value == row.value && before?.custom == row.custom) cached.score else score(row)
+        if (cached != null && cached.text == text && cached.score == score) return null
+        return RenderedRow(text, score)
     }
 
     private fun score(row: SidebarRow): SidebarScore {

@@ -7,6 +7,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.toJson
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -46,33 +47,12 @@ private class UnpackedSize {
 /** Run a fresh simulation from tab-local inputs. No archive or session identifier is retained. */
 fun previewPackage(input: JsonObject): JsonObject {
     require(input["consent"] == JsonPrimitive(true)) { "Explicit consent is required to send files to the local Viewer." }
-    val baseline = when (input["mode"]?.jsonPrimitive?.content) {
-        "fresh" -> emptyMap()
-
-        "focused" -> readPackage(
-            requireNotNull(input["baseline"]?.jsonPrimitive?.content) {
-                "Select a baseline ZIP with your current TitleManager configuration."
-            },
-        )
-
-        else -> error("Choose a fresh installation or focused changes.")
-    }
+    val baseline = input.baselineFiles()
     val imported = readPackage(input.getValue("archive").jsonPrimitive.content)
-    val draft = input["edits"]?.jsonObject.orEmpty()
-    checkCount(draft.size)
-    val edits = draft.mapValues { (path, value) ->
-        checkPath(path)
-        val text = value.jsonPrimitive
-        require(text.isString) { "$path must be text." }
-        checkFileSize(path, text.content.encodeToByteArray().size)
-        checkText(path, text.content)
-    }
+    val edits = input.editedFiles()
     val changes = imported + edits
     val files = baseline + changes
-    require(files.keys.distinctBy { it.lowercase() }.size == files.size) { "Duplicate filename with different case." }
-    require((if (baseline.isEmpty()) files else baseline).keys.any { it.endsWith(".yml") }) {
-        "Include the configuration YAML in your fresh package or baseline."
-    }
+    checkPackageFiles(files, baseline)
     // Drafts contain only authored changes. Do not initialize defaults or evaluate an unfinished design.
     val changed = changes.filter { (path, text) -> text != baseline[path] }
     if (input["draftOnly"] == JsonPrimitive(true)) {
@@ -89,30 +69,8 @@ fun previewPackage(input: JsonObject): JsonObject {
     }
     val seconds = input["seconds"]?.jsonPrimitive?.long ?: 10L
     require(seconds in 10..120) { "Choose between 10 and 120 seconds of playback." }
-    fun checkWorld(name: String) {
-        require(name.matches(Regex("[a-zA-Z0-9_ -]{1,64}")) && name.isNotBlank()) { "Invalid world name." }
-    }
     fun world(key: String) = (input[key]?.jsonPrimitive?.content ?: "world").also(::checkWorld)
-    val editsByTick = input["playerEdits"]?.let { Json.decodeFromJsonElement<List<TimedPlayerEdit>>(it) }.orEmpty()
-    require(editsByTick.size <= 64) { "Use at most 64 player and integration edits per Scenario." }
-    var previous = 0L
-    for (edit in editsByTick) {
-        val tick = edit.tick
-        require(tick in previous..(seconds * 20)) { "Edits must follow the playback timeline." }
-        previous = tick
-        val player = edit.player
-        if (player == null) {
-            val responses = requireNotNull(edit.integrations)
-            val names = responses.ranks.keys + responses.balances.orEmpty().keys
-            require(names.all { it == "Alice" || it == "Bob" }) { "Select Alice or Bob." }
-            require(responses.ranks.values.all { it.length <= 64 }) { "Rank exceeds 64 characters." }
-            continue
-        }
-        require(player.name == "Alice" || player.name == "Bob") { "Select Alice or Bob." }
-        player.world?.let(::checkWorld)
-        require((player.displayName?.length ?: 0) <= 64) { "Display name exceeds 64 characters." }
-        require(player.permissions.orEmpty().sumOf { it.length + 1 } <= 4096) { "Shorten the permissions list." }
-    }
+    val editsByTick = input.playerEdits(seconds)
     return withViewerFiles(files) { folder ->
         val version = input.getValue("version").jsonPrimitive.content
         val report = validateOffline(folder.toPath(), mapOf("server-version" to version))
@@ -143,19 +101,87 @@ fun previewPackage(input: JsonObject): JsonObject {
             put("validation", report.toJson())
             val warnings = listOfNotNull(result["warning"]?.jsonPrimitive?.content) + report.warnings
             if (warnings.isNotEmpty()) put("warning", warnings.distinct().joinToString("\n"))
-            put("files", Json.encodeToJsonElement(effective))
-            put("submitted", Json.encodeToJsonElement(changes.keys))
-            put("defaults", Json.encodeToJsonElement(effective.keys - files.keys))
-            put("exported", Json.encodeToJsonElement(export.keys))
-            if (export.isNotEmpty()) {
-                try {
-                    put("download", writePackage(export))
-                } catch (error: IllegalArgumentException) {
-                    put("exportError", "Download unavailable. ${error.message}")
-                }
-            }
+            includeFiles(effective, changes.keys, files.keys, export)
         }
     }
+}
+
+private fun checkPackageFiles(files: Map<String, String>, baseline: Map<String, String>) {
+    require(files.keys.distinctBy { it.lowercase() }.size == files.size) { "Duplicate filename with different case." }
+    require((if (baseline.isEmpty()) files else baseline).keys.any { it.endsWith(".yml") }) {
+        "Include the configuration YAML in your fresh package or baseline."
+    }
+}
+
+private fun JsonObjectBuilder.includeFiles(
+    effective: Map<String, String>,
+    submitted: Set<String>,
+    provided: Set<String>,
+    export: Map<String, String>,
+) {
+    put("files", Json.encodeToJsonElement(effective))
+    put("submitted", Json.encodeToJsonElement(submitted))
+    put("defaults", Json.encodeToJsonElement(effective.keys - provided))
+    put("exported", Json.encodeToJsonElement(export.keys))
+    if (export.isNotEmpty()) {
+        try {
+            put("download", writePackage(export))
+        } catch (error: IllegalArgumentException) {
+            put("exportError", "Download unavailable. ${error.message}")
+        }
+    }
+}
+
+private fun JsonObject.baselineFiles(): Map<String, String> = when (this["mode"]?.jsonPrimitive?.content) {
+    "fresh" -> emptyMap()
+
+    "focused" -> readPackage(
+        requireNotNull(this["baseline"]?.jsonPrimitive?.content) {
+            "Select a baseline ZIP with your current TitleManager configuration."
+        },
+    )
+
+    else -> error("Choose a fresh installation or focused changes.")
+}
+
+private fun JsonObject.editedFiles(): Map<String, String> {
+    val draft = this["edits"]?.jsonObject.orEmpty()
+    checkCount(draft.size)
+    return draft.mapValues { (path, value) ->
+        checkPath(path)
+        val text = value.jsonPrimitive
+        require(text.isString) { "$path must be text." }
+        checkFileSize(path, text.content.encodeToByteArray().size)
+        checkText(path, text.content)
+    }
+}
+
+private fun checkWorld(name: String) {
+    require(name.matches(Regex("[a-zA-Z0-9_ -]{1,64}")) && name.isNotBlank()) { "Invalid world name." }
+}
+
+private fun JsonObject.playerEdits(seconds: Long): List<TimedPlayerEdit> {
+    val editsByTick = this["playerEdits"]?.let { Json.decodeFromJsonElement<List<TimedPlayerEdit>>(it) }.orEmpty()
+    require(editsByTick.size <= 64) { "Use at most 64 player and integration edits per Scenario." }
+    var previous = 0L
+    for (edit in editsByTick) {
+        val tick = edit.tick
+        require(tick in previous..(seconds * 20)) { "Edits must follow the playback timeline." }
+        previous = tick
+        val player = edit.player
+        if (player == null) {
+            val responses = requireNotNull(edit.integrations)
+            val names = responses.ranks.keys + responses.balances.orEmpty().keys
+            require(names.all { it == "Alice" || it == "Bob" }) { "Select Alice or Bob." }
+            require(responses.ranks.values.all { it.length <= 64 }) { "Rank exceeds 64 characters." }
+            continue
+        }
+        require(player.name == "Alice" || player.name == "Bob") { "Select Alice or Bob." }
+        player.world?.let(::checkWorld)
+        require((player.displayName?.length ?: 0) <= 64) { "Display name exceeds 64 characters." }
+        require(player.permissions.orEmpty().sumOf { it.length + 1 } <= 4096) { "Shorten the permissions list." }
+    }
+    return editsByTick
 }
 
 private fun writePackage(files: Map<String, String>): String {

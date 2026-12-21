@@ -132,11 +132,7 @@ internal class AnnouncementCatalog(
     fun resolve(input: Announcement): AnnouncementEntry {
         val source = input.reference?.let { requireNotNull(messages[it]) { "Unknown Announcement '$it'" } }
         val base = source?.message ?: DisplayMessage()
-        val action = input.actionbar?.let {
-            val definition = ActionbarMessageConfiguration(it)
-            definition.validate("Announcement.actionbar")
-            MessageActionbar(definition, input.actionbarDelay ?: base.actionbar?.delay, null, null)
-        } ?: base.actionbar?.let { MessageActionbar(it.definition, input.actionbarDelay ?: it.delay, it.reference, it.namedFormat) }
+        val action = resolveActionbar(input, base)
         val boss = input.bossBar?.let {
             adapter.namedBar(it, base.bossBar)
         } ?: base.bossBar
@@ -149,9 +145,19 @@ internal class AnnouncementCatalog(
             boss?.let { MessageBossBar(it.id, it.definition, it.displays, input.bossBarDelay ?: it.delay, it.reference, it.localText) },
         )
         val chat = input.chat?.map(::AnnouncementChatLine) ?: source?.chat.orEmpty()
-        require(!message.title.isNullOrBlank() || !message.subtitle.isNullOrBlank() || action != null || boss != null || chat.any { it.text.isNotBlank() }) {
+        requireContent(message, chat)
+        return AnnouncementEntry(input.reference, message, chat)
+    }
+
+    private fun resolveActionbar(input: Announcement, base: DisplayMessage): MessageActionbar? = input.actionbar?.let {
+        val definition = ActionbarMessageConfiguration(it)
+        definition.validate("Announcement.actionbar")
+        MessageActionbar(definition, input.actionbarDelay ?: base.actionbar?.delay, null, null)
+    } ?: base.actionbar?.let { MessageActionbar(it.definition, input.actionbarDelay ?: it.delay, it.reference, it.namedFormat) }
+
+    private fun requireContent(message: DisplayMessage, chat: List<AnnouncementChatLine>) {
+        require(!message.title.isNullOrBlank() || !message.subtitle.isNullOrBlank() || message.actionbar != null || message.bossBar != null || chat.any { it.text.isNotBlank() }) {
             "Announcement needs a Title, subtitle, Actionbar, Boss bar or chat"
         }
-        return AnnouncementEntry(input.reference, message, chat)
     }
 }

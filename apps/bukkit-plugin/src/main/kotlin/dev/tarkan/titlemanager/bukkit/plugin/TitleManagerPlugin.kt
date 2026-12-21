@@ -252,19 +252,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             vaultPermissionGroupsAvailable = isVaultPermissionGroupsAvailable,
         ).validate(configurationManager, runtimeCapabilities)
 
-        val animationsFolder = DefaultAnimationFiles.copyMissingTo(
-            dataFolder.toPath(),
-            ::getResource,
-            configurationManager.advancedConfiguration.textFormat == TextFormat.LEGACY,
-        )
-
-        val paths = animationsFolder
-            .listDirectoryEntries("*.txt")
-            .filter { !it.isDirectory() }
-
-        configurationManager.validateReferences(paths)
-        val animationFiles = configurationManager.sources.assets(paths)
-        if (!starting) configurationManager.validatePlayback(animationFiles)
+        val animationFiles = loadAnimations(configurationManager, starting)
         val changes = ConfigurationChanges(previous?.configuration, configurationManager)
         val advancedConfiguration = configurationManager.advancedConfiguration
         val parser = IntermediaryParser(50u)
@@ -317,6 +305,23 @@ open class TitleManagerPlugin : JavaPlugin() {
         if (installedServices == null) installedServices = TitleManagerProvider.install(this, services.api)
         configurationFailure = null
         configurationFailureRuntimeCapabilities = null
+    }
+
+    private fun loadAnimations(configurationManager: ConfigurationManager, starting: Boolean): Map<String, String> {
+        val animationsFolder = DefaultAnimationFiles.copyMissingTo(
+            dataFolder.toPath(),
+            ::getResource,
+            configurationManager.advancedConfiguration.textFormat == TextFormat.LEGACY,
+        )
+
+        val paths = animationsFolder
+            .listDirectoryEntries("*.txt")
+            .filter { !it.isDirectory() }
+
+        configurationManager.validateReferences(paths)
+        val animationFiles = configurationManager.sources.assets(paths)
+        if (!starting) configurationManager.validatePlayback(animationFiles)
+        return animationFiles
     }
 
     private fun commands(config: ConfigurationManager, animations: AnimationPlaceholderRegistry<PlayerContext>): TitleManagerCommand {
