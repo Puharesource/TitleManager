@@ -53,6 +53,7 @@ jobs:
           TITLEMANAGER_RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
         run: |
           ./gradlew buildDocsSite preparePluginReleaseJar :engine:color:jsNodeProductionLibraryDistribution :modules:core:verifyJsPackageMetadata \
+            :minecraft:formatting:jsNodeTest :minecraft:formatting:jsNodeProductionLibraryDistribution \
             :modules:core:dokkaGeneratePublicationHtml :modules:bukkit:api:dokkaGeneratePublicationHtml \
             :modules:bukkit:api:dokkaGeneratePublicationJavadoc :modules:hud-client:compileProductionExecutableKotlinJs
           sh website/import-plugin.sh

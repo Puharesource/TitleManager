@@ -66,6 +66,7 @@ def check_consumer(gradle, work):
             *command, f"-Prepository={repository}", ":compileKotlinJs", ":jvmRun",
             ":animation:compileKotlinJs", ":animation:jvmRun", ":animation:verifyPortableDependencies",
             ":color:compileKotlinJs", ":color:jvmRun", ":color:verifyPortableDependencies",
+            ":formatting:compileKotlinJs", ":formatting:jvmRun", ":formatting:verifyPortableDependencies",
             ":placeholder:compileKotlinJs", ":placeholder:jvmRun", ":placeholder:verifyPortableDependencies",
             ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
             ":platform:compileKotlinJs", ":platform:jvmRun", ":platform:verifyPortableDependencies",
@@ -83,10 +84,10 @@ def check_consumer(gradle, work):
     )
 
 
-def check_package(feature, exported_class):
-    package = ROOT / f"engine/{feature}/build/dist/js/productionLibrary"
+def check_package(feature, exported_class, area="engine"):
+    package = ROOT / f"{area}/{feature}/build/dist/js/productionLibrary"
     metadata = json.loads((package / "package.json").read_text())
-    if metadata["name"] != f"@titlemanager/{feature}" or metadata["main"] != f"TitleManager-engine-{feature}.mjs":
+    if metadata["name"] != f"@titlemanager/{feature}" or metadata["main"] != f"TitleManager-{area}-{feature}.mjs":
         sys.exit(f"Unexpected {feature} package entry point")
     if f"export declare class {exported_class} {{" not in (package / metadata["types"]).read_text():
         sys.exit(f"Missing TypeScript declarations for {exported_class}")
@@ -110,6 +111,7 @@ def main():
             ":engine:animation:jsNodeProductionLibraryDistribution",
             "preparePluginReleaseJar", ":engine:color:jsNodeProductionLibraryDistribution",
             ":engine:placeholder:jsNodeProductionLibraryDistribution",
+            ":minecraft:formatting:allTests", ":minecraft:formatting:jsNodeProductionLibraryDistribution",
             ":engine:text:jsNodeProductionLibraryDistribution", ":modules:core:verifyJsPackageMetadata",
         ],
         cwd=ROOT, check=True,
@@ -118,6 +120,7 @@ def main():
     check_package("color", "Gradient")
     check_package("text", "RichText")
     check_package("placeholder", "Evaluation")
+    check_package("formatting", "RichText", area="minecraft")
     with tempfile.TemporaryDirectory() as work:
         check_abi_failure(gradle, Path(work))
         check_consumer(gradle, Path(work))
