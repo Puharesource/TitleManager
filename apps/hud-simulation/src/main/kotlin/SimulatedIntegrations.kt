@@ -19,7 +19,7 @@ import java.lang.reflect.Proxy
 data class IntegrationResponses(
     val balances: Map<String, Double>? = null,
     val ranks: Map<String, String> = emptyMap(),
-    val lobbyCount: Int = 0
+    val lobbyCount: Int = 0,
 ) : EnvironmentInput {
     init {
         require(lobbyCount >= 0) { "Lobby count must be non-negative." }
@@ -87,7 +87,8 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
     }
 
     private fun economy() = Proxy.newProxyInstance(
-        Economy::class.java.classLoader, arrayOf(Economy::class.java)
+        Economy::class.java.classLoader,
+        arrayOf(Economy::class.java),
     ) { proxy, method, args ->
         when (method.name) {
             "getBalance" -> {
@@ -95,9 +96,13 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
                 balanceRequests++
                 responses.balances?.get((args.single() as OfflinePlayer).name) ?: 0.0
             }
+
             "equals" -> proxy === args.single()
+
             "hashCode" -> System.identityHashCode(proxy)
+
             "toString" -> "Simulated economy"
+
             else -> error("Unsupported economy operation: $method")
         }
     } as Economy

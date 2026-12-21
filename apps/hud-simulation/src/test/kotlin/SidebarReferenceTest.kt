@@ -37,34 +37,39 @@ class SidebarReferenceTest {
             assertEquals(SidebarRow("row", 42), client("Alice").sidebar!!.rows.single())
         }
         // Same owner, objective, score and absent display. Formats from SidebarValueTest.
-        assertEquals(listOf(
-            "03726f77036f626a2a0000",
-            "03726f77036f626a2a0001020a080005636f6c6f720005677265656e08000474657874000432346d7300",
-            "03726f77036f626a2a0001010a010004626f6c6401080005636f6c6f720004676f6c6400",
-            "03726f77036f626a2a000100",
-            "03726f77036f626a2a0000"
-        ), trace.packets.filter { it.id == 0x5f }.map { it.payload.toHexString() })
+        assertEquals(
+            listOf(
+                "03726f77036f626a2a0000",
+                "03726f77036f626a2a0001020a080005636f6c6f720005677265656e08000474657874000432346d7300",
+                "03726f77036f626a2a0001010a010004626f6c6401080005636f6c6f720004676f6c6400",
+                "03726f77036f626a2a000100",
+                "03726f77036f626a2a0000",
+            ),
+            trace.packets.filter { it.id == 0x5f }.map { it.payload.toHexString() },
+        )
     }
 
     @Test
     fun `a scoreboard can reuse team and objective names after unregister`() {
-        for (version in listOf("1.8.8", "1.12.2", "1.17.1", "1.20.4")) serverScenario(version) {
-            val alice = join("Alice")
-            val board = alice.server.scoreboardManager.newScoreboard
-            alice.scoreboard = board
-            for (text in listOf("First", "Second")) {
-                val team = board.registerNewTeam("team")
-                val objective = board.registerNewObjective("obj", "dummy")
-                objective.displayName = text
-                objective.displaySlot = DisplaySlot.SIDEBAR
-                team.addEntry("row")
-                team.prefix = text
-                objective.getScore("row").score = 42
-                assertEquals(Sidebar(text, listOf(SidebarRow(text + "row", 42))), client("Alice").sidebar)
-                board.resetScores("row")
-                team.unregister()
-                objective.unregister()
-                assertNull(client("Alice").sidebar)
+        for (version in listOf("1.8.8", "1.12.2", "1.17.1", "1.20.4")) {
+            serverScenario(version) {
+                val alice = join("Alice")
+                val board = alice.server.scoreboardManager.newScoreboard
+                alice.scoreboard = board
+                for (text in listOf("First", "Second")) {
+                    val team = board.registerNewTeam("team")
+                    val objective = board.registerNewObjective("obj", "dummy")
+                    objective.displayName = text
+                    objective.displaySlot = DisplaySlot.SIDEBAR
+                    team.addEntry("row")
+                    team.prefix = text
+                    objective.getScore("row").score = 42
+                    assertEquals(Sidebar(text, listOf(SidebarRow(text + "row", 42))), client("Alice").sidebar)
+                    board.resetScores("row")
+                    team.unregister()
+                    objective.unregister()
+                    assertNull(client("Alice").sidebar)
+                }
             }
         }
     }
@@ -87,7 +92,7 @@ class SidebarReferenceTest {
         "1.16.5" to "git-Spigot-9fb885e-296df56",
         "1.17.1" to "3171-Spigot-610a8c0-fb556bf",
         "1.20.2" to "git-Paper-318",
-        "1.20.4" to "git-Paper-499"
+        "1.20.4" to "git-Paper-499",
     )
 
     private fun reference(version: String): List<String> {
@@ -143,9 +148,15 @@ class SidebarReferenceTest {
                 team.unregister()
                 objective.unregister()
             }
-            trace.assertMatches(Trace(version, trace.adapter, reference(version).map { hex ->
-                Packet(0, "Alice", hex.take(2).toInt(16), hex.drop(2).hexToByteArray())
-            }))
+            trace.assertMatches(
+                Trace(
+                    version,
+                    trace.adapter,
+                    reference(version).map { hex ->
+                        Packet(0, "Alice", hex.take(2).toInt(16), hex.drop(2).hexToByteArray())
+                    },
+                ),
+            )
         }
     }
 

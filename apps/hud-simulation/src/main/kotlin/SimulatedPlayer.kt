@@ -22,8 +22,7 @@ import java.util.Locale
 
 internal enum class PlayerInfo { ADD, LATENCY, REMOVE }
 
-open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> Unit) :
-    PlayerMock(server, name, (server as SimulatedServer).playerId(name)) {
+open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> Unit) : PlayerMock(server, name, (server as SimulatedServer).playerId(name)) {
     // A scheduled send on an old connection must never reach a later session with the same UUID.
     protected val deliver: (Packet) -> Unit = { packet -> if (isOnline) send(packet) }
     internal fun deliverBossBar(id: Int, bytes: ByteArray) = deliver(Packet(server.scheduler.currentTick, name, id, bytes))
@@ -38,6 +37,7 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
 
     override fun getPlayerProfile() = super.getPlayerProfile().also { profileReads++ }
     override fun getHealth() = super.getHealth().also { healthReads++ }
+
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
     override fun getMaxHealth() = super.getMaxHealth().also { maximumHealthReads++ }
     override fun getAbsorptionAmount() = super.getAbsorptionAmount().also { absorptionReads++ }
@@ -146,7 +146,7 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
             World.Environment.NETHER -> "nether"
             World.Environment.THE_END -> "the_end"
             else -> "overworld"
-        }
+        },
     )
 
     // MockBukkit reads y=0 for the two-coordinate biome getter on older targets.
@@ -178,8 +178,11 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
             val biome = requireNotNull(key?.let { id -> Registry.BIOME.get(id) }) { "Unknown biome. Try dark_forest." }
             destination.setBiome(at.blockX, biomeY(at), at.blockZ, biome)
         }
-        if (crossWorld) check(teleport(at)) { "Could not move $name to ${destination.name}." }
-        else setLocation(at)
+        if (crossWorld) {
+            check(teleport(at)) { "Could not move $name to ${destination.name}." }
+        } else {
+            setLocation(at)
+        }
     }
 
     internal fun update(change: EnvironmentInput.Player, plugin: Plugin?) {

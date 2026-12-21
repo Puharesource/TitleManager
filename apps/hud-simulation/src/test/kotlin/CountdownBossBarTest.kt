@@ -12,14 +12,18 @@ class CountdownBossBarTest {
         "player-list.yml" to "enabled: false",
         "scoreboard.yml" to "enabled: false",
         "countdowns.yml" to "countdowns: {event: {$timer}}",
-        "boss-bars.yml" to "enabled: true\nbars:\n" + bars.trimIndent().prependIndent("  ")
+        "boss-bars.yml" to "enabled: true\nbars:\n" + bars.trimIndent().prependIndent("  "),
     )
 
     @Test
     fun `a manual show cannot outlive or start the Countdown it follows`() {
-        withViewerFiles(settings("""
+        withViewerFiles(
+            settings(
+                """
             time: {type: controlled, text: Time, progress: {countdown: event, follow: true}}
-        """)) { folder ->
+        """,
+            ),
+        ) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true)
                 command("tm bb show Alice time")
@@ -44,9 +48,12 @@ class CountdownBossBarTest {
 
     @Test
     fun `hiding survives reload and reconnect but not a new run between consecutive ticks`() {
-        val config = settings("""
+        val config = settings(
+            """
             time: {type: controlled, text: Time, progress: {countdown: event, follow: true}}
-        """, "duration: 100t, start: automatic")
+        """,
+            "duration: 100t, start: automatic",
+        )
         withViewerFiles(config) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice", returning = true)
@@ -73,10 +80,15 @@ class CountdownBossBarTest {
 
     @Test
     fun `personal Countdown bars keep each player on their own timeline across a reconnect`() {
-        withViewerFiles(settings("""
+        withViewerFiles(
+            settings(
+                """
             time: {type: controlled, text: Time, progress: {countdown: event, follow: true}}
             value: {text: Value, progress: {countdown: event}}
-        """, "scope: player, duration: 100t, start: automatic, onDisconnect: pause")) { folder ->
+        """,
+                "scope: player, duration: 100t, start: automatic, onDisconnect: pause",
+            ),
+        ) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true)
                 advanceTo(10)
@@ -98,9 +110,14 @@ class CountdownBossBarTest {
 
     @Test
     fun `a stale handle or earlier Countdown cannot stop a replacement or rewind a reconnect`() {
-        withViewerFiles(settings("""
+        withViewerFiles(
+            settings(
+                """
             time: {type: controlled, text: Time, progress: {countdown: event, follow: true}}
-        """, "duration: 100t, start: automatic")) { folder ->
+        """,
+                "duration: 100t, start: automatic",
+            ),
+        ) { folder ->
             scenario("1.9", folder) {
                 val alice = join("Alice", returning = true)
                 timing(tps = 10)
@@ -133,9 +150,13 @@ class CountdownBossBarTest {
 
     @Test
     fun `a controlled bar follows start pause extension resume and completion without redundant packets`() {
-        withViewerFiles(settings("""
+        withViewerFiles(
+            settings(
+                """
             time: {type: controlled, text: '%{countdown:event}', progress: {countdown: event, follow: true}}
-        """)) { folder ->
+        """,
+            ),
+        ) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true)
                 api.showPersistentActionbar(alice, "%{countdown:event}")
@@ -174,10 +195,14 @@ class CountdownBossBarTest {
 
     @Test
     fun `reading progress leaves the bar lifetime independent and agrees with text after lag`() {
-        withViewerFiles(settings("""
+        withViewerFiles(
+            settings(
+                """
             time: {text: '%{countdown:event}', progress: {countdown: event}}
             elapsed: {type: controlled, text: Elapsed, progress: {countdown: event, inverted: true}}
-        """)) { folder ->
+        """,
+            ),
+        ) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice", returning = true)
                 val event = checkNotNull(countdowns.global("event"))

@@ -13,7 +13,7 @@ class WorkScenarioTest {
             "advanced.yml" to "usingConfig: true\ntextFormat: mixed",
             "player-list.yml" to $$"header: '${counter:%{online}} ${pulse:Lobby}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
             "actionbar.yml" to $$"enabled: true\nupdateIntervalMilliseconds: 50\ntext: '${spinner:[ticks=32]%{biome};%{coordinates};Facing %{direction};%{dimension}}'",
-            "scoreboard.yml" to "enabled: false"
+            "scoreboard.yml" to "enabled: false",
         )
         val trace = withViewerFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
@@ -46,7 +46,7 @@ class WorkScenarioTest {
         val inputs = mapOf(
             "advanced.yml" to "usingConfig: true\ntextFormat: mixed",
             "player-list.yml" to $$"header: '${counter:[ticks=1,hold=0]%{online}}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
-            "scoreboard.yml" to "enabled: false"
+            "scoreboard.yml" to "enabled: false",
         )
         val trace = withViewerFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
@@ -90,7 +90,7 @@ class WorkScenarioTest {
             "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
             "animations/step.txt" to "[2]<green>A</green>\n[2]<red>B</red>",
             "player-list.yml" to "header: '\${step}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
-            "scoreboard.yml" to "enabled: false"
+            "scoreboard.yml" to "enabled: false",
         )
         val trace = withViewerFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
@@ -114,7 +114,7 @@ class WorkScenarioTest {
             "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
             "placeholder.yml" to "aliases: {brand: '<green>Lobby</green>'}",
             "player-list.yml" to "header: '%{brand}'\nfooter: '%{name}'",
-            "scoreboard.yml" to "title: '%{brand}'\nrows: [{text: '%{name}', value: '%{online}'}]"
+            "scoreboard.yml" to "title: '%{brand}'\nrows: [{text: '%{name}', value: '%{online}'}]",
         )
         val trace = withViewerFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
@@ -142,7 +142,7 @@ class WorkScenarioTest {
         val files = mapOf(
             "advanced.yml" to "usingConfig: true\ntextFormat: legacy",
             "player-list.yml" to "enabled: false",
-            "scoreboard.yml" to "title: Stats\nshowScores: false\nrows: [Rules, Rules]"
+            "scoreboard.yml" to "title: Stats\nshowScores: false\nrows: [Rules, Rules]",
         )
         val trace = withViewerFiles(files) { folder ->
             scenario("1.20.4", folder) {
@@ -161,7 +161,7 @@ class WorkScenarioTest {
         fun inputs(title: String) = mapOf(
             "advanced.yml" to "usingConfig: true\n",
             "player-list.yml" to "header: '$title'\nfooter: Lobby\nworlds:\n  island:\n    header: Island\n    footer: Lobby\n",
-            "scoreboard.yml" to "title: '$title'\ncontent: Rules\n"
+            "scoreboard.yml" to "title: '$title'\ncontent: Rules\n",
         )
         val trace = scenario("1.20.4") {
             val alice = join("Alice")
@@ -225,7 +225,7 @@ class WorkScenarioTest {
     fun `a retired opt-out cannot repeat unchanged Player list and Sidebar frames`() {
         val inputs = mapOf(
             "advanced.yml" to "usingConfig: false\npreventDuplicatePackets: false\n",
-            "animations/repeat.txt" to "[0;2;0]Blue\n[0;2;0]Blue\n"
+            "animations/repeat.txt" to "[0;2;0]Blue\n[0;2;0]Blue\n",
         )
         val trace = withViewerFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
@@ -240,8 +240,10 @@ class WorkScenarioTest {
                 assertEquals("Blue", client.sidebar!!.rows.single().text)
             }
         }
-        assertEquals(HudWork(renders = 2, conversions = 4, scheduled = 4, packets = 8, bytes = 272, preparedFrames = 2),
-            trace.work(0L..2))
+        assertEquals(
+            HudWork(renders = 2, conversions = 4, scheduled = 4, packets = 8, bytes = 272, preparedFrames = 2),
+            trace.work(0L..2),
+        )
         assertEquals(HudWork(), trace.work(3L..12))
     }
 
@@ -261,8 +263,10 @@ class WorkScenarioTest {
             advanceTo(1200)
             assertEquals("Hello", client("Alice").apply { playerListOpen = true }.playerList!!.header)
         }
-        assertEquals(HudWork(renders = 2, conversions = 2, scheduled = 2, packets = 1, bytes = 12),
-            trace.work(0L..1, "Alice", Display.PLAYER_LIST))
+        assertEquals(
+            HudWork(renders = 2, conversions = 2, scheduled = 2, packets = 1, bytes = 12),
+            trace.work(0L..1, "Alice", Display.PLAYER_LIST),
+        )
         assertEquals(HudWork(), trace.work(2L..1200))
     }
 
@@ -281,8 +285,10 @@ class WorkScenarioTest {
         assertEquals(HudWork(), trace.work(2L..19))
         assertEquals(HudWork(lookups = 1, scheduled = 1), trace.work(20L..20))
         assertEquals(HudWork(lookups = 1, scheduled = 1), trace.work(2L..25))
-        assertEquals(HudWork(renders = 1, lookups = 1, conversions = 1, scheduled = 2, packets = 1, bytes = 17),
-            trace.work(26L..45))
+        assertEquals(
+            HudWork(renders = 1, lookups = 1, conversions = 1, scheduled = 2, packets = 1, bytes = 17),
+            trace.work(26L..45),
+        )
     }
 
     @Test
@@ -298,8 +304,10 @@ class WorkScenarioTest {
             advanceTo(1200)
             assertEquals("Coins", client("Alice").sidebar!!.rows.single().text)
         }
-        assertEquals(HudWork(renders = 2, conversions = 2, scheduled = 2, packets = 7, bytes = 263),
-            trace.work(0L..2, "Alice", Display.SIDEBAR))
+        assertEquals(
+            HudWork(renders = 2, conversions = 2, scheduled = 2, packets = 7, bytes = 263),
+            trace.work(0L..2, "Alice", Display.SIDEBAR),
+        )
         assertEquals(HudWork(), trace.work(player = "Bob", display = Display.SIDEBAR))
         assertEquals(HudWork(), trace.work(3L..1200))
     }
@@ -308,7 +316,9 @@ class WorkScenarioTest {
     fun `automatic and forced Replays preserve Actionbar refresh work and Title timing`() {
         // Sizes include the ID in the independent Hello captures in ActionbarDeliveryTest.
         for ((version, adapter, size) in listOf(
-            Triple("1.8.8", null, 10L), Triple("1.20.4", null, 32L), Triple("1.20.4", "nms-v1_20_R3", 9L)
+            Triple("1.8.8", null, 10L),
+            Triple("1.20.4", null, 32L),
+            Triple("1.20.4", "nms-v1_20_R3", 9L),
         )) {
             fun run() = scenario(version, adapter = adapter) {
                 val alice = join("Alice")
@@ -326,7 +336,7 @@ class WorkScenarioTest {
                 assertEquals("Quest", client("Alice").title)
                 assertEquals(
                     listOf(TitlePacket.Times(0, 140, 0), TitlePacket.Title("Quest"), TitlePacket.Subtitle("Active")),
-                    decoded("Alice").filterIsInstance<TitlePacket>()
+                    decoded("Alice").filterIsInstance<TitlePacket>(),
                 )
                 assertEquals(listOf(1L, 1L, 1L, 1L, 52L), packets("Alice").map { it.tick })
             }

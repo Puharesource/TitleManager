@@ -16,42 +16,48 @@ class LegacyMixedHudTest {
     @Test
     @Suppress("DEPRECATION")
     fun `R2 and R3 Spigot API conversions match CraftPlayer captures`() {
-        for (version in listOf("1.16.3", "1.16.5")) serverScenario(version) {
-            val alice = join("Alice")
-            alice.setPlayerListHeaderFooter("Hello", "")
-            alice.setPlayerListHeaderFooter("", "")
-            assertEquals(reference(version).takeLast(2), packets("Alice").map { it.id.toString(16) + it.payload.toHexString() })
+        for (version in listOf("1.16.3", "1.16.5")) {
+            serverScenario(version) {
+                val alice = join("Alice")
+                alice.setPlayerListHeaderFooter("Hello", "")
+                alice.setPlayerListHeaderFooter("", "")
+                assertEquals(reference(version).takeLast(2), packets("Alice").map { it.id.toString(16) + it.payload.toHexString() })
+            }
         }
     }
 
     @Test
     fun `the roster and player list use the target's own direct or API packets`() {
-        for (target in targets) scenario(target.version, roster = true) {
-            val alice = join("Alice")
-            api.setPlayerListHeaderAndFooter(alice, "Hello", "")
-            advanceTo(3)
-            val client = client("Alice").apply { playerListOpen = true }
-            assertEquals(PlayerList("Hello", "", listOf(listOf(ListedPlayer("Alice", 0)))), client.playerList)
-            api.clearPlayerListHeaderAndFooter(alice)
-            advanceTo(5)
-            val expected = reference(target.version)
-            assertEquals(listOf(expected.first()) + expected.takeLast(2), packets("Alice").map { it.id.toString(16) + it.payload.toHexString() })
-            assertEquals("", client("Alice").apply { playerListOpen = true }.playerList!!.header)
+        for (target in targets) {
+            scenario(target.version, roster = true) {
+                val alice = join("Alice")
+                api.setPlayerListHeaderAndFooter(alice, "Hello", "")
+                advanceTo(3)
+                val client = client("Alice").apply { playerListOpen = true }
+                assertEquals(PlayerList("Hello", "", listOf(listOf(ListedPlayer("Alice", 0)))), client.playerList)
+                api.clearPlayerListHeaderAndFooter(alice)
+                advanceTo(5)
+                val expected = reference(target.version)
+                assertEquals(listOf(expected.first()) + expected.takeLast(2), packets("Alice").map { it.id.toString(16) + it.payload.toHexString() })
+                assertEquals("", client("Alice").apply { playerListOpen = true }.playerList!!.header)
+            }
         }
     }
 
     @Test
     fun `Spigot actionbar replacement matches CraftPlayer and expires after sixty client ticks`() {
-        for (target in targets) scenario(target.version) {
-            api.sendActionbar(join("Alice"), "Hello")
-            advanceTo(1)
-            assertEquals(if (target.release.protocol < 735) "§fHello" else "Hello", client("Alice").actionbar)
-            command("tm actionbar msg Alice &a&lGo")
-            advanceTo(2)
-            assertEquals(reference(target.version).slice(1..2), packets("Alice").map { it.id.toString(16).padStart(2, '0') + it.payload.toHexString() })
-            assertEquals("§a§lGo", client("Alice").actionbar)
-            advanceTo(62)
-            assertEquals(null, client("Alice").actionbar)
+        for (target in targets) {
+            scenario(target.version) {
+                api.sendActionbar(join("Alice"), "Hello")
+                advanceTo(1)
+                assertEquals(if (target.release.protocol < 735) "§fHello" else "Hello", client("Alice").actionbar)
+                command("tm actionbar msg Alice &a&lGo")
+                advanceTo(2)
+                assertEquals(reference(target.version).slice(1..2), packets("Alice").map { it.id.toString(16).padStart(2, '0') + it.payload.toHexString() })
+                assertEquals("§a§lGo", client("Alice").actionbar)
+                advanceTo(62)
+                assertEquals(null, client("Alice").actionbar)
+            }
         }
     }
 

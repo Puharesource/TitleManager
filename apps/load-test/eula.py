@@ -1,7 +1,8 @@
 """Minecraft EULA opt-in shared by the Paper launcher and live tests."""
+
 import os
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 
 def accepted(directory=Path(__file__).resolve().parent):
@@ -11,7 +12,9 @@ def accepted(directory=Path(__file__).resolve().parent):
     try:
         result = subprocess.run(
             ["git", "config", "--local", "--get", "titlemanager.acceptMinecraftEula"],
-            cwd=directory, capture_output=True, text=True,
+            cwd=directory,
+            capture_output=True,
+            text=True,
         )
     except FileNotFoundError:
         return False

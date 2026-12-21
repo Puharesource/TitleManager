@@ -32,8 +32,14 @@ class TitleReferenceTest {
         val trace = runTitle("1.8.8", "World")
         val failure = assertFailsWith<AssertionError> { trace.assertHello() }
         for (detail in listOf(
-            "1.8.8", "legacy-direct-nms-v1_8_R3", "showTitle(Hello)", "tick 1", "Alice", "packet #2",
-            "expected tick 1 Alice 0x45 00072248656c6c6f22", "got tick 1 Alice 0x45 000722576f726c6422"
+            "1.8.8",
+            "legacy-direct-nms-v1_8_R3",
+            "showTitle(Hello)",
+            "tick 1",
+            "Alice",
+            "packet #2",
+            "expected tick 1 Alice 0x45 00072248656c6c6f22",
+            "got tick 1 Alice 0x45 000722576f726c6422",
         )) {
             assertContains(failure.message.orEmpty(), detail)
         }

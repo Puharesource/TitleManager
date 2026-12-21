@@ -1,26 +1,36 @@
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 
 def report(revision):
     return {
-        "revision": revision, "hardware": "Linux", "jvm": "Temurin 25",
-        "server": "1.20.4 git-Paper-499 bukkit-api", "ticks": 60, "warmups": 3,
+        "revision": revision,
+        "hardware": "Linux",
+        "jvm": "Temurin 25",
+        "server": "1.20.4 git-Paper-499 bukkit-api",
+        "ticks": 60,
+        "warmups": 3,
         "workloads": [
             {
-                "name": name, "players": 0 if name == "idle" else 100,
+                "name": name,
+                "players": 0 if name == "idle" else 100,
                 "configuration": "a" * 64,
                 "samples": [
-                    dict(mainThreadCpuNanos=100, totalCpuNanos=200, allocatedBytes=100, retainedBytes=100)
+                    dict(
+                        mainThreadCpuNanos=100,
+                        totalCpuNanos=200,
+                        allocatedBytes=100,
+                        retainedBytes=100,
+                    )
                     for _ in range(3)
-                ]
+                ],
             }
             for name in ("idle", "static", "default", "heavy", "placeholders")
-        ]
+        ],
     }
 
 
@@ -39,8 +49,15 @@ class ComparisonTest(unittest.TestCase):
         budgets = self.path / "limits.json"
         budgets.write_text(json.dumps(limits or {}))
         result = subprocess.run(
-            [sys.executable, Path(__file__).with_name("compare-hud.py"), self.path, budgets, *options],
-            text=True, capture_output=True,
+            [
+                sys.executable,
+                Path(__file__).with_name("compare-hud.py"),
+                self.path,
+                budgets,
+                *options,
+            ],
+            text=True,
+            capture_output=True,
         )
         self.assertEqual(expected, result.returncode, result.stdout + result.stderr)
         return result.stdout + result.stderr
@@ -49,14 +66,20 @@ class ComparisonTest(unittest.TestCase):
         for run in self.candidate:
             for sample in run["workloads"][0]["samples"]:
                 sample["allocatedBytes"] = 111
-        self.assertIn("idle | allocatedBytes | 100 | 111 | +11.0% | BLOCK", self.compare(1))
+        self.assertIn(
+            "idle | allocatedBytes | 100 | 111 | +11.0% | BLOCK", self.compare(1)
+        )
         self.candidate = [report("fixed") for _ in range(6)]
-        self.assertIn("idle | allocatedBytes | 100 | 100 | +0.0% | PASS", self.compare(0))
+        self.assertIn(
+            "idle | allocatedBytes | 100 | 100 | +0.0% | PASS", self.compare(0)
+        )
 
     def test_strict_boundaries_are_independent(self):
         for run in self.candidate:
             for sample in run["workloads"][0]["samples"]:
-                sample.update(mainThreadCpuNanos=105, totalCpuNanos=212, retainedBytes=110)
+                sample.update(
+                    mainThreadCpuNanos=105, totalCpuNanos=212, retainedBytes=110
+                )
         output = self.compare(0)
         self.assertIn("mainThreadCpuNanos | 100 | 105 | +5.0% | PASS", output)
         self.assertIn("totalCpuNanos | 200 | 212 | +6.0% | WARN", output)
@@ -66,7 +89,9 @@ class ComparisonTest(unittest.TestCase):
         for run, cpu in zip(self.candidate, [95, 101, 130, 130, 130, 130]):
             for sample in run["workloads"][0]["samples"]:
                 sample["mainThreadCpuNanos"] = cpu
-        self.assertIn("mainThreadCpuNanos | 100 | 130 | +30.0% | INCONCLUSIVE", self.compare(0))
+        self.assertIn(
+            "mainThreadCpuNanos | 100 | 130 | +30.0% | INCONCLUSIVE", self.compare(0)
+        )
 
     def test_exact_zero_allocation_and_nonpositive_heap_need_no_percentage(self):
         for run in self.target:
@@ -86,7 +111,9 @@ class ComparisonTest(unittest.TestCase):
 
     def test_absolute_limit_blocks_even_without_relative_growth(self):
         self.compare(0, {"static.allocatedBytes": 100})
-        self.assertIn("BLOCK (limit 99)", self.compare(1, {"static.allocatedBytes": 99}))
+        self.assertIn(
+            "BLOCK (limit 99)", self.compare(1, {"static.allocatedBytes": 99})
+        )
 
     def test_calibrated_static_limit_blocks_even_if_both_revisions_regress(self):
         github = Path(__file__).resolve().parents[1]
@@ -100,34 +127,54 @@ class ComparisonTest(unittest.TestCase):
             static = next(w for w in run["workloads"] if w["name"] == "static")
             for sample in static["samples"]:
                 sample["allocatedBytes"] += 1024 * run["ticks"]
-        self.assertRegex(self.compare(1, limits), r"static \| allocatedBytes .*\+0.0% \| BLOCK \(limit ")
+        self.assertRegex(
+            self.compare(1, limits),
+            r"static \| allocatedBytes .*\+0.0% \| BLOCK \(limit ",
+        )
 
     def add_shipped(self, reports):
         for run in reports:
-            run["shipped"] = dict(report("example")["workloads"][2], name="shipped", configuration="b" * 64)
+            run["shipped"] = dict(
+                report("example")["workloads"][2],
+                name="shipped",
+                configuration="b" * 64,
+            )
 
     def test_shipped_defaults_use_default_limits_even_without_matching_target(self):
         self.add_shipped(self.candidate)
         for run in self.candidate:
             for sample in run["shipped"]["samples"]:
                 sample["allocatedBytes"] = 120
-        self.assertIn("shipped | allocatedBytes | n/a | 120 | n/a | NO BASELINE", self.compare(0))
+        self.assertIn(
+            "shipped | allocatedBytes | n/a | 120 | n/a | NO BASELINE", self.compare(0)
+        )
         output = self.compare(1, {"default.allocatedBytes": 110})
-        self.assertIn("shipped | allocatedBytes | n/a | 120 | n/a | BLOCK (limit 110)", output)
+        self.assertIn(
+            "shipped | allocatedBytes | n/a | 120 | n/a | BLOCK (limit 110)", output
+        )
         self.assertIn("default | allocatedBytes | 100 | 100 | +0.0% | PASS", output)
 
     def test_ci_requires_six_shipped_runs_in_addition_to_all_five_workloads(self):
-        self.assertIn("candidate-1.json: missing shipped", self.compare(2, {}, "--require-shipped"))
+        self.assertIn(
+            "candidate-1.json: missing shipped",
+            self.compare(2, {}, "--require-shipped"),
+        )
         self.add_shipped(self.candidate)
         self.compare(0, {}, "--require-shipped")
         missing = self.candidate[-1].pop("shipped")
         self.assertIn("candidate-6.json", self.compare(2))
         self.candidate[-1]["shipped"] = missing
         self.candidate[-1]["workloads"].pop()
-        self.assertIn("missing or unexpected workloads", self.compare(2, {}, "--require-shipped"))
+        self.assertIn(
+            "missing or unexpected workloads", self.compare(2, {}, "--require-shipped")
+        )
 
     def test_shipped_runs_match_the_default_population_and_sampling_settings(self):
-        for key, value in (("name", "default"), ("players", 1), ("samples", report("test")["workloads"][2]["samples"][:2])):
+        for key, value in (
+            ("name", "default"),
+            ("players", 1),
+            ("samples", report("test")["workloads"][2]["samples"][:2]),
+        ):
             self.add_shipped(self.candidate)
             for run in self.candidate:
                 run["shipped"][key] = value
@@ -138,19 +185,25 @@ class ComparisonTest(unittest.TestCase):
         for run in self.candidate:
             for sample in run["shipped"]["samples"]:
                 sample["retainedBytes"] = 111
-        self.assertIn("shipped | retainedBytes | 100 | 111 | +11.0% | BLOCK", self.compare(1))
+        self.assertIn(
+            "shipped | retainedBytes | 100 | 111 | +11.0% | BLOCK", self.compare(1)
+        )
         self.candidate[0]["shipped"]["configuration"] = "c" * 64
         self.assertIn("mismatched", self.compare(2))
         for run in self.candidate:
             run["shipped"]["configuration"] = "c" * 64
         output = self.compare(1, {"default.retainedBytes": 110})
         self.assertIn("Shipped defaults changed", output)
-        self.assertIn("shipped | retainedBytes | n/a | 111 | n/a | BLOCK (limit 110)", output)
+        self.assertIn(
+            "shipped | retainedBytes | n/a | 111 | n/a | BLOCK (limit 110)", output
+        )
         self.assertIn("default | retainedBytes | 100 | 100 | +0.0% | PASS", output)
 
     def test_cannot_set_an_independent_shipped_budget(self):
         self.add_shipped(self.candidate)
-        self.assertIn("Invalid absolute limit", self.compare(2, {"shipped.allocatedBytes": 90}))
+        self.assertIn(
+            "Invalid absolute limit", self.compare(2, {"shipped.allocatedBytes": 90})
+        )
 
     def test_refuses_unmatched_inputs(self):
         self.candidate[-1]["workloads"][1]["configuration"] = "b" * 64
@@ -174,7 +227,9 @@ class ComparisonTest(unittest.TestCase):
         self.target.clear()
         self.assertIn("target-1.json", self.compare(2))
         self.assertIn("NO BASELINE", self.compare(0, {}, "--bootstrap"))
-        self.assertIn("BLOCK (limit 0)", self.compare(1, {"idle.retainedBytes": 0}, "--bootstrap"))
+        self.assertIn(
+            "BLOCK (limit 0)", self.compare(1, {"idle.retainedBytes": 0}, "--bootstrap")
+        )
 
 
 if __name__ == "__main__":

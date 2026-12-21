@@ -4,8 +4,6 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.hud.PlayerListPacket
 import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.TitlePacket
-import java.io.File
-import java.util.Locale
 import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.NamespacedKey
@@ -16,12 +14,14 @@ import org.bukkit.block.Biome
 import org.junit.jupiter.api.io.TempDir
 import org.mockbukkit.mockbukkit.block.BiomeMock
 import org.mockbukkit.mockbukkit.world.WorldMock
+import java.io.File
+import java.util.Locale
 import kotlin.test.Test
-import kotlin.test.assertTrue
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class IntegrationScenarioTest {
     @Test
@@ -60,13 +60,15 @@ class IntegrationScenarioTest {
             example.copyRecursively(root)
             root.resolve("advanced.yml").writeText("usingConfig: true")
             if (!graphics) {
-                root.resolve("scoreboard.yml").writeText("""
+                root.resolve("scoreboard.yml").writeText(
+                    """
                     textFormat: minimessage
                     title: 'Mining targets'
                     rows:
                       - {text: '%{player}', value: '${'$'}{target}'}
                       - {text: 'Alex', value: 'Stone'}
-                """.trimIndent())
+                    """.trimIndent(),
+                )
                 root.resolve("animations/target.txt").writeText("[0;20;0]Diamond\n[0;20;0]Emerald")
             }
             val ticks = mutableListOf<Long>()
@@ -118,16 +120,20 @@ class IntegrationScenarioTest {
     @Test
     fun `live inline graphics update one Sidebar row without changing its score or other viewers`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
-        folder.resolve("icons.yml").writeText("""
+        folder.resolve("icons.yml").writeText(
+            """
             icons:
               token: {sprite: "item/%{papi:hud_rank}", fallback: "Unavailable"}
-        """.trimIndent())
-        folder.resolve("scoreboard.yml").writeText("""
+            """.trimIndent(),
+        )
+        folder.resolve("scoreboard.yml").writeText(
+            """
             updateIntervalMilliseconds: 1000
             rows:
               - {text: '<gold>A<icon:token>B</gold>', showScore: true}
               - {text: '<head:%{player}>%{player}', showScore: true}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val ranks = (1..8).associate { "Viewer$it" to "diamond" }
         scenario("1.21.11", folder, integrations = IntegrationResponses(ranks = ranks)) {
             ranks.keys.forEach { join(it) }
@@ -162,14 +168,20 @@ class IntegrationScenarioTest {
     @Test
     fun `a Welcome on an older client reads the recipient's sprite name without exposing injected tags`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
-        folder.resolve("welcome-title.yml").writeText("""
+        folder.resolve("welcome-title.yml").writeText(
+            """
             title: 'A<sprite:items:item/%{papi:hud_rank}>B'
             subtitle: '<sprite:%{papi:hud_rank}>!'
             delayMilliseconds: 0
-        """.trimIndent())
-        val ranks = IntegrationResponses(ranks = mapOf(
-            "Alice" to "diamond", "Bob" to "experience_bottle", "Eve" to "bad><red>Oops"
-        ))
+            """.trimIndent(),
+        )
+        val ranks = IntegrationResponses(
+            ranks = mapOf(
+                "Alice" to "diamond",
+                "Bob" to "experience_bottle",
+                "Eve" to "bad><red>Oops",
+            ),
+        )
         scenario("1.21.5", folder, integrations = ranks) {
             for (name in ranks.ranks.keys) join(name, returning = true)
             advanceTo(5)
@@ -186,7 +198,7 @@ class IntegrationScenarioTest {
         val names = (1..16).map { "Player$it" }
         val responses = IntegrationResponses(
             balances = names.associateWith { 1234.565 },
-            ranks = names.associateWith { "senior_builder" }
+            ranks = names.associateWith { "senior_builder" },
         )
         fun measure(header: String, footer: String): Pair<Int, Int> {
             folder.resolve("player-list.yml").writeText("textFormat: legacy\nheader: '$header'\nfooter: '$footer'")
@@ -277,47 +289,53 @@ class IntegrationScenarioTest {
     fun `location distinguishes dimension from world name across teleports`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("player-list.yml").writeText("header: '%{world} %{dimension} %{builtin:dimension:upper} %{coordinates}'")
-        for (version in listOf("1.8", "1.20.4")) scenario(version, folder) {
-            val alice = join("Alice", world = "haven")
-            val caves = join("Bob", world = "caves").world as WorldMock
-            caves.environment = Environment.NETHER
-            val islands = join("Eve", world = "islands").world as WorldMock
-            islands.environment = Environment.THE_END
-            fun check(tick: Long, expected: String) {
-                advanceTo(tick)
-                val header = client("Alice").apply { playerListOpen = true }.playerList!!.header
-                assertEquals(expected, header, version)
+        for (version in listOf("1.8", "1.20.4")) {
+            scenario(version, folder) {
+                val alice = join("Alice", world = "haven")
+                val caves = join("Bob", world = "caves").world as WorldMock
+                caves.environment = Environment.NETHER
+                val islands = join("Eve", world = "islands").world as WorldMock
+                islands.environment = Environment.THE_END
+                fun check(tick: Long, expected: String) {
+                    advanceTo(tick)
+                    val header = client("Alice").apply { playerListOpen = true }.playerList!!.header
+                    assertEquals(expected, header, version)
+                }
+                alice.setLocation(Location(alice.world, 4.0, 68.5, 2.0))
+                check(5, "haven Overworld OVERWORLD 4, 68, 2")
+                check(alice.teleport(Location(caves, -0.5, 37.0, 0.0)))
+                check(25, "caves Nether NETHER -1, 37, 0")
+                check(alice.teleport(Location(islands, 12.0, 51.0, 1.0)))
+                check(45, "islands The End THE END 12, 51, 1")
             }
-            alice.setLocation(Location(alice.world, 4.0, 68.5, 2.0))
-            check(5, "haven Overworld OVERWORLD 4, 68, 2")
-            check(alice.teleport(Location(caves, -0.5, 37.0, 0.0)))
-            check(25, "caves Nether NETHER -1, 37, 0")
-            check(alice.teleport(Location(islands, 12.0, 51.0, 1.0)))
-            check(45, "islands The End THE END 12, 51, 1")
         }
     }
 
     @Test
     fun `location resolves the biome at player height or reports a legacy column lookup`() {
-        for (version in listOf("1.8", "1.14.4", "1.15.2", "1.20.4")) scenario(version) {
-            val alice = join("Alice")
-            val column = version == "1.8" || version == "1.14.4"
-            val forest = if (version == "1.8") {
-                val biome = spigot(version).loadClass("org.bukkit.block.Biome").getField("ROOFED_FOREST").get(null) as Enum<*>
-                BiomeMock(biome.name, biome.ordinal, NamespacedKey.minecraft("dark_forest"))
-            } else Biome.DARK_FOREST
-            alice.world.setBiome(-1, 0, -4, forest)
-            alice.world.setBiome(-1, 70, -4, Biome.BIRCH_FOREST)
-            fun checkBiome(height: Double, tick: Long, expected: String) {
-                alice.setLocation(Location(alice.world, -0.2, height, -3.1))
-                command("tm msg Alice %{biome} %{builtin:biome:lower}")
-                advanceTo(tick)
-                assertEquals(expected, client("Alice").title, version)
+        for (version in listOf("1.8", "1.14.4", "1.15.2", "1.20.4")) {
+            scenario(version) {
+                val alice = join("Alice")
+                val column = version == "1.8" || version == "1.14.4"
+                val forest = if (version == "1.8") {
+                    val biome = spigot(version).loadClass("org.bukkit.block.Biome").getField("ROOFED_FOREST").get(null) as Enum<*>
+                    BiomeMock(biome.name, biome.ordinal, NamespacedKey.minecraft("dark_forest"))
+                } else {
+                    Biome.DARK_FOREST
+                }
+                alice.world.setBiome(-1, 0, -4, forest)
+                alice.world.setBiome(-1, 70, -4, Biome.BIRCH_FOREST)
+                fun checkBiome(height: Double, tick: Long, expected: String) {
+                    alice.setLocation(Location(alice.world, -0.2, height, -3.1))
+                    command("tm msg Alice %{biome} %{builtin:biome:lower}")
+                    advanceTo(tick)
+                    assertEquals(expected, client("Alice").title, version)
+                }
+                val base = if (version == "1.8") "Roofed Forest roofed forest" else "Dark Forest dark forest"
+                checkBiome(0.0, 2, base)
+                checkBiome(70.8, 4, if (column) base else "Birch Forest birch forest")
+                assertEquals(column, "%{biome}" in hudWarning.orEmpty(), version)
             }
-            val base = if (version == "1.8") "Roofed Forest roofed forest" else "Dark Forest dark forest"
-            checkBiome(0.0, 2, base)
-            checkBiome(70.8, 4, if (column) base else "Birch Forest birch forest")
-            assertEquals(column, "%{biome}" in hudWarning.orEmpty(), version)
         }
     }
 
@@ -329,11 +347,16 @@ class IntegrationScenarioTest {
             val alice = join("Alice")
             val rotations = listOf(
                 -450f to "East", -135f to "Northeast", -45f to "Southeast", -22.5f to "South",
-                22.49f to "South", 22.5f to "Southwest", 67.5f to "West", 135f to "Northwest", 540f to "North"
+                22.49f to "South", 22.5f to "Southwest", 67.5f to "West", 135f to "Northwest", 540f to "North",
             )
             for ((index, rotation) in rotations.withIndex()) {
                 val (yaw, direction) = rotation
-                alice.setLocation(alice.location.apply { this.yaw = yaw; pitch = -12.56f })
+                alice.setLocation(
+                    alice.location.apply {
+                        this.yaw = yaw
+                        pitch = -12.56f
+                    },
+                )
                 advanceTo(5L + index * 20)
                 val header = client("Alice").apply { playerListOpen = true }.playerList!!.header
                 assertEquals("${yaw.toString().removeSuffix(".0")} -12.6 $direction ${direction.uppercase()}", header)
@@ -344,10 +367,12 @@ class IntegrationScenarioTest {
     @Test
     fun `location floors block coordinates but uses precise positions for numeric operations`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("player-list.yml").writeText("""
+        folder.resolve("player-list.yml").writeText(
+            """
             header: '%{x} %{y} %{z} / %{coordinates}'
             footer: '%{builtin:x:1} %{y|fixed:3} %{z|multiply:10000}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             val alice = join("Alice")
             val bob = join("Bob")
@@ -401,50 +426,56 @@ class IntegrationScenarioTest {
 
     @Test
     fun `identity uses actual swimming state and reports when it is unavailable`() {
-        for (version in listOf("1.8", "1.12.2", "1.13", "1.17.1", "1.20.4")) scenario(version) {
-            val alice = join("Alice")
-            alice.isInWater = true
-            val supported = version !in listOf("1.8", "1.12.2")
-            command("tm msg Alice %{is-swimming} %{builtin:is-swimming|default:Unknown}")
-            advanceTo(2)
-            assertEquals(if (supported) "false false" else "unavailable Unknown", client("Alice").title)
-            assertEquals(!supported, "%{is-swimming}" in hudWarning.orEmpty())
-            alice.isSwimming = true
-            command("tm msg Alice %{is-swimming}")
-            advanceTo(4)
-            assertEquals(if (supported) "true" else "unavailable", client("Alice").title)
+        for (version in listOf("1.8", "1.12.2", "1.13", "1.17.1", "1.20.4")) {
+            scenario(version) {
+                val alice = join("Alice")
+                alice.isInWater = true
+                val supported = version !in listOf("1.8", "1.12.2")
+                command("tm msg Alice %{is-swimming} %{builtin:is-swimming|default:Unknown}")
+                advanceTo(2)
+                assertEquals(if (supported) "false false" else "unavailable Unknown", client("Alice").title)
+                assertEquals(!supported, "%{is-swimming}" in hudWarning.orEmpty())
+                alice.isSwimming = true
+                command("tm msg Alice %{is-swimming}")
+                advanceTo(4)
+                assertEquals(if (supported) "true" else "unavailable", client("Alice").title)
+            }
         }
     }
 
     @Test
     fun `identity follows each player's movement and operator status`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("player-list.yml").writeText("""
+        folder.resolve("player-list.yml").writeText(
+            """
             header: '%{is-flying} %{is-sneaking} %{is-sprinting} %{is-op}'
-        """.trimIndent())
-        for (version in listOf("1.8", "1.20.4")) scenario(version, folder) {
-            val alice = join("Alice")
-            val bob = join("Bob")
-            alice.allowFlight = true
-            bob.isSprinting = true
-            bob.isOp = true
-            fun checkFlags(tick: Long, expected: String) {
-                advanceTo(tick)
-                fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
-                assertEquals(expected, header("Alice"))
-                assertEquals("false false true true", header("Bob"))
+            """.trimIndent(),
+        )
+        for (version in listOf("1.8", "1.20.4")) {
+            scenario(version, folder) {
+                val alice = join("Alice")
+                val bob = join("Bob")
+                alice.allowFlight = true
+                bob.isSprinting = true
+                bob.isOp = true
+                fun checkFlags(tick: Long, expected: String) {
+                    advanceTo(tick)
+                    fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
+                    assertEquals(expected, header("Alice"))
+                    assertEquals("false false true true", header("Bob"))
+                }
+                checkFlags(5, "false false false false")
+                alice.isFlying = true
+                checkFlags(25, "true false false false")
+                alice.isFlying = false
+                alice.isSneaking = true
+                alice.isOp = true
+                checkFlags(45, "false true false true")
+                alice.isSneaking = false
+                alice.isSprinting = true
+                alice.isOp = false
+                checkFlags(65, "false false true false")
             }
-            checkFlags(5, "false false false false")
-            alice.isFlying = true
-            checkFlags(25, "true false false false")
-            alice.isFlying = false
-            alice.isSneaking = true
-            alice.isOp = true
-            checkFlags(45, "false true false true")
-            alice.isSneaking = false
-            alice.isSprinting = true
-            alice.isOp = false
-            checkFlags(65, "false false true false")
         }
     }
 
@@ -452,42 +483,48 @@ class IntegrationScenarioTest {
     fun `identity shows each UUID and follows locale changes on Spigot and Bukkit`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("player-list.yml").writeText("header: '%{uuid} %{locale}'")
-        for (version in listOf("1.8", "1.11.2", "1.12.2", "1.20.4")) scenario(version, folder) {
-            val alice = join("Alice")
-            val bob = join("Bob")
-            alice.setLocale(Locale.US)
-            bob.setLocale(Locale.GERMANY)
-            fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
-            advanceTo(5)
-            assertEquals("${alice.uniqueId} en_us", header("Alice"))
-            assertEquals("${bob.uniqueId} de_de", header("Bob"))
-            alice.setLocale(Locale.UK)
-            advanceTo(25)
-            assertEquals("${alice.uniqueId} en_gb", header("Alice"))
-            assertEquals("${bob.uniqueId} de_de", header("Bob"))
-            assertEquals(version in listOf("1.8", "1.11.2"), "Spigot" in hudWarning.orEmpty())
+        for (version in listOf("1.8", "1.11.2", "1.12.2", "1.20.4")) {
+            scenario(version, folder) {
+                val alice = join("Alice")
+                val bob = join("Bob")
+                alice.setLocale(Locale.US)
+                bob.setLocale(Locale.GERMANY)
+                fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
+                advanceTo(5)
+                assertEquals("${alice.uniqueId} en_us", header("Alice"))
+                assertEquals("${bob.uniqueId} de_de", header("Bob"))
+                alice.setLocale(Locale.UK)
+                advanceTo(25)
+                assertEquals("${alice.uniqueId} en_gb", header("Alice"))
+                assertEquals("${bob.uniqueId} de_de", header("Bob"))
+                assertEquals(version in listOf("1.8", "1.11.2"), "Spigot" in hudWarning.orEmpty())
+            }
         }
     }
 
     @Test
     fun `identity follows game mode changes independently of the Player list`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("scoreboard.yml").writeText("""
+        folder.resolve("scoreboard.yml").writeText(
+            """
             title: '%{gamemode}'
             rows: ['%{gamemode:lower}', '%{builtin:gamemode:upper}', '%{gamemode:title}']
-        """.trimIndent())
-        for (version in listOf("1.8", "1.20.4")) scenario(version, folder) {
-            val alice = join("Alice")
-            val bob = join("Bob")
-            alice.gameMode = GameMode.SURVIVAL
-            bob.gameMode = GameMode.CREATIVE
-            advanceTo(5)
-            assertEquals("Survival", client("Alice").sidebar!!.title)
-            assertEquals(listOf("creative", "CREATIVE", "Creative"), client("Bob").sidebar!!.rows.map { it.text })
-            alice.gameMode = GameMode.SPECTATOR
-            advanceTo(25)
-            assertEquals("Spectator", client("Alice").sidebar!!.title)
-            assertEquals("Creative", client("Bob").sidebar!!.title)
+            """.trimIndent(),
+        )
+        for (version in listOf("1.8", "1.20.4")) {
+            scenario(version, folder) {
+                val alice = join("Alice")
+                val bob = join("Bob")
+                alice.gameMode = GameMode.SURVIVAL
+                bob.gameMode = GameMode.CREATIVE
+                advanceTo(5)
+                assertEquals("Survival", client("Alice").sidebar!!.title)
+                assertEquals(listOf("creative", "CREATIVE", "Creative"), client("Bob").sidebar!!.rows.map { it.text })
+                alice.gameMode = GameMode.SPECTATOR
+                advanceTo(25)
+                assertEquals("Spectator", client("Alice").sidebar!!.title)
+                assertEquals("Creative", client("Bob").sidebar!!.title)
+            }
         }
     }
 
@@ -497,7 +534,7 @@ class IntegrationScenarioTest {
             "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
             "placeholder.yml" to "formats: {currency: {pattern: '#,##0.00', prefix: '$'}}",
             "player-list.yml" to "header: '%{balance|format:currency}'\nfooter: '%{balance}'",
-            "scoreboard.yml" to "title: Funds\nrows: ['%{balance|format:currency}']"
+            "scoreboard.yml" to "title: Funds\nrows: ['%{balance|format:currency}']",
         )
         files.forEach { (name, body) -> folder.resolve(name).writeText(body) }
         val responses = IntegrationResponses(balances = mapOf("Alice" to 1234.5))
@@ -524,7 +561,8 @@ class IntegrationScenarioTest {
 
     @Test
     fun `named formats share a locale and use raw balance alongside the Vault display`(@TempDir folder: File) {
-        folder.resolve("placeholder.yml").writeText("""
+        folder.resolve("placeholder.yml").writeText(
+            """
             locale: de-DE
             numberFormat:
               format: "0.0"
@@ -537,13 +575,16 @@ class IntegrationScenarioTest {
               percentage:
                 pattern: "0.##"
                 suffix: "%"
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val responses = IntegrationResponses(balances = mapOf("Alice" to 1234.565))
         scenario("1.20.4", folder, integrations = responses) {
             join("Alice")
             updatePlayer("Alice", health = 15.75)
-            command("tm msg Alice %{balance} %{balance|format:currency}<nl>" +
-                "%{money|format:statistics} %{health-percentage|format:percentage}")
+            command(
+                "tm msg Alice %{balance} %{balance|format:currency}<nl>" +
+                    "%{money|format:statistics} %{health-percentage|format:percentage}",
+            )
             advanceTo(2)
             assertEquals("1234,6 $1.234,57", client("Alice").title)
             assertEquals("1.234,57 78,75%", client("Alice").subtitle)
@@ -558,8 +599,10 @@ class IntegrationScenarioTest {
         folder.resolve("placeholder.yml").writeText("aliases: {empty: '', styles: '§c§l', flag: 'false'}")
         scenario("1.20.4", folder) {
             join("Alice")
-            command("tm msg Alice %{empty|default:Guest|upper} %{styles|default:Visitor} %{balance|default:None|lower}" +
-                "<nl>%{flag|default:Unknown} %{ping|default:Unknown}")
+            command(
+                "tm msg Alice %{empty|default:Guest|upper} %{styles|default:Visitor} %{balance|default:None|lower}" +
+                    "<nl>%{flag|default:Unknown} %{ping|default:Unknown}",
+            )
             advanceTo(2)
             assertEquals("GUEST Visitor none", client("Alice").title)
             assertEquals("false 0", client("Alice").subtitle)
@@ -569,75 +612,85 @@ class IntegrationScenarioTest {
     @Test
     fun `survival shows each player's hunger saturation and exhaustion independently`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("player-list.yml").writeText("""
+        folder.resolve("player-list.yml").writeText(
+            """
             header: '%{food} %{food-percentage}% %{saturation} %{exhaustion} %{builtin:exhaustion:3}'
-        """.trimIndent())
-        for (version in listOf("1.8", "1.20.4")) scenario(version, folder) {
-            val alice = join("Alice")
-            val bob = join("Bob")
-            bob.foodLevel = 16
-            bob.saturation = 3.5f
-            bob.exhaustion = 1.125f
-            fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
-            fun checkHunger(tick: Long, expected: String) {
-                advanceTo(tick)
-                assertEquals(expected, header("Alice"))
-                assertEquals("16 80% 3.5 1.13 1.125", header("Bob"))
+            """.trimIndent(),
+        )
+        for (version in listOf("1.8", "1.20.4")) {
+            scenario(version, folder) {
+                val alice = join("Alice")
+                val bob = join("Bob")
+                bob.foodLevel = 16
+                bob.saturation = 3.5f
+                bob.exhaustion = 1.125f
+                fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
+                fun checkHunger(tick: Long, expected: String) {
+                    advanceTo(tick)
+                    assertEquals(expected, header("Alice"))
+                    assertEquals("16 80% 3.5 1.13 1.125", header("Bob"))
+                }
+                alice.foodLevel = 8
+                alice.saturation = 0f
+                alice.exhaustion = 0f
+                checkHunger(5, "8 40% 0 0 0")
+                alice.foodLevel = 20
+                alice.saturation = 7.25f
+                checkHunger(25, "20 100% 7.25 0 0")
+                alice.exhaustion = 2.5f
+                checkHunger(45, "20 100% 7.25 2.5 2.5")
             }
-            alice.foodLevel = 8
-            alice.saturation = 0f
-            alice.exhaustion = 0f
-            checkHunger(5, "8 40% 0 0 0")
-            alice.foodLevel = 20
-            alice.saturation = 7.25f
-            checkHunger(25, "20 100% 7.25 0 0")
-            alice.exhaustion = 2.5f
-            checkHunger(45, "20 100% 7.25 2.5 2.5")
         }
     }
 
     @Test
     fun `survival follows each player's air supply through submersion and replenishment`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("player-list.yml").writeText("""
+        folder.resolve("player-list.yml").writeText(
+            """
             header: '%{air}/%{max-air} %{air-percentage}% %{air-seconds}s'
-        """.trimIndent())
-        for (version in listOf("1.8", "1.20.4")) scenario(version, folder) {
-            val alice = join("Alice")
-            val bob = join("Bob")
-            bob.maximumAir = 600
-            bob.remainingAir = 241
-            fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
-            fun checkAir(tick: Long, remaining: Int, expected: String) {
-                alice.remainingAir = remaining
-                advanceTo(tick)
-                assertEquals(expected, header("Alice"))
-                assertEquals("241/600 40.17% 12.05s", header("Bob"))
+            """.trimIndent(),
+        )
+        for (version in listOf("1.8", "1.20.4")) {
+            scenario(version, folder) {
+                val alice = join("Alice")
+                val bob = join("Bob")
+                bob.maximumAir = 600
+                bob.remainingAir = 241
+                fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
+                fun checkAir(tick: Long, remaining: Int, expected: String) {
+                    alice.remainingAir = remaining
+                    advanceTo(tick)
+                    assertEquals(expected, header("Alice"))
+                    assertEquals("241/600 40.17% 12.05s", header("Bob"))
+                }
+                alice.maximumAir = 300
+                checkAir(5, 240, "240/300 80% 12s")
+                checkAir(25, 1, "1/300 0.33% 0.05s")
+                checkAir(45, -8, "0/300 0% 0s")
+                checkAir(65, 300, "300/300 100% 15s")
+                alice.maximumAir = 400
+                checkAir(85, 300, "300/400 75% 15s")
             }
-            alice.maximumAir = 300
-            checkAir(5, 240, "240/300 80% 12s")
-            checkAir(25, 1, "1/300 0.33% 0.05s")
-            checkAir(45, -8, "0/300 0% 0s")
-            checkAir(65, 300, "300/300 100% 15s")
-            alice.maximumAir = 400
-            checkAir(85, 300, "300/400 75% 15s")
         }
     }
 
     @Test
     fun `survival keeps percentages bounded when maximum air is invalid or exceeded`() {
-        for (version in listOf("1.8", "1.20.4")) scenario(version) {
-            val alice = join("Alice")
-            alice.remainingAir = 30
-            fun checkPercentage(tick: Long, maximum: Int, expected: String) {
-                alice.maximumAir = maximum
-                command("tm msg Alice %{air} %{air-seconds} %{builtin:air-percentage}")
-                advanceTo(tick)
-                assertEquals(expected, client("Alice").title)
+        for (version in listOf("1.8", "1.20.4")) {
+            scenario(version) {
+                val alice = join("Alice")
+                alice.remainingAir = 30
+                fun checkPercentage(tick: Long, maximum: Int, expected: String) {
+                    alice.maximumAir = maximum
+                    command("tm msg Alice %{air} %{air-seconds} %{builtin:air-percentage}")
+                    advanceTo(tick)
+                    assertEquals(expected, client("Alice").title)
+                }
+                checkPercentage(2, 0, "30 1.5 0")
+                checkPercentage(4, -1, "30 1.5 0")
+                checkPercentage(6, 20, "30 1.5 100")
             }
-            checkPercentage(2, 0, "30 1.5 0")
-            checkPercentage(4, -1, "30 1.5 0")
-            checkPercentage(6, 20, "30 1.5 100")
         }
     }
 
@@ -649,38 +702,42 @@ class IntegrationScenarioTest {
         // Header and empty footer, encoded as JSON strings on 1.8.8 and anonymous NBT strings on 1.20.4.
         for ((version, reference) in listOf(
             "1.8.8" to listOf("47052231303022022222", "470422383022022222", "470422323022022222"),
-            "1.20.4" to listOf("6a080003313030080000", "6a0800023830080000", "6a0800023230080000")
-        )) scenario(version, folder) {
-            val alice = join("Alice") as SimulatedPlayer
-            val bob = join("Bob") as SimulatedPlayer
-            val players = listOf(alice, bob)
-            fun unused() = players.map {
-                listOf(it.foodReads, it.healthReads, it.maximumHealthReads, it.absorptionReads,
-                    it.levelCostReads, it.progressReads, it.totalExperienceReads, it.localeReads, it.sprintReads)
+            "1.20.4" to listOf("6a080003313030080000", "6a0800023830080000", "6a0800023230080000"),
+        )) {
+            scenario(version, folder) {
+                val alice = join("Alice") as SimulatedPlayer
+                val bob = join("Bob") as SimulatedPlayer
+                val players = listOf(alice, bob)
+                fun unused() = players.map {
+                    listOf(
+                        it.foodReads, it.healthReads, it.maximumHealthReads, it.absorptionReads,
+                        it.levelCostReads, it.progressReads, it.totalExperienceReads, it.localeReads, it.sprintReads,
+                    )
+                }
+                fun headers(name: String) = packets(name).filter { it.id == if (version == "1.8.8") 0x47 else 0x6a }
+                    .map { it.id.toString(16) + it.payload.toHexString() }
+                fun sidebar(name: String) = decoded(name).filterIsInstance<SidebarPacket>()
+                advanceTo(5)
+                val baseline = unused()
+                val air = players.map { it.airReads to it.maximumAirReads }
+                val idle = sidebar("Bob")
+                val initial = sidebar("Alice").size
+                // 239 and 240 ticks both display as 80%. The third refresh drops to 20%.
+                for (tick in 6L..65L) {
+                    alice.remainingAir = (if (tick <= 45) 240 else 60) - (tick % 2).toInt()
+                    advanceTo(tick)
+                }
+                assertEquals(baseline, unused())
+                for ((player, start) in players.zip(air)) {
+                    assertEquals(start.first + 3, player.airReads)
+                    assertEquals(start.second + 3, player.maximumAirReads)
+                }
+                assertEquals(reference, headers("Alice"))
+                assertEquals(reference.take(1), headers("Bob"))
+                assertEquals(idle, sidebar("Bob"))
+                assertEquals(2, sidebar("Alice").size - initial)
+                assertEquals("20%", client("Alice").sidebar!!.rows.single().text)
             }
-            fun headers(name: String) = packets(name).filter { it.id == if (version == "1.8.8") 0x47 else 0x6a }
-                .map { it.id.toString(16) + it.payload.toHexString() }
-            fun sidebar(name: String) = decoded(name).filterIsInstance<SidebarPacket>()
-            advanceTo(5)
-            val baseline = unused()
-            val air = players.map { it.airReads to it.maximumAirReads }
-            val idle = sidebar("Bob")
-            val initial = sidebar("Alice").size
-            // 239 and 240 ticks both display as 80%. The third refresh drops to 20%.
-            for (tick in 6L..65L) {
-                alice.remainingAir = (if (tick <= 45) 240 else 60) - (tick % 2).toInt()
-                advanceTo(tick)
-            }
-            assertEquals(baseline, unused())
-            for ((player, start) in players.zip(air)) {
-                assertEquals(start.first + 3, player.airReads)
-                assertEquals(start.second + 3, player.maximumAirReads)
-            }
-            assertEquals(reference, headers("Alice"))
-            assertEquals(reference.take(1), headers("Bob"))
-            assertEquals(idle, sidebar("Bob"))
-            assertEquals(2, sidebar("Alice").size - initial)
-            assertEquals("20%", client("Alice").sidebar!!.rows.single().text)
         }
     }
 
@@ -727,10 +784,12 @@ class IntegrationScenarioTest {
             assertEquals(delivered, updates())
             assertEquals(listOf("28/112", "84 left"), client("Alice").sidebar!!.rows.map { it.text })
             assertEquals("28 25%", client("Alice").apply { playerListOpen = true }.playerList!!.header)
-            reload(mapOf(
-                "advanced.yml" to "usingConfig: true",
-                "scoreboard.yml" to "title: Stats\nrows: ['%{name}']"
-            ))
+            reload(
+                mapOf(
+                    "advanced.yml" to "usingConfig: true",
+                    "scoreboard.yml" to "title: Stats\nrows: ['%{name}']",
+                ),
+            )
             advanceTo(50)
             val unused = reads()
             advanceTo(110)
@@ -740,59 +799,67 @@ class IntegrationScenarioTest {
 
     @Test
     fun `a direct level change keeps the accumulated XP counter independent`() {
-        for (version in listOf("1.8", "1.20.4")) scenario(version) {
-            val alice = join("Alice")
-            alice.totalExperience = 12345
-            alice.level = 16
-            alice.exp = 0.5f
-            val show = "tm msg Alice %{level} %{xp}/%{xp-required} %{total-xp} %{builtin:total-xp|number}"
-            command(show)
-            advanceTo(2)
-            assertEquals("16 21/42 12345 12,345", client("Alice").title)
-            alice.level = 30
-            command(show)
-            advanceTo(4)
-            assertEquals("30 56/112 12345 12,345", client("Alice").title)
+        for (version in listOf("1.8", "1.20.4")) {
+            scenario(version) {
+                val alice = join("Alice")
+                alice.totalExperience = 12345
+                alice.level = 16
+                alice.exp = 0.5f
+                val show = "tm msg Alice %{level} %{xp}/%{xp-required} %{total-xp} %{builtin:total-xp|number}"
+                command(show)
+                advanceTo(2)
+                assertEquals("16 21/42 12345 12,345", client("Alice").title)
+                alice.level = 30
+                command(show)
+                advanceTo(4)
+                assertEquals("30 56/112 12345 12,345", client("Alice").title)
+            }
         }
     }
 
     @Test
     fun `XP follows each player through point gains level boundaries and a reset`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("player-list.yml").writeText("""
+        folder.resolve("player-list.yml").writeText(
+            """
             header: '%{level} %{xp}/%{xp-required} %{xp-remaining} left %{xp-percentage}%'
             updateIntervalMilliseconds: 50
-        """.trimIndent())
-        for (version in listOf("1.8", "1.20.4")) scenario(version, folder) {
-            val alice = join("Alice")
-            val bob = join("Bob")
-            bob.level = 15
-            bob.exp = 36f / 37
-            fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
-            fun checkProgress(tick: Long, level: Int, progress: Float, expected: String) {
-                alice.level = level
-                alice.exp = progress
-                advanceTo(tick)
-                assertEquals(expected, header("Alice"))
-                assertEquals("15 36/37 1 left 97.3%", header("Bob"))
+            """.trimIndent(),
+        )
+        for (version in listOf("1.8", "1.20.4")) {
+            scenario(version, folder) {
+                val alice = join("Alice")
+                val bob = join("Bob")
+                bob.level = 15
+                bob.exp = 36f / 37
+                fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
+                fun checkProgress(tick: Long, level: Int, progress: Float, expected: String) {
+                    alice.level = level
+                    alice.exp = progress
+                    advanceTo(tick)
+                    assertEquals(expected, header("Alice"))
+                    assertEquals("15 36/37 1 left 97.3%", header("Bob"))
+                }
+                checkProgress(5, 30, 31f / 112, "30 31/112 81 left 27.68%")
+                checkProgress(25, 30, 111f / 112, "30 111/112 1 left 99.11%")
+                checkProgress(45, 31, 0f, "31 0/121 121 left 0%")
+                checkProgress(65, 31, 1f / 121, "31 1/121 120 left 0.83%")
+                checkProgress(85, 0, 0f, "0 0/7 7 left 0%")
             }
-            checkProgress(5, 30, 31f / 112, "30 31/112 81 left 27.68%")
-            checkProgress(25, 30, 111f / 112, "30 111/112 1 left 99.11%")
-            checkProgress(45, 31, 0f, "31 0/121 121 left 0%")
-            checkProgress(65, 31, 1f / 121, "31 1/121 120 left 0.83%")
-            checkProgress(85, 0, 0f, "0 0/7 7 left 0%")
         }
     }
 
     @Test
     fun `XP distinguishes points earned and remaining from the full level cost`() {
-        for (version in listOf("1.8", "1.20.4")) scenario(version) {
-            val alice = join("Alice")
-            alice.level = 30
-            alice.exp = 0.25f
-            command("tm msg Alice Lv%{level} %{xp}/%{xp-required} %{xp-remaining} left %{xp-percentage}%")
-            advanceTo(2)
-            assertEquals("Lv30 28/112 84 left 25%", client("Alice").title)
+        for (version in listOf("1.8", "1.20.4")) {
+            scenario(version) {
+                val alice = join("Alice")
+                alice.level = 30
+                alice.exp = 0.25f
+                command("tm msg Alice Lv%{level} %{xp}/%{xp-required} %{xp-remaining} left %{xp-percentage}%")
+                advanceTo(2)
+                assertEquals("Lv30 28/112 84 left 25%", client("Alice").title)
+            }
         }
     }
 
@@ -812,8 +879,10 @@ class IntegrationScenarioTest {
         val responses = IntegrationResponses(balances = mapOf("Alice" to -15.75))
         scenario("1.20.4", integrations = responses) {
             join("Alice")
-            command("tm msg Alice %{balance|round:1} %{balance|floor} %{balance|ceil}<nl>" +
-                "%{balance|fixed:3} %{balance|fixed:0} %{balance|fixed:12}")
+            command(
+                "tm msg Alice %{balance|round:1} %{balance|floor} %{balance|ceil}<nl>" +
+                    "%{balance|fixed:3} %{balance|fixed:0} %{balance|fixed:12}",
+            )
             advanceTo(2)
             assertEquals("-15.8 -16 -15", client("Alice").title)
             assertEquals("-15.750 -16 -15.750000000000", client("Alice").subtitle)
@@ -826,8 +895,10 @@ class IntegrationScenarioTest {
         scenario("1.20.4", integrations = responses) {
             join("Alice")
             updatePlayer("Alice", health = 15.75)
-            command("tm msg Alice %{health|pad:5} %{balance|pad:5} %{balance|fixed:3|pad:7}<nl>" +
-                "%{health-percentage} %{health-percentage|round:1|percent} %{health-percentage|fixed:3|percent}")
+            command(
+                "tm msg Alice %{health|pad:5} %{balance|pad:5} %{balance|fixed:3|pad:7}<nl>" +
+                    "%{health-percentage} %{health-percentage|round:1|percent} %{health-percentage|fixed:3|percent}",
+            )
             advanceTo(2)
             assertEquals("00015.75 -123456.75 -0123456.750", client("Alice").title)
             assertEquals("78.75 78.8% 78.750%", client("Alice").subtitle)
@@ -861,9 +932,11 @@ class IntegrationScenarioTest {
         scenario("1.20.4", integrations = responses) {
             join("Alice")
             updatePlayer("Alice", health = 15.75)
-            command("tm msg Alice %{balance|subtract:0.065|multiply:1000|add:67|number} " +
-                "%{health|divide:20|multiply:100|percent} %{tps:1|divide:3}<nl>" +
-                "%{online|divide:3|fixed:12} %{health|round:1|multiply:5} %{tps:1}")
+            command(
+                "tm msg Alice %{balance|subtract:0.065|multiply:1000|add:67|number} " +
+                    "%{health|divide:20|multiply:100|percent} %{tps:1|divide:3}<nl>" +
+                    "%{online|divide:3|fixed:12} %{health|round:1|multiply:5} %{tps:1}",
+            )
             advanceTo(2)
             assertEquals("1,234,567 78.75% 6.67", client("Alice").title)
             assertEquals("0.333333333333 79 §a20.0", client("Alice").subtitle)
@@ -875,8 +948,10 @@ class IntegrationScenarioTest {
         scenario("1.20.4") {
             join("Alice")
             updatePlayer("Alice", health = 15.75)
-            command("tm msg Alice %{health|multiply:2|clamp:0:100|round:1} %{health|min:10} %{health|max:25}<nl>" +
-                "%{health|clamp:20:30} %{health|clamp:1:10} %{health|clamp:-1.5:-1.5}")
+            command(
+                "tm msg Alice %{health|multiply:2|clamp:0:100|round:1} %{health|min:10} %{health|max:25}<nl>" +
+                    "%{health|clamp:20:30} %{health|clamp:1:10} %{health|clamp:-1.5:-1.5}",
+            )
             advanceTo(2)
             assertEquals("31.5 10 25", client("Alice").title)
             assertEquals("20 10 -1.5", client("Alice").subtitle)
@@ -887,8 +962,10 @@ class IntegrationScenarioTest {
     fun `numeric errors in a command use the explicit default or restore the original display`() {
         scenario("1.20.4") {
             join("Alice")
-            command("tm msg Alice %{tps:1|add:2|divide:0} %{online|divide:0|default:N/A}<nl>" +
-                "%{online|clamp:5:1|default:Invalid} %{online|add:1}")
+            command(
+                "tm msg Alice %{tps:1|add:2|divide:0} %{online|divide:0|default:N/A}<nl>" +
+                    "%{online|clamp:5:1|default:Invalid} %{online|add:1}",
+            )
             advanceTo(2)
             assertEquals("§a20.0 N/A", client("Alice").title)
             assertEquals("Invalid 2", client("Alice").subtitle)
@@ -909,11 +986,13 @@ class IntegrationScenarioTest {
     fun `a busy Player list refreshes separate pipelines from each changed raw balance`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("placeholder.yml").writeText("locale: de-DE\nformats: {price: {pattern: '#,##0.000', suffix: ' EUR'}}")
-        folder.resolve("player-list.yml").writeText("""
+        folder.resolve("player-list.yml").writeText(
+            """
             header: '%{balance} %{balance|round:1} %{balance|round:2|number} %{balance|format:price}'
             footer: '%{balance|round:12} %{balance|multiply:-2|divide:100|fixed:3|percent} %{balance|compact}'
             updateIntervalMilliseconds: 50
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val names = (1..12).map { "Player$it" }
         val initial = IntegrationResponses(balances = names.associateWith { 0.0 })
         scenario("1.20.4", folder, integrations = initial) {
@@ -965,11 +1044,13 @@ class IntegrationScenarioTest {
     fun `a pipeline retains literal separators and spaces between steps`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("placeholder.yml").writeText("aliases: {region: 'dark_forest', guest: ''}")
-        folder.resolve("welcome-title.yml").writeText("""
+        folder.resolve("welcome-title.yml").writeText(
+            """
             title: '%{region|replace:_: |upper}'
             subtitle: '%{guest|default:a\|b\:c\}d}'
             delayMilliseconds: 0
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice", returning = true)
             advanceTo(2)
@@ -981,11 +1062,13 @@ class IntegrationScenarioTest {
     @Test
     fun `a default allows an enabled title to use unavailable integrations`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("welcome-title.yml").writeText("""
+        folder.resolve("welcome-title.yml").writeText(
+            """
             title: '%{balance|default:Unknown} %{group-name|default:Guest}'
             subtitle: '%{server|default:Local} %{bungeecord-online|default:Offline}'
             delayMilliseconds: 0
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice", returning = true)
             advanceTo(2)
@@ -1014,10 +1097,12 @@ class IntegrationScenarioTest {
     @Test
     fun `a configured title groups a proxy server count after lookup`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingBungeeCord: true\ntextFormat: minimessage")
-        folder.resolve("welcome-title.yml").writeText("""
+        folder.resolve("welcome-title.yml").writeText(
+            """
             title: '%{online:lobby|number} / %{online:missing|number}'
             delayMilliseconds: 100
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder, integrations = IntegrationResponses(lobbyCount = 1234)) {
             join("Alice", returning = true)
             advanceTo(5)
@@ -1056,7 +1141,7 @@ class IntegrationScenarioTest {
     fun `only referenced health inputs are read once per player per refresh`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText(
-            "title: Stats\nrows: ['%{health}/%{max-health}', '%{hearts}/%{max-hearts}', '%{health-percentage}%']"
+            "title: Stats\nrows: ['%{health}/%{max-health}', '%{hearts}/%{max-hearts}', '%{health-percentage}%']",
         )
         folder.resolve("player-list.yml").writeText("header: '%{builtin:health} %{max-hearts}'")
         scenario("1.20.4", folder) {
@@ -1067,10 +1152,12 @@ class IntegrationScenarioTest {
             val initial = counts()
             advanceTo(45)
             assertEquals(initial.map { (points, max, extra) -> listOf(points + 2, max + 2, extra) }, counts())
-            reload(mapOf(
-                "advanced.yml" to "usingConfig: true",
-                "scoreboard.yml" to "title: Stats\nrows: ['%{name}']"
-            ))
+            reload(
+                mapOf(
+                    "advanced.yml" to "usingConfig: true",
+                    "scoreboard.yml" to "title: Stats\nrows: ['%{name}']",
+                ),
+            )
             advanceTo(50)
             val unused = counts()
             advanceTo(110)
@@ -1098,18 +1185,20 @@ class IntegrationScenarioTest {
 
     @Test
     fun `absorption is independent of points and hearts on Bukkit`() {
-        for (version in listOf("1.14.4", "1.20.4")) scenario(version) {
-            val alice = join("Alice")
-            alice.absorptionAmount = 3.75
-            val show = "tm msg Alice %{health} %{hearts} %{health-percentage}% +%{absorption}"
-            command(show)
-            advanceTo(2)
-            assertEquals("20 10 100% +3.75", client("Alice").title)
-            alice.absorptionAmount = 0.0
-            command(show)
-            advanceTo(4)
-            assertEquals("20 10 100% +0", client("Alice").title)
-            assertEquals(null, hudWarning)
+        for (version in listOf("1.14.4", "1.20.4")) {
+            scenario(version) {
+                val alice = join("Alice")
+                alice.absorptionAmount = 3.75
+                val show = "tm msg Alice %{health} %{hearts} %{health-percentage}% +%{absorption}"
+                command(show)
+                advanceTo(2)
+                assertEquals("20 10 100% +3.75", client("Alice").title)
+                alice.absorptionAmount = 0.0
+                command(show)
+                advanceTo(4)
+                assertEquals("20 10 100% +0", client("Alice").title)
+                assertEquals(null, hudWarning)
+            }
         }
     }
 
@@ -1140,7 +1229,7 @@ class IntegrationScenarioTest {
     fun `points and hearts follow each player through damage and healing`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText(
-            "title: Stats\nrows: ['%{health}/%{max-health}', '%{hearts}/%{max-hearts}']"
+            "title: Stats\nrows: ['%{health}/%{max-health}', '%{hearts}/%{max-hearts}']",
         )
         scenario("1.20.4", folder) {
             val alice = join("Alice")
@@ -1168,18 +1257,22 @@ class IntegrationScenarioTest {
         scenario("1.20.4", folder) {
             join("Alice")
             val failure = assertFailsWith<ConfigurationException> {
-                reload(mapOf(
-                    "placeholder.yml" to "aliases: {Health: Changed, NaMe: Hero}",
-                    "advanced.yml" to "usingConfig: false"
-                ))
+                reload(
+                    mapOf(
+                        "placeholder.yml" to "aliases: {Health: Changed, NaMe: Hero}",
+                        "advanced.yml" to "usingConfig: false",
+                    ),
+                )
             }
             assertContains(failure.message.orEmpty(), "NaMe")
             val unknown = assertFailsWith<ConfigurationException> {
-                reload(mapOf(
-                    "placeholder.yml" to "aliases: {Health: Changed}",
-                    "player-list.yml" to "header: '%{builtin:heath}'",
-                    "advanced.yml" to "usingConfig: true"
-                ))
+                reload(
+                    mapOf(
+                        "placeholder.yml" to "aliases: {Health: Changed}",
+                        "player-list.yml" to "header: '%{builtin:heath}'",
+                        "advanced.yml" to "usingConfig: true",
+                    ),
+                )
             }
             assertContains(unknown.message.orEmpty(), "builtin:heath")
             updatePlayer("Alice", health = 11.5)
@@ -1193,16 +1286,18 @@ class IntegrationScenarioTest {
     fun `health without a collision refreshes a Sidebar only when the text changes`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
         folder.resolve("scoreboard.yml").writeText("title: Stats\nrows: ['%{HEALTH} / %{builtin:health}']")
-        for (version in listOf("1.8.8", "1.20.4")) scenario(version, folder) {
-            join("Alice")
-            advanceTo(5)
-            assertEquals("20 / 20", client("Alice").sidebar!!.rows.single().text)
-            val initial = decoded("Alice").filterIsInstance<SidebarPacket>()
-            advanceTo(45)
-            assertEquals(initial, decoded("Alice").filterIsInstance<SidebarPacket>())
-            updatePlayer("Alice", health = 15.375)
-            advanceTo(70)
-            assertEquals("15.38 / 15.38", client("Alice").sidebar!!.rows.single().text)
+        for (version in listOf("1.8.8", "1.20.4")) {
+            scenario(version, folder) {
+                join("Alice")
+                advanceTo(5)
+                assertEquals("20 / 20", client("Alice").sidebar!!.rows.single().text)
+                val initial = decoded("Alice").filterIsInstance<SidebarPacket>()
+                advanceTo(45)
+                assertEquals(initial, decoded("Alice").filterIsInstance<SidebarPacket>())
+                updatePlayer("Alice", health = 15.375)
+                advanceTo(70)
+                assertEquals("15.38 / 15.38", client("Alice").sidebar!!.rows.single().text)
+            }
         }
     }
 
@@ -1210,10 +1305,12 @@ class IntegrationScenarioTest {
     fun `computed aliases share refreshed requests and respect the display default`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("placeholder.yml").writeText("aliases: {rank: '%{papi:hud_rank|title}', label: '%{rank}'}")
-        folder.resolve("player-list.yml").writeText("""
+        folder.resolve("player-list.yml").writeText(
+            """
             header: '%{label|default:Guest}'
             footer: '%{rank|upper|default:N/A}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val initial = IntegrationResponses(ranks = mapOf("Bob" to "guide"))
         scenario("1.20.4", folder, integrations = initial) {
             join("Alice")
@@ -1237,11 +1334,13 @@ class IntegrationScenarioTest {
     @Test
     fun `computed aliases keep the underlying number through nested arithmetic`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false")
-        folder.resolve("placeholder.yml").writeText("""
+        folder.resolve("placeholder.yml").writeText(
+            """
             aliases:
               funds: '%{balance}'
               share: '%{funds|divide:2}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder, integrations = IntegrationResponses(balances = mapOf("Alice" to 1234.567))) {
             join("Alice")
             command("tm msg Alice %{share|fixed:4} %{funds|fixed:3}")
@@ -1255,7 +1354,7 @@ class IntegrationScenarioTest {
         fun files(rank: String) = mapOf(
             "advanced.yml" to "usingConfig: true",
             "placeholder.yml" to "aliases: {badge: '[%{rank}]', rank: '$rank'}",
-            "player-list.yml" to "header: '%{badge|trim} %hud_balance%'"
+            "player-list.yml" to "header: '%{badge|trim} %hud_balance%'",
         )
         val external = "%hud_balance% %{name} <red>G</red>|upper"
         val responses = IntegrationResponses(mapOf("Alice" to 10.0), mapOf("Alice" to external))
@@ -1278,14 +1377,16 @@ class IntegrationScenarioTest {
     @Test
     fun `computed aliases share expressions across recipients while keeping each player's values`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("placeholder.yml").writeText("""
+        folder.resolve("placeholder.yml").writeText(
+            """
             aliases:
               status: '%{Health} %{reading} %{unit}'
               HeAlTh: Vitality
               reading: '%{builtin:health|fixed:2}'
               unit: points
               badge: '%{papi:hud_rank|replace:_: |title}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         folder.resolve("player-list.yml").writeText("header: '%{status}'\nfooter: '%{badge|upper}'")
         val responses = IntegrationResponses(ranks = mapOf("Alice" to "guide", "Bob" to "senior_builder"))
         scenario("1.20.4", folder, integrations = responses) {
@@ -1383,13 +1484,15 @@ class IntegrationScenarioTest {
     @Test
     fun `PlaceholderAPI transforms each recipient's balance and rank`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("player-list.yml").writeText("""
+        folder.resolve("player-list.yml").writeText(
+            """
             header: '%{papi:hud_balance|compact} / %{papi:hud_balance|round:2}'
             footer: '%hud_rank% / %{papi:hud_rank|replace:_: |title}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val responses = IntegrationResponses(
             balances = mapOf("Alice" to 1230000.0, "Bob" to 12.345),
-            ranks = mapOf("Alice" to "guide", "Bob" to "senior_builder")
+            ranks = mapOf("Alice" to "guide", "Bob" to "senior_builder"),
         )
         scenario("1.20.4", folder, integrations = responses) {
             join("Alice")
@@ -1406,13 +1509,15 @@ class IntegrationScenarioTest {
     @Test
     fun `PlaceholderAPI uses defaults for absent integrations or unresolved requests`() {
         val installed = IntegrationResponses(ranks = mapOf("Bob" to "guide"))
-        for (providers in listOf(IntegrationResponses(), installed)) scenario("1.20.4", integrations = providers) {
-            join("Alice")
-            command("tm msg Alice %{papi:hud_rank|upper|default:N/A} %{papi:missing_rank|default:N/A}<nl>%hud_rank% %{name}")
-            advanceTo(2)
-            assertEquals("N/A N/A", client("Alice").title)
-            assertEquals("%hud_rank% Alice", client("Alice").subtitle)
-            assertEquals(null, hudWarning)
+        for (providers in listOf(IntegrationResponses(), installed)) {
+            scenario("1.20.4", integrations = providers) {
+                join("Alice")
+                command("tm msg Alice %{papi:hud_rank|upper|default:N/A} %{papi:missing_rank|default:N/A}<nl>%hud_rank% %{name}")
+                advanceTo(2)
+                assertEquals("N/A N/A", client("Alice").title)
+                assertEquals("%hud_rank% Alice", client("Alice").subtitle)
+                assertEquals(null, hudWarning)
+            }
         }
     }
 
@@ -1420,10 +1525,12 @@ class IntegrationScenarioTest {
     fun `PlaceholderAPI results remain data even alongside ordinary requests`(@TempDir folder: File) {
         val rank = "%hud_balance% %{name} <red>G</red>|upper"
         val responses = IntegrationResponses(mapOf("Alice" to 10.0), mapOf("Alice" to rank))
-        folder.resolve("player-list.yml").writeText("""
+        folder.resolve("player-list.yml").writeText(
+            """
             header: '%{papi:hud_rank|trim} %hud_balance%'
             footer: '%hud_rank% %{papi:hud_balance|fixed:2}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         for (format in listOf("legacy", "minimessage", "mixed")) {
             folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: $format")
             scenario("1.20.4", folder, integrations = responses) {
@@ -1467,10 +1574,12 @@ class IntegrationScenarioTest {
     @Test
     fun `PlaceholderAPI shares each explicit lookup for the refresh and updates changed values`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: legacy")
-        folder.resolve("player-list.yml").writeText("""
+        folder.resolve("player-list.yml").writeText(
+            """
             header: '%{papi:hud_rank|upper} / %{papi:hud_rank|title}'
             footer: '%{papi:hud_rank|lower}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val initial = IntegrationResponses(ranks = mapOf("Alice" to "guide", "Bob" to "builder"))
         scenario("1.20.4", folder, integrations = initial) {
             join("Alice")

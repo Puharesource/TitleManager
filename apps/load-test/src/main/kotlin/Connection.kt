@@ -84,15 +84,22 @@ private class Connection(socket: Socket) {
         while (true) {
             val (packet, data) = read()
             when (packet) {
-                0x0b -> send(0x0a) { writeFloat(10f) } // Acknowledge chunk batch
+                0x0b -> send(0x0a) { writeFloat(10f) }
+
+                // Acknowledge chunk batch
                 0x20 -> error("Disconnected during play ${data.readBytes().decodeToString()}")
+
                 0x2b -> send(0x1b) { writeLong(data.readLong()) }
+
                 0x30 -> hud.joined()
+
                 0x3b -> send(0x2c) { writeInt(data.readInt()) }
+
                 0x46 -> {
                     send(0) { varInt(data.varInt()) } // Confirm teleport
                     send(0x2b) // Player loaded
                 }
+
                 else -> hud.receive(packet, data)
             }
         }

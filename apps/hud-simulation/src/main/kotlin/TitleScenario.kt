@@ -2,8 +2,8 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import dev.tarkan.titlemanager.hud.Client
@@ -12,8 +12,8 @@ import dev.tarkan.titlemanager.hud.Replay
 import dev.tarkan.titlemanager.hud.ReplayClock
 import dev.tarkan.titlemanager.time.Timing
 import org.bukkit.command.CommandSender
-import org.bukkit.craftbukkit.v1_17_R1.Spigot17Server
 import org.bukkit.craftbukkit.v1_17_R1.Spigot17Player
+import org.bukkit.craftbukkit.v1_17_R1.Spigot17Server
 import org.bukkit.craftbukkit.v1_20_R3.modernPlayer
 import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
@@ -29,7 +29,7 @@ data class Trace(
     val tick: Long = packets.lastOrNull()?.tick ?: 0,
     val environment: Environment? = null,
     val tickDurations: Map<Long, Long> = mapOf(0L to 50L),
-    val operations: List<HudOperation> = emptyList()
+    val operations: List<HudOperation> = emptyList(),
 ) {
     fun client(recipient: String): Client {
         val clock = ReplayClock(tickDurations)
@@ -48,9 +48,10 @@ data class Trace(
             val want = expected.packets.getOrNull(index)
             val actual = packets.getOrNull(index)
             if (actual == null || want == null || actual.tick != want.tick ||
-                actual.recipient != want.recipient || actual.id != want.id || !actual.payload.contentEquals(want.payload)) {
+                actual.recipient != want.recipient || actual.id != want.id || !actual.payload.contentEquals(want.payload)
+            ) {
                 throw AssertionError(
-                    "$context packet #${index + 1}: expected ${want.describe()}, got ${actual.describe()}"
+                    "$context packet #${index + 1}: expected ${want.describe()}, got ${actual.describe()}",
                 )
             }
         }
@@ -70,7 +71,9 @@ data class Trace(
         }
     }
 
-    private fun Packet?.describe() = if (this == null) "end of stream" else {
+    private fun Packet?.describe() = if (this == null) {
+        "end of stream"
+    } else {
         "tick $tick $recipient 0x${id.toString(16)} ${payload.toHexString()}"
     }
 }
@@ -79,7 +82,7 @@ open class ServerScenario internal constructor(
     protected val server: SimulatedServer,
     val adapter: String,
     private val roster: Boolean,
-    private val permissionOwner: org.bukkit.plugin.Plugin? = null
+    private val permissionOwner: org.bukkit.plugin.Plugin? = null,
 ) {
     private val stream = mutableListOf<Packet>()
 
@@ -186,12 +189,17 @@ open class ServerScenario internal constructor(
     fun environment() = Environment(
         server.scheduler.currentTick, server.onlinePlayers.map { (it as SimulatedPlayer).snapshot() },
         server.maxPlayers, server.worlds.associate { it.name to it.time },
-        server.timeSource.millis(), server.ticksPerSecond, server.lagMillis, server.integrations.responses, disconnectedAt.toMap()
+        server.timeSource.millis(), server.ticksPerSecond, server.lagMillis, server.integrations.responses, disconnectedAt.toMap(),
     )
 
     internal fun trace() = Trace(
-        version, adapter, stream.toList(), server.scheduler.currentTick, environment(), server.tickDurations.toMap(),
-        server.work.operations.toList()
+        version,
+        adapter,
+        stream.toList(),
+        server.scheduler.currentTick,
+        environment(),
+        server.tickDurations.toMap(),
+        server.work.operations.toList(),
     )
 
     internal fun execute(actions: () -> Unit): Trace {
@@ -205,13 +213,18 @@ open class ServerScenario internal constructor(
 }
 
 class Scenario internal constructor(
-    server: SimulatedServer, adapter: String, roster: Boolean, private val plugin: SimulatedPlugin
+    server: SimulatedServer,
+    adapter: String,
+    roster: Boolean,
+    private val plugin: SimulatedPlugin,
 ) : ServerScenario(server, adapter, roster, plugin) {
     internal val simulation get() = server
     val placeholderRequests get() = server.integrations.placeholderRequests
     val balanceRequests get() = server.integrations.balanceRequests
-    val hudWarning get() = (listOfNotNull(GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning) +
-        plugin.welcomeWarnings).joinToString("\n").ifEmpty { null }
+    val hudWarning get() = (
+        listOfNotNull(GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning) +
+            plugin.welcomeWarnings
+        ).joinToString("\n").ifEmpty { null }
     val bossBars get() = plugin.bossBars
     val countdowns get() = GlobalContext.get().get<CountdownService>()
     val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
@@ -249,8 +262,11 @@ class Scenario internal constructor(
     fun integrations(values: IntegrationResponses) {
         val vaultChanged = server.integrations.install(values)
         // TitleManager detects Vault during startup. Changing amounts alone needs no reload.
-        if (vaultChanged) plugin.reload()
-        else server.integrations.sendLobbyCount()
+        if (vaultChanged) {
+            plugin.reload()
+        } else {
+            server.integrations.sendLobbyCount()
+        }
     }
 
     fun command(line: String, sender: CommandSender = server.consoleSender) {
@@ -293,11 +309,10 @@ private fun withServer(target: TitleTarget, adapter: String?, run: (SimulatedSer
 }
 
 /** Exercise the target's Bukkit conversions without enabling TitleManager or selecting an adapter. */
-fun serverScenario(version: String, roster: Boolean = false, run: ServerScenario.() -> Unit): Trace =
-    withServer(titleTarget(version), null) { server ->
-        val scenario = ServerScenario(server, "server", roster)
-        scenario.execute { scenario.run() }
-    }
+fun serverScenario(version: String, roster: Boolean = false, run: ServerScenario.() -> Unit): Trace = withServer(titleTarget(version), null) { server ->
+    val scenario = ServerScenario(server, "server", roster)
+    scenario.execute { scenario.run() }
+}
 
 data class WelcomePreview(val seed: Long = 0, val variant: String? = null)
 
@@ -310,7 +325,7 @@ fun scenario(
     integrations: IntegrationResponses = IntegrationResponses(),
     welcome: WelcomePreview = WelcomePreview(),
     pauseWorkersDuringLag: Boolean = false,
-    run: Scenario.() -> Unit
+    run: Scenario.() -> Unit,
 ): Trace {
     check(GlobalContext.getOrNull() == null) { "A plugin runtime is already active" }
     val target = titleTarget(version)

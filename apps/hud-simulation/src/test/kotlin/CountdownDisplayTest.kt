@@ -5,34 +5,38 @@ import dev.tarkan.titlemanager.bukkit.api.CountdownCompleteEvent
 import dev.tarkan.titlemanager.bukkit.api.CountdownEvent
 import dev.tarkan.titlemanager.bukkit.api.CountdownPauseEvent
 import dev.tarkan.titlemanager.bukkit.api.CountdownResumeEvent
+import dev.tarkan.titlemanager.hud.PlayerListPacket
+import dev.tarkan.titlemanager.hud.TitlePacket
 import dev.tarkan.titlemanager.time.CountdownNotification
 import dev.tarkan.titlemanager.time.TitleManagerDuration
-import dev.tarkan.titlemanager.hud.TitlePacket
-import dev.tarkan.titlemanager.hud.PlayerListPacket
-import java.io.File
-import org.junit.jupiter.api.io.TempDir
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
+import org.junit.jupiter.api.io.TempDir
 import org.mockbukkit.mockbukkit.MockBukkit
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class CountdownDisplayTest {
     @Test
     fun `inline Countdown text keeps its source format beside an inherited Announcement`(@TempDir folder: File) {
-        folder.configure("""
+        folder.configure(
+            """
             event:
               duration: 8t
               start: automatic
               milestones: {5t: {reference: warning, subtitle: '<gold>Now</gold>'}}
               onComplete: {title: '<green>Done</green>'}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
-        folder.resolve("announcer.yml").writeText("""
+        folder.resolve("announcer.yml").writeText(
+            """
             enabled: false
             textFormat: legacy
             messages: {warning: {title: '&cReady'}}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice", returning = true)
             advanceTo(5)
@@ -45,55 +49,65 @@ class CountdownDisplayTest {
 
     @Test
     fun `a personal Milestone delays its own copy of an Announcement without changing the schedule`(@TempDir folder: File) {
-        folder.configure("""
+        folder.configure(
+            """
             home:
               scope: player
               duration: 10t
               milestones: {5t: {reference: warning, subtitle: Private}}
-        """.trimIndent())
-        folder.resolve("announcer.yml").writeText("""
+            """.trimIndent(),
+        )
+        folder.resolve("announcer.yml").writeText(
+            """
             enabled: true
             messages:
               warning: {title: "Hello %{name}", subtitle: Public, delay: 3t}
             schedules:
               notices: {initialDelay: 12t, interval: 1m, messages: [warning]}
-        """.trimIndent())
-        for (version in listOf("1.8.8", "1.20.4")) scenario(version, folder) {
-            val alice = join("Alice", returning = true)
-            join("Bob", returning = true)
-            checkNotNull(countdowns.personal("home", alice.uniqueId)).start()
-            advanceTo(8)
-            assertEquals(null, client("Alice").title)
-            advanceTo(9)
-            assertEquals("Hello Alice", client("Alice").title)
-            assertEquals("Private", client("Alice").subtitle)
-            assertEquals(0, packets("Bob").size)
-            advanceTo(16)
-            for (name in listOf("Alice", "Bob")) {
-                assertEquals("Hello $name", client(name).title)
-                assertEquals("Public", client(name).subtitle)
+            """.trimIndent(),
+        )
+        for (version in listOf("1.8.8", "1.20.4")) {
+            scenario(version, folder) {
+                val alice = join("Alice", returning = true)
+                join("Bob", returning = true)
+                checkNotNull(countdowns.personal("home", alice.uniqueId)).start()
+                advanceTo(8)
+                assertEquals(null, client("Alice").title)
+                advanceTo(9)
+                assertEquals("Hello Alice", client("Alice").title)
+                assertEquals("Private", client("Alice").subtitle)
+                assertEquals(0, packets("Bob").size)
+                advanceTo(16)
+                for (name in listOf("Alice", "Bob")) {
+                    assertEquals("Hello $name", client(name).title)
+                    assertEquals("Public", client(name).subtitle)
+                }
             }
         }
     }
 
     @Test
     fun `a running server Countdown uses reloaded Announcements after lag for each ending`(@TempDir folder: File) {
-        folder.configure("""
+        folder.configure(
+            """
             event:
               duration: 12s
               start: automatic
               milestones: {10s: early, 5s: late}
               onComplete: finished
               onCancel: {reference: stopped, subtitle: Cancelled}
-        """.trimIndent())
-        fun messages(warning: String) = folder.resolve("announcer.yml").writeText("""
+            """.trimIndent(),
+        )
+        fun messages(warning: String) = folder.resolve("announcer.yml").writeText(
+            """
             enabled: false
             messages:
               early: {title: Obsolete}
               late: {title: "$warning"}
               finished: {title: Done}
               stopped: {title: Stopped}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         messages("Previous")
         scenario("1.20.4", folder) {
             join("Alice", returning = true)
@@ -110,8 +124,10 @@ class CountdownDisplayTest {
             timer.cancel()
             advanceTo(88)
             for (name in listOf("Alice", "Bob")) {
-                assertEquals(listOf("New", "Done", "Stopped"),
-                    decoded(name).filterIsInstance<TitlePacket.Title>().map { it.text }.filter(String::isNotEmpty))
+                assertEquals(
+                    listOf("New", "Done", "Stopped"),
+                    decoded(name).filterIsInstance<TitlePacket.Title>().map { it.text }.filter(String::isNotEmpty),
+                )
                 assertEquals("Cancelled", client(name).subtitle)
             }
         }
@@ -119,9 +135,11 @@ class CountdownDisplayTest {
 
     @Test
     fun `a hundred personal warnings never broadcast or replay after the player leaves`(@TempDir folder: File) {
-        folder.configure((1..100).joinToString("\n") { id ->
-            "home$id: {scope: player, duration: 10t, milestones: {9t: notice, 5t: notice}, onComplete: notice}"
-        })
+        folder.configure(
+            (1..100).joinToString("\n") { id ->
+                "home$id: {scope: player, duration: 10t, milestones: {9t: notice, 5t: notice}, onComplete: notice}"
+            },
+        )
         folder.resolve("announcer.yml").writeText("messages: {notice: {title: Private, delay: 2t}}")
         scenario("1.20.4", folder) {
             val alice = join("Alice", returning = true)
@@ -139,39 +157,46 @@ class CountdownDisplayTest {
 
     @Test
     fun `personal warnings and endings stay with their owner and reset sends nothing`(@TempDir folder: File) {
-        folder.configure("""
+        folder.configure(
+            """
             home:
               scope: player
               duration: 10t
               milestones: {5: {title: Soon}}
               onComplete: {title: Done}
               onCancel: {title: Stopped}
-        """.trimIndent())
-        for (version in listOf("1.8.8", "1.20.4")) scenario(version, folder) {
-            val alice = join("Alice", returning = true)
-            join("Bob", returning = true)
-            val timer = checkNotNull(countdowns.personal("home", alice.uniqueId))
-            timer.start()
-            advanceTo(7)
-            assertEquals("Soon", client("Alice").title)
-            timer.cancel()
-            advanceTo(10)
-            timer.start()
-            timer.reset()
-            timer.start()
-            timer.subtract(TitleManagerDuration.ticks(100))
-            advanceTo(15)
-            timer.start()
-            advanceTo(30)
-            assertEquals(listOf("Soon", "Stopped", "Done", "Soon", "Done"),
-                decoded("Alice").filterIsInstance<TitlePacket.Title>().map { it.text }.filter(String::isNotEmpty))
-            assertEquals(0, packets("Bob").size)
+            """.trimIndent(),
+        )
+        for (version in listOf("1.8.8", "1.20.4")) {
+            scenario(version, folder) {
+                val alice = join("Alice", returning = true)
+                join("Bob", returning = true)
+                val timer = checkNotNull(countdowns.personal("home", alice.uniqueId))
+                timer.start()
+                advanceTo(7)
+                assertEquals("Soon", client("Alice").title)
+                timer.cancel()
+                advanceTo(10)
+                timer.start()
+                timer.reset()
+                timer.start()
+                timer.subtract(TitleManagerDuration.ticks(100))
+                advanceTo(15)
+                timer.start()
+                advanceTo(30)
+                assertEquals(
+                    listOf("Soon", "Stopped", "Done", "Soon", "Done"),
+                    decoded("Alice").filterIsInstance<TitlePacket.Title>().map { it.text }.filter(String::isNotEmpty),
+                )
+                assertEquals(0, packets("Bob").size)
+            }
         }
     }
 
     @Test
     fun `lag delivers only the latest warning to each player even with schedules disabled`(@TempDir folder: File) {
-        folder.configure("""
+        folder.configure(
+            """
             event:
               duration: 12s
               start: automatic
@@ -182,7 +207,8 @@ class CountdownDisplayTest {
                   timings: {fadeIn: 0t, stay: 70t, fadeOut: 0t}
                   actionbar: {text: Ready, delay: 2t}
                 10s: {title: Obsolete}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         folder.resolve("announcer.yml").writeText("enabled: false")
         scenario("1.20.4", folder) {
             val warnings = mutableListOf<Pair<TitleManagerDuration, Boolean>>()
@@ -215,9 +241,12 @@ class CountdownDisplayTest {
             timing(lagMillis = 40950)
             advanceTo(7)
             val alice = join("Alice")
-            api.showPersistentActionbar(alice, "%{countdown} %{countdown:Restart} %{countdown:Restart:remaining} " +
-                "%{countdown:Restart:elapsed} %{countdown:Restart:percentage} %{countdown:Restart:seconds} " +
-                "%{countdown:Restart:state} %{countdown:Restart:HH:mm:ss}")
+            api.showPersistentActionbar(
+                alice,
+                "%{countdown} %{countdown:Restart} %{countdown:Restart:remaining} " +
+                    "%{countdown:Restart:elapsed} %{countdown:Restart:percentage} %{countdown:Restart:seconds} " +
+                    "%{countdown:Restart:state} %{countdown:Restart:HH:mm:ss}",
+            )
             advanceTo(8)
             assertEquals("Lobby 04:32 04:32 05:28 45.33 272 running 00:04:32", client("Alice").actionbar)
         }
@@ -229,8 +258,11 @@ class CountdownDisplayTest {
         scenario("1.20.4", folder) {
             val alice = join("Alice")
             val event = checkNotNull(countdowns.global("event"))
-            api.showPersistentActionbar(alice, "%{countdown:event:state} %{countdown:event} %{countdown:event:HH:mm:ss} " +
-                "%{countdown:event:seconds} %{countdown:event:percentage}")
+            api.showPersistentActionbar(
+                alice,
+                "%{countdown:event:state} %{countdown:event} %{countdown:event:HH:mm:ss} " +
+                    "%{countdown:event:seconds} %{countdown:event:percentage}",
+            )
             fun checkAt(tick: Long, expected: String) {
                 advanceTo(tick)
                 assertEquals(expected, client("Alice").actionbar)
@@ -254,34 +286,40 @@ class CountdownDisplayTest {
         folder.configure("event: {duration: 4s, start: automatic}")
         folder.resolve("scoreboard.yml").writeText("title: Time\nrows: ['%{countdown:event}']")
         folder.resolve("player-list.yml").writeText("header: '%{countdown:event}'\nfooter: '%{countdown:event:state}'")
-        for (version in listOf("1.8.8", "1.20.4")) scenario(version, folder) {
-            fun watch(name: String) {
-                join(name, returning = true)
-                command("tm msg -fadein=0 -stay=50 -fadeout=0 $name %{countdown:event}<nl>%{countdown:event:seconds}")
-                command("tm amsg -duration=50t $name %{countdown:event}")
+        for (version in listOf("1.8.8", "1.20.4")) {
+            scenario(version, folder) {
+                fun watch(name: String) {
+                    join(name, returning = true)
+                    command("tm msg -fadein=0 -stay=50 -fadeout=0 $name %{countdown:event}<nl>%{countdown:event:seconds}")
+                    command("tm amsg -duration=50t $name %{countdown:event}")
+                }
+                watch("Alice")
+                watch("Bob")
+                advanceTo(25)
+                watch("Late")
+                advanceTo(35)
+                for (name in listOf("Alice", "Bob", "Late")) {
+                    val screen = client(name).apply { playerListOpen = true }
+                    assertEquals("00:03", screen.actionbar)
+                    assertEquals("00:03", screen.sidebar!!.rows.single().text)
+                    assertEquals("00:03", screen.playerList!!.header)
+                    assertEquals("00:03", screen.title)
+                    assertEquals("3", screen.subtitle)
+                }
+                advanceTo(51)
+                assertEquals(null, client("Alice").title)
+                assertEquals(null, client("Alice").actionbar)
+                assertEquals("00:02", client("Late").title)
+                advanceTo(100)
+                assertEquals(
+                    listOf("00:04", "00:03", "00:02"),
+                    decoded("Alice").filterIsInstance<TitlePacket.Title>().map { it.text },
+                )
+                assertEquals(
+                    listOf("00:04", "00:03", "00:02", "00:01", "00:00"),
+                    decoded("Alice").filterIsInstance<PlayerListPacket.HeaderFooter>().map { it.header },
+                )
             }
-            watch("Alice")
-            watch("Bob")
-            advanceTo(25)
-            watch("Late")
-            advanceTo(35)
-            for (name in listOf("Alice", "Bob", "Late")) {
-                val screen = client(name).apply { playerListOpen = true }
-                assertEquals("00:03", screen.actionbar)
-                assertEquals("00:03", screen.sidebar!!.rows.single().text)
-                assertEquals("00:03", screen.playerList!!.header)
-                assertEquals("00:03", screen.title)
-                assertEquals("3", screen.subtitle)
-            }
-            advanceTo(51)
-            assertEquals(null, client("Alice").title)
-            assertEquals(null, client("Alice").actionbar)
-            assertEquals("00:02", client("Late").title)
-            advanceTo(100)
-            assertEquals(listOf("00:04", "00:03", "00:02"),
-                decoded("Alice").filterIsInstance<TitlePacket.Title>().map { it.text })
-            assertEquals(listOf("00:04", "00:03", "00:02", "00:01", "00:00"),
-                decoded("Alice").filterIsInstance<PlayerListPacket.HeaderFooter>().map { it.header })
         }
     }
 
@@ -363,8 +401,12 @@ class CountdownDisplayTest {
         val actual = scenario(version, folder) {
             val observer = MockBukkit.createMockPlugin("Observer")
             val events = mutableListOf<CountdownEvent>()
-            for (type in listOf(CountdownPauseEvent::class.java, CountdownAdjustEvent::class.java,
-                CountdownResumeEvent::class.java, CountdownCompleteEvent::class.java)) {
+            for (type in listOf(
+                CountdownPauseEvent::class.java,
+                CountdownAdjustEvent::class.java,
+                CountdownResumeEvent::class.java,
+                CountdownCompleteEvent::class.java,
+            )) {
                 observer.server.pluginManager.registerEvent(type, object : Listener {}, EventPriority.NORMAL, { _, event ->
                     events += event as CountdownEvent
                 }, observer)
@@ -389,8 +431,12 @@ class CountdownDisplayTest {
         }
         for (name in names) {
             val packets = actual.packets.filter { it.recipient == name }
-            actual.copy(packets = packets).assertMatches(expected.copy(adapter = actual.adapter,
-                packets = expected.packets.filter { it.recipient == name }))
+            actual.copy(packets = packets).assertMatches(
+                expected.copy(
+                    adapter = actual.adapter,
+                    packets = expected.packets.filter { it.recipient == name },
+                ),
+            )
         }
     }
 

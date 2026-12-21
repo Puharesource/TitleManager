@@ -18,7 +18,7 @@ class CountdownCommandTest {
               race: {duration: 40t}
               event: {deadline: "1970-01-01T00:01:00Z"}
               home: {scope: player, duration: 10s}
-        """.trimIndent()
+        """.trimIndent(),
     )
 
     @Test
@@ -136,9 +136,11 @@ class CountdownCommandTest {
                 command("tm cd start -player=Alice home")
                 command("tm cd start -player=Bob home")
                 for (id in listOf("race", "home")) {
-                    for (flag in listOf("-player", "-player=", "-pleyer=Bob", "-player=Bo", "-player=missing",
+                    for (flag in listOf(
+                        "-player", "-player=", "-pleyer=Bob", "-player=Bo", "-player=missing",
                         "-player=1-2-3-4-5", "-player=00000000-0000-0000-0000-000000000001",
-                        "-player=Bob -player=Alice", "-world=world", "-silent=no")) {
+                        "-player=Bob -player=Alice", "-world=world", "-silent=no",
+                    )) {
                         command("tm cd cancel -silent $flag $id", alice)
                         checkNotNull(alice.nextMessage()) { flag }
                     }
@@ -201,8 +203,10 @@ class CountdownCommandTest {
                 val bob = join("Bob", returning = true)
                 val root = checkNotNull(alice.server.getPluginCommand("titlemanager"))
                 fun complete(vararg args: String) = root.tabComplete(alice, "tm", arrayOf("cd", *args))
-                val names = listOf("start", "restart", "pause", "resume", "add", "subtract", "setdeadline",
-                    "reset", "cancel", "status", "list")
+                val names = listOf(
+                    "start", "restart", "pause", "resume", "add", "subtract", "setdeadline",
+                    "reset", "cancel", "status", "list",
+                )
                 for (operation in names) {
                     command("tm countdown $operation", alice)
                     assertContains(checkNotNull(alice.nextMessage()), "titlemanager.command.countdown.$operation")

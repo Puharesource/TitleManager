@@ -4,25 +4,27 @@ import dev.tarkan.titlemanager.bukkit.api.BossBarColor
 import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
 import dev.tarkan.titlemanager.bukkit.api.BossBarStyle
 import dev.tarkan.titlemanager.hud.BossBarEffects
+import org.bukkit.boss.BarColor
+import org.bukkit.boss.BarStyle
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import org.bukkit.boss.BarColor
-import org.bukkit.boss.BarStyle
 
 class BossBarDeliveryTest {
     @Test
     fun `1_8 reports unavailable Boss bars and still delivers Actionbars`() {
-        for (version in listOf("1.8", "1.8.3", "1.8.8")) scenario(version) {
-            val alice = join("Alice").apply { isOp = true }
-            assertFailsWith<UnsupportedOperationException> { api.showBossBar(alice, BossBarDisplay("Quest")) }
-            api.sendActionbar(alice, "Ready")
-            advanceTo(2)
-            assertEquals("Ready", client("Alice").actionbar)
-            command("tm diagnostics", alice)
-            advanceTo(4)
-            assertContains(generateSequence { alice.nextMessage() }.joinToString(), "boss-bar=unavailable (requires Minecraft 1.9+")
+        for (version in listOf("1.8", "1.8.3", "1.8.8")) {
+            scenario(version) {
+                val alice = join("Alice").apply { isOp = true }
+                assertFailsWith<UnsupportedOperationException> { api.showBossBar(alice, BossBarDisplay("Quest")) }
+                api.sendActionbar(alice, "Ready")
+                advanceTo(2)
+                assertEquals("Ready", client("Alice").actionbar)
+                command("tm diagnostics", alice)
+                advanceTo(4)
+                assertContains(generateSequence { alice.nextMessage() }.joinToString(), "boss-bar=unavailable (requires Minecraft 1.9+")
+            }
         }
     }
 
@@ -102,7 +104,8 @@ class BossBarDeliveryTest {
             val fog = if (linked) "0502" else "0504"
             assertEquals(
                 listOf(quest, "0501", "0500", "0502", "0500", fog, "0500", quest.dropLast(1) + "1", fog, "01", "01"),
-                trace.packets.map { it.payload.toHexString().drop(32) }, version
+                trace.packets.map { it.payload.toHexString().drop(32) },
+                version,
             )
         }
     }
@@ -135,7 +138,7 @@ class BossBarDeliveryTest {
         }
         assertEquals(
             listOf("040000", "040100", "040200", "040300", "040400", "040500", "040600", "040601", "040602", "040603", "040604", "01"),
-            trace.packets.drop(3).map { it.payload.toHexString().drop(32) }
+            trace.packets.drop(3).map { it.payload.toHexString().drop(32) },
         )
     }
 
@@ -159,8 +162,10 @@ class BossBarDeliveryTest {
                 session.close()
             }
             assertEquals(List(8) { 0x0a }, trace.packets.map { it.id })
-            assertEquals(listOf(add, "0501", "0500", "0502", "0500", "0504", "0500", "01"),
-                trace.packets.map { it.payload.toHexString().drop(32) })
+            assertEquals(
+                listOf(add, "0501", "0500", "0502", "0500", "0504", "0500", "01"),
+                trace.packets.map { it.payload.toHexString().drop(32) },
+            )
         }
     }
 
@@ -171,8 +176,13 @@ class BossBarDeliveryTest {
                 val alice = join("Alice")
                 val plain = BossBarDisplay("Quest")
                 val bar = api.showBossBar(alice, plain)
-                val display = plain.copy(text = "Done", progress = 50.0, color = BossBarColor.BLUE,
-                    style = BossBarStyle.SEGMENTED_10, darkenSky = true)
+                val display = plain.copy(
+                    text = "Done",
+                    progress = 50.0,
+                    color = BossBarColor.BLUE,
+                    style = BossBarStyle.SEGMENTED_10,
+                    darkenSky = true,
+                )
                 bar.update(display)
                 bar.update(display)
                 val visible = client("Alice").bossBars.single()

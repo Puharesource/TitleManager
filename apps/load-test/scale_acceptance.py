@@ -1,12 +1,13 @@
 """Opt-in scaling and stability checks at the Gradle-driven Paper boundary."""
+
 import json
 import os
-from pathlib import Path
 import signal
 import subprocess
 import tempfile
 import time
 import unittest
+from pathlib import Path
 
 from eula import accepted
 
@@ -14,17 +15,31 @@ from eula import accepted
 @unittest.skipUnless(accepted(), "Minecraft EULA opt-in required")
 class ScaleTest(unittest.TestCase):
     def reports(self, profile, *options):
-        result = subprocess.run([
-            "./gradlew", "--console=plain", "loadTest",
-            f"-PloadTestProfile={profile}", *options,
-        ], cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, timeout=900)
+        result = subprocess.run(
+            [
+                "./gradlew",
+                "--console=plain",
+                "loadTest",
+                f"-PloadTestProfile={profile}",
+                *options,
+            ],
+            cwd=Path(__file__).resolve().parents[2],
+            capture_output=True,
+            text=True,
+            timeout=900,
+        )
         self.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-10000:])
-        return [json.loads(Path(line.removeprefix("Performance report: ")).read_text())
-                for line in result.stdout.splitlines() if line.startswith("Performance report: ")]
+        return [
+            json.loads(Path(line.removeprefix("Performance report: ")).read_text())
+            for line in result.stdout.splitlines()
+            if line.startswith("Performance report: ")
+        ]
 
     def test_stress(self):
         reports = self.reports("stress")
-        self.assertEqual([report["metadata"]["players"] for report in reports], [500, 1000])
+        self.assertEqual(
+            [report["metadata"]["players"] for report in reports], [500, 1000]
+        )
         for count, report in zip((500, 1000), reports):
             self.assertEqual(report["metadata"]["profile"], "stress")
             steady = report["phases"]["steady"]
@@ -40,7 +55,7 @@ class ScaleTest(unittest.TestCase):
             self.assertEqual(report["phases"]["disconnect"]["finalPlayers"], 0)
 
     def test_soak(self):
-        report, = self.reports("soak", "-PloadTestCycles=2")
+        (report,) = self.reports("soak", "-PloadTestCycles=2")
         self.assertEqual(report["metadata"]["profile"], "soak")
         self.assertEqual(report["metadata"]["cycles"], 2)
         self.assertIn("saturated", report["clients"])
@@ -59,15 +74,31 @@ class ScaleTest(unittest.TestCase):
             self.assertIn("retainedPlayers", clean["resources"])
         for population in ("steady", "cleanup"):
             change = report["growth"][population]
-            for metric in ("retainedBytes", "platformThreads", "liveJobs", "cacheEntries", "playerContexts"):
+            for metric in (
+                "retainedBytes",
+                "platformThreads",
+                "liveJobs",
+                "cacheEntries",
+                "playerContexts",
+            ):
                 self.assertIn(metric, change)
 
     def test_interrupted_generator(self):
         # Induce measurable scheduling lag, then stop only this run's client JVM.
-        with tempfile.TemporaryFile(mode="w+") as output, subprocess.Popen([
-            "./gradlew", "--console=plain", "loadTest",
-            "-PloadTestProfile=stress",
-        ], cwd=Path(__file__).resolve().parents[2], stdout=output, stderr=subprocess.STDOUT) as task:
+        with (
+            tempfile.TemporaryFile(mode="w+") as output,
+            subprocess.Popen(
+                [
+                    "./gradlew",
+                    "--console=plain",
+                    "loadTest",
+                    "-PloadTestProfile=stress",
+                ],
+                cwd=Path(__file__).resolve().parents[2],
+                stdout=output,
+                stderr=subprocess.STDOUT,
+            ) as task,
+        ):
             deadline = time.monotonic() + 180
             while task.poll() is None and time.monotonic() < deadline:
                 text = os.pread(output.fileno(), output.tell(), 0).decode()

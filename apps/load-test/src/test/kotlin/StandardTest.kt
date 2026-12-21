@@ -16,9 +16,13 @@ class StandardTest {
         }
         val rows = listOf("Player TM0001", "World world", "Online 1") + (4..15).map { "Row %02d".format(it) }
         return Snapshot(
-            "TM0001", PlayerList(field(0, "Animated TM0001"), field(1, "Playing world"), emptyList()),
+            "TM0001",
+            PlayerList(field(0, "Animated TM0001"), field(1, "Playing world"), emptyList()),
             Sidebar(field(2, "Animated"), rows.mapIndexed { i, row -> SidebarRow(field(i + 3, row), i) }.reversed()),
-            null, null, 0.0, null
+            null,
+            null,
+            0.0,
+            null,
         )
     }
 
@@ -44,12 +48,18 @@ class StandardTest {
             val color = if (nether) "§c" else "§b"
             val divider = if (nether) "§c§m" else "§6§m"
             val bar = divider + "-".repeat(34)
-            val rows = listOf(bar, "$color> Player Name", color + name, "", "$color> Online", "${color}2 players",
-                "", "$color> Server Time", "${color}12:00", bar)
+            val rows = listOf(
+                bar, "$color> Player Name", color + name, "", "$color> Online", "${color}2 players",
+                "", "$color> Server Time", "${color}12:00", bar,
+            )
             return Snapshot(
-                name, PlayerList("§3My Server", "§7---§b-§7------ §72 Online Players ------§b-§7---", emptyList()),
+                name,
+                PlayerList("§3My Server", "§7---§b-§7------ §72 Online Players ------§b-§7---", emptyList()),
                 Sidebar(if (nether) "§4My Server" else "§3My Server", rows.mapIndexed { i, row -> SidebarRow(row, i) }.reversed()),
-                null, null, 0.0, null
+                null,
+                null,
+                0.0,
+                null,
             )
         }
 

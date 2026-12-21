@@ -1,9 +1,10 @@
 """Standard acceptance at the Gradle-driven Paper boundary."""
+
 import json
-from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 from eula import accepted
 
@@ -11,10 +12,18 @@ from eula import accepted
 @unittest.skipUnless(accepted(), "Minecraft EULA opt-in required")
 class StandardTest(unittest.TestCase):
     def test_standard_workload(self):
-        result = subprocess.run([
-            "./gradlew", "--console=plain", "loadTest",
-            "-PloadTestProfile=standard",
-        ], cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, timeout=420)
+        result = subprocess.run(
+            [
+                "./gradlew",
+                "--console=plain",
+                "loadTest",
+                "-PloadTestProfile=standard",
+            ],
+            cwd=Path(__file__).resolve().parents[2],
+            capture_output=True,
+            text=True,
+            timeout=420,
+        )
         self.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-10000:])
         self.assertIn("Performance report: ", result.stdout[-2000:])
         path = result.stdout.split("Performance report: ")[1].splitlines()[0]
@@ -30,7 +39,13 @@ class StandardTest(unittest.TestCase):
         self.verify_comparison(path, report)
 
     def verify_workloads(self, report):
-        for phase in ["steady", "reload-static", "static", "reload-animated", "animated"]:
+        for phase in [
+            "steady",
+            "reload-static",
+            "static",
+            "reload-animated",
+            "animated",
+        ]:
             with self.subTest(phase=phase):
                 sample = report["phases"][phase]
                 self.assertEqual(sample["verifiedPlayers"], 100)
@@ -55,7 +70,9 @@ class StandardTest(unittest.TestCase):
 
     def verify_comparison(self, path, report):
         compare = Path(__file__).with_name("compare_standard.py")
-        result = subprocess.run(["python3", compare, path, path], text=True, capture_output=True)
+        result = subprocess.run(
+            ["python3", compare, path, path], text=True, capture_output=True
+        )
         if report["metadata"]["dirty"]:
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("clean", result.stderr)
@@ -67,6 +84,8 @@ class StandardTest(unittest.TestCase):
             candidate = Path(directory) / "candidate.json"
             report["metadata"]["fixtures"]["animated/scoreboard.yml"] = "changed"
             candidate.write_text(json.dumps(report))
-            result = subprocess.run(["python3", compare, path, candidate], text=True, capture_output=True)
+            result = subprocess.run(
+                ["python3", compare, path, candidate], text=True, capture_output=True
+            )
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("fixtures", result.stderr)

@@ -25,7 +25,9 @@ REPORT = Path("build/reports/detekt.json")
 
 
 def verified_jar():
-    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "titlemanager"
+    cache = (
+        Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "titlemanager"
+    )
     jar = Path(os.environ.get("DETEKT_JAR", cache / JAR))
     if "DETEKT_JAR" not in os.environ and not jar.exists():
         cache.mkdir(parents=True, exist_ok=True)
@@ -50,18 +52,30 @@ def resolve(revision):
     if revision is None:
         return None
     return subprocess.check_output(
-        ["git", "rev-parse", "--verify", "--end-of-options", revision + "^{tree}"], text=True
+        ["git", "rev-parse", "--verify", "--end-of-options", revision + "^{tree}"],
+        text=True,
     ).strip()
 
 
 def snapshot(root, tree):
     if tree:
-        data = subprocess.check_output(["git", "archive", "--format=zip", tree, "--", SOURCES])
+        data = subprocess.check_output(
+            ["git", "archive", "--format=zip", tree, "--", SOURCES]
+        )
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             archive.extractall(root)
     else:
         paths = subprocess.check_output(
-            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", SOURCES]
+            [
+                "git",
+                "ls-files",
+                "-z",
+                "--cached",
+                "--others",
+                "--exclude-standard",
+                "--",
+                SOURCES,
+            ]
         )
         for path in os.fsdecode(paths).split("\0"):
             if not path or not Path(path).exists():
@@ -72,7 +86,8 @@ def snapshot(root, tree):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
     sources = Counter(
-        path.relative_to(root).as_posix().partition("/kotlin/")[0] for path in root.rglob("*.kt")
+        path.relative_to(root).as_posix().partition("/kotlin/")[0]
+        for path in root.rglob("*.kt")
     )
     if not sources:
         raise ValueError("No maintained Kotlin sources")
@@ -81,15 +96,24 @@ def snapshot(root, tree):
 
 def scan(jar, root, report):
     probe = root / "DetektProbe.kt"
-    probe.write_text("class DetektProbe { override fun equals(other: Any?) = this === other }\n")
+    probe.write_text(
+        "class DetektProbe { override fun equals(other: Any?) = this === other }\n"
+    )
     process = subprocess.run(
         [
-            "java", "-jar", jar,
-            "--config", CONFIG,
-            "--analysis-mode", "light",
-            "--base-path", root,
-            "--input", root,
-            "--report", f"checkstyle:{report}",
+            "java",
+            "-jar",
+            jar,
+            "--config",
+            CONFIG,
+            "--analysis-mode",
+            "light",
+            "--base-path",
+            root,
+            "--input",
+            root,
+            "--report",
+            f"checkstyle:{report}",
             "--debug",
         ],
         check=False,
@@ -110,13 +134,15 @@ def scan(jar, root, report):
             if file.attrib["name"] == probe.name:
                 detected |= error.attrib["source"] == "detekt.EqualsWithHashCodeExist"
                 continue
-            findings.append({
-                "path": file.attrib["name"],
-                "rule": error.attrib["source"].removeprefix("detekt."),
-                "line": int(error.attrib["line"]),
-                "column": int(error.attrib["column"]),
-                "message": error.attrib["message"],
-            })
+            findings.append(
+                {
+                    "path": file.attrib["name"],
+                    "rule": error.attrib["source"].removeprefix("detekt."),
+                    "line": int(error.attrib["line"]),
+                    "column": int(error.attrib["column"]),
+                    "message": error.attrib["message"],
+                }
+            )
     if not detected:
         raise ValueError("detekt failed to identify the analysis probe")
     return findings
@@ -124,7 +150,12 @@ def scan(jar, root, report):
 
 def fingerprint(root, issue):
     source = (root / issue["path"]).read_text(encoding="utf-8").splitlines()
-    return issue["path"], issue["rule"], issue["message"], source[issue["line"] - 1].strip()
+    return (
+        issue["path"],
+        issue["rule"],
+        issue["message"],
+        source[issue["line"] - 1].strip(),
+    )
 
 
 def analyze(base, candidate):
@@ -153,15 +184,24 @@ def analyze(base, candidate):
                 issue["status"] = "new" if base else "unclassified"
                 status = "findings"
     return {
-        "status": status, "version": VERSION, "mode": "light",
-        "baseTree": base, "candidateTree": candidate, "sources": sources, "findings": findings,
+        "status": status,
+        "version": VERSION,
+        "mode": "light",
+        "baseTree": base,
+        "candidateTree": candidate,
+        "sources": sources,
+        "findings": findings,
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", help="explicit merge base against which to classify new findings")
-    parser.add_argument("--candidate", help="Git revision or tree to inspect (default: working tree)")
+    parser.add_argument(
+        "--base", help="explicit merge base against which to classify new findings"
+    )
+    parser.add_argument(
+        "--candidate", help="Git revision or tree to inspect (default: working tree)"
+    )
     args = parser.parse_args()
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.unlink(missing_ok=True)
@@ -175,13 +215,25 @@ def main():
         )
         for issue in result["findings"]:
             if issue["status"] != "existing":
-                print(f"{issue['path']}:{issue['line']}:{issue['column']} "
-                      f"[{issue['rule']}] {issue['message']}")
-    except (OSError, ValueError, ET.ParseError, KeyError, zipfile.BadZipFile, IndexError, subprocess.CalledProcessError) as error:
+                print(
+                    f"{issue['path']}:{issue['line']}:{issue['column']} "
+                    f"[{issue['rule']}] {issue['message']}"
+                )
+    except (
+        OSError,
+        ValueError,
+        ET.ParseError,
+        KeyError,
+        zipfile.BadZipFile,
+        IndexError,
+        subprocess.CalledProcessError,
+    ) as error:
         print(f"detekt unavailable: {error}", file=sys.stderr)
         result = {"status": "unavailable", "error": str(error)}
     REPORT.write_text(json.dumps(result, indent=2) + "\n")
-    return {"clean": 0, "existing": 0, "findings": 1, "unavailable": 2}[result["status"]]
+    return {"clean": 0, "existing": 0, "findings": 1, "unavailable": 2}[
+        result["status"]
+    ]
 
 
 if __name__ == "__main__":

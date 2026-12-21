@@ -38,7 +38,7 @@ data class PlayerState(
     val dimension: String,
     val uuid: String,
     val actionbarSuspended: Boolean,
-    val pluginBossBar: Boolean
+    val pluginBossBar: Boolean,
 )
 
 @Serializable
@@ -52,7 +52,7 @@ data class Environment(
     val lagMillis: Long,
     val integrations: IntegrationResponses,
     // Preserve historical packets in the inspector but start a fresh client after each disconnect.
-    val disconnectedAt: Map<String, Int>
+    val disconnectedAt: Map<String, Int>,
 )
 
 /** Same inputs for Kotlin scenarios and the viewer's timed replay. */
@@ -111,7 +111,7 @@ sealed interface EnvironmentInput {
         val dimension: String? = null,
         val uuid: String? = null,
         val actionbarSuspended: Boolean? = null,
-        val pluginBossBar: Boolean? = null
+        val pluginBossBar: Boolean? = null,
     ) : EnvironmentInput {
         override fun applyTo(scenario: Scenario) {
             scenario.updatePlayer(this)

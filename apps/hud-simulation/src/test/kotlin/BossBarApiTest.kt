@@ -4,12 +4,12 @@ import dev.tarkan.titlemanager.bukkit.api.BossBarColor
 import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
 import dev.tarkan.titlemanager.hud.BossBarEffects
 import dev.tarkan.titlemanager.time.TitleManagerDuration
+import org.mockbukkit.mockbukkit.MockBukkit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.mockbukkit.mockbukkit.MockBukkit
 
 class BossBarApiTest {
     private fun settings(bar: String = "progress: {type: controlled, text: Quest}") = mapOf(
@@ -18,7 +18,7 @@ class BossBarApiTest {
         "welcome-actionbar.yml" to "enabled: false\nfirstJoin: {enabled: false}\nworlds: {}",
         "player-list.yml" to "enabled: false\nworlds: {}",
         "scoreboard.yml" to "enabled: false\nworlds: {}",
-        "boss-bars.yml" to "enabled: true\nbars:\n  $bar"
+        "boss-bars.yml" to "enabled: true\nbars:\n  $bar",
     )
 
     @Test
@@ -53,8 +53,12 @@ class BossBarApiTest {
                 val alice = join("Alice")
                 val owner = MockBukkit.createMockPlugin("Shop")
                 val sale = api.broadcastBossBar(owner, "progress", BossBarOptions("Sale", progress = 75.0))
-                val offer = api.showBossBar(owner, alice, "progress",
-                    BossBarOptions("Coupon", TitleManagerDuration.ticks(20), 30.0, BossBarColor.RED))
+                val offer = api.showBossBar(
+                    owner,
+                    alice,
+                    "progress",
+                    BossBarOptions("Coupon", TitleManagerDuration.ticks(20), 30.0, BossBarColor.RED),
+                )
                 val coupon = client("Alice").bossBars.single()
                 assertEquals("Coupon", coupon.text)
                 assertEquals("RED", coupon.color)
@@ -123,8 +127,10 @@ class BossBarApiTest {
                 assertFalse(old.isActive)
                 assertTrue(current.isVisible(alice))
                 assertEquals(count, packets("Alice").size)
-                assertEquals(sale.copy(text = "New", color = "YELLOW", progress = 0.75f),
-                    client("Alice").bossBars.single())
+                assertEquals(
+                    sale.copy(text = "New", color = "YELLOW", progress = 0.75f),
+                    client("Alice").bossBars.single(),
+                )
             }
         }
     }

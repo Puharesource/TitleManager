@@ -7,14 +7,14 @@ import kotlin.test.assertEquals
 class AnimationStallTest {
     private val files = mapOf(
         "animations/pulse.txt" to "[4]Blue\n[4]Gold\n[4]Pink\n",
-        "animations/greeting.txt" to "[4]Blue %{name}\n[4]Gold %{name}\n[4]Pink %{name}\n"
+        "animations/greeting.txt" to "[4]Blue %{name}\n[4]Gold %{name}\n[4]Pink %{name}\n",
     )
 
     @Test
     fun `composed effects skip stale frames and preserve player values after a stall`() {
         val inputs = mapOf(
             "advanced.yml" to "usingConfig: true\ntextFormat: mixed",
-            "player-list.yml" to "header: 'Hi \${motion:[steps=split+sparkle,ticks=2,hold=20]%{name}}'\nfooter: Lobby\nupdateIntervalMilliseconds: 100"
+            "player-list.yml" to "header: 'Hi \${motion:[steps=split+sparkle,ticks=2,hold=20]%{name}}'\nfooter: Lobby\nupdateIntervalMilliseconds: 100",
         )
         withViewerFiles(inputs) { folder ->
             scenario("1.20.4", folder, pauseWorkersDuringLag = true) {
@@ -37,7 +37,7 @@ class AnimationStallTest {
             "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
             "animations/fast.txt" to (0..15).joinToString("\n") { "[1]F$it" },
             "player-list.yml" to "header: '\${fast}'\nfooter: Lobby\nupdateIntervalMilliseconds: 100",
-            "scoreboard.yml" to "title: '\${fast}'\nrows: [{text: Row, value: '\${fast}'}]\nupdateIntervalMilliseconds: 100"
+            "scoreboard.yml" to "title: '\${fast}'\nrows: [{text: Row, value: '\${fast}'}]\nupdateIntervalMilliseconds: 100",
         )
         withViewerFiles(inputs) { folder ->
             scenario("1.20.4", folder, pauseWorkersDuringLag = true) {
@@ -126,18 +126,20 @@ class AnimationStallTest {
     fun `a slow tick preserves a command then an announcement and ignores replaced sessions`() {
         val trace = scenario("1.20.4") {
             val alice = join("Alice")
-            reload(files + mapOf(
-                "advanced.yml" to "usingConfig: true\n",
-                "player-list.yml" to "enabled: false\n",
-                "scoreboard.yml" to "enabled: false\n",
-                "announcer.yml" to """
+            reload(
+                files + mapOf(
+                    "advanced.yml" to "usingConfig: true\n",
+                    "player-list.yml" to "enabled: false\n",
+                    "scoreboard.yml" to "enabled: false\n",
+                    "announcer.yml" to """
                     enabled: true
                     announcements:
                       news:
                         interval: 1
                         actionbar: [News]
-                """.trimIndent()
-            ))
+                    """.trimIndent(),
+                ),
+            )
             advanceTo(18)
             timing(lagMillis = 4000)
             val old = api.setPlayerListHeaderAndFooter(alice, "\${pulse}", "")
@@ -230,7 +232,9 @@ class AnimationStallTest {
                 advanceTo(2)
                 timing(lagMillis = 0)
                 advanceTo(4)
-            } else advanceTo(11)
+            } else {
+                advanceTo(11)
+            }
         }.client("Alice").actionbar
         assertEquals(gradient(false), gradient(true))
     }
@@ -240,7 +244,7 @@ class AnimationStallTest {
         for (interval in listOf(50, 100)) {
             val inputs = mapOf(
                 "player-list.yml" to "updateIntervalMilliseconds: $interval",
-                "scoreboard.yml" to "updateIntervalMilliseconds: $interval"
+                "scoreboard.yml" to "updateIntervalMilliseconds: $interval",
             )
             val trace = withViewerFiles(inputs) { folder ->
                 scenario("1.20.4", folder) {
@@ -255,13 +259,15 @@ class AnimationStallTest {
                     }
                     advanceTo(1)
                     assertEquals(
-                        listOf("§3Animated Alice", "§4Playing world", "§bA§3nimated", "§4Playing Alice"), fields()
+                        listOf("§3Animated Alice", "§4Playing world", "§bA§3nimated", "§4Playing Alice"),
+                        fields(),
                     )
                     advanceTo(5)
                     val header = if (interval == 50) "§bAni§3mated" else "§bAn§3imated"
                     val playing = if (interval == 50) "§cPla§4ying" else "§cPl§4aying"
                     assertEquals(
-                        listOf("$header Alice", "$playing world", "§3An§bima§3ted", "$playing Alice"), fields()
+                        listOf("$header Alice", "$playing world", "§3An§bima§3ted", "$playing Alice"),
+                        fields(),
                     )
                 }
             }
