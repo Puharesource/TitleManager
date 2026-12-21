@@ -221,6 +221,12 @@ class ManagedSidebarTest {
                 api.setSidebar(alice, sidebar { row("Keep") })
                 advanceTo(5)
                 for ((field, invalid) in listOf(
+                    "rows[0].fallback" to sidebar {
+                        row {
+                            value("Hi")
+                            fallback("\${absent}")
+                        }
+                    },
                     "value" to sidebar { row("Bad", "<color:missing>Hi</color>") },
                     "fallback" to sidebar {
                         row {

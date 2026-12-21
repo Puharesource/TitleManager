@@ -23,7 +23,7 @@ import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 
 private val emptyText = RichText()
-private val nativeStyle = RichStyle()
+internal val nativeScoreStyle = RichStyle()
 
 /** One connection and one objective. The adapter compares the final, version-specific output. */
 internal class InstalledSidebar(
@@ -153,7 +153,7 @@ internal class InstalledSidebar(
         return when {
             value == emptyText -> SidebarScore.Blank
             row.custom -> SidebarScore.Fixed(component(value, "Sidebar value"))
-            value.style != nativeStyle -> SidebarScore.Styled(component(value, "Sidebar score").style())
+            value.style != nativeScoreStyle -> SidebarScore.Styled(component(value, "Sidebar score").style())
             else -> SidebarScore.Native
         }
     }

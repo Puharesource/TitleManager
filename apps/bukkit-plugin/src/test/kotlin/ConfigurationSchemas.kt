@@ -163,6 +163,7 @@ private fun JsonObjectBuilder.integerSchema(field: String) {
 private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject = buildJsonObject {
     val key = getElementName(i)
     val unit = getElementAnnotations(i).filterIsInstance<TimeUnit>().singleOrNull()?.name
+    if (key == "updateIntervalMilliseconds" && "rows" in elementNames) put("minimum", 1)
     // Fresh-install values can differ from the fallback used when an existing file omits a key.
     when (example) {
         is String -> putJsonArray("examples") { add(example) }
@@ -208,7 +209,7 @@ private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject =
     }
 }
 
-// These fields are decoded a second time by the plugin after it distinguishes scalar and object forms.
+// The authoring readers accept both scalar and object forms.
 private fun JsonObjectBuilder.yamlAlternatives(field: String) {
     val model = when (field) {
         "progress" -> serializer<BossBarProgress>()

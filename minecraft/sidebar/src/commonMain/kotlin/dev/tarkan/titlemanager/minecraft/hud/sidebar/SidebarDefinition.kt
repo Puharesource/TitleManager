@@ -88,7 +88,8 @@ class SidebarDefinition private constructor(
         }
         try {
             bind(layout.heading)
-            for (plan in layout.plans) {
+            for (index in 0 until layout.rowCount) {
+                val plan = layout.row(index)
                 bind(plan.text)
                 plan.value?.let(::bind)
             }
@@ -99,9 +100,10 @@ class SidebarDefinition private constructor(
         return instance
     }
 
-    private fun layout(customValues: Boolean) = if (customValues) modern else basic
+    /** The fields a host with its own playback clock should subscribe to, in reading order. */
+    fun layout(customValues: Boolean) = if (customValues) modern else basic
 
-    private fun prepare(customValues: Boolean): Layout {
+    private fun prepare(customValues: Boolean): SidebarLayout {
         val warnings = mutableSetOf<String>()
         val plans = lines.mapIndexed { index, line ->
             val score = lines.lastIndex - index
@@ -112,12 +114,12 @@ class SidebarDefinition private constructor(
             when {
                 fallback -> {
                     warnings.add("Custom values use inline text.")
-                    warnings.add("Scores remain visible.")
+                    warnings.add("Ordering scores remain visible.")
                 }
 
-                !customValues && !show -> warnings.add("Scores remain visible.")
+                !customValues && !show -> warnings.add("Ordering scores remain visible.")
 
-                !customValues && style != null -> warnings.add("Scores use native styling.")
+                !customValues && style != null -> warnings.add("This target cannot style Sidebar numbers.")
             }
             val numeric = when {
                 custom || (customValues && !show) -> null
@@ -125,12 +127,12 @@ class SidebarDefinition private constructor(
                 else -> RichText(score.toString())
             }
             if (fallback && line.fallback != null) {
-                RowPlan(line.fallback, null, score, numeric, false)
+                SidebarRowPlan(line.fallback, null, score, numeric, false)
             } else {
-                RowPlan(line.text, line.value, score, numeric, custom)
+                SidebarRowPlan(line.text, line.value, score, numeric, custom)
             }
         }
-        return Layout(heading, plans, customValues, warnings.takeIf { it.isNotEmpty() }?.joinToString(" "))
+        return SidebarLayout(heading, plans, customValues, warnings.takeIf { it.isNotEmpty() }?.joinToString(" "))
     }
 
     class Builder internal constructor(private val legacy: Boolean) {
@@ -148,7 +150,7 @@ class SidebarDefinition private constructor(
         fun row(text: String, value: String) = row(SidebarLine(literal(text), literal(value)))
 
         fun build(): SidebarDefinition {
-            require(lines.size <= MAX_ROWS) { "A Sidebar can have at most $MAX_ROWS rows, received ${lines.size}." }
+            require(lines.size <= MAX_ROWS) { "Sidebars support at most $MAX_ROWS lines. Lines provided: ${lines.size}." }
             return SidebarDefinition(heading, if (legacy) lines.reversed() else lines.toList(), showScores, scoreStyle)
         }
     }
@@ -166,13 +168,17 @@ class SidebarDefinition private constructor(
     }
 }
 
-private class Layout(
+class SidebarLayout internal constructor(
     val heading: Content,
-    val plans: List<RowPlan>,
+    private val plans: List<SidebarRowPlan>,
     val customValues: Boolean,
     val warning: String?,
 ) {
-    fun sample(
+    val rowCount get() = plans.size
+
+    fun row(index: Int) = plans[index]
+
+    internal fun sample(
         previous: SidebarState? = null,
         changed: Set<Content> = emptySet(),
         read: (Content) -> RichText,
@@ -190,14 +196,15 @@ private class Layout(
     }
 }
 
-private class RowPlan(
+/** A null numeric value hides the score. A non-custom value is appended inline. */
+class SidebarRowPlan internal constructor(
     val text: Content,
     val value: Content?,
     val score: Int,
     val numeric: RichText?,
     val custom: Boolean,
 ) {
-    fun sample(read: (Content) -> RichText): SidebarRow {
+    internal fun sample(read: (Content) -> RichText): SidebarRow {
         val label = read(text)
         val right = value?.let(read)
         if (custom) return SidebarRow(label, score, right, true)

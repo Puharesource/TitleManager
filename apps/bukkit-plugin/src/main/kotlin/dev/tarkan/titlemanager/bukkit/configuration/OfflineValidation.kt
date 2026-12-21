@@ -22,7 +22,6 @@ import dev.tarkan.titlemanager.minecraft.authoring.Stage
 import dev.tarkan.titlemanager.minecraft.authoring.requirement
 import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
-import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.IntermediaryTextNode
@@ -177,7 +176,7 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
         report.checkRuntime(config, copy, resources)
         if (report.errors.isEmpty()) staged.finish(candidate, apply)
     } catch (failure: ConfigurationLoadException) {
-        report.record(failure.diagnostic(copy), failure.message.orEmpty())
+        report.record(failure.diagnostic(), failure.message.orEmpty())
     } finally {
         copy.toFile().deleteRecursively()
         Runtime.getRuntime().removeShutdownHook(cleanup)
@@ -324,20 +323,8 @@ private fun ValidationReport.checkRuntime(config: ConfigurationManager, copy: Pa
     record(Diagnostic("display.unchecked", Stage.LIVE, Severity.UNCHECKED, SourceLocation("", "", null, null), "display", reminder, null))
 }
 
-private fun ConfigurationLoadException.diagnostic(copy: Path): Diagnostic {
+private fun ConfigurationLoadException.diagnostic(): Diagnostic {
     (cause as? SourceException)?.let { return it.diagnostic }
-    (cause as? SourceException)?.let { return it.diagnostic }
-    val sidebar = ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME
-    if (fileName == sidebar || fileName == ConfigurationFiles.historicalNames[sidebar]) {
-        val file = copy.resolve(fileName)
-        if (file.isRegularFile(NOFOLLOW_LINKS)) {
-            try {
-                YamlReader.sidebar(fileName, file.readText())
-            } catch (failure: SourceException) {
-                return failure.diagnostic
-            }
-        }
-    }
     val yaml = cause as? YamlException
     val location = SourceLocation(fileName, "", yaml?.line, yaml?.column)
     return Diagnostic("source.invalid", Stage.STRUCTURAL, Severity.ERROR, location, fileName, message.orEmpty(), null)

@@ -52,3 +52,48 @@ Depend on `dev.tarkan.titlemanager:minecraft-authoring` alone. The [external rea
 - Extensions can report their own codes through `Diagnostic` or `SourceValue.fail(code, problem, correction)`. Preserve unknown sections in the source tree. Separate validation from writing files, applying migrations and activating displays.
 
 The [packaged consumer](../../scripts/contracts/consumer/yaml/src/commonMain/kotlin/YamlDemo.kt) exercises the API without Bukkit. The [offline validator](../../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/configuration/OfflineValidation.kt) also checks bundled defaults, plugin-specific expressions and integrations. Website previews keep their existing scope.
+
+## Register extension settings
+
+Use an `extensions` mapping at the root of a design. Each key is a full engine identifier, compared case-insensitively. A section cannot claim a short alias, override a core setting or change expression parsing.
+
+```yaml
+title: Shop
+rows: [Offers]
+extensions:
+  shop:wave:
+    speed: 2
+```
+
+Register the section on the same owner as its effect. Here the host already has an `AnimationEngine` named `engine`. Use the authoring types in `dev.tarkan.titlemanager.minecraft.authoring`.
+
+```kotlin
+val owner = engine.owner()
+val speed = ExtensionField("speed", ExtensionField.Kind.INTEGER, true, "Steps per second")
+val wave = ExtensionSection("shop:wave", listOf(speed)) {
+    val value = it.mapping().getValue("speed")
+    if (value.integer() < 1) value.fail("shop.slow", "Speed must be positive", "Use 1")
+    value.integer()
+}
+wave.register(owner)
+
+val source = YamlReader.read("shop.yml", yaml)
+val settings = ExtensionSettings(source, engine)
+check(settings[wave] == 2)
+check(ExtensionSettings.schema(engine).getValue("shop:wave").single().name == "speed")
+owner.close()
+check(ExtensionSettings(source, engine).diagnostics.single().code == "extension.unavailable")
+```
+
+The schema lists names, types, required flags and help text for completion. Refresh it when registrations change. Only providers visible to this engine contribute. Closing an owner revokes its sections and effects together. Previously decoded values belong to the caller. Read again after any registration change.
+
+The reader checks required fields, types and unknown keys before invoking the decoder. Validate nested mappings and sequences inside the decoder. Use `SourceValue.fail` at the offending field for a located Diagnostic. Return a typed model without activating anything. Keep the original source for saving, including data with no registered decoder. The [external JSON example](../../scripts/contracts/consumer/json/src/commonMain/kotlin/ShopDemo.kt) exercises registration, removal and reopening.
+
+### Host integration
+
+- For Sidebar validation, use `DesignValidator(engine).sidebar { ... }`. It reports invalid settings and missing providers. It recognizes registered effects without invoking them. Select the expression grammar separately.
+- For other readers, allow `extensions` only at the root. Read `ExtensionSettings(source, engine)` once per document. Report its Diagnostics and catch `SourceException` before installing the design. Never include these subtrees in text discovery or migration. A missing provider gives a live `extension.unavailable` warning and its values stay opaque.
+- The Bukkit configuration loader accepts a host engine through `ConfigurationManager(resources, directory, engine)`. Read the model with `manager.extensionSettings[fileName]?.get(wave)`. Inside the loader call `readExtensions(file.name, source)` when moving a display to a shared reader. The standard plugin and CLI load without third-party decoders and report unavailable sections.
+- Editors can use the release schema for the envelope and `ExtensionSettings.schema(engine)` for known providers. Save changes against the original document. Preserve unedited YAML subtrees and use [JsonWriter](../json/README.md#validation-and-editing) for JSON. Combine two sections only when their identifiers differ. Validate the result before replacing a file.
+
+Loading scales with document size and the fields supplied. Only documents with sections require a second parse in the older Bukkit readers. Shared readers reuse the same source tree. No provider lookup or decoding belongs in a player update.

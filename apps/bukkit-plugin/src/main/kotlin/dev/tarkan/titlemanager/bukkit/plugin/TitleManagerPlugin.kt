@@ -45,11 +45,11 @@ import dev.tarkan.titlemanager.bukkit.configuration.HooksConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.RuntimeConfigurationValidator
-import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeTitleConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.validatePlayback
+import dev.tarkan.titlemanager.bukkit.configuration.validateReferences
 import dev.tarkan.titlemanager.bukkit.context.BossBarActivations
 import dev.tarkan.titlemanager.bukkit.context.BuiltInPlaceholders
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
@@ -240,6 +240,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             .listDirectoryEntries("*.txt")
             .filter { !it.isDirectory() }
 
+        configurationManager.validateReferences(configurationManager.sidebarFile)
         val configuredBars = configurationManager.bossBarsConfiguration
         val showBars = configuredBars.enabled && configurationManager.advancedConfiguration.usingConfig &&
             runtimeCapabilities.isAvailable(RuntimeCapability.BOSS_BAR)
@@ -266,7 +267,6 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single<ActionbarConfiguration> { configurationManager.actionbarConfiguration }
                     single<BossBarsConfiguration> { configuredBars }
                     single<WelcomeActionbarConfiguration>(createdAtStart = true) { configurationManager.welcomeActionbarConfiguration }
-                    single<ScoreboardConfiguration>(createdAtStart = true) { configurationManager.scoreboardConfiguration }
                     single<GradientsConfiguration>(createdAtStart = true) { configurationManager.gradientsConfiguration }
                     single<AnnouncerConfiguration>(createdAtStart = true) { configurationManager.announcerConfiguration }
                     single<HooksConfiguration>(createdAtStart = true) { configurationManager.hooksConfiguration }

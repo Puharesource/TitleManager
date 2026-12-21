@@ -7,8 +7,11 @@ import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
+import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
 import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSettings
 import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
+import dev.tarkan.titlemanager.minecraft.authoring.SidebarSource
+import dev.tarkan.titlemanager.minecraft.authoring.SourceException
 import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
@@ -86,13 +89,16 @@ class ConfigurationManager private constructor(
     val actionbarConfiguration: ActionbarConfiguration
     val bossBarsConfiguration: BossBarsConfiguration
     val welcomeActionbarConfiguration: WelcomeActionbarConfiguration
-    val scoreboardConfiguration: ScoreboardConfiguration
+    internal val loadedSidebar: ScoreboardConfiguration?
+    internal val sidebarLimit: SourceException?
+    val scoreboardConfiguration get() = loadedSidebar ?: throw ConfigurationLoadException(sidebarFile, checkNotNull(sidebarLimit))
     val gradientsConfiguration: GradientsConfiguration
     val announcerConfiguration: AnnouncerConfiguration
     internal val announcements: AnnouncementCatalog
     val hooksConfiguration: HooksConfiguration
     val countdownsConfiguration: CountdownConfiguration
     internal val countdownMessages: Map<String, CountdownMessages>
+    internal val references = DesignValidator(engine)
     internal val shadowSources = mutableSetOf<String>()
     internal val graphics = mutableSetOf<Pair<String, InlineObject>>()
     private val sections = mutableMapOf<String, ExtensionSettings>()
@@ -146,11 +152,19 @@ class ConfigurationManager private constructor(
             welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME, legacy)
             welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)
         }
-        scoreboardConfiguration = try {
-            ScoreboardConfiguration(readConfiguration(sidebarFile, legacy), advancedConfiguration.textFormat, namedStyles)
-        } catch (error: IllegalArgumentException) {
-            throw ConfigurationLoadException(sidebarFile, error)
+        // Keep reporting unrelated problems alongside legacy overflows. Never activate an invalid layout.
+        var limit: SourceException? = null
+        loadedSidebar = readConfiguration(sidebarFile, legacy) { file ->
+            val source = readSource(file)
+            try {
+                ScoreboardConfiguration(SidebarSource(source), advancedConfiguration.textFormat, namedStyles)
+            } catch (failure: SourceException) {
+                if (failure.diagnostic.code != "sidebar.limit" || !failure.location.path.endsWith("content") || !advancedConfiguration.usingConfig) throw failure
+                limit = failure
+                null
+            }
         }
+        sidebarLimit = limit
         gradientsConfiguration = readConfiguration(GRADIENTS_CONFIGURATION_FILE_NAME)
         announcerConfiguration = readConfiguration(announcementsFile, legacy)
         announcements = try {

@@ -271,7 +271,7 @@ class LegacyConfigurationMigrator(
                 ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<PlaceholderConfiguration>(contents)
                 ConfigurationManager.WELCOME_TITLE_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<WelcomeTitleConfiguration>(contents)
                 ConfigurationManager.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<WelcomeActionbarConfiguration>(contents)
-                ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<ScoreboardFile>(contents)
+                ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME -> YamlReader.sidebar(fileName, contents).resolve()
                 ConfigurationManager.GRADIENTS_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<GradientsConfiguration>(contents)
                 ConfigurationManager.ANNOUNCER_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<AnnouncerConfiguration>(contents)
                 ConfigurationManager.HOOKS_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<HooksConfiguration>(contents)

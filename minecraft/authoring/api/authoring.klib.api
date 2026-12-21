@@ -65,6 +65,10 @@ abstract fun interface dev.tarkan.titlemanager.minecraft.authoring/ProviderCheck
     abstract fun check(kotlin.collections/List<dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar>): kotlin.collections/List<dev.tarkan.titlemanager.minecraft.authoring/Diagnostic> // dev.tarkan.titlemanager.minecraft.authoring/ProviderChecks.check|check(kotlin.collections.List<dev.tarkan.titlemanager.minecraft.authoring.SourceValue.Scalar>){}[0]
 }
 
+abstract fun interface dev.tarkan.titlemanager.minecraft.authoring/ScoreStyleParser { // dev.tarkan.titlemanager.minecraft.authoring/ScoreStyleParser|null[0]
+    abstract fun parse(kotlin/String, dev.tarkan.titlemanager.minecraft.formatting/TextMode): dev.tarkan.titlemanager.engine.text/RichText // dev.tarkan.titlemanager.minecraft.authoring/ScoreStyleParser.parse|parse(kotlin.String;dev.tarkan.titlemanager.minecraft.formatting.TextMode){}[0]
+}
+
 abstract fun interface dev.tarkan.titlemanager.minecraft.authoring/SidebarReader { // dev.tarkan.titlemanager.minecraft.authoring/SidebarReader|null[0]
     abstract fun read(): dev.tarkan.titlemanager.minecraft.authoring/SidebarSource // dev.tarkan.titlemanager.minecraft.authoring/SidebarReader.read|read(){}[0]
 }
@@ -233,6 +237,8 @@ final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerLists { //
 }
 
 final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar { // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar|null[0]
+    final val content // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.content|{}content[0]
+        final fun <get-content>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.content.<get-content>|<get-content>(){}[0]
     final val definition // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.definition|{}definition[0]
         final fun <get-definition>(): dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDefinition // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.definition.<get-definition>|<get-definition>(){}[0]
     final val enabled // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.enabled|{}enabled[0]
@@ -243,6 +249,8 @@ final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar { // dev
         final fun <get-rows>(): kotlin.collections/List<dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource>? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.rows.<get-rows>|<get-rows>(){}[0]
     final val scoreStyle // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.scoreStyle|{}scoreStyle[0]
         final fun <get-scoreStyle>(): dev.tarkan.titlemanager.engine.text/RichStyle? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.scoreStyle.<get-scoreStyle>|<get-scoreStyle>(){}[0]
+    final val scoreStyleSource // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.scoreStyleSource|{}scoreStyleSource[0]
+        final fun <get-scoreStyleSource>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.scoreStyleSource.<get-scoreStyleSource>|<get-scoreStyleSource>(){}[0]
     final val showScores // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.showScores|{}showScores[0]
         final fun <get-showScores>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.showScores.<get-showScores>|<get-showScores>(){}[0]
     final val title // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.title|{}title[0]
@@ -309,6 +317,7 @@ final class dev.tarkan.titlemanager.minecraft.authoring/SidebarSource { // dev.t
     final fun resolve(): dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.resolve|resolve(){}[0]
     final fun resolve(dev.tarkan.titlemanager.minecraft.formatting/TextMode): dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.resolve|resolve(dev.tarkan.titlemanager.minecraft.formatting.TextMode){}[0]
     final fun resolve(dev.tarkan.titlemanager.minecraft.formatting/TextMode, dev.tarkan.titlemanager.minecraft.authoring/ContentCompiler): dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.resolve|resolve(dev.tarkan.titlemanager.minecraft.formatting.TextMode;dev.tarkan.titlemanager.minecraft.authoring.ContentCompiler){}[0]
+    final fun resolve(dev.tarkan.titlemanager.minecraft.formatting/TextMode, dev.tarkan.titlemanager.minecraft.authoring/ContentCompiler, dev.tarkan.titlemanager.minecraft.authoring/ScoreStyleParser): dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.resolve|resolve(dev.tarkan.titlemanager.minecraft.formatting.TextMode;dev.tarkan.titlemanager.minecraft.authoring.ContentCompiler;dev.tarkan.titlemanager.minecraft.authoring.ScoreStyleParser){}[0]
 }
 
 final class dev.tarkan.titlemanager.minecraft.authoring/SourceException : kotlin/IllegalArgumentException { // dev.tarkan.titlemanager.minecraft.authoring/SourceException|null[0]
@@ -395,4 +404,5 @@ sealed class dev.tarkan.titlemanager.minecraft.authoring/SourceValue { // dev.ta
     }
 }
 
+final fun (dev.tarkan.titlemanager.minecraft.authoring/SourceValue).dev.tarkan.titlemanager.minecraft.authoring/scoreStyle(dev.tarkan.titlemanager.minecraft.formatting/TextMode, dev.tarkan.titlemanager.minecraft.authoring/ScoreStyleParser): dev.tarkan.titlemanager.engine.text/RichStyle // dev.tarkan.titlemanager.minecraft.authoring/scoreStyle|scoreStyle@dev.tarkan.titlemanager.minecraft.authoring.SourceValue(dev.tarkan.titlemanager.minecraft.formatting.TextMode;dev.tarkan.titlemanager.minecraft.authoring.ScoreStyleParser){}[0]
 final fun dev.tarkan.titlemanager.minecraft.authoring/requirement(dev.tarkan.titlemanager.minecraft.authoring/Stage, kotlin/String, dev.tarkan.titlemanager.minecraft.platform/Support, dev.tarkan.titlemanager.minecraft.authoring/SourceLocation): dev.tarkan.titlemanager.minecraft.authoring/Diagnostic? // dev.tarkan.titlemanager.minecraft.authoring/requirement|requirement(dev.tarkan.titlemanager.minecraft.authoring.Stage;kotlin.String;dev.tarkan.titlemanager.minecraft.platform.Support;dev.tarkan.titlemanager.minecraft.authoring.SourceLocation){}[0]

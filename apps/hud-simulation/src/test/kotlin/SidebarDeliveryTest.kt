@@ -119,6 +119,7 @@ class SidebarDeliveryTest {
                 val before = assertNotNull(client("Alice").sidebar)
                 assertEquals(15, before.rows.size)
                 for ((bad, message) in listOf(
+                    full + "worlds:\n  lobby:\n    rows:\n      - {value: coins, fallback: '\${missing}'}\n" to "worlds.lobby.rows[0].fallback",
                     full + "  - Extra\n" to "16",
                     full + "content: \"\"\n" to "content",
                     full + "worlds:\n  lobby: { content: Legacy, rows: [] }\n" to "content",

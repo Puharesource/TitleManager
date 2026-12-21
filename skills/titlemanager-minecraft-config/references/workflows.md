@@ -141,7 +141,7 @@ For Ravenhold, show a gold Sidebar heading with the player's name, one blank row
 
 Use `value` to replace the score, even when empty. Omit `text` for a right-aligned value alone. Format each side independently. To style a visible number, use only formatting in `scoreStyle`, such as `<gold><bold>` in MiniMessage or `&6&l` in legacy mode. Row styles override the layout style. Where score formatting is unavailable, the number remains visible. Supply a complete inline `fallback` or allow TitleManager to join both sides with one space.
 
-Preview [the two-column example](../examples/columns/sidebar.yml) on 1.20.4 and 1.20.2. Check long rows for clipping. Avoid padding for alignment.
+Preview [the two-column example](../examples/columns/sidebar.yml) on 1.20.4 and 1.20.2. Join the Nether as Alice with 24 ms ping. On 1.20.4, look for a red heading, a green ping value and a bold gold 2 beside Rank. On 1.20.2, look for Latency and the ping on one line, visible ordering numbers and the same blank row. Check long rows for clipping. Avoid padding for alignment.
 
 ### Convert a multiline Sidebar on request
 

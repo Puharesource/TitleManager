@@ -83,7 +83,7 @@ class ExtensionSettingsTest {
         val owner = engine.owner()
         owner.effect("sky:typewriter", checkNotNull(builtin), "wave")
         ExtensionSection("sky:typewriter", emptyList()) { Unit }.register(owner)
-        val validator = DesignValidator(engine).effect("sky:typewriter")
+        val validator = DesignValidator(engine)
         fun errors(id: String) = validator.sidebar {
             YamlReader.sidebar("book.yml", "title: '\${sky::typewriter}'\nrows: []\nextensions: {'$id': {}}")
         }.filter { it.severity == Severity.ERROR }
@@ -95,5 +95,7 @@ class ExtensionSettingsTest {
         }
         assertEquals(builtin, engine.effect("typewriter"))
         assertEquals(builtin, engine.effect("wave"))
+        owner.close()
+        assertEquals("sky:typewriter", errors("sky:typewriter").single().context)
     }
 }

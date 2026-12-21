@@ -1,6 +1,5 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import dev.tarkan.titlemanager.bukkit.api.Sidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
@@ -16,6 +15,7 @@ import dev.tarkan.titlemanager.minecraft.authoring.SourceLocation
 import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
 import dev.tarkan.titlemanager.minecraft.authoring.Stage
 import dev.tarkan.titlemanager.minecraft.authoring.requirement
+import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
@@ -34,7 +34,7 @@ internal data class ConfiguredText(
     enum class Usage { DISPLAY, CHAT, CLICK_VALUE }
 }
 
-internal const val MAX_SCOREBOARD_LINES = Sidebar.MAX_ROWS
+internal const val MAX_SCOREBOARD_LINES = SidebarDefinition.MAX_ROWS
 
 class RuntimeConfigurationValidator(
     private val vaultEconomyAvailable: Boolean? = false,
@@ -111,12 +111,15 @@ class RuntimeConfigurationValidator(
         )
         requireCapability(
             RuntimeCapability.SIDEBAR,
-            isScoreboardConfigured(configurationManager.scoreboardConfiguration),
+            configurationManager.loadedSidebar?.let(::isScoreboardConfigured) == true,
             configurationManager.sidebarFile,
             "Configuration for scoreboards",
         )
         checkScheduledDisplays(configurationManager, ::requireCapability)
-        addScoreboardLineLimitErrors(configurationManager)
+        configurationManager.sidebarLimit?.let { failure ->
+            val diagnostic = failure.diagnostic
+            add(Diagnostic(diagnostic.code, diagnostic.stage, diagnostic.severity, failure.location, diagnostic.context, failure.message.orEmpty(), null))
+        }
     }
 
     private fun checkScheduledDisplays(configurationManager: ConfigurationManager, requireCapability: (String, Boolean, String, String) -> Unit) {
@@ -157,10 +160,19 @@ class RuntimeConfigurationValidator(
     ): List<Diagnostic> = buildList {
         if (values.isEmpty()) return@buildList
         val variables = variablePlaceholders(configurationManager)
+        val labels = buildMap {
+            for (field in configurationManager.loadedSidebar?.text.orEmpty()) put(field.location, field.setting)
+            for (field in configurationManager.playerListConfiguration.design.activeFields) put(field.location, "player-list ${field.location.path}")
+            val bars = configurationManager.actionbarConfiguration.design
+            if (!bars.main.enabled) {
+                val worlds = bars.worlds.filterValues { it.enabled && it.text == bars.main.text }
+                if (worlds.isNotEmpty()) put(bars.main.text.location, "text inherited by ${worlds.keys.joinToString()}")
+            }
+        }
         for (value in values) {
             val file = value.location.name
-            val label = value.location.path
-            val usage = PlaceholderUsage(configurationManager, value.location, this)
+            val label = labels[value.location] ?: value.location.path
+            val usage = PlaceholderUsage(configurationManager, value.location, label, this)
             for (node in IntermediaryParsedAnimationLine(Timing.default, value.value).parse().filterIsInstance<IntermediaryVariablePlaceholderNode>()) {
                 try {
                     val pipeline = variables.compilePipeline(node, configurationManager.placeholderConfiguration)
@@ -176,18 +188,10 @@ class RuntimeConfigurationValidator(
     private inner class PlaceholderUsage(
         private val configurationManager: ConfigurationManager,
         private val location: SourceLocation,
+        private val label: String,
         private val findings: MutableList<Diagnostic>,
     ) {
         private val file = location.name
-        private val label = when {
-            file == ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME -> "player-list ${location.path}"
-            file == ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME && location.path == "text" && !configurationManager.actionbarConfiguration.enabled -> {
-                val worlds = configurationManager.actionbarConfiguration.design.worlds.filterValues { it.enabled && it.text.location == location }
-                "text inherited by ${worlds.keys.joinToString()}"
-            }
-
-            else -> location.path
-        }
         val names = mutableSetOf<String>()
         private val visited = mutableSetOf<Pair<ComputedAlias, Boolean>>()
 
@@ -253,21 +257,6 @@ class RuntimeConfigurationValidator(
             }
         }
 
-        fun addScoreboard(label: String, configuration: ScoreboardConfigurationPart) {
-            if (configuration.enabled) {
-                val file = configurationManager.sidebarFile
-                values += ConfiguredText(file, "$label title", configuration.title)
-                configuration.rows?.forEachIndexed { index, row ->
-                    val setting = "$label row ${index + 1}"
-                    row.text?.let { values += ConfiguredText(file, "$setting text", it) }
-                    row.value?.let { values += ConfiguredText(file, "$setting value", it) }
-                    row.fallback?.let { values += ConfiguredText(file, "$setting fallback", it) }
-                } ?: configuration.content.lines().forEachIndexed { index, line ->
-                    values += ConfiguredText(file, "$label content row ${index + 1}", line)
-                }
-            }
-        }
-
         values += configurationManager.welcomes?.text.orEmpty()
         val welcomeTitle = configurationManager.welcomeTitleConfiguration
         addWelcomeTitle("welcome-title", welcomeTitle)
@@ -301,11 +290,7 @@ class RuntimeConfigurationValidator(
             values += ConfiguredText(field.location.name, "player-list ${field.location.path}", field.value, location = field.location)
         }
 
-        val scoreboard = configurationManager.scoreboardConfiguration
-        addScoreboard("scoreboard", scoreboard)
-        scoreboard.worlds.forEach { (world, worldConfiguration) ->
-            addScoreboard("scoreboard world '$world'", worldConfiguration)
-        }
+        values += configurationManager.loadedSidebar?.text.orEmpty()
 
         val catalog = configurationManager.announcements
         catalog.messages.values.forEach { values += it.text }
@@ -334,27 +319,6 @@ class RuntimeConfigurationValidator(
         return values.map { text ->
             val file = configurationManager.inputs[text.file]
             if (file == text.file) text else text.copy(file = file)
-        }
-    }
-
-    private fun MutableList<Diagnostic>.addScoreboardLineLimitErrors(configurationManager: ConfigurationManager) {
-        fun addScoreboard(label: String, configuration: ScoreboardConfigurationPart) {
-            if (!configuration.enabled) {
-                return
-            }
-
-            val lines = configuration.rows?.size ?: configuration.content.lines().size
-            if (lines > MAX_SCOREBOARD_LINES) {
-                val location = SourceLocation(configurationManager.sidebarFile, label, null, null)
-                val message = "${configurationManager.sidebarFile}: Configured $label has $lines lines, but Bukkit sidebars support at most $MAX_SCOREBOARD_LINES lines."
-                add(Diagnostic("sidebar.limit", Stage.SEMANTIC, Severity.ERROR, location, label, message, null))
-            }
-        }
-
-        val scoreboard = configurationManager.scoreboardConfiguration
-        addScoreboard("scoreboard", scoreboard)
-        scoreboard.worlds.forEach { (world, worldConfiguration) ->
-            addScoreboard("scoreboard world '$world'", worldConfiguration)
         }
     }
 
