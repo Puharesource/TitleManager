@@ -9,7 +9,10 @@ import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
 import dev.tarkan.titlemanager.bukkit.text.checkSpans
 import dev.tarkan.titlemanager.bukkit.text.createLint
+import dev.tarkan.titlemanager.engine.placeholder.AnimationCall
+import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
 import dev.tarkan.titlemanager.minecraft.authoring.Severity
+import dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
@@ -24,6 +27,7 @@ import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readLines
+import kotlin.io.path.readText
 import kotlin.io.path.useLines
 
 /** A shared animation uses the format of the feature displaying it. */
@@ -127,11 +131,11 @@ internal fun ConfigurationManager.validatePlayback(folder: Path) {
     if (!advancedConfiguration.usingConfig) return
     val animations = folder.resolve("animations")
     val files = if (animations.isDirectory()) animations.listDirectoryEntries("*.txt").filter { it.isRegularFile() } else emptyList()
-    validateReferences(sidebarFile)
+    validateReferences(files)
     val parser = IntermediaryParser(50u)
     val overrides = featureFormats()
     // Compile reachable expressions while the previous runtime still owns its displays.
-    // Unknown names retain their runtime fallback. Offline validation also checks unused assets.
+    // Offline validation also checks unused assets.
     lateinit var legacy: AnimationParser<PlayerContext>
     val registry = animationPlaceholders(gradientsConfiguration, files, parser) { legacy }
     legacy = AnimationParser(variables, registry)
@@ -203,9 +207,22 @@ internal class FormattingSources(files: List<Path>, placeholders: PlaceholderCon
     }
 }
 
-internal fun ConfigurationManager.validateReferences(vararg features: String) {
+internal fun ConfigurationManager.validateReferences(files: List<Path>) {
     if (!advancedConfiguration.usingConfig) return
-    val fields = RuntimeConfigurationValidator().configuredTextValues(this).filter { it.file in features }
-    val errors = references.expressions(fields.map { it.source() }).filter { it.severity == Severity.ERROR }
+    val fields = loadedSidebar?.text.orEmpty().map { it.source() } + playerListConfiguration.design.activeFields + actionbarConfiguration.design.activeFields
+    val validator = DesignValidator()
+    DefaultAnimationFiles.FILE_NAMES.forEach { validator.effect(it.removeSuffix(".txt")) }
+    // Only reachable files can block activation. Follow each file once, including cycles.
+    val remaining = files.associateByTo(mutableMapOf()) { it.nameWithoutExtension.lowercase() }
+    val pending = ArrayDeque(fields.map { it.value })
+    while (pending.isNotEmpty()) {
+        for (call in MinecraftGrammar.LEGACY.parse(pending.removeFirst()).filterIsInstance<AnimationCall>()) {
+            val file = remaining.remove(call.id.lowercase()) ?: continue
+            val source = file.readText()
+            validator.animation("animations/${file.name}", source)
+            pending.addAll(source.lines())
+        }
+    }
+    val errors = validator.expressions(fields).filter { it.severity == Severity.ERROR }
     if (errors.isNotEmpty()) throw ConfigurationException(errors.joinToString("\n") { "${it.location}: ${it.message}" })
 }

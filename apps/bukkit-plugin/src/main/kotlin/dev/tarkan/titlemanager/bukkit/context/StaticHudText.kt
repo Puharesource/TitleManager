@@ -2,7 +2,6 @@ package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.bukkit.animation.HudFrame
-import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.extensions.color
@@ -13,14 +12,10 @@ import java.util.concurrent.ConcurrentHashMap
 /** One instance per active configuration. Never retain arbitrary API text or player data. */
 internal class StaticHudText(
     private val plugin: TitleManagerPlugin,
-    lists: PlayerListConfiguration,
     configuration: ConfigurationManager,
 ) {
     private val configured = buildSet {
-        for (list in lists.worlds.values + lists) {
-            add(list.header)
-            add(list.footer)
-        }
+        configuration.playerListConfiguration.design.activeFields.forEach { add(it.value) }
         configuration.scoreboardConfiguration.text.forEach { add(it.value) }
     }
     private val rendered = ConcurrentHashMap<String, String>()

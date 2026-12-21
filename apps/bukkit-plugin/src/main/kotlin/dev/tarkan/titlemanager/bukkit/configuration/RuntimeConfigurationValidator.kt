@@ -160,7 +160,15 @@ class RuntimeConfigurationValidator(
     ): List<Diagnostic> = buildList {
         if (values.isEmpty()) return@buildList
         val variables = variablePlaceholders(configurationManager)
-        val labels = configurationManager.loadedSidebar?.text.orEmpty().associate { it.location to it.setting }
+        val labels = buildMap {
+            for (field in configurationManager.loadedSidebar?.text.orEmpty()) put(field.location, field.setting)
+            for (field in configurationManager.playerListConfiguration.design.activeFields) put(field.location, "player-list ${field.location.path}")
+            val bars = configurationManager.actionbarConfiguration.design
+            if (!bars.main.enabled) {
+                val worlds = bars.worlds.filterValues { it.enabled && it.text == bars.main.text }
+                if (worlds.isNotEmpty()) put(bars.main.text.location, "text inherited by ${worlds.keys.joinToString()}")
+            }
+        }
         for (value in values) {
             val file = value.location.name
             val label = labels[value.location] ?: value.location.path
@@ -236,32 +244,14 @@ class RuntimeConfigurationValidator(
     internal fun configuredTextValues(configurationManager: ConfigurationManager): List<ConfiguredText> {
         val values = mutableListOf<ConfiguredText>()
 
-        fun addPlayerList(label: String, configuration: PlayerListConfigurationPart) {
-            if (configuration.enabled) {
-                values += ConfiguredText(ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME, "$label header", configuration.header)
-                values += ConfiguredText(ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME, "$label footer", configuration.footer)
-            }
-        }
-
         values += welcomeFields(configurationManager)
-        val actionbar = configurationManager.actionbarConfiguration
-        actionbar.messages.forEach { (id, message) ->
-            values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "messages.$id.text", message.text)
-        }
-        actionbar.background?.let {
-            values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "text", it.text)
-        }
-        actionbar.worldBackgrounds.forEach { (world, background) ->
-            if (background != null && (actionbar.background == null || actionbar.worlds[world]?.text != null)) {
-                values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "worlds.$world.text", background.text)
-            }
+        for (field in configurationManager.actionbarConfiguration.design.activeFields) {
+            values += ConfiguredText(field.location.name, field.location.path, field.value, location = field.location)
         }
 
         values += bossBarFields(configurationManager)
-        val playerList = configurationManager.playerListConfiguration
-        addPlayerList("player-list", playerList)
-        playerList.worlds.forEach { (world, worldConfiguration) ->
-            addPlayerList("player-list world '$world'", worldConfiguration)
+        for (field in configurationManager.playerListConfiguration.design.activeFields) {
+            values += ConfiguredText(field.location.name, "player-list ${field.location.path}", field.value, location = field.location)
         }
 
         values += configurationManager.loadedSidebar?.text.orEmpty()

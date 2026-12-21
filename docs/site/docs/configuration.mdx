@@ -234,6 +234,11 @@ worlds:
       ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
 ```
 
+Each world replaces the whole Player list. Use `worlds: {}` for one layout everywhere. Omitting `worlds` keeps the default Nether layout.
+The interval is in milliseconds. A static header can stay unchanged while the footer animates.
+If an enabled Player list or Actionbar or a named Actionbar message references a missing animation, reload keeps the previous design.
+Check the reported field, restore the named file under `animations/` and reload again.
+
 Fresh installs include `left-to-right.txt` and `right-to-left.txt` in `plugins/TitleManager/animations/`, so the default footer works without extra files.
 
 <AnimationPreview

@@ -20,7 +20,6 @@ import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.api.internal.toComponent
 import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
-import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementChatLine
 import dev.tarkan.titlemanager.bukkit.configuration.ChatClick
@@ -28,7 +27,6 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarField
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarTemplate
 import dev.tarkan.titlemanager.bukkit.configuration.checkSidebarField
@@ -148,10 +146,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         val bossBarAnimations: BossBarAnimations by inject(BossBarAnimations::class.java)
         val miniMessageAnimations: MiniMessageAnimations by inject(MiniMessageAnimations::class.java)
         val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
-        val actionbarConfiguration: ActionbarConfiguration by inject(ActionbarConfiguration::class.java)
         val configuration: ConfigurationManager by inject(ConfigurationManager::class.java)
         val advancedConfiguration: AdvancedConfiguration by inject(AdvancedConfiguration::class.java)
-        val playerListConfiguration: PlayerListConfiguration by inject(PlayerListConfiguration::class.java)
         val playerStorage: PlayerStorage by inject(PlayerStorage::class.java)
         val runtimeVersionModule: RuntimeVersionModule by inject(RuntimeVersionModule::class.java)
         val externalPlaceholderIntegration: ExternalPlaceholderIntegration by inject(ExternalPlaceholderIntegration::class.java)
@@ -175,10 +171,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     internal fun icons() = miniMessageAnimations.icons(this)
     internal val namedStyles get() = miniMessageAnimations.namedStyles
     internal val countdowns get() = if (advancedConfiguration.usingConfig) runtime.countdowns else null
-    internal val actionbarConfiguration get() = runtime.actionbarConfiguration
+    internal val actionbarConfiguration get() = runtime.configuration.actionbarConfiguration
     private val advancedConfiguration get() = runtime.advancedConfiguration
     private val scoreboardConfiguration get() = runtime.configuration.scoreboardConfiguration
-    private val playerListConfiguration get() = runtime.playerListConfiguration
+    private val playerListConfiguration get() = runtime.configuration.playerListConfiguration
     private val playerStorage get() = runtime.playerStorage
     private val runtimeVersionModule get() = runtime.runtimeVersionModule
     private val externalPlaceholderIntegration get() = runtime.externalPlaceholderIntegration

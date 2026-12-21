@@ -6,11 +6,14 @@ import com.charleskorn.kaml.yamlMap
 import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
+import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
 import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
 import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSettings
+import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
 import dev.tarkan.titlemanager.minecraft.authoring.SidebarSource
 import dev.tarkan.titlemanager.minecraft.authoring.SourceException
 import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
+import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import dev.tarkan.titlemanager.text.InlineObject
 import kotlinx.serialization.decodeFromString
@@ -123,10 +126,15 @@ class ConfigurationManager private constructor(
         namedStyles = NamedStyles(dataFolder, advanced, ::settings)
         advancedConfiguration = advanced.copy(fontFallbacks = namedStyles.fallbacks)
         val legacy = advancedConfiguration.textFormat == TextFormat.LEGACY
-        playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME, legacy)
+        val mode = TextMode.valueOf(advancedConfiguration.textFormat.name)
+        playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME, legacy) { file ->
+            PlayerListConfiguration(PlayerListSource(readSource(file)).resolve(mode))
+        }
         placeholderConfiguration = readConfiguration(PLACEHOLDER_CONFIGURATION_FILE_NAME)
         placeholderConfiguration.transformations = transformations
-        actionbarConfiguration = readConfiguration(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, legacy)
+        actionbarConfiguration = readConfiguration(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, legacy) { file ->
+            ActionbarConfiguration(ActionbarSource(readSource(file)).resolve(mode))
+        }
         bossBarsConfiguration = readConfiguration(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, legacy)
         if (unified) {
             val file = readConfiguration<WelcomeConfiguration>(welcome.name)
@@ -147,8 +155,7 @@ class ConfigurationManager private constructor(
         // Keep reporting unrelated problems alongside legacy overflows. Never activate an invalid layout.
         var limit: SourceException? = null
         loadedSidebar = readConfiguration(sidebarFile, legacy) { file ->
-            val source = YamlReader.read(file.name, file.readText())
-            readExtensions(file.name, source)
+            val source = readSource(file)
             try {
                 ScoreboardConfiguration(SidebarSource(source), advancedConfiguration.textFormat, namedStyles)
             } catch (failure: SourceException) {
@@ -222,6 +229,8 @@ class ConfigurationManager private constructor(
     private inline fun <reified T> readConfiguration(path: String, legacy: Boolean = false): T = readConfiguration(path, legacy) { file ->
         Yaml.default.decodeFromYamlNode<T>(settings(file))
     }
+
+    private fun readSource(file: Path) = YamlReader.read(file.name, file.readText()).also { readExtensions(file.name, it) }
 
     private fun readExtensions(name: String, source: SourceValue) {
         if ("extensions" in source.mapping()) sections[name] = ExtensionSettings(source, engine)

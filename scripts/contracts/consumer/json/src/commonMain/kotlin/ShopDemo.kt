@@ -1,13 +1,23 @@
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
+import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
 import dev.tarkan.titlemanager.minecraft.authoring.ExtensionField
 import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSection
 import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSettings
+import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
 import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
+import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.json.JsonReader
 import dev.tarkan.titlemanager.minecraft.json.JsonWriter
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 
 fun main() {
+    val bars = JsonReader.read("actionbar.json", """{"messages":{"offer":{"text":"Deal","duration":"5s"}}}""")
+    val offer = ActionbarSource(bars).resolve(TextMode.MIXED).messages.getValue("offer")
+    check(offer.duration?.clock == TitleManagerDuration.Clock.ELAPSED && offer.duration?.quantity == 5000L)
+    val lists = JsonReader.read("player-list.json", """{"header":"Shop","footer":"","worlds":{}}""")
+    check(PlayerListSource(lists).resolve(TextMode.LEGACY).main.header.value == "Shop")
+
     val source = """
         {
           "schemaVersion": 1,

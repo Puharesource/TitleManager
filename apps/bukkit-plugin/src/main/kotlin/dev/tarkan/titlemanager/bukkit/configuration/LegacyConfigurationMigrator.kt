@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.Yaml
+import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
+import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import kotlinx.serialization.decodeFromString
 import org.snakeyaml.engine.v2.api.Load
@@ -265,7 +267,7 @@ class LegacyConfigurationMigrator(
         for ((fileName, contents) in files) {
             when (fileName) {
                 ConfigurationManager.ADVANCED_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<AdvancedConfiguration>(contents)
-                ConfigurationManager.PLAYER_LIST_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<PlayerListConfiguration>(contents)
+                ConfigurationManager.PLAYER_LIST_CONFIGURATION_FILE_NAME -> PlayerListSource(YamlReader.read(fileName, contents)).resolve(TextMode.LEGACY)
                 ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<PlaceholderConfiguration>(contents)
                 ConfigurationManager.WELCOME_TITLE_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<WelcomeTitleConfiguration>(contents)
                 ConfigurationManager.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<WelcomeActionbarConfiguration>(contents)

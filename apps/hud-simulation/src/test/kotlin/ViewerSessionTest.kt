@@ -1133,13 +1133,14 @@ class ViewerSessionTest {
             replay.packets().filter { it.tick <= 10 }.forEach { receive(it) }
         }.playerList!!
 
-        val broken = onJoin()
-        assertEquals("Unknown-Animation-Placeholder", broken.header)
+        val broken = ViewerSession(null, folder).send("""{"action":"start"}""").getValue("warning").jsonPrimitive.content
+        assertContains(broken, "player-list.yml")
+        assertContains(broken, "animations/ravenhold.txt")
         val asset = "animations/ravenhold.txt"
         example.resolve(asset).copyTo(folder.resolve(asset))
         val repaired = onJoin()
         assertEquals("§6Ravenhold", repaired.header)
-        assertEquals(broken.footer, repaired.footer)
+        assertContains(repaired.footer, "Online:")
     }
 
     @Test
