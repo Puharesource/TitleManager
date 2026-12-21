@@ -41,7 +41,9 @@ Run the [public contract checks](contracts.md) when changing module dependencies
 
 The installed plugin validates one candidate and retains the accepted animation sources for deferred playback. A failed candidate leaves existing sessions and future joins on the previous design. The plugin owns the adapter, player connections and storage, workers, installed service and input subscriptions until their respective lifetimes end. A successful reload replaces configured displays affected by the changed inputs. It keeps Countdown clocks ahead of the displays that sample them on each tick.
 
-When [removing global Koin state](https://github.com/Puharesource/TitleManager/issues/810), keep those lifetimes separate. Construct long-lived services once per runtime and pass the current settings to new work. Keep the registration and shutdown order covered by [plugin lifecycle tests](../apps/bukkit-plugin/src/test/kotlin/TitleManagerPluginLifecycleTest.kt). Run the [tournament Scenarios](../apps/hud-simulation/src/test/kotlin/TournamentReloadTest.kt) to verify deadlines, packet counts, shared frames and late joins.
+[TitleManagerPlugin](../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/plugin/TitleManagerPlugin.kt) constructs these services once per enable. Each connection receives the current settings on reload. Unchanged Sidebar and Player list content can reuse their caches. Integration providers are lazy so the packaged validator can register placeholders without loading Bukkit classes.
+
+[Independent runtimes](../apps/bukkit-plugin/src/test/kotlin/IndependentRuntimesTest.kt) checks that two hosts can use the same Bukkit scheduler and that a failed startup only withdraws its own services. Run the [lifecycle probe](../scripts/contracts/runtime/README.md) to compare startup, reload and retained resources. Run the [tournament Scenarios](../apps/hud-simulation/src/test/kotlin/TournamentReloadTest.kt) to verify deadlines, packet counts, shared frames and late joins.
 
 ## What stays compatible throughout 3.x
 

@@ -14,14 +14,14 @@ import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.event.player.PlayerResourcePackStatusEvent
 import org.bukkit.event.server.PluginDisableEvent
-import org.koin.java.KoinJavaComponent.inject
 
-class PlayerContextListener(plugin: TitleManagerPlugin, coroutineScopeManager: CoroutineScopeManager) : TitleManagerListener(plugin, coroutineScopeManager) {
-    private val playerContextManager: PlayerContextManager by inject(PlayerContextManager::class.java)
-    private val playerStorage: PlayerStorage by inject(PlayerStorage::class.java)
-
-    private val builtIns: BuiltInPlaceholders by inject(BuiltInPlaceholders::class.java)
-
+internal class PlayerContextListener(
+    plugin: TitleManagerPlugin,
+    coroutineScopeManager: CoroutineScopeManager,
+    playerContextManager: PlayerContextManager,
+    playerStorage: PlayerStorage,
+    inputs: Lazy<BuiltInPlaceholders>,
+) : TitleManagerListener(plugin, coroutineScopeManager) {
     init {
         registerEventExecutor<AsyncPlayerPreLoginEvent>(priority = EventPriority.HIGHEST) { event ->
             playerStorage.load(event.uniqueId)
@@ -58,12 +58,12 @@ class PlayerContextListener(plugin: TitleManagerPlugin, coroutineScopeManager: C
         }
 
         registerEventExecutor<PlayerChangedWorldEvent>(priority = EventPriority.MONITOR) {
-            builtIns.changedWorld(it.player)
+            inputs.value.changedWorld(it.player)
         }
 
         registerEventExecutor<PlayerJoinEvent>(priority = EventPriority.MONITOR) {
             plugin.ownedCountdowns.connectionChanged(it.player.uniqueId, online = true)
-            builtIns.rosterChanged()
+            inputs.value.rosterChanged()
         }
 
         // Older versions have no visibility events. Sample canSee only on those versions.
@@ -71,20 +71,20 @@ class PlayerContextListener(plugin: TitleManagerPlugin, coroutineScopeManager: C
             val type = try {
                 Class.forName("org.bukkit.event.player.$name").asSubclass(PlayerEvent::class.java)
             } catch (_: ClassNotFoundException) {
-                builtIns.pollVisibility = true
+                inputs.value.pollVisibility = true
                 continue
             }
             plugin.server.pluginManager.registerEvent(
                 type,
                 this,
                 EventPriority.MONITOR,
-                { _, event -> builtIns.visibilityChanged((event as PlayerEvent).player) },
+                { _, event -> inputs.value.visibilityChanged((event as PlayerEvent).player) },
                 plugin,
             )
         }
 
         registerEventExecutor<PlayerQuitEvent> { event ->
-            builtIns.rosterChanged()
+            inputs.value.rosterChanged()
             plugin.ownedCountdowns.connectionChanged(event.player.uniqueId, online = false)
             playerContextManager.removeContext(event.player)
         }

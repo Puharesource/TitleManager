@@ -3,12 +3,8 @@ import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
-import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
@@ -16,17 +12,12 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
 import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
-import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
-import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
-import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
-import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import dev.tarkan.titlemanager.time.Timing
 import io.mockk.every
 import io.mockk.mockk
@@ -49,7 +40,6 @@ import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.plugin.ServicePriority
-import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.ByteArrayOutputStream
@@ -82,15 +72,15 @@ class TitleManagerPluginScoreboardTest : TitleManagerPluginMockBukkitTestSupport
     @Test
     fun `plugin disable closes active runtime sidebars through the selected module`() {
         val server = MockBukkit.mock()
-        val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
         val module = ThreadRecordingRuntimeModule()
 
         try {
-            TitleManagerPlugin.versionModuleSelectorFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.versionModuleSelectorFactory = {
                 VersionModuleSelector(listOf(ThreadRecordingRuntimeModuleFactory(module)))
             }
 
-            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            server.pluginManager.enablePlugin(plugin)
             server.addPlayer("Alice")
 
             assertEventually {
@@ -107,7 +97,6 @@ class TitleManagerPluginScoreboardTest : TitleManagerPluginMockBukkitTestSupport
             assertTrue(module.operations.indexOf("sidebar-close") < module.operations.indexOf("module-close"), "operations=${module.operations}")
             assertTrue(module.offMainThreadOperations.isEmpty(), "Sidebar close ran off the main thread: ${module.offMainThreadOperations}")
         } finally {
-            TitleManagerPlugin.versionModuleSelectorFactory = originalSelectorFactory
             MockBukkit.unmock()
         }
     }
@@ -115,15 +104,15 @@ class TitleManagerPluginScoreboardTest : TitleManagerPluginMockBukkitTestSupport
     @Test
     fun `plugin disable clears active title actionbar player-list and sidebar sessions before closing runtime`() {
         val server = MockBukkit.mock()
-        val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
         val module = ThreadRecordingRuntimeModule()
 
         try {
-            TitleManagerPlugin.versionModuleSelectorFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.versionModuleSelectorFactory = {
                 VersionModuleSelector(listOf(ThreadRecordingRuntimeModuleFactory(module)))
             }
 
-            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
             val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
 
@@ -158,7 +147,6 @@ class TitleManagerPluginScoreboardTest : TitleManagerPluginMockBukkitTestSupport
             assertTrue(module.operations.indexOf("sidebar-close") < moduleCloseIndex, "operations=${module.operations}")
             assertTrue(module.offMainThreadOperations.isEmpty(), "Runtime cleanup ran off the main thread: ${module.offMainThreadOperations}")
         } finally {
-            TitleManagerPlugin.versionModuleSelectorFactory = originalSelectorFactory
             MockBukkit.unmock()
         }
     }
@@ -168,11 +156,11 @@ class TitleManagerPluginScoreboardTest : TitleManagerPluginMockBukkitTestSupport
         val server = MockBukkit.mock()
 
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = server.addPlayer("Alice")
             player.setOp(true)
-            val playerStorage = GlobalContext.get().get<PlayerStorage>()
-            val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)
+            val playerStorage = plugin.runtime.storage
+            val playerContext = plugin.runtime.contexts.getContext(player)
 
             server.execute("titlemanager", player, "scoreboard", "toggle").apply {
                 assertTrue(hasSucceeded())
@@ -190,9 +178,9 @@ class TitleManagerPluginScoreboardTest : TitleManagerPluginMockBukkitTestSupport
         val server = MockBukkit.mock()
 
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = server.addPlayer("Alice")
-            val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)
+            val playerContext = plugin.runtime.contexts.getContext(player)
 
             assertTrue(playerContext.hasScoreboard())
         } finally {
@@ -218,7 +206,7 @@ class TitleManagerPluginScoreboardTest : TitleManagerPluginMockBukkitTestSupport
             )
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
-            val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)
+            val playerContext = plugin.runtime.contexts.getContext(player)
 
             assertEventually {
                 assertEquals("§aRuntime Board", playerContext.getScoreboardTitle())
@@ -247,8 +235,8 @@ class TitleManagerPluginScoreboardTest : TitleManagerPluginMockBukkitTestSupport
             )
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
-            val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)
-            val scoreboardConfiguration = GlobalContext.get().get<ConfigurationManager>().scoreboardConfiguration
+            val playerContext = plugin.runtime.contexts.getContext(player)
+            val scoreboardConfiguration = plugin.runtime.settings.configuration.scoreboardConfiguration
             val oldWorld = player.world
             val endWorld = server.addSimpleWorld("world_the_end")
 

@@ -1,7 +1,6 @@
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncementDisplays
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementChatLine
-import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.DisplayMessage
 import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.MessageBossBar
@@ -9,7 +8,6 @@ import dev.tarkan.titlemanager.bukkit.context.Audience
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
-import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,8 +70,8 @@ class AnnouncementDeliveryTest : TitleManagerPluginMockBukkitTestSupport() {
             val alice = server.addPlayer("Alice")
             server.addPlayer("Bob")
             val displays = Displays()
-            val manager = GlobalContext.get().get<ConfigurationManager>()
-            AnnouncerService(plugin, manager, GlobalContext.get().get(), displays).use { service ->
+            val manager = plugin.runtime.settings.configuration
+            AnnouncerService(plugin, manager, plugin.runtime.contexts, displays).use { service ->
                 val activation = service.broadcast(manager.announcements.messages.getValue("notice"))
                 performMockBukkitTicks(2)
                 assertEquals(Audience.Server, displays.bar)
@@ -115,8 +113,8 @@ class AnnouncementDeliveryTest : TitleManagerPluginMockBukkitTestSupport() {
             val alice = server.addPlayer("Alice")
             val bob = server.addPlayer("Bob")
             val displays = Displays()
-            val manager = GlobalContext.get().get<ConfigurationManager>()
-            AnnouncerService(plugin, manager, GlobalContext.get().get(), displays).use { service ->
+            val manager = plugin.runtime.settings.configuration
+            AnnouncerService(plugin, manager, plugin.runtime.contexts, displays).use { service ->
                 val notice = manager.announcements.messages.getValue("notice")
                 val group = mutableListOf(alice, alice)
                 val targeted = service.broadcast(notice, group)

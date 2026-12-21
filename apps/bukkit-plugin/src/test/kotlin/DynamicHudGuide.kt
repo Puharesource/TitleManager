@@ -14,17 +14,15 @@ import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholder
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.simulation.releases
 import org.bukkit.Server
-import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 
 // Boot the shipped registrations against a disposable server, including aliases and animation files.
 fun StringBuilder.dynamicHudGuide() {
     val server = MockBukkit.mock()
     try {
-        MockBukkit.load(TitleManagerPlugin::class.java)
-        val runtime = GlobalContext.get()
-        variables(runtime.get())
-        animations(runtime.get(), runtime.get())
+        val settings = MockBukkit.load(TitleManagerPlugin::class.java).runtime.settings
+        variables(settings.variables)
+        animations(settings.animations, settings.intermediaryParser)
         compatibility(server)
     } finally {
         MockBukkit.unmock()

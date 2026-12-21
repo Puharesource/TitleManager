@@ -3,7 +3,6 @@ package dev.tarkan.titlemanager.simulation
 import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.bukkit.api.sidebar
 import dev.tarkan.titlemanager.bukkit.configuration.convertTextOffline
-import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.hud.ActionbarPacket
 import dev.tarkan.titlemanager.hud.PlayerListPacket
 import dev.tarkan.titlemanager.hud.Sidebar
@@ -28,7 +27,6 @@ import net.kyori.adventure.text.`object`.ObjectContents
 import org.bukkit.event.player.PlayerResourcePackStatusEvent
 import org.bukkit.event.player.PlayerResourcePackStatusEvent.Status
 import org.junit.jupiter.api.io.TempDir
-import org.koin.core.context.GlobalContext
 import java.io.File
 import java.util.UUID
 import kotlin.test.Test
@@ -180,7 +178,7 @@ class FormattingDeliveryTest {
             """.trimIndent(),
         )
         scenario("1.21.11", folder) {
-            val context = GlobalContext.get().get<PlayerContextManager>().getContext(join("Alice"))
+            val context = context(join("Alice"))
             val units = listOf("<sprite:item/diamond>", "é", "<!shadow><head:Alice:false></!shadow>", "👩🏽‍🚀", "!")
             for (count in 0..units.size) {
                 val expected = HudText.parse("<gold>" + units.take(count).joinToString("") + "</gold>")
@@ -549,7 +547,7 @@ class FormattingDeliveryTest {
         val unsafe = "foo><head:Other>"
         val ranks = IntegrationResponses(ranks = mapOf("Alice" to "ruby", "Eve" to unsafe))
         scenario("1.21.11", folder, integrations = ranks) {
-            val people = ranks.ranks.keys.associateWith { GlobalContext.get().get<PlayerContextManager>().getContext(join(it)) }
+            val people = ranks.ranks.keys.associateWith { context(join(it)) }
             val requests = placeholderRequests
             repeat(8) {
                 for ((name, context) in people) {
@@ -619,7 +617,7 @@ class FormattingDeliveryTest {
             "Sam" to "Bob:false",
         )
         scenario("1.21.11", folder, integrations = IntegrationResponses(ranks = sources)) {
-            val people = sources.keys.associateWith { GlobalContext.get().get<PlayerContextManager>().getContext(join(it)) }
+            val people = sources.keys.associateWith { context(join(it)) }
             val requests = placeholderRequests
             repeat(8) {
                 for ((name, context) in people) {
@@ -643,7 +641,7 @@ class FormattingDeliveryTest {
     fun `missing head fragments suppress the whole portrait and diagnose the provider`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
         scenario("1.21.11", folder) {
-            val context = GlobalContext.get().get<PlayerContextManager>().getContext(join("Alice"))
+            val context = context(join("Alice"))
             val runs = context.renderChatFrame("A<head:entity/player/wide/%{missing-provider}>B").runs()
             assertEquals("AB", runs.joinToString("") { it.text })
             assertTrue(runs.none { it.inlineObject != null })
@@ -663,7 +661,7 @@ class FormattingDeliveryTest {
             ),
         )
         scenario("1.21.11", folder, integrations = ranks) {
-            val people = ranks.ranks.keys.associateWith { GlobalContext.get().get<PlayerContextManager>().getContext(join(it)) }
+            val people = ranks.ranks.keys.associateWith { context(join(it)) }
             val source = "<gold>A<sprite:%{papi:hud_rank}><sprite:item/%{missing-provider}>" +
                 "<sprite:%{papi:hud_rank}/badge><sprite:items:item/%{player|lower}>B</gold>"
             val requests = placeholderRequests
@@ -779,7 +777,7 @@ class FormattingDeliveryTest {
             ),
         )
         scenario("1.20.4", folder, integrations = ranks) {
-            val people = ranks.ranks.keys.associateWith { GlobalContext.get().get<PlayerContextManager>().getContext(join(it)) }
+            val people = ranks.ranks.keys.associateWith { context(join(it)) }
             val source = "<gold>A<head:%{player}><sprite:items:\"hud:item/%{papi:hud_rank}\"><head:%hud_rank%:false>B</gold>"
             val escaped = people.getValue("Alice").renderChatFrame("""\<head:%{player}>""")
             assertEquals("<head:Alice>", escaped.runs().joinToString("") { it.text })
@@ -821,7 +819,7 @@ class FormattingDeliveryTest {
     fun `animated automatic width uses the resolved text length and wraps once`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
         scenario("1.20.4", folder) {
-            val context = GlobalContext.get().get<PlayerContextManager>().getContext(join("A"))
+            val context = context(join("A"))
             val content = "<font:hud:heading><bold>🪐%{name}</bold></font>"
             val expected = listOf(RichText("🪐A", heading))
             for (expression in listOf("\${marquee:[0;10;0][0]$content}", "\${text_delete:$content}")) {
@@ -835,7 +833,7 @@ class FormattingDeliveryTest {
     fun `animated and static legacy gradients keep complete decorated characters`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: legacy")
         scenario("1.20.4", folder) {
-            val context = GlobalContext.get().get<PlayerContextManager>().getContext(join("Alice"))
+            val context = context(join("Alice"))
             val content = "&l🪐e\u0301"
             for (expression in listOf("\${gradient:[sunset]$content}", "\${cgradient:[sunset]$content}", "%{gradient:$content}")) {
                 val runs = context.renderChatFrame(expression).runs()
@@ -880,7 +878,7 @@ class FormattingDeliveryTest {
         )
         scenario("1.20.4", folder) {
             val people = (1..12).map { "Player$it" }.associateWith {
-                GlobalContext.get().get<PlayerContextManager>().getContext(join(it))
+                context(join(it))
             }
             val content = "<font:hud:heading><bold>🪐e\u0301<green><!bold>%{name}</!bold></green></bold></font>"
             repeat(4) {
@@ -1392,7 +1390,7 @@ class FormattingDeliveryTest {
     fun `a chat preview keeps named gradient RGB until the delivery path is chosen`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
         scenario("1.15.2", folder) {
-            val context = GlobalContext.get().get<PlayerContextManager>().getContext(join("Alice"))
+            val context = context(join("Alice"))
             val preview = context.renderChatFrame("<gold><bold>\${gradient:[sunset]A}!</bold></gold>")
             val runs = preview.runs()
             assertEquals(listOf("A", "!"), runs.map { it.text })
@@ -1436,7 +1434,7 @@ class FormattingDeliveryTest {
         }
         val ranks = IntegrationResponses(ranks = mapOf("Alice" to "guide"))
         scenario("1.20.4", folder, integrations = ranks) {
-            val context = GlobalContext.get().get<PlayerContextManager>().getContext(join("Alice"))
+            val context = context(join("Alice"))
             val preview = context.renderChatFrame("<gold>Hi \${chat}!</gold>")
             advanceTo(50)
             assertEquals(

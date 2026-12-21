@@ -3,12 +3,9 @@ import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
-import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
@@ -16,17 +13,13 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
 import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
-import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
 import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
-import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
-import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import dev.tarkan.titlemanager.time.Timing
 import io.mockk.every
 import io.mockk.mockk
@@ -49,7 +42,6 @@ import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.plugin.ServicePriority
-import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.ByteArrayOutputStream
@@ -82,18 +74,18 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
     @Test
     fun `runtime module operations run on the declared main-thread boundary`() {
         val server = MockBukkit.mock()
-        val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
         val module = ThreadRecordingRuntimeModule()
 
         try {
-            TitleManagerPlugin.versionModuleSelectorFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.versionModuleSelectorFactory = {
                 VersionModuleSelector(listOf(ThreadRecordingRuntimeModuleFactory(module)))
             }
 
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
             val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
-            val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)
+            val playerContext = plugin.runtime.contexts.getContext(player)
 
             module.operations.clear()
             module.offMainThreadOperations.clear()
@@ -113,7 +105,6 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
             }
             assertTrue(module.offMainThreadOperations.isEmpty(), "Runtime operations ran off the main thread: ${module.offMainThreadOperations}")
         } finally {
-            TitleManagerPlugin.versionModuleSelectorFactory = originalSelectorFactory
             MockBukkit.unmock()
         }
     }
@@ -121,7 +112,6 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
     @Test
     fun `thread-safe runtime module operations may stay on the async playback thread`() {
         val server = MockBukkit.mock()
-        val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
         val module = ThreadRecordingRuntimeModule(
             threadingPolicy = RuntimeThreadingPolicy(
                 title = RuntimeThreadingMode.THREAD_SAFE,
@@ -132,14 +122,15 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
         )
 
         try {
-            TitleManagerPlugin.versionModuleSelectorFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.versionModuleSelectorFactory = {
                 VersionModuleSelector(listOf(ThreadRecordingRuntimeModuleFactory(module)))
             }
 
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
             val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
-            val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)
+            val playerContext = plugin.runtime.contexts.getContext(player)
 
             module.operations.clear()
             module.offMainThreadOperations.clear()
@@ -154,7 +145,6 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
                 assertTrue(module.offMainThreadOperations.contains("player-list"), "offMain=${module.offMainThreadOperations}")
             }
         } finally {
-            TitleManagerPlugin.versionModuleSelectorFactory = originalSelectorFactory
             MockBukkit.unmock()
         }
     }
@@ -197,7 +187,6 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
     @Test
     fun `diagnostics command reports selected direct runtime module`() {
         val server = MockBukkit.mock()
-        val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
 
         try {
             val module = ThreadRecordingRuntimeModule(
@@ -213,11 +202,12 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
                     ),
                 ),
             )
-            TitleManagerPlugin.versionModuleSelectorFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.versionModuleSelectorFactory = {
                 VersionModuleSelector(listOf(ThreadRecordingRuntimeModuleFactory(module)))
             }
 
-            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            server.pluginManager.enablePlugin(plugin)
             val pluginVersion = plugin.pluginVersion
 
             server.executeConsole("titlemanager", "diagnostics").apply {
@@ -238,7 +228,6 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
                 assertNull(sender.nextMessage())
             }
         } finally {
-            TitleManagerPlugin.versionModuleSelectorFactory = originalSelectorFactory
             MockBukkit.unmock()
         }
     }
@@ -246,15 +235,15 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
     @Test
     fun `startup diagnostics use the same runtime module selected for the active runtime`() {
         val server = MockBukkit.mock()
-        val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
         val factory = CountingRuntimeModuleFactory()
 
         try {
-            TitleManagerPlugin.versionModuleSelectorFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.versionModuleSelectorFactory = {
                 VersionModuleSelector(listOf(factory))
             }
 
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            server.pluginManager.enablePlugin(plugin)
 
             assertEquals(1, factory.createCount)
             server.executeConsole("titlemanager", "diagnostics").apply {
@@ -268,7 +257,6 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
             }
             assertEquals(1, factory.createCount)
         } finally {
-            TitleManagerPlugin.versionModuleSelectorFactory = originalSelectorFactory
             MockBukkit.unmock()
         }
     }
@@ -435,7 +423,7 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
             server.pluginManager.enablePlugin(plugin)
 
             assertEquals(MetricsService.BSTATS_PLUGIN_ID, 7318)
-            assertEquals(false, GlobalContext.get().get<MetricsService>().enabled)
+            assertEquals(false, plugin.runtime.metrics.enabled)
         } finally {
             MockBukkit.unmock()
         }
@@ -487,11 +475,10 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
     @Test
     fun `diagnostics command reports update checker status`() {
         val server = MockBukkit.mock()
-        val originalUpdateClientFactory = TitleManagerPlugin.updateClientFactory
 
         try {
-            TitleManagerPlugin.updateClientFactory = { UpdateClient { "3.0.0" } }
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.updateClientFactory = { UpdateClient { "3.0.0" } }
             plugin.dataFolder.toPath().resolve("advanced.yml").writeText(
                 """
                     threadPoolSize: 4
@@ -501,7 +488,7 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
                 """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
-            GlobalContext.get().get<UpdateService>().refresh()
+            plugin.runtime.updates.refresh()
 
             server.executeConsole("titlemanager", "diagnostics").apply {
                 assertTrue(hasSucceeded())
@@ -509,7 +496,6 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
                 assertTrue(messages.any { it.contains("Updates=update-available (latest=3.0.0)") }, "messages=$messages")
             }
         } finally {
-            TitleManagerPlugin.updateClientFactory = originalUpdateClientFactory
             MockBukkit.unmock()
         }
     }
@@ -517,13 +503,12 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
     @Test
     fun `plugin enters safe mode when selected runtime module cannot support enabled sidebar`() {
         val server = MockBukkit.mock()
-        val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
 
         try {
-            TitleManagerPlugin.versionModuleSelectorFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.versionModuleSelectorFactory = {
                 VersionModuleSelector(listOf(UnsupportedSidebarModuleFactory))
             }
-            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
 
             server.pluginManager.enablePlugin(plugin)
 
@@ -539,7 +524,6 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
                 assertTrue(messages.any { it.contains("scoreboards requires capability 'sidebar'") })
             }
         } finally {
-            TitleManagerPlugin.versionModuleSelectorFactory = originalSelectorFactory
             MockBukkit.unmock()
         }
     }

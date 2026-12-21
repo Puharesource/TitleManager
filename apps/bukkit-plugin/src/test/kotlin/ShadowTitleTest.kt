@@ -1,7 +1,5 @@
 import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
-import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.text.TextShadow
 import dev.tarkan.titlemanager.text.richText
@@ -9,7 +7,6 @@ import dev.tarkan.titlemanager.time.Timing
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import net.kyori.adventure.title.Title
-import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -23,8 +20,8 @@ class ShadowTitleTest : TitleManagerPluginMockBukkitTestSupport() {
     fun `a modern server omits shadows only for a known older client`() {
         val server = MockBukkit.mock()
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
-            val contexts = GlobalContext.get().get<PlayerContextManager>()
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            val contexts = plugin.runtime.contexts
             for (protocol in listOf(768, 769)) {
                 val received = ConcurrentLinkedQueue<Component>()
                 val player = object : PlayerMock(server, "Player$protocol") {
@@ -46,7 +43,7 @@ class ShadowTitleTest : TitleManagerPluginMockBukkitTestSupport() {
                     assertEquals(if (protocol == 769) 0x951267AB.toInt() else null, title.shadowColor()?.value())
                 }
             }
-            val warning = assertNotNull(GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning)
+            val warning = assertNotNull(plugin.runtime.settings.diagnostics.hudWarning)
             assertContains(warning, "768")
         } finally {
             MockBukkit.unmock()
@@ -92,7 +89,7 @@ class ShadowTitleTest : TitleManagerPluginMockBukkitTestSupport() {
                 }
             }
             server.addPlayer(player)
-            val context = GlobalContext.get().get<PlayerContextManager>().getContext(player)
+            val context = plugin.runtime.contexts.getContext(player)
             context.sendTitleAndSubtitle(
                 "<style:heading>Hi %{badge}<style:icon>☆</style>?</style>.",
                 "<shadow:#000000FF><gradient:red:gold>AB</gradient></shadow>",

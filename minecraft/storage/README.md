@@ -25,9 +25,10 @@ Run `./gradlew --offline :apps:bukkit-plugin:checkPackagedSqlite` with dependenc
 
 ## Compare a 100-player burst
 
-With clean target and candidate worktrees, compile the [same workload](../../scripts/contracts/storage/StorageBench.kt) in each with JDK 25. Set `probe` to the absolute path of the candidate's `scripts/contracts/storage` directory. From each root run
+With clean target and candidate worktrees, compile the [same workload](../../scripts/contracts/storage/StorageBench.kt) in each with JDK 25. Use the probe in each checkout's `scripts/contracts/storage` directory. Before #810 the workload obtains storage from the global container. Later revisions use the running plugin instance. From each root run
 
 ```sh
+probe="$PWD/scripts/contracts/storage"
 ./gradlew --offline -I "$probe/benchmark.init.gradle" -PstorageProbe="$probe" :apps:bukkit-plugin:storageClasspath
 java -cp "$(cat apps/bukkit-plugin/build/storage-classpath.txt)" StorageBenchKt
 ```

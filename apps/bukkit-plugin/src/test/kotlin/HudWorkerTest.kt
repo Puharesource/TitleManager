@@ -115,12 +115,12 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
     @Test
     fun `disabling the runtime interrupts a pending network update check`() {
         val server = MockBukkit.mock()
-        val previous = TitleManagerPlugin.updateClientFactory
         val started = CountDownLatch(1)
         val stopped = CountDownLatch(1)
         val waiting = CountDownLatch(1)
         try {
-            TitleManagerPlugin.updateClientFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.updateClientFactory = {
                 UpdateClient {
                     started.countDown()
                     try {
@@ -131,7 +131,6 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
                     ""
                 }
             }
-            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             plugin.dataFolder.resolve("advanced.yml").writeText("usingConfig: false\ncheckForUpdates: true")
             server.pluginManager.enablePlugin(plugin)
             assertTrue(started.await(2, TimeUnit.SECONDS))
@@ -139,7 +138,6 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
             assertTrue(stopped.await(2, TimeUnit.SECONDS))
         } finally {
             waiting.countDown()
-            TitleManagerPlugin.updateClientFactory = previous
             MockBukkit.unmock()
         }
     }
