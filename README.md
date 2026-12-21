@@ -185,6 +185,8 @@ Run the [HUD Designer conversation evaluations](evals/hud-designer/README.md) se
 
 ## Contributing
 
+Use the [scoped Kotlin formatter](scripts/formatting/README.md) to check or fix selected Kotlin files and Gradle scripts.
+
 Read the [performance requirements](docs/agents/performance.md) before designing a runtime change. The [PR workflow](docs/agents/performance.md#before-opening-a-pr) covers deterministic checks, CPU and memory comparisons, the 100-player Paper run and evidence for documentation-only changes.
 
 ## Preview the HUD locally
