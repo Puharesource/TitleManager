@@ -11,7 +11,7 @@ from pathlib import Path
 
 def area(module):
     if module == ":modules:core":
-        return "engine"
+        return "minecraft"  # Legacy Core exposes Minecraft text and animation conventions.
     if module.startswith((":modules:bukkit:", ":modules:nms:")):
         return "platforms:bukkit"
     if module.startswith((":modules:hud-", ":apps:hud-simulation", ":apps:load-test")):

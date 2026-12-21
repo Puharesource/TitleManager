@@ -1,4 +1,4 @@
-package dev.tarkan.titlemanager.text
+package dev.tarkan.titlemanager.legacy
 
 internal fun legacyRgb(red: Int, green: Int, blue: Int): String {
     require(red in 0..255 && green in 0..255 && blue in 0..255) { "RGB channels must be between 0 and 255" }
