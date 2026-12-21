@@ -1,3 +1,5 @@
+import dev.tarkan.titlemanager.engine.animation.AnimationEffect
+import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.engine.animation.typewriter
 import dev.tarkan.titlemanager.engine.color.Gradient
 import dev.tarkan.titlemanager.engine.text.InlineElement
@@ -21,7 +23,12 @@ fun main() {
             RichText("!"),
         ),
     )
-    val reveal = typewriter(label, stepMillis = 50).prepare()
+    val engine = AnimationEngine()
+    val owner = engine.owner()
+    owner.effect("quest:reveal", AnimationEffect(::typewriter))
+    val reveal = engine.define("quest:reveal", label, stepMillis = 50).prepare()
+    owner.close()
+    engine.close()
     val players = listOf(1000L, 1100L).associateWith { reveal.startAt(it) }
 
     fun sample(start: Long, now: Long) {

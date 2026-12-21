@@ -1,4 +1,4 @@
-import { graphemes, InlineIcon, RichStyle, richText, runs, typewriter } from "@titlemanager/animation"
+import { AnimationEngine, graphemes, InlineIcon, RichStyle, richText, runs, typewriter } from "@titlemanager/animation"
 import { Gradient } from "@titlemanager/color"
 
 const gradient = new Gradient(["#004400", "#ff4400"], "RGB")
@@ -10,7 +10,15 @@ const label = richText("e", RichStyle.empty().withColor(color).withBold(true), [
   richText("", undefined, [], key),
   richText("!"),
 ])
-const reveal = typewriter(label, 50).prepare()
+const engine = new AnimationEngine()
+const owner = engine.owner()
+owner.effect("quest:reveal", (content, step) => {
+  const timeline = typewriter(content, step).prepare()
+  return elapsed => timeline.frameAt(elapsed)
+})
+const reveal = engine.define("quest:reveal", label, 50).prepare()
+owner.close()
+engine.close()
 const players = { 1000: reveal.startAt(1000), 1100: reveal.startAt(1100) }
 
 function sample(start: keyof typeof players, now: number) {

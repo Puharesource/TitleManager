@@ -3,9 +3,13 @@
 package dev.tarkan.titlemanager.engine.animation.js
 
 import dev.tarkan.titlemanager.engine.animation.AnimationDefinition
+import dev.tarkan.titlemanager.engine.animation.AnimationEffect
 import dev.tarkan.titlemanager.engine.animation.AnimationFrame
 import dev.tarkan.titlemanager.engine.animation.AnimationInstance
+import dev.tarkan.titlemanager.engine.animation.ExtensionPoint
+import dev.tarkan.titlemanager.engine.animation.PreparedAnimation
 import dev.tarkan.titlemanager.engine.text.RichText
+import dev.tarkan.titlemanager.engine.animation.AnimationEngine as Engine
 import dev.tarkan.titlemanager.engine.animation.typewriter as defineTypewriter
 
 private fun Double.millis(): Long {
@@ -37,7 +41,46 @@ class Playback internal constructor(private val instance: AnimationInstance) {
 }
 
 @JsExport
-class Frame internal constructor(frame: AnimationFrame) {
-    val content = frame.content
-    val remainingMillis = frame.remainingMillis?.toDouble()
+class Frame(val content: RichText, val remainingMillis: Double?) {
+    internal constructor(frame: AnimationFrame) : this(frame.content, frame.remainingMillis?.toDouble())
+}
+
+/** Register effects for explicit sampling on a browser or Node clock. */
+@JsExport
+class AnimationEngine {
+    private val engine = Engine()
+
+    fun owner(): AnimationOwner = AnimationOwner(engine.owner())
+
+    fun define(name: String, content: RichText, stepMillis: Double): Animation = Animation(engine.define(name, content, stepMillis.millis()))
+
+    fun <T : Any> find(point: ExtensionPoint<T>, name: String): T? = engine.find(point, name)
+
+    fun close() = engine.close()
+}
+
+@JsExport
+class AnimationOwner internal constructor(private val owner: Engine.Owner) {
+    fun effect(
+        id: String,
+        prepare: (RichText, Double) -> (Double) -> Frame,
+        aliases: Array<String> = emptyArray(),
+    ) {
+        val effect = AnimationEffect { content, step ->
+            AnimationDefinition {
+                val sample = prepare(content, step.toDouble())
+                PreparedAnimation { elapsed ->
+                    val frame = sample(elapsed.toDouble())
+                    AnimationFrame(frame.content, frame.remainingMillis?.millis())
+                }
+            }
+        }
+        owner.effect(id, effect, *aliases)
+    }
+
+    fun <T : Any> register(point: ExtensionPoint<T>, id: String, provider: T, aliases: Array<String> = emptyArray()) {
+        owner.register(point, id, provider, *aliases)
+    }
+
+    fun close() = owner.close()
 }

@@ -52,6 +52,41 @@ fun delayed(content: RichText) = AnimationDefinition {
 
 A typewriter prepares one list of graphemes per Definition and shares it between Instances. It copies references for the requested prefix only. The complete frame is reused. The [common tests](src/commonTest/kotlin/dev/tarkan/titlemanager/engine/animation/AnimationTest.kt) check that two runs prepare once and only requested times reach the effect. There is no global cache.
 
+## Register and test extensions
+
+Run the standalone game above to exercise both the [Kotlin effect and renderer](../../scripts/contracts/consumer/animation/src/commonMain/kotlin/Effects.kt) and the [Java effect](../../scripts/contracts/consumer/animation/src/jvmMain/java/JavaEffect.java) against the published Animation coordinate. Each engine has its own registrations. Acquire one owner per integration, configuration or other lifetime.
+
+```kotlin
+val clock = ManualAnimationScheduler()
+val engine = AnimationEngine(clock)
+val quest = engine.owner()
+quest.effect("quest:delay", AnimationEffect { content, step ->
+    AnimationDefinition {
+        val hidden = RichText()
+        val shown = AnimationFrame(content, null)
+        PreparedAnimation { elapsed ->
+            if (elapsed < step) AnimationFrame(hidden, step - elapsed) else shown
+        }
+    }
+}, "delay")
+
+val rows = mutableListOf<String>()
+engine.play("delay", RichText("Go"), 50, 0) { rows.add(it.plainText()) }
+clock.advanceTo(80)
+check(rows == listOf("", "Go"))
+check(clock.pendingCount == 0)
+quest.close()
+check(engine.effect("quest:delay") == null)
+engine.close()
+```
+
+- Implement only `AnimationEffect.create`. Receive structured content and a positive step in milliseconds. Prepare reusable immutable data in the returned Definition. Use `engine.define` without a scheduler for direct sampling. A caller holding a Definition or Instance owns its lifetime, even after removing the registration.
+- Register a qualified `namespace:name` and optional explicit short aliases. Each part allows ASCII letters, digits, dot, underscore and hyphen. Lookup ignores case. A conflicting identifier or alias rejects the entire registration. The built-in registers `titlemanager:typewriter` with the alias `typewriter` via the same operation. Adding `quest:typewriter` leaves both names intact.
+- Share one `ExtensionPoint<T>` object per additional provider category. Use `quest.register(point, "quest:panel", renderer)` and `engine.find(point, "quest:panel")`. Another category can use that same identifier. For example, a configuration host can supply a typed key for settings validators and register one alongside an effect on the same owner. Lookup returns null for a missing provider. The host chooses how to report missing providers and preserve their settings.
+- Keep parsing in the application. For Minecraft, choose [the grammar](../../docs/adr/0019-scope-extensions-to-an-engine.md) before lookup. For example, the qualified spelling `${quest::delay:Go}` yields `quest:delay` with argument `Go`. Pass the parsed identifier to the engine. Resolve the argument into Rich text using the effect's conventions. An adapter with its own argument grammar can register a parser with another typed key. Keep tick conversion and inherited file timings in that adapter.
+- The [manual scheduler](src/commonMain/kotlin/dev/tarkan/titlemanager/engine/animation/AnimationScheduler.kt) drives deterministic previews and tests. A live host implements `AnimationScheduler.schedule` by queuing one future callback at an absolute deadline. Return a handle that cancels only that callback. Supply current host time at startup and on each wake. Serialize all access on the host's chosen thread. Skip missed frames and keep required events separate.
+- `play` returns a cancellation handle. Closing the effect owner removes all its names and cancels its scheduled runs. Closing the engine also cancels built-in runs and releases its scheduler reference. The host retains the scheduler. Repeated close is safe. A failed sink ends that run and propagates the failure. The [common tests](src/commonTest/kotlin/dev/tarkan/titlemanager/engine/animation/AnimationEngineTest.kt) cover late wakes, zero work after completion, cancellation failures and shared scheduling.
+
 ## JavaScript and TypeScript
 
 Build with `./gradlew :engine:animation:jsNodeProductionLibraryDistribution` and install `engine/animation/build/dist/js/productionLibrary` as a local package. Use safe integer milliseconds. The ES module also exports Text, including `InlineIcon` for custom graphics.
@@ -63,5 +98,7 @@ const run = typewriter(richText("Castle"), 50).prepare().startAt(1000)
 console.log(run.frameAt(1247).content.plainText())
 run.close()
 ```
+
+Use `new AnimationEngine()` for explicit sampling in a browser. The [TypeScript replay](../../scripts/contracts/presentation.ts) registers an effect with `owner.effect(id, prepare, aliases)`. The callback receives Rich text and step milliseconds and returns a function from elapsed milliseconds to `new Frame(content, remainingMillis)`. Supply null for the final delay. The [Node example](../../scripts/contracts/animation.mjs) also registers a renderer with a separate extension point.
 
 Run `./gradlew :engine:animation:allTests :modules:core:allTests` and the [public contract checks](../../docs/contracts.md). The latter exercise the [packaged ES module](../../scripts/contracts/animation.mjs) and an external Kotlin build. Existing Core animations retain their own grammar, timings and playback interfaces during migration.
