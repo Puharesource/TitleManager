@@ -1,6 +1,13 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.minecraft.authoring.Diagnostic
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import kotlin.io.path.Path
 import kotlin.system.exitProcess
 
@@ -12,11 +19,30 @@ private val json = Json {
 fun main(args: Array<String>) {
     val report = validateArguments(args)
     if ("--json" in args) {
-        println(json.encodeToString(report))
+        val output = buildJsonObject {
+            json.encodeToJsonElement(report).jsonObject.forEach { (key, value) -> put(key, value) }
+            putJsonArray("diagnostics") { report.diagnostics.forEach { add(it.toJson()) } }
+        }
+        println(output)
     } else {
         report.printReadable(args)
     }
     exitProcess(report.exitCode)
+}
+
+private fun Diagnostic.toJson() = buildJsonObject {
+    put("code", code)
+    put("stage", stage.name)
+    put("severity", severity.name)
+    put("context", context)
+    put("message", message)
+    correction?.let { put("correction", it) }
+    putJsonObject("location") {
+        put("name", location.name)
+        put("path", location.path)
+        location.line?.let { put("line", it) }
+        location.column?.let { put("column", it) }
+    }
 }
 
 private fun validateArguments(args: Array<String>): ValidationReport {

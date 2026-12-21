@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import com.charleskorn.kaml.YamlException
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.api.internal.validHeadSource
@@ -12,7 +13,16 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
 import dev.tarkan.titlemanager.bukkit.text.ComponentSupport
 import dev.tarkan.titlemanager.bukkit.text.usesLegacyColors
-import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
+import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
+import dev.tarkan.titlemanager.minecraft.authoring.Diagnostic
+import dev.tarkan.titlemanager.minecraft.authoring.Severity
+import dev.tarkan.titlemanager.minecraft.authoring.SourceException
+import dev.tarkan.titlemanager.minecraft.authoring.SourceLocation
+import dev.tarkan.titlemanager.minecraft.authoring.Stage
+import dev.tarkan.titlemanager.minecraft.authoring.requirement
+import dev.tarkan.titlemanager.minecraft.platform.Support
+import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
+import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.IntermediaryTextNode
@@ -21,6 +31,7 @@ import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import net.kyori.adventure.key.Key
 import java.io.IOException
 import java.io.UncheckedIOException
@@ -57,6 +68,7 @@ private val evidenceHelp = "Use --server-version=1.21.4 or set ${availabilityOpt
 class ValidationReport internal constructor(
     val assumptions: Map<String, String> = emptyMap(),
     var exitCode: Int = 0,
+    @Transient val diagnostics: MutableList<Diagnostic> = mutableListOf(),
     val errors: MutableList<String> = mutableListOf(),
     val warnings: MutableList<String> = mutableListOf(),
     val runtimeChecks: MutableList<String> = mutableListOf(),
@@ -66,7 +78,26 @@ class ValidationReport internal constructor(
     var textConversion: TextConversion? = null,
 )
 
-internal fun invocationError(error: String) = ValidationReport(exitCode = 2, errors = mutableListOf(error))
+private fun ValidationReport.record(finding: Diagnostic, display: String = finding.message) {
+    diagnostics.add(finding)
+    when (finding.severity) {
+        Severity.ERROR -> errors += display
+        Severity.WARNING -> warnings += display
+        Severity.UNCHECKED -> runtimeChecks += display
+    }
+}
+
+private fun ValidationReport.platform(name: String, level: SupportLevel, message: String, file: String = "") {
+    requirement(Stage.PLATFORM, name, Support(level, message), SourceLocation(file, "", null, null))?.let { record(it) }
+}
+
+private fun ValidationReport.warning(message: String) {
+    record(Diagnostic("configuration.warning", Stage.SEMANTIC, Severity.WARNING, SourceLocation("", "", null, null), "configuration", message, null))
+}
+
+internal fun invocationError(error: String) = ValidationReport(exitCode = 2).apply {
+    record(Diagnostic("invocation.invalid", Stage.STRUCTURAL, Severity.ERROR, SourceLocation("", "", null, null), "cli", error, null))
+}
 
 /** Runs the same offline checks for the packaged CLI and Viewer, leaving the candidate untouched. */
 fun validateOffline(candidate: Path, evidence: Map<String, String> = emptyMap()): ValidationReport = runOffline(candidate, evidence, emptySet())
@@ -101,9 +132,9 @@ internal fun runOffline(candidate: Path, evidence: Map<String, String>, conversi
     try {
         if (!candidate.isDirectory()) return invocationError("Configuration directory does not exist or is unreadable: $candidate")
         validateCopy(candidate.toRealPath(), report, conversions, apply)
-        report.runtimeChecks += "Verify live placeholder values and HUD appearance in game."
     } catch (failure: ConfigurationException) {
-        report.errors += failure.message.orEmpty()
+        val at = SourceLocation("", "", null, null)
+        report.record(Diagnostic("configuration.invalid", Stage.SEMANTIC, Severity.ERROR, at, "configuration", failure.message.orEmpty(), null))
     } catch (failure: IOException) {
         return fileError(failure)
     } catch (failure: UncheckedIOException) {
@@ -135,36 +166,61 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
                 if (!file.isDirectory(NOFOLLOW_LINKS)) copyInput(file, target)
             }
         }
-        // Only convert a user-supplied 3.x file, never defaults or a staged 2.x migration.
-        val welcomeFile = ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME
-        val supplied = if (conversions.isEmpty()) {
-            emptySet()
-        } else {
-            copy.listDirectoryEntries("*.yml")
-                .filter { !it.isEmptyConfiguration() }.map { it.name }.toSet()
-        }
-        val split = if (Conversion.WELCOME in conversions && welcomeFile !in supplied) splitWelcomeSources(copy) else null
         val resources = ConfigurationResourceProvider { ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }
-        var config = ConfigurationManager(resources, copy)
-        val boardFile = config.sidebarFile
-        val newsFile = config.announcementsFile
-        val inputs = if (Conversion.TEXT in conversions) config.featureFormats().keys else setOf(boardFile, newsFile)
-        val originals = inputs.intersect(supplied).associateWith { copy.resolve(it).readText() }
-        val structural = mutableMapOf<String, String>()
-        val sidebar = if (Conversion.SIDEBAR in conversions) {
-            originals[boardFile]?.let {
-                convertSidebar(it, config.scoreboardConfiguration, boardFile)
-            }
-        } else {
-            null
-        }
+        val staged = StagedConfiguration(copy, resources, report, conversions)
+        val config = staged.config
+        config.warnings.forEach(report::warning)
+        // The plugin only checks for script files. Never copy or open their contents.
+        rejectLegacyScriptsDirectory(candidate)
+        report.checkPlatform(config)
+        report.checkRuntime(config, copy, resources)
+        if (report.errors.isEmpty()) staged.finish(candidate, apply)
+    } catch (failure: ConfigurationLoadException) {
+        report.record(failure.diagnostic(copy), failure.message.orEmpty())
+    } finally {
+        copy.toFile().deleteRecursively()
+        Runtime.getRuntime().removeShutdownHook(cleanup)
+    }
+}
+
+private class StagedConfiguration(
+    private val copy: Path,
+    private val resources: ConfigurationResourceProvider,
+    private val report: ValidationReport,
+    private val conversions: Set<Conversion>,
+) {
+    // Only convert a user-supplied 3.x file, never defaults or a staged 2.x migration.
+    private val welcomeFile = ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME
+    private val supplied = if (conversions.isEmpty()) {
+        emptySet()
+    } else {
+        copy.listDirectoryEntries("*.yml")
+            .filter { !it.isEmptyConfiguration() }.map { it.name }.toSet()
+    }
+    private val split = if (Conversion.WELCOME in conversions && welcomeFile !in supplied) splitWelcomeSources(copy) else null
+    var config = ConfigurationManager(resources, copy)
+        private set
+    private val boardFile = config.sidebarFile
+    private val newsFile = config.announcementsFile
+    private val inputs = if (Conversion.TEXT in conversions) config.featureFormats().keys else setOf(boardFile, newsFile)
+    private val originals = inputs.intersect(supplied).associateWith { copy.resolve(it).readText() }
+    private val structural = mutableMapOf<String, String>()
+    private val sidebar = if (Conversion.SIDEBAR in conversions) {
+        originals[boardFile]?.let { convertSidebar(it, config.scoreboardConfiguration, boardFile) }
+    } else {
+        null
+    }
+    private val text: Map<String, String>
+
+    init {
         if (sidebar != null) structural[boardFile] = sidebar.proposed
         if (split != null) {
             structural[welcomeFile] = convertWelcome(config)
-            report.warnings += "welcome.yml: Conversion preserves each configured delay. " +
+            val note = "welcome.yml: Conversion preserves each configured delay. " +
                 "In the bundled Nether example at 20 TPS, the Title and Actionbar " +
                 "start on tick 20 both before and after conversion. Entering from another world shows only the Title. " +
                 "With both fades at zero, a static Title loses the split renderer's extra 20 ticks of stay."
+            report.warning(note)
         }
         if (Conversion.ANNOUNCEMENTS in conversions && newsFile in originals && config.announcerConfiguration.announcements.isNotEmpty()) {
             try {
@@ -172,72 +228,29 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
             } catch (failure: Exception) {
                 throw ConfigurationLoadException(newsFile, failure)
             }
-            report.warnings += "$newsFile: At 20 TPS both interval: 60 and interval: 60s take one minute. " +
+            val note = "$newsFile: At 20 TPS both interval: 60 and interval: 60s take one minute. " +
                 "At 10 TPS the legacy interval takes 120 seconds. The converted interval takes 60 seconds, " +
                 "subject to the next server update. Title phases still count ticks."
+            report.warning(note)
         }
-        if (structural.isNotEmpty()) {
-            for ((name, value) in structural) copy.resolve(name).writeText(value)
-            config = ConfigurationManager(resources, copy)
-        }
-        val text = if (Conversion.TEXT in conversions) {
+        reload(structural)
+        text = if (Conversion.TEXT in conversions) {
             val assets = copy.resolve(DefaultAnimationFiles.ANIMATIONS_DIRECTORY_NAME)
             val files = if (assets.isDirectory()) assets.listDirectoryEntries("*.txt") else emptyList()
-            convertText(originals + structural, config, files, report.warnings::add)
+            convertText(originals + structural, config, files, report::warning)
         } else {
             emptyMap()
         }
-        if (text.isNotEmpty()) {
-            for ((name, value) in text) copy.resolve(name).writeText(value)
-            config = ConfigurationManager(resources, copy)
-        }
-        report.warnings += config.warnings
-        // The plugin only checks for script files. Never copy or open their contents.
-        rejectLegacyScriptsDirectory(candidate)
-        val version = report.assumptions.getValue("server-version")
-        report.checkGraphics(config, version)
-        if (config.shadowSources.isNotEmpty()) {
-            if (version != UNKNOWN && !ComponentSupport(version).nativeShadows) {
-                for (path in config.shadowSources) {
-                    report.warnings += "$path: Minecraft $version uses the default shadow. " +
-                        "Shadow overrides require 1.21.4 or newer. Text and supported colours remain visible."
-                }
-            } else {
-                report.runtimeChecks += "Check the adapter for shadow support on each display and verify server and client versions are 1.21.4 or newer."
-            }
-        }
-        if (config.advancedConfiguration.usingConfig) {
-            if (config.bossBarsConfiguration.enabled) {
-                if (version == "1.8" || version.startsWith("1.8.")) {
-                    val welcome = if (config.welcomes?.enabledMessages.orEmpty().any { it.bossBar != null }) {
-                        " Other enabled displays in welcome.yml remain available."
-                    } else {
-                        ""
-                    }
-                    report.warnings += "boss-bars.yml: Minecraft $version skips Boss bars. Native Boss bars require Minecraft 1.9+.$welcome"
-                } else {
-                    report.runtimeChecks += "boss-bars.yml: Check for boss-bar=available in /tm diagnostics."
-                }
-            }
-            when {
-                version == UNKNOWN -> report.runtimeChecks += "Confirm the Server version and its RGB color support."
-                usesLegacyColors(version) -> report.warnings += "Minecraft $version lacks RGB colors. TitleManager maps RGB text and gradients to the nearest legacy colors."
-            }
-        }
-        fun available(key: String) = when (report.assumptions.getValue(key)) {
-            RuntimeCapabilityStatus.AVAILABLE -> true
-            RuntimeCapabilityStatus.UNAVAILABLE -> false
-            else -> null
-        }
-        val validator = RuntimeConfigurationValidator(available("vault-economy"), available("vault-groups"))
-        report.errors += validator.inspect(config, report.runtimeChecks::add) { name ->
-            report.assumptions.getValue(name).takeUnless { it == UNKNOWN }?.let { DiagnosticsStatus(name, it, "supplied") }
-        }
-        val folder = DefaultAnimationFiles.copyMissingTo(copy, resources::openResource, config.advancedConfiguration.textFormat == TextFormat.LEGACY)
-        val frames = validateAnimations(config, folder.listDirectoryEntries("*.txt"), validator.configuredTextValues(config), report.warnings::add)
-        report.errors += validator.inspectPlaceholders(config, frames, report.runtimeChecks::add)
-        if (report.errors.isNotEmpty()) return
+        reload(text)
+    }
 
+    private fun reload(changes: Map<String, String>) {
+        if (changes.isEmpty()) return
+        for ((name, value) in changes) copy.resolve(name).writeText(value)
+        config = ConfigurationManager(resources, copy)
+    }
+
+    fun finish(candidate: Path, apply: Boolean) {
         // Stages can touch the same file. Only install its final, validated contents.
         val changes = structural + text
         if (apply) {
@@ -257,10 +270,74 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
         if (sidebar != null) report.sidebarConversion = sidebar.copy(proposed = changes.getValue(boardFile), applied = apply)
         if (newsFile in structural) report.announcementConversion = AnnouncementConversion(changes.getValue(newsFile), apply, newsFile)
         if (text.isNotEmpty()) report.textConversion = TextConversion(text, apply)
-    } finally {
-        copy.toFile().deleteRecursively()
-        Runtime.getRuntime().removeShutdownHook(cleanup)
     }
+}
+
+private fun ValidationReport.checkPlatform(config: ConfigurationManager) {
+    val version = assumptions.getValue("server-version")
+    checkGraphics(config, version)
+    if (config.shadowSources.isNotEmpty()) {
+        if (version != UNKNOWN && !ComponentSupport(version).nativeShadows) {
+            for (path in config.shadowSources) {
+                val message = "$path: Minecraft $version uses the default shadow. " +
+                    "Shadow overrides require 1.21.4 or newer. Text and supported colours remain visible."
+                platform("shadow", SupportLevel.DEGRADED, message, path)
+            }
+        } else {
+            platform("shadow", SupportLevel.UNKNOWN, "Check the adapter for shadow support on each display and verify server and client versions are 1.21.4 or newer.")
+        }
+    }
+    if (config.advancedConfiguration.usingConfig) {
+        if (config.bossBarsConfiguration.enabled) {
+            if (version == "1.8" || version.startsWith("1.8.")) {
+                val welcome = if (config.welcomes?.enabledMessages.orEmpty().any { it.bossBar != null }) {
+                    " Other enabled displays in welcome.yml remain available."
+                } else {
+                    ""
+                }
+                platform("boss-bar", SupportLevel.DEGRADED, "boss-bars.yml: Minecraft $version skips Boss bars. Native Boss bars require Minecraft 1.9+.$welcome", "boss-bars.yml")
+            } else {
+                platform("boss-bar", SupportLevel.UNKNOWN, "boss-bars.yml: Check for boss-bar=available in /tm diagnostics.", "boss-bars.yml")
+            }
+        }
+        when {
+            version == UNKNOWN -> platform("rgb", SupportLevel.UNKNOWN, "Confirm the Server version and its RGB color support.")
+            usesLegacyColors(version) -> platform("rgb", SupportLevel.DEGRADED, "Minecraft $version lacks RGB colors. TitleManager maps RGB text and gradients to the nearest legacy colors.")
+        }
+    }
+}
+
+private fun ValidationReport.checkRuntime(config: ConfigurationManager, copy: Path, resources: ConfigurationResourceProvider) {
+    fun available(key: String) = when (assumptions.getValue(key)) {
+        RuntimeCapabilityStatus.AVAILABLE -> true
+        RuntimeCapabilityStatus.UNAVAILABLE -> false
+        else -> null
+    }
+    val validator = RuntimeConfigurationValidator(available("vault-economy"), available("vault-groups"))
+    validator.inspect(config) { name ->
+        assumptions.getValue(name).takeUnless { it == UNKNOWN }?.let { DiagnosticsStatus(name, it, "supplied") }
+    }.forEach { record(it) }
+    val folder = DefaultAnimationFiles.copyMissingTo(copy, resources::openResource, config.advancedConfiguration.textFormat == TextFormat.LEGACY)
+    validateAnimations(config, folder.listDirectoryEntries("*.txt"), validator)
+    val reminder = "Verify live placeholder values and HUD appearance in game."
+    record(Diagnostic("display.unchecked", Stage.LIVE, Severity.UNCHECKED, SourceLocation("", "", null, null), "display", reminder, null))
+}
+
+private fun ConfigurationLoadException.diagnostic(copy: Path): Diagnostic {
+    val sidebar = ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME
+    if (fileName == sidebar || fileName == ConfigurationFiles.historicalNames[sidebar]) {
+        val file = copy.resolve(fileName)
+        if (file.isRegularFile(NOFOLLOW_LINKS)) {
+            try {
+                YamlReader.sidebar(fileName, file.readText())
+            } catch (failure: SourceException) {
+                return failure.diagnostic
+            }
+        }
+    }
+    val yaml = cause as? YamlException
+    val location = SourceLocation(fileName, "", yaml?.line, yaml?.column)
+    return Diagnostic("source.invalid", Stage.STRUCTURAL, Severity.ERROR, location, fileName, message.orEmpty(), null)
 }
 
 private fun copyInput(file: Path, destination: Path) {
@@ -268,58 +345,37 @@ private fun copyInput(file: Path, destination: Path) {
     file.copyTo(destination.resolve(file.name))
 }
 
-private fun validateAnimations(
+private fun ValidationReport.validateAnimations(
     config: ConfigurationManager,
     files: List<Path>,
-    enabledText: List<ConfiguredText>,
-    onWarning: (String) -> Unit,
-): List<ConfiguredText> {
+    validator: RuntimeConfigurationValidator,
+) {
+    val design = DesignValidator().providers { validator.inspectPlaceholders(config, it) }
+    for (file in files) design.animation("animations/${file.name}", file.readText())
+    val active = if (config.advancedConfiguration.usingConfig) validator.configuredTextValues(config) else emptyList()
+    val findings = design.expressions(active.map { it.source() })
+    for (finding in findings) {
+        val location = finding.location
+        if (finding.stage == Stage.SEMANTIC && finding.code != "placeholder.invalid") {
+            record(finding, "${location.name}: ${location.path}: ${finding.message}")
+        } else {
+            record(finding)
+        }
+    }
+    if (findings.any { it.stage == Stage.SEMANTIC && it.severity == Severity.ERROR }) return
+
     val lines = IntermediaryParser(50u)
     lateinit var parser: AnimationParser<PlayerContext>
     val registry = checkAnimation("animations/") {
         animationPlaceholders(config.gradientsConfiguration, files, lines) { parser }
     }
-    parser = AnimationParser(variablePlaceholders(config, onWarning = onWarning), registry)
-    // The runtime substitutes a fallback string for an unregistered animation.
-    fun checkReferences(line: IntermediaryParsedAnimationLine) {
-        for (reference in line.parse().filterIsInstance<IntermediaryAnimationPlaceholderNode>()) {
-            require(registry[reference.id] != null) { "Missing animation '${reference.id}'. Include animations/${reference.id}.txt" }
-        }
+    parser = AnimationParser(variablePlaceholders(config, onWarning = ::warning), registry)
+    for (file in files) {
+        checkAnimation("animations/${file.name}") { registry[file.nameWithoutExtension]!!.compile(null) }
     }
-    val animations = files.associate { file ->
-        val path = "animations/${file.name}"
-        file.nameWithoutExtension.lowercase() to checkAnimation(path) {
-            val frames = lines.parseText(file.readText())
-            frames.forEach(::checkReferences)
-            registry[file.nameWithoutExtension]!!.compile(null)
-            frames.mapIndexed { index, frame -> ConfiguredText(path, "frame ${index + 1}", frame.text) }
-        }
+    for ((file, setting, value) in active) {
+        checkAnimation("$file: $setting") { parser.parseAnimation(lines.parseLine(value)) }
     }
-    if (!config.advancedConfiguration.usingConfig) return emptyList()
-
-    // Compile every asset above, but require providers only for frames reached from enabled settings.
-    val reached = mutableSetOf<String>()
-    val frames = mutableListOf<ConfiguredText>()
-    fun visit(line: IntermediaryParsedAnimationLine) {
-        for (reference in line.parse().filterIsInstance<IntermediaryAnimationPlaceholderNode>()) {
-            val id = reference.id.lowercase()
-            if (reached.add(id)) {
-                for (frame in animations[id].orEmpty()) {
-                    frames += frame
-                    visit(lines.parseLine(frame.value))
-                }
-            }
-        }
-    }
-    for ((file, setting, value) in enabledText) {
-        checkAnimation("$file: $setting") {
-            val line = lines.parseLine(value)
-            checkReferences(line)
-            parser.parseAnimation(line)
-            visit(line)
-        }
-    }
-    return frames
 }
 
 internal fun <T> checkAnimation(location: String, compile: () -> T): T = try {
@@ -349,7 +405,8 @@ private fun ValidationReport.checkGraphics(config: ConfigurationManager, version
             else -> !validSpriteKey(source)
         }
         if (invalid) {
-            errors += "$path: Invalid $slot identifier after substitution. Check ${names.joinToString()}."
+            val message = "$path: Invalid $slot identifier after substitution. Check ${names.joinToString()}."
+            record(Diagnostic("graphic.invalid", Stage.SEMANTIC, Severity.ERROR, SourceLocation("", path, null, null), slot, message, null))
             continue
         }
         if (version != UNKNOWN && !support.nativeObjects) {
@@ -365,7 +422,7 @@ private fun ValidationReport.checkGraphics(config: ConfigurationManager, version
 
                 else -> "Using fallback text when available."
             }
-            warnings += "$path: Minecraft $version cannot display inline graphics. $alternative Native objects require 1.21.9 or newer."
+            platform("graphics", SupportLevel.DEGRADED, "$path: Minecraft $version cannot display inline graphics. $alternative Native objects require 1.21.9 or newer.", field)
             continue
         }
         val check = when {
@@ -380,12 +437,12 @@ private fun ValidationReport.checkGraphics(config: ConfigurationManager, version
                 if (version != UNKNOWN && expected != null && atlas != null && atlas != expected &&
                     (atlas == support.blocks || atlas == support.items)
                 ) {
-                    warnings += "$path: Vanilla $sprite uses $expected on Minecraft $version. Keeping $atlas. Omit the atlas for automatic selection."
+                    warning("$path: Vanilla $sprite uses $expected on Minecraft $version. Keeping $atlas. Omit the atlas for automatic selection.")
                 }
                 "Verify $sprite in the client's resource pack."
             }
         }
-        runtimeChecks += "$path: $check Confirm client and adapter support for inline objects (Minecraft 1.21.9+)."
+        platform("graphics", SupportLevel.UNKNOWN, "$path: $check Confirm client and adapter support for inline objects (Minecraft 1.21.9+).", field)
     }
 }
 
