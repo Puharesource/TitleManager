@@ -1,6 +1,7 @@
 """Run ABI and architecture checks and test the distributions as an external build."""
 
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -61,7 +62,11 @@ def check_consumer(gradle, work):
         f"-PtitleManagerCoreVersion={properties['titleManagerCoreVersion']}",
     ]
     subprocess.run(
-        [*command, f"-Prepository={repository}", "compileKotlinJs", "jvmRun", ":bukkit:runPackaged"],
+        [
+            *command, f"-Prepository={repository}", ":compileKotlinJs", ":jvmRun",
+            ":color:compileKotlinJs", ":color:jvmRun", ":color:verifyPortableDependencies",
+            ":bukkit:runPackaged",
+        ],
         cwd=ROOT, check=True,
     )
 
@@ -74,6 +79,19 @@ def check_consumer(gradle, work):
     )
 
 
+def check_color_package():
+    package = ROOT / "engine/color/build/dist/js/productionLibrary"
+    metadata = json.loads((package / "package.json").read_text())
+    if metadata["name"] != "@titlemanager/color" or metadata["main"] != "TitleManager-engine-color.mjs":
+        sys.exit("Unexpected color package entry point")
+    if "export declare class Gradient {" not in (package / metadata["types"]).read_text():
+        sys.exit("Missing TypeScript declarations for Gradient")
+    for key in ("dependencies", "peerDependencies", "optionalDependencies", "bundledDependencies"):
+        if metadata.get(key):
+            sys.exit(f"Unexpected color {key}: {metadata[key]}")
+    subprocess.run(["node", HERE / "color.mjs"], cwd=ROOT, check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline", action="store_true")
@@ -83,9 +101,14 @@ def main():
         gradle.append("--offline")
     subprocess.run([sys.executable, HERE / "test_architecture.py"], check=True)
     subprocess.run(
-        [*gradle, "checkArchitecture", "checkKotlinAbi", "syncPublicMavenRepository", "preparePluginReleaseJar"],
+        [
+            *gradle, "checkArchitecture", "checkKotlinAbi", "syncPublicMavenRepository",
+            "preparePluginReleaseJar", ":engine:color:jsNodeProductionLibraryDistribution",
+            ":modules:core:verifyJsPackageMetadata",
+        ],
         cwd=ROOT, check=True,
     )
+    check_color_package()
     with tempfile.TemporaryDirectory() as work:
         check_abi_failure(gradle, Path(work))
         check_consumer(gradle, Path(work))

@@ -1,6 +1,6 @@
 package dev.tarkan.titlemanager.animation
 
-import dev.tarkan.titlemanager.api.TitleManagerCoreApi
+import dev.tarkan.titlemanager.text.legacyRgb
 import dev.tarkan.titlemanager.time.TimedItem
 
 private val inlineObject = Regex("<(?:sprite|head|icon):[^<>]+>")
@@ -37,7 +37,7 @@ class MotionAnimation<C>(private val spec: MotionSpec) : TextEffect<C> {
                     val value = source.getOrNull(glyph.source) ?: glyph.text
                     val rgb = glyph.rgb
                     if (rgb != null && previous != rgb && !value.startsWith("<")) {
-                        append(TitleManagerCoreApi.legacyRgbIntColorCode(rgb))
+                        append(legacyRgb(rgb))
                         for (code in spec.style) append('&').append(code)
                         previous = rgb
                     }

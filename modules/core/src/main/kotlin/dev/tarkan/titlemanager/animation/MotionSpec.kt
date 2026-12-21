@@ -1,6 +1,6 @@
 package dev.tarkan.titlemanager.animation
 
-import dev.tarkan.titlemanager.api.TitleManagerCoreApi
+import dev.tarkan.titlemanager.engine.color.Gradient
 
 /** The same examples feed the configuration guide, the editor and plugin tests. */
 enum class Motion(val example: String, val description: String) {
@@ -111,7 +111,7 @@ class MotionSpec(id: String, data: String) {
         require(colors.size in 2..6)
     }
 
-    private val palette = TitleManagerCoreApi.createGradient(colors.toTypedArray(), options["space"] ?: "OKLCH")
+    private val palette = Gradient(colors.toTypedArray(), options["space"] ?: "OKLCH")
     private val samples = IntArray(65) { palette.sampleRgb(it / 64.0) }
     fun color(position: Double) = samples[(position.coerceIn(0.0, 1.0) * 64 + 0.5).toInt()]
 }

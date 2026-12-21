@@ -15,6 +15,7 @@ plugins {
 
 rootProject.name = "TitleManager"
 
+include("engine:color")
 include("modules:core")
 include("modules:bukkit:api")
 include("modules:bukkit:defaults")
