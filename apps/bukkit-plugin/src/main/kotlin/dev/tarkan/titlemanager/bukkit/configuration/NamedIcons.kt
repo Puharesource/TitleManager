@@ -34,7 +34,7 @@ internal class NamedIcon(
     val sprite: String? = null,
     val head: String? = null,
     val atlas: String? = null,
-    val fallback: String? = null
+    val fallback: String? = null,
 ) {
     fun validate(path: String) {
         require((sprite == null) != (head == null)) { "$path: Specify exactly one sprite or head." }
@@ -47,7 +47,7 @@ internal class NamedIcon(
         name: String?,
         variables: VariablePlaceholderRegistry<PlayerContext>,
         placeholders: PlaceholderConfiguration,
-        hat: Boolean = true
+        hat: Boolean = true,
     ): (PlayerContext) -> Component {
         val path = if (name == null) "Inline object" else "icons.yml: icons.$name"
         fun template(field: String, source: String): (PlayerContext) -> String? {
@@ -61,17 +61,20 @@ internal class NamedIcon(
                             context.expandExternal(token.value).also { if (it.isEmpty() || it == token.value) missing = true }
                         }.takeUnless { missing }
                     }
+
                     is IntermediaryVariablePlaceholderNode -> {
                         val pipeline = try {
                             variables.compilePipeline(node, placeholders)
                         } catch (failure: IllegalArgumentException) {
                             throw ConfigurationException("$path.$field: ${failure.message}", failure)
                         }
+
                         // Icon arguments are data. Never parse a resolved value as markup.
                         fun value(context: PlayerContext) = pipeline?.resolve(context, TextFormat.LEGACY)
                             ?.takeIf { it.available && it.display.isNotEmpty() }?.display?.replace(LITERAL_PERCENT, '%')
                         ::value
                     }
+
                     else -> error("Unexpected icon node")
                 }
             }
@@ -79,8 +82,11 @@ internal class NamedIcon(
                 val value = buildString {
                     for (part in parts) append(part(context) ?: return@resolve null)
                 }
-                if ('§' in value) PlainTextComponentSerializer.plainText().serialize(ComponentSerializer.deserialize(value))
-                else value
+                if ('§' in value) {
+                    PlainTextComponentSerializer.plainText().serialize(ComponentSerializer.deserialize(value))
+                } else {
+                    value
+                }
             }
         }
         val source = if (sprite != null) template("sprite", sprite) else template("head", requireNotNull(head))
@@ -97,7 +103,9 @@ internal class NamedIcon(
                 head != null && validHeadSource(id) -> InlineObject.PlayerHead(id, hat, label)
                 else -> null
             }
-            if (image != null) image.inlineMarker() else {
+            if (image != null) {
+                image.inlineMarker()
+            } else {
                 val reason = if (id == null) "Placeholder unavailable or empty" else "Invalid identifier after substitution"
                 val action = if (label == null) "No readable alternative available." else "Using fallback text."
                 context.plugin.hudFormatting.inlineIssue("$path: $reason. $action")
@@ -119,10 +127,9 @@ internal fun loadIcons(folder: Path): Map<String, NamedIcon> {
     }
 }
 
-internal fun iconTag(resolve: (String) -> Component?): TagResolver =
-    TagResolver.resolver("icon") { args, context ->
-        val name = args.popOr("Missing icon name").value()
-        if (args.hasNext()) throw context.newException("Use <icon:name> with one name.")
-        val icon = resolve(name) ?: throw context.newException("Unknown icon '$name'. Define icons.$name in icons.yml.")
-        Tag.selfClosingInserting(icon)
-    }
+internal fun iconTag(resolve: (String) -> Component?): TagResolver = TagResolver.resolver("icon") { args, context ->
+    val name = args.popOr("Missing icon name").value()
+    if (args.hasNext()) throw context.newException("Use <icon:name> with one name.")
+    val icon = resolve(name) ?: throw context.newException("Unknown icon '$name'. Define icons.$name in icons.yml.")
+    Tag.selfClosingInserting(icon)
+}
