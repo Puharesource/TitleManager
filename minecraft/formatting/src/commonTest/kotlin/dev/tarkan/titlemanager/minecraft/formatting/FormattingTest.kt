@@ -46,6 +46,21 @@ internal val examples = mapOf(
         RichText("C", RichStyle().withColor("#0000FF")),
     ),
     "<gradient:red>X" to listOf(RichText("<gradient:red>X")),
+    "<head:%{player}:false><sprite:item/%{papi:hud_rank}>" to listOf(
+        RichText(element = InlineObject.PlayerHead("%{player}", false)),
+        RichText(element = InlineObject.Sprite("item/%{papi:hud_rank}")),
+    ),
+    "<gradient:red:blue>e\u0301x</gradient><icon:sun>" to listOf(
+        RichText("e", RichStyle().withColor("red")),
+        RichText("\u0301", RichStyle().withColor("#AA55AA")),
+        RichText("x", RichStyle().withColor("blue")),
+        RichText(element = InlineObject.NamedIcon("sun")),
+    ),
+    "<gradient:#ff0000:#0000ff>A<icon:key>B</gradient>" to listOf(
+        RichText("A", RichStyle().withColor("#FF0000")),
+        RichText(style = RichStyle().withColor("#800080"), element = InlineObject.NamedIcon("key")),
+        RichText("B", RichStyle().withColor("#0000FF")),
+    ),
 )
 
 class FormattingTest {
@@ -57,14 +72,25 @@ class FormattingTest {
     }
 }
 
-internal const val greeting = "<gold><b>A<tm_0>!</b>"
+internal const val GREETING = "<gold><b>A<tm_0>!</b>"
 internal val value = RichText("<reset>&a", RichStyle().withColor("blue").withBold(false))
 
 class InsertionTest {
     @Test
     fun insertionsNeverReopenMarkupOrChangeFollowingStyles() {
         val heading = RichStyle().withColor("gold").withBold(true)
-        val message = MinecraftText.parse(greeting, values = arrayOf(value))
+        val message = MinecraftText.parse(GREETING, values = arrayOf(value))
         assertEquals(listOf(RichText("A", heading), value, RichText("!", heading)), message.runs())
+    }
+}
+
+class RevealTest {
+    @Test
+    fun aCombiningMarkKeepsItsOwnColorInOneRevealStep() {
+        val message = MinecraftText.parse("<gradient:red:blue>e\u0301x</gradient><icon:sun>")
+        val units = message.graphemes()
+        assertEquals(3, units.size)
+        assertEquals("e\u0301", units.first().plainText())
+        assertEquals(listOf("red", "#AA55AA"), units.first().runs().map { it.style.color })
     }
 }

@@ -33,27 +33,32 @@ private fun shadow(arguments: List<String>): Int? {
     return ((opacity.toFloat() * 255).toInt() shl 24) or rgb(color)
 }
 
+private fun font(args: List<String>): String? {
+    val key = args.take(2).joinToString(":")
+    val full = if (':' in key) key else "minecraft:$key"
+    return full.takeIf(fontKey::matches)
+}
+
+private val disabled = setOf("false", "off")
+
 internal fun RichStyle.styled(name: String, args: List<String>): RichStyle? {
-    val enabled = !name.startsWith('!') && args.firstOrNull() !in listOf("false", "off")
-    return when (name.removePrefix("!")) {
-        "b", "bold" -> withBold(enabled)
-        "i", "em", "italic" -> withItalic(enabled)
-        "st", "strikethrough" -> withStrikethrough(enabled)
-        "u", "underlined" -> withUnderlined(enabled)
-        "obf", "obfuscated" -> withObfuscated(enabled)
-        "font" -> {
-            val key = args.take(2).joinToString(":")
-            val full = if (':' in key) key else "minecraft:$key"
-            full.takeIf(fontKey::matches)?.let(::withFont)
-        }
-        "shadow" -> when {
-            name == "shadow" -> shadow(args)?.let(::withShadow)
-            args.isEmpty() -> withShadow(0)
-            else -> null
-        }
+    val enabled = !name.startsWith('!') && args.firstOrNull()?.lowercase() !in disabled
+    return when (name) {
+        "font" -> font(args)?.let(::withFont)
+        "shadow" -> shadow(args)?.let(::withShadow)
+        "!shadow" -> if (args.isEmpty()) withShadow(0) else null
         "color", "colour", "c" -> args.firstOrNull()?.let(::color)?.let(::withColor)
-        else -> color(name)?.let(::withColor)
+        else -> decorate(name, enabled)
     }
+}
+
+private fun RichStyle.decorate(name: String, enabled: Boolean): RichStyle? = when (name.removePrefix("!")) {
+    "b", "bold" -> withBold(enabled)
+    "i", "em", "italic" -> withItalic(enabled)
+    "st", "strikethrough" -> withStrikethrough(enabled)
+    "u", "underlined" -> withUnderlined(enabled)
+    "obf", "obfuscated" -> withObfuscated(enabled)
+    else -> color(name)?.let(::withColor)
 }
 
 private val legacyColors = palette.keys.toList()
@@ -65,15 +70,16 @@ internal fun RichStyle.legacy(code: Char, hex: String?, nested: Boolean): RichSt
     'n' -> withUnderlined(true)
     'k' -> withObfuscated(true)
     'r' -> RichStyle()
-    else -> {
-        val color = hex ?: legacyColors.getOrNull(code.digitToIntOrNull(16) ?: -1)
-        when {
-            color == null -> null
-            !nested -> RichStyle().withColor(color)
-            else -> withColor(color).withBold(false).withItalic(false).withStrikethrough(false)
-                .withUnderlined(false).withObfuscated(false)
-        }
-    }
+    else -> legacyColor(hex ?: legacyColors.getOrNull(code.digitToIntOrNull(16) ?: -1), nested)
+}
+
+private fun RichStyle.legacyColor(color: String?, nested: Boolean): RichStyle? = when {
+    color == null -> null
+
+    !nested -> RichStyle().withColor(color)
+
+    else -> withColor(color).withBold(false).withItalic(false).withStrikethrough(false)
+        .withUnderlined(false).withObfuscated(false)
 }
 
 internal fun String.legacyHex(start: Int): String? {

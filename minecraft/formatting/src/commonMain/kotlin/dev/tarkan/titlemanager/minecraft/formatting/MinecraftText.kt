@@ -35,28 +35,25 @@ private class Parser(private val mode: TextMode, private val values: Array<RichT
         var offset = 0
         while (offset < source.length) {
             val current = source[offset++]
-            if (current == '§' || current == '&' && mode != TextMode.MINIMESSAGE) {
-                val end = legacy(source, offset, nested)
-                if (end > offset) {
-                    offset = end
-                    continue
-                }
+            val end = when (current) {
+                '§' -> legacy(source, offset, nested)
+                '&' -> if (mode == TextMode.MINIMESSAGE) offset else legacy(source, offset, nested)
+                '\\' -> if (markup) escape(source, offset) else offset
+                '<' -> if (markup) readTag(source, offset)?.takeIf(::apply)?.end ?: offset else offset
+                else -> offset
             }
-            if (markup && current == '\\' && (source.getOrNull(offset) == '<' || source.getOrNull(offset) == '\\')) {
-                literal.append(source[offset++])
-                continue
-            }
-            if (markup && current == '<') {
-                val tag = readTag(source, offset)
-                if (tag != null && apply(tag)) {
-                    offset = tag.end
-                    continue
-                }
-            }
-            literal.append(current)
+            if (end == offset) literal.append(current)
+            offset = end
         }
         close(1)
         return RichText(children = runs)
+    }
+
+    private fun escape(source: String, offset: Int): Int {
+        val next = source.getOrNull(offset)
+        if (next != '<' && next != '\\') return offset
+        literal.append(next)
+        return offset + 1
     }
 
     private fun legacy(source: String, offset: Int, nested: Boolean): Int {
@@ -90,23 +87,27 @@ private class Parser(private val mode: TextMode, private val values: Array<RichT
                 close(1)
                 frames[0] = Frame("", RichStyle())
             }
+
             name.startsWith('/') -> {
                 val opening = name.drop(1)
                 val index = frames.indexOfLast { it.name == opening }
                 if (index <= 0) return false
                 close(index)
             }
+
             name.startsWith("tm_") -> {
                 val index = name.drop(3).toIntOrNull() ?: return false
                 val value = values.getOrNull(index) ?: return false
                 flush()
                 runs.addAll(RichText(style = style, children = listOf(value)).runs())
             }
+
             name == "sprite" || name == "head" || name == "icon" -> {
                 val asset = tag.asset() ?: return false
                 flush()
                 runs.add(RichText(style = style, element = asset))
             }
+
             else -> {
                 val paint = tag.paint()
                 val next = if (paint != null) style.withColor(null) else style.styled(name, tag.args) ?: return false

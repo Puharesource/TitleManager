@@ -27,9 +27,9 @@ class AdventureInsertionTest {
     @Test
     fun compareInsertedComponents() {
         val component = Component.text("<reset>&a", NamedTextColor.BLUE).decoration(TextDecoration.BOLD, false)
-        val message = MiniMessage.miniMessage().deserialize(greeting, Placeholder.component("tm_0", component))
+        val message = MiniMessage.miniMessage().deserialize(GREETING, Placeholder.component("tm_0", component))
         val reference = HudText.fromAdventureJson(GsonComponentSerializer.gson().serialize(message)).toPortable()
-        assertEquals(reference.runs(), MinecraftText.parse(greeting, values = arrayOf(value)).runs())
+        assertEquals(reference.runs(), MinecraftText.parse(GREETING, values = arrayOf(value)).runs())
     }
 }
 

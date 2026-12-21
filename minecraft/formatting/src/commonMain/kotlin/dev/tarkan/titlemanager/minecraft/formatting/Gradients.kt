@@ -57,31 +57,61 @@ private fun rainbow(argument: String): Paint? {
     }
 }
 
+private val namedColors = palette.entries.associate { (name, value) -> value to name }
+
+private fun Paint.color(index: Int, size: Int): String {
+    val value = sample(index, size)
+    return namedColors[value] ?: "#" + value.toString(16).padStart(6, '0').uppercase()
+}
+
+private fun String.nextPoint(offset: Int) = if (this[offset].isHighSurrogate() && getOrNull(offset + 1)?.isLowSurrogate() == true) {
+    offset + 2
+} else {
+    offset + 1
+}
+
+private fun RichText.points(): Int {
+    if (element != null) return 1
+    var offset = 0
+    var count = 0
+    while (offset < text.length) {
+        offset = text.nextPoint(offset)
+        count++
+    }
+    return count
+}
+
 // Adventure samples MiniMessage at code points. Reveals still segment the result into graphemes.
 internal fun Paint.apply(runs: MutableList<RichText>, start: Int) {
     val body = runs.subList(start, runs.size)
-    val size = body.sumOf { it.text.count { char -> !char.isLowSurrogate() } }
+    val size = body.sumOf { it.points() }
     val output = mutableListOf<RichText>()
     var index = 0
     for (run in body) {
-        if (run.style.color != null || run.element != null) {
-            output.add(run)
-            index += run.text.count { !it.isLowSurrogate() }
-            continue
-        }
-        var offset = 0
-        while (offset < run.text.length) {
-            val next = if (run.text[offset].isHighSurrogate() && run.text.getOrNull(offset + 1)?.isLowSurrogate() == true) offset + 2 else offset + 1
-            val value = sample(index++, size)
-            val color = palette.entries.firstOrNull { it.value == value }?.key ?: "#" + value.toString(16).padStart(6, '0').uppercase()
-            val style = run.style.withColor(color)
-            val text = run.text.substring(offset, next)
-            if (output.lastOrNull()?.style == style && output.last().element == null) {
-                output[output.lastIndex] = RichText(output.last().text + text, style)
-            } else {
-                output.add(RichText(text, style))
+        when {
+            run.style.color != null -> {
+                output.add(run)
+                index += run.points()
             }
-            offset = next
+
+            run.element != null -> output.add(RichText(style = run.style.withColor(color(index++, size)), element = run.element))
+
+            else -> {
+                var offset = 0
+                var from = 0
+                var current = color(index++, size)
+                while (offset < run.text.length) {
+                    offset = run.text.nextPoint(offset)
+                    if (offset == run.text.length) break
+                    val next = color(index++, size)
+                    if (current != next) {
+                        output.add(RichText(run.text.substring(from, offset), run.style.withColor(current)))
+                        from = offset
+                        current = next
+                    }
+                }
+                output.add(RichText(run.text.substring(from), run.style.withColor(current)))
+            }
         }
     }
     body.clear()

@@ -12,9 +12,16 @@ try {
     return route.fulfill({ path: ".." + pathname, contentType: "text/javascript" })
   })
   await page.goto("https://contracts.test/")
-  await page.evaluate(async (entry) => {
-    await import(entry)
-  }, "/scripts/contracts/color.mjs")
+  // Kotlin's bare test adapter executes the common formatting fixtures on import.
+  for (const path of [
+    "/scripts/contracts/color.mjs",
+    "/scripts/contracts/formatting.mjs",
+    "/build/js/packages/TitleManager-minecraft-formatting-test/kotlin/TitleManager-minecraft-formatting-test.mjs",
+  ]) {
+    await page.evaluate(async (entry) => {
+      await import(entry)
+    }, path)
+  }
 } finally {
   await browser.close()
 }

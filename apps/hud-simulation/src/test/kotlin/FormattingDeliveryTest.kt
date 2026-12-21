@@ -10,11 +10,13 @@ import dev.tarkan.titlemanager.hud.Sidebar
 import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.SidebarRow
 import dev.tarkan.titlemanager.hud.TitlePacket
+import dev.tarkan.titlemanager.minecraft.formatting.MinecraftText
 import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.RichStyle
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.text.TextShadow
 import dev.tarkan.titlemanager.text.richText
+import dev.tarkan.titlemanager.text.toMinecraft
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -40,6 +42,33 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FormattingDeliveryTest {
+    @Test
+    fun `one portable Title keeps its icon until each target selects a representation`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false")
+        folder.resolve("icons.yml").writeText("icons: {coin: {sprite: item/emerald, fallback: Coin}}")
+        val message = MinecraftText.parse("<gold><icon:coin><b>10</b></gold>")
+        for (version in listOf("1.20.4", "1.21.11")) {
+            scenario(version, folder) {
+                api.showTitle(join("Alice"), message.toMinecraft())
+                advanceTo(3)
+                val runs = assertNotNull(client("Alice").richTitle).runs()
+                if (version == "1.20.4") {
+                    assertEquals("Coin", runs.first().text)
+                    assertContains(assertNotNull(hudWarning), "fallback text")
+                } else {
+                    val sprite = runs.first().inlineObject as InlineObject.Sprite
+                    assertEquals("minecraft:item/emerald", sprite.source)
+                }
+                assertEquals("10", runs.last().text)
+                assertEquals(true, runs.last().style.bold)
+                assertTrue(runs.all { it.style.color == "gold" })
+                advanceTo(40)
+                assertEquals(1, decoded("Alice").filterIsInstance<TitlePacket.Title>().size)
+            }
+        }
+        assertEquals(InlineObject.NamedIcon("coin"), message.runs().first().element)
+    }
+
     @Test
     fun `animated Sidebar rules preserve RGB decorations fonts and explicit nested resets`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
