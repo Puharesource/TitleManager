@@ -85,10 +85,10 @@ internal fun parseOklch(value: String): OklchColor {
     return OklchColor(lightness, chroma, degrees)
 }
 
-private const val number = """[+-]?(?:[0-9]*\.)?[0-9]+(?:[Ee][+-]?[0-9]+)?"""
-private const val space = """[ \t\r\n\f]"""
+private const val NUMBER = """[+-]?(?:[0-9]*\.)?[0-9]+(?:[Ee][+-]?[0-9]+)?"""
+private const val SPACE = """[ \t\r\n\f]"""
 private val oklch = Regex(
-    """oklch\($space*($number)(%?)$space+($number)(%?)$space+($number)(deg|grad|rad|turn)?$space*\)""",
+    """oklch\($SPACE*($NUMBER)(%?)$SPACE+($NUMBER)(%?)$SPACE+($NUMBER)(deg|grad|rad|turn)?$SPACE*\)""",
     RegexOption.IGNORE_CASE
 )
 
