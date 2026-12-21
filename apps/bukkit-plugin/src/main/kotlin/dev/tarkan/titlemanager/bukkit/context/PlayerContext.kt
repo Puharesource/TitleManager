@@ -32,7 +32,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.SidebarTemplate
 import dev.tarkan.titlemanager.bukkit.configuration.checkSidebarField
 import dev.tarkan.titlemanager.bukkit.configuration.sidebarField
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
-import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfigurationPart
+import dev.tarkan.titlemanager.minecraft.authoring.SplitActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.prepare
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.diagnostics.BossBarSupport
@@ -1568,7 +1568,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         )
     }
 
-    internal fun sendWelcomeActionbar(config: WelcomeActionbarConfigurationPart, format: TextFormat?) {
+    internal fun sendWelcomeActionbar(config: SplitActionbar, format: TextFormat?) {
         val lifetime = config.duration?.let { ActionbarLifetime.Timed(it) } ?: ActionbarLifetime.Native
         val delayMilliseconds = config.delayMilliseconds
         // Preserve the original native animation delay when there is nothing to hide.

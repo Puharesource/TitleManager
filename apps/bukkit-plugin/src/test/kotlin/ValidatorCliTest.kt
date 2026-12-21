@@ -793,7 +793,10 @@ class ValidatorCliTest {
             schedules: {tips: {interval: 1h, messages: [info]}}
             """.trimIndent(),
         )
+        val before = file.readText()
+        val backup = candidate.resolve("announcer.yml.backup")
         val result = report(candidate, 0, "--announcements=preview")
+        assertTrue(backup.notExists())
         val proposed = result.getValue("announcementConversion").jsonObject.getValue("proposed").jsonPrimitive.content
         for (field in listOf("interval: 60s", "fadeIn: 20t", "stay: 75t", "fadeOut: 0t", "&aHello", "World", "Welcome")) {
             assertContains(proposed, field)
@@ -803,6 +806,7 @@ class ValidatorCliTest {
         for (term in listOf("20 TPS", "10 TPS", "120 seconds", "60 seconds")) assertContains(warning, term)
         assertContains(invokeCli(candidate, 0, "--announcements=apply"), "Applied announcer.yml")
         assertEquals(proposed, file.readText())
+        assertEquals(before, backup.readText())
         assertContains(validate(candidate, 0, "--announcements=apply"), "No legacy Announcement")
         report(candidate, 0)
     }

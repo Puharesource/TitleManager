@@ -66,7 +66,7 @@ class ResolvedActionbarMessage internal constructor(source: SourceValue) {
     }
 }
 
-private fun SourceValue.mode() = ActionbarMode.entries.find { it.name.lowercase() == text() } ?: fail("Unknown animationMode '${text()}'. Use loop or hold")
+internal fun SourceValue.mode() = ActionbarMode.entries.find { it.name.lowercase() == text() } ?: fail("Unknown animationMode '${text()}'. Use loop or hold")
 
 internal fun SourceValue.duration(positive: Boolean = true): TitleManagerDuration {
     val raw = if (this is SourceValue.Scalar && kind == SourceValue.Scalar.Kind.NUMBER) value else text()

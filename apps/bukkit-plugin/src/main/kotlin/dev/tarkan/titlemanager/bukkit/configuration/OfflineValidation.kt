@@ -259,7 +259,7 @@ private class StagedConfiguration(
                     writeWelcome(candidate, split, value)
                 } else {
                     try {
-                        candidate.resolve(name).replaceValidated(originals.getValue(name), value, backup = name == boardFile)
+                        candidate.resolve(name).replaceValidated(originals.getValue(name), value, backup = name == boardFile || name == newsFile || name == welcomeFile)
                     } catch (failure: Exception) {
                         throw ConfigurationLoadException(name, failure)
                     }

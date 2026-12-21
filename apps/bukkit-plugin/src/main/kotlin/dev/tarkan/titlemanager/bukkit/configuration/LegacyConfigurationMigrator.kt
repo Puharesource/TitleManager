@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.Yaml
 import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
+import dev.tarkan.titlemanager.minecraft.authoring.SplitWelcomeSource
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import kotlinx.serialization.decodeFromString
@@ -269,8 +270,8 @@ class LegacyConfigurationMigrator(
                 ConfigurationManager.ADVANCED_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<AdvancedConfiguration>(contents)
                 ConfigurationManager.PLAYER_LIST_CONFIGURATION_FILE_NAME -> PlayerListSource(YamlReader.read(fileName, contents)).resolve(TextMode.LEGACY)
                 ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<PlaceholderConfiguration>(contents)
-                ConfigurationManager.WELCOME_TITLE_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<WelcomeTitleConfiguration>(contents)
-                ConfigurationManager.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<WelcomeActionbarConfiguration>(contents)
+                ConfigurationManager.WELCOME_TITLE_CONFIGURATION_FILE_NAME -> SplitWelcomeSource(YamlReader.read(fileName, contents)).titles()
+                ConfigurationManager.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> SplitWelcomeSource(YamlReader.read(fileName, contents)).actionbars()
                 ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME -> YamlReader.sidebar(fileName, contents).resolve()
                 ConfigurationManager.GRADIENTS_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<GradientsConfiguration>(contents)
                 ConfigurationManager.ANNOUNCER_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<AnnouncerConfiguration>(contents)

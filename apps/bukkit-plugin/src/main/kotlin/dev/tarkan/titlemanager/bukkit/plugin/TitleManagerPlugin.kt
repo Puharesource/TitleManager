@@ -44,8 +44,6 @@ import dev.tarkan.titlemanager.bukkit.configuration.HooksConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.RuntimeConfigurationValidator
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
-import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.WelcomeTitleConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.validatePlayback
 import dev.tarkan.titlemanager.bukkit.configuration.validateReferences
 import dev.tarkan.titlemanager.bukkit.context.BossBarActivations
@@ -260,9 +258,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single<ConfigurationManager>(createdAtStart = true) { configurationManager }
                     single<AdvancedConfiguration>(createdAtStart = true) { configurationManager.advancedConfiguration }
                     single<PlaceholderConfiguration>(createdAtStart = true) { configurationManager.placeholderConfiguration }
-                    single<WelcomeTitleConfiguration>(createdAtStart = true) { configurationManager.welcomeTitleConfiguration }
                     single<BossBarsConfiguration> { configuredBars }
-                    single<WelcomeActionbarConfiguration>(createdAtStart = true) { configurationManager.welcomeActionbarConfiguration }
                     single<GradientsConfiguration>(createdAtStart = true) { configurationManager.gradientsConfiguration }
                     single<AnnouncerConfiguration>(createdAtStart = true) { configurationManager.announcerConfiguration }
                     single<HooksConfiguration>(createdAtStart = true) { configurationManager.hooksConfiguration }

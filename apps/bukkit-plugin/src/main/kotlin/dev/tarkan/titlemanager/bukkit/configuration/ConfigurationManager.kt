@@ -7,6 +7,7 @@ import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
+import dev.tarkan.titlemanager.minecraft.authoring.SplitWelcomeSource
 import dev.tarkan.titlemanager.minecraft.authoring.BossBarSource
 import dev.tarkan.titlemanager.minecraft.authoring.CountdownSource
 import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
@@ -87,10 +88,10 @@ class ConfigurationManager private constructor(
     val playerListConfiguration: PlayerListConfiguration
     val placeholderConfiguration: PlaceholderConfiguration
     internal val welcomes: WelcomeCatalog?
-    val welcomeTitleConfiguration: WelcomeTitleConfiguration
+    val welcomeTitleConfiguration: SplitTitles
     val actionbarConfiguration: ActionbarConfiguration
     val bossBarsConfiguration: BossBarsConfiguration
-    val welcomeActionbarConfiguration: WelcomeActionbarConfiguration
+    val welcomeActionbarConfiguration: SplitActionbars
     internal val loadedSidebar: ScoreboardConfiguration?
     internal val sidebarLimit: SourceException?
     val scoreboardConfiguration get() = loadedSidebar ?: throw ConfigurationLoadException(sidebarFile, checkNotNull(sidebarLimit))
@@ -152,12 +153,17 @@ class ConfigurationManager private constructor(
             }
             // Keep the non-null split configuration API and listeners inert without writing any files.
             val disabled = "enabled: false\nfirstJoin: {enabled: false}\nworlds: {}"
-            welcomeTitleConfiguration = Yaml.default.decodeFromString(disabled)
-            welcomeActionbarConfiguration = Yaml.default.decodeFromString(disabled)
+            val inactive = SplitWelcomeSource(YamlReader.read(welcome.name, disabled))
+            welcomeTitleConfiguration = SplitTitles(inactive.titles())
+            welcomeActionbarConfiguration = SplitActionbars(inactive.actionbars())
         } else {
             welcomes = null
-            welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME, legacy)
-            welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)
+            welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME, legacy) {
+                SplitTitles(SplitWelcomeSource(readSource(it)).titles())
+            }
+            welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, false) {
+                SplitActionbars(SplitWelcomeSource(readSource(it)).actionbars())
+            }
         }
         // Keep reporting unrelated problems alongside legacy overflows. Never activate an invalid layout.
         var limit: SourceException? = null

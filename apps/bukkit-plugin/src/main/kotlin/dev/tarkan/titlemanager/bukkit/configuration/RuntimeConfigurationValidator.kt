@@ -1,5 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.minecraft.authoring.SplitActionbar
+import dev.tarkan.titlemanager.minecraft.authoring.SplitTitle
+
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
@@ -269,14 +272,14 @@ class RuntimeConfigurationValidator(
     }
 
     private fun welcomeFields(configurationManager: ConfigurationManager) = buildList<ConfiguredText> {
-        fun addWelcomeTitle(label: String, configuration: WelcomeTitleConfigurationPart) {
+        fun addWelcomeTitle(label: String, configuration: SplitTitle) {
             if (configuration.enabled) {
                 this += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
                 this += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label subtitle", configuration.subtitle)
             }
         }
 
-        fun addWelcomeActionbar(label: String, configuration: WelcomeActionbarConfigurationPart) {
+        fun addWelcomeActionbar(label: String, configuration: SplitActionbar) {
             if (configuration.enabled) {
                 this += ConfiguredText(ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
             }
@@ -284,14 +287,14 @@ class RuntimeConfigurationValidator(
 
         this += configurationManager.welcomes?.text.orEmpty()
         val welcomeTitle = configurationManager.welcomeTitleConfiguration
-        addWelcomeTitle("welcome-title", welcomeTitle)
+        addWelcomeTitle("welcome-title", welcomeTitle.main)
         addWelcomeTitle("welcome-title firstJoin", welcomeTitle.firstJoin)
         welcomeTitle.worlds.forEach { (world, worldConfiguration) ->
             addWelcomeTitle("welcome-title world '$world'", worldConfiguration)
         }
 
         val welcomeActionbar = configurationManager.welcomeActionbarConfiguration
-        addWelcomeActionbar("welcome-actionbar", welcomeActionbar)
+        addWelcomeActionbar("welcome-actionbar", welcomeActionbar.main)
         addWelcomeActionbar("welcome-actionbar firstJoin", welcomeActionbar.firstJoin)
         welcomeActionbar.worlds.forEach { (world, worldConfiguration) ->
             addWelcomeActionbar("welcome-actionbar world '$world'", worldConfiguration)
@@ -324,9 +327,9 @@ class RuntimeConfigurationValidator(
         }
     }
 
-    private fun isWelcomeTitleConfigured(configuration: WelcomeTitleConfiguration): Boolean = configuration.enabled || configuration.firstJoin.enabled || configuration.worlds.values.any { it.enabled }
+    private fun isWelcomeTitleConfigured(configuration: SplitTitles): Boolean = configuration.enabled || configuration.firstJoin.enabled || configuration.worlds.values.any { it.enabled }
 
-    private fun isWelcomeActionbarConfigured(configuration: WelcomeActionbarConfiguration): Boolean = configuration.enabled || configuration.firstJoin.enabled || configuration.worlds.values.any { it.enabled }
+    private fun isWelcomeActionbarConfigured(configuration: SplitActionbars): Boolean = configuration.enabled || configuration.firstJoin.enabled || configuration.worlds.values.any { it.enabled }
 
     private fun isPlayerListConfigured(configuration: PlayerListConfiguration): Boolean = configuration.enabled || configuration.worlds.values.any { it.enabled }
 
