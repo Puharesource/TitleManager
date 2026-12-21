@@ -53,6 +53,7 @@ kotlin {
             dependencies {
                 api(project(":engine:color"))
                 api(project(":engine:text"))
+                api(project(":minecraft:expressions"))
                 api(libs.kotlinx.coroutines.core)
             }
         }

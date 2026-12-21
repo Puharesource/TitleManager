@@ -156,8 +156,6 @@ abstract interface dev.tarkan.titlemanager.animation/VariableReader { // dev.tar
     abstract suspend fun <#A1: kotlin/Any?> readVariables(kotlin/Function0<#A1>): #A1 // dev.tarkan.titlemanager.animation/VariableReader.readVariables|readVariables(kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
 }
 
-abstract interface dev.tarkan.titlemanager.parser/IntermediaryLineNode // dev.tarkan.titlemanager.parser/IntermediaryLineNode|null[0]
-
 abstract interface dev.tarkan.titlemanager.time.tickconverter/TickConverter { // dev.tarkan.titlemanager.time.tickconverter/TickConverter|null[0]
     abstract fun convertToMilliseconds(kotlin/UInt): kotlin/UInt // dev.tarkan.titlemanager.time.tickconverter/TickConverter.convertToMilliseconds|convertToMilliseconds(kotlin.UInt){}[0]
     abstract fun convertToTicks(kotlin/UInt): kotlin/UInt // dev.tarkan.titlemanager.time.tickconverter/TickConverter.convertToTicks|convertToTicks(kotlin.UInt){}[0]
@@ -572,9 +570,10 @@ final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/VariablePlacehol
 }
 
 final class <#A: kotlin/Any?> dev.tarkan.titlemanager.parser.animation/AnimationParser { // dev.tarkan.titlemanager.parser.animation/AnimationParser|null[0]
-    constructor <init>(dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry<#A>, kotlin/Function2<dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode, dev.tarkan.titlemanager.time/Timing, dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String>?>) // dev.tarkan.titlemanager.parser.animation/AnimationParser.<init>|<init>(dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry<1:0>;kotlin.Function2<dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode,dev.tarkan.titlemanager.time.Timing,dev.tarkan.titlemanager.animation.Animation<1:0,kotlin.String>?>){}[0]
+    constructor <init>(dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry<#A>, kotlin/Function2<dev.tarkan.titlemanager.engine.placeholder/Variable, dev.tarkan.titlemanager.time/Timing, dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String>?>) // dev.tarkan.titlemanager.parser.animation/AnimationParser.<init>|<init>(dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry<1:0>;kotlin.Function2<dev.tarkan.titlemanager.engine.placeholder.Variable,dev.tarkan.titlemanager.time.Timing,dev.tarkan.titlemanager.animation.Animation<1:0,kotlin.String>?>){}[0]
     constructor <init>(dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry<#A>, dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry<#A>) // dev.tarkan.titlemanager.parser.animation/AnimationParser.<init>|<init>(dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry<1:0>;dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry<1:0>){}[0]
 
+    final fun compile(kotlin.collections/List<dev.tarkan.titlemanager.engine.placeholder/Expression>, dev.tarkan.titlemanager.time/Timing): dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String> // dev.tarkan.titlemanager.parser.animation/AnimationParser.compile|compile(kotlin.collections.List<dev.tarkan.titlemanager.engine.placeholder.Expression>;dev.tarkan.titlemanager.time.Timing){}[0]
     final fun parseAnimation(dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine): dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String> // dev.tarkan.titlemanager.parser.animation/AnimationParser.parseAnimation|parseAnimation(dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine){}[0]
     final fun parseAnimation(kotlin.collections/List<dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine>): dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String> // dev.tarkan.titlemanager.parser.animation/AnimationParser.parseAnimation|parseAnimation(kotlin.collections.List<dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine>){}[0]
 }
@@ -872,25 +871,12 @@ final class dev.tarkan.titlemanager.api/TitleManagerTimelineResult { // dev.tark
         final fun <get-totalMilliseconds>(): kotlin/Double? // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.totalMilliseconds.<get-totalMilliseconds>|<get-totalMilliseconds>(){}[0]
 }
 
-final class dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode : dev.tarkan.titlemanager.parser/IntermediaryLineNode { // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode|null[0]
-    constructor <init>(kotlin/String, kotlin/String?) // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.<init>|<init>(kotlin.String;kotlin.String?){}[0]
-
-    final val data // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.data|{}data[0]
-        final fun <get-data>(): kotlin/String? // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.data.<get-data>|<get-data>(){}[0]
-    final val id // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.id|{}id[0]
-        final fun <get-id>(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.id.<get-id>|<get-id>(){}[0]
-
-    final fun component1(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.component1|component1(){}[0]
-    final fun component2(): kotlin/String? // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.component2|component2(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String? = ...): dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.copy|copy(kotlin.String;kotlin.String?){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.toString|toString(){}[0]
-}
-
 final class dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine { // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine|null[0]
     constructor <init>(dev.tarkan.titlemanager.time/Timing, kotlin/String) // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.<init>|<init>(dev.tarkan.titlemanager.time.Timing;kotlin.String){}[0]
+    constructor <init>(dev.tarkan.titlemanager.time/Timing, kotlin/String, dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar) // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.<init>|<init>(dev.tarkan.titlemanager.time.Timing;kotlin.String;dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar){}[0]
 
+    final val grammar // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.grammar|{}grammar[0]
+        final fun <get-grammar>(): dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.grammar.<get-grammar>|<get-grammar>(){}[0]
     final val text // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.text|{}text[0]
         final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.text.<get-text>|<get-text>(){}[0]
     final val timing // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.timing|{}timing[0]
@@ -898,51 +884,21 @@ final class dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine { // 
 
     final fun component1(): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.component1|component1(){}[0]
     final fun component2(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.component2|component2(){}[0]
-    final fun copy(dev.tarkan.titlemanager.time/Timing = ..., kotlin/String = ...): dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.copy|copy(dev.tarkan.titlemanager.time.Timing;kotlin.String){}[0]
+    final fun component3(): dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.component3|component3(){}[0]
+    final fun copy(dev.tarkan.titlemanager.time/Timing = ..., kotlin/String = ..., dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar = ...): dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.copy|copy(dev.tarkan.titlemanager.time.Timing;kotlin.String;dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.hashCode|hashCode(){}[0]
-    final fun parse(): kotlin.collections/List<dev.tarkan.titlemanager.parser/IntermediaryLineNode> // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.parse|parse(){}[0]
-    final fun parseVariables(): kotlin.collections/List<dev.tarkan.titlemanager.parser/IntermediaryLineNode> // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.parseVariables|parseVariables(){}[0]
+    final fun parse(): kotlin.collections/List<dev.tarkan.titlemanager.engine.placeholder/Expression> // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.parse|parse(){}[0]
+    final fun parseVariables(): kotlin.collections/List<dev.tarkan.titlemanager.engine.placeholder/Expression> // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.parseVariables|parseVariables(){}[0]
     final fun toString(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.toString|toString(){}[0]
-
-    final object Companion // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.Companion|null[0]
 }
 
 final class dev.tarkan.titlemanager.parser/IntermediaryParser { // dev.tarkan.titlemanager.parser/IntermediaryParser|null[0]
-    constructor <init>(kotlin/UInt = ...) // dev.tarkan.titlemanager.parser/IntermediaryParser.<init>|<init>(kotlin.UInt){}[0]
+    constructor <init>(kotlin/UInt = ..., dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar = ...) // dev.tarkan.titlemanager.parser/IntermediaryParser.<init>|<init>(kotlin.UInt;dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar){}[0]
 
     final fun parseLine(kotlin/String, dev.tarkan.titlemanager.time/Timing = ...): dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine // dev.tarkan.titlemanager.parser/IntermediaryParser.parseLine|parseLine(kotlin.String;dev.tarkan.titlemanager.time.Timing){}[0]
     final fun parseLines(kotlin.collections/Iterable<kotlin/String>): kotlin.collections/List<dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine> // dev.tarkan.titlemanager.parser/IntermediaryParser.parseLines|parseLines(kotlin.collections.Iterable<kotlin.String>){}[0]
     final fun parseText(kotlin/String): kotlin.collections/List<dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine> // dev.tarkan.titlemanager.parser/IntermediaryParser.parseText|parseText(kotlin.String){}[0]
-}
-
-final class dev.tarkan.titlemanager.parser/IntermediaryTextNode : dev.tarkan.titlemanager.parser/IntermediaryLineNode { // dev.tarkan.titlemanager.parser/IntermediaryTextNode|null[0]
-    constructor <init>(kotlin/String) // dev.tarkan.titlemanager.parser/IntermediaryTextNode.<init>|<init>(kotlin.String){}[0]
-
-    final val text // dev.tarkan.titlemanager.parser/IntermediaryTextNode.text|{}text[0]
-        final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryTextNode.text.<get-text>|<get-text>(){}[0]
-
-    final fun component1(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryTextNode.component1|component1(){}[0]
-    final fun copy(kotlin/String = ...): dev.tarkan.titlemanager.parser/IntermediaryTextNode // dev.tarkan.titlemanager.parser/IntermediaryTextNode.copy|copy(kotlin.String){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.parser/IntermediaryTextNode.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.parser/IntermediaryTextNode.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryTextNode.toString|toString(){}[0]
-}
-
-final class dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode : dev.tarkan.titlemanager.parser/IntermediaryLineNode { // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode|null[0]
-    constructor <init>(kotlin/String, kotlin/String?) // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.<init>|<init>(kotlin.String;kotlin.String?){}[0]
-
-    final val data // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.data|{}data[0]
-        final fun <get-data>(): kotlin/String? // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.data.<get-data>|<get-data>(){}[0]
-    final val id // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.id|{}id[0]
-        final fun <get-id>(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.id.<get-id>|<get-id>(){}[0]
-
-    final fun component1(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.component1|component1(){}[0]
-    final fun component2(): kotlin/String? // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.component2|component2(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String? = ...): dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.copy|copy(kotlin.String;kotlin.String?){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.toString|toString(){}[0]
 }
 
 final class dev.tarkan.titlemanager.selection/SelectionHistory { // dev.tarkan.titlemanager.selection/SelectionHistory|null[0]
@@ -1339,6 +1295,7 @@ final object dev.tarkan.titlemanager.api/TitleManagerCoreApi { // dev.tarkan.tit
     final fun parseColor(kotlin/String): dev.tarkan.titlemanager.color/OklchColor // dev.tarkan.titlemanager.api/TitleManagerCoreApi.parseColor|parseColor(kotlin.String){}[0]
     final fun parseColorRgb(kotlin/String): kotlin/Int // dev.tarkan.titlemanager.api/TitleManagerCoreApi.parseColorRgb|parseColorRgb(kotlin.String){}[0]
     final fun parseLegacyHexColorRgb(kotlin/String): kotlin/Int // dev.tarkan.titlemanager.api/TitleManagerCoreApi.parseLegacyHexColorRgb|parseLegacyHexColorRgb(kotlin.String){}[0]
+    final fun parseQualifiedAnimationText(kotlin/String, kotlin/Int): dev.tarkan.titlemanager.api/TitleManagerParseResult // dev.tarkan.titlemanager.api/TitleManagerCoreApi.parseQualifiedAnimationText|parseQualifiedAnimationText(kotlin.String;kotlin.Int){}[0]
     final fun renderLegacyText(kotlin/String): kotlin/Array<dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment> // dev.tarkan.titlemanager.api/TitleManagerCoreApi.renderLegacyText|renderLegacyText(kotlin.String){}[0]
     final fun splitTypedLineBreak(kotlin/String, kotlin/Int): kotlin/Array<kotlin/String> // dev.tarkan.titlemanager.api/TitleManagerCoreApi.splitTypedLineBreak|splitTypedLineBreak(kotlin.String;kotlin.Int){}[0]
     final fun translateLegacyColorCodes(kotlin/String): kotlin/String // dev.tarkan.titlemanager.api/TitleManagerCoreApi.translateLegacyColorCodes|translateLegacyColorCodes(kotlin.String){}[0]
