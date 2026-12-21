@@ -6,7 +6,7 @@ import org.bukkit.plugin.Plugin
 import java.util.UUID
 import java.util.function.Consumer
 
-/** A relative Countdown. Read and control it on the Bukkit main thread. */
+/** A relative or absolute Countdown. Read and control it on the Bukkit main thread. */
 interface TitleManagerCountdown : AutoCloseable {
     val owner: Plugin
     val id: String
@@ -25,6 +25,9 @@ interface TitleManagerCountdown : AutoCloseable {
 
     /** Observe all future transitions until the returned subscription or handle closes. */
     fun observe(listener: Consumer<CountdownEvent>): AutoCloseable
+
+    /** Receive the current snapshot, then changes to state or rounded-up remaining seconds. Skips obsolete seconds. */
+    fun observeSeconds(listener: Consumer<CountdownSnapshot>): AutoCloseable
 
     /** Register a positive threshold on the same clock, including crossings missed during lag. */
     fun onMilestone(threshold: TitleManagerDuration, listener: Consumer<CountdownMilestoneEvent>): AutoCloseable

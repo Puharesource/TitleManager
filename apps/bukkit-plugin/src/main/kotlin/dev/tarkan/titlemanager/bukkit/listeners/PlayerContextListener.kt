@@ -56,6 +56,7 @@ class PlayerContextListener(plugin: TitleManagerPlugin, coroutineScopeManager: C
         }
 
         registerEventExecutor<PlayerJoinEvent>(priority = EventPriority.MONITOR) {
+            plugin.ownedCountdowns.connectionChanged(it.player.uniqueId, online = true)
             builtIns.rosterChanged()
         }
 
@@ -78,6 +79,7 @@ class PlayerContextListener(plugin: TitleManagerPlugin, coroutineScopeManager: C
 
         registerEventExecutor<PlayerQuitEvent> { event ->
             builtIns.rosterChanged()
+            plugin.ownedCountdowns.connectionChanged(event.player.uniqueId, online = false)
             playerContextManager.removeContext(event.player)
         }
     }

@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar;
 import dev.tarkan.titlemanager.minecraft.hud.title.Title;
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel;
 import dev.tarkan.titlemanager.text.RichText;
+import dev.tarkan.titlemanager.time.TitleManagerDuration;
 import org.bukkit.plugin.Plugin;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
@@ -40,6 +41,15 @@ public final class JavaPlugin {
         }
         server.getPluginManager().enablePlugin(installed);
         var manager = TitleManagerServices.requireFor(owner);
+        try (var timer = manager.getCountdowns().serverWide("round", TitleManagerDuration.ticks(20))) {
+            var seconds = new java.util.ArrayList<Long>();
+            timer.start();
+            timer.observeSeconds(reading -> seconds.add(reading.getRemaining().getQuantity()));
+            server.getScheduler().performTicks(20);
+            if (!seconds.equals(java.util.List.of(20L, 0L))) {
+                throw new AssertionError(seconds);
+            }
+        }
         var message = new Title(new dev.tarkan.titlemanager.engine.text.RichText("Arena"));
         try (var session = manager.getTitles().show(player, message)) {
             if (!"Arena".equals(player.nextTitle())) {

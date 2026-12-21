@@ -61,12 +61,19 @@ sealed interface CountdownNotification : CountdownTransition {
 class CountdownMilestones(thresholds: Collection<TitleManagerDuration>) {
     private val ordered = thresholds.distinct().sorted()
 
+    private fun below(remaining: TitleManagerDuration): Int {
+        if (ordered.firstOrNull()?.clock != remaining.clock) return -1
+        val index = ordered.binarySearch(remaining)
+        return (if (index < 0) index.inv() else index) - 1
+    }
+
+    internal fun nextThreshold(remaining: TitleManagerDuration) = ordered.getOrNull(below(remaining))?.quantity
+
     internal fun crossings(before: TitleManagerDuration, after: TitleManagerDuration, publish: (CountdownNotification) -> Unit) {
         // A reload can change the configured clock while an existing run retains its own.
-        if (ordered.firstOrNull()?.clock != before.clock || after >= before) return
+        if (after >= before) return
         // Walk only thresholds in [after, before), newest last.
-        val index = ordered.binarySearch(before)
-        var i = (if (index < 0) index.inv() else index) - 1
+        var i = below(before)
         while (i >= 0 && ordered[i] >= after) {
             val missed = after.quantity == 0L || (i > 0 && ordered[i - 1] >= after)
             publish(CountdownNotification.Milestone(ordered[i], missed))
@@ -357,6 +364,23 @@ class Countdown private constructor(
         val total = untilDeadline(origin)
         val remaining = untilDeadline(current)
         return CountdownSnapshot(CountdownState.RUNNING, total, remaining)
+    }
+
+    /**
+     * Next Milestone, completion or optional change of the rounded-up remaining seconds.
+     * Returns a reading of the same host clock (ticks, elapsed milliseconds or Unix milliseconds),
+     * or null while stopped. Call after [snapshot], controls and subscription changes.
+     * This query does not advance the timeline or publish transitions.
+     */
+    fun nextWakeAt(includeSeconds: Boolean): Long? {
+        if (reading.state != CountdownState.RUNNING) return null
+        val remaining = reading.remaining
+        var delay = remaining.quantity - (milestones?.nextThreshold(remaining) ?: 0L)
+        if (includeSeconds) {
+            val perSecond = if (durationClock == TitleManagerDuration.Clock.TICKS) 20 else 1000
+            delay = minOf(delay, (remaining.quantity - 1) % perSecond + 1)
+        }
+        return if (sampledAt > Long.MAX_VALUE - delay) Long.MAX_VALUE else sampledAt + delay
     }
 
     /** Sample in constant time, reusing the same snapshot until time or the Countdown changes. */

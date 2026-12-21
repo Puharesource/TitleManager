@@ -836,6 +836,7 @@ public final class dev/tarkan/titlemanager/time/Countdown {
 	public final fun getRunNumber ()J
 	public final fun hasEndedFor (Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Z
 	public final fun isAbsolute ()Z
+	public final fun nextWakeAt (Z)Ljava/lang/Long;
 	public final fun observe (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
 	public final fun observeTransitions (Lkotlin/jvm/functions/Function2;)Ljava/lang/AutoCloseable;
 	public final fun pause ()V

@@ -19,6 +19,32 @@ class CountdownTimingTest {
     }
 
     @Test
+    fun `a host can sleep until the next Milestone or displayed second on the original clock`() {
+        val timer = Countdown.relative(61.ticks, clock)
+        timer.milestones = CountdownMilestones(listOf(55.ticks, 20.ticks))
+        assertEquals(null, timer.nextWakeAt(true))
+        timer.start()
+        assertEquals(201L, timer.nextWakeAt(true))
+        assertEquals(206L, timer.nextWakeAt(false))
+        clock.serverTicks = 206
+        timer.pause()
+        assertEquals(null, timer.nextWakeAt(true))
+        clock.serverTicks = 300
+        timer.resume()
+        assertEquals(315L, timer.nextWakeAt(true))
+        assertEquals(335L, timer.nextWakeAt(false))
+        clock.serverTicks = 351
+        timer.snapshot()
+        assertEquals(355L, timer.nextWakeAt(false))
+        timer.cancel()
+        assertEquals(null, timer.nextWakeAt(false))
+        val deadline = Countdown.absolute(1750, clock)
+        deadline.start()
+        assertEquals(750L, deadline.nextWakeAt(true))
+        assertEquals(1750L, deadline.nextWakeAt(false))
+    }
+
+    @Test
     fun `changing an absolute deadline can rearm warnings and only cancellation sends Cancel`() {
         val timer = Countdown.absolute(10_000, clock)
         val events = mutableListOf<CountdownNotification>()
