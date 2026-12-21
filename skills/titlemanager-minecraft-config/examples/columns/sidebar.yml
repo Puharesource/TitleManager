@@ -7,6 +7,9 @@ rows:
   - text: "<gray>Ping</gray>"
     value: "<green>%{ping}ms</green>"
     fallback: "<gray>Latency</gray> <green>%{ping}ms</green>"
+  - text: "<gray>Rank</gray>"
+    showScore: true
+    scoreStyle: "<gold><bold>"
   - ""
   - value: "<yellow>play.example.com</yellow>"
 worlds:

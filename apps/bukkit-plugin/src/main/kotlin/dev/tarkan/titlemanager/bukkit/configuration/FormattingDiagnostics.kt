@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
@@ -8,6 +9,7 @@ import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
 import dev.tarkan.titlemanager.bukkit.text.checkSpans
 import dev.tarkan.titlemanager.bukkit.text.createLint
+import dev.tarkan.titlemanager.minecraft.authoring.Severity
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
@@ -27,6 +29,8 @@ import kotlin.io.path.useLines
 internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String> = buildList {
     val animations = folder.resolve("animations")
     val files = if (animations.isDirectory()) animations.listDirectoryEntries("*.txt").filter { it.isRegularFile() } else emptyList()
+    DefaultAnimationFiles.FILE_NAMES.forEach { references.effect(it.removeSuffix(".txt")) }
+    files.forEach { references.effect(it.nameWithoutExtension) }
     val variables by lazy { variablePlaceholders(this@formattingWarnings) }
     for ((name, icon) in namedStyles.icons) icon.compile(name, variables, placeholderConfiguration)
     // Check syntax in all assets without requiring services for unused frames.
@@ -48,16 +52,17 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
     // ordering score can display one, never a custom value or a hidden score.
     fun inspectScores(sidebar: ScoreboardConfigurationPart, path: String) {
         if (!sidebar.enabled || sidebar.textFormat == TextFormat.LEGACY) return
-        val layout = sidebar.layout
-        for ((index, row) in layout.lines.asReversed().withIndex()) {
-            if (row.value != null || !(row.showScore ?: layout.showScores)) continue
-            if (layout.style(row)?.shadowColor() == null) continue
-            val field = if (row.scoreStyle == null) "scoreStyle" else "rows[$index].scoreStyle"
+        val layout = sidebar.layout.definition.layout(true)
+        for (index in 0 until layout.rowCount) {
+            if (layout.row(index).numeric?.style?.shadow == null) continue
+            val field = if (sidebar.rows?.get(index)?.scoreStyle == null) "scoreStyle" else "rows[$index].scoreStyle"
             shadowSources += "$sidebarFile: $path$field"
         }
     }
-    inspectScores(scoreboardConfiguration, "")
-    scoreboardConfiguration.worlds.forEach { (world, settings) -> inspectScores(settings, "worlds.$world.") }
+    loadedSidebar?.let { board ->
+        inspectScores(board, "")
+        board.worlds.forEach { (world, settings) -> inspectScores(settings, "worlds.$world.") }
+    }
 
     val overrides = featureFormats()
     val sources = FormattingSources(files, placeholderConfiguration)
@@ -105,6 +110,7 @@ internal fun ConfigurationManager.validatePlayback(folder: Path) {
     if (!advancedConfiguration.usingConfig) return
     val animations = folder.resolve("animations")
     val files = if (animations.isDirectory()) animations.listDirectoryEntries("*.txt").filter { it.isRegularFile() } else emptyList()
+    validateReferences(sidebarFile)
     val parser = IntermediaryParser(50u)
     val overrides = featureFormats()
     // Compile reachable expressions while the previous runtime still owns its displays.
@@ -141,7 +147,7 @@ internal fun ConfigurationManager.featureFormats() = mapOf(
     ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME to bossBarsConfiguration.textFormat,
     ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME to welcomeActionbarConfiguration.textFormat,
     ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME to playerListConfiguration.textFormat,
-    sidebarFile to scoreboardConfiguration.textFormat,
+    sidebarFile to loadedSidebar?.textFormat,
     ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME to countdownsConfiguration.textFormat,
     announcementsFile to announcerConfiguration.textFormat,
 )
@@ -178,4 +184,11 @@ internal class FormattingSources(files: List<Path>, placeholders: PlaceholderCon
             }
         }
     }
+}
+
+internal fun ConfigurationManager.validateReferences(vararg features: String) {
+    if (!advancedConfiguration.usingConfig) return
+    val fields = RuntimeConfigurationValidator().configuredTextValues(this).filter { it.file in features }
+    val errors = references.expressions(fields.map { it.source() }).filter { it.severity == Severity.ERROR }
+    if (errors.isNotEmpty()) throw ConfigurationException(errors.joinToString("\n") { "${it.location}: ${it.message}" })
 }

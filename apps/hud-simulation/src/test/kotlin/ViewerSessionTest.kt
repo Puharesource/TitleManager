@@ -761,8 +761,9 @@ class ViewerSessionTest {
         val modern = Sidebar(
             "§cThe Nether",
             listOf(
-                SidebarRow("§7Player", 3, "§bAlice"),
-                SidebarRow("§7Ping", 2, "§a24ms"),
+                SidebarRow("§7Player", 4, "§bAlice"),
+                SidebarRow("§7Ping", 3, "§a24ms"),
+                SidebarRow("§7Rank", 2, "§6§l2"),
                 SidebarRow("", null),
                 SidebarRow("", 0, "§eplay.example.com"),
             ),
@@ -777,8 +778,9 @@ class ViewerSessionTest {
             Sidebar(
                 "§cThe Nether",
                 listOf(
-                    SidebarRow("§7Player§r §bAlice", 3),
-                    SidebarRow("§7Latency§r §a24ms", 2),
+                    SidebarRow("§7Player§r §bAlice", 4),
+                    SidebarRow("§7Latency§r §a24ms", 3),
+                    SidebarRow("§7Rank", 2),
                     SidebarRow("", 1),
                     SidebarRow("§eplay.example.com", 0),
                 ),
@@ -1131,13 +1133,13 @@ class ViewerSessionTest {
             replay.packets().filter { it.tick <= 10 }.forEach { receive(it) }
         }.playerList!!
 
-        val broken = onJoin()
-        assertEquals("Unknown-Animation-Placeholder", broken.header)
+        val broken = assertFailsWith<IllegalStateException> { onJoin() }
+        assertContains(broken.message.orEmpty(), "animations/ravenhold.txt")
         val asset = "animations/ravenhold.txt"
         example.resolve(asset).copyTo(folder.resolve(asset))
         val repaired = onJoin()
         assertEquals("§6Ravenhold", repaired.header)
-        assertEquals(broken.footer, repaired.footer)
+        assertContains(repaired.footer, "Online:")
     }
 
     @Test

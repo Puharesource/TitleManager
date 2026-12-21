@@ -7,7 +7,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
@@ -248,7 +248,7 @@ class TitleManagerPluginScoreboardTest : TitleManagerPluginMockBukkitTestSupport
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
             val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)
-            val scoreboardConfiguration = GlobalContext.get().get<ScoreboardConfiguration>()
+            val scoreboardConfiguration = GlobalContext.get().get<ConfigurationManager>().scoreboardConfiguration
             val oldWorld = player.world
             val endWorld = server.addSimpleWorld("world_the_end")
 

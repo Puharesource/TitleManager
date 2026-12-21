@@ -6,8 +6,14 @@ import com.charleskorn.kaml.yamlMap
 import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
+import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
+import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
 import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSettings
+import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
+import dev.tarkan.titlemanager.minecraft.authoring.SidebarSource
+import dev.tarkan.titlemanager.minecraft.authoring.SourceException
 import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
+import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import dev.tarkan.titlemanager.text.InlineObject
 import kotlinx.serialization.decodeFromString
@@ -83,13 +89,16 @@ class ConfigurationManager private constructor(
     val actionbarConfiguration: ActionbarConfiguration
     val bossBarsConfiguration: BossBarsConfiguration
     val welcomeActionbarConfiguration: WelcomeActionbarConfiguration
-    val scoreboardConfiguration: ScoreboardConfiguration
+    internal val loadedSidebar: ScoreboardConfiguration?
+    internal val sidebarLimit: SourceException?
+    val scoreboardConfiguration get() = loadedSidebar ?: throw ConfigurationLoadException(sidebarFile, checkNotNull(sidebarLimit))
     val gradientsConfiguration: GradientsConfiguration
     val announcerConfiguration: AnnouncerConfiguration
     internal val announcements: AnnouncementCatalog
     val hooksConfiguration: HooksConfiguration
     val countdownsConfiguration: CountdownConfiguration
     internal val countdownMessages: Map<String, CountdownMessages>
+    internal val references = DesignValidator(engine)
     internal val shadowSources = mutableSetOf<String>()
     internal val graphics = mutableSetOf<Pair<String, InlineObject>>()
     private val sections = mutableMapOf<String, ExtensionSettings>()
@@ -117,10 +126,15 @@ class ConfigurationManager private constructor(
         namedStyles = NamedStyles(dataFolder, advanced, ::settings)
         advancedConfiguration = advanced.copy(fontFallbacks = namedStyles.fallbacks)
         val legacy = advancedConfiguration.textFormat == TextFormat.LEGACY
-        playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME, legacy)
+        val mode = TextMode.valueOf(advancedConfiguration.textFormat.name)
+        playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME, legacy) { file ->
+            PlayerListConfiguration(PlayerListSource(readSource(file)).resolve(mode))
+        }
         placeholderConfiguration = readConfiguration(PLACEHOLDER_CONFIGURATION_FILE_NAME)
         placeholderConfiguration.transformations = transformations
-        actionbarConfiguration = readConfiguration(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, legacy)
+        actionbarConfiguration = readConfiguration(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, legacy) { file ->
+            ActionbarConfiguration(ActionbarSource(readSource(file)).resolve(mode))
+        }
         bossBarsConfiguration = readConfiguration(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, legacy)
         if (unified) {
             val file = readConfiguration<WelcomeConfiguration>(welcome.name)
@@ -138,11 +152,19 @@ class ConfigurationManager private constructor(
             welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME, legacy)
             welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)
         }
-        scoreboardConfiguration = try {
-            ScoreboardConfiguration(readConfiguration(sidebarFile, legacy), advancedConfiguration.textFormat, namedStyles)
-        } catch (error: IllegalArgumentException) {
-            throw ConfigurationLoadException(sidebarFile, error)
+        // Keep reporting unrelated problems alongside legacy overflows. Never activate an invalid layout.
+        var limit: SourceException? = null
+        loadedSidebar = readConfiguration(sidebarFile, legacy) { file ->
+            val source = readSource(file)
+            try {
+                ScoreboardConfiguration(SidebarSource(source), advancedConfiguration.textFormat, namedStyles)
+            } catch (failure: SourceException) {
+                if (failure.diagnostic.code != "sidebar.limit" || !failure.location.path.endsWith("content") || !advancedConfiguration.usingConfig) throw failure
+                limit = failure
+                null
+            }
         }
+        sidebarLimit = limit
         gradientsConfiguration = readConfiguration(GRADIENTS_CONFIGURATION_FILE_NAME)
         announcerConfiguration = readConfiguration(announcementsFile, legacy)
         announcements = try {
@@ -207,6 +229,8 @@ class ConfigurationManager private constructor(
     private inline fun <reified T> readConfiguration(path: String, legacy: Boolean = false): T = readConfiguration(path, legacy) { file ->
         Yaml.default.decodeFromYamlNode<T>(settings(file))
     }
+
+    private fun readSource(file: Path) = YamlReader.read(file.name, file.readText()).also { readExtensions(file.name, it) }
 
     private fun readExtensions(name: String, source: SourceValue) {
         if ("extensions" in source.mapping()) sections[name] = ExtensionSettings(source, engine)

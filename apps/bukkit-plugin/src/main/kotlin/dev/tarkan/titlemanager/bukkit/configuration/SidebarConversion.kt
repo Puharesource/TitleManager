@@ -1,6 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import com.charleskorn.kaml.Yaml
+import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import kotlinx.serialization.Serializable
 import org.snakeyaml.engine.v2.common.FlowStyle
 import org.snakeyaml.engine.v2.common.ScalarStyle
@@ -17,7 +17,7 @@ internal fun convertSidebar(source: String, sidebar: ScoreboardConfiguration, fi
     if (sidebar.rows != null && sidebar.worlds.values.all { it.rows != null }) return null
     try {
         val proposed = convertLayouts(source, sidebar)
-        val converted = ScoreboardConfiguration(Yaml.default.decodeFromYamlNode<ScoreboardFile>(builtInSettings(proposed) {}), sidebar.textFormat, sidebar.namedStyles)
+        val converted = ScoreboardConfiguration(YamlReader.sidebar(fileName, proposed), sidebar.textFormat, sidebar.namedStyles)
         val comparisons = buildList {
             add(compareLayout("Main", sidebar, converted))
             require(sidebar.worlds.keys == converted.worlds.keys) { "Conversion changed the set of Sidebar worlds." }
@@ -47,7 +47,7 @@ private fun compareLayout(label: String, before: ScoreboardConfigurationPart, af
 
 private fun convertLayouts(source: String, sidebar: ScoreboardConfiguration): String {
     val root = parseMapping(source)
-    root.convertRows(sidebar, "Main Sidebar")
+    root.convertRows(sidebar)
     if (sidebar.worlds.isNotEmpty()) {
         val worlds = root.mapping("worlds")
         val existing = worlds.value.associate { (it.keyNode as ScalarNode).value to it.valueNode as MappingNode }
@@ -62,18 +62,15 @@ private fun convertLayouts(source: String, sidebar: ScoreboardConfiguration): St
                 layout.put("showScores", bool(world.showScores))
                 if (sidebar.scoreStyle != null && world.scoreStyle == null) layout.put("inheritScoreStyle", bool(false))
             }
-            layout.convertRows(world, "World '$name'")
+            layout.convertRows(world)
         }
     }
     return root.renderYaml()
 }
 
-private fun MappingNode.convertRows(layout: ScoreboardConfigurationPart, label: String) {
+private fun MappingNode.convertRows(layout: ScoreboardConfigurationPart) {
     if (layout.rows != null) return
     val lines = layout.content.lines()
-    require(lines.size <= MAX_SCOREBOARD_LINES) {
-        "$label has ${lines.size} lines. Reduce it to $MAX_SCOREBOARD_LINES rows before conversion."
-    }
     put("showScores", bool(layout.showScores))
     val rows = SequenceNode(Tag.SEQ, lines.asReversed().map(::quotedText), FlowStyle.BLOCK)
     val index = value.indexOfFirst { (it.keyNode as ScalarNode).value == "content" }

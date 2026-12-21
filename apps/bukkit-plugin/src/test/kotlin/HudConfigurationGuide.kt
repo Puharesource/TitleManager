@@ -1,6 +1,6 @@
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.ActionbarFile
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerEntryConfiguration
@@ -14,7 +14,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.HooksConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.IconsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.PlayerListFile
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardFile
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarRow
 import dev.tarkan.titlemanager.bukkit.configuration.StylesConfiguration
@@ -122,6 +122,10 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("  server-logo: {font: myserver:logo, fallback: {font: minecraft:default, text: My Server}}")
     appendLine("```")
     section(files.PLAYER_LIST_CONFIGURATION_FILE_NAME, resources)
+    appendLine()
+    appendLine("Player list worlds replace the full layout. Set both fields and the interval in each world. Use `worlds: {}` for the same list everywhere.")
+    appendLine("For example, `worlds: {shop: {header: 'Shop', footer: '%{online}', updateIntervalMilliseconds: 100}}` selects a 100 ms interval.")
+    appendLine("Missing animations in enabled Player lists and Actionbars or named Actionbar messages block activation. Restore the named file and reload.")
     section(files.PLACEHOLDER_CONFIGURATION_FILE_NAME, resources)
     section(files.WELCOME_CONFIGURATION_FILE_NAME, resources)
     appendLine()
@@ -279,11 +283,11 @@ fun hudConfigurationGuide(version: String): String = buildString {
 internal val configurationModels = with(ConfigurationFiles) {
     mapOf(
         ADVANCED_CONFIGURATION_FILE_NAME to serializer<AdvancedConfiguration>(),
-        PLAYER_LIST_CONFIGURATION_FILE_NAME to serializer<PlayerListConfiguration>(),
+        PLAYER_LIST_CONFIGURATION_FILE_NAME to serializer<PlayerListFile>(),
         PLACEHOLDER_CONFIGURATION_FILE_NAME to serializer<PlaceholderConfiguration>(),
         WELCOME_CONFIGURATION_FILE_NAME to serializer<WelcomeConfiguration>(),
         WELCOME_TITLE_CONFIGURATION_FILE_NAME to serializer<WelcomeTitleConfiguration>(),
-        ACTIONBAR_CONFIGURATION_FILE_NAME to serializer<ActionbarConfiguration>(),
+        ACTIONBAR_CONFIGURATION_FILE_NAME to serializer<ActionbarFile>(),
         BOSS_BARS_CONFIGURATION_FILE_NAME to serializer<BossBarsConfiguration>(),
         WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME to serializer<WelcomeActionbarConfiguration>(),
         SCOREBOARD_CONFIGURATION_FILE_NAME to serializer<ScoreboardFile>(),
