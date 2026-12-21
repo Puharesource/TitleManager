@@ -34,6 +34,7 @@ class WorldBossBarEffectsFile(
 )
 
 @Serializable
+@SerialName("BossBarType")
 enum class BossBarTypeFile {
     @SerialName("persistent")
     PERSISTENT,

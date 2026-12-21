@@ -1,6 +1,5 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
-import dev.tarkan.titlemanager.bukkit.animation.BossBarAnimations
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
@@ -35,7 +34,6 @@ import dev.tarkan.titlemanager.bukkit.command.title.WelcomeTitleToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownScope
@@ -152,7 +150,10 @@ open class TitleManagerPlugin : JavaPlugin() {
     private var activeStorage: PlayerStorage? = null
     private var reloading: PlayerContextManager? = null
     private var reloadingAnnouncer: AnnouncerService? = null
-    private var activeCountdowns: CountdownService? = null
+    private var bossBarListener: BossBarFeatureListener? = null
+    private var configuredCountdowns: Lazy<CountdownService>? = null
+    val countdowns: CountdownService get() = checkNotNull(configuredCountdowns) { "Configured Countdowns are disabled" }.value
+    private val activeCountdowns get() = configuredCountdowns?.takeIf { it.isInitialized() }?.value
     private var reloadingCountdowns: CountdownService? = null
     private var actionbarScope: CoroutineScopeManager? = null
     internal val actionbarJobs: CoroutineScopeManager
@@ -245,7 +246,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         }
 
         if (reloading != null && formatter.isInitialized()) hudFormatting.resetWarnings()
-        playerRuntime = lazy { PlayerContext.Runtime() }
+        playerRuntime = lazy { PlayerContext.Runtime(animationFiles) }
         val playerStorage = CachedPlayerStorage(openPersistence())
         activeStorage = playerStorage
         koin = startKoin {
@@ -258,7 +259,6 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single<ConfigurationManager>(createdAtStart = true) { configurationManager }
                     single<AdvancedConfiguration>(createdAtStart = true) { configurationManager.advancedConfiguration }
                     single<PlaceholderConfiguration>(createdAtStart = true) { configurationManager.placeholderConfiguration }
-                    single<BossBarsConfiguration> { configuredBars }
                     single<GradientsConfiguration>(createdAtStart = true) { configurationManager.gradientsConfiguration }
                     single<AnnouncerConfiguration>(createdAtStart = true) { configurationManager.announcerConfiguration }
                     single<HooksConfiguration>(createdAtStart = true) { configurationManager.hooksConfiguration }
@@ -292,7 +292,6 @@ open class TitleManagerPlugin : JavaPlugin() {
                     }
 
                     single<AnimationParser<PlayerContext>>(createdAtStart = true) { playerAnimationParser(get(), get(), get()) }
-                    single { BossBarAnimations(get(), get(), get(), animationFiles, get(), get()) }
                     single { MiniMessageAnimations(get(), get(), get(), animationFiles, get(), configurationManager.namedStyles) }
                     single { RuntimeAnimationDiagnostics(animationFiles.size) }
                     single<VersionModuleSelector> { versionModuleSelector }
@@ -306,8 +305,8 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single { AnnounceSubCommand(get(), get(), get(), ::commandSucceeded) }
                     singleOf(::TitleSubCommand)
                     single { ActionbarSubCommand(get(), get(), get(), get(), get(), get(), configurationManager.actionbarConfiguration) }
-                    singleOf(::BossBarSubCommand)
-                    single { CountdownSubCommand(get(), { getOrNull() }, ::commandSucceeded) }
+                    single { BossBarSubCommand(this@TitleManagerPlugin, get(), playerStorage, configuredBars) }
+                    single { CountdownSubCommand(get(), { configuredCountdowns?.value }, ::commandSucceeded) }
                     singleOf(::SidebarSubCommand)
                     singleOf(::PlayerListSubCommand)
                     singleOf(::TitleBroadcastSubCommand)
@@ -332,23 +331,12 @@ open class TitleManagerPlugin : JavaPlugin() {
                         reloadingAnnouncer?.also { it.attach(configurationManager, get(), displays) }
                             ?: AnnouncerService(get(), get(), get(), displays)
                     }
-                    if (configurationManager.advancedConfiguration.usingConfig) {
-                        // No service, timers or listeners for empty installations until the
-                        // first ad hoc command. Resume existing timers before attaching displays.
-                        val needed = configurationManager.countdownsConfiguration.definitions.isNotEmpty() ||
-                            reloadingCountdowns != null || dataFolder.resolve("countdown-state.json").isFile
-                        single(createdAtStart = needed) {
-                            CountdownService(get(), configurationManager, get(), clock, reloadingCountdowns)
-                                .also { activeCountdowns = it }
-                        }
-                    }
                     if (isVaultEconomyAvailable || isVaultPermissionGroupsAvailable) {
                         single { VaultIntegration(this@TitleManagerPlugin, configurationManager.placeholderConfiguration) }
                     }
 
                     singleOf(::PlayerContextListener)
                     singleOf(::ConfiguredDisplaysListener)
-                    singleOf(::BossBarFeatureListener)
                     singleOf(::UpdateNotificationListener)
                 },
             )
@@ -368,12 +356,19 @@ open class TitleManagerPlugin : JavaPlugin() {
         server.pluginManager.registerEvents(koin.koin.get<PlayerContextListener>(), this)
 
         if (advancedConfiguration.usingConfig) {
-            if (configurationManager.countdownsConfiguration.definitions.values.any { it.scope == CountdownScope.PLAYER }) {
-                server.pluginManager.registerEvents(koin.koin.get<CountdownService>(), this)
+            // Only a named timer, existing state or first ad hoc command needs a service.
+            fun startTimers() = CountdownService(this, configurationManager, koin.koin.get(), clock, reloadingCountdowns)
+            val definitions = configurationManager.countdownsConfiguration.definitions
+            val needed = definitions.isNotEmpty() || reloadingCountdowns != null || dataFolder.resolve("countdown-state.json").isFile
+            configuredCountdowns = if (needed) lazyOf(startTimers()) else lazy(::startTimers)
+            if (definitions.values.any { it.scope == CountdownScope.PLAYER }) {
+                server.pluginManager.registerEvents(countdowns, this)
             }
             server.pluginManager.registerEvents(koin.koin.get<ConfiguredDisplaysListener>(), this)
         }
-        server.pluginManager.registerEvents(koin.koin.get<BossBarFeatureListener>(), this)
+        bossBarListener = BossBarFeatureListener(this, koin.koin.get(), koin.koin.get(), playerStorage).also {
+            server.pluginManager.registerEvents(it, this)
+        }
 
         if (advancedConfiguration.usingBungeeCord) {
             koin.koin.get<BungeeCordService>().start()
@@ -596,7 +591,8 @@ open class TitleManagerPlugin : JavaPlugin() {
 
         reloadingAnnouncer?.detach() ?: koin.koin.get<AnnouncerService>().close()
         koin.koin.get<PlayerContextListener>().close()
-        koin.koin.get<BossBarFeatureListener>().close()
+        bossBarListener?.close()
+        bossBarListener = null
         koin.koin.get<UpdateNotificationListener>().close()
 
         if (advancedConfiguration.usingConfig) {
@@ -604,8 +600,8 @@ open class TitleManagerPlugin : JavaPlugin() {
             activeCountdowns?.let { countdowns ->
                 if (reloadingCountdowns == null) countdowns.save()
                 countdowns.close()
-                activeCountdowns = null
             }
+            configuredCountdowns = null
         }
 
         koin.koin.get<BungeeCordService>().close()

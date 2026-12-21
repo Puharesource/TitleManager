@@ -202,7 +202,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             server.pluginManager.disablePlugin(plugin)
             plugin.wallTime = plugin.wallTime.plusSeconds(5)
             server.pluginManager.enablePlugin(plugin)
-            val timer = assertNotNull(GlobalContext.get().get<CountdownService>().personal("home", player.uniqueId))
+            val timer = assertNotNull(plugin.countdowns.personal("home", player.uniqueId))
             val events = mutableListOf<CountdownNotification>()
             timer.observe { events += it }
             server.scheduler.performTicks(3)
@@ -232,7 +232,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Bob")
             val id = player.uniqueId
-            fun timer(name: String) = assertNotNull(GlobalContext.get().get<CountdownService>().personal(name, id))
+            fun timer(name: String) = assertNotNull(plugin.countdowns.personal(name, id))
             timer("manual").start()
             timer("stopped").start()
             server.scheduler.performTicks(5)
@@ -264,7 +264,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             server.scheduler.performTicks(2)
             plugin.reload()
             server.scheduler.performTicks(3)
-            val timer = GlobalContext.get().get<CountdownService>().global("ad-hoc")
+            val timer = plugin.countdowns.global("ad-hoc")
             assertEquals(35L, assertNotNull(timer).snapshot().remaining.quantity)
             assertEquals(0, subscriptions())
         } finally {
@@ -287,14 +287,14 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             )
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Bob").uniqueId
-            val timers = GlobalContext.get().get<CountdownService>()
+            val timers = plugin.countdowns
             timers.startAdHoc("short", TitleManagerDuration.ticks(2))
             timers.startAdHoc("long", TitleManagerDuration.seconds(50), player).pause()
             timers.startAdHoc("cancelled", TitleManagerDuration.seconds(20), player).cancel()
             assertNotNull(timers.global("stopped")).cancel()
             server.scheduler.performTicks(2)
             plugin.reload()
-            val reloaded = GlobalContext.get().get<CountdownService>()
+            val reloaded = plugin.countdowns
             assertEquals(CountdownState.CANCELLED, assertNotNull(reloaded.personal("cancelled", player)).snapshot().state)
             assertEquals(CountdownState.COMPLETED, assertNotNull(reloaded.global("short")).snapshot().state)
             server.scheduler.performTicks(2)
@@ -326,13 +326,13 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             )
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Bob")
-            val local = assertNotNull(GlobalContext.get().get<CountdownService>().personal("local", player.uniqueId))
+            val local = assertNotNull(plugin.countdowns.personal("local", player.uniqueId))
             local.setDeadline(Instant.parse("2027-12-24T17:30:00Z").toEpochMilli())
             assertTrue(player.disconnect())
             server.pluginManager.disablePlugin(plugin)
             plugin.wallTime = plugin.wallTime.plusSeconds(900)
             server.pluginManager.enablePlugin(plugin)
-            val timers = GlobalContext.get().get<CountdownService>()
+            val timers = plugin.countdowns
             assertEquals(0.5, assertNotNull(timers.global("global")).snapshot().progress)
             assertEquals(0.25, assertNotNull(timers.global("fixed")).snapshot().progress)
             val offline = assertNotNull(timers.personal("local", player.uniqueId))
@@ -364,7 +364,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             )
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice").uniqueId
-            fun timers(name: String) = GlobalContext.get().get<CountdownService>().let {
+            fun timers(name: String) = plugin.countdowns.let {
                 listOf(assertNotNull(it.global("global$name")), assertNotNull(it.personal("player$name", player)))
             }
             for (name in listOf("Elapsed", "Ticks", "Paused", "Temporary")) timers(name).forEach { it.start() }
@@ -422,7 +422,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             )
             plugin.reload()
             server.scheduler.performTicks(5)
-            val timers = GlobalContext.get().get<CountdownService>()
+            val timers = plugin.countdowns
             assertNull(timers.global("removed"))
             val global = assertNotNull(timers.global("global"))
             val local = assertNotNull(timers.personal("local", player))
@@ -453,7 +453,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
-            val timers = GlobalContext.get().get<CountdownService>()
+            val timers = plugin.countdowns
             val alice = server.addPlayer("Alice").uniqueId
             server.scheduler.performTicks(15)
             plugin.elapsedTimeSource += 2.seconds
@@ -487,7 +487,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
-            val timers = GlobalContext.get().get<CountdownService>()
+            val timers = plugin.countdowns
             val alice = server.addPlayer("Alice")
             val id = alice.uniqueId
             val bonus = assertNotNull(timers.personal("bonus", id))
@@ -525,7 +525,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
-            val timers = GlobalContext.get().get<CountdownService>()
+            val timers = plugin.countdowns
             val alice = server.addPlayer("Alice")
             val id = alice.uniqueId
             val bob = server.addPlayer("Bob")
@@ -561,7 +561,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
-            val timers = GlobalContext.get().get<CountdownService>()
+            val timers = plugin.countdowns
             val alice = server.addPlayer("Alice")
             val id = alice.uniqueId
             val teleport = assertNotNull(timers.personal("teleport", id))
@@ -593,7 +593,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
-            val timers = GlobalContext.get().get<CountdownService>()
+            val timers = plugin.countdowns
             val alice = server.addPlayer("Alice")
             val id = alice.uniqueId
             val bob = server.addPlayer("Bob").uniqueId
@@ -610,7 +610,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 """.trimIndent(),
             )
             plugin.reload()
-            val reloaded = GlobalContext.get().get<CountdownService>()
+            val reloaded = plugin.countdowns
             plugin.elapsedTimeSource += 3.seconds
             server.scheduler.performTicks(6)
             assertEquals(TitleManagerDuration.ticks(22), assertNotNull(reloaded.personal("warmup", bob)).snapshot().remaining)
@@ -637,7 +637,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 },
             )
             server.pluginManager.enablePlugin(plugin)
-            val timers = GlobalContext.get().get<CountdownService>()
+            val timers = plugin.countdowns
             val alice = server.addPlayer("Alice")
             val id = alice.uniqueId
             assertNotNull(timers.personal("timer-999", id)).start()
@@ -667,7 +667,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
-            val timers = GlobalContext.get().get<CountdownService>()
+            val timers = plugin.countdowns
             val alice = server.addPlayer("Alice")
             val id = alice.uniqueId
             val holiday = assertNotNull(timers.personal("holiday", id))
@@ -679,7 +679,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 """.trimIndent(),
             )
             plugin.reload()
-            val reloaded = GlobalContext.get().get<CountdownService>()
+            val reloaded = plugin.countdowns
             assertTrue(alice.disconnect())
             assertEquals(CountdownState.RUNNING, holiday.snapshot().state)
             assertEquals(CountdownState.PAUSED, assertNotNull(reloaded.personal("warmup", id)).snapshot().state)
@@ -712,7 +712,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             val error = assertFailsWith<ConfigurationLoadException> { plugin.reload() }
             assertTrue(error.message!!.contains("countdowns.invalid.deadline"))
             plugin.elapsedTimeSource += 15.seconds
-            val timers = GlobalContext.get().get<CountdownService>()
+            val timers = plugin.countdowns
             for (id in listOf("timer-0", "timer-999")) {
                 assertEquals(TitleManagerDuration.minutes(59), assertNotNull(timers.global(id)).snapshot().remaining)
             }
@@ -728,7 +728,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             val server = MockBukkit.mock()
             try {
                 TimeZone.setDefault(TimeZone.getTimeZone(host))
-                val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray())
+                val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
                 plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
                     """
                     countdowns:
@@ -741,7 +741,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                     """.trimIndent(),
                 )
                 server.pluginManager.enablePlugin(plugin)
-                val timers = GlobalContext.get().get<CountdownService>()
+                val timers = plugin.countdowns
                 val named = assertNotNull(timers.global("christmas")).snapshot()
                 val offset = assertNotNull(timers.global("offset")).snapshot()
                 assertEquals(TitleManagerDuration.minutes(30), named.remaining, host)
@@ -771,7 +771,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             )
             server.pluginManager.enablePlugin(plugin)
             server.scheduler.performTicks(15)
-            val timers = GlobalContext.get().get<CountdownService>()
+            val timers = plugin.countdowns
             assertEquals(CountdownState.IDLE, assertNotNull(timers.global("restart")).snapshot().state)
             assertNull(timers.global("personal"))
             val warmup = assertNotNull(timers.global("warmup"))

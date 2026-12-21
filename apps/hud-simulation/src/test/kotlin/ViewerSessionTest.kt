@@ -30,6 +30,25 @@ import kotlin.test.assertNotEquals
 
 class ViewerSessionTest {
     @Test
+    fun `the Viewer follows elapsed and tick based bars through lag and completion`(@TempDir folder: File) {
+        linkedClocks.forEach { (name, source) -> folder.resolve(name).writeText(source) }
+        val session = ViewerSession(null, folder, strict = true, playbackTicks = 90)
+        session.send("""{"action":"environment","tick":0,"changes":[{"type":"server","capacity":20,"tps":10,"lagMillis":0,"serverTime":0}]}""")
+        fun at(tick: Int): Client {
+            val result = session.send("""{"action":"version","version":"1.20.4","tick":$tick}""")
+            val client = Client("1.20.4")
+            result.packets().filter { it.recipient == "Alice" }.forEach(client::receive)
+            client.advanceTo(tick.toLong())
+            return client
+        }
+        val bars = at(20).bossBars
+        assertEquals(listOf("Real 2s", "Game 3s"), bars.map { it.text })
+        assertEquals(listOf(0.5f, 0.75f), bars.map { it.progress })
+        assertEquals("Game 2s", at(40).bossBars.single().text)
+        assertEquals(emptyList(), at(80).bossBars)
+    }
+
+    @Test
     fun `the Viewer keeps a multiline header through automatic and forced footer updates`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("player-list.yml").writeText("header: |-\n  &aHello\n\n  Alice\nfooter: '\${pulse}'")
