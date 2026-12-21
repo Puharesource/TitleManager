@@ -1,0 +1,58 @@
+name: Distribution
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: distribution-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout candidate merge
+        uses: actions/checkout@v7
+        with:
+          path: candidate
+          persist-credentials: false
+
+      - name: Checkout target
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: target
+          persist-credentials: false
+
+      - name: Check distribution comparison rules
+        run: python3 -B candidate/.github/scripts/test_distribution.py
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build both release JARs and compare their contents
+        shell: bash
+        run: |
+          collector="$PWD/candidate/.github/scripts/distribution.init.gradle"
+          for role in target candidate; do
+            (cd "$role" && ./gradlew -I "$collector" :apps:bukkit-plugin:distributionInputs)
+          done
+          mkdir reports
+          python3 candidate/.github/scripts/distribution.py target candidate reports |
+            tee -a "$GITHUB_STEP_SUMMARY" reports/comparison.md
+
+      - name: Preserve both inventories and the comparison
+        uses: actions/upload-artifact@v7
+        with:
+          name: bukkit-distribution
+          path: reports/
+          if-no-files-found: error

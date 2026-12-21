@@ -39,6 +39,33 @@ No production import of Commons Imaging was found. Removing the direct dependenc
 
 This is evidence for a **1,604,803-byte download reduction**. It does not establish an improvement in startup time, heap use or tick cost. The full repository check, live Paper tests and CPU and memory comparisons were outside this experiment. Apply the [runtime performance requirements](agents/performance.md) before opening a runtime PR.
 
+### Compare the Bukkit distribution
+
+[Distribution CI](../.github/workflows/distribution.yml) builds the PR's target SHA and proposed merge with the same collector, including targets that predate the collector. The job summary reports the final release JAR, compressed package groups, ZIP overhead and changes to resolved dependencies. Download the `bukkit-distribution` artifact for both inventories with revisions and the Markdown comparison. A missing build or inventory fails the job.
+
+To reproduce the comparison, start in the directory containing clean `target` and `candidate` checkouts at those revisions. Use the same JDK 25 installation for both. Keep just one release JAR in each checkout's `build/release-assets`.
+
+```sh
+python3 -B candidate/.github/scripts/test_distribution.py
+collector="$PWD/candidate/.github/scripts/distribution.init.gradle"
+for role in target candidate; do
+  (cd "$role" && ./gradlew -I "$collector" :apps:bukkit-plugin:distributionInputs) || exit 1
+done
+python3 candidate/.github/scripts/distribution.py target candidate reports
+```
+
+Read each version change as a removal and an addition. **Via** lists immediate parents across the resolved classpaths. The inventories classify each artifact version once.
+
+- **Shipped** lists runtime artifacts selected by Shadow, including project modules. The archive measures what remains after relocation, duplication handling and service merging.
+- **Server** covers the Paper API dependency graph after excluding shipped artifacts. **External** covers the rest of the unbundled main classpaths, including optional integrations. These categories describe the build, without guaranteeing that a given server supplies every class.
+- **Test only** covers versions found exclusively on test classpaths.
+
+Package groups strip multi-release and relocation prefixes before counting. SQLite natives have a separate row. ZIP overhead is the download size minus all compressed entry sizes. Group sizes include the effects of compression and are not estimates of what deleting a library will save.
+
+Explain growth and new shipped dependencies in PR Evidence. Start with the changed package rows and dependency parents, then inspect individual entries with `unzip -v` if needed. For example, rebuilding `4154eea5` and `862b047d` produced 25,240,841 and 25,241,682 bytes. The entire 841-byte increase came from `SqlitePlayerStorage` and its nested classes after the migration fix. Dependencies, native binaries and ZIP overhead were unchanged.
+
+The report has no size limit yet. Before enforcing one, retain inventories from several representative releases and repeat clean builds of the same revisions to measure variation. Propose a per-distribution byte limit with measured headroom and exercise both sides of the boundary. Require a reviewed change with a reason for any increase. Never reset a budget to the latest result automatically. Assess startup, CPU, allocations, retained memory and tick costs separately under the [performance requirements](agents/performance.md).
+
 ### Dependency review
 
 1. Remove an unused dependency before considering a replacement. For a small feature, compare an existing platform or standard-library operation, a narrow implementation and a maintained library.
