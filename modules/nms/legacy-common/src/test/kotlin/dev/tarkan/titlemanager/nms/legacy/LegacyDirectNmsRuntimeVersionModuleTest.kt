@@ -20,7 +20,7 @@ class LegacyDirectNmsRuntimeVersionModuleTest {
 
             assertIs<LegacyDirectNmsRuntimeVersionModule>(module)
             assertEquals("legacy-direct-nms-v1_12_R1", module.id)
-            assertEquals("Spigot title API", module.capabilities.single { it.name == RuntimeCapability.TITLES }.detail)
+            assertEquals("Bukkit Player.sendTitle supports both lines and timing on Spigot", module.capabilities.single { it.name == RuntimeCapability.TITLES }.detail)
             assertEquals("Spigot ChatMessageType API", module.capabilities.single { it.name == RuntimeCapability.ACTIONBAR }.detail)
             assertEquals("direct NMS PacketPlayOutPlayerListHeaderFooter", module.capabilities.single { it.name == RuntimeCapability.PLAYER_LIST }.detail)
             assertEquals(RuntimeCapabilityStatus.AVAILABLE, module.capabilities.single { it.name == RuntimeCapability.DIRECT_NMS }.status)
@@ -37,7 +37,7 @@ class LegacyDirectNmsRuntimeVersionModuleTest {
         try {
             val module = FakeLegacyFactory("v1_8_R3", 2).create(server, runtimeVersion("v1_8_R3", "1.8.8"))
 
-            assertEquals("direct NMS PacketPlayOutTitle", module.capabilities.single { it.name == RuntimeCapability.TITLES }.detail)
+            assertEquals("direct NMS PacketPlayOutTitle provides timing missing from the Bukkit API", module.capabilities.single { it.name == RuntimeCapability.TITLES }.detail)
             assertEquals("direct NMS PacketPlayOutChat position 2", module.capabilities.single { it.name == RuntimeCapability.ACTIONBAR }.detail)
             assertEquals("direct=[titles, actionbar, player-list]; api=[sidebar]", module.capabilities.single { it.name == RuntimeCapability.DIRECT_NMS }.detail)
         } finally {

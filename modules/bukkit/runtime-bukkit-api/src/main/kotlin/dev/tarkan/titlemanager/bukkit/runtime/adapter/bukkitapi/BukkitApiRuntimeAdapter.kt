@@ -35,7 +35,11 @@ class BukkitApiRuntimeAdapter @JvmOverloads constructor(
     override val displayName = "$id (${serverVersion.displayVersion})"
     override val threadingPolicy = RuntimeThreadingPolicy.mainThreadOnly()
     override val capabilities get() = listOf(
-        DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.ADVENTURE_API),
+        DiagnosticsStatus(
+            RuntimeCapability.TITLES,
+            RuntimeCapabilityStatus.AVAILABLE,
+            if (paper == null) RuntimeCapabilityDetail.SPIGOT_TITLE_API else "Bukkit Player.sendTitle for timed text, Paper Adventure for component styles",
+        ),
         DiagnosticsStatus(
             RuntimeCapability.ACTIONBAR,
             RuntimeCapabilityStatus.AVAILABLE,

@@ -38,6 +38,7 @@ val publicModules = setOf(
     ":minecraft:platform",
     ":modules:core",
     ":modules:bukkit:api",
+    ":platforms:bukkit:titles",
 )
 
 subprojects {

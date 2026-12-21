@@ -2,14 +2,28 @@ package consumer
 
 import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.bukkit.api.HudText
+import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles
 import dev.tarkan.titlemanager.engine.placeholder.ExpressionParser
 import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.minecraft.formatting.MinecraftText
+import dev.tarkan.titlemanager.minecraft.hud.title.Title
+import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.richText
 import dev.tarkan.titlemanager.text.toMinecraft
 import dev.tarkan.titlemanager.text.toPortable
+import org.mockbukkit.mockbukkit.entity.PlayerMock
 import dev.tarkan.titlemanager.engine.text.richText as portableText
+
+fun checkTitle(player: PlayerMock) {
+    BukkitTitles(player).use { titles ->
+        val title = Title(portableText("Kotlin"), portableText("Ready"), 0, 40, 0)
+        check(titles.show(title, 1).level == SupportLevel.FULL)
+        check(player.nextTitle() == "Kotlin")
+        check(titles.clear().level == SupportLevel.FULL)
+        check(player.nextTitle() == "")
+    }
+}
 
 fun checkIcon() {
     val label = richText("Coins", children = listOf(HudText.icon("coin")))

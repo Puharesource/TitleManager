@@ -59,6 +59,7 @@ def check_consumer(gradle, work):
     command = [
         *gradle, "-p", consumer, f"-PpluginJar={plugin}",
         f"-PtitleManagerJvmVersion={version}",
+        f"-PtitleManagerPaperApiVersion={properties['titleManagerPaperApiVersion']}",
         f"-PtitleManagerCoreVersion={properties['titleManagerCoreVersion']}",
     ]
     subprocess.run(
