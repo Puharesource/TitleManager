@@ -205,6 +205,10 @@ worlds:
       \n${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}"
 ```
 
+Player list worlds replace the full layout. Set both fields and the interval in each world. Use `worlds: {}` for the same list everywhere.
+For example, `worlds: {shop: {header: 'Shop', footer: '%{online}', updateIntervalMilliseconds: 100}}` selects a 100 ms interval.
+Missing animations in enabled Player lists and Actionbars or named Actionbar messages block activation. Restore the named file and reload.
+
 ## `placeholder.yml`
 
 | Key | Type | Unit | Required |

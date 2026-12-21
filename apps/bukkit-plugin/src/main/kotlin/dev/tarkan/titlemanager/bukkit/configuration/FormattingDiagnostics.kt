@@ -110,7 +110,7 @@ internal fun ConfigurationManager.validatePlayback(folder: Path) {
     if (!advancedConfiguration.usingConfig) return
     val animations = folder.resolve("animations")
     val files = if (animations.isDirectory()) animations.listDirectoryEntries("*.txt").filter { it.isRegularFile() } else emptyList()
-    validateReferences(sidebarFile)
+    validateReferences()
     val parser = IntermediaryParser(50u)
     val overrides = featureFormats()
     // Compile reachable expressions while the previous runtime still owns its displays.
@@ -186,9 +186,9 @@ internal class FormattingSources(files: List<Path>, placeholders: PlaceholderCon
     }
 }
 
-internal fun ConfigurationManager.validateReferences(vararg features: String) {
+internal fun ConfigurationManager.validateReferences() {
     if (!advancedConfiguration.usingConfig) return
-    val fields = RuntimeConfigurationValidator().configuredTextValues(this).filter { it.file in features }
-    val errors = references.expressions(fields.map { it.source() }).filter { it.severity == Severity.ERROR }
+    val fields = loadedSidebar?.text.orEmpty().map { it.source() } + playerListConfiguration.design.activeFields + actionbarConfiguration.design.activeFields
+    val errors = references.expressions(fields).filter { it.severity == Severity.ERROR }
     if (errors.isNotEmpty()) throw ConfigurationException(errors.joinToString("\n") { "${it.location}: ${it.message}" })
 }

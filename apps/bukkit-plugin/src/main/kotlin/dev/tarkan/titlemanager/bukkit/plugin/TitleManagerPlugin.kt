@@ -33,7 +33,6 @@ import dev.tarkan.titlemanager.bukkit.command.title.TitleMessageSubCommand
 import dev.tarkan.titlemanager.bukkit.command.title.TitleSubCommand
 import dev.tarkan.titlemanager.bukkit.command.title.WelcomeTitleToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
-import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
@@ -43,7 +42,6 @@ import dev.tarkan.titlemanager.bukkit.configuration.CountdownScope
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.HooksConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.RuntimeConfigurationValidator
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfiguration
@@ -240,7 +238,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             .listDirectoryEntries("*.txt")
             .filter { !it.isDirectory() }
 
-        configurationManager.validateReferences(configurationManager.sidebarFile)
+        configurationManager.validateReferences()
         val configuredBars = configurationManager.bossBarsConfiguration
         val showBars = configuredBars.enabled && configurationManager.advancedConfiguration.usingConfig &&
             runtimeCapabilities.isAvailable(RuntimeCapability.BOSS_BAR)
@@ -261,10 +259,8 @@ open class TitleManagerPlugin : JavaPlugin() {
 
                     single<ConfigurationManager>(createdAtStart = true) { configurationManager }
                     single<AdvancedConfiguration>(createdAtStart = true) { configurationManager.advancedConfiguration }
-                    single<PlayerListConfiguration>(createdAtStart = true) { configurationManager.playerListConfiguration }
                     single<PlaceholderConfiguration>(createdAtStart = true) { configurationManager.placeholderConfiguration }
                     single<WelcomeTitleConfiguration>(createdAtStart = true) { configurationManager.welcomeTitleConfiguration }
-                    single<ActionbarConfiguration> { configurationManager.actionbarConfiguration }
                     single<BossBarsConfiguration> { configuredBars }
                     single<WelcomeActionbarConfiguration>(createdAtStart = true) { configurationManager.welcomeActionbarConfiguration }
                     single<GradientsConfiguration>(createdAtStart = true) { configurationManager.gradientsConfiguration }
@@ -313,16 +309,16 @@ open class TitleManagerPlugin : JavaPlugin() {
 
                     single { AnnounceSubCommand(get(), get(), get(), ::commandSucceeded) }
                     singleOf(::TitleSubCommand)
-                    singleOf(::ActionbarSubCommand)
+                    single { ActionbarSubCommand(get(), get(), get(), get(), get(), get(), configurationManager.actionbarConfiguration) }
                     singleOf(::BossBarSubCommand)
                     single { CountdownSubCommand(get(), { getOrNull() }, ::commandSucceeded) }
                     singleOf(::SidebarSubCommand)
                     singleOf(::PlayerListSubCommand)
                     singleOf(::TitleBroadcastSubCommand)
                     singleOf(::TitleMessageSubCommand)
-                    singleOf(::ActionbarBroadcastSubCommand)
+                    single { ActionbarBroadcastSubCommand(get(), get(), configurationManager.actionbarConfiguration) }
                     singleOf(::ListAnimationsSubCommand)
-                    single { ActionbarMessageSubCommand(get(), get(), get()) }
+                    single { ActionbarMessageSubCommand(get(), get(), configurationManager.actionbarConfiguration) }
                     singleOf(::DiagnosticsSubCommand)
                     singleOf(::ReloadSubCommand)
                     singleOf(::VersionSubCommand)
