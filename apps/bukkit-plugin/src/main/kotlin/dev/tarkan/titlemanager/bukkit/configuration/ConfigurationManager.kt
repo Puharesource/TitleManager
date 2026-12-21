@@ -33,7 +33,6 @@ import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
-import kotlin.io.path.readText
 import kotlin.io.path.walk
 
 open class ConfigurationException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
@@ -80,6 +79,8 @@ class ConfigurationManager private constructor(
         val CONFIGURATION_FILE_NAMES = ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES
     }
 
+    internal val sources = ConfigurationSources()
+    internal val transformationIds = transformations?.identities().orEmpty()
     internal val inputs = ConfigurationInputs(dataFolder)
     internal val sidebarFile = inputs[SCOREBOARD_CONFIGURATION_FILE_NAME]
     internal val announcementsFile = inputs[ANNOUNCER_CONFIGURATION_FILE_NAME]
@@ -247,14 +248,14 @@ class ConfigurationManager private constructor(
         Yaml.default.decodeFromYamlNode<T>(settings(file))
     }
 
-    private fun readSource(file: Path) = YamlReader.read(file.name, file.readText()).also { readExtensions(file.name, it) }
+    private fun readSource(file: Path) = YamlReader.read(file.name, sources.read(file)).also { readExtensions(file.name, it) }
 
     private fun readExtensions(name: String, source: SourceValue) {
         if ("extensions" in source.mapping()) sections[name] = ExtensionSettings(source, engine)
     }
 
     private fun settings(file: Path): YamlMap {
-        val text = file.readText()
+        val text = sources.read(file)
         return builtInSettings(text) {
             readExtensions(file.name, YamlReader.read(file.name, text))
         }

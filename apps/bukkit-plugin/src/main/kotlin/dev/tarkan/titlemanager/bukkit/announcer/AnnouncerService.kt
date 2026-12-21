@@ -102,6 +102,16 @@ class AnnouncerService internal constructor(
             startUpdates()
         }
 
+        startLegacy()
+    }
+
+    // The legacy Announcer explicitly restarts at the first entry after a full interval.
+    internal fun restartLegacy() {
+        stopLegacy()
+        if (configuration.enabled) startLegacy()
+    }
+
+    private fun startLegacy() {
         configuration.announcements
             .filterValues { it.titles.isNotEmpty() || it.actionbar.isNotEmpty() }
             .forEach { (name, announcement) ->
@@ -139,11 +149,11 @@ class AnnouncerService internal constructor(
 
     // A schedule's update may run later in the same server tick as a Milestone.
     // Measure delays on the triggering clock so that tick never counts twice.
-    internal inner class CountdownDelivery(private val clock: CountdownClock, private val format: TextFormat) {
+    internal inner class CountdownDelivery(private val clock: CountdownClock) {
         private val pending = mutableListOf<Activation>()
         private fun moment() = AnnouncementTime(clock.serverTicks, clock.elapsedMillis)
 
-        fun send(entry: AnnouncementEntry, playerId: UUID?) {
+        fun send(entry: AnnouncementEntry, playerId: UUID?, format: TextFormat) {
             val output = displays.countdown(entry, format)
             val activation = if (playerId == null) {
                 deliver(moment(), online(), Audience.Server, entry, milestone = output)
@@ -419,7 +429,7 @@ class AnnouncerService internal constructor(
         owner: Plugin = plugin,
         milestone: AnnouncementDisplays? = null,
     ): Activation {
-        // Resolve the backend at delivery. Reload transfers sessions to a new context manager.
+        // A delayed Milestone retains its output. Other sends resolve the current format at delivery.
         fun output() = milestone ?: displays
         val activation = Activation(now, owner)
         fun track(player: Player, part: Part, handle: AutoCloseable?) {
@@ -502,6 +512,10 @@ class AnnouncerService internal constructor(
     // Keep plugin handles, clocks and in-flight activations alive across a successful reload.
     internal fun detach() {
         direct.removeAll { it.owner === plugin }
+        stopLegacy()
+    }
+
+    private fun stopLegacy() {
         tasks.forEach(BukkitTask::cancel)
         tasks.clear()
         indexesByAnnouncement.clear()

@@ -62,7 +62,14 @@ class PlayerPersistenceTest {
             val player = server.addPlayer("Alice")
             player.setOp(true)
             assertTrue(server.execute("titlemanager", player, "sidebar", "toggle").hasSucceeded())
-            host.reload()
+            // Reload must use the active connection's cached preferences, even
+            // while the store is unavailable for new reads.
+            host.store.fail = true
+            repeat(4) {
+                host.dataFolder.resolve("welcome.yml").writeText("title: Hello $it")
+                host.reload()
+            }
+            host.store.fail = false
             server.pluginManager.disablePlugin(host)
             assertFalse(host.store.load(player.uniqueId.toString()).preferences.isSidebarEnabled)
             assertEquals(0, host.store.closes)

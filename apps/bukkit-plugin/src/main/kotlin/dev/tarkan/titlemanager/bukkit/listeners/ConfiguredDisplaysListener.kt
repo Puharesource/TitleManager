@@ -79,8 +79,12 @@ internal class ConfiguredDisplaysListener(
         }
     }
 
-    override fun close() {
+    fun cancelPendingVisits() {
         welcomes?.close()
+    }
+
+    override fun close() {
+        cancelPendingVisits()
         super.close()
     }
 }

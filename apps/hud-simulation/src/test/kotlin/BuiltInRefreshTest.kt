@@ -190,6 +190,8 @@ class BuiltInRefreshTest {
                 api.setSidebar(bob, "%{server-time}", emptyList())
                 advanceTo(81)
                 assertEquals("12:15:01", client("Bob").sidebar!!.title)
+                assertEquals("12:15 seconds", client("Alice").sidebar!!.title)
+                disconnect("Alice")
                 disconnect("Bob")
                 advanceTo(125)
             }

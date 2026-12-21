@@ -18,7 +18,6 @@ import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.time.TimedItem
-import java.nio.file.Path
 
 /** Preserve missing values and raw numbers through nested files so a bad frame
  * can be discarded without replacing the other properties of a visible bar. */
@@ -26,7 +25,7 @@ internal class BossBarAnimations(
     private val variables: VariablePlaceholderRegistry<PlayerContext>,
     private val placeholders: PlaceholderConfiguration,
     private val gradients: GradientsConfiguration,
-    private val files: List<Path>,
+    private val files: Map<String, String>,
     private val lines: IntermediaryParser,
     private val rich: MiniMessageAnimations,
 ) {

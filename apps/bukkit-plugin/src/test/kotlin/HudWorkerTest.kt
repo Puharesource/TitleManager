@@ -39,7 +39,7 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
     }
 
     @Test
-    fun `players share workers and reload retires them`() {
+    fun `players share workers through repeated reloads and disable retires them`() {
         val server = MockBukkit.mock()
         val stall = Stall()
         try {
@@ -55,7 +55,13 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
             for (player in players) awaitNextPlayerList(player, player.name, "footer")
 
             assertTrue(stall.workers.size in 1..2, "Render threads: ${stall.workers}")
-            plugin.reload()
+            repeat(4) { round ->
+                plugin.reload()
+                for (player in players) api.setPlayerListHeaderAndFooter(player, player.name, "round $round")
+                for (player in players) awaitNextPlayerList(player, player.name, "round $round")
+                assertTrue(stall.workers.size in 1..2, "Render threads: ${stall.workers}")
+            }
+            server.pluginManager.disablePlugin(plugin)
             assertEventually { assertTrue(stall.workers.none { it.isAlive }) }
         } finally {
             stall.release.countDown()

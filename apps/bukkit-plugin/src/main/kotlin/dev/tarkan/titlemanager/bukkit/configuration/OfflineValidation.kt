@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.configuration
 import com.charleskorn.kaml.YamlException
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
+import dev.tarkan.titlemanager.bukkit.animation.animationSources
 import dev.tarkan.titlemanager.bukkit.api.internal.validHeadSource
 import dev.tarkan.titlemanager.bukkit.api.internal.validSpriteKey
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
@@ -359,7 +360,7 @@ private fun ValidationReport.validateAnimations(
     val lines = IntermediaryParser(50u)
     lateinit var parser: AnimationParser<PlayerContext>
     val registry = checkAnimation("animations/") {
-        animationPlaceholders(config.gradientsConfiguration, files, lines) { parser }
+        animationPlaceholders(config.gradientsConfiguration, files.animationSources(), lines) { parser }
     }
     parser = AnimationParser(variablePlaceholders(config, onWarning = ::warning), registry)
     for (file in files) {

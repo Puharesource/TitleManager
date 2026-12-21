@@ -45,7 +45,8 @@ class CountdownService(
     private var ticking: Array<Countdown>? = null
     private val subscriptions = mutableMapOf<Countdown, AutoCloseable>()
     private val clock: ServerClock = previous?.clock ?: ServerClock(plugin, wallClock)
-    private val delivery = announcer.CountdownDelivery(clock, configuration.textFormat ?: manager.advancedConfiguration.textFormat)
+    private val format = configuration.textFormat ?: manager.advancedConfiguration.textFormat
+    private val delivery: AnnouncerService.CountdownDelivery = previous?.delivery ?: announcer.CountdownDelivery(clock)
     private val store = CountdownStore(plugin.dataFolder.toPath(), plugin.logger)
     private data class AdHocKey(val id: String, val playerId: UUID?)
     private val adHoc: MutableMap<AdHocKey, Countdown> = previous?.adHoc ?: mutableMapOf()
@@ -105,7 +106,7 @@ class CountdownService(
                 CountdownNotification.Cancel -> entries.onCancel
                 else -> null
             } ?: return@observeTransitions
-            delivery.send(entry, playerId)
+            delivery.send(entry, playerId, format)
         }
         track(timer.snapshot().state)
     }
@@ -151,37 +152,53 @@ class CountdownService(
     }
 
     private val needsTicks = configuration.definitions.isNotEmpty()
-    private var task: BukkitTask? = null
 
-    init {
-        if (needsTicks || adHoc.isNotEmpty()) startTicking()
+    // Keep the original scheduler position. Existing Player list and Sidebar jobs
+    // must sample this tick's readings even when only the Countdown design changed.
+    private class Ticker : Runnable {
+        private var task: BukkitTask? = null
+        private var service: CountdownService? = null
+
+        fun start(next: CountdownService) {
+            service = next
+            if (task == null) task = next.server.scheduler.runTaskTimer(next.plugin, this, 1L, 1L)
+        }
+
+        override fun run() {
+            service?.tick()
+        }
+
+        fun stop() {
+            task?.cancel()
+            task = null
+            service = null
+        }
     }
 
-    private fun startTicking() {
-        if (task != null) return
-        task = server.scheduler.runTaskTimer(
-            plugin,
-            Runnable {
-                clock.serverTicks++
-                readings.clear()
-                delivery.update()
-                val batch = ticking ?: running.toTypedArray().also { ticking = it }
-                for (timer in batch) readings[timer] = timer.snapshot()
-                onTick?.invoke()
-                if (adHoc.isEmpty()) return@Runnable
-                // A completion listener can create a timer or replace this one as it ends.
-                val checks = retentionBatch ?: adHoc.toMap().also { retentionBatch = it }
-                for ((key, timer) in checks) {
-                    if (timer.hasEndedFor(configuration.retention) && adHoc.remove(key, timer)) retentionBatch = null
-                }
-                if (!needsTicks && adHoc.isEmpty()) {
-                    task?.cancel()
-                    task = null
-                }
-            },
-            1L,
-            1L,
-        )
+    private val ticker: Ticker = previous?.ticker ?: Ticker()
+
+    init {
+        if (needsTicks || adHoc.isNotEmpty()) startTicking() else ticker.stop()
+    }
+
+    private fun startTicking() = ticker.start(this)
+
+    private fun tick() {
+        clock.serverTicks++
+        readings.clear()
+        delivery.update()
+        val batch = ticking ?: running.toTypedArray().also { ticking = it }
+        for (timer in batch) readings[timer] = timer.snapshot()
+        onTick?.invoke()
+        if (adHoc.isEmpty()) return
+        // A completion listener can create a timer or replace this one as it ends.
+        val checks = retentionBatch ?: adHoc.toMap().also { retentionBatch = it }
+        for ((key, timer) in checks) {
+            if (timer.hasEndedFor(configuration.retention) && adHoc.remove(key, timer)) retentionBatch = null
+        }
+        if (!needsTicks && adHoc.isEmpty()) {
+            ticker.stop()
+        }
     }
 
     fun startAdHoc(id: String, duration: TitleManagerDuration, playerId: UUID? = null): Countdown {
@@ -250,6 +267,11 @@ class CountdownService(
     fun save() = store.save(configuration, globals, players)
 
     override fun close() {
+        ticker.stop()
+        detach()
+    }
+
+    internal fun detach() {
         for ((timer, subscription) in subscriptions) {
             subscription.close()
             timer.milestones = null
@@ -258,6 +280,5 @@ class CountdownService(
         onTick = null
         onBind = null
         HandlerList.unregisterAll(this)
-        task?.cancel()
     }
 }

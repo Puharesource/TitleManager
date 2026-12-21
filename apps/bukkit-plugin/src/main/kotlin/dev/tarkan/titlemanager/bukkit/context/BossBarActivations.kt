@@ -62,24 +62,14 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     private var links = mutableMapOf<Key, Link>()
     private var countdowns: CountdownService? = null
 
-    internal fun configure(config: BossBarsConfiguration?, contexts: PlayerContextManager, countdowns: CountdownService?) {
+    internal fun discardUnseenWelcomes() {
         unseenWelcomes.values.toList().forEach { it.stop() }
+    }
+
+    internal fun configure(config: BossBarsConfiguration?, contexts: PlayerContextManager, countdowns: CountdownService?) {
         this.config = config
         this.contexts = contexts
-        for ((key, activation) in active.toMap()) {
-            val reference = activation.reference
-            val bar = config?.bars?.get(reference?.id ?: key.id)
-            val programmatic = key.owner !== plugin && activation.custom != null && reference == null
-            if ((config == null && !programmatic) || activation.remaining?.quantity == 0L) {
-                activation.stop()
-            } else if (reference != null || activation.custom == null) {
-                if (bar == null || !bar.enabledAnywhere || bar.type != (reference?.type ?: activation.type)) {
-                    activation.stop()
-                } else if (reference != null) {
-                    activation.custom = BossBarDisplays(reference.apply(bar), "bars.${reference.id}")
-                }
-            }
-        }
+        for ((key, activation) in active.toMap()) rebind(key, activation)
         for ((id, bar) in config?.bars.orEmpty()) {
             if (bar.enabledAnywhere && bar.type == BossBarType.PERSISTENT) {
                 val key = Key(id, plugin, Persistent)
@@ -91,6 +81,23 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         task?.cancel()
         task = null
         updateTask()
+    }
+
+    private fun rebind(key: Key, activation: Activation) {
+        val reference = activation.reference
+        val programmatic = key.owner !== plugin && activation.custom != null && reference == null
+        if ((config == null && !programmatic) || activation.remaining?.quantity == 0L) {
+            activation.stop()
+            return
+        }
+        if (reference == null && activation.custom != null) return
+
+        val bar = config?.bars?.get(reference?.id ?: key.id)
+        if (bar == null || !bar.enabledAnywhere || bar.type != (reference?.type ?: activation.type)) {
+            activation.stop()
+        } else if (reference != null) {
+            activation.custom = BossBarDisplays(reference.apply(bar), "bars.${reference.id}")
+        }
     }
 
     private fun configureFollowers(config: BossBarsConfiguration?, countdowns: CountdownService?) {

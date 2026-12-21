@@ -87,7 +87,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -1077,7 +1076,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
     }
 
     @Test
-    fun `plugin reload preserves Titles and Actionbars while rebuilding persistent displays`() {
+    fun `plugin reload leaves programmatic displays and their adapter in place`() {
         val server = MockBukkit.mock()
         val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
         val module = ThreadRecordingRuntimeModule()
@@ -1110,19 +1109,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 assertTrue(hasSucceeded())
             }
 
-            assertEventually {
-                assertFalse(module.operations.contains("title"), "operations=${module.operations}")
-                assertFalse(module.operations.contains("subtitle"), "operations=${module.operations}")
-                assertFalse(module.operations.contains("actionbar"), "operations=${module.operations}")
-                assertTrue(module.operations.contains("player-list"), "operations=${module.operations}")
-                assertTrue(module.operations.contains("sidebar-close"), "operations=${module.operations}")
-                assertTrue(module.operations.contains("module-close"), "operations=${module.operations}")
-                assertTrue(module.operations.contains("sidebar-create"), "operations=${module.operations}")
-                val moduleCloseIndex = module.operations.indexOf("module-close")
-                assertTrue(module.operations.indexOf("player-list") < moduleCloseIndex, "operations=${module.operations}")
-                assertTrue(module.operations.indexOf("sidebar-close") < moduleCloseIndex, "operations=${module.operations}")
-                assertTrue(moduleCloseIndex < module.operations.lastIndexOf("sidebar-create"), "operations=${module.operations}")
-            }
+            assertTrue(module.operations.isEmpty(), "operations=${module.operations}")
             assertTrue(module.offMainThreadOperations.isEmpty(), "Runtime reload cleanup ran off the main thread: ${module.offMainThreadOperations}")
         } finally {
             TitleManagerPlugin.versionModuleSelectorFactory = originalSelectorFactory
@@ -1131,7 +1118,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
     }
 
     @Test
-    fun `plugin reload replaces runtime resources and restores online players`() {
+    fun `plugin reload keeps live storage connections and the registered API`() {
         val server = MockBukkit.mock()
 
         try {
@@ -1156,16 +1143,9 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             val reloadedPlayerContextManager = GlobalContext.get().get<PlayerContextManager>()
             val reloadedApi = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
 
-            assertNotSame(originalPlayerStorage, reloadedPlayerStorage)
-            assertNotSame(originalPlayerContextManager, reloadedPlayerContextManager)
-            assertNotSame(originalApi, reloadedApi)
-            assertEquals(0, originalPlayerContextManager.activeContextCount)
-            assertFailsWith<SQLException> {
-                runBlocking {
-                    originalPlayerStorage.load(UUID.randomUUID())
-                }
-            }
-
+            assertSame(originalPlayerStorage, reloadedPlayerStorage)
+            assertSame(originalPlayerContextManager, reloadedPlayerContextManager)
+            assertSame(originalApi, reloadedApi)
             assertFalse(reloadedPlayerStorage.get(player.uniqueId).isSidebarEnabled)
             assertEquals(1, reloadedPlayerContextManager.activeContextCount)
 
