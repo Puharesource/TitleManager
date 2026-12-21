@@ -1037,8 +1037,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         ) {
             return startLegacyPlayerList(configured, header, footer, updateIntervalMilliseconds)
         }
-        playerListJob?.cancel()
         requirePlayerListCapability()
+        playerListJob?.cancel()
         val output = PlayerListSession(
             { text, field -> delivery(text, field, runtimeVersionModule.supportsPlayerListFonts(player)) },
             { top, bottom -> runtimeVersionModule.sendPlayerListHeaderAndFooter(player, top, bottom) },
@@ -1048,25 +1048,24 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         val sessionId = nextPlayerListSessionId()
 
         playerListJob = launchDisplay(RuntimeCapability.PLAYER_LIST, listOf(header, footer)) {
-            val headerAnimation = createAnimation(header, format, persistent = true)
-            val footerAnimation = createAnimation(footer, format, persistent = true)
-            if (headerAnimation.refreshWhileVisible || footerAnimation.refreshWhileVisible ||
-                "\${" in header || "\${" in footer
-            ) {
+            val inputs = coroutineContext[VariableUpdates] as? BuiltInPlaceholders.Inputs
+            val top = PlayerListField(header, format, inputs)
+            val bottom = PlayerListField(footer, format, inputs)
+            if (top.live || bottom.live) {
                 val requests by lazy { externalWindow() }
-                val top by lazy { DisplayPlayback(headerAnimation, format, loop = true, requests = requests, source = header) }
-                val bottom by lazy { DisplayPlayback(footerAnimation, format, loop = true, requests = requests, source = footer) }
+                val currentHeader by lazy { top.sample(requests) }
+                val currentFooter by lazy { bottom.sample(requests) }
                 onDisplayTicks(updateIntervalMilliseconds) {
-                    output.update(top.current() to bottom.current())
+                    if (output !== playerListSession) return@onDisplayTicks false
+                    output.update(currentHeader(), currentFooter())
                     true
                 }
                 return@launchDisplay
             }
 
             var firstValue = true
-
-            headerAnimation.flow(this@PlayerContext, isInfinite = true)
-                .combine(footerAnimation.flow(this@PlayerContext, isInfinite = true)) { headerFlow, footerFlow -> headerFlow to footerFlow }
+            top.frames()
+                .combine(bottom.frames()) { first, second -> first to second }
                 .debounce {
                     if (firstValue) {
                         firstValue = false
@@ -1075,17 +1074,53 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
                         updateIntervalMilliseconds
                     }
                 }
-                .collect { (headerText, footerText) ->
-                    deliver(headerText.hasRequests || footerText.hasRequests) {
-                        val state = headerText.persistentComponent(header, format) to footerText.persistentComponent(footer, format)
+                .collect { (first, second) ->
+                    deliver(first.hasRequests || second.hasRequests) {
+                        val headerText = top.render(first)
+                        val footerText = bottom.render(second)
                         callRuntime(runtimeVersionModule.threadingPolicy.playerList) {
-                            if (output === playerListSession) output.update(state)
+                            if (output === playerListSession) output.update(headerText, footerText)
                         }
                     }
                 }
         }
 
         return sessionId
+    }
+
+    private inner class PlayerListField(
+        private val source: String,
+        private val format: TextFormat?,
+        inputs: BuiltInPlaceholders.Inputs?,
+    ) {
+        private val animation = createAnimation(source, format, persistent = true)
+        val live = animation.refreshWhileVisible || "\${" in source
+        private val fixed = !live && ('%' !in source || inputs?.refresh(source) == BuiltInPlaceholders.Refresh.ONCE)
+
+        // Start on the first display tick, when the connection's input snapshot is available.
+        fun sample(requests: ExternalRefresh.Window): () -> Component {
+            val playback = DisplayPlayback(animation, format, loop = true, requests = requests, source = source)
+            if (!fixed) return playback::current
+            val value = playback.current()
+            return { value }
+        }
+
+        fun frames(): Flow<HudFrame> {
+            val frames = animation.flow(this@PlayerContext, isInfinite = true)
+            return if (fixed) frames.take(1) else frames.distinctUntilChanged()
+        }
+
+        private var previous: HudFrame? = null
+        private lateinit var rendered: Component
+
+        // Only render frames that survived the display interval.
+        fun render(frame: HudFrame): Component {
+            if (frame != previous) {
+                rendered = frame.persistentComponent(source, format)
+                previous = frame
+            }
+            return rendered
+        }
     }
 
     fun setScoreboard(
