@@ -1,3 +1,6 @@
+import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
+
 plugins {
     base
     kotlin("multiplatform") version "2.5.0" apply false
@@ -24,7 +27,22 @@ repositories {
     mavenCentral()
 }
 
+val publicModules = setOf(":modules:core", ":modules:bukkit:api")
+
 subprojects {
+    pluginManager.withPlugin("maven-publish") {
+        check(path in publicModules) { "Review publication of $path before adding it to publicModules" }
+        @OptIn(ExperimentalAbiValidation::class)
+        extensions.configure<KotlinProjectExtension> {
+            abiValidation {
+                filters.exclude {
+                    byNames.add("dev.tarkan.titlemanager.**.internal.**")
+                    annotatedWith.add("dev.tarkan.titlemanager.ExperimentalTitleManagerApi")
+                }
+            }
+        }
+    }
+
     tasks.withType<Test>().configureEach {
         failOnNoDiscoveredTests = false
     }
@@ -55,19 +73,40 @@ val validateSupportedMinecraftVersions = tasks.register("validateSupportedMinecr
     }
 }
 
+val checkArchitecture = tasks.register<Exec>("checkArchitecture") {
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    description = "Check production dependencies, package ownership and published JVM signatures."
+    commandLine("python3", "scripts/contracts/architecture.py")
+    subprojects.filter { it.buildFile.isFile }.forEach { module ->
+        val dependencies = module.configurations
+            .filterNot { it.name.contains("test", ignoreCase = true) }
+            .flatMap { it.dependencies.withType<ProjectDependency>() }
+            .map { it.path }
+            .toSortedSet()
+        check(module.projectDir == file(module.path.drop(1).replace(':', '/'))) {
+            "Update the architecture source roots for ${module.path}"
+        }
+        args("--module", module.path)
+        args(dependencies)
+        if (module.path in publicModules) {
+            val jar = if (module.pluginManager.hasPlugin("org.jetbrains.kotlin.multiplatform")) "jvmJar" else "jar"
+            val artifact = module.tasks.named<Jar>(jar).flatMap { it.archiveFile }
+            dependsOn(artifact)
+            args("--public", module.path, artifact.get().asFile)
+        }
+    }
+}
+
 val publicMavenRepositoryDirectory = layout.buildDirectory.dir("maven-repository")
 
 val syncPublicMavenRepository = tasks.register<Sync>("syncPublicMavenRepository") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Collect public Maven publications for repo.tarkan.dev."
-    dependsOn(
-        ":modules:core:publishAllPublicationsToTitleManagerLocalRepository",
-        ":modules:bukkit:api:publishAllPublicationsToTitleManagerLocalRepository",
-    )
-
     into(publicMavenRepositoryDirectory)
-    from(project(":modules:core").layout.buildDirectory.dir("titlemanager-local-maven"))
-    from(project(":modules:bukkit:api").layout.buildDirectory.dir("titlemanager-local-maven"))
+    publicModules.forEach { module ->
+        dependsOn("$module:publishAllPublicationsToTitleManagerLocalRepository")
+        from(project(module).layout.buildDirectory.dir("titlemanager-local-maven"))
+    }
 }
 
 tasks.register<Zip>("bundlePublicMavenRepository") {
@@ -253,6 +292,8 @@ val checkWebViewer = tasks.register("checkWebViewer") {
 }
 
 tasks.named("check") {
+    dependsOn(checkArchitecture)
+    dependsOn(publicModules.map { "$it:checkKotlinAbi" })
     dependsOn(validateSupportedMinecraftVersions)
     dependsOn(checkWebViewer, buildDocsSite)
 }

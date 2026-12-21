@@ -1,0 +1,1459 @@
+public abstract interface class dev/tarkan/titlemanager/animation/Animation {
+	public fun flow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun flow$default (Ldev/tarkan/titlemanager/animation/Animation;Ljava/lang/Object;ZILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun flowWithTimings$default (Ldev/tarkan/titlemanager/animation/Animation;Ljava/lang/Object;ZILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public fun getRefreshWhileVisible ()Z
+	public fun singleIterationFlow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun singleIterationFlow$default (Ldev/tarkan/titlemanager/animation/Animation;Ljava/lang/Object;ZILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public abstract fun singleIterationFlowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun singleIterationFlowWithTimings$default (Ldev/tarkan/titlemanager/animation/Animation;Ljava/lang/Object;ZILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class dev/tarkan/titlemanager/animation/Animation$DefaultImpls {
+	public static fun flow (Ldev/tarkan/titlemanager/animation/Animation;Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun flow$default (Ldev/tarkan/titlemanager/animation/Animation;Ljava/lang/Object;ZILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public static fun flowWithTimings (Ldev/tarkan/titlemanager/animation/Animation;Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun flowWithTimings$default (Ldev/tarkan/titlemanager/animation/Animation;Ljava/lang/Object;ZILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public static fun getRefreshWhileVisible (Ldev/tarkan/titlemanager/animation/Animation;)Z
+	public static fun singleIterationFlow (Ldev/tarkan/titlemanager/animation/Animation;Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun singleIterationFlow$default (Ldev/tarkan/titlemanager/animation/Animation;Ljava/lang/Object;ZILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun singleIterationFlowWithTimings$default (Ldev/tarkan/titlemanager/animation/Animation;Ljava/lang/Object;ZILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class dev/tarkan/titlemanager/animation/AnimationTimeline {
+	public static final field Companion Ldev/tarkan/titlemanager/animation/AnimationTimeline$Companion;
+	public final fun frameAt (J)Ldev/tarkan/titlemanager/animation/TimelineFrame;
+	public final fun getFrames ()Ljava/util/List;
+	public final fun getTotalMilliseconds ()Ljava/lang/Long;
+	public final fun isInfinite ()Z
+	public final fun itemAt (J)Ljava/lang/Object;
+	public final fun latestFrameAtOrBefore (J)Ldev/tarkan/titlemanager/animation/TimelineFrame;
+	public final fun toTimedItems ()Ljava/util/List;
+}
+
+public final class dev/tarkan/titlemanager/animation/AnimationTimeline$Companion {
+	public final fun fromTimedItems (Ljava/util/List;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+	public static synthetic fun fromTimedItems$default (Ldev/tarkan/titlemanager/animation/AnimationTimeline$Companion;Ljava/util/List;ZILjava/lang/Object;)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public final class dev/tarkan/titlemanager/animation/AnimationTimelineKt {
+	public static final fun firstFrame (Ldev/tarkan/titlemanager/animation/Animation;Ljava/lang/Object;)Ljava/lang/Object;
+	public static final fun mapFrames (Ldev/tarkan/titlemanager/animation/Animation;Lkotlin/jvm/functions/Function1;)Ldev/tarkan/titlemanager/animation/TimelineAnimation;
+}
+
+public final class dev/tarkan/titlemanager/animation/CombinedAnimation : dev/tarkan/titlemanager/animation/TimelineAnimation {
+	public fun <init> (Ljava/util/List;)V
+	public fun flow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun getRefreshWhileVisible ()Z
+	public fun singleIterationFlow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFlowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFramesWithTimings (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationRenderers (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationTimeline (Ljava/lang/Object;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public final class dev/tarkan/titlemanager/animation/CountAnimation : dev/tarkan/titlemanager/animation/TextEffect {
+	public fun <init> (IJ)V
+	public synthetic fun <init> (IJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/ranges/IntRange;J)V
+	public synthetic fun <init> (Lkotlin/ranges/IntRange;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun cycle ()Ljava/util/List;
+	public fun flow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun getRefreshWhileVisible ()Z
+	public fun singleIterationFlow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFlowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFramesWithTimings (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationRenderers (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationTimeline (Ljava/lang/Object;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public final class dev/tarkan/titlemanager/animation/CountdownAnimation : dev/tarkan/titlemanager/animation/TextEffect {
+	public fun <init> (IJ)V
+	public synthetic fun <init> (IJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/ranges/IntRange;J)V
+	public synthetic fun <init> (Lkotlin/ranges/IntRange;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun cycle ()Ljava/util/List;
+	public fun flow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun getRefreshWhileVisible ()Z
+	public fun singleIterationFlow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFlowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFramesWithTimings (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationRenderers (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationTimeline (Ljava/lang/Object;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public final class dev/tarkan/titlemanager/animation/FrameSchedule {
+	public fun <init> (Ljava/util/List;)V
+	public final fun current (J)Ldev/tarkan/titlemanager/time/TimedItem;
+	public final fun nextDeadline (J)J
+	public final fun play (Ldev/tarkan/titlemanager/animation/PlaybackClock;ZLjava/lang/Long;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun play$default (Ldev/tarkan/titlemanager/animation/FrameSchedule;Ldev/tarkan/titlemanager/animation/PlaybackClock;ZLjava/lang/Long;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public class dev/tarkan/titlemanager/animation/FrameSequence : dev/tarkan/titlemanager/animation/TimelineAnimation {
+	public fun <init> (Ljava/util/List;)V
+	public fun flow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun getRefreshWhileVisible ()Z
+	public fun singleIterationFlow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFlowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFramesWithTimings (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationRenderers (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationTimeline (Ljava/lang/Object;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public final class dev/tarkan/titlemanager/animation/GraphemesKt {
+	public static final fun graphemeEnds (Ljava/lang/String;)Ljava/util/List;
+}
+
+public final class dev/tarkan/titlemanager/animation/LegacyCharacters {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getSize ()I
+	public final fun prefix (I)Ljava/lang/String;
+	public final fun window (II)Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/animation/MarqueeAnimation : dev/tarkan/titlemanager/animation/TextEffect {
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/time/Timing;I)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/time/Timing;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun cycle ()Ljava/util/List;
+	public fun flow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun getRefreshWhileVisible ()Z
+	public fun singleIterationFlow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFlowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFramesWithTimings (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationRenderers (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationTimeline (Ljava/lang/Object;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public final class dev/tarkan/titlemanager/animation/MarqueeAnimation$Data {
+	public fun <init> ()V
+	public fun <init> (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;I)V
+	public synthetic fun <init> (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/tarkan/titlemanager/time/Timing;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun copy (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;I)Ldev/tarkan/titlemanager/animation/MarqueeAnimation$Data;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/animation/MarqueeAnimation$Data;Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;IILjava/lang/Object;)Ldev/tarkan/titlemanager/animation/MarqueeAnimation$Data;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public final fun getTiming ()Ldev/tarkan/titlemanager/time/Timing;
+	public final fun getWidth ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/animation/MarqueeAnimation$DataSerializer : dev/tarkan/titlemanager/parser/animation/serialization/AnimationDataSerializer {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/animation/MarqueeAnimation$DataSerializer;
+	public fun deserialize (Ljava/lang/String;)Ldev/tarkan/titlemanager/animation/MarqueeAnimation$Data;
+	public synthetic fun deserialize (Ljava/lang/String;)Ljava/lang/Object;
+	public final fun deserialize (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/tarkan/titlemanager/animation/MarqueeAnimation$Data;
+	public fun serialize (Ldev/tarkan/titlemanager/animation/MarqueeAnimation$Data;)Ljava/lang/String;
+	public synthetic fun serialize (Ljava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/animation/Motion : java/lang/Enum {
+	public static final field AURORA Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field BOUNCE Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field COMET Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field COUNTER Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field Companion Ldev/tarkan/titlemanager/animation/Motion$Companion;
+	public static final field DECODE Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field DISSOLVE Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field EMBERS Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field ENCHANTING Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field EQUALIZER Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field FLARE Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field FLIPBOARD Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field GLITCH Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field HEARTBEAT Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field LIGHTNING Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field LOOT Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field MINING Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field MORPH Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field MOTION Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field ODOMETER Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field PROGRESS Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field PROJECTILE Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field PULSE Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field RADAR Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field REGEN Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field RIPPLE Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field ROULETTE Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field SCRAMBLE Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field SHUFFLE Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field SPARKLE Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field SPINNER Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field SPLIT Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field TICKER Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field TIMER Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field TRANSFER Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field TYPEWRITER Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field WAVE Ldev/tarkan/titlemanager/animation/Motion;
+	public static final field WORDS Ldev/tarkan/titlemanager/animation/Motion;
+	public final fun getDescription ()Ljava/lang/String;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getExample ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/animation/Motion;
+	public static fun values ()[Ldev/tarkan/titlemanager/animation/Motion;
+}
+
+public final class dev/tarkan/titlemanager/animation/Motion$Companion {
+	public final fun getById ()Ljava/util/Map;
+	public final fun getLighting ()Ljava/util/Set;
+}
+
+public final class dev/tarkan/titlemanager/animation/MotionAnimation : dev/tarkan/titlemanager/animation/TextEffect {
+	public fun <init> (Ldev/tarkan/titlemanager/animation/MotionSpec;)V
+	public fun cycle ()Ljava/util/List;
+	public fun flow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun getRefreshWhileVisible ()Z
+	public fun singleIterationFlow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFlowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFramesWithTimings (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationRenderers (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationTimeline (Ljava/lang/Object;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public final class dev/tarkan/titlemanager/animation/MotionGlyph {
+	public fun <init> (Ljava/lang/String;ILjava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/String;ILjava/lang/Integer;)Ldev/tarkan/titlemanager/animation/MotionGlyph;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/animation/MotionGlyph;Ljava/lang/String;ILjava/lang/Integer;ILjava/lang/Object;)Ldev/tarkan/titlemanager/animation/MotionGlyph;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRgb ()Ljava/lang/Integer;
+	public final fun getSource ()I
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/animation/MotionPlan {
+	public static final field Companion Ldev/tarkan/titlemanager/animation/MotionPlan$Companion;
+	public fun <init> (Ldev/tarkan/titlemanager/animation/MotionSpec;Ljava/util/List;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ldev/tarkan/titlemanager/animation/MotionSpec;Ljava/util/List;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun frames (Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+}
+
+public final class dev/tarkan/titlemanager/animation/MotionPlan$Companion {
+}
+
+public final class dev/tarkan/titlemanager/animation/MotionSpec {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun color (D)I
+	public final fun getCursor ()Z
+	public final fun getDelay ()I
+	public final fun getEasing ()Ljava/lang/String;
+	public final fun getHold ()I
+	public final fun getIntensity ()D
+	public final fun getPhases ()Ljava/util/List;
+	public final fun getRepeats ()I
+	public final fun getReverse ()Z
+	public final fun getSource ()Ljava/lang/String;
+	public final fun getStyle ()Ljava/lang/String;
+	public final fun getSymbols ()Ljava/lang/String;
+	public final fun getTicks ()I
+	public final fun getWidth ()I
+}
+
+public final class dev/tarkan/titlemanager/animation/ParallelAnimation : dev/tarkan/titlemanager/animation/TimelineAnimation {
+	public fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function2;)V
+	public fun flow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun getRefreshWhileVisible ()Z
+	public fun singleIterationFlow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFlowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFramesWithTimings (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationRenderers (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationTimeline (Ljava/lang/Object;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public final class dev/tarkan/titlemanager/animation/PersistentAnimation {
+	public fun <init> (Ldev/tarkan/titlemanager/animation/Animation;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ldev/tarkan/titlemanager/animation/Animation;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCycle ()Ljava/util/List;
+	public final fun getPlayback ()Ldev/tarkan/titlemanager/animation/Animation;
+}
+
+public abstract interface class dev/tarkan/titlemanager/animation/PlaybackClock {
+	public abstract fun elapsedMilliseconds ()J
+}
+
+public abstract interface class dev/tarkan/titlemanager/animation/RepeatingFrames {
+	public abstract fun cycle ()Ljava/util/List;
+}
+
+public final class dev/tarkan/titlemanager/animation/SequenceAnimation : dev/tarkan/titlemanager/animation/FrameSequence {
+	public fun <init> (Ljava/util/List;)V
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class dev/tarkan/titlemanager/animation/ShineAnimation : dev/tarkan/titlemanager/animation/TextEffect {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/tarkan/titlemanager/time/Timing;Ldev/tarkan/titlemanager/time/Timing;Ldev/tarkan/titlemanager/time/Timing;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/tarkan/titlemanager/time/Timing;Ldev/tarkan/titlemanager/time/Timing;Ldev/tarkan/titlemanager/time/Timing;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun cycle ()Ljava/util/List;
+	public fun flow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun getRefreshWhileVisible ()Z
+	public fun singleIterationFlow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFlowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFramesWithTimings (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationRenderers (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationTimeline (Ljava/lang/Object;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public final class dev/tarkan/titlemanager/animation/ShineAnimation$Data {
+	public fun <init> ()V
+	public fun <init> (Ldev/tarkan/titlemanager/time/Timing;Ldev/tarkan/titlemanager/time/Timing;Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ldev/tarkan/titlemanager/time/Timing;Ldev/tarkan/titlemanager/time/Timing;Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/tarkan/titlemanager/time/Timing;
+	public final fun component2 ()Ldev/tarkan/titlemanager/time/Timing;
+	public final fun component3 ()Ldev/tarkan/titlemanager/time/Timing;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ldev/tarkan/titlemanager/time/Timing;Ldev/tarkan/titlemanager/time/Timing;Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/animation/ShineAnimation$Data;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/animation/ShineAnimation$Data;Ldev/tarkan/titlemanager/time/Timing;Ldev/tarkan/titlemanager/time/Timing;Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/animation/ShineAnimation$Data;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEndTiming ()Ldev/tarkan/titlemanager/time/Timing;
+	public final fun getIntermediaryTiming ()Ldev/tarkan/titlemanager/time/Timing;
+	public final fun getPrimaryColor ()Ljava/lang/String;
+	public final fun getSecondaryColor ()Ljava/lang/String;
+	public final fun getStartTiming ()Ldev/tarkan/titlemanager/time/Timing;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/animation/ShineAnimation$DataSerializer : dev/tarkan/titlemanager/parser/animation/serialization/AnimationDataSerializer {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/animation/ShineAnimation$DataSerializer;
+	public fun deserialize (Ljava/lang/String;)Ldev/tarkan/titlemanager/animation/ShineAnimation$Data;
+	public synthetic fun deserialize (Ljava/lang/String;)Ljava/lang/Object;
+	public fun serialize (Ldev/tarkan/titlemanager/animation/ShineAnimation$Data;)Ljava/lang/String;
+	public synthetic fun serialize (Ljava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/animation/StaticAnimation : dev/tarkan/titlemanager/animation/TimelineAnimation {
+	public fun <init> (Ldev/tarkan/titlemanager/time/TimedItem;)V
+	public fun <init> (Ljava/util/List;)V
+	public fun flow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun getRefreshWhileVisible ()Z
+	public fun singleIterationFlow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFlowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFramesWithTimings (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationRenderers (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationTimeline (Ljava/lang/Object;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public final class dev/tarkan/titlemanager/animation/TextDeleteAnimation : dev/tarkan/titlemanager/animation/TextEffect {
+	public fun <init> (Ljava/lang/String;J)V
+	public synthetic fun <init> (Ljava/lang/String;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun cycle ()Ljava/util/List;
+	public fun flow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun getRefreshWhileVisible ()Z
+	public fun singleIterationFlow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFlowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFramesWithTimings (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationRenderers (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationTimeline (Ljava/lang/Object;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public abstract interface class dev/tarkan/titlemanager/animation/TextEffect : dev/tarkan/titlemanager/animation/RepeatingFrames, dev/tarkan/titlemanager/animation/TimelineAnimation {
+	public abstract fun cycle ()Ljava/util/List;
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFramesWithTimings (Ljava/lang/Object;Z)Ljava/util/List;
+}
+
+public final class dev/tarkan/titlemanager/animation/TextEffect$DefaultImpls {
+	public static fun flow (Ldev/tarkan/titlemanager/animation/TextEffect;Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public static fun flowWithTimings (Ldev/tarkan/titlemanager/animation/TextEffect;Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public static fun getRefreshWhileVisible (Ldev/tarkan/titlemanager/animation/TextEffect;)Z
+	public static fun singleIterationFlow (Ldev/tarkan/titlemanager/animation/TextEffect;Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public static fun singleIterationFlowWithTimings (Ldev/tarkan/titlemanager/animation/TextEffect;Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public static fun singleIterationFramesWithTimings (Ldev/tarkan/titlemanager/animation/TextEffect;Ljava/lang/Object;Z)Ljava/util/List;
+	public static fun singleIterationRenderers (Ldev/tarkan/titlemanager/animation/TextEffect;Ljava/lang/Object;Z)Ljava/util/List;
+	public static fun singleIterationTimeline (Ldev/tarkan/titlemanager/animation/TextEffect;Ljava/lang/Object;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public final class dev/tarkan/titlemanager/animation/TextWriteAnimation : dev/tarkan/titlemanager/animation/TextEffect {
+	public fun <init> (Ljava/lang/String;J)V
+	public synthetic fun <init> (Ljava/lang/String;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun cycle ()Ljava/util/List;
+	public fun flow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun getRefreshWhileVisible ()Z
+	public fun singleIterationFlow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFlowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFramesWithTimings (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationRenderers (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationTimeline (Ljava/lang/Object;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public abstract interface class dev/tarkan/titlemanager/animation/TimelineAnimation : dev/tarkan/titlemanager/animation/Animation {
+	public fun singleIterationFlowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public abstract fun singleIterationFramesWithTimings (Ljava/lang/Object;Z)Ljava/util/List;
+	public static synthetic fun singleIterationFramesWithTimings$default (Ldev/tarkan/titlemanager/animation/TimelineAnimation;Ljava/lang/Object;ZILjava/lang/Object;)Ljava/util/List;
+	public fun singleIterationRenderers (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationTimeline (Ljava/lang/Object;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+	public static synthetic fun singleIterationTimeline$default (Ldev/tarkan/titlemanager/animation/TimelineAnimation;Ljava/lang/Object;ZILjava/lang/Object;)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public final class dev/tarkan/titlemanager/animation/TimelineAnimation$DefaultImpls {
+	public static fun flow (Ldev/tarkan/titlemanager/animation/TimelineAnimation;Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public static fun flowWithTimings (Ldev/tarkan/titlemanager/animation/TimelineAnimation;Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public static fun getRefreshWhileVisible (Ldev/tarkan/titlemanager/animation/TimelineAnimation;)Z
+	public static fun singleIterationFlow (Ldev/tarkan/titlemanager/animation/TimelineAnimation;Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public static fun singleIterationFlowWithTimings (Ldev/tarkan/titlemanager/animation/TimelineAnimation;Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun singleIterationFramesWithTimings$default (Ldev/tarkan/titlemanager/animation/TimelineAnimation;Ljava/lang/Object;ZILjava/lang/Object;)Ljava/util/List;
+	public static fun singleIterationRenderers (Ldev/tarkan/titlemanager/animation/TimelineAnimation;Ljava/lang/Object;Z)Ljava/util/List;
+	public static fun singleIterationTimeline (Ldev/tarkan/titlemanager/animation/TimelineAnimation;Ljava/lang/Object;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+	public static synthetic fun singleIterationTimeline$default (Ldev/tarkan/titlemanager/animation/TimelineAnimation;Ljava/lang/Object;ZILjava/lang/Object;)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public final class dev/tarkan/titlemanager/animation/TimelineFrame {
+	public fun <init> (JLdev/tarkan/titlemanager/time/Timing;Ljava/lang/Object;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ldev/tarkan/titlemanager/time/Timing;
+	public final fun component3 ()Ljava/lang/Object;
+	public final fun contains (J)Z
+	public final fun copy (JLdev/tarkan/titlemanager/time/Timing;Ljava/lang/Object;)Ldev/tarkan/titlemanager/animation/TimelineFrame;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/animation/TimelineFrame;JLdev/tarkan/titlemanager/time/Timing;Ljava/lang/Object;ILjava/lang/Object;)Ldev/tarkan/titlemanager/animation/TimelineFrame;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEndMilliseconds ()Ljava/lang/Long;
+	public final fun getItem ()Ljava/lang/Object;
+	public final fun getStartMilliseconds ()J
+	public final fun getTiming ()Ldev/tarkan/titlemanager/time/Timing;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public class dev/tarkan/titlemanager/animation/VariableAnimation : dev/tarkan/titlemanager/animation/TimelineAnimation {
+	public fun <init> (Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholder;Ldev/tarkan/titlemanager/time/Timing;Lkotlin/jvm/functions/Function1;)V
+	public fun flow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun getRefreshWhileVisible ()Z
+	public fun singleIterationFlow (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFlowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+	public fun singleIterationFramesWithTimings (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationRenderers (Ljava/lang/Object;Z)Ljava/util/List;
+	public fun singleIterationTimeline (Ljava/lang/Object;Z)Ldev/tarkan/titlemanager/animation/AnimationTimeline;
+}
+
+public final class dev/tarkan/titlemanager/animation/VariablePlaceholderAnimation : dev/tarkan/titlemanager/animation/VariableAnimation {
+	public fun <init> (Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholder;Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;)V
+	public fun <init> (Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholder;Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public fun <init> (Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholder;Ldev/tarkan/titlemanager/time/Timing;Lkotlin/jvm/functions/Function1;)V
+	public fun flowWithTimings (Ljava/lang/Object;Z)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class dev/tarkan/titlemanager/animation/VariablePlaceholderAnimationKt {
+	public static final fun snapshotVariables (Ldev/tarkan/titlemanager/animation/Animation;Ljava/lang/Object;)Ldev/tarkan/titlemanager/animation/Animation;
+}
+
+public abstract interface class dev/tarkan/titlemanager/animation/VariableReader {
+	public abstract fun readVariables (Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract class dev/tarkan/titlemanager/animation/VariableUpdates : kotlin/coroutines/AbstractCoroutineContextElement {
+	public static final field Key Ldev/tarkan/titlemanager/animation/VariableUpdates$Key;
+	public fun <init> ()V
+	public abstract fun updates (Ljava/lang/String;Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class dev/tarkan/titlemanager/animation/VariableUpdates$Key : kotlin/coroutines/CoroutineContext$Key {
+}
+
+public final class dev/tarkan/titlemanager/api/InlineGradient {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun format ()Ljava/lang/String;
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getOptions ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/api/NamedGradient {
+	public fun <init> ([Ljava/lang/String;Ljava/lang/String;)V
+	public final fun clampedPrecision (Ljava/lang/String;)I
+	public final fun renderFrame (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;I)Ljava/lang/String;
+	public final fun renderFrame (Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;I)Ljava/lang/String;
+	public final fun sampleColors (IZ)[Ljava/lang/String;
+	public final fun sampleRgbColors (IZ)[I
+}
+
+public final class dev/tarkan/titlemanager/api/TitleManagerCoreApi {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/api/TitleManagerCoreApi;
+	public final fun createAnimationTimeline (Ljava/lang/String;)Ldev/tarkan/titlemanager/api/TitleManagerTimelineResult;
+	public final fun createAnimationTimelineWithSafetyLimits (Ljava/lang/String;IIIII)Ldev/tarkan/titlemanager/api/TitleManagerTimelineResult;
+	public final fun createAnimationTimelineWithTimingScale (Ljava/lang/String;I)Ldev/tarkan/titlemanager/api/TitleManagerTimelineResult;
+	public final fun createGradient ([Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/color/GradientSampler;
+	public final fun formatLegacyGradient (Ljava/lang/String;)Ljava/lang/String;
+	public final fun legacyColorCode (Ljava/lang/String;)Ljava/lang/String;
+	public final fun legacyRgbColorCode (III)Ljava/lang/String;
+	public final fun legacyRgbIntColorCode (I)Ljava/lang/String;
+	public final fun parseAnimationText (Ljava/lang/String;)Ldev/tarkan/titlemanager/api/TitleManagerParseResult;
+	public final fun parseAnimationTextWithTimingScale (Ljava/lang/String;I)Ldev/tarkan/titlemanager/api/TitleManagerParseResult;
+	public final fun parseColor (Ljava/lang/String;)Ldev/tarkan/titlemanager/color/OklchColor;
+	public final fun parseColorRgb (Ljava/lang/String;)I
+	public final fun parseLegacyHexColorRgb (Ljava/lang/String;)I
+	public final fun renderLegacyText (Ljava/lang/String;)[Ldev/tarkan/titlemanager/api/TitleManagerLegacyTextSegment;
+	public final fun splitTypedLineBreak (Ljava/lang/String;I)[Ljava/lang/String;
+	public final fun translateLegacyColorCodes (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/api/TitleManagerLegacyTextSegment {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZZZZZ)V
+	public final fun getBold ()Z
+	public final fun getColor ()Ljava/lang/String;
+	public final fun getItalic ()Z
+	public final fun getObfuscated ()Z
+	public final fun getStrikethrough ()Z
+	public final fun getText ()Ljava/lang/String;
+	public final fun getUnderlined ()Z
+}
+
+public final class dev/tarkan/titlemanager/api/TitleManagerParseError {
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;)V
+	public final fun getLine ()Ljava/lang/String;
+	public final fun getLineNumber ()I
+	public final fun getMessage ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/api/TitleManagerParseResult {
+	public fun <init> ([Ldev/tarkan/titlemanager/api/TitleManagerParsedLine;[Ldev/tarkan/titlemanager/api/TitleManagerParseError;)V
+	public final fun getErrors ()[Ldev/tarkan/titlemanager/api/TitleManagerParseError;
+	public final fun getLines ()[Ldev/tarkan/titlemanager/api/TitleManagerParsedLine;
+	public final fun isSuccess ()Z
+}
+
+public final class dev/tarkan/titlemanager/api/TitleManagerParsedLine {
+	public fun <init> (IDDDDLjava/lang/String;[Ldev/tarkan/titlemanager/api/TitleManagerParsedNode;)V
+	public final fun getFadeInMilliseconds ()D
+	public final fun getFadeOutMilliseconds ()D
+	public final fun getLineNumber ()I
+	public final fun getNodes ()[Ldev/tarkan/titlemanager/api/TitleManagerParsedNode;
+	public final fun getStayMilliseconds ()D
+	public final fun getText ()Ljava/lang/String;
+	public final fun getTotalMilliseconds ()D
+}
+
+public final class dev/tarkan/titlemanager/api/TitleManagerParsedNode {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getData ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/api/TitleManagerTimelineFrame {
+	public fun <init> (IDLjava/lang/Double;DDDDLjava/lang/String;)V
+	public final fun getEndMilliseconds ()Ljava/lang/Double;
+	public final fun getFadeInMilliseconds ()D
+	public final fun getFadeOutMilliseconds ()D
+	public final fun getFrameNumber ()I
+	public final fun getStartMilliseconds ()D
+	public final fun getStayMilliseconds ()D
+	public final fun getText ()Ljava/lang/String;
+	public final fun getTotalMilliseconds ()D
+}
+
+public final class dev/tarkan/titlemanager/api/TitleManagerTimelineResult {
+	public fun <init> ([Ldev/tarkan/titlemanager/api/TitleManagerTimelineFrame;[Ldev/tarkan/titlemanager/api/TitleManagerParseError;ZLjava/lang/Double;)V
+	public final fun getErrors ()[Ldev/tarkan/titlemanager/api/TitleManagerParseError;
+	public final fun getFrames ()[Ldev/tarkan/titlemanager/api/TitleManagerTimelineFrame;
+	public final fun getTotalMilliseconds ()Ljava/lang/Double;
+	public final fun isInfinite ()Z
+	public final fun isSuccess ()Z
+}
+
+public final class dev/tarkan/titlemanager/color/ColorExtensionsKt {
+	public static final fun getHsl (I)Ldev/tarkan/titlemanager/color/HslColor;
+	public static final fun getRgb (Ldev/tarkan/titlemanager/color/HslColor;)I
+}
+
+public abstract class dev/tarkan/titlemanager/color/ColorGradient {
+	public static final field Companion Ldev/tarkan/titlemanager/color/ColorGradient$Companion;
+	public fun <init> (Ljava/util/List;)V
+	protected final fun adjust (F)Ldev/tarkan/titlemanager/color/ColorGradient$AdjustedColorsAndPosition;
+	protected final fun getColors ()Ljava/util/List;
+	public abstract fun interpolate (F)Ljava/lang/Object;
+	protected final fun lerp (DDF)D
+}
+
+protected final class dev/tarkan/titlemanager/color/ColorGradient$AdjustedColorsAndPosition {
+	public fun <init> (Ljava/lang/Object;Ljava/lang/Object;F)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun component2 ()Ljava/lang/Object;
+	public final fun component3 ()F
+	public final fun copy (Ljava/lang/Object;Ljava/lang/Object;F)Ldev/tarkan/titlemanager/color/ColorGradient$AdjustedColorsAndPosition;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/color/ColorGradient$AdjustedColorsAndPosition;Ljava/lang/Object;Ljava/lang/Object;FILjava/lang/Object;)Ldev/tarkan/titlemanager/color/ColorGradient$AdjustedColorsAndPosition;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnd ()Ljava/lang/Object;
+	public final fun getPosition ()F
+	public final fun getStart ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/color/ColorGradient$Companion {
+	public final fun hsl ([Ldev/tarkan/titlemanager/color/HslColor;)Ldev/tarkan/titlemanager/color/HslColorGradient;
+	public final fun longHsl ([Ldev/tarkan/titlemanager/color/HslColor;)Ldev/tarkan/titlemanager/color/LongHslColorGradient;
+}
+
+public final class dev/tarkan/titlemanager/color/GradientSampler {
+	public final fun sampleRgb (D)I
+}
+
+public final class dev/tarkan/titlemanager/color/HslColor {
+	public fun <init> (DDD)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun copy (DDD)Ldev/tarkan/titlemanager/color/HslColor;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/color/HslColor;DDDILjava/lang/Object;)Ldev/tarkan/titlemanager/color/HslColor;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getH ()D
+	public final fun getL ()D
+	public final fun getS ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/color/HslColorGradient : dev/tarkan/titlemanager/color/ColorGradient {
+	public fun <init> (Ljava/util/List;)V
+	public fun interpolate (F)Ldev/tarkan/titlemanager/color/HslColor;
+	public synthetic fun interpolate (F)Ljava/lang/Object;
+}
+
+public final class dev/tarkan/titlemanager/color/LongHslColorGradient : dev/tarkan/titlemanager/color/ColorGradient {
+	public fun <init> (Ljava/util/List;)V
+	public fun interpolate (F)Ldev/tarkan/titlemanager/color/HslColor;
+	public synthetic fun interpolate (F)Ljava/lang/Object;
+}
+
+public final class dev/tarkan/titlemanager/color/OklchColor {
+	public fun <init> (DDD)V
+	public final fun getChroma ()D
+	public final fun getHue ()D
+	public final fun getLightness ()D
+	public final fun getRgb ()I
+}
+
+public final class dev/tarkan/titlemanager/parser/IntermediaryAnimationPlaceholderNode : dev/tarkan/titlemanager/parser/IntermediaryLineNode {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/IntermediaryAnimationPlaceholderNode;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/parser/IntermediaryAnimationPlaceholderNode;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryAnimationPlaceholderNode;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/tarkan/titlemanager/parser/IntermediaryLineNode {
+}
+
+public final class dev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine {
+	public static final field Companion Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine$Companion;
+	public fun <init> (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;)V
+	public final fun component1 ()Ldev/tarkan/titlemanager/time/Timing;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public final fun getTiming ()Ldev/tarkan/titlemanager/time/Timing;
+	public fun hashCode ()I
+	public final fun parse ()Ljava/util/List;
+	public final fun parseVariables ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine$Companion {
+}
+
+public final class dev/tarkan/titlemanager/parser/IntermediaryParser {
+	public fun <init> ()V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun parseLine (Ljava/lang/String;Ldev/tarkan/titlemanager/time/Timing;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
+	public static synthetic fun parseLine$default (Ldev/tarkan/titlemanager/parser/IntermediaryParser;Ljava/lang/String;Ldev/tarkan/titlemanager/time/Timing;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
+	public final fun parseLines (Ljava/lang/Iterable;)Ljava/util/List;
+	public final fun parseText (Ljava/lang/String;)Ljava/util/List;
+}
+
+public final class dev/tarkan/titlemanager/parser/IntermediaryTextNode : dev/tarkan/titlemanager/parser/IntermediaryLineNode {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/IntermediaryTextNode;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/parser/IntermediaryTextNode;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryTextNode;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/parser/IntermediaryVariablePlaceholderNode : dev/tarkan/titlemanager/parser/IntermediaryLineNode {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/IntermediaryVariablePlaceholderNode;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/parser/IntermediaryVariablePlaceholderNode;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryVariablePlaceholderNode;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/parser/animation/AnimationParser {
+	public fun <init> (Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry;Lkotlin/jvm/functions/Function2;)V
+	public fun <init> (Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholderRegistry;Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry;)V
+	public final fun parseAnimation (Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;)Ldev/tarkan/titlemanager/animation/Animation;
+	public final fun parseAnimation (Ljava/util/List;)Ldev/tarkan/titlemanager/animation/Animation;
+}
+
+public abstract interface class dev/tarkan/titlemanager/parser/animation/serialization/AnimationDataSerializer {
+	public abstract fun deserialize (Ljava/lang/String;)Ljava/lang/Object;
+	public abstract fun serialize (Ljava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/parser/animation/serialization/IntAnimationDataSerializer : dev/tarkan/titlemanager/parser/animation/serialization/AnimationDataSerializer {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/parser/animation/serialization/IntAnimationDataSerializer;
+	public fun deserialize (Ljava/lang/String;)Ljava/lang/Integer;
+	public synthetic fun deserialize (Ljava/lang/String;)Ljava/lang/Object;
+	public fun serialize (Ljava/lang/Integer;)Ljava/lang/String;
+	public synthetic fun serialize (Ljava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/parser/animation/serialization/StringAnimationDataSerializer : dev/tarkan/titlemanager/parser/animation/serialization/AnimationDataSerializer {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/parser/animation/serialization/StringAnimationDataSerializer;
+	public synthetic fun deserialize (Ljava/lang/String;)Ljava/lang/Object;
+	public fun deserialize (Ljava/lang/String;)Ljava/lang/String;
+	public synthetic fun serialize (Ljava/lang/Object;)Ljava/lang/String;
+	public fun serialize (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/parser/animation/serialization/TimedStringAnimationDataSerializer : dev/tarkan/titlemanager/parser/animation/serialization/AnimationDataSerializer {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/parser/animation/serialization/TimedStringAnimationDataSerializer;
+	public fun deserialize (Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/animation/serialization/TimedStringAnimationDataSerializer$Data;
+	public synthetic fun deserialize (Ljava/lang/String;)Ljava/lang/Object;
+	public fun serialize (Ldev/tarkan/titlemanager/parser/animation/serialization/TimedStringAnimationDataSerializer$Data;)Ljava/lang/String;
+	public synthetic fun serialize (Ljava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/parser/animation/serialization/TimedStringAnimationDataSerializer$Data {
+	public fun <init> (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;)V
+	public final fun component1 ()Ldev/tarkan/titlemanager/time/Timing;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/animation/serialization/TimedStringAnimationDataSerializer$Data;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/parser/animation/serialization/TimedStringAnimationDataSerializer$Data;Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/animation/serialization/TimedStringAnimationDataSerializer$Data;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public final fun getTiming ()Ldev/tarkan/titlemanager/time/Timing;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class dev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholder {
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/parser/animation/serialization/AnimationDataSerializer;)V
+	public final fun compile (Ljava/lang/String;)Ldev/tarkan/titlemanager/animation/Animation;
+	protected abstract fun createAnimationInstance (Ljava/lang/Object;)Ldev/tarkan/titlemanager/animation/Animation;
+	public final fun getId ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry {
+	public static final field Companion Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry$Companion;
+	public final fun get (Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholder;
+	public final fun getKeys ()Ljava/util/Set;
+}
+
+public final class dev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry$Builder {
+	public final fun add (Ljava/lang/String;[Ljava/lang/String;Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholder;)Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry$Builder;
+	public final fun addSimple (Ljava/lang/String;[Ljava/lang/String;Ldev/tarkan/titlemanager/parser/animation/serialization/AnimationDataSerializer;Lkotlin/jvm/functions/Function1;)V
+	public final fun build ()Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry;
+}
+
+public final class dev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry$Companion {
+	public final fun build (Lkotlin/jvm/functions/Function1;)Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry;
+}
+
+public final class dev/tarkan/titlemanager/parser/placeholder/animation/CoreAnimationPlaceholdersKt {
+	public static final fun addCoreAnimationPlaceholders (Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry$Builder;)Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry$Builder;
+	public static final fun addCoreAnimationPlaceholders (Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry$Builder;Lkotlin/jvm/functions/Function1;)Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry$Builder;
+	public static final fun addCoreAnimationPlaceholders (Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry$Builder;Lkotlin/jvm/functions/Function1;Ljava/util/Set;)Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry$Builder;
+	public static final fun addMotionPlaceholders (Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry$Builder;Ljava/util/Set;)Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry$Builder;
+	public static synthetic fun addMotionPlaceholders$default (Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry$Builder;Ljava/util/Set;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry$Builder;
+}
+
+public final class dev/tarkan/titlemanager/parser/placeholder/variable/CompiledVariablePlaceholder {
+	public fun <init> (Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholder;Ljava/lang/Object;)V
+	public final fun replace (Ljava/lang/Object;)Ljava/lang/String;
+}
+
+public abstract class dev/tarkan/titlemanager/parser/placeholder/variable/StringDataVariablePlaceholder : dev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholder {
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/time/DurationUnit;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/time/DurationUnit;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun processData (Ljava/lang/String;)Ljava/lang/Object;
+	protected fun processData (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public abstract class dev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholder {
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/time/DurationUnit;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/time/DurationUnit;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun compile (Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/placeholder/variable/CompiledVariablePlaceholder;
+	public final fun getCacheTime-pVg5ArA ()I
+	public final fun getDurationUnit ()Lkotlin/time/DurationUnit;
+	public final fun getId ()Ljava/lang/String;
+	public fun getRefreshWhileVisible ()Z
+	public fun getUsesContext ()Z
+	protected abstract fun processData (Ljava/lang/String;)Ljava/lang/Object;
+	public abstract fun processReplace (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholderRegistry {
+	public static final field Companion Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholderRegistry$Companion;
+	public final fun get (Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholder;
+	public final fun getKeys ()Ljava/util/Set;
+	public final fun observingReplacements (Lkotlin/jvm/functions/Function0;)Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholderRegistry;
+}
+
+public final class dev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholderRegistry$Builder {
+	public final fun add (Ljava/lang/String;[Ljava/lang/String;Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholder;)Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholderRegistry$Builder;
+	public final fun addSimple (Ljava/lang/String;[Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun addWithContext-k571xdo (Ljava/lang/String;[Ljava/lang/String;ILkotlin/time/DurationUnit;Lkotlin/jvm/functions/Function2;)V
+	public static synthetic fun addWithContext-k571xdo$default (Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholderRegistry$Builder;Ljava/lang/String;[Ljava/lang/String;ILkotlin/time/DurationUnit;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
+	public final fun addWithContextNoData-k571xdo (Ljava/lang/String;[Ljava/lang/String;ILkotlin/time/DurationUnit;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun addWithContextNoData-k571xdo$default (Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholderRegistry$Builder;Ljava/lang/String;[Ljava/lang/String;ILkotlin/time/DurationUnit;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun build ()Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholderRegistry;
+}
+
+public final class dev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholderRegistry$Companion {
+	public final fun build (Lkotlin/jvm/functions/Function1;)Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholderRegistry;
+}
+
+public final class dev/tarkan/titlemanager/selection/SelectionChoice {
+	public final fun commit ()V
+	public final fun discard ()V
+	public final fun getId ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/Object;
+	public final fun getWarning ()Ldev/tarkan/titlemanager/selection/SelectionWarning;
+}
+
+public final class dev/tarkan/titlemanager/selection/SelectionEntry {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Object;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/Object;D)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Object;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Object;
+	public final fun component3 ()D
+	public final fun copy (Ljava/lang/String;Ljava/lang/Object;D)Ldev/tarkan/titlemanager/selection/SelectionEntry;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/selection/SelectionEntry;Ljava/lang/String;Ljava/lang/Object;DILjava/lang/Object;)Ldev/tarkan/titlemanager/selection/SelectionEntry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/Object;
+	public final fun getWeight ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/selection/SelectionHistory {
+	public fun <init> (Ldev/tarkan/titlemanager/selection/SelectionStrategy;Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;)V
+	public fun <init> (Ldev/tarkan/titlemanager/selection/SelectionStrategy;Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;J)V
+	public synthetic fun <init> (Ldev/tarkan/titlemanager/selection/SelectionStrategy;Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/tarkan/titlemanager/selection/SelectionStrategy;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/Set;
+	public final fun component5 ()J
+	public final fun copy (Ldev/tarkan/titlemanager/selection/SelectionStrategy;Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;J)Ldev/tarkan/titlemanager/selection/SelectionHistory;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/selection/SelectionHistory;Ldev/tarkan/titlemanager/selection/SelectionStrategy;Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;JILjava/lang/Object;)Ldev/tarkan/titlemanager/selection/SelectionHistory;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPreviousId ()Ljava/lang/String;
+	public final fun getSeededDraws ()J
+	public final fun getSequenceAfterId ()Ljava/lang/String;
+	public final fun getStrategy ()Ldev/tarkan/titlemanager/selection/SelectionStrategy;
+	public final fun getVisitedIds ()Ljava/util/Set;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/selection/SelectionStrategy : java/lang/Enum {
+	public static final field RANDOM Ldev/tarkan/titlemanager/selection/SelectionStrategy;
+	public static final field SEQUENTIAL Ldev/tarkan/titlemanager/selection/SelectionStrategy;
+	public static final field SHUFFLE Ldev/tarkan/titlemanager/selection/SelectionStrategy;
+	public static final field WEIGHTED Ldev/tarkan/titlemanager/selection/SelectionStrategy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/selection/SelectionStrategy;
+	public static fun values ()[Ldev/tarkan/titlemanager/selection/SelectionStrategy;
+}
+
+public final class dev/tarkan/titlemanager/selection/SelectionWarning : java/lang/Enum {
+	public static final field INEFFECTIVE_WEIGHTS Ldev/tarkan/titlemanager/selection/SelectionWarning;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getMessage ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/selection/SelectionWarning;
+	public static fun values ()[Ldev/tarkan/titlemanager/selection/SelectionWarning;
+}
+
+public final class dev/tarkan/titlemanager/selection/TitleManagerSelector {
+	public fun <init> (Ldev/tarkan/titlemanager/selection/SelectionStrategy;)V
+	public fun <init> (Ldev/tarkan/titlemanager/selection/SelectionStrategy;J)V
+	public fun <init> (Ldev/tarkan/titlemanager/selection/SelectionStrategy;Z)V
+	public fun <init> (Ldev/tarkan/titlemanager/selection/SelectionStrategy;ZJ)V
+	public synthetic fun <init> (Ldev/tarkan/titlemanager/selection/SelectionStrategy;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ldev/tarkan/titlemanager/selection/SelectionStrategy;ZLkotlin/random/Random;)V
+	public synthetic fun <init> (Ldev/tarkan/titlemanager/selection/SelectionStrategy;ZLkotlin/random/Random;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun restore (Ldev/tarkan/titlemanager/selection/SelectionHistory;Ljava/util/List;)V
+	public final fun select (Ljava/util/List;)Ldev/tarkan/titlemanager/selection/SelectionChoice;
+	public final fun select (Ljava/util/List;Lkotlin/jvm/functions/Function1;)Ldev/tarkan/titlemanager/selection/SelectionChoice;
+	public static synthetic fun select$default (Ldev/tarkan/titlemanager/selection/TitleManagerSelector;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/tarkan/titlemanager/selection/SelectionChoice;
+	public final fun snapshot ()Ldev/tarkan/titlemanager/selection/SelectionHistory;
+}
+
+public abstract interface class dev/tarkan/titlemanager/text/InlineObject {
+	public abstract fun getFallback ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/text/InlineObject$NamedIcon : dev/tarkan/titlemanager/text/InlineObject {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/InlineObject$NamedIcon;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/text/InlineObject$NamedIcon;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/InlineObject$NamedIcon;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getFallback ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/text/InlineObject$PlayerHead : dev/tarkan/titlemanager/text/InlineObject {
+	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Z)V
+	public fun <init> (Ljava/lang/String;ZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;ZLjava/lang/String;)Ldev/tarkan/titlemanager/text/InlineObject$PlayerHead;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/text/InlineObject$PlayerHead;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/InlineObject$PlayerHead;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getFallback ()Ljava/lang/String;
+	public final fun getHat ()Z
+	public final fun getSource ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/text/InlineObject$Sprite : dev/tarkan/titlemanager/text/InlineObject {
+	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/text/InlineObject$Sprite;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/text/InlineObject$Sprite;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/InlineObject$Sprite;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAtlas ()Ljava/lang/String;
+	public fun getFallback ()Ljava/lang/String;
+	public final fun getSource ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/text/RichStyle {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/tarkan/titlemanager/text/TextShadow;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/tarkan/titlemanager/text/TextShadow;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/Boolean;
+	public final fun component4 ()Ljava/lang/Boolean;
+	public final fun component5 ()Ljava/lang/Boolean;
+	public final fun component6 ()Ljava/lang/Boolean;
+	public final fun component7 ()Ljava/lang/Boolean;
+	public final fun component8 ()Ldev/tarkan/titlemanager/text/TextShadow;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)Ldev/tarkan/titlemanager/text/RichStyle;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/tarkan/titlemanager/text/TextShadow;)Ldev/tarkan/titlemanager/text/RichStyle;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/text/RichStyle;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/RichStyle;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/text/RichStyle;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/tarkan/titlemanager/text/TextShadow;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/RichStyle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBold ()Ljava/lang/Boolean;
+	public final fun getColor ()Ljava/lang/String;
+	public final fun getFont ()Ljava/lang/String;
+	public final fun getItalic ()Ljava/lang/Boolean;
+	public final fun getObfuscated ()Ljava/lang/Boolean;
+	public final fun getShadow ()Ldev/tarkan/titlemanager/text/TextShadow;
+	public final fun getStrikethrough ()Ljava/lang/Boolean;
+	public final fun getUnderlined ()Ljava/lang/Boolean;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/text/RichText {
+	public static final field Companion Ldev/tarkan/titlemanager/text/RichText$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/text/RichStyle;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/text/RichStyle;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/text/RichStyle;Ljava/util/List;Ldev/tarkan/titlemanager/text/InlineObject;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/text/RichStyle;Ljava/util/List;Ldev/tarkan/titlemanager/text/InlineObject;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun builder (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText$Builder;
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/tarkan/titlemanager/text/RichStyle;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ldev/tarkan/titlemanager/text/InlineObject;
+	public final fun copy (Ljava/lang/String;Ldev/tarkan/titlemanager/text/RichStyle;Ljava/util/List;Ldev/tarkan/titlemanager/text/InlineObject;)Ldev/tarkan/titlemanager/text/RichText;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/text/RichText;Ljava/lang/String;Ldev/tarkan/titlemanager/text/RichStyle;Ljava/util/List;Ldev/tarkan/titlemanager/text/InlineObject;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/RichText;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChildren ()Ljava/util/List;
+	public final fun getInlineObject ()Ldev/tarkan/titlemanager/text/InlineObject;
+	public final fun getStyle ()Ldev/tarkan/titlemanager/text/RichStyle;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun runs ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/text/RichText$Builder {
+	public final fun append (Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/text/RichText$Builder;
+	public final fun append (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText$Builder;
+	public final fun bold (Z)Ldev/tarkan/titlemanager/text/RichText$Builder;
+	public final fun build ()Ldev/tarkan/titlemanager/text/RichText;
+	public final fun color (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText$Builder;
+	public final fun font (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText$Builder;
+	public final fun italic (Z)Ldev/tarkan/titlemanager/text/RichText$Builder;
+	public final fun obfuscated (Z)Ldev/tarkan/titlemanager/text/RichText$Builder;
+	public final fun shadow (Ldev/tarkan/titlemanager/text/TextShadow;)Ldev/tarkan/titlemanager/text/RichText$Builder;
+	public final fun strikethrough (Z)Ldev/tarkan/titlemanager/text/RichText$Builder;
+	public final fun underlined (Z)Ldev/tarkan/titlemanager/text/RichText$Builder;
+}
+
+public final class dev/tarkan/titlemanager/text/RichText$Companion {
+	public final fun builder (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText$Builder;
+}
+
+public final class dev/tarkan/titlemanager/text/RichTextKt {
+	public static final fun richText (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;)Ldev/tarkan/titlemanager/text/RichText;
+	public static final fun richText (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;Ldev/tarkan/titlemanager/text/TextShadow;)Ldev/tarkan/titlemanager/text/RichText;
+	public static synthetic fun richText$default (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/RichText;
+	public static synthetic fun richText$default (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;Ldev/tarkan/titlemanager/text/TextShadow;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/RichText;
+}
+
+public final class dev/tarkan/titlemanager/text/TextShadow {
+	public static final field Companion Ldev/tarkan/titlemanager/text/TextShadow$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/tarkan/titlemanager/text/TextShadow;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/text/TextShadow;IILjava/lang/Object;)Ldev/tarkan/titlemanager/text/TextShadow;
+	public static final fun disabled ()Ldev/tarkan/titlemanager/text/TextShadow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArgb ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/text/TextShadow$Companion {
+	public final fun disabled ()Ldev/tarkan/titlemanager/text/TextShadow;
+}
+
+public final class dev/tarkan/titlemanager/time/Countdown {
+	public static final field Companion Ldev/tarkan/titlemanager/time/Countdown$Companion;
+	public final fun add (Ldev/tarkan/titlemanager/time/TitleManagerDuration;)V
+	public final fun cancel ()V
+	public final fun checkpoint ()Ldev/tarkan/titlemanager/time/CountdownCheckpoint;
+	public final fun disconnect (Ldev/tarkan/titlemanager/time/DisconnectPolicy;)V
+	public final fun getDurationClock ()Ldev/tarkan/titlemanager/time/TitleManagerDuration$Clock;
+	public final fun getMilestones ()Ldev/tarkan/titlemanager/time/CountdownMilestones;
+	public final fun getRunNumber ()J
+	public final fun hasEndedFor (Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Z
+	public final fun isAbsolute ()Z
+	public final fun observe (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
+	public final fun observeTransitions (Lkotlin/jvm/functions/Function2;)Ljava/lang/AutoCloseable;
+	public final fun pause ()V
+	public final fun reconfigure (Ldev/tarkan/titlemanager/time/CountdownTiming;)V
+	public final fun reconnect ()V
+	public final fun reset ()V
+	public final fun restart ()V
+	public final fun restore (Ldev/tarkan/titlemanager/time/CountdownCheckpoint;)V
+	public final fun resume ()V
+	public final fun setDeadline (J)V
+	public final fun setMilestones (Ldev/tarkan/titlemanager/time/CountdownMilestones;)V
+	public final fun snapshot ()Ldev/tarkan/titlemanager/time/CountdownSnapshot;
+	public final fun start ()V
+	public final fun subtract (Ldev/tarkan/titlemanager/time/TitleManagerDuration;)V
+}
+
+public final class dev/tarkan/titlemanager/time/Countdown$Companion {
+	public final fun absolute (JLdev/tarkan/titlemanager/time/CountdownClock;Ljava/lang/Long;Lkotlin/jvm/functions/Function0;)Ldev/tarkan/titlemanager/time/Countdown;
+	public static synthetic fun absolute$default (Ldev/tarkan/titlemanager/time/Countdown$Companion;JLdev/tarkan/titlemanager/time/CountdownClock;Ljava/lang/Long;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/tarkan/titlemanager/time/Countdown;
+	public final fun relative (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/CountdownClock;Lkotlin/jvm/functions/Function0;)Ldev/tarkan/titlemanager/time/Countdown;
+	public static synthetic fun relative$default (Ldev/tarkan/titlemanager/time/Countdown$Companion;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/CountdownClock;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/tarkan/titlemanager/time/Countdown;
+}
+
+public final class dev/tarkan/titlemanager/time/CountdownCheckpoint {
+	public fun <init> (Ldev/tarkan/titlemanager/time/CountdownSnapshot;JZLjava/lang/Long;Ljava/lang/Long;)V
+	public final fun component1 ()Ldev/tarkan/titlemanager/time/CountdownSnapshot;
+	public final fun component2 ()J
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/Long;
+	public final fun component5 ()Ljava/lang/Long;
+	public final fun copy (Ldev/tarkan/titlemanager/time/CountdownSnapshot;JZLjava/lang/Long;Ljava/lang/Long;)Ldev/tarkan/titlemanager/time/CountdownCheckpoint;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/time/CountdownCheckpoint;Ldev/tarkan/titlemanager/time/CountdownSnapshot;JZLjava/lang/Long;Ljava/lang/Long;ILjava/lang/Object;)Ldev/tarkan/titlemanager/time/CountdownCheckpoint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDeadlineMillis ()Ljava/lang/Long;
+	public final fun getOriginMillis ()Ljava/lang/Long;
+	public final fun getPausedByDisconnect ()Z
+	public final fun getReading ()Ldev/tarkan/titlemanager/time/CountdownSnapshot;
+	public final fun getSavedAtMillis ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/tarkan/titlemanager/time/CountdownClock {
+	public abstract fun getElapsedMillis ()J
+	public abstract fun getEpochMillis ()J
+	public abstract fun getServerTicks ()J
+}
+
+public final class dev/tarkan/titlemanager/time/CountdownMilestones {
+	public fun <init> (Ljava/util/Collection;)V
+}
+
+public abstract interface class dev/tarkan/titlemanager/time/CountdownNotification : dev/tarkan/titlemanager/time/CountdownTransition {
+}
+
+public final class dev/tarkan/titlemanager/time/CountdownNotification$Cancel : dev/tarkan/titlemanager/time/CountdownNotification {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/time/CountdownNotification$Cancel;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/time/CountdownNotification$Complete : dev/tarkan/titlemanager/time/CountdownNotification {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/time/CountdownNotification$Complete;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/time/CountdownNotification$Milestone : dev/tarkan/titlemanager/time/CountdownNotification {
+	public fun <init> (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Z)V
+	public final fun component1 ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun component2 ()Z
+	public final fun copy (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Z)Ldev/tarkan/titlemanager/time/CountdownNotification$Milestone;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/time/CountdownNotification$Milestone;Ldev/tarkan/titlemanager/time/TitleManagerDuration;ZILjava/lang/Object;)Ldev/tarkan/titlemanager/time/CountdownNotification$Milestone;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMissed ()Z
+	public final fun getThreshold ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/time/CountdownSnapshot {
+	public fun <init> (Ldev/tarkan/titlemanager/time/CountdownState;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)V
+	public final fun component1 ()Ldev/tarkan/titlemanager/time/CountdownState;
+	public final fun component2 ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun component3 ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun copy (Ldev/tarkan/titlemanager/time/CountdownState;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Ldev/tarkan/titlemanager/time/CountdownSnapshot;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/time/CountdownSnapshot;Ldev/tarkan/titlemanager/time/CountdownState;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;ILjava/lang/Object;)Ldev/tarkan/titlemanager/time/CountdownSnapshot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActive ()Z
+	public final fun getElapsed ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getProgress ()D
+	public final fun getRemaining ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getState ()Ldev/tarkan/titlemanager/time/CountdownState;
+	public final fun getTotal ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/time/CountdownState : java/lang/Enum {
+	public static final field CANCELLED Ldev/tarkan/titlemanager/time/CountdownState;
+	public static final field COMPLETED Ldev/tarkan/titlemanager/time/CountdownState;
+	public static final field IDLE Ldev/tarkan/titlemanager/time/CountdownState;
+	public static final field PAUSED Ldev/tarkan/titlemanager/time/CountdownState;
+	public static final field RUNNING Ldev/tarkan/titlemanager/time/CountdownState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/time/CountdownState;
+	public static fun values ()[Ldev/tarkan/titlemanager/time/CountdownState;
+}
+
+public abstract interface class dev/tarkan/titlemanager/time/CountdownTiming {
+	public abstract fun create (Ldev/tarkan/titlemanager/time/CountdownClock;)Ldev/tarkan/titlemanager/time/Countdown;
+}
+
+public final class dev/tarkan/titlemanager/time/CountdownTiming$Absolute : dev/tarkan/titlemanager/time/CountdownTiming {
+	public fun <init> (JLjava/lang/Long;)V
+	public fun create (Ldev/tarkan/titlemanager/time/CountdownClock;)Ldev/tarkan/titlemanager/time/Countdown;
+	public final fun getDeadlineMillis ()J
+	public final fun getStartsAtMillis ()Ljava/lang/Long;
+}
+
+public final class dev/tarkan/titlemanager/time/CountdownTiming$Relative : dev/tarkan/titlemanager/time/CountdownTiming {
+	public fun <init> (Ldev/tarkan/titlemanager/time/TitleManagerDuration;)V
+	public fun create (Ldev/tarkan/titlemanager/time/CountdownClock;)Ldev/tarkan/titlemanager/time/Countdown;
+	public final fun getDuration ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+}
+
+public abstract interface class dev/tarkan/titlemanager/time/CountdownTransition {
+}
+
+public final class dev/tarkan/titlemanager/time/CountdownTransition$Adjust : dev/tarkan/titlemanager/time/CountdownTransition {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/time/CountdownTransition$Adjust;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/time/CountdownTransition$Pause : dev/tarkan/titlemanager/time/CountdownTransition {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/time/CountdownTransition$Pause;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/time/CountdownTransition$Reset : dev/tarkan/titlemanager/time/CountdownTransition {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/time/CountdownTransition$Reset;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/time/CountdownTransition$Resume : dev/tarkan/titlemanager/time/CountdownTransition {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/time/CountdownTransition$Resume;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/time/CountdownTransition$Start : dev/tarkan/titlemanager/time/CountdownTransition {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/time/CountdownTransition$Start;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/time/DisconnectPolicy : java/lang/Enum {
+	public static final field CANCEL Ldev/tarkan/titlemanager/time/DisconnectPolicy;
+	public static final field CONTINUE Ldev/tarkan/titlemanager/time/DisconnectPolicy;
+	public static final field PAUSE Ldev/tarkan/titlemanager/time/DisconnectPolicy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/time/DisconnectPolicy;
+	public static fun values ()[Ldev/tarkan/titlemanager/time/DisconnectPolicy;
+}
+
+public final class dev/tarkan/titlemanager/time/DurationFormatter {
+	public static final field CLOCK Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public static final field COMPACT Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public static final field Companion Ldev/tarkan/titlemanager/time/DurationFormatter$Companion;
+	public static final field RAW_TICKS Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public static final field SECONDS Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public static final field SHORT_CLOCK Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public static final field VERBOSE Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public static final fun automatic ()Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public static final fun automatic (I)Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public static final fun automatic (ILdev/tarkan/titlemanager/time/DurationFormatter$Unit;)Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public final fun formatElapsed (Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Ljava/lang/String;
+	public final fun formatElapsed (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/DurationFormatter$Rounding;)Ljava/lang/String;
+	public static synthetic fun formatElapsed$default (Ldev/tarkan/titlemanager/time/DurationFormatter;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/DurationFormatter$Rounding;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun formatRemaining (Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Ljava/lang/String;
+	public final fun formatRemaining (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/DurationFormatter$Rounding;)Ljava/lang/String;
+	public static synthetic fun formatRemaining$default (Ldev/tarkan/titlemanager/time/DurationFormatter;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/DurationFormatter$Rounding;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun pattern (Ljava/lang/String;)Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public static final fun verbose ()Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public static final fun verbose (Ljava/util/Map;)Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public static final fun verbose (Ljava/util/Map;I)Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public static final fun verbose (Ljava/util/Map;ILdev/tarkan/titlemanager/time/DurationFormatter$Unit;)Ldev/tarkan/titlemanager/time/DurationFormatter;
+}
+
+public final class dev/tarkan/titlemanager/time/DurationFormatter$Companion {
+	public final fun automatic ()Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public final fun automatic (I)Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public final fun automatic (ILdev/tarkan/titlemanager/time/DurationFormatter$Unit;)Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public static synthetic fun automatic$default (Ldev/tarkan/titlemanager/time/DurationFormatter$Companion;ILdev/tarkan/titlemanager/time/DurationFormatter$Unit;ILjava/lang/Object;)Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public final fun pattern (Ljava/lang/String;)Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public final fun verbose ()Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public final fun verbose (Ljava/util/Map;)Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public final fun verbose (Ljava/util/Map;I)Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public final fun verbose (Ljava/util/Map;ILdev/tarkan/titlemanager/time/DurationFormatter$Unit;)Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public static synthetic fun verbose$default (Ldev/tarkan/titlemanager/time/DurationFormatter$Companion;Ljava/util/Map;ILdev/tarkan/titlemanager/time/DurationFormatter$Unit;ILjava/lang/Object;)Ldev/tarkan/titlemanager/time/DurationFormatter;
+}
+
+public final class dev/tarkan/titlemanager/time/DurationFormatter$Label {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/time/DurationFormatter$Label;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/time/DurationFormatter$Label;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/time/DurationFormatter$Label;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPlural ()Ljava/lang/String;
+	public final fun getSingular ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/time/DurationFormatter$Rounding : java/lang/Enum {
+	public static final field DOWN Ldev/tarkan/titlemanager/time/DurationFormatter$Rounding;
+	public static final field UP Ldev/tarkan/titlemanager/time/DurationFormatter$Rounding;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/time/DurationFormatter$Rounding;
+	public static fun values ()[Ldev/tarkan/titlemanager/time/DurationFormatter$Rounding;
+}
+
+public final class dev/tarkan/titlemanager/time/DurationFormatter$Unit : java/lang/Enum {
+	public static final field DAY Ldev/tarkan/titlemanager/time/DurationFormatter$Unit;
+	public static final field HOUR Ldev/tarkan/titlemanager/time/DurationFormatter$Unit;
+	public static final field MILLISECOND Ldev/tarkan/titlemanager/time/DurationFormatter$Unit;
+	public static final field MINUTE Ldev/tarkan/titlemanager/time/DurationFormatter$Unit;
+	public static final field SECOND Ldev/tarkan/titlemanager/time/DurationFormatter$Unit;
+	public static final field WEEK Ldev/tarkan/titlemanager/time/DurationFormatter$Unit;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/time/DurationFormatter$Unit;
+	public static fun values ()[Ldev/tarkan/titlemanager/time/DurationFormatter$Unit;
+}
+
+public final class dev/tarkan/titlemanager/time/JavaDurations {
+	public static final fun toJavaDuration (Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Ljava/time/Duration;
+	public static final fun toTitleManagerDuration (Ljava/time/Duration;)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+}
+
+public final class dev/tarkan/titlemanager/time/KotlinDurationsKt {
+	public static final fun toKotlinDuration (Ldev/tarkan/titlemanager/time/TitleManagerDuration;)J
+	public static final fun toTitleManagerDuration-LRDsOJo (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+}
+
+public final class dev/tarkan/titlemanager/time/TimedItem {
+	public fun <init> (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/Object;)V
+	public final fun component1 ()Ldev/tarkan/titlemanager/time/Timing;
+	public final fun component2 ()Ljava/lang/Object;
+	public final fun copy (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/Object;)Ldev/tarkan/titlemanager/time/TimedItem;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/time/TimedItem;Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/Object;ILjava/lang/Object;)Ldev/tarkan/titlemanager/time/TimedItem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getItem ()Ljava/lang/Object;
+	public final fun getTiming ()Ldev/tarkan/titlemanager/time/Timing;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/time/Timing : java/lang/Comparable {
+	public static final field Companion Ldev/tarkan/titlemanager/time/Timing$Companion;
+	public synthetic fun <init> (IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun compareTo (Ldev/tarkan/titlemanager/time/Timing;)I
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public final fun component1-pVg5ArA ()I
+	public final fun component2-pVg5ArA ()I
+	public final fun component3-pVg5ArA ()I
+	public final fun copy-zly0blg (III)Ldev/tarkan/titlemanager/time/Timing;
+	public static synthetic fun copy-zly0blg$default (Ldev/tarkan/titlemanager/time/Timing;IIIILjava/lang/Object;)Ldev/tarkan/titlemanager/time/Timing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFadeInMilliseconds-pVg5ArA ()I
+	public final fun getFadeOutMilliseconds-pVg5ArA ()I
+	public final fun getStayMilliseconds-pVg5ArA ()I
+	public final fun getTotalMilliseconds-pVg5ArA ()I
+	public fun hashCode ()I
+	public final fun maxOf (Ldev/tarkan/titlemanager/time/Timing;)Ldev/tarkan/titlemanager/time/Timing;
+	public final fun minOf (Ldev/tarkan/titlemanager/time/Timing;)Ldev/tarkan/titlemanager/time/Timing;
+	public final fun times (Ldev/tarkan/titlemanager/time/Timing;)Ldev/tarkan/titlemanager/time/Timing;
+	public final fun times-WZ4Q5Ns (I)Ldev/tarkan/titlemanager/time/Timing;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/time/Timing$Companion {
+	public final fun createStatic-feOb9K0 (II)Ldev/tarkan/titlemanager/time/Timing;
+	public static synthetic fun createStatic-feOb9K0$default (Ldev/tarkan/titlemanager/time/Timing$Companion;IIILjava/lang/Object;)Ldev/tarkan/titlemanager/time/Timing;
+	public final fun createWithDurationUnit-NfGje7g (IIILkotlin/time/DurationUnit;I)Ldev/tarkan/titlemanager/time/Timing;
+	public static synthetic fun createWithDurationUnit-NfGje7g$default (Ldev/tarkan/titlemanager/time/Timing$Companion;IIILkotlin/time/DurationUnit;IILjava/lang/Object;)Ldev/tarkan/titlemanager/time/Timing;
+	public final fun getDefault ()Ldev/tarkan/titlemanager/time/Timing;
+	public final fun getInstant ()Ldev/tarkan/titlemanager/time/Timing;
+	public final fun getNever ()Ldev/tarkan/titlemanager/time/Timing;
+	public final fun splitTimingsAndText (Ljava/lang/String;)Lkotlin/Pair;
+}
+
+public final class dev/tarkan/titlemanager/time/TitleManagerDuration : java/lang/Comparable {
+	public static final field Companion Ldev/tarkan/titlemanager/time/TitleManagerDuration$Companion;
+	public fun compareTo (Ldev/tarkan/titlemanager/time/TitleManagerDuration;)I
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public final fun component1 ()Ldev/tarkan/titlemanager/time/TitleManagerDuration$Clock;
+	public final fun component2 ()J
+	public static final fun days (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun div (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClock ()Ldev/tarkan/titlemanager/time/TitleManagerDuration$Clock;
+	public final fun getQuantity ()J
+	public fun hashCode ()I
+	public static final fun hours (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun milliseconds (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun minus (Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun minutes (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun parse (Ljava/lang/String;)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun plus (Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun seconds (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun ticks (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun times (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun toElapsed (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public fun toString ()Ljava/lang/String;
+	public static final fun weeks (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+}
+
+public final class dev/tarkan/titlemanager/time/TitleManagerDuration$Clock : java/lang/Enum {
+	public static final field ELAPSED Ldev/tarkan/titlemanager/time/TitleManagerDuration$Clock;
+	public static final field TICKS Ldev/tarkan/titlemanager/time/TitleManagerDuration$Clock;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/time/TitleManagerDuration$Clock;
+	public static fun values ()[Ldev/tarkan/titlemanager/time/TitleManagerDuration$Clock;
+}
+
+public final class dev/tarkan/titlemanager/time/TitleManagerDuration$Companion {
+	public final fun days (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun hours (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun milliseconds (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun minutes (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun parse (Ljava/lang/String;)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun seconds (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun ticks (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun weeks (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+}
+
+public final class dev/tarkan/titlemanager/time/tickconverter/MillisecondsTickConverter : dev/tarkan/titlemanager/time/tickconverter/TickConverter {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/time/tickconverter/MillisecondsTickConverter;
+	public fun convertToMilliseconds-IKrLr70 (I)I
+	public fun convertToTicks-IKrLr70 (I)I
+}
+
+public abstract interface class dev/tarkan/titlemanager/time/tickconverter/TickConverter {
+	public abstract fun convertToMilliseconds-IKrLr70 (I)I
+	public abstract fun convertToTicks-IKrLr70 (I)I
+}
+
+public final class dev/tarkan/titlemanager/time/units/DurationUnitsKt {
+	public static final fun getDays (I)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun getDays (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun getHours (I)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun getHours (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun getMilliseconds (I)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun getMilliseconds (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun getMinutes (I)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun getMinutes (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun getSeconds (I)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun getSeconds (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun getTicks (I)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun getTicks (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun getWeeks (I)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static final fun getWeeks (J)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+}
+
