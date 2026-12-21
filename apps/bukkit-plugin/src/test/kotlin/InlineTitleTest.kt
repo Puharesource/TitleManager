@@ -6,12 +6,6 @@ import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.time.Timing
-import java.util.UUID
-import java.util.concurrent.ConcurrentLinkedQueue
-import kotlin.test.Test
-import kotlin.test.assertContains
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.ShadowColor
@@ -22,6 +16,12 @@ import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.ServerMock
 import org.mockbukkit.mockbukkit.entity.PlayerMock
+import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
     @Test
@@ -35,16 +35,23 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
                 val titles = ConcurrentLinkedQueue<Component>()
                 val player = object : PlayerMock(server, "Player$protocol") {
                     override fun getProtocolVersion() = protocol
-                    override fun showTitle(title: Title) { titles.add(title.title()) }
+                    override fun showTitle(title: Title) {
+                        titles.add(title.title())
+                    }
                 }
                 server.addPlayer(player)
                 api.showTitle(player, title)
                 val image = Component.`object`(ObjectContents.sprite(Key.key("block/stone")))
-                val expected = if (protocol == 772) Component.text("AStoneB")
-                    else Component.text("A").append(image).append(Component.text("B"))
+                val expected = if (protocol == 772) {
+                    Component.text("AStoneB")
+                } else {
+                    Component.text("A").append(image).append(Component.text("B"))
+                }
                 assertEventually {
-                    assertEquals(expected.font(Key.key("hud:heading")).shadowColor(ShadowColor.none()),
-                        titles.firstOrNull()?.compact())
+                    assertEquals(
+                        expected.font(Key.key("hud:heading")).shadowColor(ShadowColor.none()),
+                        titles.firstOrNull()?.compact(),
+                    )
                 }
             }
             val warning = assertNotNull(GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning)
@@ -60,12 +67,14 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
         val server = MockBukkit.mock()
         try {
             val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
-            plugin.dataFolder.resolve("icons.yml").writeText("""
+            plugin.dataFolder.resolve("icons.yml").writeText(
+                """
                 icons:
                   ruby: {sprite: "hud:item/ruby", atlas: items, fallback: Ruby}
                   mask: {head: "hud:skins/mask", fallback: "%{missing}"}
                   account: {head: "%{missing}", fallback: "%{player}"}
-            """.trimIndent())
+                """.trimIndent(),
+            )
             plugin.reload()
             val titles = ConcurrentLinkedQueue<Component>()
             val player = object : PlayerMock(server, "Alice") {
@@ -75,7 +84,10 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
             }
             server.addPlayer(player)
             GlobalContext.get().get<PlayerContextManager>().getContext(player).sendTitleAndSubtitle(
-                "A<icon:ruby><icon:mask><icon:account>B", "", Timing.default, format = TextFormat.MINIMESSAGE
+                "A<icon:ruby><icon:mask><icon:account>B",
+                "",
+                Timing.default,
+                format = TextFormat.MINIMESSAGE,
             )
             val expected = Component.text("A")
                 .append(Component.`object`(ObjectContents.sprite(Key.key("items"), Key.key("hud:item/ruby"))))
@@ -116,8 +128,10 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
             repeat(4) { frame ->
                 for (viewer in viewers) {
                     contexts.getContext(viewer).sendTitleAndSubtitle(
-                        "$frame<head:%{player}><head:${viewer.uniqueId}:false>", "", Timing.default,
-                        format = TextFormat.MINIMESSAGE
+                        "$frame<head:%{player}><head:${viewer.uniqueId}:false>",
+                        "",
+                        Timing.default,
+                        format = TextFormat.MINIMESSAGE,
                     )
                     val name = viewer.name
                     val head = ObjectContents.playerHead().id(viewer.uniqueId).name(name)
@@ -137,7 +151,7 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
     fun `Paper receives the version's item atlas unless the author selected one`() {
         val title = HudText.parse(
             """A<sprite:item/diamond><sprite:"minecraft:item/emerald"><sprite:block/stone>""" +
-                """<sprite:blocks:item/diamond><sprite:items:item/diamond><sprite:"hud:icons":"hud:item/ruby">"""
+                """<sprite:blocks:item/diamond><sprite:items:item/diamond><sprite:"hud:icons":"hud:item/ruby">""",
         )
         for ((target, items) in mapOf("1.21.9" to "blocks", "1.21.10" to "blocks", "1.21.11" to "items", "26.3" to "items")) {
             val server = MockBukkit.mock(object : ServerMock() {
@@ -190,7 +204,7 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
             val uuid = UUID.fromString("12345678-1234-1234-1234-123456789abc")
             val title = HudText.parse(
                 """A<sprite:block/stone><sprite:items:"hud:item/ruby"><head:Alice:false><head:$uuid><head:entity/player/wide/steve>""" +
-                    """<head:"hud:skins/ruby":false>B"""
+                    """<head:"hud:skins/ruby":false>B""",
             )
             api.showTitle(player, title)
             val expected = Component.text("A")

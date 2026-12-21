@@ -13,7 +13,7 @@ internal class BossBarFeatureListener(
     plugin: TitleManagerPlugin,
     coroutineScopeManager: CoroutineScopeManager,
     contexts: PlayerContextManager,
-    storage: PlayerStorage
+    storage: PlayerStorage,
 ) : TitleManagerListener(plugin, coroutineScopeManager) {
     init {
         registerEventExecutor<PlayerJoinEvent> { event ->

@@ -2,9 +2,9 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import kotlin.io.path.readText
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -105,8 +105,9 @@ class HudDesignerReferenceTest {
 
     private fun assertCurrent(generated: String, candidate: String) {
         assertEquals(
-            generated, candidate,
-            "Refresh the skill with ./gradlew :apps:bukkit-plugin:generateHudConfigurationGuide"
+            generated,
+            candidate,
+            "Refresh the skill with ./gradlew :apps:bukkit-plugin:generateHudConfigurationGuide",
         )
     }
 

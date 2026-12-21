@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.countdown
 
-import dev.tarkan.titlemanager.bukkit.api.*
+import dev.tarkan.titlemanager.bukkit.api.CountdownEvent
+import dev.tarkan.titlemanager.bukkit.api.CountdownMilestoneEvent
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerCountdown
 import dev.tarkan.titlemanager.bukkit.configuration.validCountdownId
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.time.Countdown
@@ -45,12 +47,17 @@ internal class OwnedCountdowns(private val plugin: TitleManagerPlugin, wallClock
             task?.cancel()
             task = null
         } else if (task == null) {
-            task = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
-                clock.serverTicks++
-                // Callbacks can replace or close handles. Copy once per membership change.
-                val batch = ticking ?: running.toTypedArray().also { ticking = it }
-                for (timer in batch) if (!timer.isClosed) timer.snapshot()
-            }, 1L, 1L)
+            task = plugin.server.scheduler.runTaskTimer(
+                plugin,
+                Runnable {
+                    clock.serverTicks++
+                    // Callbacks can replace or close handles. Copy once per membership change.
+                    val batch = ticking ?: running.toTypedArray().also { ticking = it }
+                    for (timer in batch) if (!timer.isClosed) timer.snapshot()
+                },
+                1L,
+                1L,
+            )
         }
     }
 
@@ -71,7 +78,7 @@ internal class OwnedCountdowns(private val plugin: TitleManagerPlugin, wallClock
     private inner class Handle(
         override val owner: Plugin,
         private val key: Key,
-        duration: TitleManagerDuration
+        duration: TitleManagerDuration,
     ) : TitleManagerCountdown {
         override val id get() = key.id
         override val playerUniqueId get() = key.playerId
@@ -109,9 +116,11 @@ internal class OwnedCountdowns(private val plugin: TitleManagerPlugin, wallClock
             require(threshold.quantity > 0 && threshold.clock == timer.durationClock) {
                 "Use a positive Milestone on the Countdown clock"
             }
-            return subscribe(Callback(threshold) {
-                if (it is CountdownMilestoneEvent && it.threshold == threshold) listener.accept(it)
-            })
+            return subscribe(
+                Callback(threshold) {
+                    if (it is CountdownMilestoneEvent && it.threshold == threshold) listener.accept(it)
+                },
+            )
         }
 
         private fun subscribe(callback: Callback): AutoCloseable {

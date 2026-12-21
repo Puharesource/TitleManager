@@ -19,19 +19,23 @@ internal class PaperScoreFormats private constructor() {
     private val deserialize = gson.getMethod("deserialize", Any::class.java)
     private val style = type.classLoader.loadClass("$textPackage.Component").getMethod("style")
 
-    private fun component(value: Component) =
-        deserialize.invoke(serializer, GsonComponentSerializer.gson().serialize(value))
+    private fun component(value: Component) = deserialize.invoke(serializer, GsonComponentSerializer.gson().serialize(value))
 
     fun apply(score: Score, format: SidebarScore) {
-        score.numberFormat(when (format) {
-            SidebarScore.Native -> null
-            SidebarScore.Blank -> NumberFormat.blank()
-            is SidebarScore.Fixed -> fixed.invoke(null, component(format.value)) as NumberFormat
-            is SidebarScore.Styled -> {
-                val sample = component(Component.text("0").style(format.style))
-                styled.invoke(null, style.invoke(sample)) as NumberFormat
-            }
-        })
+        score.numberFormat(
+            when (format) {
+                SidebarScore.Native -> null
+
+                SidebarScore.Blank -> NumberFormat.blank()
+
+                is SidebarScore.Fixed -> fixed.invoke(null, component(format.value)) as NumberFormat
+
+                is SidebarScore.Styled -> {
+                    val sample = component(Component.text("0").style(format.style))
+                    styled.invoke(null, style.invoke(sample)) as NumberFormat
+                }
+            },
+        )
     }
 
     companion object {

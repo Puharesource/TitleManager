@@ -1,16 +1,17 @@
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
+import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.createDirectory
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import org.junit.jupiter.api.io.TempDir
 
 class AnnouncementValidationTest {
     @Test
     fun `only persisted anonymous entries warn about reordering`(@TempDir folder: Path) {
-        folder.resolve("announcer.yml").writeText("""
+        folder.resolve("announcer.yml").writeText(
+            """
             messages: {shop: {title: Offer}}
             schedules:
               news:
@@ -18,7 +19,8 @@ class AnnouncementValidationTest {
                 persistSelection: true
                 messages: [shop, {title: Tip}, {id: extra, title: Tip}]
               other: {interval: 1h, messages: [{title: Tip}]}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val result = validateOffline(folder)
         assertEquals(0, result.exitCode)
         val warning = result.warnings.single { "reorder" in it }
@@ -29,14 +31,16 @@ class AnnouncementValidationTest {
     @Test
     fun `persisted schedules require an explicit ID for every repeated reference`(@TempDir folder: Path) {
         for (second in listOf("shop", "{reference: shop, id: evening}")) {
-            folder.resolve("announcer.yml").writeText("""
+            folder.resolve("announcer.yml").writeText(
+                """
                 messages: {shop: {title: Offer}}
                 schedules:
                   news:
                     interval: 1h
                     persistSelection: true
                     messages: [shop, $second]
-            """.trimIndent())
+                """.trimIndent(),
+            )
             val error = validateOffline(folder).errors.single()
             assertContains(error, "schedules.news.messages[0]")
             assertContains(error, "shop")
@@ -48,13 +52,15 @@ class AnnouncementValidationTest {
     @Test
     fun `entry IDs must be unique within a schedule including default reference IDs`(@TempDir folder: Path) {
         for (first in listOf("shop", "{id: shop, title: First}")) {
-            folder.resolve("announcer.yml").writeText("""
+            folder.resolve("announcer.yml").writeText(
+                """
                 messages: {shop: {title: Offer}}
                 schedules:
                   news:
                     interval: 1h
                     messages: [$first, {id: shop, title: Second}]
-            """.trimIndent())
+                """.trimIndent(),
+            )
             val result = validateOffline(folder)
             assertEquals(1, result.exitCode)
             val error = result.errors.single()
@@ -68,7 +74,8 @@ class AnnouncementValidationTest {
 
     @Test
     fun `only forced alternation warns about ineffective weights`(@TempDir folder: Path) {
-        folder.resolve("announcer.yml").writeText("""
+        folder.resolve("announcer.yml").writeText(
+            """
             enabled: true
             schedules:
               shop:
@@ -80,7 +87,8 @@ class AnnouncementValidationTest {
                 interval: 1h
                 selection: weighted
                 messages: [{title: Home, weight: 2.5}, {title: Map}]
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val result = validateOffline(folder)
         assertEquals(0, result.exitCode, result.errors.joinToString())
         val warning = result.warnings.single { "weights" in it }
@@ -92,13 +100,15 @@ class AnnouncementValidationTest {
     @Test
     fun `weights must be positive finite numbers even in a disabled schedule`(@TempDir folder: Path) {
         for (weight in listOf("0", "-0.1", "NaN", "Infinity", "1e400", "invalid", "null")) {
-            folder.resolve("announcer.yml").writeText("""
+            folder.resolve("announcer.yml").writeText(
+                """
                 schedules:
                   news:
                     interval: 1h
                     enabled: false
                     messages: [{title: First}, {title: Second, weight: $weight}]
-            """.trimIndent())
+                """.trimIndent(),
+            )
             val report = validateOffline(folder)
             assertEquals(1, report.exitCode, weight)
             assertContains(report.errors.single(), "schedules.news.messages[1]")
@@ -108,13 +118,15 @@ class AnnouncementValidationTest {
 
     @Test
     fun `a scheduled bar reports disabled and unsupported delivery without blocking the Title`(@TempDir folder: Path) {
-        folder.resolve("announcer.yml").writeText("""
+        folder.resolve("announcer.yml").writeText(
+            """
             enabled: true
             schedules:
               events:
                 interval: 1h
                 messages: [{title: Ready, bossBar: {text: Clock, duration: 10t}}]
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val disabled = validateOffline(folder)
         assertEquals(0, disabled.exitCode)
         assertContains(disabled.warnings.joinToString(), "announcer.yml")
@@ -142,25 +154,29 @@ class AnnouncementValidationTest {
     @Test
     fun `the effective Boss bar validates Countdown lifetimes and names before activation`(@TempDir folder: Path) {
         folder.resolve("countdowns.yml").writeText("countdowns: {event: {duration: 20t}}")
-        folder.resolve("boss-bars.yml").writeText("""
+        folder.resolve("boss-bars.yml").writeText(
+            """
             bars:
               clock: {text: Clock, type: controlled, progress: {countdown: event, follow: true}}
               sale: {text: Sale, type: timed, duration: 10m}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         fun check(fields: String) = run {
-            folder.resolve("announcer.yml").writeText("""
+            folder.resolve("announcer.yml").writeText(
+                """
                 messages: {event: {bossBar: clock}}
                 schedules:
                   news:
                     interval: 1h
                     messages: [{reference: event, bossBar: {$fields}}]
-            """.trimIndent())
+                """.trimIndent(),
+            )
             validateOffline(folder)
         }
         for (fields in listOf(
             "duration: 30s",
             "reference: sale, progress: {countdown: event, follow: true}",
-            "progress: {countdown: missing}"
+            "progress: {countdown: missing}",
         )) {
             val error = check(fields).errors.single()
             assertContains(error, "announcer.yml")
@@ -172,13 +188,15 @@ class AnnouncementValidationTest {
     @Test
     fun `a reused Actionbar reports invalid text only at its source`(@TempDir folder: Path) {
         folder.resolve("actionbar.yml").writeText("messages: {reward: {text: '%{balance|format:missing}'}}")
-        folder.resolve("announcer.yml").writeText("""
+        folder.resolve("announcer.yml").writeText(
+            """
             messages: {event: {actionbar: {reference: reward}}}
             schedules:
               notices:
                 interval: 1m
                 messages: [{reference: event, actionbar: {duration: 1s}}]
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val error = validateOffline(folder).errors.single()
         assertContains(error, "actionbar.yml")
         assertContains(error, "messages.reward.text")
@@ -221,7 +239,7 @@ class AnnouncementValidationTest {
                   - reference: double-xp
                     subtitle: "<white>Only two hours remaining!</white>"
                     actionbar: {duration: 15s}
-            """.trimIndent()
+            """.trimIndent(),
         )
         folder.resolve("boss-bars.yml").writeText("bars: {}")
         val missing = validateOffline(folder).errors.single()
@@ -245,7 +263,7 @@ class AnnouncementValidationTest {
             "onComplete: {reference: missing}" to "onComplete.reference",
             "onComplete: {title: Hi, weight: 5}" to "onComplete",
             "onCancel: {bossBar: missing}" to "onCancel.bossBar.reference",
-            "onComplete: {actionbar: {text: Hi, duration: 0s}}" to "onComplete.actionbar.duration"
+            "onComplete: {actionbar: {text: Hi, duration: 0s}}" to "onComplete.actionbar.duration",
         )) {
             val error = check(entry).errors.single()
             assertContains(error, "countdowns.yml")
@@ -276,7 +294,7 @@ class AnnouncementValidationTest {
             "schedules: {news: {interval: 1m, messages: [{actionbar: '%{balance|format:missing}'}]}}" to "schedules.news.messages[0].actionbar.text",
             "schedules: {news: {interval: 1m, defaults: {title: '%{balance|format:missing}'}, messages: [{subtitle: Hi}]}}" to "schedules.news.defaults.title",
             "schedules: {news: {interval: 1m, messages: [{actionbar: {text: Hi, typo: bad}}]}}" to "schedules.news.messages[0].actionbar",
-            "messages: {event: {}}" to "messages.event"
+            "messages: {event: {}}" to "messages.event",
         )) {
             folder.resolve("announcer.yml").writeText("enabled: false\n$entry")
             val result = validateOffline(folder)
@@ -290,7 +308,8 @@ class AnnouncementValidationTest {
     @Test
     fun `scheduled Titles and Actionbars need support only for automatic delivery`(@TempDir folder: Path) {
         for (enabled in listOf(true, false)) {
-            folder.resolve("announcer.yml").writeText("""
+            folder.resolve("announcer.yml").writeText(
+                """
                 enabled: true
                 messages: {event: {title: Event, actionbar: Ready}}
                 schedules:
@@ -298,7 +317,8 @@ class AnnouncementValidationTest {
                     enabled: $enabled
                     interval: 1s
                     messages: [event]
-            """.trimIndent())
+                """.trimIndent(),
+            )
             val report = validateOffline(folder, mapOf("actionbar" to "unavailable", "titles" to "unavailable"))
             assertEquals(enabled, report.errors.any { "announcer.yml" in it && "titles" in it })
             assertEquals(enabled, report.errors.any { "announcer.yml" in it && "actionbar" in it })
@@ -308,7 +328,8 @@ class AnnouncementValidationTest {
     @Test
     fun `chat warns once per animated source even in legacy mode or when reused`(@TempDir folder: Path) {
         folder.resolve("animations").createDirectory().resolve("offer.txt").writeText("[2]One\n[2]Two")
-        folder.resolve("announcer.yml").writeText("""
+        folder.resolve("announcer.yml").writeText(
+            """
             textFormat: legacy
             messages:
               news:
@@ -320,7 +341,8 @@ class AnnouncementValidationTest {
                     click: {action: copy_to_clipboard, value: '${'$'}{offer}'}
             schedules:
               greet: {interval: 1h, messages: [news, news]}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val result = validateOffline(folder)
         assertEquals(0, result.exitCode, result.errors.joinToString())
         val warnings = result.warnings.filter { "chat cannot animate in place" in it }
@@ -337,7 +359,7 @@ class AnnouncementValidationTest {
             "click: {action: open_url, value: 'file:///local'}" to "http",
             "click: {action: suggest_command, value: ' '}" to "click.value",
             "click: {action: copy_to_clipboard, value: '%{name|format:missing}'}" to "click.value",
-            "hover: '%{name|format:missing}'" to "hover"
+            "hover: '%{name|format:missing}'" to "hover",
         )) {
             folder.resolve("announcer.yml").writeText("messages: {help: {chat: [Info, {text: Help, $fields}]}}")
             val error = validateOffline(folder).errors.single()

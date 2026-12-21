@@ -1,93 +1,89 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.CountdownMilestoneEvent
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
-import dev.tarkan.titlemanager.time.units.seconds as elapsedSeconds
-import dev.tarkan.titlemanager.time.units.ticks
-import org.bukkit.event.EventPriority
-import org.bukkit.event.Listener
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
-import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
+import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
 import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
 import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.storage.SqlitePlayerStorage
-import dev.tarkan.titlemanager.selection.SelectionHistory
-import dev.tarkan.titlemanager.selection.SelectionStrategy
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
+import dev.tarkan.titlemanager.selection.SelectionHistory
+import dev.tarkan.titlemanager.selection.SelectionStrategy
+import dev.tarkan.titlemanager.time.CountdownNotification
+import dev.tarkan.titlemanager.time.CountdownState
+import dev.tarkan.titlemanager.time.Timing
+import dev.tarkan.titlemanager.time.TitleManagerDuration
+import dev.tarkan.titlemanager.time.units.ticks
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.runBlocking
-import org.mockbukkit.mockbukkit.MockBukkit
-import org.mockbukkit.mockbukkit.entity.PlayerMock
-import org.koin.core.context.GlobalContext
-import org.bukkit.Location
-import org.bukkit.Bukkit
-import org.bukkit.configuration.file.YamlConfiguration
-import org.bukkit.Server
-import org.bukkit.entity.Player
-import org.bukkit.event.player.PlayerChangedWorldEvent
-import org.bukkit.event.player.PlayerJoinEvent
-import org.bukkit.plugin.ServicePriority
+import me.clip.placeholderapi.PlaceholderAPI
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.kyori.adventure.title.Title
 import net.kyori.adventure.title.TitlePart
-
-import me.clip.placeholderapi.PlaceholderAPI
 import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.permission.Permission
-import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
-import dev.tarkan.titlemanager.time.CountdownNotification
-import dev.tarkan.titlemanager.time.CountdownState
-import dev.tarkan.titlemanager.time.TitleManagerDuration
-import dev.tarkan.titlemanager.time.Timing
+import org.bukkit.Bukkit
+import org.bukkit.Location
+import org.bukkit.Server
+import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.entity.Player
+import org.bukkit.event.EventPriority
+import org.bukkit.event.Listener
+import org.bukkit.event.player.PlayerChangedWorldEvent
+import org.bukkit.event.player.PlayerJoinEvent
+import org.bukkit.plugin.ServicePriority
+import org.koin.core.context.GlobalContext
+import org.mockbukkit.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.InputStreamReader
 import java.net.InetAddress
 import java.nio.file.Path
+import java.sql.DriverManager
+import java.sql.SQLException
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.util.TimeZone
-import java.sql.DriverManager
-import java.sql.SQLException
-import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.logging.Level
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
 import kotlin.io.path.writeText
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TestTimeSource
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -98,6 +94,9 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
+import dev.tarkan.titlemanager.time.units.seconds as elapsedSeconds
 
 class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport() {
     @Test
@@ -119,7 +118,6 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         }
     }
 
-
     open class FixedClockPlugin : TitleManagerPlugin() {
         override val elapsedTimeSource = TestTimeSource()
         var wallTime = Instant.parse("2027-12-24T16:30:00Z")
@@ -136,8 +134,13 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             val viewer = MockBukkit.createMockPlugin("Shop")
             val messages = mutableListOf<String>()
             val events = mutableListOf<CountdownMilestoneEvent>()
-            server.pluginManager.registerEvent(CountdownMilestoneEvent::class.java, object : Listener {},
-                EventPriority.NORMAL, { _, event -> events += event as CountdownMilestoneEvent }, viewer)
+            server.pluginManager.registerEvent(
+                CountdownMilestoneEvent::class.java,
+                object : Listener {},
+                EventPriority.NORMAL,
+                { _, event -> events += event as CountdownMilestoneEvent },
+                viewer,
+            )
 
             val timer = api.createCountdown(owner, "gate", 12.elapsedSeconds)
             val warning = timer.onMilestone(10.elapsedSeconds) { messages += "ten ${it.missed}" }
@@ -172,14 +175,17 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
             val folder = plugin.dataFolder.toPath()
             folder.resolve("welcome-title.yml").writeText("enabled: false\nfirstJoin: {enabled: false}")
-            folder.resolve("announcer.yml").writeText("""
+            folder.resolve("announcer.yml").writeText(
+                """
                 enabled: false
                 messages:
                   expired: {title: Expired}
                   missed: {title: Old}
                   next: {title: Next}
-            """.trimIndent())
-            folder.resolve("countdowns.yml").writeText("""
+                """.trimIndent(),
+            )
+            folder.resolve("countdowns.yml").writeText(
+                """
                 countdowns:
                   short: {duration: 2s, start: automatic, persistent: true, onComplete: expired}
                   home:
@@ -188,7 +194,8 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                     start: automatic
                     persistent: true
                     milestones: {11s: {title: Live}, 10s: missed, 5s: next}
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
@@ -217,12 +224,14 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         val server = MockBukkit.mock()
         try {
             val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
-            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
+                """
                 countdowns:
                   automatic: { scope: player, duration: 12t, start: automatic, persistent: true, onDisconnect: pause }
                   manual: { scope: player, duration: 12t, persistent: true, onDisconnect: pause }
                   stopped: { scope: player, duration: 12t, persistent: true, onDisconnect: cancel }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Bob")
             val id = player.uniqueId
@@ -271,12 +280,14 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         val server = MockBukkit.mock()
         try {
             val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
-            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
+                """
                 adHocRetention: 3t
                 countdowns:
                   named: { duration: 1t, start: automatic }
                   stopped: { duration: 10s, start: automatic }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Bob").uniqueId
             val timers = GlobalContext.get().get<CountdownService>()
@@ -307,13 +318,15 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         val server = MockBukkit.mock()
         try {
             val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
-            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
+                """
                 countdowns:
                   global: { deadline: '2027-12-24T17:00:00Z' }
                   local: { deadline: '2027-12-24T17:00:00Z', scope: player }
                   fixed: { deadline: '2027-12-24T17:00:00Z', startsAt: '2027-12-24T16:00:00Z' }
                   expired: { deadline: '2027-12-24T16:35:00Z' }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Bob")
             val local = assertNotNull(GlobalContext.get().get<CountdownService>().personal("local", player.uniqueId))
@@ -340,16 +353,18 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         val server = MockBukkit.mock()
         try {
             val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
-            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(buildString {
-                appendLine("countdowns:")
-                for (scope in listOf("global", "player")) {
-                    appendLine("  ${scope}Elapsed: { scope: $scope, duration: 10s, persistent: true }")
-                    appendLine("  ${scope}Ticks: { scope: $scope, duration: 30t, persistent: true }")
-                    appendLine("  ${scope}Paused: { scope: $scope, duration: 10025ms, persistent: true }")
-                    appendLine("  ${scope}Short: { scope: $scope, duration: 3s, persistent: true, start: automatic }")
-                    appendLine("  ${scope}Temporary: { scope: $scope, duration: 1h }")
-                }
-            })
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
+                buildString {
+                    appendLine("countdowns:")
+                    for (scope in listOf("global", "player")) {
+                        appendLine("  ${scope}Elapsed: { scope: $scope, duration: 10s, persistent: true }")
+                        appendLine("  ${scope}Ticks: { scope: $scope, duration: 30t, persistent: true }")
+                        appendLine("  ${scope}Paused: { scope: $scope, duration: 10025ms, persistent: true }")
+                        appendLine("  ${scope}Short: { scope: $scope, duration: 3s, persistent: true, start: automatic }")
+                        appendLine("  ${scope}Temporary: { scope: $scope, duration: 1h }")
+                    }
+                },
+            )
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice").uniqueId
             fun timers(name: String) = GlobalContext.get().get<CountdownService>().let {
@@ -387,23 +402,27 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         try {
             val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
             val file = plugin.dataFolder.toPath().resolve("countdowns.yml")
-            file.writeText("""
+            file.writeText(
+                """
                 countdowns:
                   global: { duration: 60t, start: automatic, milestones: { 10t: { title: Old } } }
                   local: { duration: 80t, start: automatic, scope: player }
                   removed: { duration: 20s, start: automatic }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice").uniqueId
             server.scheduler.performTicks(15)
             file.writeText("countdowns:\n  global: { duration: 1m, milestones: { 1s: missing } }")
             val error = assertFailsWith<ConfigurationLoadException> { plugin.reload() }
             assertTrue(error.message!!.contains("countdowns.global.milestones.1s"))
-            file.writeText("""
+            file.writeText(
+                """
                 countdowns:
                   global: { duration: 1m, start: automatic, format: compact, milestones: { 1s: { title: New } } }
                   local: { duration: 5s, scope: player }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             plugin.reload()
             server.scheduler.performTicks(5)
             val timers = GlobalContext.get().get<CountdownService>()
@@ -428,12 +447,14 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         val server = MockBukkit.mock()
         try {
             val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
-            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
+                """
                 countdowns:
                   shared: { duration: 1m, start: automatic }
                   warmup: { duration: 40t, scope: player, start: automatic }
                   teleport: { duration: 5s, scope: player }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val timers = GlobalContext.get().get<CountdownService>()
             val alice = server.addPlayer("Alice").uniqueId
@@ -460,12 +481,14 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         val server = MockBukkit.mock()
         try {
             val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
-            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
+                """
                 countdowns:
                   bonus: { duration: 10s, scope: player, start: automatic }
                   quest: { duration: 5s, scope: player, onDisconnect: continue }
                   holiday: { deadline: '2027-12-24T17:00:00Z', scope: player }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val timers = GlobalContext.get().get<CountdownService>()
             val alice = server.addPlayer("Alice")
@@ -497,11 +520,13 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         val server = MockBukkit.mock()
         try {
             val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
-            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
+                """
                 countdowns:
                   warmup: { duration: 40t, scope: player, start: automatic, onDisconnect: pause }
                   quest: { duration: 15s, scope: player, start: automatic, onDisconnect: pause }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val timers = GlobalContext.get().get<CountdownService>()
             val alice = server.addPlayer("Alice")
@@ -530,12 +555,14 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         val server = MockBukkit.mock()
         try {
             val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
-            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
+                """
                 countdowns:
                   teleport: { duration: 5s, scope: player, onDisconnect: cancel }
                   holiday: { deadline: '2027-12-24T17:00:00Z', scope: player, onDisconnect: cancel }
                   ended: { duration: 2s, scope: player, start: automatic, onDisconnect: cancel }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val timers = GlobalContext.get().get<CountdownService>()
             val alice = server.addPlayer("Alice")
@@ -561,11 +588,13 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         val server = MockBukkit.mock()
         try {
             val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
-            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
+                """
                 countdowns:
                   warmup: { duration: 40t, scope: player, start: automatic, onDisconnect: pause }
                   bonus: { duration: 20s, scope: player, start: automatic }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val timers = GlobalContext.get().get<CountdownService>()
             val alice = server.addPlayer("Alice")
@@ -576,11 +605,13 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertTrue(alice.disconnect())
             assertNotNull(timers.personal("bonus", bob)).pause()
             server.scheduler.performTicks(4)
-            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
+                """
                 countdowns:
                   warmup: { duration: 1m, scope: player, start: automatic, onDisconnect: pause }
                   bonus: { duration: 20s, scope: player, start: automatic }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             plugin.reload()
             val reloaded = GlobalContext.get().get<CountdownService>()
             plugin.elapsedTimeSource += 3.seconds
@@ -602,10 +633,12 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         val server = MockBukkit.mock()
         try {
             val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
-            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(buildString {
-                appendLine("countdowns:")
-                repeat(1000) { appendLine("  timer-$it: { duration: 1h, scope: player, onDisconnect: pause }") }
-            })
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
+                buildString {
+                    appendLine("countdowns:")
+                    repeat(1000) { appendLine("  timer-$it: { duration: 1h, scope: player, onDisconnect: pause }") }
+                },
+            )
             server.pluginManager.enablePlugin(plugin)
             val timers = GlobalContext.get().get<CountdownService>()
             val alice = server.addPlayer("Alice")
@@ -629,21 +662,25 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         val server = MockBukkit.mock()
         try {
             val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
-            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
+                """
                 countdowns:
                   holiday: { deadline: '2027-12-24T17:00:00Z', scope: player }
                   warmup: { duration: 10s, scope: player, start: automatic, onDisconnect: pause }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val timers = GlobalContext.get().get<CountdownService>()
             val alice = server.addPlayer("Alice")
             val id = alice.uniqueId
             val holiday = assertNotNull(timers.personal("holiday", id))
-            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
+                """
                 countdowns:
                   holiday: { duration: 30s, scope: player, onDisconnect: pause }
                   warmup: { duration: 10s, scope: player, start: automatic, onDisconnect: pause }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             plugin.reload()
             val reloaded = GlobalContext.get().get<CountdownService>()
             assertTrue(alice.disconnect())
@@ -660,17 +697,21 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         try {
             val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray()) as FixedClockPlugin
             val file = plugin.dataFolder.toPath().resolve("countdowns.yml")
-            file.writeText(buildString {
-                appendLine("countdowns:")
-                repeat(1000) { appendLine("  timer-$it: { duration: 1h, start: automatic }") }
-            })
+            file.writeText(
+                buildString {
+                    appendLine("countdowns:")
+                    repeat(1000) { appendLine("  timer-$it: { duration: 1h, start: automatic }") }
+                },
+            )
             server.pluginManager.enablePlugin(plugin)
             plugin.elapsedTimeSource += 45.seconds
-            file.writeText("""
+            file.writeText(
+                """
                 countdowns:
                   timer-0: { duration: 10m, start: automatic }
                   invalid: { deadline: '2027-10-31T02:30:00', timezone: Europe/Copenhagen }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             val error = assertFailsWith<ConfigurationLoadException> { plugin.reload() }
             assertTrue(error.message!!.contains("countdowns.invalid.deadline"))
             plugin.elapsedTimeSource += 15.seconds
@@ -691,7 +732,8 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             try {
                 TimeZone.setDefault(TimeZone.getTimeZone(host))
                 val plugin = server.pluginManager.loadPlugin(FixedClockPlugin::class.java, emptyArray())
-                plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+                plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
+                    """
                     countdowns:
                       christmas:
                         deadline: "2027-12-24T18:00:00"
@@ -699,7 +741,8 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                         timezone: Europe/Copenhagen
                       offset: { deadline: "2027-12-24T18:00:00+01:00" }
                       manual: { deadline: "2027-12-24T17:00:00Z", start: manual }
-                """.trimIndent())
+                    """.trimIndent(),
+                )
                 server.pluginManager.enablePlugin(plugin)
                 val timers = GlobalContext.get().get<CountdownService>()
                 val named = assertNotNull(timers.global("christmas")).snapshot()
@@ -721,12 +764,14 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         val server = MockBukkit.mock()
         try {
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
-            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText("""
+            plugin.dataFolder.toPath().resolve("countdowns.yml").writeText(
+                """
                 countdowns:
                   restart: { duration: 10m }
                   warmup: { duration: 40, start: automatic }
                   personal: { duration: 40, start: automatic, scope: player }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             server.scheduler.performTicks(15)
             val timers = GlobalContext.get().get<CountdownService>()
@@ -773,7 +818,6 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         }
     }
 
-
     @Test
     fun `plugin enables successfully through Bukkit startup with default configs`() {
         val server = MockBukkit.mock()
@@ -794,7 +838,6 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `blocked Welcome writes coalesce by context and reconnect loads the latest choice`() {
@@ -843,7 +886,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
     private fun TitleManagerPlugin.prepareLegacySQLite(playerId: UUID) {
         prepareSQLite(
             "CREATE TABLE playerinfo (uuid VARCHAR(36) NOT NULL, scoreboard_toggled INTEGER NOT NULL)",
-            "INSERT INTO playerinfo (uuid, scoreboard_toggled) VALUES ('$playerId', 0)"
+            "INSERT INTO playerinfo (uuid, scoreboard_toggled) VALUES ('$playerId', 0)",
         )
     }
 
@@ -861,7 +904,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 "ALTER TABLE playerinfo ADD COLUMN is_welcome_actionbar_enabled INTEGER NOT NULL DEFAULT 1",
                 "ALTER TABLE playerinfo ADD COLUMN is_background_actionbar_enabled INTEGER NOT NULL DEFAULT 1",
                 "ALTER TABLE playerinfo ADD COLUMN is_boss_bar_enabled INTEGER NOT NULL DEFAULT 1",
-                "UPDATE playerinfo SET is_sidebar_enabled = 1, is_player_list_enabled = 0, is_boss_bar_enabled = 0"
+                "UPDATE playerinfo SET is_sidebar_enabled = 1, is_player_list_enabled = 0, is_boss_bar_enabled = 0",
             )
 
             server.pluginManager.enablePlugin(plugin)
@@ -901,10 +944,12 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             val playerId = UUID.randomUUID()
             plugin.prepareLegacySQLite(playerId)
-            plugin.prepareSQLite("""
+            plugin.prepareSQLite(
+                """
                 CREATE TRIGGER block_copy BEFORE UPDATE ON playerinfo
                 BEGIN SELECT RAISE(ABORT, 'copy interrupted'); END
-            """.trimIndent())
+                """.trimIndent(),
+            )
 
             val failure = assertFailsWith<SQLException> { SqlitePlayerStorage(plugin).close() }
             assertTrue("copy interrupted" in failure.message.orEmpty())
@@ -954,7 +999,6 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         }
     }
 
-
     @Test
     fun `using config false suppresses config driven feature listeners`() {
         val server = MockBukkit.mock()
@@ -970,7 +1014,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                     usingBungeeCord: false
                     checkForUpdates: false
                     databaseConnectionString: ""
-                """.trimIndent()
+                """.trimIndent(),
             )
             dataFolder.resolve("welcome-title.yml").writeText(
                 """
@@ -990,7 +1034,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                       stay: 1
                       fadeOut: 0
                     worlds: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
             dataFolder.resolve("welcome-actionbar.yml").writeText(
                 """
@@ -1002,7 +1046,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                       delayMilliseconds: 0
                       title: "Disabled First Actionbar"
                     worlds: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
             dataFolder.resolve("player-list.yml").writeText(
                 """
@@ -1010,7 +1054,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                     header: "Disabled Header %{balance}"
                     footer: "Disabled Footer %{safe-online}"
                     worlds: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
             dataFolder.resolve("scoreboard.yml").writeText(
                 """
@@ -1018,7 +1062,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                     title: "Disabled Board"
                     content: "Disabled Line"
                     worlds: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
 
             server.pluginManager.enablePlugin(plugin)
@@ -1034,7 +1078,6 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `plugin reload preserves Titles and Actionbars while rebuilding persistent displays`() {
@@ -1090,7 +1133,6 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         }
     }
 
-
     @Test
     fun `plugin reload replaces runtime resources and restores online players`() {
         val server = MockBukkit.mock()
@@ -1137,7 +1179,6 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         }
     }
 
-
     @Test
     fun `plugin reload failure keeps existing runtime active`() {
         val server = MockBukkit.mock()
@@ -1174,7 +1215,6 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         }
     }
 
-
     @Test
     fun `plugin starts BungeeCord integration and renders network placeholders`() {
         val server = MockBukkit.mock()
@@ -1190,7 +1230,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                     usingBungeeCord: true
                     checkForUpdates: false
                     databaseConnectionString: ""
-                """.trimIndent()
+                """.trimIndent(),
             )
             dataFolder.resolve("player-list.yml").writeText(
                 """
@@ -1198,7 +1238,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                     header: "%{server}|%{server-name}|%{bungeecord-online}|%{bungeecord-online-players}|%{online:lobby}|%{online:hub,lobby}"
                     footer: "Bungee Footer"
                     worlds: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
 
             server.pluginManager.enablePlugin(plugin)
@@ -1226,7 +1266,6 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         }
     }
 
-
     @Test
     fun `plugin migrates legacy config during Bukkit startup`() {
         val server = MockBukkit.mock()
@@ -1237,7 +1276,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             dataFolder.resolve("config.yml").writeText(
                 LEGACY_CONFIG
                     .replace("using-config: false", "using-config: true")
-                    .replace("using-bungeecord: true", "using-bungeecord: false")
+                    .replace("using-bungeecord: true", "using-bungeecord: false"),
             )
 
             server.pluginManager.enablePlugin(plugin)

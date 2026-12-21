@@ -1,11 +1,11 @@
 package dev.tarkan.titlemanager.bukkit.listeners
 
-import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
 import de.comahe.i18n4k.Locale
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
+import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
 import dev.tarkan.titlemanager.bukkit.extensions.toComponent
 import dev.tarkan.titlemanager.bukkit.localization.VersionCommandMessages
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import org.bukkit.event.player.PlayerJoinEvent
 import org.koin.java.KoinJavaComponent.inject
@@ -23,8 +23,8 @@ class UpdateNotificationListener(plugin: TitleManagerPlugin, coroutineScopeManag
             event.player.sendTitleManagerMessage(
                 VersionCommandMessages.updateAvailable.toComponent(
                     latestVersion,
-                    Locale.forLanguageTag(event.player.locale().toLanguageTag())
-                )
+                    Locale.forLanguageTag(event.player.locale().toLanguageTag()),
+                ),
             )
         }
     }

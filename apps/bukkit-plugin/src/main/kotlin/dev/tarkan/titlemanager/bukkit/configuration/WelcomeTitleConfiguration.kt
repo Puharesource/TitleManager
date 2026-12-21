@@ -27,7 +27,7 @@ abstract class WelcomeTitleConfigurationPart(
 data class WelcomeTitleConfiguration(
     val textFormat: TextFormat? = null,
     val firstJoin: FirstJoinTitleConfiguration = FirstJoinTitleConfiguration(),
-    val worlds: Map<String, WorldWelcomeTitleConfiguration> = mapOf("nether-world" to WorldWelcomeTitleConfiguration())
+    val worlds: Map<String, WorldWelcomeTitleConfiguration> = mapOf("nether-world" to WorldWelcomeTitleConfiguration()),
 ) : WelcomeTitleConfigurationPart()
 
 @Serializable

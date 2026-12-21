@@ -8,7 +8,7 @@ object RuntimeTextConstants {
 
     val SCOREBOARD_ENTRIES: Array<String> = arrayOf(
         "§0", "§1", "§2", "§3", "§4", "§5", "§6", "§7",
-        "§8", "§9", "§a", "§b", "§c", "§d", "§e", "§f"
+        "§8", "§9", "§a", "§b", "§c", "§d", "§e", "§f",
     )
 
     fun scoreboardEntry(index: Int): String = SCOREBOARD_ENTRIES[index]

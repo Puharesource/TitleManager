@@ -3,10 +3,9 @@ package dev.tarkan.titlemanager.bukkit.configuration
 import java.nio.file.Path
 import kotlin.io.path.outputStream
 
-fun isSplitConfigurationFile(name: String): Boolean =
-    name in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES ||
-        name == ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME ||
-        name == ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME || name == ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME
+fun isSplitConfigurationFile(name: String): Boolean = name in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES ||
+    name == ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME ||
+    name == ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME || name == ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME
 
 internal object ConfigurationFiles {
     const val DEFAULT_CONFIGURATION_DIRECTORY = "DefaultConfigs"
@@ -43,19 +42,17 @@ internal object ConfigurationFiles {
         GRADIENTS_CONFIGURATION_FILE_NAME,
         ANNOUNCER_CONFIGURATION_FILE_NAME,
         COUNTDOWNS_CONFIGURATION_FILE_NAME,
-        HOOKS_CONFIGURATION_FILE_NAME
+        HOOKS_CONFIGURATION_FILE_NAME,
     )
 
     fun defaultResourcePath(fileName: String): String = "$DEFAULT_CONFIGURATION_DIRECTORY/$fileName"
 
-    fun legacyBackupFileName(index: Int? = null): String {
-        return buildString {
-            append(LEGACY_CONFIGURATION_FILE_NAME)
-            append(LEGACY_BACKUP_SUFFIX)
-            if (index != null) {
-                append('-')
-                append(index)
-            }
+    fun legacyBackupFileName(index: Int? = null): String = buildString {
+        append(LEGACY_CONFIGURATION_FILE_NAME)
+        append(LEGACY_BACKUP_SUFFIX)
+        if (index != null) {
+            append('-')
+            append(index)
         }
     }
 }

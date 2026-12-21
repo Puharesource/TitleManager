@@ -1,7 +1,5 @@
 package dev.tarkan.titlemanager.bukkit.announcer
 
-import dev.tarkan.titlemanager.bukkit.context.Audience
-import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.api.Announcement
 import dev.tarkan.titlemanager.bukkit.api.AnnouncementActivation
 import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleHandle
@@ -10,6 +8,8 @@ import dev.tarkan.titlemanager.bukkit.api.Announcements
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementEntry
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerEntryConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
+import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
+import dev.tarkan.titlemanager.bukkit.context.Audience
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
@@ -21,19 +21,19 @@ import dev.tarkan.titlemanager.selection.TitleManagerSelector
 import dev.tarkan.titlemanager.time.CountdownClock
 import dev.tarkan.titlemanager.time.Timing
 import dev.tarkan.titlemanager.time.TitleManagerDuration
+import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
+import org.bukkit.scheduler.BukkitTask
 import java.io.Closeable
 import java.util.UUID
 import java.util.WeakHashMap
 import kotlin.time.TimeMark
-import org.bukkit.entity.Player
-import org.bukkit.plugin.Plugin
-import org.bukkit.scheduler.BukkitTask
 
 class AnnouncerService internal constructor(
     private val plugin: TitleManagerPlugin,
     manager: ConfigurationManager,
     private var playerContextManager: PlayerContextManager,
-    private var displays: AnnouncementDisplays
+    private var displays: AnnouncementDisplays,
 ) : Closeable {
     private var catalog = manager.announcements
     private var configuration = manager.announcerConfiguration
@@ -58,7 +58,9 @@ class AnnouncerService internal constructor(
         active.clear()
         val saved = if (starting && configuration.enabled && catalog.schedules.values.any { it.persistSelection }) {
             store.load()
-        } else emptyMap()
+        } else {
+            emptyMap()
+        }
         starting = false
         if (!configuration.enabled) {
             return
@@ -70,20 +72,27 @@ class AnnouncerService internal constructor(
             schedules.mapValuesTo(active) { (id, definition) ->
                 val counts = definition.messages.groupingBy { it.id }.eachCount()
                 Schedule(
-                    id, definition.interval, definition.initialDelay,
+                    id,
+                    definition.interval,
+                    definition.initialDelay,
                     definition.messages.mapIndexed { index, message ->
                         val entryId = message.id?.takeIf { counts[it] == 1 } ?: "#${index + 1}"
                         SelectionEntry(entryId, message, message.weight)
                     },
-                    definition.selection, definition.avoidRepeats, plugin.announcementSeed(id),
-                    warned = true // Configuration warnings are reported at load time.
+                    definition.selection,
+                    definition.avoidRepeats,
+                    plugin.announcementSeed(id),
+                    warned = true, // Configuration warnings are reported at load time.
                 )
             }
             val initial = now()
             active.forEach { (id, schedule) ->
                 val old = previous[id]
-                if (old != null) schedule.restore(old, initial)
-                else schedule.reset(initial, saved[id]?.takeIf { schedules.getValue(id).persistSelection })
+                if (old != null) {
+                    schedule.restore(old, initial)
+                } else {
+                    schedule.reset(initial, saved[id]?.takeIf { schedules.getValue(id).persistSelection })
+                }
             }
             startUpdates()
         }
@@ -96,7 +105,7 @@ class AnnouncerService internal constructor(
                     plugin,
                     Runnable { sendAnnouncement(name, announcement) },
                     intervalTicks,
-                    intervalTicks
+                    intervalTicks,
                 )
 
                 tasks += task
@@ -105,17 +114,22 @@ class AnnouncerService internal constructor(
 
     private fun startUpdates() {
         if (updateTask != null) return
-        updateTask = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
-            tick++
-            val now = now()
-            active.values.forEach { it.update(now) }
-            registrations.forEach { it.schedule.update(now) }
-            direct.removeAll { it.update(now) }
-            if (active.isEmpty() && registrations.isEmpty() && direct.isEmpty()) {
-                updateTask?.cancel()
-                updateTask = null
-            }
-        }, 1L, 1L)
+        updateTask = plugin.server.scheduler.runTaskTimer(
+            plugin,
+            Runnable {
+                tick++
+                val now = now()
+                active.values.forEach { it.update(now) }
+                registrations.forEach { it.schedule.update(now) }
+                direct.removeAll { it.update(now) }
+                if (active.isEmpty() && registrations.isEmpty() && direct.isEmpty()) {
+                    updateTask?.cancel()
+                    updateTask = null
+                }
+            },
+            1L,
+            1L,
+        )
     }
 
     // A schedule's update may run later in the same server tick as a Milestone.
@@ -178,7 +192,7 @@ class AnnouncerService internal constructor(
         override val owner: Plugin,
         override val id: String,
         val schedule: Schedule,
-        val messages: List<SelectionEntry<Announcement>>
+        val messages: List<SelectionEntry<Announcement>>,
     ) : AnnouncementScheduleHandle {
         override var isClosed = false
             private set
@@ -221,8 +235,16 @@ class AnnouncerService internal constructor(
                     "Announcement schedule '$id' needs unique nonblank message IDs, found '${it.id}'"
                 }
             }
-            val schedule = Schedule(id, options.interval, options.initialDelay, resolveEntries(messages),
-                options.selection, options.avoidRepeats, options.seed, owner)
+            val schedule = Schedule(
+                id,
+                options.interval,
+                options.initialDelay,
+                resolveEntries(messages),
+                options.selection,
+                options.avoidRepeats,
+                options.seed,
+                owner,
+            )
             registrations.firstOrNull { it.owner === owner && it.id == id }?.close()
             val handle = Registration(owner, id, schedule, messages)
             registrations += handle
@@ -241,8 +263,7 @@ class AnnouncerService internal constructor(
         override fun broadcast(message: Announcement) = broadcast(resolve(message), owner)
     }
 
-    internal fun broadcast(entry: AnnouncementEntry, owner: Plugin = plugin) =
-        activate(entry, Audience.Server, online(), owner)
+    internal fun broadcast(entry: AnnouncementEntry, owner: Plugin = plugin) = activate(entry, Audience.Server, online(), owner)
 
     internal fun broadcast(entry: AnnouncementEntry, players: Collection<Player>, owner: Plugin = plugin): AnnouncementActivation {
         val ids = players.asSequence().filter { it.isOnline }.map { it.uniqueId }.toSet()
@@ -258,7 +279,7 @@ class AnnouncerService internal constructor(
         entry: AnnouncementEntry,
         audience: Audience,
         recipients: Collection<UUID>,
-        owner: Plugin
+        owner: Plugin,
     ): AnnouncementActivation {
         if (recipients.isEmpty() && audience != Audience.Server) return AnnouncementActivation { false }
         val activation = deliver(now(), recipients, audience, entry, owner)
@@ -348,7 +369,7 @@ class AnnouncerService internal constructor(
         private val avoidRepeats: Boolean = false,
         private val seed: Long? = null,
         private val owner: Plugin = plugin,
-        private var warned: Boolean = false
+        private var warned: Boolean = false,
     ) {
         private var wait = initialDelay
         private var remaining = wait.quantity
@@ -357,9 +378,11 @@ class AnnouncerService internal constructor(
         private val pending = mutableListOf<Activation>()
         var latest: Activation? = null
             private set
-        private fun newSelector(): TitleManagerSelector<AnnouncementEntry> =
-            if (seed == null) TitleManagerSelector(strategy, avoidRepeats)
-            else TitleManagerSelector(strategy, avoidRepeats, seed)
+        private fun newSelector(): TitleManagerSelector<AnnouncementEntry> = if (seed == null) {
+            TitleManagerSelector(strategy, avoidRepeats)
+        } else {
+            TitleManagerSelector(strategy, avoidRepeats, seed)
+        }
         private lateinit var selector: TitleManagerSelector<AnnouncementEntry>
 
         fun discardPending() {
@@ -367,15 +390,17 @@ class AnnouncerService internal constructor(
             latest = null
         }
 
-        private fun remainingAt(now: Moment) =
-            if (paused) remaining else (remaining - (now.read(wait) - started.read(wait))).coerceAtLeast(0)
+        private fun remainingAt(now: Moment) = if (paused) remaining else (remaining - (now.read(wait) - started.read(wait))).coerceAtLeast(0)
 
         fun reading(now: Moment): ScheduleReading {
             val left = remainingAt(now)
-            return ScheduleReading(paused, when (wait.clock) {
-                TitleManagerDuration.Clock.TICKS -> TitleManagerDuration.ticks(left)
-                TitleManagerDuration.Clock.ELAPSED -> TitleManagerDuration.milliseconds(left)
-            })
+            return ScheduleReading(
+                paused,
+                when (wait.clock) {
+                    TitleManagerDuration.Clock.TICKS -> TitleManagerDuration.ticks(left)
+                    TitleManagerDuration.Clock.ELAPSED -> TitleManagerDuration.milliseconds(left)
+                },
+            )
         }
 
         fun pause(now: Moment): Boolean {
@@ -441,9 +466,11 @@ class AnnouncerService internal constructor(
         private fun select(): AnnouncementEntry {
             val choice = checkNotNull(selector.select(entries))
             choice.commit()
-            if (!warned) choice.warning?.let {
-                warned = true
-                owner.logger.warning("Announcement schedule '$id': ${it.message}")
+            if (!warned) {
+                choice.warning?.let {
+                    warned = true
+                    owner.logger.warning("Announcement schedule '$id': ${it.message}")
+                }
             }
             return choice.value
         }
@@ -455,7 +482,7 @@ class AnnouncerService internal constructor(
         audience: Audience,
         entry: AnnouncementEntry,
         owner: Plugin = plugin,
-        displays: AnnouncementDisplays = this.displays
+        displays: AnnouncementDisplays = this.displays,
     ): Activation {
         val activation = Activation(now, owner)
         fun track(player: Player, part: Part, handle: AutoCloseable?) {
@@ -523,13 +550,11 @@ class AnnouncerService internal constructor(
         }
     }
 
-    private fun AnnouncerEntryConfiguration.timing(): Timing {
-        return Timing(
-            (timings.fadeIn * 50).toUInt(),
-            (timings.stay * 50).toUInt(),
-            (timings.fadeOut * 50).toUInt()
-        )
-    }
+    private fun AnnouncerEntryConfiguration.timing(): Timing = Timing(
+        (timings.fadeIn * 50).toUInt(),
+        (timings.stay * 50).toUInt(),
+        (timings.fadeOut * 50).toUInt(),
+    )
 
     // Keep plugin handles, clocks and in-flight activations alive across a successful reload.
     internal fun detach() {

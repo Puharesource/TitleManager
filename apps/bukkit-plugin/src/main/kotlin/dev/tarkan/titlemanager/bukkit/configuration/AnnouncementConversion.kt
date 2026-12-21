@@ -4,7 +4,10 @@ import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
 import kotlinx.serialization.Serializable
 import org.snakeyaml.engine.v2.common.FlowStyle
 import org.snakeyaml.engine.v2.common.ScalarStyle
-import org.snakeyaml.engine.v2.nodes.*
+import org.snakeyaml.engine.v2.nodes.MappingNode
+import org.snakeyaml.engine.v2.nodes.ScalarNode
+import org.snakeyaml.engine.v2.nodes.SequenceNode
+import org.snakeyaml.engine.v2.nodes.Tag
 
 @Serializable
 data class AnnouncementConversion(val proposed: String, val applied: Boolean)

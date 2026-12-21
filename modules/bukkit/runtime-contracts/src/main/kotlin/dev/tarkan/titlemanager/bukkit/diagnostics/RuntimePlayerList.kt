@@ -11,7 +11,7 @@ import org.bukkit.entity.Player
  */
 class RuntimePlayerList<T : Any>(
     private val convert: (String) -> T,
-    private val deliver: (Player, T, T) -> Unit
+    private val deliver: (Player, T, T) -> Unit,
 ) {
     private val header = Field()
     private val footer = Field()

@@ -1,14 +1,14 @@
 package dev.tarkan.titlemanager.bukkit.command
 
 import dev.tarkan.titlemanager.bukkit.configuration.parseActionbarDuration
-import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import net.kyori.adventure.text.Component
 import java.util.TreeMap
 
 class CommandParameters(
     parameters: Collection<CommandParameter>,
-    val consumedArgumentCount: Int = parameters.size
+    val consumedArgumentCount: Int = parameters.size,
 ) {
     companion object {
         private val PARAMETER_REGEX = """^-(?<parameterName>[\w-]+)(?:=(?<value>[^ ]+))?${'$'}""".toRegex()
@@ -18,7 +18,7 @@ class CommandParameters(
             CommandParameterDefinition("fadein", aliases = setOf("fade-in"), tooltip = "Title fade-in ticks. Use -fadein=<ticks>."),
             CommandParameterDefinition("stay", tooltip = "Title stay ticks. Use -stay=<ticks>."),
             CommandParameterDefinition("fadeout", aliases = setOf("fade-out"), tooltip = "Title fade-out ticks. Use -fadeout=<ticks>."),
-            CommandParameterDefinition("radius", tooltip = "Limit a broadcast by radius. Use -radius=<blocks>.")
+            CommandParameterDefinition("radius", tooltip = "Limit a broadcast by radius. Use -radius=<blocks>."),
         )
         private val PARAMETER_NAMES = PARAMETER_DEFINITIONS.flatMapTo(mutableSetOf()) { it.names }
         private val ACTIONBAR_FLAGS = setOf("duration", "persistent", "expiration", "animationmode", "message")
@@ -43,13 +43,9 @@ class CommandParameters(
             return fromArguments(args.dropLast(1), acceptsDuration)
         }
 
-        fun isParameterArgument(input: String): Boolean {
-            return PARAMETER_REGEX.matches(input)
-        }
+        fun isParameterArgument(input: String): Boolean = PARAMETER_REGEX.matches(input)
 
-        fun completeParameter(prefix: String): List<String> {
-            return completeParameterSuggestions(prefix).map { it.text }
-        }
+        fun completeParameter(prefix: String): List<String> = completeParameterSuggestions(prefix).map { it.text }
 
         fun completeParameterSuggestions(prefix: String): List<CommandSuggestion> {
             if (!prefix.startsWith("-")) {
@@ -82,7 +78,7 @@ class CommandParameters(
 
     internal fun leadingOptions(
         args: List<String>,
-        validate: (name: String, value: String?) -> Unit
+        validate: (name: String, value: String?) -> Unit,
     ): Pair<CommandParameters, List<String>> {
         val options = args.takeWhile { it.startsWith('-') }.map {
             CommandParameter(it.drop(1).substringBefore('='), if ('=' in it) it.substringAfter('=') else null)
@@ -121,9 +117,7 @@ class CommandParameters(
 
     fun getValue(parameterName: String) = get(parameterName)?.value
 
-    operator fun plus(other: CommandParameters): CommandParameters {
-        return CommandParameters(entries + other.entries, consumedArgumentCount + other.consumedArgumentCount)
-    }
+    operator fun plus(other: CommandParameters): CommandParameters = CommandParameters(entries + other.entries, consumedArgumentCount + other.consumedArgumentCount)
 
     val duration: TitleManagerDuration?
         get() {
@@ -132,7 +126,7 @@ class CommandParameters(
             return try {
                 parseActionbarDuration(input)
             } catch (failure: IllegalArgumentException) {
-                throw CommandError("Invalid -duration=$input. ${failure.message}")
+                throw CommandError("Invalid -duration=$input. ${failure.message}", failure)
             }
         }
 
@@ -164,7 +158,7 @@ class CommandParameters(
 private data class CommandParameterDefinition(
     val name: String,
     val aliases: Set<String> = emptySet(),
-    val tooltip: String
+    val tooltip: String,
 ) {
     val names: Set<String> = aliases + name
     val suggestion: CommandSuggestion = CommandSuggestion("-$name", Component.text(tooltip))

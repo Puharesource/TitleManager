@@ -131,11 +131,12 @@ internal open class PaperBridge(property: String, revision: String) {
 
     // Only the direct module and connection fixtures link against the target's packet classes.
     // The rest of the plugin keeps MockBukkit's Bukkit and Adventure types.
+    private val adapterPackage = revision.replace("_R", "r").replace('_', 'p')
     val direct = object : ClassLoader(ModernPlayer::class.java.classLoader) {
         override fun loadClass(name: String): Class<*> {
             findLoadedClass(name)?.let { return it }
             return when {
-                name.startsWith("dev.tarkan.titlemanager.nms.direct.$revision.") ||
+                name.startsWith("dev.tarkan.titlemanager.nms.direct.$adapterPackage.") ||
                     name == playerClass ||
                     name == "net.minecraft.server.level.ServerPlayer" ||
                     name == "net.minecraft.server.network.ServerGamePacketListenerImpl" -> {

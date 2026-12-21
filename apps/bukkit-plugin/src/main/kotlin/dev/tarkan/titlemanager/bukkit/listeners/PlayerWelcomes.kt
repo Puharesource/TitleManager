@@ -20,7 +20,7 @@ internal class PlayerWelcomes(
     private val welcomes: WelcomeCatalog,
     private val storage: PlayerStorage,
     private val contexts: PlayerContextManager,
-    defaultFormat: TextFormat
+    defaultFormat: TextFormat,
 ) {
     private val format = welcomes.textFormat ?: defaultFormat
     private val pending = mutableMapOf<UUID, BukkitTask>()
@@ -29,7 +29,9 @@ internal class PlayerWelcomes(
     fun join(player: Player) {
         val context = if (player.hasPlayedBefore()) {
             welcomes.worlds[player.world.name]?.onJoin ?: welcomes.default
-        } else welcomes.firstJoin
+        } else {
+            welcomes.firstJoin
+        }
         greet(player, context)
     }
 
@@ -48,8 +50,11 @@ internal class PlayerWelcomes(
         val start = plugin.elapsedTimeSource.markNow()
         val uuid = player.uniqueId
         val seed = plugin.welcomeSeed(uuid, context.path)
-        val selector = if (seed == null) TitleManagerSelector<DisplayMessage>(context.selection, context.avoidRepeats)
-            else TitleManagerSelector<DisplayMessage>(context.selection, context.avoidRepeats, seed)
+        val selector = if (seed == null) {
+            TitleManagerSelector<DisplayMessage>(context.selection, context.avoidRepeats)
+        } else {
+            TitleManagerSelector<DisplayMessage>(context.selection, context.avoidRepeats, seed)
+        }
         storage.welcomeHistory(uuid, context.path)?.let { selector.restore(it, context.entries) }
         val preferences = storage.get(uuid)
         val canReceiveActionbar = preferences.isWelcomeActionbarEnabled && !contexts.getContext(player).actionbarSuspended
@@ -90,8 +95,12 @@ internal class PlayerWelcomes(
             after(message.delay) {
                 if (player.isOnline && player.world == world && storage.get(player).isWelcomeTitleEnabled) {
                     contexts.getContext(player).sendTitleAndSubtitle(
-                        message.title.orEmpty(), message.subtitle.orEmpty(), message.timings.clientTiming(),
-                        exactTiming = true, format = format, delivered = ::delivered
+                        message.title.orEmpty(),
+                        message.subtitle.orEmpty(),
+                        message.timings.clientTiming(),
+                        exactTiming = true,
+                        format = format,
+                        delivered = ::delivered,
                     )
                 }
             }
@@ -115,20 +124,25 @@ internal class PlayerWelcomes(
         // Run all due parts on the same server tick, in display order.
         var ticks = 0L
         lateinit var task: BukkitTask
-        task = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
-            ticks++
-            val elapsed = start.elapsedNow().inWholeMilliseconds
-            parts.removeAll { (delay, send) ->
-                val now = if (delay.clock == TitleManagerDuration.Clock.TICKS) ticks else elapsed
-                if (now < delay.quantity) return@removeAll false
-                send()
-                true
-            }
-            if (parts.isEmpty()) {
-                task.cancel()
-                pending.remove(uuid, task)
-            }
-        }, 1L, 1L)
+        task = plugin.server.scheduler.runTaskTimer(
+            plugin,
+            Runnable {
+                ticks++
+                val elapsed = start.elapsedNow().inWholeMilliseconds
+                parts.removeAll { (delay, send) ->
+                    val now = if (delay.clock == TitleManagerDuration.Clock.TICKS) ticks else elapsed
+                    if (now < delay.quantity) return@removeAll false
+                    send()
+                    true
+                }
+                if (parts.isEmpty()) {
+                    task.cancel()
+                    pending.remove(uuid, task)
+                }
+            },
+            1L,
+            1L,
+        )
         pending.put(uuid, task)?.cancel()
     }
 

@@ -2,7 +2,10 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.util.zip.ZipFile
-import kotlin.io.path.*
+import kotlin.io.path.bufferedReader
+import kotlin.io.path.isDirectory
+import kotlin.io.path.name
+import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -16,7 +19,9 @@ class ConfigurationSchemaPackageTest {
     fun `the release archive has the current schema for every split configuration`() {
         val files = with(ConfigurationFiles) {
             SPLIT_CONFIGURATION_FILE_NAMES + listOf(
-                ICONS_CONFIGURATION_FILE_NAME, STYLES_CONFIGURATION_FILE_NAME, WELCOME_CONFIGURATION_FILE_NAME
+                ICONS_CONFIGURATION_FILE_NAME,
+                STYLES_CONFIGURATION_FILE_NAME,
+                WELCOME_CONFIGURATION_FILE_NAME,
             )
         }
         val names = files.map { it.removeSuffix(".yml") + ".schema.json" }

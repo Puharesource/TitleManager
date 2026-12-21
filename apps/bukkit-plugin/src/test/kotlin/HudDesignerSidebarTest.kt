@@ -2,16 +2,25 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
 import dev.tarkan.titlemanager.bukkit.configuration.RuntimeConfigurationValidator
+import dev.tarkan.titlemanager.bukkit.configuration.convertSidebarOffline
+import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
-import dev.tarkan.titlemanager.bukkit.configuration.convertSidebarOffline
-import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import kotlin.io.path.*
-import kotlin.test.*
+import kotlin.io.path.copyTo
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class HudDesignerSidebarTest {
     @Test
@@ -37,7 +46,8 @@ class HudDesignerSidebarTest {
     @Test
     fun `a score style error identifies the source row before reversing it for delivery`(@TempDir folder: Path) {
         val file = folder.resolve("scoreboard.yml")
-        file.writeText("""
+        file.writeText(
+            """
             textFormat: minimessage
             rows: [Home]
             worlds:
@@ -45,7 +55,8 @@ class HudDesignerSidebarTest {
                 rows:
                   - { text: First, scoreStyle: "<gold>points" }
                   - Second
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val report = validateOffline(folder)
         assertEquals(1, report.exitCode)
         val message = report.errors.single()
@@ -57,7 +68,8 @@ class HudDesignerSidebarTest {
     @Test
     fun `a structured parent keeps explicit score styles and only its multiline world changes order`(@TempDir folder: Path) {
         val file = folder.resolve("scoreboard.yml")
-        file.writeText("""
+        file.writeText(
+            """
             title: Home
             scoreStyle: "&6"
             rows: [Top, Bottom]
@@ -68,7 +80,8 @@ class HudDesignerSidebarTest {
                 content: |-
                   Low
                   High
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val result = convertSidebarOffline(folder, apply = true)
         assertEquals(0, result.exitCode, result.errors.toString())
         val sidebar = ConfigurationManager(resources, folder).scoreboardConfiguration
@@ -127,15 +140,19 @@ class HudDesignerSidebarTest {
                 assertEquals(before.updateIntervalMilliseconds, after.updateIntervalMilliseconds, world)
                 assertEquals(before.showScores, after.showScores, world)
                 assertEquals(before.scoreStyle, after.scoreStyle, world)
-                if (before.rows != null) assertEquals(before.rows, after.rows, world)
-                else assertEquals(before.content.lines(), after.rows?.map { it.text }?.reversed(), world)
+                if (before.rows != null) {
+                    assertEquals(before.rows, after.rows, world)
+                } else {
+                    assertEquals(before.content.lines(), after.rows?.map { it.text }?.reversed(), world)
+                }
             }
         }
     }
 
     @Test
     fun `structured Sidebar keeps omitted fields distinct from explicit empty fields`(@TempDir folder: Path) {
-        folder.resolve("scoreboard.yml").writeText("""
+        folder.resolve("scoreboard.yml").writeText(
+            """
             scoreStyle: "&7"
             rows:
               - Simple
@@ -145,7 +162,8 @@ class HudDesignerSidebarTest {
                 scoreStyle: "&6&l"
                 fallback: ""
               - value: "%{balance}"
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val manager = ConfigurationManager(resources, folder)
         val sidebar = manager.scoreboardConfiguration
         assertTrue(sidebar.worlds.isEmpty())
@@ -169,9 +187,16 @@ class HudDesignerSidebarTest {
     }
     private val examples = Path.of("../../skills/titlemanager-minecraft-config/examples")
     private val resources = ConfigurationResourceProvider { javaClass.classLoader.getResourceAsStream(it) }
-    private val capabilities = RuntimeCapabilities("test", "main", listOf(
-        RuntimeCapability.TITLES, RuntimeCapability.ACTIONBAR, RuntimeCapability.PLAYER_LIST, RuntimeCapability.SIDEBAR
-    ).map { DiagnosticsStatus(it, RuntimeCapabilityStatus.AVAILABLE, "available") })
+    private val capabilities = RuntimeCapabilities(
+        "test",
+        "main",
+        listOf(
+            RuntimeCapability.TITLES,
+            RuntimeCapability.ACTIONBAR,
+            RuntimeCapability.PLAYER_LIST,
+            RuntimeCapability.SIDEBAR,
+        ).map { DiagnosticsStatus(it, RuntimeCapabilityStatus.AVAILABLE, "available") },
+    )
 
     @Test
     fun `balance requires Vault economy while the alternate Sidebar loads without providers`(@TempDir folder: Path) {

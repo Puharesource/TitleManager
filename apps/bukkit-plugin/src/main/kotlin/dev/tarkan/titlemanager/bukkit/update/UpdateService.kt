@@ -1,8 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.update
 
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
@@ -13,7 +13,7 @@ class UpdateService(
     private val plugin: TitleManagerPlugin,
     private val advancedConfiguration: AdvancedConfiguration,
     private val coroutineScopeManager: CoroutineScopeManager,
-    private val updateClient: UpdateClient
+    private val updateClient: UpdateClient,
 ) {
     private val latestVersionReference = AtomicReference<String?>(null)
 
@@ -64,7 +64,7 @@ internal class SemanticVersion private constructor(
     private val minor: Long,
     private val patch: Long,
     private val preRelease: List<String>,
-    private val buildMetadata: String?
+    private val buildMetadata: String?,
 ) : Comparable<SemanticVersion> {
     private val channel: ReleaseChannel = when (preRelease.firstOrNull()?.lowercase()) {
         null -> ReleaseChannel.STABLE
@@ -159,25 +159,26 @@ internal class SemanticVersion private constructor(
         }
     }
 
-private enum class ReleaseChannel {
-    STABLE,
-    BETA,
-    ALPHA,
-    SNAPSHOT,
-    OTHER;
+    private enum class ReleaseChannel {
+        STABLE,
+        BETA,
+        ALPHA,
+        SNAPSHOT,
+        OTHER,
+        ;
 
-    fun canUpdate(current: ReleaseChannel): Boolean = when (current) {
-        STABLE -> this == STABLE
-        BETA -> this == STABLE || this == BETA
-        ALPHA -> this == STABLE || this == BETA || this == ALPHA
-        SNAPSHOT -> this == STABLE || this == BETA || this == ALPHA || this == SNAPSHOT
-        OTHER -> false
+        fun canUpdate(current: ReleaseChannel): Boolean = when (current) {
+            STABLE -> this == STABLE
+            BETA -> this == STABLE || this == BETA
+            ALPHA -> this == STABLE || this == BETA || this == ALPHA
+            SNAPSHOT -> this == STABLE || this == BETA || this == ALPHA || this == SNAPSHOT
+            OTHER -> false
+        }
     }
-}
 }
 
 private fun String.toSemanticVersionNumberOrNull(): Long? {
-    if (isEmpty() || length > 1 && this[0] == '0') {
+    if (isEmpty() || (length > 1 && this[0] == '0')) {
         return null
     }
     if (!all { it.isDigit() }) {

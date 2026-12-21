@@ -9,8 +9,12 @@ import net.minecraft.network.protocol.game.ClientboundSetScorePacket
 object ScoreWriter {
     @JvmStatic
     fun packet(
-        entry: String, objective: String, score: Int,
-        present: Boolean, fixed: String?, styled: String?
+        entry: String,
+        objective: String,
+        score: Int,
+        present: Boolean,
+        fixed: String?,
+        styled: String?,
     ): ClientboundSetScorePacket {
         val format = when {
             !present -> null

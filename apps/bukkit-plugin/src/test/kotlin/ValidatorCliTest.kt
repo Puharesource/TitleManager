@@ -1,9 +1,9 @@
-import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
-import dev.tarkan.titlemanager.bukkit.configuration.UnsupportedLegacyFeatureException
-import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.RuntimeConfigurationValidator
+import dev.tarkan.titlemanager.bukkit.configuration.UnsupportedLegacyFeatureException
+import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.time.TitleManagerDuration
@@ -16,7 +16,27 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import java.util.jar.JarFile
-import kotlin.io.path.*
+import kotlin.io.path.Path
+import kotlin.io.path.bufferedReader
+import kotlin.io.path.copyTo
+import kotlin.io.path.createDirectories
+import kotlin.io.path.createDirectory
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.exists
+import kotlin.io.path.getLastModifiedTime
+import kotlin.io.path.getPosixFilePermissions
+import kotlin.io.path.inputStream
+import kotlin.io.path.isDirectory
+import kotlin.io.path.isReadable
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.notExists
+import kotlin.io.path.readLines
+import kotlin.io.path.readText
+import kotlin.io.path.relativeTo
+import kotlin.io.path.setPosixFilePermissions
+import kotlin.io.path.walk
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -28,11 +48,13 @@ class ValidatorCliTest {
     fun `older paths identify custom art without an alternative and respect intentional omissions`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("icons.yml").writeText("icons: {decoration: {sprite: 'hud:item/logo', fallback: ''}}")
-        candidate.resolve("player-list.yml").writeText("""
+        candidate.resolve("player-list.yml").writeText(
+            """
             textFormat: minimessage
             header: '<sprite:"hud:item/ruby">'
             footer: '<icon:decoration>Lobby'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val result = validateOffline(candidate, mapOf("server-version" to "1.21.8"))
         assertEquals(0, result.exitCode)
         assertContains(result.warnings.single { "header" in it }, "no readable fallback")
@@ -44,10 +66,12 @@ class ValidatorCliTest {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("aliases: {ore: 'Bad Key', owner: 'Bad Name'}")
         candidate.resolve("icons.yml").writeText("icons: {gem: {sprite: 'item/%{ore}', fallback: Gem}}")
-        candidate.resolve("scoreboard.yml").writeText("""
+        candidate.resolve("scoreboard.yml").writeText(
+            """
             textFormat: mixed
             rows: [{text: '<icon:gem>', value: '${'$'}{badge}'}]
-        """.trimIndent())
+            """.trimIndent(),
+        )
         candidate.resolve("animations").createDirectory().resolve("badge.txt")
             .writeText("[0;10;0]<head:%{owner}>\n[0;10;0]<sprite:item/%{papi:hud_material}>")
         val report = validateOffline(candidate)
@@ -61,17 +85,21 @@ class ValidatorCliTest {
     @Test
     fun `graphic checks separate unknown assets and dynamic values from unsupported delivery paths`() {
         val candidate = workspace.resolve("candidate").createDirectory()
-        candidate.resolve("icons.yml").writeText("""
+        candidate.resolve("icons.yml").writeText(
+            """
             icons:
               token: {sprite: 'hud:item/ruby', atlas: 'hud:gems', fallback: Ruby}
               portrait: {head: '%{player}', fallback: ''}
-        """.trimIndent())
-        candidate.resolve("scoreboard.yml").writeText("""
+            """.trimIndent(),
+        )
+        candidate.resolve("scoreboard.yml").writeText(
+            """
             textFormat: minimessage
             rows:
               - {text: '<icon:portrait>%{player}', value: '<icon:token>'}
               - {text: '<head:Alex:false>', value: '<sprite:items:item/diamond>'}
-        """.trimIndent())
+            """.trimIndent(),
+        )
 
         fun inspect(version: String) = validateOffline(candidate, mapOf("server-version" to version))
             .also { assertEquals(emptyList(), it.errors) }
@@ -92,7 +120,7 @@ class ValidatorCliTest {
         val title = candidate.resolve("welcome-title.yml")
         for (tag in listOf(
             "<shadow>", "<shadow:>", "<shadow:#abc>", "<shadow:#ffffffgg>", "<shadow:unknown>",
-            "<shadow:black:-0.1>", "<shadow:red:1.1>", "<shadow:red:NaN>", "<shadow:gold:0:1>", "<!shadow:red>"
+            "<shadow:black:-0.1>", "<shadow:red:1.1>", "<shadow:red:NaN>", "<shadow:gold:0:1>", "<!shadow:red>",
         )) {
             title.writeText("textFormat: mixed\ntitle: '$tag!'")
             val errors = validateOffline(candidate).errors
@@ -128,8 +156,11 @@ class ValidatorCliTest {
         examples.resolve("shadows").toFile().copyRecursively(candidate.toFile())
         val older = report(candidate, 0, "--server-version=1.21.3")
         val warnings = older.getValue("warnings").jsonArray.map { it.jsonPrimitive.content }.filter { "shadow" in it }
-        for (source in listOf("scoreboard.yml: scoreboard row 1 text", "animations/warning.txt: frame 3",
-            "animations/recipient.txt: frame 5")) {
+        for (source in listOf(
+            "scoreboard.yml: scoreboard row 1 text",
+            "animations/warning.txt: frame 3",
+            "animations/recipient.txt: frame 5",
+        )) {
             val warning = warnings.single { source in it }
             for (part in listOf("1.21.3", "1.21.4", "default")) assertContains(warning, part)
         }
@@ -147,11 +178,13 @@ class ValidatorCliTest {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("styles.yml").writeText("styles: {unused: {shadow: false}}")
         candidate.resolve("placeholder.yml").writeText("aliases: {badge: '<!shadow>Star</!shadow>'}")
-        candidate.resolve("player-list.yml").writeText("""
+        candidate.resolve("player-list.yml").writeText(
+            """
             textFormat: mixed
             header: '\<shadow:blue>'
             footer: '%{badge}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         candidate.resolve("welcome-title.yml").writeText("textFormat: legacy\ntitle: '<shadow:red>Hi'")
         val report = validateOffline(candidate, mapOf("server-version" to "1.21.3"))
         assertEquals(0, report.exitCode, report.errors.toString())
@@ -161,13 +194,15 @@ class ValidatorCliTest {
     @Test
     fun `only visible Sidebar scores warn about a shadow override`() {
         val candidate = workspace.resolve("candidate").createDirectory()
-        candidate.resolve("scoreboard.yml").writeText("""
+        candidate.resolve("scoreboard.yml").writeText(
+            """
             textFormat: minimessage
             rows:
               - {text: Visible, showScore: true, scoreStyle: '<!shadow>'}
               - {text: Hidden, scoreStyle: '<shadow:red>'}
               - {text: Fixed, showScore: true, value: '10', scoreStyle: '<shadow:gold>'}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val report = validateOffline(candidate, mapOf("server-version" to "1.21.3"))
         assertEquals(0, report.exitCode, report.errors.toString())
         assertContains(report.warnings.single { "shadow" in it }, "scoreboard.yml: rows[0].scoreStyle")
@@ -210,7 +245,7 @@ class ValidatorCliTest {
             "head: Steve, atlas: items" to "atlas",
             "sprite: item/diamond, atlas: Bad" to "atlas",
             "head: Bad Name" to "head",
-            "sprite: Bad" to "sprite"
+            "sprite: Bad" to "sprite",
         )) {
             candidate.resolve("icons.yml").writeText("icons: {currency: {$definition}}")
             val error = validateOffline(candidate).errors.single()
@@ -263,8 +298,11 @@ class ValidatorCliTest {
         report(candidate, 1, *flags("apply"), "--titles=unavailable")
         val result = report(candidate, 0, *flags("preview"))
         val text = result.getValue("textConversion").jsonObject.getValue("proposed").jsonObject
-        val changes = mapOf("welcome.yml" to "<yellow>Welcome</yellow>", "scoreboard.yml" to "<green>Row</green>",
-            "announcer.yml" to "<aqua>Title</aqua>")
+        val changes = mapOf(
+            "welcome.yml" to "<yellow>Welcome</yellow>",
+            "scoreboard.yml" to "<green>Row</green>",
+            "announcer.yml" to "<aqua>Title</aqua>",
+        )
         assertEquals(changes.keys, text.keys)
         for ((file, fragment) in changes) assertContains(text.getValue(file).jsonPrimitive.content, fragment)
         for (type in listOf("welcome", "sidebar", "announcement")) assertTrue("${type}Conversion" in result)
@@ -303,7 +341,7 @@ class ValidatorCliTest {
         val file = candidate.resolve("welcome-title.yml")
         for (tag in listOf(
             "<sprite>", "<sprite:>", "<sprite:item/stone", "<head:\"hud:bad>", "<sprite:Bad:item/diamond>", "<sprite:items:item/stone:extra>",
-            "<sprite:\"hud:\">", "<head>", "<head:>", "<head:Bad Name>", "<head:Alice:no>", "<head:Alice:true:extra>"
+            "<sprite:\"hud:\">", "<head>", "<head:>", "<head:Bad Name>", "<head:Alice:no>", "<head:Alice:true:extra>",
         )) {
             file.writeText("textFormat: minimessage\ntitle: 'Hi $tag!'")
             val errors = validateOffline(candidate).errors
@@ -350,7 +388,7 @@ class ValidatorCliTest {
             Triple("bad name", "bold: true", "name"),
             Triple("logo", "fallback: {text: Logo}", "font"),
             Triple("logo", "font: myserver:other, fallback: {text: ' '}", "fallback.text"),
-            Triple("logo", "font: myserver:logo, fallback: {text: Different}", "myserver:logo")
+            Triple("logo", "font: myserver:logo, fallback: {text: Different}", "myserver:logo"),
         )) {
             candidate.resolve("styles.yml").writeText("styles:\n  '$key': {$definition}")
             val error = validateOffline(candidate).errors.single()
@@ -389,7 +427,7 @@ class ValidatorCliTest {
             Triple("myserver:logo", "packId: wrong", "packId"),
             Triple("myserver:logo", "text: '  '", "text"),
             Triple("myserver:logo", "text: '\uE001'", "text"),
-            Triple("myserver:logo", "font: another:logo, text: My Server", "font")
+            Triple("myserver:logo", "font: another:logo, text: My Server", "font"),
         )) {
             advanced.writeText("fontFallbacks:\n  '$key': {$rule}")
             val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
@@ -416,11 +454,13 @@ class ValidatorCliTest {
     @Test
     fun `styled aliases are checked in the format of the referencing feature`() {
         val candidate = workspace.resolve("candidate").createDirectory()
-        candidate.resolve("placeholder.yml").writeText("""
+        candidate.resolve("placeholder.yml").writeText(
+            """
             aliases:
               badge: '<font:HUD:bad>VIP</font>'
               label: '%{badge} %{name}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val list = candidate.resolve("player-list.yml")
         list.writeText("textFormat: legacy\nheader: '%{label|upper}'")
         assertEquals(0, dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate).exitCode)
@@ -489,7 +529,7 @@ class ValidatorCliTest {
             "text: Hi, persistent: true, expiration: fade" to "expiration",
             "text: Hi, animationMode: loop" to "animationMode",
             "text: Hi, persistent: true, animationMode: stop" to "animationMode",
-            "text: '%{balance|format:missing}'" to "formats.missing"
+            "text: '%{balance|format:missing}'" to "formats.missing",
         )) {
             candidate.resolve("actionbar.yml").writeText("enabled: false\nmessages:\n  reward: {$entry}")
             val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
@@ -545,7 +585,7 @@ class ValidatorCliTest {
             "price: {pattern: '0.#0'}" to "formats.price.pattern",
             "price: {pattern: 'money'}" to "formats.price.pattern",
             "price: {pattern: ''}" to "formats.price.pattern",
-            "price: {pattern: '0.0000000000000'}" to "formats.price.pattern"
+            "price: {pattern: '0.0000000000000'}" to "formats.price.pattern",
         )) {
             candidate.resolve("placeholder.yml").writeText("formats: {$entry}")
             val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
@@ -560,7 +600,8 @@ class ValidatorCliTest {
     fun `background diagnostics inspect inherited text in enabled worlds only`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("welcome-actionbar.yml").writeText("enabled: false\nfirstJoin: {enabled: false}\nworlds: {}")
-        candidate.resolve("actionbar.yml").writeText("""
+        candidate.resolve("actionbar.yml").writeText(
+            """
             enabled: false
             textFormat: minimessage
             text: "<red><bold>%{balance}</bold>"
@@ -569,10 +610,16 @@ class ValidatorCliTest {
                 enabled: true
               quiet:
                 text: '%{group}'
-        """.trimIndent())
-        val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate, mapOf(
-            "actionbar" to "unavailable", "vault-economy" to "unavailable", "vault-groups" to "unavailable"
-        ))
+            """.trimIndent(),
+        )
+        val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(
+            candidate,
+            mapOf(
+                "actionbar" to "unavailable",
+                "vault-economy" to "unavailable",
+                "vault-groups" to "unavailable",
+            ),
+        )
         assertEquals(2, result.errors.size)
         assertContains(result.errors.first(), "actionbar.yml")
         assertContains(result.errors.first(), "capability 'actionbar'")
@@ -598,7 +645,7 @@ class ValidatorCliTest {
             "updateIntervalMilliseconds: 0" to "updateIntervalMilliseconds",
             "worlds:\n  arena:\n    updateIntervalMilliseconds: -1" to "worlds.arena.updateIntervalMilliseconds",
             "enabled: true\ntext: ' '" to "text",
-            "worlds:\n  arena:\n    enabled: true\n    text: ''" to "worlds.arena.text"
+            "worlds:\n  arena:\n    enabled: true\n    text: ''" to "worlds.arena.text",
         )) {
             candidate.resolve("actionbar.yml").writeText(yaml)
             val error = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate).errors.single()
@@ -643,7 +690,7 @@ class ValidatorCliTest {
             "name|trim:1" to "0 arguments",
             "name|replace::x" to "nonempty search text",
             "name||number" to "empty",
-            "unregistered|number" to "unregistered"
+            "unregistered|number" to "unregistered",
         )) {
             title.writeText("firstJoin:\n  title: '%{$pipeline}'")
             val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
@@ -662,7 +709,7 @@ class ValidatorCliTest {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("scoreboard.yml").writeText(
             "rows: [Keep]\nworlds:\n  dungeon:\n    enabled: false\n    content: |-\n" +
-                "      repeat\n".repeat(16)
+                "      repeat\n".repeat(16),
         )
         val errors = report(candidate, 1, "--sidebar-rows=apply").getValue("errors").toString()
         assertContains(errors, "scoreboard.yml")
@@ -704,10 +751,12 @@ class ValidatorCliTest {
     @Test
     fun `Announcement conversion rejects name collisions and competing requests without writing`() {
         val candidate = workspace.resolve("candidate").createDirectory()
-        candidate.resolve("announcer.yml").writeText("""
+        candidate.resolve("announcer.yml").writeText(
+            """
             announcements: {news: {titles: [Legacy]}}
             schedules: {news: {interval: 1m, messages: [{title: Existing}]}}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val result = report(candidate, 1, "--announcements=apply")
         assertContains(result.getValue("errors").toString(), "schedules.news already exists")
         report(candidate, 2, "--announcements=apply", "--sidebar-rows=apply")
@@ -717,7 +766,8 @@ class ValidatorCliTest {
     fun `Announcement preview preserves declared units and apply replaces only the selected legacy lists once`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val file = candidate.resolve("announcer.yml")
-        file.writeText("""
+        file.writeText(
+            """
             enabled: true
             textFormat: legacy
             announcements:
@@ -728,7 +778,8 @@ class ValidatorCliTest {
                 actionbar: [Welcome]
             messages: {info: {chat: [Tip]}}
             schedules: {tips: {interval: 1h, messages: [info]}}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val result = report(candidate, 0, "--announcements=preview")
         val proposed = result.getValue("announcementConversion").jsonObject.getValue("proposed").jsonPrimitive.content
         for (field in listOf("interval: 60s", "fadeIn: 20t", "stay: 75t", "fadeOut: 0t", "&aHello", "World", "Welcome")) {
@@ -768,7 +819,8 @@ class ValidatorCliTest {
     @Test
     fun `Sidebar preview displays the proposed file without editing the installation`() {
         val candidate = workspace.resolve("candidate").createDirectory()
-        candidate.resolve("scoreboard.yml").writeText("""
+        candidate.resolve("scoreboard.yml").writeText(
+            """
             title: "&6Server"
             content: |-
               &a%{name}
@@ -777,7 +829,8 @@ class ValidatorCliTest {
               Same
               ${'$'}{cycle:sunset}Top
             worlds: {}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val result = report(candidate, 0, "--sidebar-rows=preview")
         val preview = result.getValue("sidebarConversion").jsonObject
         val yaml = preview.getValue("proposed").jsonPrimitive.content
@@ -818,8 +871,12 @@ class ValidatorCliTest {
         candidate.resolve("advanced.yml").writeText("textFormat: minimessage")
         val welcome = candidate.resolve("welcome-title.yml")
         for (invalid in listOf(
-            "<color:missing>Hi</color>", "<font:HUD:bad>Hi</font>", "<gradient:red:nope>X</gradient>",
-            "<font:hud:bad:key>Hi</font>", "<font::label>Hi</font>", "<font:hud:>Hi</font>"
+            "<color:missing>Hi</color>",
+            "<font:HUD:bad>Hi</font>",
+            "<gradient:red:nope>X</gradient>",
+            "<font:hud:bad:key>Hi</font>",
+            "<font::label>Hi</font>",
+            "<font:hud:>Hi</font>",
         )) {
             welcome.writeText("firstJoin:\n  title: '$invalid'")
             val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
@@ -834,7 +891,8 @@ class ValidatorCliTest {
     @Test
     fun `MiniMessage warnings locate interrupted spans without flagging shorthand or reset`() {
         val candidate = workspace.resolve("candidate").createDirectory()
-        candidate.resolve("player-list.yml").writeText("""
+        candidate.resolve("player-list.yml").writeText(
+            """
             textFormat: mixed
             header: '<green>Players'
             footer: '<red>Alert<reset> normal'
@@ -844,7 +902,8 @@ class ValidatorCliTest {
                   &bRound
                   <gold><bold>Starts</gold>
                 footer: '${'$'}{round}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         candidate.resolve("animations").createDirectory().resolve("round.txt")
             .writeText("[0;20;0]<aqua>One\n[0;20;0]<red><italic>Two</red>")
         val result = dev.tarkan.titlemanager.bukkit.configuration.validateOffline(candidate)
@@ -880,8 +939,10 @@ class ValidatorCliTest {
         val warnings = report(candidate, 0).getValue("warnings").toString()
         assertTrue("welcome-actionbar.yml" !in warnings, warnings)
 
-        file.writeText(file.readText().replaceFirst("duration: 20t", "duration: 20")
-            .replaceFirst("duration: 1s", "duration: \"20\""))
+        file.writeText(
+            file.readText().replaceFirst("duration: 20t", "duration: 20")
+                .replaceFirst("duration: 1s", "duration: \"20\""),
+        )
         report(candidate, 0)
         val config = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, candidate).welcomeActionbarConfiguration
         assertEquals(20L, config.delayMilliseconds)
@@ -956,10 +1017,12 @@ class ValidatorCliTest {
     fun `location placeholders validate offline and a biome alias keeps explicit access`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("aliases: {Biome: forest}")
-        candidate.resolve("player-list.yml").writeText("""
+        candidate.resolve("player-list.yml").writeText(
+            """
             header: '%{builtin:x:1} %{builtin:y|fixed:2} %{builtin:z} %{builtin:coordinates}'
             footer: '%{builtin:yaw:2} %{builtin:pitch} %{builtin:direction:lower} %{biome} %{builtin:biome:title} %{builtin:dimension:upper}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
         assertContains(warning, "Biome")
         assertContains(warning, "%{builtin:biome}")
@@ -970,10 +1033,12 @@ class ValidatorCliTest {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("aliases: {GameMode: Adventure}")
         val header = candidate.resolve("player-list.yml")
-        header.writeText("""
+        header.writeText(
+            """
             header: '%{gamemode} %{builtin:gamemode:upper} %{builtin:uuid} %{builtin:locale:lower}'
             footer: '%{builtin:is-flying} %{builtin:is-sneaking} %{builtin:is-sprinting} %{builtin:is-swimming|default:Unknown} %{builtin:is-op}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
         assertContains(warning, "GameMode")
         assertContains(warning, "%{builtin:gamemode}")
@@ -987,10 +1052,12 @@ class ValidatorCliTest {
     fun `survival names validate offline and an air alias reports explicit access`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("aliases: {Air: Breeze}")
-        candidate.resolve("player-list.yml").writeText("""
+        candidate.resolve("player-list.yml").writeText(
+            """
             header: '%{food} %{food-percentage}% %{saturation} %{exhaustion:3}'
             footer: '%{air} %{builtin:air}/%{max-air} %{air-percentage|percent} %{air-seconds}s'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
         assertContains(warning, "Air")
         assertContains(warning, "%{builtin:air}")
@@ -1000,10 +1067,12 @@ class ValidatorCliTest {
     fun `XP names validate offline and a level alias keeps its meaning`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("aliases: {Level: Veteran}")
-        candidate.resolve("player-list.yml").writeText("""
+        candidate.resolve("player-list.yml").writeText(
+            """
             header: '%{level} %{builtin:level} %{xp}/%{xp-required}'
             footer: '%{builtin:xp-remaining} left %{xp-percentage:1}% %{total-xp|number}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
         assertContains(warning, "Level")
         assertContains(warning, "%{builtin:level}")
@@ -1012,12 +1081,14 @@ class ValidatorCliTest {
     @Test
     fun `computed aliases check required providers only for enabled references without defaults`() {
         val candidate = workspace.resolve("candidate").createDirectory()
-        candidate.resolve("placeholder.yml").writeText("""
+        candidate.resolve("placeholder.yml").writeText(
+            """
             aliases:
               badge: '%{rank} %{coins}'
               rank: '%{papi:hud_rank|title}'
               coins: '%{balance|round:2}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         fun validate(code: Int) = report(candidate, code, "--vault-economy=unavailable")
         validate(0)
         candidate.resolve("player-list.yml").writeText("header: '%{badge}'")
@@ -1038,7 +1109,7 @@ class ValidatorCliTest {
             "%{unknown-value}" to "unknown-value",
             "%{health|fixed:13}" to "0 to 12",
             "%{health|made-up}" to "made-up",
-            "%{health" to "}"
+            "%{health" to "}",
         )) {
             candidate.resolve("placeholder.yml").writeText("aliases: {stat: '$value'}")
             val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
@@ -1053,7 +1124,7 @@ class ValidatorCliTest {
         val candidate = workspace.resolve("candidate").createDirectory()
         for ((aliases, chain) in listOf(
             "A: '%{a|upper}'" to "A -> A",
-            "A: 'Hi %{B}', B: '%{Last|default:Guest}', Last: '%{a}'" to "A -> B -> Last -> A"
+            "A: 'Hi %{B}', B: '%{Last|default:Guest}', Last: '%{a}'" to "A -> B -> Last -> A",
         )) {
             candidate.resolve("placeholder.yml").writeText("aliases: {$aliases}")
             val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
@@ -1067,10 +1138,12 @@ class ValidatorCliTest {
     fun `a player placeholder collision warns once and suggests explicit access`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("placeholder.yml").writeText("aliases: {HeAlTh: Vitality, unit: points}")
-        candidate.resolve("player-list.yml").writeText("""
+        candidate.resolve("player-list.yml").writeText(
+            """
             header: '%{health} %{builtin:HEALTH} %{unit}'
             footer: '%{builtin:max-health} %{health-percentage:1}% %{hearts} %{builtin:max-hearts} %{builtin:absorption|round:1}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val warning = report(candidate, 0).getValue("warnings").jsonArray.single().jsonPrimitive.content
         assertContains(warning, "placeholder.yml")
         assertContains(warning, "HeAlTh")
@@ -1284,12 +1357,16 @@ class ValidatorCliTest {
     fun `capability diagnostics match plugin decisions and preserve unknowns`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val plugin = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, workspace.resolve("plugin"))
-        val capabilities = RuntimeCapabilities("test", "main", listOf(
-            DiagnosticsStatus("titles", "available", "supplied"),
-            DiagnosticsStatus("actionbar", "available", "supplied"),
-            DiagnosticsStatus("sidebar", "available", "supplied"),
-            DiagnosticsStatus("player-list", "unavailable", "supplied")
-        ))
+        val capabilities = RuntimeCapabilities(
+            "test",
+            "main",
+            listOf(
+                DiagnosticsStatus("titles", "available", "supplied"),
+                DiagnosticsStatus("actionbar", "available", "supplied"),
+                DiagnosticsStatus("sidebar", "available", "supplied"),
+                DiagnosticsStatus("player-list", "unavailable", "supplied"),
+            ),
+        )
         val failure = assertFailsWith<ConfigurationException> {
             RuntimeConfigurationValidator().validate(plugin, capabilities)
         }
@@ -1381,10 +1458,9 @@ class ValidatorCliTest {
         assertTrue(checks.any { "BungeeCord" in it.toString() && "server-name" in it.toString() })
     }
 
-    private fun report(candidate: Path, expectedExit: Int, vararg options: String) =
-        Json.parseToJsonElement(validate(candidate, expectedExit, "--json", *options)).jsonObject.also {
-            assertEquals(expectedExit.toString(), it.getValue("exitCode").jsonPrimitive.content)
-        }
+    private fun report(candidate: Path, expectedExit: Int, vararg options: String) = Json.parseToJsonElement(validate(candidate, expectedExit, "--json", *options)).jsonObject.also {
+        assertEquals(expectedExit.toString(), it.getValue("exitCode").jsonPrimitive.content)
+    }
 
     private fun validate(candidate: Path, expectedExit: Int, vararg options: String): String {
         val before = contents(candidate)
@@ -1397,7 +1473,10 @@ class ValidatorCliTest {
         val jar = Path(System.getProperty("validator.jar")).copyTo(workspace.resolve("TitleManager.jar"), overwrite = true)
         val process = ProcessBuilder(
             Path(System.getProperty("java.home"), "bin", "java").toString(),
-            "-jar", jar.name, candidate.name, *options
+            "-jar",
+            jar.name,
+            candidate.name,
+            *options,
         ).directory(workspace.toFile()).redirectErrorStream(true).start()
         try {
             assertTrue(process.waitFor(30, TimeUnit.SECONDS), "CLI timed out")
@@ -1413,5 +1492,7 @@ class ValidatorCliTest {
         Files.walk(directory).use { paths ->
             paths.toList().associate { it.relativeTo(directory) to if (it.isDirectory()) null else it.readText() }
         }
-    } else null
+    } else {
+        null
+    }
 }

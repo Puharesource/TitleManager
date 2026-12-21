@@ -11,11 +11,7 @@ internal object SafeModeCommandMessages {
     const val CONFIGURATION_FAILED = "TitleManager is running in safe mode because configuration failed to load."
     const val HELP = "Available safe-mode commands: /tm version, /tm diagnostics, /tm reload"
 
-    fun failureMessage(result: SafeModeReloadResult, failure: Throwable): String {
-        return result.failureMessage ?: failure.message ?: UNKNOWN_CONFIGURATION_ERROR
-    }
+    fun failureMessage(result: SafeModeReloadResult, failure: Throwable): String = result.failureMessage ?: failure.message ?: UNKNOWN_CONFIGURATION_ERROR
 
-    fun failureMessage(failure: Throwable): String {
-        return failure.message ?: UNKNOWN_CONFIGURATION_ERROR
-    }
+    fun failureMessage(failure: Throwable): String = failure.message ?: UNKNOWN_CONFIGURATION_ERROR
 }

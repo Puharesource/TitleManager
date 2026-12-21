@@ -1,5 +1,5 @@
-import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.bukkit.configuration.convertWelcomeOffline
+import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import org.bukkit.Location
 import org.bukkit.event.player.PlayerChangedWorldEvent
@@ -31,21 +31,25 @@ class HudDesignerWelcomeTest : TitleManagerPluginMockBukkitTestSupport() {
         try {
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             val folder = plugin.dataFolder.toPath()
-            folder.resolve("welcome-title.yml").writeText("""
+            folder.resolve("welcome-title.yml").writeText(
+                """
                 textFormat: minimessage
                 title: "<aqua>Welcome back</aqua>"
                 delayMilliseconds: 0
                 firstJoin: {title: "<red>Begin</red>", delayMilliseconds: 0}
                 worlds: {}
-            """.trimIndent())
-            folder.resolve("welcome-actionbar.yml").writeText("""
+                """.trimIndent(),
+            )
+            folder.resolve("welcome-actionbar.yml").writeText(
+                """
                 textFormat: legacy
                 title: "&eAgain"
                 delayMilliseconds: 0
                 firstJoin: {title: "&bStart", delayMilliseconds: 0}
                 worlds:
                   plaza: {title: "&6Market", delayMilliseconds: 0}
-            """.trimIndent())
+                """.trimIndent(),
+            )
             val report = convertWelcomeOffline(folder, apply = true)
             assertEquals(0, report.exitCode, report.errors.joinToString())
             server.pluginManager.enablePlugin(plugin)

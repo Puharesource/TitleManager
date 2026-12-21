@@ -15,7 +15,13 @@ import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.time.Timing
 import java.nio.file.Path
-import kotlin.io.path.*
+import kotlin.io.path.isDirectory
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.nameWithoutExtension
+import kotlin.io.path.readLines
+import kotlin.io.path.useLines
 
 /** A shared animation uses the format of the feature displaying it. */
 internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String> = buildList {
@@ -87,7 +93,9 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
         if (mode == TextFormat.LEGACY) continue
         if (file == ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME && " title " in setting) {
             text.splitTypedLineBreak(2).forEach { inspect("$file: $setting", it) }
-        } else inspect("$file: $setting", text)
+        } else {
+            inspect("$file: $setting", text)
+        }
     }
 }
 
@@ -120,7 +128,9 @@ internal fun ConfigurationManager.validatePlayback(folder: Path) {
 private fun ConfigurationManager.displayFormat(overrides: Map<String, TextFormat?>, file: String, setting: String): TextFormat {
     val format = if (file == ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME && setting.endsWith(".actionbar.text")) {
         welcomes?.actionbarTextFormat
-    } else overrides[file]
+    } else {
+        overrides[file]
+    }
     return format ?: advancedConfiguration.textFormat
 }
 
@@ -133,7 +143,7 @@ internal fun ConfigurationManager.featureFormats() = mapOf(
     ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME to playerListConfiguration.textFormat,
     ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME to scoreboardConfiguration.textFormat,
     ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME to countdownsConfiguration.textFormat,
-    ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME to announcerConfiguration.textFormat
+    ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME to announcerConfiguration.textFormat,
 )
 
 /** Follow the same animation and alias references for diagnostics and conversion. */
@@ -148,7 +158,7 @@ internal class FormattingSources(files: List<Path>, placeholders: PlaceholderCon
         location: String,
         source: String,
         alias: Boolean = false,
-        check: (String, String, List<IntermediaryVariablePlaceholderNode>) -> Unit
+        check: (String, String, List<IntermediaryVariablePlaceholderNode>) -> Unit,
     ) {
         val line = parser.parseLine(source)
         val variables = line.parseVariables().filterIsInstance<IntermediaryVariablePlaceholderNode>()

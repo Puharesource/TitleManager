@@ -3,8 +3,8 @@ package dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimePlayerList
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
@@ -15,7 +15,6 @@ import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
 import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.title.Title
-import java.time.Duration
 import net.md_5.bungee.api.ChatMessageType
 import net.md_5.bungee.api.chat.TextComponent
 import org.bukkit.Server
@@ -23,13 +22,14 @@ import org.bukkit.entity.Player
 import org.bukkit.scoreboard.DisplaySlot
 import org.bukkit.scoreboard.Objective
 import org.bukkit.scoreboard.Scoreboard
+import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 class BukkitApiRuntimeAdapter @JvmOverloads constructor(
     private val server: Server,
     private val serverVersion: RuntimeServerVersion = RuntimeServerVersion.from(server),
-    private val paper: PaperComponents? = PaperComponents.detect()
+    private val paper: PaperComponents? = PaperComponents.detect(),
 ) : RuntimeVersionModule {
     override val id = "bukkit-api"
     override val displayName = "$id (${serverVersion.displayVersion})"
@@ -37,12 +37,13 @@ class BukkitApiRuntimeAdapter @JvmOverloads constructor(
     override val capabilities get() = listOf(
         DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.ADVENTURE_API),
         DiagnosticsStatus(
-            RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.AVAILABLE,
-            if (paperActionbar) RuntimeCapabilityDetail.ADVENTURE_API else RuntimeCapabilityDetail.SPIGOT_CHAT_MESSAGE_TYPE_API
+            RuntimeCapability.ACTIONBAR,
+            RuntimeCapabilityStatus.AVAILABLE,
+            if (paperActionbar) RuntimeCapabilityDetail.ADVENTURE_API else RuntimeCapabilityDetail.SPIGOT_CHAT_MESSAGE_TYPE_API,
         ),
         DiagnosticsStatus(RuntimeCapability.PLAYER_LIST, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.ADVENTURE_API),
         DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.BUKKIT_SCOREBOARD_API),
-        DiagnosticsStatus(RuntimeCapability.DIRECT_NMS, RuntimeCapabilityStatus.UNAVAILABLE, "no direct module selected for ${serverVersion.displayVersion}")
+        DiagnosticsStatus(RuntimeCapability.DIRECT_NMS, RuntimeCapabilityStatus.UNAVAILABLE, "no direct module selected for ${serverVersion.displayVersion}"),
     )
 
     private val titleTimes = ConcurrentHashMap<UUID, BukkitApiTitleTicks>()
@@ -101,8 +102,7 @@ class BukkitApiRuntimeAdapter @JvmOverloads constructor(
         player.spigot().sendMessage(ChatMessageType.ACTION_BAR, *TextComponent.fromLegacyText(text))
     }
 
-    override fun createPlayerList(parse: (String) -> Component): RuntimePlayerList<*> =
-        RuntimePlayerList({ parse(it).toLegacyText() }, Player::setPlayerListHeaderFooter)
+    override fun createPlayerList(parse: (String) -> Component): RuntimePlayerList<*> = RuntimePlayerList({ parse(it).toLegacyText() }, Player::setPlayerListHeaderFooter)
 
     private var listFrames: ConvertedFrames<String>? = null
 
@@ -113,7 +113,7 @@ class BukkitApiRuntimeAdapter @JvmOverloads constructor(
             val frames = listFrames ?: ConvertedFrames<String>().also { listFrames = it }
             player.setPlayerListHeaderFooter(
                 frames.getOrPut(header) { header.toLegacyText() },
-                frames.getOrPut(footer) { footer.toLegacyText() }
+                frames.getOrPut(footer) { footer.toLegacyText() },
             )
         }
     }
@@ -128,9 +128,7 @@ class BukkitApiRuntimeAdapter @JvmOverloads constructor(
         titleTimes.clear()
     }
 
-    private fun ConcurrentHashMap<UUID, BukkitApiTitleTicks>.current(player: Player): BukkitApiTitleTicks {
-        return get(player.uniqueId) ?: DEFAULT_TITLE_TICKS
-    }
+    private fun ConcurrentHashMap<UUID, BukkitApiTitleTicks>.current(player: Player): BukkitApiTitleTicks = get(player.uniqueId) ?: DEFAULT_TITLE_TICKS
 
     private val scoreFormats by lazy { PaperScoreFormats.detect(server) }
 
@@ -139,9 +137,16 @@ class BukkitApiRuntimeAdapter @JvmOverloads constructor(
 
         player.scoreboard = scoreboard
 
-        return ScoreboardRuntimeSidebar(server, player, BukkitApiScoreboardHandler(
-            scoreboard, serverVersion.matchesNmsVersion("v1_17_R1"), scoreFormats, paper
-        ))
+        return ScoreboardRuntimeSidebar(
+            server,
+            player,
+            BukkitApiScoreboardHandler(
+                scoreboard,
+                serverVersion.matchesNmsVersion("v1_17_R1"),
+                scoreFormats,
+                paper,
+            ),
+        )
     }
 
     companion object {
@@ -149,7 +154,7 @@ class BukkitApiRuntimeAdapter @JvmOverloads constructor(
         private val DEFAULT_TITLE_TIMES = Title.Times.times(
             Duration.ofMillis(500),
             Duration.ofMillis(3500),
-            Duration.ofMillis(1000)
+            Duration.ofMillis(1000),
         )
 
         fun isCompatible(serverVersion: RuntimeServerVersion): Boolean {
@@ -166,34 +171,29 @@ class BukkitApiRuntimeAdapter @JvmOverloads constructor(
 private data class BukkitApiTitleTicks(
     val fadeIn: Int,
     val stay: Int,
-    val fadeOut: Int
+    val fadeOut: Int,
 ) {
     companion object {
-        fun from(times: Title.Times): BukkitApiTitleTicks {
-            return BukkitApiTitleTicks(
-                fadeIn = times.fadeIn().toTicks(),
-                stay = times.stay().toTicks(),
-                fadeOut = times.fadeOut().toTicks()
-            )
-        }
+        fun from(times: Title.Times): BukkitApiTitleTicks = BukkitApiTitleTicks(
+            fadeIn = times.fadeIn().toTicks(),
+            stay = times.stay().toTicks(),
+            fadeOut = times.fadeOut().toTicks(),
+        )
 
-        private fun Duration.toTicks(): Int {
-            return toMillis()
-                .coerceAtLeast(0)
-                .div(50)
-                .coerceAtMost(Int.MAX_VALUE.toLong())
-                .toInt()
-        }
+        private fun Duration.toTicks(): Int = toMillis()
+            .coerceAtLeast(0)
+            .div(50)
+            .coerceAtMost(Int.MAX_VALUE.toLong())
+            .toInt()
     }
 }
-
 
 private class BukkitApiScoreboardHandler(
     override val scoreboard: Scoreboard,
     private val limitedTeamFields: Boolean,
     override val scoreFormats: PaperScoreFormats?,
     override val paper: PaperComponents?,
-    title: String = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE
+    title: String = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE,
 ) : ScoreboardRuntimeSidebarHandler() {
     override val objective: Objective
     override val colors = if (limitedTeamFields) SidebarColors.SPIGOT else SidebarColors.PAPER

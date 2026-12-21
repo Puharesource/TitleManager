@@ -67,8 +67,13 @@ class PlayerContextListener(plugin: TitleManagerPlugin, coroutineScopeManager: C
                 builtIns.pollVisibility = true
                 continue
             }
-            plugin.server.pluginManager.registerEvent(type, this, EventPriority.MONITOR,
-                { _, event -> builtIns.visibilityChanged((event as PlayerEvent).player) }, plugin)
+            plugin.server.pluginManager.registerEvent(
+                type,
+                this,
+                EventPriority.MONITOR,
+                { _, event -> builtIns.visibilityChanged((event as PlayerEvent).player) },
+                plugin,
+            )
         }
 
         registerEventExecutor<PlayerQuitEvent> { event ->

@@ -1,6 +1,28 @@
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.*
+import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerEntryConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.BossBarProgress
+import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
+import dev.tarkan.titlemanager.bukkit.configuration.CountdownConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.HooksConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.IconsConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
+import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardFile
+import dev.tarkan.titlemanager.bukkit.configuration.SidebarRow
+import dev.tarkan.titlemanager.bukkit.configuration.StylesConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.TimeUnit
+import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.WelcomeConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.WelcomeTitleConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.readDefaultConfiguration
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.StructureKind
@@ -260,7 +282,7 @@ internal val configurationModels = with(ConfigurationFiles) {
         HOOKS_CONFIGURATION_FILE_NAME to serializer<HooksConfiguration>(),
         COUNTDOWNS_CONFIGURATION_FILE_NAME to serializer<CountdownConfiguration>(),
         STYLES_CONFIGURATION_FILE_NAME to serializer<StylesConfiguration>(),
-        ICONS_CONFIGURATION_FILE_NAME to serializer<IconsConfiguration>()
+        ICONS_CONFIGURATION_FILE_NAME to serializer<IconsConfiguration>(),
     )
 }
 
@@ -321,10 +343,12 @@ private fun StringBuilder.fields(model: SerialDescriptor, prefix: String) {
         appendLine("| `$key` | ${field.typeName()} | $unit | $required |")
         when (field.kind) {
             StructureKind.CLASS -> fields(field, "$key.")
+
             StructureKind.MAP -> {
                 val value = field.getElementDescriptor(1)
                 if (value.kind == StructureKind.CLASS) fields(value, "$key.*.")
             }
+
             else -> Unit
         }
     }
@@ -332,8 +356,11 @@ private fun StringBuilder.fields(model: SerialDescriptor, prefix: String) {
 
 private fun SerialDescriptor.typeName(): String = when (kind) {
     StructureKind.CLASS -> "object"
+
     StructureKind.MAP -> "map of ${getElementDescriptor(1).typeName()}"
+
     StructureKind.LIST -> "list of ${getElementDescriptor(0).typeName()}"
+
     else -> when (val name = serialName.substringAfterLast('.').removeSuffix("?")) {
         "YamlNode" -> "string or object"
         else -> name

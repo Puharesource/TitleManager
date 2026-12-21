@@ -8,14 +8,14 @@ import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
-import java.util.concurrent.ConcurrentHashMap
 import net.kyori.adventure.text.Component
+import java.util.concurrent.ConcurrentHashMap
 
 /** One instance per active configuration. Never retain arbitrary API text or player data. */
 internal class StaticHudText(
     private val plugin: TitleManagerPlugin,
     lists: PlayerListConfiguration,
-    sidebars: ScoreboardConfiguration
+    sidebars: ScoreboardConfiguration,
 ) {
     private val configured = buildSet {
         for (list in lists.worlds.values + lists) {
@@ -35,8 +35,7 @@ internal class StaticHudText(
     private val animations by lazy { ConcurrentHashMap<Pair<String, TextFormat>, TimelineAnimation<PlayerContext, HudFrame>>() }
 
     // Only configuration sources can enter the cache. Bind player inputs and clocks on playback.
-    fun animation(source: String, format: TextFormat, compile: () -> TimelineAnimation<PlayerContext, HudFrame>) =
-        if (source in configured) animations.computeIfAbsent(source to format) { compile() } else compile()
+    fun animation(source: String, format: TextFormat, compile: () -> TimelineAnimation<PlayerContext, HudFrame>) = if (source in configured) animations.computeIfAbsent(source to format) { compile() } else compile()
 
     // Key by immutable inputs including resolved text. Never retain a player, provider or delivery state.
     private val frames by lazy {

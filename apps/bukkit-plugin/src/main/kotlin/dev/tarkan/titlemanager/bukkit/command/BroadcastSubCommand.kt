@@ -10,7 +10,7 @@ abstract class BroadcastSubCommand(
     name: String,
     vararg aliases: String,
     description: MessageBundleLocalizedString,
-    permission: String? = null
+    permission: String? = null,
 ) : TitleManagerSubCommand(name, *aliases, description = description, permission = permission) {
 
     protected fun getRecipients(sender: CommandSender, parameters: CommandParameters): Collection<Player> {
@@ -38,10 +38,8 @@ abstract class BroadcastSubCommand(
         return getRecipientsWithinRadius(sender, radius)
     }
 
-    private fun getRecipientsWithinRadius(sender: Player, radius: Double): Collection<Player> {
-        return sender.getNearbyEntities(radius, radius, radius)
-            .filterIsInstance<Player>()
-            .toMutableSet()
-            .also { it.add(sender) }
-    }
+    private fun getRecipientsWithinRadius(sender: Player, radius: Double): Collection<Player> = sender.getNearbyEntities(radius, radius, radius)
+        .filterIsInstance<Player>()
+        .toMutableSet()
+        .also { it.add(sender) }
 }

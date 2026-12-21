@@ -8,11 +8,9 @@ import org.bukkit.Server
 import java.util.ServiceLoader
 
 class VersionModuleSelector(
-    private val directModuleFactories: List<RuntimeVersionModuleFactory> = emptyList()
+    private val directModuleFactories: List<RuntimeVersionModuleFactory> = emptyList(),
 ) {
-    fun select(server: Server): RuntimeVersionModule {
-        return select(server, RuntimeServerVersion.from(server))
-    }
+    fun select(server: Server): RuntimeVersionModule = select(server, RuntimeServerVersion.from(server))
 
     fun select(server: Server, serverVersion: RuntimeServerVersion) = select(server, serverVersion, PaperComponents.detect())
 
@@ -53,7 +51,7 @@ class VersionModuleSelector(
 
         return UnsupportedRuntimeVersionModule(
             serverVersion = serverVersion,
-            reason = "no direct module selected and no compatible Bukkit/Spigot API fallback is available"
+            reason = "no direct module selected and no compatible Bukkit/Spigot API fallback is available",
         )
     }
 
@@ -70,15 +68,13 @@ class VersionModuleSelector(
             RuntimeCapability.TITLES,
             RuntimeCapability.ACTIONBAR,
             RuntimeCapability.PLAYER_LIST,
-            RuntimeCapability.SIDEBAR
+            RuntimeCapability.SIDEBAR,
         )
 
         fun fromServiceLoader(
-            classLoader: ClassLoader = VersionModuleSelector::class.java.classLoader
-        ): VersionModuleSelector {
-            return VersionModuleSelector(
-                ServiceLoader.load(RuntimeVersionModuleFactory::class.java, classLoader).toList()
-            )
-        }
+            classLoader: ClassLoader = VersionModuleSelector::class.java.classLoader,
+        ): VersionModuleSelector = VersionModuleSelector(
+            ServiceLoader.load(RuntimeVersionModuleFactory::class.java, classLoader).toList(),
+        )
     }
 }

@@ -14,7 +14,7 @@ class ActionbarConfiguration(
     val text: String = "%{name} | %{ping}ms",
     val worlds: Map<String, WorldActionbarConfiguration> = emptyMap(),
     val animationMode: ActionbarAnimationMode = ActionbarAnimationMode.LOOP,
-    val messages: Map<String, ActionbarMessageConfiguration> = emptyMap()
+    val messages: Map<String, ActionbarMessageConfiguration> = emptyMap(),
 ) {
     init {
         for ((id, message) in messages) {
@@ -24,6 +24,7 @@ class ActionbarConfiguration(
     }
 
     @Transient internal val background = resolve(null)
+
     @Transient internal val worldBackgrounds = worlds.mapValues { resolve(it.key) }
 
     private fun resolve(world: String?): BackgroundActionbar? {
@@ -45,7 +46,7 @@ class WorldActionbarConfiguration(
     val enabled: Boolean? = null,
     @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long? = null,
     val text: String? = null,
-    val animationMode: ActionbarAnimationMode? = null
+    val animationMode: ActionbarAnimationMode? = null,
 )
 
 @Serializable
@@ -56,7 +57,7 @@ class ActionbarMessageConfiguration(
     val duration: TitleManagerDuration? = null,
     val persistent: Boolean = false,
     val expiration: ActionbarLifetime.Expiration? = null,
-    val animationMode: ActionbarAnimationMode? = null
+    val animationMode: ActionbarAnimationMode? = null,
 ) {
     internal fun validate(path: String, allowBlank: Boolean = false) {
         require(allowBlank || text.isNotBlank()) { "$path.text must not be blank" }

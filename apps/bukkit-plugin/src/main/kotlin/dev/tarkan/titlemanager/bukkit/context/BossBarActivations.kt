@@ -5,8 +5,8 @@ import dev.tarkan.titlemanager.bukkit.api.BossBarHandle
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarDefinition
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarDisplays
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarPresentation
-import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarType
+import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.MessageBossBar
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
@@ -38,11 +38,12 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     internal class Reference(
         val id: String,
         val type: BossBarType,
-        val apply: (BossBarDefinition) -> BossBarDefinition
+        val apply: (BossBarDefinition) -> BossBarDefinition,
     )
 
     private data class Identity(val owner: Plugin, val id: String)
     private val visible = mutableMapOf<UUID, Map<Identity, Activation>>()
+
     // A personal Welcome can start behind a mandatory bar and never be seen.
     private val unseenWelcomes = mutableMapOf<Audience, Activation>()
     private var sequence = 0L
@@ -129,15 +130,16 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         return changed
     }
 
-    fun broadcast(id: String, owner: Plugin = plugin, definition: BossBarDefinition? = null) =
-        activate(Key(id, owner, Audience.Server), definition)
+    fun broadcast(id: String, owner: Plugin = plugin, definition: BossBarDefinition? = null) = activate(Key(id, owner, Audience.Server), definition)
 
     fun broadcast(
-        id: String, players: Collection<Player>, owner: Plugin = plugin, definition: BossBarDefinition? = null
+        id: String,
+        players: Collection<Player>,
+        owner: Plugin = plugin,
+        definition: BossBarDefinition? = null,
     ) = activate(Key(id, owner, Audience.Targeted(players.mapTo(mutableSetOf()) { it.uniqueId })), definition)
 
-    fun show(id: String, player: Player, owner: Plugin = plugin, definition: BossBarDefinition? = null) =
-        activate(Key(id, owner, Audience.Personal(player.uniqueId)), definition)
+    fun show(id: String, player: Player, owner: Plugin = plugin, definition: BossBarDefinition? = null) = activate(Key(id, owner, Audience.Personal(player.uniqueId)), definition)
 
     internal fun canWelcome(player: Player, bar: MessageBossBar, optional: Boolean): Boolean {
         if (config == null) return false
@@ -150,8 +152,14 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     internal fun announce(audience: Audience, bar: MessageBossBar, format: TextFormat, owner: Plugin = plugin): Activation? {
         if (config == null || !bar.definition.enabledAnywhere) return null
         val timer = bar.displays.followedCountdown?.let { activeTimer(it, audience) ?: return null }
-        return start(Key(bar.id, owner, audience), bar.definition, bar.displays, bar.reference, timer,
-            format.takeIf { bar.localText })
+        return start(
+            Key(bar.id, owner, audience),
+            bar.definition,
+            bar.displays,
+            bar.reference,
+            timer,
+            format.takeIf { bar.localText },
+        )
     }
 
     internal fun requireSupport() {
@@ -176,12 +184,15 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         return start(key, bar, custom, reference, timer)
     }
 
-    private fun activeTimer(name: String, audience: Audience) =
-        countdowns?.existing(name, (audience as? Audience.Personal)?.player)?.takeIf { it.snapshot().active }
+    private fun activeTimer(name: String, audience: Audience) = countdowns?.existing(name, (audience as? Audience.Personal)?.player)?.takeIf { it.snapshot().active }
 
     private fun start(
-        key: Key, bar: BossBarDefinition, custom: BossBarDisplays?, reference: Reference?, timer: Countdown?,
-        localFormat: TextFormat? = null
+        key: Key,
+        bar: BossBarDefinition,
+        custom: BossBarDisplays?,
+        reference: Reference?,
+        timer: Countdown?,
+        localFormat: TextFormat? = null,
     ): Activation {
         val activation = Activation(key, bar.type, bar.duration, custom, reference, timer, localFormat)
         active.put(key, activation)?.stop()
@@ -194,10 +205,9 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         it.key.owner === plugin && (player == null || player.uniqueId in it.key.audience)
     }
 
-    internal fun current(player: Player, id: String): Activation? =
-        visible[player.uniqueId]?.get(Identity(plugin, id)) ?: managed(player)
-            .filter { it.key.id == id && it.includes(player.uniqueId) }
-            .reduceOrNull { best, next -> if (next.outranks(best)) next else best }
+    internal fun current(player: Player, id: String): Activation? = visible[player.uniqueId]?.get(Identity(plugin, id)) ?: managed(player)
+        .filter { it.key.id == id && it.includes(player.uniqueId) }
+        .reduceOrNull { best, next -> if (next.outranks(best)) next else best }
 
     internal fun broadcasts() = managed().filter {
         it.key.audience is Audience.Targeted || it.key.audience == Audience.Server
@@ -207,11 +217,17 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         // Reconcile once, so clearing an override cannot briefly show a covered broadcast.
         for (bar in managed(player)) {
             if (bar.key.audience == Persistent) continue
-            if (player == null || bar.key.audience is Audience.Personal) bar.stop()
-            else bar.exclude(player.uniqueId)
+            if (player == null || bar.key.audience is Audience.Personal) {
+                bar.stop()
+            } else {
+                bar.exclude(player.uniqueId)
+            }
         }
-        if (player == null) refresh(Audience.Server)
-        else reconcile(contexts.getContext(player), mutableMapOf())
+        if (player == null) {
+            refresh(Audience.Server)
+        } else {
+            reconcile(contexts.getContext(player), mutableMapOf())
+        }
     }
 
     private fun updateTask() {
@@ -219,12 +235,17 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             task?.cancel()
             task = null
         } else if (task == null) {
-            task = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
-                // Resolve replacements only after every timer has advanced to this tick.
-                val affected = mutableSetOf<UUID>()
-                updating.toList().forEach { it.tick(affected) }
-                if (affected.isNotEmpty()) refresh(Audience.Targeted(affected))
-            }, 1L, 1L)
+            task = plugin.server.scheduler.runTaskTimer(
+                plugin,
+                Runnable {
+                    // Resolve replacements only after every timer has advanced to this tick.
+                    val affected = mutableSetOf<UUID>()
+                    updating.toList().forEach { it.tick(affected) }
+                    if (affected.isNotEmpty()) refresh(Audience.Targeted(affected))
+                },
+                1L,
+                1L,
+            )
         }
     }
 
@@ -259,9 +280,12 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
                 selected[candidate.identity] = candidate
             }
         }
-        val ordered = selected.values.sortedWith(compareBy(
-            { it.display.bar.order }, { settings.positions[it.identity.id] }
-        ))
+        val ordered = selected.values.sortedWith(
+            compareBy(
+                { it.display.bar.order },
+                { settings.positions[it.identity.id] },
+            ),
+        )
         val limit = settings.maxVisibleBars ?: return ordered
         var slots = limit - ordered.count { it.display.bar.mandatory }
         return ordered.filter { it.display.bar.mandatory || slots-- > 0 }
@@ -276,8 +300,11 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         // Native bars append. Keep the longest prefix already in the right relative order.
         var retained = 0
         for ((id, old) in previous) {
-            if (desired.getOrNull(retained)?.identity == id) retained++
-            else old.detach(player)?.close()
+            if (desired.getOrNull(retained)?.identity == id) {
+                retained++
+            } else {
+                old.detach(player)?.close()
+            }
         }
         for ((index, candidate) in desired.withIndex()) {
             val (activation, display) = candidate
@@ -330,7 +357,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         internal var custom: BossBarDisplays? = null,
         internal val reference: Reference? = null,
         internal val timer: Countdown? = null,
-        private val localFormat: TextFormat? = null
+        private val localFormat: TextFormat? = null,
     ) : BossBarHandle {
         private val run = timer?.runNumber
         internal val startedOrder = sequence++
@@ -358,12 +385,10 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         internal val lastDisplays = mutableMapOf<UUID, BossFrame>()
 
         // Replacing an overlapping broadcast updates priority without moving the owner's slot.
-        internal fun outranks(other: Activation) =
-            key.audience.priority > other.key.audience.priority ||
-                (key.audience.priority == other.key.audience.priority && startedOrder > other.startedOrder)
+        internal fun outranks(other: Activation) = key.audience.priority > other.key.audience.priority ||
+            (key.audience.priority == other.key.audience.priority && startedOrder > other.startedOrder)
 
-        internal fun includes(player: UUID) =
-            player in key.audience && player !in hidden && remaining?.quantity != 0L
+        internal fun includes(player: UUID) = player in key.audience && player !in hidden && remaining?.quantity != 0L
 
         internal fun exclude(player: UUID) = isActive && includes(player) && hidden.add(player)
 
@@ -409,18 +434,26 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
 
         val remaining get() = when (duration?.clock) {
             null -> null
+
             TitleManagerDuration.Clock.TICKS -> TitleManagerDuration.ticks((duration.quantity - ticks).coerceAtLeast(0))
+
             TitleManagerDuration.Clock.ELAPSED -> TitleManagerDuration.milliseconds(
-                (duration.quantity - started.elapsedNow().inWholeMilliseconds).coerceAtLeast(0)
+                (duration.quantity - started.elapsedNow().inWholeMilliseconds).coerceAtLeast(0),
             )
         }
 
-        internal fun sample() = BossBarSample(started.elapsedNow().inWholeMilliseconds, ticks,
-            duration?.let { 100.0 * checkNotNull(remaining).quantity / it.quantity })
+        internal fun sample() = BossBarSample(
+            started.elapsedNow().inWholeMilliseconds,
+            ticks,
+            duration?.let { 100.0 * checkNotNull(remaining).quantity / it.quantity },
+        )
 
         internal fun schedule() {
-            if (isActive && (duration != null || timer != null || dynamicViews.isNotEmpty())) updating.add(this)
-            else updating.remove(this)
+            if (isActive && (duration != null || timer != null || dynamicViews.isNotEmpty())) {
+                updating.add(this)
+            } else {
+                updating.remove(this)
+            }
             updateTask()
         }
 
@@ -429,11 +462,13 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             view.session.update(view.playback.refreshFonts())
         }
 
-        internal fun showing(player: UUID, display: BossBarPresentation) =
-            views[player]?.playback?.presentation === display
+        internal fun showing(player: UUID, display: BossBarPresentation) = views[player]?.playback?.presentation === display
 
         internal fun attach(
-            context: PlayerContext, definition: BossBarPresentation, sample: BossBarSample, existing: RenderedBossBar?
+            context: PlayerContext,
+            definition: BossBarPresentation,
+            sample: BossBarSample,
+            existing: RenderedBossBar?,
         ) {
             val format = localFormat?.takeIf { definition.bar.worlds[context.player.world.name]?.text == null }
                 ?: config?.textFormat

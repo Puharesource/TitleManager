@@ -8,12 +8,12 @@ import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.time.TitleManagerDuration
-import java.nio.file.Path
-import kotlin.io.path.name
-import kotlin.io.path.readText
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import java.nio.file.Path
+import kotlin.io.path.name
+import kotlin.io.path.readText
 
 @Serializable
 class BossBarsConfiguration(
@@ -21,7 +21,7 @@ class BossBarsConfiguration(
     val enabled: Boolean = false,
     @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long = 50,
     val maxVisibleBars: Int? = null,
-    val bars: Map<String, BossBarDefinition> = emptyMap()
+    val bars: Map<String, BossBarDefinition> = emptyMap(),
 ) {
     init {
         require(updateIntervalMilliseconds > 0) { "updateIntervalMilliseconds must be positive" }
@@ -63,7 +63,7 @@ class WorldBossBarConfiguration(
     val color: String? = null,
     val style: String? = null,
     val progress: YamlNode? = null,
-    val effects: WorldBossBarEffects? = null
+    val effects: WorldBossBarEffects? = null,
 ) {
     internal fun resolve(base: BossBarDefinition) = base.copy(
         enabled = enabled ?: base.enabled,
@@ -76,8 +76,8 @@ class WorldBossBarConfiguration(
         effects = BossBarEffects(
             effects?.darkenSky ?: base.effects.darkenSky,
             effects?.playMusic ?: base.effects.playMusic,
-            effects?.fog ?: base.effects.fog
-        )
+            effects?.fog ?: base.effects.fog,
+        ),
     )
 }
 
@@ -85,7 +85,7 @@ class WorldBossBarConfiguration(
 class WorldBossBarEffects(
     val darkenSky: Boolean? = null,
     val playMusic: Boolean? = null,
-    val fog: Boolean? = null
+    val fog: Boolean? = null,
 )
 
 internal fun BossBarDefinition.display(path: String): BossBarPresentation {
@@ -127,9 +127,12 @@ internal class BossBarPresentation(val path: String, val bar: BossBarDefinition,
         progress.current?.let { put("progress.current", it) }
         progress.max?.let { put("progress.max", it) }
     }
+
     // Aliases, animation files and player values can depend on the viewer.
     val sharedProgress = progress.countdown == null && listOfNotNull(progress.value, progress.current, progress.max).all { input ->
-        if (!input.dynamic()) true else {
+        if (!input.dynamic()) {
+            true
+        } else {
             val node = IntermediaryParser().parseLine(input).parse().singleOrNull() as? IntermediaryVariablePlaceholderNode
             node?.id?.substringBefore('|')?.lowercase() in setOf("online", "online-players", "max", "max-players")
         }
@@ -177,7 +180,7 @@ internal class BossBarProgress(
     val inverted: Boolean = false,
     @TimeUnit("ticks or elapsed")
     @Serializable(with = ActionbarDurationSerializer::class)
-    val transition: TitleManagerDuration? = null
+    val transition: TitleManagerDuration? = null,
 ) {
     fun validate(path: String, type: BossBarType) {
         require(!follow || (countdown != null && type == BossBarType.CONTROLLED)) {
@@ -190,6 +193,7 @@ internal class BossBarProgress(
             require(current == null && max == null) { "$path uses either value or current and max" }
             when (value) {
                 "remaining", "elapsed" -> require(type == BossBarType.TIMED) { "$path requires a timed bar for $value" }
+
                 else -> require(value.dynamic() || value.toDoubleOrNull()?.let { it in 0.0..100.0 } == true) {
                     "$path must be between 0 and 100"
                 }
@@ -208,9 +212,14 @@ internal fun String.dynamic() = "%{" in this || "${'$'}{" in this
 
 @Serializable
 enum class BossBarType {
-    @SerialName("persistent") PERSISTENT,
-    @SerialName("timed") TIMED,
-    @SerialName("controlled") CONTROLLED
+    @SerialName("persistent")
+    PERSISTENT,
+
+    @SerialName("timed")
+    TIMED,
+
+    @SerialName("controlled")
+    CONTROLLED,
 }
 
 @Serializable
@@ -227,7 +236,7 @@ data class BossBarDefinition(
     val style: String = "solid",
     val progress: YamlNode? = null,
     val effects: BossBarEffects = BossBarEffects(),
-    val worlds: Map<String, WorldBossBarConfiguration> = emptyMap()
+    val worlds: Map<String, WorldBossBarConfiguration> = emptyMap(),
 ) {
     internal val enabledAnywhere get() = enabled || worlds.values.any { it.enabled == true }
 }
@@ -236,5 +245,5 @@ data class BossBarDefinition(
 class BossBarEffects(
     val darkenSky: Boolean = false,
     val playMusic: Boolean = false,
-    val fog: Boolean = false
+    val fog: Boolean = false,
 )

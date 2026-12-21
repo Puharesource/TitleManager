@@ -9,7 +9,7 @@ abstract class WelcomeActionbarConfigurationPart(
 
     @TimeUnit("milliseconds") val delayMilliseconds: Long = 1000,
 
-    val title: String = "Welcome to My Server"
+    val title: String = "Welcome to My Server",
 ) {
     @TimeUnit("ticks or elapsed")
     @Serializable(with = ActionbarDurationSerializer::class)
@@ -24,7 +24,7 @@ abstract class WelcomeActionbarConfigurationPart(
 data class WelcomeActionbarConfiguration(
     val textFormat: TextFormat? = null,
     val firstJoin: FirstJoinActionbarConfiguration = FirstJoinActionbarConfiguration(),
-    val worlds: Map<String, WorldWelcomeActionbarConfiguration> = mapOf("nether-world" to WorldWelcomeActionbarConfiguration())
+    val worlds: Map<String, WorldWelcomeActionbarConfiguration> = mapOf("nether-world" to WorldWelcomeActionbarConfiguration()),
 ) : WelcomeActionbarConfigurationPart()
 
 @Serializable

@@ -125,18 +125,30 @@ private fun StringBuilder.animations(registry: AnimationPlaceholderRegistry<Play
     appendLine("| --- | --- |")
     for (key in registry.keys.sorted()) {
         val motion = dev.tarkan.titlemanager.animation.Motion.byId[key]
-        val (data, effect) = if (motion != null) ":" + motion.example to motion.description else when (key) {
-            "countdown" -> ":10" to "Count down from ten"
-            "text_write" -> ":Ravenhold" to "Type the text"
-            "text_delete" -> ":Ravenhold" to "Erase the text"
-            "marquee" -> ":[0;2;0][8]Ravenhold" to "Scroll through eight characters at a time"
-            "shine" -> ":[0;2;0][&6;&e]Ravenhold" to "Sweep yellow across gold"
-            "cycle" -> ":sunset" to "Cycle the colour of following text"
-            "gradient" -> ":[sunset]Ravenhold" to "Move a named gradient across text"
-            "cgradient" -> ":[sunset]Ravenhold" to "Fit a moving gradient to the text length"
-            else -> {
-                check("$key.txt" in DefaultAnimationFiles.FILE_NAMES) { "Describe the registered animation $key" }
-                "" to "Shipped file `animations/$key.txt`"
+        val (data, effect) = if (motion != null) {
+            ":" + motion.example to motion.description
+        } else {
+            when (key) {
+                "countdown" -> ":10" to "Count down from ten"
+
+                "text_write" -> ":Ravenhold" to "Type the text"
+
+                "text_delete" -> ":Ravenhold" to "Erase the text"
+
+                "marquee" -> ":[0;2;0][8]Ravenhold" to "Scroll through eight characters at a time"
+
+                "shine" -> ":[0;2;0][&6;&e]Ravenhold" to "Sweep yellow across gold"
+
+                "cycle" -> ":sunset" to "Cycle the colour of following text"
+
+                "gradient" -> ":[sunset]Ravenhold" to "Move a named gradient across text"
+
+                "cgradient" -> ":[sunset]Ravenhold" to "Fit a moving gradient to the text length"
+
+                else -> {
+                    check("$key.txt" in DefaultAnimationFiles.FILE_NAMES) { "Describe the registered animation $key" }
+                    "" to "Shipped file `animations/$key.txt`"
+                }
             }
         }
         val example = "\${$key$data}"

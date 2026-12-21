@@ -1,6 +1,6 @@
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
-import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.RuntimeConfigurationValidator
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
@@ -29,8 +29,8 @@ class RuntimeConfigurationValidatorTest {
             RuntimeConfigurationValidator().validate(
                 configurationManager(),
                 capabilities(
-                    DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.UNAVAILABLE, "unsupported in test")
-                )
+                    DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.UNAVAILABLE, "unsupported in test"),
+                ),
             )
         }
 
@@ -50,9 +50,9 @@ class RuntimeConfigurationValidatorTest {
                         DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.UNAVAILABLE, "title unsupported"),
                         DiagnosticsStatus(RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.UNAVAILABLE, "actionbar unsupported"),
                         DiagnosticsStatus(RuntimeCapability.PLAYER_LIST, RuntimeCapabilityStatus.UNAVAILABLE, "player-list unsupported"),
-                        DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.UNAVAILABLE, "sidebar unsupported")
-                    )
-                )
+                        DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.UNAVAILABLE, "sidebar unsupported"),
+                    ),
+                ),
             )
         }
 
@@ -124,7 +124,7 @@ class RuntimeConfigurationValidatorTest {
                                   - "Announced title"
                                 actionbar:
                                   - "Announced actionbar"
-                        """.trimIndent()
+                        """.trimIndent(),
                     )
                 },
                 RuntimeCapabilities(
@@ -134,9 +134,9 @@ class RuntimeConfigurationValidatorTest {
                         DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.UNAVAILABLE, "title unsupported"),
                         DiagnosticsStatus(RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.UNAVAILABLE, "actionbar unsupported"),
                         DiagnosticsStatus(RuntimeCapability.PLAYER_LIST, RuntimeCapabilityStatus.AVAILABLE, "player-list supported"),
-                        DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.AVAILABLE, "sidebar supported")
-                    )
-                )
+                        DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.AVAILABLE, "sidebar supported"),
+                    ),
+                ),
             )
         }
 
@@ -157,10 +157,10 @@ class RuntimeConfigurationValidatorTest {
                         usingBungeeCord: true
                         checkForUpdates: false
                         databaseConnectionString: ""
-                    """.trimIndent()
+                    """.trimIndent(),
                 )
             },
-            capabilities()
+            capabilities(),
         )
     }
 
@@ -175,10 +175,10 @@ class RuntimeConfigurationValidatorTest {
                             header: "%{server} %{server-name}"
                             footer: "%{bungeecord-online} %{bungeecord-online-players}"
                             worlds: {}
-                        """.trimIndent()
+                        """.trimIndent(),
                     )
                 },
-                capabilities()
+                capabilities(),
             )
         }
 
@@ -201,7 +201,7 @@ class RuntimeConfigurationValidatorTest {
                         usingBungeeCord: true
                         checkForUpdates: false
                         databaseConnectionString: ""
-                    """.trimIndent()
+                    """.trimIndent(),
                 )
                 resolve("player-list.yml").writeText(
                     """
@@ -209,10 +209,10 @@ class RuntimeConfigurationValidatorTest {
                         header: "%{server} %{server-name}"
                         footer: "%{bungeecord-online} %{bungeecord-online-players}"
                         worlds: {}
-                    """.trimIndent()
+                    """.trimIndent(),
                 )
             },
-            capabilities()
+            capabilities(),
         )
     }
 
@@ -220,7 +220,7 @@ class RuntimeConfigurationValidatorTest {
     fun `accepts Vault placeholders when Vault integration is available`() {
         RuntimeConfigurationValidator(
             vaultEconomyAvailable = true,
-            vaultPermissionGroupsAvailable = true
+            vaultPermissionGroupsAvailable = true,
         ).validate(
             configurationManager {
                 resolve("player-list.yml").writeText(
@@ -229,10 +229,10 @@ class RuntimeConfigurationValidatorTest {
                         header: "%{balance} %{money}"
                         footer: "%{group} %{group-name}"
                         worlds: {}
-                    """.trimIndent()
+                    """.trimIndent(),
                 )
             },
-            capabilities()
+            capabilities(),
         )
     }
 
@@ -248,7 +248,7 @@ class RuntimeConfigurationValidatorTest {
                         usingBungeeCord: false
                         checkForUpdates: false
                         databaseConnectionString: ""
-                    """.trimIndent()
+                    """.trimIndent(),
                 )
                 resolve("player-list.yml").writeText(
                     """
@@ -256,7 +256,7 @@ class RuntimeConfigurationValidatorTest {
                         header: "%{balance}"
                         footer: "%{safe-online}"
                         worlds: {}
-                    """.trimIndent()
+                    """.trimIndent(),
                 )
             },
             RuntimeCapabilities(
@@ -266,9 +266,9 @@ class RuntimeConfigurationValidatorTest {
                     DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.UNAVAILABLE, "title unsupported"),
                     DiagnosticsStatus(RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.UNAVAILABLE, "actionbar unsupported"),
                     DiagnosticsStatus(RuntimeCapability.PLAYER_LIST, RuntimeCapabilityStatus.UNAVAILABLE, "player-list unsupported"),
-                    DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.UNAVAILABLE, "sidebar unsupported")
-                )
-            )
+                    DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.UNAVAILABLE, "sidebar unsupported"),
+                ),
+            ),
         )
     }
 
@@ -287,10 +287,10 @@ class RuntimeConfigurationValidatorTest {
                                 enabled: false
                                 header: "%{tps} %{c:#ff0000} %{gradient:[#ff0000,#00ff00]Text}"
                                 footer: "%{group-name}"
-                        """.trimIndent()
+                        """.trimIndent(),
                     )
                 },
-                capabilities()
+                capabilities(),
             )
         }
 
@@ -320,10 +320,10 @@ class RuntimeConfigurationValidatorTest {
                                   - "%{balance}"
                                 actionbar:
                                   - "%{money}"
-                        """.trimIndent()
+                        """.trimIndent(),
                     )
                 },
-                capabilities()
+                capabilities(),
             )
         }
 
@@ -346,10 +346,10 @@ class RuntimeConfigurationValidatorTest {
                                 appendLine("  Line $lineNumber")
                             }
                             appendLine("worlds: {}")
-                        }
+                        },
                     )
                 },
-                capabilities()
+                capabilities(),
             )
         }
 
@@ -376,25 +376,21 @@ class RuntimeConfigurationValidatorTest {
                 overrideByName[RuntimeCapability.TITLES] ?: DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.AVAILABLE, "title supported"),
                 overrideByName[RuntimeCapability.ACTIONBAR] ?: DiagnosticsStatus(RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.AVAILABLE, "actionbar supported"),
                 overrideByName[RuntimeCapability.PLAYER_LIST] ?: DiagnosticsStatus(RuntimeCapability.PLAYER_LIST, RuntimeCapabilityStatus.AVAILABLE, "player-list supported"),
-                overrideByName[RuntimeCapability.SIDEBAR] ?: DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.AVAILABLE, "sidebar supported")
-            )
+                overrideByName[RuntimeCapability.SIDEBAR] ?: DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.AVAILABLE, "sidebar supported"),
+            ),
         )
     }
 
-    private fun RuntimeVersionModule.capabilitySnapshot(): RuntimeCapabilities {
-        return RuntimeCapabilities(
-            versionModule = id,
-            versionModuleThreading = threadingPolicy.render(),
-            capabilities = capabilities
-        )
-    }
+    private fun RuntimeVersionModule.capabilitySnapshot(): RuntimeCapabilities = RuntimeCapabilities(
+        versionModule = id,
+        versionModuleThreading = threadingPolicy.render(),
+        capabilities = capabilities,
+    )
 
-    private fun runtimeVersion(minecraftVersion: String, nmsVersion: String): RuntimeServerVersion {
-        return RuntimeServerVersion(
-            bukkitVersion = "git-Spigot-test (MC: $minecraftVersion)",
-            minecraftVersion = minecraftVersion,
-            craftBukkitPackage = "org.bukkit.craftbukkit.$nmsVersion",
-            nmsVersion = nmsVersion
-        )
-    }
+    private fun runtimeVersion(minecraftVersion: String, nmsVersion: String): RuntimeServerVersion = RuntimeServerVersion(
+        bukkitVersion = "git-Spigot-test (MC: $minecraftVersion)",
+        minecraftVersion = minecraftVersion,
+        craftBukkitPackage = "org.bukkit.craftbukkit.$nmsVersion",
+        nmsVersion = nmsVersion,
+    )
 }

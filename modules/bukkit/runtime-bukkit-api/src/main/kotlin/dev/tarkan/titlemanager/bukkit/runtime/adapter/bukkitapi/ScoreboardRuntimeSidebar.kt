@@ -66,7 +66,9 @@ internal abstract class ScoreboardRuntimeSidebarHandler {
             if (components != null && text is SidebarText.Styled) {
                 components.prefix(row.team, text.component)
                 row.resetPrefix()
-            } else row.update(text.legacy, teamLimit, stripColors, onTruncation)
+            } else {
+                row.update(text.legacy, teamLimit, stripColors, onTruncation)
+            }
             row.text = text
         }
         if (existing == null || row.score != score) {
@@ -95,7 +97,7 @@ internal class ScoreboardRuntimeSidebar(
     private val server: Server,
     private val owner: Player,
     private val handler: ScoreboardRuntimeSidebarHandler,
-    private val requireSamePlayer: Boolean = false
+    private val requireSamePlayer: Boolean = false,
 ) : LimitedSidebar {
     override var onTruncation: (String, Int) -> Unit by handler::onTruncation
 
@@ -105,9 +107,7 @@ internal class ScoreboardRuntimeSidebar(
             handler.title = value
         }
 
-    override fun isAppliedTo(player: Player): Boolean {
-        return player.scoreboard == handler.scoreboard && (!requireSamePlayer || player.uniqueId == owner.uniqueId)
-    }
+    override fun isAppliedTo(player: Player): Boolean = player.scoreboard == handler.scoreboard && (!requireSamePlayer || player.uniqueId == owner.uniqueId)
 
     override fun get(index: Int): String? = handler.get(index)
 
@@ -120,8 +120,7 @@ internal class ScoreboardRuntimeSidebar(
     override fun set(index: Int, text: SidebarText, score: SidebarScore) = handler.set(index, text, score)
     override val supportsCustomScores get() = handler.supportsCustomScores
 
-    override fun set(index: Int, value: String, showScore: Boolean) =
-        set(index, value, if (showScore) SidebarScore.Native else SidebarScore.Blank)
+    override fun set(index: Int, value: String, showScore: Boolean) = set(index, value, if (showScore) SidebarScore.Native else SidebarScore.Blank)
 
     override fun set(index: Int, text: String, score: SidebarScore) = handler.set(index, text, score)
 
@@ -183,14 +182,16 @@ private fun String.teamPart(limit: Int, stripColors: Boolean): String {
     return take(end)
 }
 
-private fun String.visibleTextRemains(end: Int) =
-    end < length && sidebarFormat.replace(drop(end), "").isNotEmpty()
+private fun String.visibleTextRemains(end: Int) = end < length && sidebarFormat.replace(drop(end), "").isNotEmpty()
 
 // CraftBukkit keeps only the last leading named color. Paper also encodes
 // explicit style resets differently for one code and two (SidebarReferenceTest).
 // Stop at any other escape, including the §x that starts an RGB sequence.
 internal enum class SidebarColors {
-    LITERAL, SPIGOT, PAPER;
+    LITERAL,
+    SPIGOT,
+    PAPER,
+    ;
 
     fun equivalent(previous: String, next: String): Boolean {
         if (previous == next) return true
@@ -215,7 +216,9 @@ private class SidebarRow(val team: Team, private val colors: SidebarColors) {
     var text: SidebarText = SidebarText.Legacy("")
     var score: SidebarScore = SidebarScore.Native
     private var prefix: String? = ""
-    fun resetPrefix() { prefix = null }
+    fun resetPrefix() {
+        prefix = null
+    }
     private var suffix = ""
 
     fun update(value: String, limit: Int?, stripColors: Boolean, onTruncation: (String, Int) -> Unit) {
@@ -224,7 +227,9 @@ private class SidebarRow(val team: Team, private val colors: SidebarColors) {
             team.setPrefix(start)
             prefix = start
         }
-        val end = if (limit == null || start.length == value.length) "" else {
+        val end = if (limit == null || start.length == value.length) {
+            ""
+        } else {
             val rest = value.drop(start.length)
             // The entry changes color. Restore active styles unless the suffix starts with a color or reset.
             val startsColor = rest.startsWith("§") && rest.length > 1 && rest[1].lowercaseChar() in "0123456789abcdefrx"

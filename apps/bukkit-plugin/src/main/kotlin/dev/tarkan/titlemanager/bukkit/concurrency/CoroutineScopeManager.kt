@@ -1,11 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.concurrency
 
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
-import java.io.Closeable
-import kotlin.coroutines.Continuation
-import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.coroutines.startCoroutine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -18,11 +13,16 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.bukkit.Bukkit
+import java.io.Closeable
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.startCoroutine
 
 class CoroutineScopeManager(
     plugin: TitleManagerPlugin,
     val context: CoroutineDispatcher,
-    exceptionHandler: CoroutineExceptionHandler? = null
+    exceptionHandler: CoroutineExceptionHandler? = null,
 ) : Closeable {
     private val handler = exceptionHandler ?: EmptyCoroutineContext
     private val syncJob = SupervisorJob()
@@ -38,14 +38,16 @@ class CoroutineScopeManager(
 
     internal val deadlines = HudDeadlines(scope, plugin::elapsedMilliseconds)
 
-    inline fun <T> run(concurrencyType: ConcurrencyType, crossinline body: suspend CoroutineScope.() -> T) {
+    inline fun run(concurrencyType: ConcurrencyType, crossinline body: suspend CoroutineScope.() -> Unit) {
         when (concurrencyType) {
             ConcurrencyType.UNDEFINED -> runBlocking {
                 body()
             }
+
             ConcurrencyType.SYNC -> syncScope.launch {
                 body()
             }
+
             ConcurrencyType.ASYNC -> scope.launch {
                 body()
             }
@@ -79,16 +81,15 @@ private class BukkitBatch(private val plugin: TitleManagerPlugin) : CoroutineDis
         return slots.withPermit { submit(action) }
     }
 
-    private suspend fun <T> submit(action: suspend () -> T): T =
-        suspendCancellableCoroutine { caller ->
-            val command = Runnable {
-                if (caller.isActive) {
-                    action.startCoroutine(Continuation(caller.context + this) { caller.resumeWith(it) })
-                }
+    private suspend fun <T> submit(action: suspend () -> T): T = suspendCancellableCoroutine { caller ->
+        val command = Runnable {
+            if (caller.isActive) {
+                action.startCoroutine(Continuation(caller.context + this) { caller.resumeWith(it) })
             }
-            enqueue(command)
-            caller.invokeOnCancellation { remove(command) }
         }
+        enqueue(command)
+        caller.invokeOnCancellation { remove(command) }
+    }
 
     @Synchronized
     private fun remove(command: Runnable) {

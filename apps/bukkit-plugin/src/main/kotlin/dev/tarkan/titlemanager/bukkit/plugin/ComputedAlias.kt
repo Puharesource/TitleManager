@@ -13,8 +13,7 @@ import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRe
 import dev.tarkan.titlemanager.time.Timing
 
 /** Bind references after all names have been registered, including forward references. */
-internal class ComputedAlias(val name: String, private val source: String) :
-    StringDataVariablePlaceholder<PlayerContext>(name.lowercase()) {
+internal class ComputedAlias(val name: String, private val source: String) : StringDataVariablePlaceholder<PlayerContext>(name.lowercase()) {
     private lateinit var parts: List<Part>
     private data class Part(val literal: String = "", val pipeline: PlaceholderPipeline? = null)
 
@@ -29,9 +28,13 @@ internal class ComputedAlias(val name: String, private val source: String) :
                     require("%{" !in node.text) { "Use a placeholder name inside matching %{...} braces." }
                     Part(node.text)
                 }
-                is IntermediaryVariablePlaceholderNode -> Part(pipeline = requireNotNull(variables.compilePipeline(node, placeholders)) {
-                    "Unknown placeholder '${node.id}'."
-                })
+
+                is IntermediaryVariablePlaceholderNode -> Part(
+                    pipeline = requireNotNull(variables.compilePipeline(node, placeholders)) {
+                        "Unknown placeholder '${node.id}'."
+                    },
+                )
+
                 else -> error("Unexpected alias node $node")
             }
         }
@@ -55,7 +58,7 @@ internal class ComputedAlias(val name: String, private val source: String) :
 internal fun compileAliases(
     aliases: List<ComputedAlias>,
     variables: VariablePlaceholderRegistry<PlayerContext>,
-    placeholders: PlaceholderConfiguration
+    placeholders: PlaceholderConfiguration,
 ) {
     val path = linkedSetOf<ComputedAlias>()
     val compiled = mutableSetOf<ComputedAlias>()

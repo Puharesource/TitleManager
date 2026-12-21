@@ -1,26 +1,25 @@
 package dev.tarkan.titlemanager.bukkit.diagnostics
 
 import dev.tarkan.titlemanager.bukkit.command.CommandPlatformCapabilities
-
 import org.bukkit.Server
 
 class RuntimeCapabilityRegistry private constructor(
     private val selectedVersionModule: RuntimeVersionModule?,
-    private val versionModuleSelector: VersionModuleSelector?
+    private val versionModuleSelector: VersionModuleSelector?,
 ) {
     constructor() : this(
         selectedVersionModule = null,
-        versionModuleSelector = VersionModuleSelector.fromServiceLoader()
+        versionModuleSelector = VersionModuleSelector.fromServiceLoader(),
     )
 
     constructor(versionModuleSelector: VersionModuleSelector) : this(
         selectedVersionModule = null,
-        versionModuleSelector = versionModuleSelector
+        versionModuleSelector = versionModuleSelector,
     )
 
     constructor(selectedVersionModule: RuntimeVersionModule) : this(
         selectedVersionModule = selectedVersionModule,
-        versionModuleSelector = null
+        versionModuleSelector = null,
     )
 
     fun normalRuntime(server: Server): RuntimeCapabilities {
@@ -29,7 +28,7 @@ class RuntimeCapabilityRegistry private constructor(
         return RuntimeCapabilities(
             versionModule = versionModule.displayName,
             versionModuleThreading = versionModule.threadingPolicy.render(),
-            capabilities = versionModule.capabilities + BossBarSupport(server).diagnostics + CommandPlatformCapabilities.detect(server).diagnostics
+            capabilities = versionModule.capabilities + BossBarSupport(server).diagnostics + CommandPlatformCapabilities.detect(server).diagnostics,
         )
     }
 
@@ -37,15 +36,15 @@ class RuntimeCapabilityRegistry private constructor(
         versionModule = "unavailable (runtime not started)",
         versionModuleThreading = "inactive",
         capabilities = listOf(
-            DiagnosticsStatus(RuntimeCapability.RUNTIME_FEATURES, RuntimeCapabilityStatus.UNAVAILABLE, "configuration failed before runtime startup")
-        )
+            DiagnosticsStatus(RuntimeCapability.RUNTIME_FEATURES, RuntimeCapabilityStatus.UNAVAILABLE, "configuration failed before runtime startup"),
+        ),
     )
 }
 
 data class RuntimeCapabilities(
     val versionModule: String,
     val versionModuleThreading: String,
-    val capabilities: List<DiagnosticsStatus>
+    val capabilities: List<DiagnosticsStatus>,
 ) {
     fun status(name: String): DiagnosticsStatus? = capabilities.firstOrNull { it.name == name }
 

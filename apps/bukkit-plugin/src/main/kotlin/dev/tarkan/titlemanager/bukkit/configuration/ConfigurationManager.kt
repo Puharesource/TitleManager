@@ -10,13 +10,23 @@ import kotlinx.serialization.decodeFromString
 import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.*
+import kotlin.io.path.createDirectories
+import kotlin.io.path.createFile
+import kotlin.io.path.exists
+import kotlin.io.path.fileSize
+import kotlin.io.path.inputStream
+import kotlin.io.path.isDirectory
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.readText
+import kotlin.io.path.walk
 
 open class ConfigurationException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
 
 class ConfigurationLoadException(
     val fileName: String,
-    cause: Throwable
+    cause: Throwable,
 ) : ConfigurationException("Failed to load configuration file '$fileName': ${cause.message}", cause)
 
 class UnsupportedLegacyFeatureException(message: String) : ConfigurationException(message)
@@ -32,7 +42,7 @@ class PluginConfigurationResourceProvider(private val plugin: TitleManagerPlugin
 class ConfigurationManager private constructor(
     private val resourceProvider: ConfigurationResourceProvider,
     private val dataFolder: Path,
-    transformations: CustomTransformations?
+    transformations: CustomTransformations?,
 ) {
     constructor(resourceProvider: ConfigurationResourceProvider, dataFolder: Path) : this(resourceProvider, dataFolder, null)
     constructor(plugin: TitleManagerPlugin, dataFolder: Path) :
@@ -184,10 +194,9 @@ class ConfigurationManager private constructor(
         }
     }
 
-    private inline fun <reified T> readConfiguration(path: String, legacy: Boolean = false): T =
-        readConfiguration(path, legacy) { file ->
-            file.inputStream().use { stream -> Yaml.default.decodeFromStream<T>(stream) }
-        }
+    private inline fun <reified T> readConfiguration(path: String, legacy: Boolean = false): T = readConfiguration(path, legacy) { file ->
+        file.inputStream().use { stream -> Yaml.default.decodeFromStream<T>(stream) }
+    }
 
     private inline fun <T> readConfiguration(path: String, legacy: Boolean, decode: (Path) -> T): T {
         try {

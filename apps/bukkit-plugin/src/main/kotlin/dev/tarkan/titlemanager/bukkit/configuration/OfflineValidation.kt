@@ -27,11 +27,29 @@ import java.io.UncheckedIOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import kotlin.io.path.*
+import kotlin.io.path.Path
+import kotlin.io.path.copyTo
+import kotlin.io.path.createDirectory
+import kotlin.io.path.createTempDirectory
+import kotlin.io.path.deleteRecursively
+import kotlin.io.path.exists
+import kotlin.io.path.fileSize
+import kotlin.io.path.isDirectory
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.nameWithoutExtension
+import kotlin.io.path.notExists
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 
 private val availabilityOptions = listOf(
-    RuntimeCapability.TITLES, RuntimeCapability.ACTIONBAR, RuntimeCapability.PLAYER_LIST, RuntimeCapability.SIDEBAR,
-    "vault-economy", "vault-groups"
+    RuntimeCapability.TITLES,
+    RuntimeCapability.ACTIONBAR,
+    RuntimeCapability.PLAYER_LIST,
+    RuntimeCapability.SIDEBAR,
+    "vault-economy",
+    "vault-groups",
 )
 private const val UNKNOWN = "unknown"
 private val evidenceHelp = "Use --server-version=1.21.4 or set ${availabilityOptions.joinToString { "--$it" }} to available, unavailable or unknown with =."
@@ -46,30 +64,28 @@ class ValidationReport internal constructor(
     var sidebarConversion: SidebarConversion? = null,
     var announcementConversion: AnnouncementConversion? = null,
     var welcomeConversion: WelcomeConversion? = null,
-    var textConversion: TextConversion? = null
+    var textConversion: TextConversion? = null,
 )
 
 internal fun invocationError(error: String) = ValidationReport(exitCode = 2, errors = mutableListOf(error))
 
 /** Runs the same offline checks for the packaged CLI and Viewer, leaving the candidate untouched. */
-fun validateOffline(candidate: Path, evidence: Map<String, String> = emptyMap()): ValidationReport =
-    runOffline(candidate, evidence, emptySet())
+fun validateOffline(candidate: Path, evidence: Map<String, String> = emptyMap()): ValidationReport = runOffline(candidate, evidence, emptySet())
 
 /** Preview by default. Only an explicit apply may replace an existing scoreboard.yml. */
-fun convertSidebarOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport =
-    runOffline(candidate, evidence, setOf(Conversion.SIDEBAR), apply)
+fun convertSidebarOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport = runOffline(candidate, evidence, setOf(Conversion.SIDEBAR), apply)
 
-fun convertAnnouncementsOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport =
-    runOffline(candidate, evidence, setOf(Conversion.ANNOUNCEMENTS), apply)
+fun convertAnnouncementsOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport = runOffline(candidate, evidence, setOf(Conversion.ANNOUNCEMENTS), apply)
 
-fun convertWelcomeOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport =
-    runOffline(candidate, evidence, setOf(Conversion.WELCOME), apply)
+fun convertWelcomeOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport = runOffline(candidate, evidence, setOf(Conversion.WELCOME), apply)
 
-fun convertTextOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport =
-    runOffline(candidate, evidence, setOf(Conversion.TEXT), apply)
+fun convertTextOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport = runOffline(candidate, evidence, setOf(Conversion.TEXT), apply)
 
 internal enum class Conversion(val option: String) {
-    TEXT("text-format"), WELCOME("welcome"), SIDEBAR("sidebar-rows"), ANNOUNCEMENTS("announcements")
+    TEXT("text-format"),
+    WELCOME("welcome"),
+    SIDEBAR("sidebar-rows"),
+    ANNOUNCEMENTS("announcements"),
 }
 
 internal fun runOffline(candidate: Path, evidence: Map<String, String>, conversions: Set<Conversion>, apply: Boolean = false): ValidationReport {
@@ -98,8 +114,7 @@ internal fun runOffline(candidate: Path, evidence: Map<String, String>, conversi
     return report
 }
 
-private fun fileError(failure: Exception) =
-    invocationError("Cannot read the candidate or create its temporary copy: ${failure.message}")
+private fun fileError(failure: Exception) = invocationError("Cannot read the candidate or create its temporary copy: ${failure.message}")
 
 private fun validateCopy(candidate: Path, report: ValidationReport, conversions: Set<Conversion>, apply: Boolean) {
     val temp = Path(System.getProperty("java.io.tmpdir")).toRealPath()
@@ -108,8 +123,12 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
     val cleanup = Thread { copy.toFile().deleteRecursively() }
     Runtime.getRuntime().addShutdownHook(cleanup)
     try {
-        val optional = listOf(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME, ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME,
-            ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME, ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME)
+        val optional = listOf(
+            ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME,
+            ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME,
+            ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME,
+            ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME,
+        )
         for (name in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES + optional) {
             val file = candidate.resolve(name)
             if (file.notExists(NOFOLLOW_LINKS)) continue
@@ -127,17 +146,25 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
         val welcomeFile = ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME
         val boardFile = ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME
         val newsFile = ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME
-        val supplied = if (conversions.isEmpty()) emptySet() else copy.listDirectoryEntries("*.yml")
-            .filter { it.fileSize() > 0 }.map { it.name }.toSet()
+        val supplied = if (conversions.isEmpty()) {
+            emptySet()
+        } else {
+            copy.listDirectoryEntries("*.yml")
+                .filter { it.fileSize() > 0 }.map { it.name }.toSet()
+        }
         val split = if (Conversion.WELCOME in conversions && welcomeFile !in supplied) splitWelcomeSources(copy) else null
         val resources = ConfigurationResourceProvider { ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }
         var config = ConfigurationManager(resources, copy)
         val inputs = if (Conversion.TEXT in conversions) config.featureFormats().keys else setOf(boardFile, newsFile)
         val originals = inputs.intersect(supplied).associateWith { copy.resolve(it).readText() }
         val structural = mutableMapOf<String, String>()
-        val sidebar = if (Conversion.SIDEBAR in conversions) originals[boardFile]?.let {
-            convertSidebar(it, config.scoreboardConfiguration)
-        } else null
+        val sidebar = if (Conversion.SIDEBAR in conversions) {
+            originals[boardFile]?.let {
+                convertSidebar(it, config.scoreboardConfiguration)
+            }
+        } else {
+            null
+        }
         if (sidebar != null) structural[boardFile] = sidebar.proposed
         if (split != null) {
             structural[welcomeFile] = convertWelcome(config)
@@ -164,7 +191,9 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
             val assets = copy.resolve(DefaultAnimationFiles.ANIMATIONS_DIRECTORY_NAME)
             val files = if (assets.isDirectory()) assets.listDirectoryEntries("*.txt") else emptyList()
             convertText(originals + structural, config, files, report.warnings::add)
-        } else emptyMap()
+        } else {
+            emptyMap()
+        }
         if (text.isNotEmpty()) {
             for ((name, value) in text) copy.resolve(name).writeText(value)
             config = ConfigurationManager(resources, copy)
@@ -189,7 +218,9 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
                 if (version == "1.8" || version.startsWith("1.8.")) {
                     val welcome = if (config.welcomes?.enabledMessages.orEmpty().any { it.bossBar != null }) {
                         " Other enabled displays in welcome.yml remain available."
-                    } else ""
+                    } else {
+                        ""
+                    }
                     report.warnings += "boss-bars.yml: Minecraft $version skips Boss bars. Native Boss bars require Minecraft 1.9+.$welcome"
                 } else {
                     report.runtimeChecks += "boss-bars.yml: Check for boss-bar=available in /tm diagnostics."
@@ -216,14 +247,16 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
 
         // Stages can touch the same file. Only install its final, validated contents.
         val changes = structural + text
-        if (apply) for ((name, value) in changes) {
-            if (name == welcomeFile && split != null) {
-                writeWelcome(candidate, split, value)
-            } else {
-                try {
-                    candidate.resolve(name).replaceValidated(originals.getValue(name), value)
-                } catch (failure: Exception) {
-                    throw ConfigurationLoadException(name, failure)
+        if (apply) {
+            for ((name, value) in changes) {
+                if (name == welcomeFile && split != null) {
+                    writeWelcome(candidate, split, value)
+                } else {
+                    try {
+                        candidate.resolve(name).replaceValidated(originals.getValue(name), value)
+                    } catch (failure: Exception) {
+                        throw ConfigurationLoadException(name, failure)
+                    }
                 }
             }
         }
@@ -246,7 +279,7 @@ private fun validateAnimations(
     config: ConfigurationManager,
     files: List<Path>,
     enabledText: List<ConfiguredText>,
-    onWarning: (String) -> Unit
+    onWarning: (String) -> Unit,
 ): List<ConfiguredText> {
     val lines = IntermediaryParser(50u)
     lateinit var parser: AnimationParser<PlayerContext>
@@ -329,10 +362,14 @@ private fun ValidationReport.checkGraphics(config: ConfigurationManager, version
         if (version != UNKNOWN && !support.nativeObjects) {
             val alternative = when {
                 icon.fallback == "" -> "The empty fallback hides this graphic."
+
                 icon.fallback == null && source != null &&
-                    (icon.sprite != null && Key.key(source).namespace() != "minecraft" ||
-                        icon.head != null && ('/' in source || ':' in source)) ->
+                    (
+                        (icon.sprite != null && Key.key(source).namespace() != "minecraft") ||
+                            (icon.head != null && ('/' in source || ':' in source))
+                        ) ->
                     "This graphic has no readable fallback. Supply one in icons.yml."
+
                 else -> "Using fallback text when available."
             }
             warnings += "$path: Minecraft $version cannot display inline graphics. $alternative Native objects require 1.21.9 or newer."
@@ -340,13 +377,16 @@ private fun ValidationReport.checkGraphics(config: ConfigurationManager, version
         }
         val check = when {
             source == null || '%' in icon.atlas.orEmpty() -> "Verify the placeholder result and asset for each player."
+
             icon.head != null -> "Verify skin availability on the client."
+
             else -> {
                 val sprite = Key.key(source)
                 val atlas = icon.atlas?.let { Key.key(it) }
                 val expected = support.vanillaAtlas(sprite)
                 if (version != UNKNOWN && expected != null && atlas != null && atlas != expected &&
-                    (atlas == support.blocks || atlas == support.items)) {
+                    (atlas == support.blocks || atlas == support.items)
+                ) {
                     warnings += "$path: Vanilla $sprite uses $expected on Minecraft $version. Keeping $atlas. Omit the atlas for automatic selection."
                 }
                 "Verify $sprite in the client's resource pack."
@@ -360,13 +400,14 @@ private fun ValidationReport.checkGraphics(config: ConfigurationManager, version
 private fun fixedIdentifier(
     template: String,
     aliases: Map<String, Map.Entry<String, String>>,
-    sources: MutableSet<String>
+    sources: MutableSet<String>,
 ): String? {
     if ('%' !in template) return template
     return buildString {
         for (part in IntermediaryParsedAnimationLine(Timing.default, template).parseVariables()) {
             when (part) {
                 is IntermediaryTextNode -> append(part.text)
+
                 is IntermediaryVariablePlaceholderNode -> {
                     if (part.data != null) return null
                     val alias = aliases[part.id.lowercase()] ?: return null
@@ -374,6 +415,7 @@ private fun fixedIdentifier(
                     sources += "placeholder.yml: aliases.${alias.key}"
                     append(alias.value)
                 }
+
                 else -> return null
             }
         }

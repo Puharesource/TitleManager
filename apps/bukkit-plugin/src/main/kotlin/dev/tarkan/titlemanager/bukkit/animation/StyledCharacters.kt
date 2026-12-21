@@ -4,11 +4,11 @@ import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.animation.graphemeEnds
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.time.TimedItem
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.format.Style
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.flow
 
 /** Resolve inherited styles before clipping. A grapheme can cross a span boundary. */
 internal fun Component.characters(): List<Component> {
@@ -60,12 +60,11 @@ internal fun List<Component>.window(start: Int, width: Int): Component {
 internal class CharacterAnimation(
     private val readsPlayer: Boolean = false,
     private val readsFrame: Boolean = false,
-    private val frames: (PlayerContext, Boolean) -> List<TimedItem<() -> HudFrame>>
+    private val frames: (PlayerContext, Boolean) -> List<TimedItem<() -> HudFrame>>,
 ) : TimelineAnimation<PlayerContext, HudFrame> {
     override fun singleIterationRenderers(context: PlayerContext, loop: Boolean) = frames(context, loop)
 
-    override fun singleIterationFramesWithTimings(context: PlayerContext, isInfinite: Boolean) =
-        frames(context, isInfinite).map { TimedItem(it.timing, it.item()) }
+    override fun singleIterationFramesWithTimings(context: PlayerContext, isInfinite: Boolean) = frames(context, isInfinite).map { TimedItem(it.timing, it.item()) }
 
     override fun singleIterationFlowWithTimings(context: PlayerContext, isInfinite: Boolean) = flow {
         val cycle = if (readsPlayer) context.readVariables { frames(context, isInfinite) } else frames(context, isInfinite)
