@@ -29,6 +29,7 @@ const { id, label, guide, background = "/valley.svg" } = Astro.props
 <script>
   import { onAction, onFrameStep } from "../lib/actions"
   import { clip } from "../lib/hud"
+  import { shopClip } from "../lib/shop-clip"
   const reduced = matchMedia("(prefers-reduced-motion: reduce)")
   const examples = [...document.querySelectorAll<HTMLElement>("[data-example-id]")].map((root) => {
     const id = root.dataset.exampleId!
@@ -37,7 +38,8 @@ const { id, label, guide, background = "/valley.svg" } = Astro.props
     let elapsed = 0,
       playing = !reduced.matches
     const draw = (step = 0) => {
-      paint ??= clip(id, { guide: root.hasAttribute("data-guide") })
+      paint ??=
+        id === "shop" ? shopClip(root) : clip(id, { guide: root.hasAttribute("data-guide") })
       paint(root, elapsed, 1 - ((elapsed + 2400) % 8000) / 8000, step)
     }
     const update = () =>

@@ -3,6 +3,10 @@ import VersionTags from "../../components/VersionTags.astro"
 import { bukkit } from "../../lib/bukkit-links"
 import Guide from "../../layouts/Guide.astro"
 import DocCode from "../../components/DocCode.astro"
+import Choice from "../../components/Choice.astro"
+import HudSample from "../../components/HudSample.astro"
+import { browser } from "../../generated/bukkit-api.json"
+import source from "../../lib/shop.ts?raw"
 import Result from "../../components/Result.astro"
 import { sidebar, sidebarExample } from "../../lib/developer-examples"
 ---
@@ -39,4 +43,39 @@ import { sidebar, sidebarExample } from "../../lib/developer-examples"
     <DocCode id="set-sidebar" preference="language" label="Player stats" samples={sidebarExample} />
     <Result sidebar={sidebar} background="/world-5.svg" />
   </div>
+  <section id="shop" slot="sections" data-topic aria-labelledby="shop-heading">
+    <div>
+      <h2 id="shop-heading">Preview a Sidebar in TypeScript</h2>
+      <p>
+        Extract the {browser ? <a href={browser}>browser ZIP</a> : "browser ZIP"} for your release
+        and install the local package with <code>bun add ./@titlemanager/sidebar</code>. This
+        example runs entirely in your browser. The heading reveals one character every 50 ms.
+        Playback here runs at one tenth speed.
+      </p>
+      <p>
+        Try <code>shop("Alice", 175)</code>. Read <code>heading.plainText()</code> and each{" "}
+        <code>row(i)</code> from the result, starting at zero. Structured rows run from top to
+        bottom, including blank and repeated lines.
+      </p>
+      <p>
+        The balances and world are samples. Alice has custom values. Bob sees his balance inline and
+        native scores on the right. Check real player data and score support on a live server.
+      </p>
+      <div class="grid gap-3">
+        <Choice
+          id="viewer"
+          label="Sample player"
+          options={[
+            { value: "Alice", label: "Alice · Custom values" },
+            { value: "Bob", label: "Bob · Native scores" },
+          ]}
+        />
+        <HudSample id="shop" label="Shop" background="/world-5.svg" />
+        <output id="shop-time"></output>
+      </div>
+    </div>
+    <div>
+      <DocCode id="shop-code" label="shop.ts" samples={[{ lang: "typescript", source }]} />
+    </div>
+  </section>
 </Guide>

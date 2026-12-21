@@ -1,6 +1,7 @@
 ---
 import groovy from "shiki/langs/groovy.mjs"
 import xml from "shiki/langs/xml.mjs"
+import typescript from "shiki/langs/typescript.mjs"
 import java from "shiki/langs/java.mjs"
 import kotlin from "shiki/langs/kotlin.mjs"
 import shell from "shiki/langs/shellscript.mjs"
@@ -16,7 +17,7 @@ interface Props {
 const { id, lang, source, inline, hidden } = Astro.props
 // Only the static build needs these languages.
 if (!highlighter.getLoadedLanguages().includes(lang)) {
-  highlighter.loadLanguageSync(java, kotlin, shell, groovy, xml)
+  highlighter.loadLanguageSync(java, kotlin, shell, groovy, xml, typescript)
 }
 const Tag = inline ? "code" : "pre"
 ---
