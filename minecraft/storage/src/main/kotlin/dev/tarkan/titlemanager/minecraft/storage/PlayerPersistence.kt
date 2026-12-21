@@ -88,12 +88,10 @@ class PlayerPersistence<P : Any, H : Any> private constructor(
 
         /** Open on the worker before returning. The supplier cleans up partial construction on failure. */
         @JvmStatic
-        fun <P : Any, H : Any> owned(open: Supplier<PlayerStore<P, H>>, onFailure: Consumer<Exception>): PlayerPersistence<P, H> =
-            PlayerPersistence(open, true, onFailure)
+        fun <P : Any, H : Any> owned(open: Supplier<PlayerStore<P, H>>, onFailure: Consumer<Exception>): PlayerPersistence<P, H> = PlayerPersistence(open, true, onFailure)
 
         /** Leave the host's store open, including after failed initialization of the host. */
         @JvmStatic
-        fun <P : Any, H : Any> borrowed(store: PlayerStore<P, H>, onFailure: Consumer<Exception>): PlayerPersistence<P, H> =
-            PlayerPersistence({ store }, false, onFailure)
+        fun <P : Any, H : Any> borrowed(store: PlayerStore<P, H>, onFailure: Consumer<Exception>): PlayerPersistence<P, H> = PlayerPersistence({ store }, false, onFailure)
     }
 }

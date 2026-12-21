@@ -32,3 +32,19 @@ java -cp "$(cat apps/bukkit-plugin/build/storage-classpath.txt)" StorageBenchKt
 ```
 
 Alternate clean JVMs on a quiet machine. Each of ten rounds toggles the Sidebar for 100 players, records a Welcome per player, unloads everyone and verifies both choices after reconnect. Discard the first three warmups. Each `STORAGE` line reports round index, submission wall time, caller CPU for submission, end-to-end wall time, process CPU and JVM allocation. Times are nanoseconds and allocations are bytes. Process counters include background work and compilation. File-system and SQLite flush costs can vary widely. Run the separate HUD and Paper comparisons for tick and memory evidence.
+
+### Extraction measurements
+
+On an Apple M5 Pro with Temurin 25.0.5.1+2, compare `97de4d9d` (A) with `1eedea71` (B) in order AB, BA, AB. Each row gives the median of 21 measured rounds from three fresh JVMs per revision.
+
+| Per 100 players | Before | After |
+| --- | ---: | ---: |
+| Submission wall time | 52.891 ms | 0.098 ms |
+| Submission caller CPU | 27.516 ms | 0.103 ms |
+| Wall time through verified reconnect | 106.805 ms | 101.929 ms |
+| Process CPU | 73.631 ms | 68.573 ms |
+| JVM allocation | 878,368 B | 810,960 B |
+
+The old caller waited for SQLite writes. The new caller submits them to the storage worker. The end-to-end difference is smaller because reconnect still requires those writes to finish. Treat these short runs as descriptive. They cannot establish a tick budget or a statistically reliable change in total CPU.
+
+The [distribution comparison](../../docs/tooling-review.md) measured 23,870,632 → 23,880,060 bytes (+9,428, 0.04%). The packaged worker, adapter and cache added 8,203 compressed bytes under TitleManager, plus 15 resource bytes and 1,210 bytes of ZIP overhead. The only added project was `minecraft:storage`. SQLite natives stayed at 12,135,006 compressed bytes, with no change to third-party dependencies.
