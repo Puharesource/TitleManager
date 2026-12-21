@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -42,6 +43,43 @@ def check_abi_failure(gradle, work):
     )
 
 
+def check_bom(repository, version):
+    group = repository / GROUP
+    coordinates = set()
+    for artifact in group.iterdir():
+        poms = list(artifact.glob("*/*.pom"))
+        if len(poms) != 1 or poms[0].parent.name != version:
+            sys.exit(f"Expected one {version} publication of {artifact.name}, got {poms}")
+        if artifact.name != "titlemanager-bom":
+            coordinates.add(("dev.tarkan.titlemanager", artifact.name, version))
+    pom = next((group / "titlemanager-bom" / version).glob("*.pom"))
+    managed = {
+        tuple(item.findtext(f"{{*}}{key}") for key in ("groupId", "artifactId", "version"))
+        for item in ET.parse(pom).findall("{*}dependencyManagement/{*}dependencies/{*}dependency")
+    }
+    if managed != coordinates:
+        sys.exit(f"BOM and staged publications disagree: {managed ^ coordinates}")
+
+
+def check_browser_packages(work, version):
+    archive = ROOT / f"build/distributions/titlemanager-browser-{version}.zip"
+    shutil.unpack_archive(archive, work / "node_modules")
+    packages = work / "node_modules/@titlemanager"
+    for package in packages.iterdir():
+        metadata = json.loads((package / "package.json").read_text())
+        if metadata["name"] != f"@titlemanager/{package.name}" or metadata["version"] != version:
+            sys.exit(f"Unexpected browser package identity: {metadata}")
+        for key in ("main", "types"):
+            if not (package / metadata[key]).is_file():
+                sys.exit(f"Missing {key} in {package}")
+    shutil.copy(HERE / "engine.mts", work)
+    subprocess.run([
+        ROOT / "build/js/node_modules/.bin/tsc", "--strict", "--target", "es2022",
+        "--module", "nodenext", "engine.mts",
+    ], cwd=work, check=True)
+    subprocess.run(["node", "engine.mjs"], cwd=work, check=True)
+
+
 def check_consumer(gradle, work):
     consumer = work / "consumer"
     shutil.copytree(
@@ -54,8 +92,10 @@ def check_consumer(gradle, work):
         if line.startswith("titleManager")
     )
     version = properties["titleManagerJvmVersion"]
+    check_browser_packages(work / "browser", version)
     plugin = ROOT / f"build/release-assets/TitleManager-{version}.jar"
     repository = ROOT / "build/maven-repository"
+    check_bom(repository, version)
     command = [
         *gradle, "-p", consumer,
         f"-PtitleManagerJvmVersion={version}",
@@ -67,6 +107,7 @@ def check_consumer(gradle, work):
             *command, f"-Prepository={repository}", ":compileKotlinJs", ":jvmRun",
             ":animation:compileKotlinJs", ":animation:jvmRun", ":animation:verifyPortableDependencies",
             ":color:compileKotlinJs", ":color:jvmRun", ":color:verifyPortableDependencies",
+            ":engine:compileKotlinJs", ":engine:jvmRun", ":engine:verifyPortableDependencies",
             ":expressions:compileKotlinJs", ":expressions:jvmRun", ":expressions:verifyPortableDependencies",
             ":formatting:compileKotlinJs", ":formatting:jvmRun", ":formatting:verifyPortableDependencies",
             ":placeholder:compileKotlinJs", ":placeholder:jvmRun", ":placeholder:verifyPortableDependencies",
@@ -77,6 +118,8 @@ def check_consumer(gradle, work):
         ],
         cwd=ROOT, check=True,
     )
+    # Resolve BOM-managed JVM coordinates using only Maven POM metadata.
+    subprocess.run([*command, f"-Prepository={repository}", "-PmavenOnly", ":bom:run"], cwd=ROOT, check=True)
     bukkit = [
         *command, f"-PpluginJar={plugin}",
         f"-PtitleManagerPaperApiVersion={properties['titleManagerPaperApiVersion']}",
@@ -98,8 +141,13 @@ def check_consumer(gradle, work):
         cwd=ROOT, check=True,
     )
 
-    broken = work / "missing-core"
+    broken = work / "missing-artifacts"
     shutil.copytree(repository, broken)
+    shutil.rmtree(broken / GROUP / "engine-text-js")
+    reject(
+        [*command, f"-Prepository={broken}", ":engine:verifyPortableDependencies"],
+        "Could not find dev.tarkan.titlemanager:engine-text-js",
+    )
     shutil.rmtree(broken / GROUP / "titlemanager-core-jvm")
     reject(
         [*bukkit, f"-Prepository={broken}", ":bukkit:compileKotlin"],
@@ -131,13 +179,8 @@ def main():
     subprocess.run(
         [
             *gradle, "checkArchitecture", "checkKotlinAbi", "syncPublicMavenRepository",
-            ":engine:animation:jsNodeProductionLibraryDistribution",
-            "preparePluginReleaseJar", ":engine:color:jsNodeProductionLibraryDistribution",
-            ":engine:placeholder:jsNodeProductionLibraryDistribution",
-            ":engine:playback:jsNodeProductionLibraryDistribution",
-            ":minecraft:sidebar:allTests", ":minecraft:sidebar:jsNodeProductionLibraryDistribution",
-            ":minecraft:formatting:allTests", ":minecraft:formatting:jsNodeProductionLibraryDistribution",
-            ":engine:text:jsNodeProductionLibraryDistribution", ":modules:core:verifyJsPackageMetadata",
+            "bundleBrowserPackages", "preparePluginReleaseJar", ":modules:core:verifyJsPackageMetadata",
+            ":minecraft:sidebar:allTests", ":minecraft:formatting:allTests",
         ],
         cwd=ROOT, check=True,
     )

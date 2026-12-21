@@ -9,6 +9,12 @@ python3 scripts/contracts/check.py
 
 The first command runs the checks included in `./gradlew check`. The second runs the [complete CI check](../scripts/contracts/check.py), including the first command, publishing to a local repository, building the release JAR and running the [external examples](../scripts/contracts/consumer). Add `--offline` once dependencies are cached. Neither command updates tracked references.
 
+## Verify the staged libraries
+
+Follow [Use TitleManager without a server](../engine/README.md) to choose between the aggregate, individual libraries and a BOM-aligned combination. The contract check compares every staged Maven coordinate with the BOM. It compiles and runs an external Java consumer using only Maven POMs for TitleManager, a Kotlin aggregate consumer and a strict TypeScript consumer of the release ZIP. They must reveal the same label at 473 ms with 27 ms remaining. Removing Text’s transitive JS publication must break aggregate resolution.
+
+The engine aggregate owns no JVM classes. Its Kotlin source gives the JS linker an entry point to export all five feature libraries together. The architecture check rejects embedded classes, and each feature owns its API snapshots.
+
 ## Compare playback on macOS ARM64, JVM and Chromium
 
 Use an Apple silicon Mac with Xcode selected, Bun and the prerequisites above. The first run downloads Kotlin/Native and its toolchain. From the repository root run
@@ -72,6 +78,8 @@ The checked-in `api/*.api` files are **pre-release snapshots**. Review public an
 The first **stable 3.0.0** release establishes the compatibility baseline under [ADR 0016](adr/0016-define-stable-consumer-and-extension-contracts.md). At that release retain immutable signatures, consumer and provider binaries, and their original source. Throughout 3.x, compare against those released contracts, run those binaries against the candidate and recompile the original sources. Today's examples exercise the current candidate only.
 
 ## Adding a module
+
+Register each new public module once in the root `publicModules` list. The BOM reads actual Maven publication names, including target suffixes. The browser ZIP includes public projects providing `jsNodeProductionLibraryDistribution`. Name the generated package `@titlemanager/<project-name>` and include TypeScript declarations. For an engine feature, review whether to include it in [the aggregate](../engine/build.gradle.kts) and its [dependency check](../scripts/contracts/consumer/portable.gradle.kts).
 
 1. Use a matching Gradle path and directory under `engine`, `minecraft`, `platforms/<platform>`, `apps` or `testing`. Give each production package one owner. Register the project in `settings.gradle.kts`. Private projects participate in architecture checks automatically. Leave them out of publishing.
 2. For an independently useful Kotlin library, follow [ADR 0021](adr/0021-publish-coordinated-titlemanager-libraries.md). For a portable library, follow [Color](../engine/color/build.gradle.kts). Set the project description and `base.archivesName` to supply the Maven description and artifact ID. Apply [the shared publication script](../gradle/publish-multiplatform.gradle.kts) after configuring Kotlin Multiplatform, Maven Publish and Dokka. It attaches Dokka output and publishes the JVM, JS and root artifacts to `titleManagerLocal`. JVM-only projects can follow [Bukkit API](../modules/bukkit/api/build.gradle.kts). Add its project path to `publicModules` in the [root build](../build.gradle.kts). This enables publication collection, ABI comparison and JVM signature inspection. Review and add its initial dumps as above.

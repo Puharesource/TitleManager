@@ -2,6 +2,7 @@ val feature = project.name
 
 tasks.register("verifyPortableDependencies") {
     val artifacts = when (feature) {
+        "engine" -> listOf("engine", "engine-color", "engine-playback", "engine-animation", "engine-placeholder", "engine-text")
         "animation", "placeholder" -> listOf("engine-$feature", "engine-text")
         "expressions" -> listOf("minecraft-expressions", "engine-placeholder", "engine-text")
         "formatting", "platform" -> listOf("minecraft-$feature", "engine-text")
@@ -25,10 +26,17 @@ tasks.register("verifyPortableDependencies") {
     if (native) {
         classpaths.add("macosArm64CompileKlibraries")
     }
+    // Reading the graph alone silently skips unresolved transitive artifacts.
+    inputs.files(classpaths.map { configurations.getByName(it) })
     val graphs = classpaths.associateWith { configurations.getByName(it).incoming.resolutionResult }
     doLast {
         for ((name, graph) in graphs) {
             val modules = graph.allComponents.mapNotNull { it.id as? ModuleComponentIdentifier }
+            if (feature == "engine") {
+                val resolved = modules.filter { it.group == "dev.tarkan.titlemanager" }
+                    .map { it.module.removeSuffix("-jvm").removeSuffix("-js") }
+                check(resolved.containsAll(artifacts)) { "Incomplete engine on $name: ${artifacts - resolved.toSet()}" }
+            }
             val unexpected = modules.map { "${it.group}:${it.module}" } - allowed
             check(unexpected.isEmpty()) { "Unexpected $feature dependencies on $name: $unexpected" }
         }

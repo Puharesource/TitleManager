@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from zipfile import ZipFile
 
 CHECK = Path(__file__).with_name("architecture.py").resolve()
 
@@ -45,6 +46,14 @@ class ArchitectureTest(unittest.TestCase):
         self.rejected(
             "No JVM API signatures",
             "--module", ":engine:color", "--public", ":engine:color", "classes",
+        )
+
+    def test_aggregate_cannot_bundle_classes(self):
+        with ZipFile(self.root / "engine.jar", "w") as archive:
+            archive.writestr("Engine.class", b"")
+        self.rejected(
+            "Aggregate must not contain JVM classes",
+            "--module", ":engine", "--public", ":engine", "engine.jar",
         )
 
     def test_leaked_internal_type_in_generic_return(self):

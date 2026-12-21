@@ -2,7 +2,8 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
-    base
+    `java-platform`
+    `maven-publish`
     kotlin("multiplatform") version "2.5.0" apply false
     kotlin("jvm") version "2.5.0" apply false
     kotlin("plugin.serialization") version "2.5.0" apply false
@@ -28,6 +29,7 @@ repositories {
 }
 
 val publicModules = setOf(
+    ":engine",
     ":engine:animation",
     ":engine:color",
     ":engine:placeholder",
@@ -110,15 +112,61 @@ val checkArchitecture = tasks.register<Exec>("checkArchitecture") {
     }
 }
 
+publishing {
+    repositories {
+        maven {
+            name = "titleManagerLocal"
+            url = layout.buildDirectory.dir("titlemanager-local-maven").get().asFile.toURI()
+        }
+    }
+    publications {
+        create<MavenPublication>("bom") {
+            from(components["javaPlatform"])
+            artifactId = "titlemanager-bom"
+            pom {
+                name.set("TitleManager BOM")
+                description.set("Coordinated versions of the public TitleManager libraries.")
+                url.set("https://titlemanager.tarkan.dev")
+            }
+        }
+    }
+}
+
+// Read the final artifact IDs, including JVM-only libraries with custom Maven names.
+gradle.projectsEvaluated {
+    publicModules.forEach { path ->
+        val publications = project(path).extensions.getByType<PublishingExtension>().publications
+        publications.withType<MavenPublication>().forEach { publication ->
+            if (publication.name != "macosArm64") {
+                dependencies.constraints.add("api", "$group:${publication.artifactId}:$version")
+            }
+        }
+    }
+}
+
 val publicMavenRepositoryDirectory = layout.buildDirectory.dir("maven-repository")
+
+// A local Maven repository retains every timestamped SNAPSHOT. Stage only this build.
+val publishers = listOf(rootProject) + publicModules.map(::project)
+val resetPublicationStaging = tasks.register<Delete>("resetPublicationStaging") {
+    delete(publishers.map { it.layout.buildDirectory.dir("titlemanager-local-maven") })
+}
+publishers.forEach { module ->
+    module.tasks.withType<PublishToMavenRepository>().configureEach {
+        mustRunAfter(resetPublicationStaging)
+    }
+}
 
 val syncPublicMavenRepository = tasks.register<Sync>("syncPublicMavenRepository") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Collect public Maven publications for repo.tarkan.dev."
+    check(!providers.gradleProperty("verifyMacosArm64").isPresent) { "Use the presentation repository for native verification" }
+    check(publicModules.all { project(it).version == version }) { "Public modules must share the BOM version $version" }
     into(publicMavenRepositoryDirectory)
-    publicModules.forEach { module ->
-        dependsOn("$module:publishAllPublicationsToTitleManagerLocalRepository")
-        from(project(module).layout.buildDirectory.dir("titlemanager-local-maven"))
+    dependsOn(resetPublicationStaging)
+    publishers.forEach { module ->
+        dependsOn(module.tasks.named("publishAllPublicationsToTitleManagerLocalRepository"))
+        from(module.layout.buildDirectory.dir("titlemanager-local-maven"))
     }
 }
 
@@ -129,6 +177,19 @@ tasks.register<Zip>("bundlePublicMavenRepository") {
     archiveFileName.set("titlemanager-maven-repository-${project.version}.zip")
     destinationDirectory.set(layout.buildDirectory.dir("distributions"))
     from(publicMavenRepositoryDirectory)
+}
+
+tasks.register<Zip>("bundleBrowserPackages") {
+    group = LifecycleBasePlugin.BUILD_GROUP
+    description = "Bundle installable ES modules with TypeScript declarations."
+    archiveFileName.set("titlemanager-browser-${project.version}.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("distributions"))
+    publicModules.map(::project).forEach { module ->
+        val distribution = module.tasks.findByName("jsNodeProductionLibraryDistribution") ?: return@forEach
+        into("@titlemanager/${module.name}") {
+            from(distribution)
+        }
+    }
 }
 
 tasks.register<Zip>("bundleApiReferenceDocs") {
@@ -177,7 +238,7 @@ val prepareHudDesigner = tasks.register<Sync>("prepareHudDesigner") {
 tasks.register("prepareReleaseAssets") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Prepare release assets for GitHub, Hangar, and optional Spigot publishing."
-    dependsOn(prepareHudDesigner, "preparePluginReleaseJar", "bundlePublicMavenRepository", "bundleApiReferenceDocs", "bundleDocsSite")
+    dependsOn(prepareHudDesigner, "preparePluginReleaseJar", "bundlePublicMavenRepository", "bundleBrowserPackages", "bundleApiReferenceDocs", "bundleDocsSite")
 }
 
 val installWebViewer = tasks.register<Exec>("installWebViewer") {
