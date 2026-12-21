@@ -83,6 +83,9 @@ jobs:
           python3 scripts/doctor/test_native.py
           python3 scripts/doctor/test_doctor.py
 
+      - name: Verify published libraries, packaged plugin and failing contract fixtures
+        run: python3 scripts/contracts/check.py
+
       - name: Package verified outputs
         run: ./gradlew buildDocsSite preparePluginReleaseJar prepareHudDesigner :apps:hud-simulation:bundleHudViewer
 
