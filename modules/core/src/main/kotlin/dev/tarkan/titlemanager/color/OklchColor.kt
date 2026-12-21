@@ -4,7 +4,16 @@ package dev.tarkan.titlemanager.color
 
 import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
-import kotlin.math.*
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.cbrt
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.withSign
 
 /** Opaque OKLCH channels, with lightness in 0..1 and hue in degrees. */
 @JsExport
@@ -76,11 +85,11 @@ internal fun parseOklch(value: String): OklchColor {
     return OklchColor(lightness, chroma, degrees)
 }
 
-private const val number = """[+-]?(?:[0-9]*\.)?[0-9]+(?:[Ee][+-]?[0-9]+)?"""
-private const val space = """[ \t\r\n\f]"""
+private const val NUMBER = """[+-]?(?:[0-9]*\.)?[0-9]+(?:[Ee][+-]?[0-9]+)?"""
+private const val SPACE = """[ \t\r\n\f]"""
 private val oklch = Regex(
-    """oklch\($space*($number)(%?)$space+($number)(%?)$space+($number)(deg|grad|rad|turn)?$space*\)""",
-    RegexOption.IGNORE_CASE
+    """oklch\($SPACE*($NUMBER)(%?)$SPACE+($NUMBER)(%?)$SPACE+($NUMBER)(deg|grad|rad|turn)?$SPACE*\)""",
+    RegexOption.IGNORE_CASE,
 )
 
 private fun cube(x: Double) = x * x * x
@@ -88,19 +97,19 @@ private fun cube(x: Double) = x * x * x
 // Near blue, red can leave and re-enter gamut. Split at the extrema of each
 // cubic channel so that every channel is monotone within each interval.
 private fun chromaIntervals(lightness: Double, l: Double, m: Double, s: Double, limit: Double): List<Double> {
-    // Derivative / 3 = A*C² + 2*B*C + D, from expanding (lightness + C*l)³ etc.
+    // derivative / 3 = a*C² + 2*b*C + d, from expanding (lightness + C*l)³ etc.
     val cubic = linearRgb(cube(l), cube(m), cube(s))
     val quadratic = linearRgb(l * l, m * m, s * s)
     val linear = linearRgb(l, m, s)
     val boundaries = mutableListOf(0.0, limit)
     for (i in cubic.indices) {
-        val A = cubic[i]
-        val B = lightness * quadratic[i]
-        val D = lightness * lightness * linear[i]
-        val discriminant = B * B - A * D
+        val a = cubic[i]
+        val b = lightness * quadratic[i]
+        val d = lightness * lightness * linear[i]
+        val discriminant = b * b - a * d
         if (discriminant <= 0.0) continue
-        val q = -B - sqrt(discriminant).withSign(B)
-        for (root in listOf(q / A, D / q)) {
+        val q = -b - sqrt(discriminant).withSign(b)
+        for (root in listOf(q / a, d / q)) {
             if (root > 0.0 && root < limit) boundaries += root
         }
     }
@@ -112,7 +121,7 @@ private fun chromaIntervals(lightness: Double, l: Double, m: Double, s: Double, 
 private fun linearRgb(l: Double, m: Double, s: Double) = doubleArrayOf(
     4.07674163607596 * l - 3.307711539258063 * m + 0.23096990318210486 * s,
     -1.2684379732850315 * l + 2.609757349287688 * m - 0.34131937600265727 * s,
-    -0.004196076138675495 * l - 0.7034186179359363 * m + 1.7076146940746117 * s
+    -0.004196076138675495 * l - 0.7034186179359363 * m + 1.7076146940746117 * s,
 )
 
 // Allow roundoff when a primary is converted from sRGB and back.

@@ -30,10 +30,12 @@ class SelectionLoadTest {
             repeat(32) { turn ->
                 for (selector in selectors) {
                     var checks = 0
-                    val choice = checkNotNull(selector.select(pool) {
-                        checks++
-                        true
-                    })
+                    val choice = checkNotNull(
+                        selector.select(pool) {
+                            checks++
+                            true
+                        },
+                    )
                     assertTrue(checks <= size)
                     choice.commit()
                     if (revision == 0 && turn == 0) {

@@ -3,8 +3,12 @@ package dev.tarkan.titlemanager.hud
 import dev.tarkan.titlemanager.text.RichText
 
 data class BossBar(
-    val id: String, val text: String, val progress: Float,
-    val color: String, val style: String, val effects: BossBarEffects
+    val id: String,
+    val text: String,
+    val progress: Float,
+    val color: String,
+    val style: String,
+    val effects: BossBarEffects,
 ) {
     var richText: RichText? = null
         internal set
@@ -14,7 +18,9 @@ data class BossBarEffects(val darkenSky: Boolean = false, val playMusic: Boolean
 
 sealed interface BossBarPacket : HudPacket {
     val id: String
-    data class Add(val bar: BossBar) : BossBarPacket { override val id get() = bar.id }
+    data class Add(val bar: BossBar) : BossBarPacket {
+        override val id get() = bar.id
+    }
     data class Remove(override val id: String) : BossBarPacket
     data class Title(override val id: String, val text: String) : BossBarPacket {
         var richText: RichText? = null
@@ -31,7 +37,7 @@ internal class BossBars {
     val effects get() = BossBarEffects(
         bars.values.any { it.effects.darkenSky },
         bars.values.any { it.effects.playMusic },
-        bars.values.any { it.effects.fog }
+        bars.values.any { it.effects.fog },
     )
 
     private inline fun update(id: String, change: BossBar.() -> BossBar) {
@@ -80,11 +86,17 @@ internal fun Payload.bossBarPacket(version: String, packetId: Int): BossBarPacke
 
             BossBarPacket.Add(BossBar(id, text.text, progress, barColors[varInt()], barStyles[varInt()], effects()).apply { richText = text.rich })
         }
+
         1 -> BossBarPacket.Remove(id)
+
         2 -> BossBarPacket.Progress(id, Float.fromBits(int()))
+
         3 -> readText(nbt).let { BossBarPacket.Title(id, it.text).apply { richText = it.rich } }
+
         4 -> BossBarPacket.Style(id, barColors[varInt()], barStyles[varInt()])
+
         5 -> BossBarPacket.Effects(id, effects())
+
         else -> error("Unknown Boss bar action $action")
     }.also { requireEnd() }
 }

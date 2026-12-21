@@ -8,9 +8,11 @@ data class BossBarDisplay @JvmOverloads constructor(
     val style: BossBarStyle = BossBarStyle.SOLID,
     val darkenSky: Boolean = false,
     val playMusic: Boolean = false,
-    val fog: Boolean = false
+    val fog: Boolean = false,
 ) {
-    init { require(progress in 0.0..100.0) { "Boss bar progress must be between 0 and 100" } }
+    init {
+        require(progress in 0.0..100.0) { "Boss bar progress must be between 0 and 100" }
+    }
 }
 
 interface BossBarSession : TitleManagerSession {

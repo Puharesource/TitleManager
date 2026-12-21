@@ -1,8 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.api
 
 import dev.tarkan.titlemanager.text.RichText
-import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.Timing
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import java.util.UUID
@@ -14,8 +14,7 @@ interface TitleManagerApi {
     fun announcements(owner: Plugin): Announcements
 
     /** Create an idle server-wide Countdown on the Bukkit main thread. */
-    fun createCountdown(owner: Plugin, id: String, duration: TitleManagerDuration): TitleManagerCountdown =
-        createCountdown(owner, id, duration, null)
+    fun createCountdown(owner: Plugin, id: String, duration: TitleManagerDuration): TitleManagerCountdown = createCountdown(owner, id, duration, null)
 
     /** Use a player UUID for an independent personal Countdown, or null for a server-wide one. */
     fun createCountdown(owner: Plugin, id: String, duration: TitleManagerDuration, playerUniqueId: UUID?): TitleManagerCountdown

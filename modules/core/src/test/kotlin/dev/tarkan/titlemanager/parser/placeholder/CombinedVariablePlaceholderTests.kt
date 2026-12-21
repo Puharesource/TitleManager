@@ -14,8 +14,8 @@ import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
-import kotlin.test.assertEquals
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class CombinedVariablePlaceholderTests {
     private lateinit var variablePlaceholderRegistry: VariablePlaceholderRegistry<Unit>
@@ -44,12 +44,14 @@ class CombinedVariablePlaceholderTests {
         val preParse = intermediaryParser.parseText(TestFixtures.animationFile("animation_file_simple.txt"))
         val animationParser = AnimationParser(variablePlaceholderRegistry, animationPlaceholderRegistry)
 
-        val combinedAnimation = CombinedAnimation(listOf(
-            StaticAnimation(TimedItem(Timing.instant, "Countdown: ")),
-            CountdownAnimation(5),
-            StaticAnimation(TimedItem(Timing.instant, " ")),
-            animationParser.parseAnimation(preParse)
-        ))
+        val combinedAnimation = CombinedAnimation(
+            listOf(
+                StaticAnimation(TimedItem(Timing.instant, "Countdown: ")),
+                CountdownAnimation(5),
+                StaticAnimation(TimedItem(Timing.instant, " ")),
+                animationParser.parseAnimation(preParse),
+            ),
+        )
 
         runTest {
             val expected = listOf("Countdown: 5 line 1", "Countdown: 5 line 2", "Countdown: 4 line 2", "Countdown: 4 line 3", "Countdown: 3 line 3", "Countdown: 3 line 4", "Countdown: 2 line 4", "Countdown: 1 line 4")
@@ -64,11 +66,13 @@ class CombinedVariablePlaceholderTests {
         val preParse = intermediaryParser.parseText(TestFixtures.animationFile("animation_file_simple_with_variables.txt"))
         val animationParser = AnimationParser(variablePlaceholderRegistry, animationPlaceholderRegistry)
 
-        val combinedAnimation = CombinedAnimation(listOf(
-            CountdownAnimation(5),
-            StaticAnimation(TimedItem(Timing.instant, ": ")),
-            animationParser.parseAnimation(preParse)
-        ))
+        val combinedAnimation = CombinedAnimation(
+            listOf(
+                CountdownAnimation(5),
+                StaticAnimation(TimedItem(Timing.instant, ": ")),
+                animationParser.parseAnimation(preParse),
+            ),
+        )
 
         runTest {
             val expected = listOf("5: line 1 Variable #1", "5: line 2 Variable #2", "4: line 2 Variable #2", "4: line 3 Variable #3 Variable #1", "3: line 3 Variable #3 Variable #1", "3: line 4 Variable #1 Variable #2", "2: line 4 Variable #1 Variable #2", "1: line 4 Variable #1 Variable #2")

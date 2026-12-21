@@ -15,7 +15,7 @@ import dev.tarkan.titlemanager.time.Timing
 class MarqueeAnimation<TContext>(
     private val text: String,
     private val timing: Timing,
-    private val width: Int = LegacyCharacters(text).size
+    private val width: Int = LegacyCharacters(text).size,
 ) : TextEffect<TContext> {
     private val characters = LegacyCharacters(text)
 
@@ -36,7 +36,7 @@ class MarqueeAnimation<TContext>(
     data class Data(
         val timing: Timing = Timing.default,
         val text: String = "Invalid-Data",
-        val width: Int = LegacyCharacters(text).size
+        val width: Int = LegacyCharacters(text).size,
     )
 
     /**
@@ -87,7 +87,7 @@ class MarqueeAnimation<TContext>(
             return Data(
                 timing,
                 text,
-                width
+                width,
             )
         }
 

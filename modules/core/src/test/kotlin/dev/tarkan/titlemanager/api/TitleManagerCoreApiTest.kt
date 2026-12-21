@@ -180,7 +180,7 @@ class TitleManagerCoreApiTest {
             maxInputCharacters = 100,
             maxLines = 1,
             maxFrames = 10,
-            maxOutputCharacters = 100
+            maxOutputCharacters = 100,
         )
 
         assertFalse(result.isSuccess)
@@ -196,7 +196,7 @@ class TitleManagerCoreApiTest {
             maxInputCharacters = 100,
             maxLines = 10,
             maxFrames = 2,
-            maxOutputCharacters = 100
+            maxOutputCharacters = 100,
         )
 
         assertFalse(result.isSuccess)
@@ -212,7 +212,7 @@ class TitleManagerCoreApiTest {
             maxInputCharacters = 100,
             maxLines = 10,
             maxFrames = 10,
-            maxOutputCharacters = 5
+            maxOutputCharacters = 5,
         )
 
         assertFalse(result.isSuccess)
@@ -228,7 +228,7 @@ class TitleManagerCoreApiTest {
             maxInputCharacters = 0,
             maxLines = 10,
             maxFrames = 10,
-            maxOutputCharacters = 100
+            maxOutputCharacters = 100,
         )
 
         assertFalse(result.isSuccess)
@@ -347,7 +347,7 @@ class TitleManagerCoreApiTest {
             "oklch(1 .1)", "oklch(1 0 none)", "oklch(1 .2 0 / 1)", "oklch(1 .2 0%)",
             "oklch(calc(1) .2 0)", "oklch(from red l c h)", "oklch(1. .2 0)",
             "oklch(NaN .2 0)", "oklch(.5 Infinity 0)", "oklch(1e999 0 0)",
-            "oklch(.5 -1e999 0)", "oklch(.5 0 1e999)", "oklch(.5 0 1e308turn)"
+            "oklch(.5 -1e999 0)", "oklch(.5 0 1e999)", "oklch(.5 0 1e308turn)",
         )
         for (value in invalid) {
             assertFailsWith<IllegalArgumentException>(value) { TitleManagerCoreApi.parseColorRgb(value) }
@@ -417,7 +417,7 @@ class TitleManagerCoreApiTest {
     @Test
     fun `inline OKLCH samples the original mixed stops and reapplies every flag at each color`() {
         val label = TitleManagerCoreApi.formatLegacyGradient(
-            "[bold,#ff0000,magic,OkLcH,oklch(.6 .5 30),underline,#bbbbbb,strikethrough]Hello"
+            "[bold,#ff0000,magic,OkLcH,oklch(.6 .5 30),underline,#bbbbbb,strikethrough]Hello",
         )
         val runs = TitleManagerCoreApi.renderLegacyText(label)
 
@@ -432,9 +432,9 @@ class TitleManagerCoreApiTest {
         val black = "§x§0§0§0§0§0§0"
         val gray = "§x§6§3§6§3§6§3"
         val white = "§x§f§f§f§f§f§f"
-        assertEquals("${black}🚀", TitleManagerCoreApi.formatLegacyGradient("${options}🚀"))
+        assertEquals("$black🚀", TitleManagerCoreApi.formatLegacyGradient("$options🚀"))
         assertEquals("${black}G${white}o", TitleManagerCoreApi.formatLegacyGradient("${options}Go"))
-        assertEquals("${black}A${gray}🚀${white}B", TitleManagerCoreApi.formatLegacyGradient("${options}A🚀B"))
+        assertEquals("${black}A$gray🚀${white}B", TitleManagerCoreApi.formatLegacyGradient("${options}A🚀B"))
         assertEquals("${black}A", TitleManagerCoreApi.formatLegacyGradient("${options}A"))
     }
 

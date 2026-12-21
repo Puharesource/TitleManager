@@ -7,6 +7,7 @@ data class Sidebar(val title: String, val rows: List<SidebarRow>) {
     var richTitle: RichText? = null
         internal set
 }
+
 /** [value] is the formatted right column. A blank format keeps [score] null for existing callers. */
 data class SidebarRow(val text: String, val score: Int?, val value: String = score?.let { "§c$it" }.orEmpty()) {
     var richText: RichText? = null
@@ -39,7 +40,7 @@ sealed interface SidebarPacket : HudPacket {
         val objective: String?,
         val value: Int?,
         val display: String? = null,
-        val format: ScoreFormat? = null
+        val format: ScoreFormat? = null,
     ) : SidebarPacket {
         var richDisplay: RichText? = null
             internal set
@@ -74,17 +75,25 @@ internal class Scoreboard {
                     val text = if (team == null) visible else team.prefix + visible + team.suffix
                     when (val format = score.format ?: objective.format) {
                         null -> SidebarRow(text, score.value)
+
                         ScoreFormat.Blank -> SidebarRow(text, null)
+
                         is ScoreFormat.Styled -> SidebarRow(text, score.value, format.style + score.value).apply {
                             richValue = format.richStyle?.let { RichText(score.value.toString(), it) }
                         }
+
                         is ScoreFormat.Fixed -> SidebarRow(text, score.value, format.text).apply {
                             richValue = format.richText
                         }
                     }.apply {
-                        richText = if (team?.richPrefix == null) score.richDisplay else RichText(
-                            "", children = listOfNotNull(team.richPrefix, score.richDisplay ?: RichText(visible), team.richSuffix)
-                        )
+                        richText = if (team?.richPrefix == null) {
+                            score.richDisplay
+                        } else {
+                            RichText(
+                                "",
+                                children = listOfNotNull(team.richPrefix, score.richDisplay ?: RichText(visible), team.richSuffix),
+                            )
+                        }
                     }
                 }
             return Sidebar(checkNotNull(objective.title), rows).apply { richTitle = objective.richTitle }
@@ -93,20 +102,29 @@ internal class Scoreboard {
     fun apply(packet: SidebarPacket) {
         when (packet) {
             is SidebarPacket.Display -> if (packet.slot == 1) displayed = packet.name
+
             is SidebarPacket.Objective -> if (packet.mode == 1) {
                 objectives.remove(packet.name)
                 scores.keys.removeAll { it.first == packet.name }
                 if (displayed == packet.name) displayed = ""
-            } else objectives[packet.name] = packet
+            } else {
+                objectives[packet.name] = packet
+            }
+
             is SidebarPacket.Score -> if (packet.value == null) {
                 scores.keys.removeAll { it.second == packet.entry && (packet.objective == null || it.first == packet.objective) }
-            } else scores[checkNotNull(packet.objective) to packet.entry] = packet
+            } else {
+                scores[checkNotNull(packet.objective) to packet.entry] = packet
+            }
+
             is SidebarPacket.Team -> when (packet.mode) {
                 1 -> {
                     teams.remove(packet.name)
                     membership.values.removeAll { it == packet.name }
                 }
+
                 4 -> packet.entries.forEach { if (membership[it] == packet.name) membership.remove(it) }
+
                 else -> {
                     if (packet.mode != 3) teams[packet.name] = packet
                     packet.entries.forEach { membership[it] = packet.name }
@@ -146,8 +164,9 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
         objective -> {
             val name = string()
             val mode = byte().also { require(it in 0..2) }
-            if (mode == 1) SidebarPacket.Objective(name, mode, null)
-            else {
+            if (mode == 1) {
+                SidebarPacket.Objective(name, mode, null)
+            } else {
                 val title = text()
                 if (legacy) require(string() == "integer") else require(varInt() == 0)
                 SidebarPacket.Objective(name, mode, title.text, if (modern) scoreFormat() else null).apply {
@@ -155,7 +174,9 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
                 }
             }
         }
+
         display -> SidebarPacket.Display(if (modern || version == "1.20.2") varInt() else byte(), string())
+
         score -> if (modern) {
             val entry = string()
             val name = string()
@@ -167,10 +188,12 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
             val action = varInt().also { require(it in 0..1) }
             SidebarPacket.Score(entry, string().ifEmpty { null }, if (action == 0) varInt() else null)
         }
+
         reset -> {
             require(modern)
             SidebarPacket.Score(string(), if (flag()) string() else null, null)
         }
+
         team -> {
             val name = string()
             val mode = byte().also { require(it in 0..4) }
@@ -196,7 +219,9 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
                         string() // name tag visibility
                         if (version != "1.8" && !version.startsWith("1.8.")) string() // collision
                     }
-                    if (legacy) byte() else {
+                    if (legacy) {
+                        byte()
+                    } else {
                         varInt() // color
                         prefix = text()
                         suffix = text()
@@ -212,6 +237,7 @@ internal fun Payload.sidebarPacket(version: String, id: Int): SidebarPacket? {
                 }
             }
         }
+
         else -> return null
     }
     requireEnd()

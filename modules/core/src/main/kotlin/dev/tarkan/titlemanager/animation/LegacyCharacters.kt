@@ -50,8 +50,11 @@ class LegacyCharacters(private val source: String) {
         var left = width
         while (left > 0) {
             val count = minOf(left, size - from)
-            if (from > 0) append(styles[from - 1])
-            else if (isNotEmpty() && styles.last().isNotEmpty()) append("&r")
+            if (from > 0) {
+                append(styles[from - 1])
+            } else if (isNotEmpty() && styles.last().isNotEmpty()) {
+                append("&r")
+            }
             append(source, if (from == 0) 0 else ends[from - 1], ends[from + count - 1])
             left -= count
             from = 0

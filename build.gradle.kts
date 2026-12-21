@@ -62,7 +62,7 @@ val syncPublicMavenRepository = tasks.register<Sync>("syncPublicMavenRepository"
     description = "Collect public Maven publications for repo.tarkan.dev."
     dependsOn(
         ":modules:core:publishAllPublicationsToTitleManagerLocalRepository",
-        ":modules:bukkit:api:publishAllPublicationsToTitleManagerLocalRepository"
+        ":modules:bukkit:api:publishAllPublicationsToTitleManagerLocalRepository",
     )
 
     into(publicMavenRepositoryDirectory)
@@ -112,8 +112,12 @@ val prepareHudDesigner = tasks.register<Sync>("prepareHudDesigner") {
     description = "Stage the installable skill and chat downloads served by the release docs."
     dependsOn("buildDocsSite")
     from("docs/site/build/hud-designer") {
-        include("titlemanager-minecraft-config.zip", "titlemanager-hud-prompt.txt",
-                "titlemanager-hud-browse.txt", "titlemanager-hud-reference.md")
+        include(
+            "titlemanager-minecraft-config.zip",
+            "titlemanager-hud-prompt.txt",
+            "titlemanager-hud-browse.txt",
+            "titlemanager-hud-reference.md",
+        )
     }
     into(layout.buildDirectory.dir("release-assets/hud-designer"))
 }
@@ -132,7 +136,7 @@ val installWebViewer = tasks.register<Exec>("installWebViewer") {
 
     inputs.files(
         layout.projectDirectory.file("apps/web-viewer/package.json"),
-        layout.projectDirectory.file("apps/web-viewer/package-lock.json")
+        layout.projectDirectory.file("apps/web-viewer/package-lock.json"),
     )
     outputs.dir(layout.projectDirectory.dir("apps/web-viewer/node_modules"))
 }
@@ -168,7 +172,7 @@ val installDocsSite = tasks.register<Exec>("installDocsSite") {
 
     inputs.files(
         layout.projectDirectory.file("docs/site/package.json"),
-        layout.projectDirectory.file("docs/site/package-lock.json")
+        layout.projectDirectory.file("docs/site/package-lock.json"),
     )
     outputs.dir(layout.projectDirectory.dir("docs/site/node_modules"))
 }
@@ -190,7 +194,7 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
     dependsOn(
         ":modules:core:dokkaGeneratePublicationHtml",
         ":modules:bukkit:api:dokkaGeneratePublicationHtml",
-        ":modules:bukkit:api:dokkaGeneratePublicationJavadoc"
+        ":modules:bukkit:api:dokkaGeneratePublicationJavadoc",
     )
 
     into(layout.projectDirectory.dir("docs/site/static/api"))
@@ -224,7 +228,7 @@ val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
         "docs/site/static/hud-designer/titlemanager-minecraft-config.zip",
         "docs/site/static/hud-designer/titlemanager-hud-prompt.txt",
         "docs/site/static/hud-designer/titlemanager-hud-browse.txt",
-        "docs/site/static/hud-designer/titlemanager-hud-reference.md"
+        "docs/site/static/hud-designer/titlemanager-hud-reference.md",
     )
     inputs.files(fileTree("docs/site/docs"), fileTree("docs/site/src"), "docs/site/index.html", "docs/site/sidebars.ts", "docs/site/docusaurus.config.ts", "docs/site/tsconfig.json", "docs/site/vite.config.mts")
     inputs.dir(layout.projectDirectory.dir("docs/site/.generated/titlemanager-core"))
@@ -233,7 +237,6 @@ val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     outputs.dir(layout.projectDirectory.dir("docs/site/build"))
     outputs.dir(layout.projectDirectory.dir("docs/site/vite-dist"))
 }
-
 
 val auditWebViewer = tasks.register<Exec>("auditWebViewer") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP

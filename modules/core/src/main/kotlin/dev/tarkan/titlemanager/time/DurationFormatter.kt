@@ -19,8 +19,12 @@ class DurationFormatter private constructor(private val render: (TitleManagerDur
     fun formatRemaining(duration: TitleManagerDuration, rounding: Rounding = Rounding.UP) = render(duration, rounding)
 
     enum class Unit(internal val symbol: Char, internal val seconds: Long, internal val suffix: String) {
-        WEEK('w', 604_800, "w"), DAY('d', 86_400, "d"), HOUR('H', 3_600, "h"),
-        MINUTE('m', 60, "m"), SECOND('s', 1, "s"), MILLISECOND('S', 0, "ms")
+        WEEK('w', 604_800, "w"),
+        DAY('d', 86_400, "d"),
+        HOUR('H', 3_600, "h"),
+        MINUTE('m', 60, "m"),
+        SECOND('s', 1, "s"),
+        MILLISECOND('S', 0, "ms"),
     }
 
     data class Label(val singular: String, val plural: String)
@@ -29,10 +33,13 @@ class DurationFormatter private constructor(private val render: (TitleManagerDur
 
     companion object {
         @JvmField val CLOCK = pattern("HH:mm:ss")
+
         @JvmField val SHORT_CLOCK = pattern("H:mm:ss")
+
         @JvmField val SECONDS = pattern("s")
 
         @JvmField val COMPACT = automatic(Unit.entries.size)
+
         @JvmField val VERBOSE = verbose()
 
         @JvmField val RAW_TICKS = DurationFormatter { duration, _ ->
@@ -40,8 +47,7 @@ class DurationFormatter private constructor(private val render: (TitleManagerDur
             "${duration.quantity}t"
         }
 
-        private fun TitleManagerDuration.millisecondPart(): Long =
-            if (clock == TitleManagerDuration.Clock.TICKS) quantity % 20 * 50 else quantity % 1000
+        private fun TitleManagerDuration.millisecondPart(): Long = if (clock == TitleManagerDuration.Clock.TICKS) quantity % 20 * 50 else quantity % 1000
 
         private fun TitleManagerDuration.roundedSeconds(precision: Unit, rounding: Rounding): Long {
             // Divide before scaling so even Long.MAX_VALUE ticks can be displayed.
@@ -55,8 +61,7 @@ class DurationFormatter private constructor(private val render: (TitleManagerDur
         /** Round at [precision], then show up to [maxComponents] nonzero units, largest first. */
         @JvmStatic
         @JvmOverloads
-        fun automatic(maxComponents: Int = 2, precision: Unit = Unit.SECOND): DurationFormatter =
-            components(maxComponents, precision, null)
+        fun automatic(maxComponents: Int = 2, precision: Unit = Unit.SECOND): DurationFormatter = components(maxComponents, precision, null)
 
         /** Use the supplied [labels] for one and many. Missing units keep their English names. */
         @JvmStatic
@@ -64,7 +69,7 @@ class DurationFormatter private constructor(private val render: (TitleManagerDur
         fun verbose(
             labels: Map<Unit, Label> = emptyMap(),
             maxComponents: Int = Unit.entries.size,
-            precision: Unit = Unit.SECOND
+            precision: Unit = Unit.SECOND,
         ): DurationFormatter {
             val names = Unit.entries.associateWith { unit ->
                 val name = unit.name.lowercase()
@@ -86,8 +91,11 @@ class DurationFormatter private constructor(private val render: (TitleManagerDur
                             if (shown > 0) append(if (names == null) " " else ", ")
                             append(count)
                             val label = names?.get(unit)
-                            if (label == null) append(unit.suffix)
-                            else append(' ').append(if (count == 1L) label.singular else label.plural)
+                            if (label == null) {
+                                append(unit.suffix)
+                            } else {
+                                append(' ').append(if (count == 1L) label.singular else label.plural)
+                            }
                             shown++
                         }
                         if (shown == maxComponents || unit == precision) break

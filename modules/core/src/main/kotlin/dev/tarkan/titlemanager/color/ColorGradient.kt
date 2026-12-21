@@ -119,7 +119,6 @@ class HslColorGradient(colors: List<HslColor>) : ColorGradient<HslColor>(colors)
     }
 }
 
-
 /**
  * A color gradient using the HSL color model with "long" interpolation logic for hue.
  */

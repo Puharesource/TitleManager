@@ -39,7 +39,7 @@ class DurationParsingTest {
             "-1" to "nonnegative",
             "1h-1m" to "nonnegative",
             "1m!" to "20t",
-            "" to "20t"
+            "" to "20t",
         )) {
             val error = assertFailsWith<IllegalArgumentException>(input) { TitleManagerDuration.parse(input) }
             assertContains(error.message.orEmpty(), correction, message = input)
@@ -53,7 +53,7 @@ class DurationParsingTest {
             "2.5m" to 150_000L,
             "1m0.25s" to 60_250L,
             "0.0000003125d" to 27L,
-            "1.000ms" to 1L
+            "1.000ms" to 1L,
         )) {
             assertEquals(TitleManagerDuration.milliseconds(milliseconds), TitleManagerDuration.parse(input), input)
         }
@@ -63,7 +63,7 @@ class DurationParsingTest {
             "1.5h30m" to "final",
             "1.5t" to "whole ticks",
             "1.5" to "whole ticks",
-            "1.s" to "20t"
+            "1.s" to "20t",
         )) {
             val error = assertFailsWith<IllegalArgumentException>(input) { TitleManagerDuration.parse(input) }
             assertContains(error.message.orEmpty(), correction, message = input)
@@ -77,8 +77,12 @@ class DurationParsingTest {
             assertEquals(TitleManagerDuration.milliseconds(Long.MAX_VALUE), TitleManagerDuration.parse(input), input)
         }
         for (input in listOf(
-            "9223372036854775808", "9223372036854775808t", "9223372036854775808ms",
-            "9223372036854776s", "9223372036854775s808ms", "9223372036854775.808s"
+            "9223372036854775808",
+            "9223372036854775808t",
+            "9223372036854775808ms",
+            "9223372036854776s",
+            "9223372036854775s808ms",
+            "9223372036854775.808s",
         )) {
             val error = assertFailsWith<IllegalArgumentException>(input) { TitleManagerDuration.parse(input) }
             assertContains(error.message.orEmpty(), "64-bit", message = input)

@@ -9,6 +9,7 @@ plugins {
 apply(from = "servers.gradle.kts")
 @Suppress("UNCHECKED_CAST")
 val spigotRevisions = extra["spigotRevisions"] as Map<String, String>
+
 @Suppress("UNCHECKED_CAST")
 val sidebarServers = extra["sidebarServers"] as Map<String, Configuration>
 val paperJson = configurations.getByName("paperJson")
@@ -28,7 +29,7 @@ val legacyFixtures = tasks.register<Sync>("legacyFixtures") {
                 "packetType" to if (version == "1.8") "Packet" else "Packet<*>",
                 "infoScope" to if (version == "1.8") "" else "PacketPlayOutPlayerInfo.",
                 "infoConstructor" to if (version == "1.8") "PlayerInfoData(packet, " else "packet.PlayerInfoData(",
-                "gameModeScope" to if (version in listOf("1.8.3", "1.8.8", "1.9", "1.9.4")) "WorldSettings." else ""
+                "gameModeScope" to if (version in listOf("1.8.3", "1.8.8", "1.9", "1.9.4")) "WorldSettings." else "",
             )
         }
     }
@@ -121,10 +122,13 @@ tasks.register<JavaExec>("runViewer") {
     useViewerRuntime()
     mainClass.set("dev.tarkan.titlemanager.simulation.ViewerKt")
     workingDir = layout.buildDirectory.dir("viewer-server").get().asFile
-    args(viewer.get().asFile.absolutePath, providers.gradleProperty("title").getOrElse("Hello"),
+    args(
+        viewer.get().asFile.absolutePath,
+        providers.gradleProperty("title").getOrElse("Hello"),
         providers.gradleProperty("openViewer").getOrElse("true"),
         providers.gradleProperty("viewerConfig").map { rootProject.file(it).absolutePath }
-            .getOrElse(layout.buildDirectory.dir("viewer-config").get().asFile.absolutePath))
+            .getOrElse(layout.buildDirectory.dir("viewer-config").get().asFile.absolutePath),
+    )
 }
 
 val sampleReplays = tasks.register<JavaExec>("sampleReplays") {
@@ -193,7 +197,7 @@ tasks.register<JavaExec>("hudBenchmark") {
         providers.gradleProperty("benchmarkPlayers").getOrElse("100"),
         providers.gradleProperty("benchmarkWarmups").getOrElse("3"),
         providers.gradleProperty("benchmarkSamples").getOrElse("7"),
-        output.get().asFile.absolutePath
+        output.get().asFile.absolutePath,
     )
     inputs.files(paper)
     doFirst {

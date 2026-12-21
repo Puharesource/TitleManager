@@ -12,8 +12,7 @@ import dev.tarkan.titlemanager.time.Timing
  * @property text The text to be gradually deleted.
  * @property delay The delay (in milliseconds) between each character deletion. Defaults to [DEFAULT_DELAY].
  */
-class TextDeleteAnimation<TContext>(private val text: String, private val delay: Long = DEFAULT_DELAY) :
-    TextEffect<TContext> {
+class TextDeleteAnimation<TContext>(private val text: String, private val delay: Long = DEFAULT_DELAY) : TextEffect<TContext> {
     private companion object {
         /**
          * Default delay time between each character deletion, measured in milliseconds.
