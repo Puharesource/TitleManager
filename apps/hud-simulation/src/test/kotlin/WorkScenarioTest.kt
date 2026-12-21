@@ -192,7 +192,8 @@ class WorkScenarioTest {
         assertEquals(1, trace.work(8L..10).renders)
         assertEquals(HudWork(), trace.work(8L..13, "Bob"))
         assertEquals(1, trace.work(11L..13, "Alice").packets)
-        assertEquals(4, trace.work(14L..17).renders)
+        assertEquals(3, trace.work(14L..17).renders)
+        assertEquals(HudWork(), trace.work(14L..17, "Alice", Display.PLAYER_LIST))
     }
 
     @Test

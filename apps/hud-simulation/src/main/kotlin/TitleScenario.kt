@@ -262,11 +262,8 @@ class Scenario internal constructor(
     fun integrations(values: IntegrationResponses) {
         val vaultChanged = server.integrations.install(values)
         // TitleManager detects Vault during startup. Changing amounts alone needs no reload.
-        if (vaultChanged) {
-            plugin.reload()
-        } else {
-            server.integrations.sendLobbyCount()
-        }
+        if (vaultChanged) plugin.reload()
+        server.integrations.sendLobbyCount()
     }
 
     fun command(line: String, sender: CommandSender = server.consoleSender) {
@@ -292,7 +289,9 @@ class Scenario internal constructor(
         files.read().keys.forEach { check(plugin.dataFolder.resolve(it).delete()) }
         files.initialize(inputs)
         server.dataDirectory = null
+        plugin.observeWork()
         plugin.reload()
+        simulation.integrations.sendLobbyCount()
     }
 }
 

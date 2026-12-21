@@ -29,11 +29,18 @@ import java.io.Closeable
 internal class BuiltInPlaceholders(
     private val plugin: TitleManagerPlugin,
     private val parser: IntermediaryParser,
-    private val registry: VariablePlaceholderRegistry<PlayerContext>,
-    private val config: AdvancedConfiguration,
-    private val serverTime: ServerTime,
+    private var registry: VariablePlaceholderRegistry<PlayerContext>,
+    @Volatile private var config: AdvancedConfiguration,
+    private var serverTime: ServerTime,
     private val workers: CoroutineScopeManager,
 ) : Closeable {
+    @Synchronized
+    fun configure(variables: VariablePlaceholderRegistry<PlayerContext>, advanced: AdvancedConfiguration, time: ServerTime) {
+        registry = variables
+        config = advanced
+        if (!serverTime.sameFormat(time)) serverTime = time
+    }
+
     private class Input<T : Any>(private val read: () -> T, private val format: (T) -> String) {
         private var last = read()
         private fun snapshot(value: T) = lazy { format(value) }
@@ -157,9 +164,9 @@ internal class BuiltInPlaceholders(
         Definition("max-players", serverScope) {
             input({ plugin.server.maxPlayers }, Int::toString).also(sampled::add)
         },
-        Definition("server-time", serverScope, refresh = {
+        Definition("server-time", { serverTime }, refresh = {
             if (serverTime.mayContainPercent) Refresh.EXTERNAL else Refresh.ON_CHANGE
-        }) { input(serverTime::sample, serverTime::render).also(clocks::add) },
+        }) { time -> input(time::sample, time::render).also(clocks::add) },
         Definition("name", playerScope, refresh = {
             if ('%' in it.name) Refresh.EXTERNAL else Refresh.ONCE
         }) { player -> input({ player.name }) { it } },
@@ -202,6 +209,7 @@ internal class BuiltInPlaceholders(
     inner class Inputs(val player: Player, private val configured: Boolean) :
         VariableUpdates(),
         Closeable {
+        private var time: MutableStateFlow<Lazy<String>>? = null
         private val values = mutableMapOf<String, Flow<String>>()
         private val streams = mutableMapOf<InputKey<*>, MutableStateFlow<Lazy<String>>>()
 
@@ -210,6 +218,7 @@ internal class BuiltInPlaceholders(
         // Elapsed playback samples the same immutable snapshot as a flow subscriber.
         fun current(id: String, data: String?): String? {
             if (updates(id, data) == null) return null
+            if (id == "server-time") return time?.value?.value
             val key = definitions[id]?.bind(player) ?: return null
             return streams[key]?.value?.value
         }
@@ -244,16 +253,7 @@ internal class BuiltInPlaceholders(
         }
 
         private fun bind(node: IntermediaryVariablePlaceholderNode): Refresh {
-            val id = registry[node.id]?.id ?: run {
-                // A fixed account name stays fixed through built-in text operations.
-                // Registered aliases (including literal pipes) take precedence above.
-                if (node.data != null || '|' !in node.id) return Refresh.EXTERNAL
-                val parts = node.id.split('|')
-                if (registry[parts.first()]?.id != "name" || parts.drop(1).any { it !in builtInArity }) {
-                    return Refresh.EXTERNAL
-                }
-                return Refresh.ONCE
-            }
+            val id = registry[node.id]?.id ?: return transformedField(node)
             if (id == "online-players" && config.usingBungeeCord && !node.data.isNullOrBlank()) return Refresh.EXTERNAL
             val definition = definitions[id] ?: return Refresh.EXTERNAL
             val key = definition.bind(player)
@@ -261,12 +261,24 @@ internal class BuiltInPlaceholders(
                 if (key.scope is World) worldSubscribers.add(this)
                 inputFor(key).subscribe()
             }
+            if (id == "server-time") time = stream
             // Configured replacements cannot inject external requests. Raw API Player lists
             // historically expand tokens supplied by a display name.
             values[id] = stream.map {
                 if (configured) it.value.replace('%', LITERAL_PERCENT) else it.value
             }.distinctUntilChanged()
             return if (definition.roster) Refresh.ROSTER else definition.refresh(player)
+        }
+
+        // A fixed account name stays fixed through built-in text operations.
+        // Registered aliases (including literal pipes) take precedence above.
+        private fun transformedField(node: IntermediaryVariablePlaceholderNode): Refresh {
+            if (node.data != null || '|' !in node.id) return Refresh.EXTERNAL
+            val parts = node.id.split('|')
+            if (registry[parts.first()]?.id != "name" || parts.drop(1).any { it !in builtInArity }) {
+                return Refresh.EXTERNAL
+            }
+            return Refresh.ONCE
         }
 
         fun move(world: World) {

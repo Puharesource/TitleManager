@@ -52,15 +52,12 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.format.TextDecoration
-import java.nio.file.Path
-import kotlin.io.path.nameWithoutExtension
-import kotlin.io.path.readText
 
 internal class MiniMessageAnimations(
     private val variables: VariablePlaceholderRegistry<PlayerContext>,
     private val placeholders: PlaceholderConfiguration,
     private val gradients: GradientsConfiguration,
-    files: List<Path>,
+    files: Map<String, String>,
     private val lines: IntermediaryParser,
     val namedStyles: NamedStyles,
 ) {
@@ -98,8 +95,8 @@ internal class MiniMessageAnimations(
     private val animations = AnimationPlaceholderRegistry.build<PlayerContext> {
         addBuiltinAnimations(gradients, String::color)
     }
-    private val sources = files.associate { file ->
-        file.nameWithoutExtension.lowercase() to lazy { lines.parseText(file.readText()) }
+    private val sources = files.entries.associate { (name, source) ->
+        name.lowercase() to lazy { lines.parseText(source) }
     }
 
     fun parse(

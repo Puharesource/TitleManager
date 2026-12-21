@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import java.io.IOException
@@ -11,7 +12,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 class UpdateService(
     private val plugin: TitleManagerPlugin,
-    private val advancedConfiguration: AdvancedConfiguration,
+    @Volatile private var advancedConfiguration: AdvancedConfiguration,
     private val coroutineScopeManager: CoroutineScopeManager,
     private val updateClient: UpdateClient,
 ) {
@@ -29,12 +30,20 @@ class UpdateService(
     val isUpdateAvailable: Boolean
         get() = latestVersion?.let { isNewerVersion(it, currentVersion) } ?: false
 
+    private var check: Job? = null
+
+    internal fun configure(settings: AdvancedConfiguration) {
+        check?.cancel()
+        advancedConfiguration = settings
+        start()
+    }
+
     fun start() {
         if (!enabled) {
             return
         }
 
-        coroutineScopeManager.scope.launch(Dispatchers.IO) {
+        check = coroutineScopeManager.scope.launch(Dispatchers.IO) {
             runInterruptible { refresh() }
         }
     }

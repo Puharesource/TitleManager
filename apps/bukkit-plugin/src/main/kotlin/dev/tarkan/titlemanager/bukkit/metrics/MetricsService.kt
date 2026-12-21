@@ -1,6 +1,5 @@
 package dev.tarkan.titlemanager.bukkit.metrics
 
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import org.bstats.bukkit.Metrics
@@ -8,9 +7,14 @@ import org.bstats.charts.SimplePie
 
 class MetricsService(
     plugin: TitleManagerPlugin,
-    advancedConfiguration: AdvancedConfiguration,
-    configuration: ConfigurationManager,
+    @Volatile private var configuration: ConfigurationManager,
 ) {
+    private val advancedConfiguration get() = configuration.advancedConfiguration
+
+    internal fun configure(settings: ConfigurationManager) {
+        configuration = settings
+    }
+
     val metrics: Metrics? = createMetrics(plugin)?.apply {
         addCustomChart(SimplePie("servers_using_config") { advancedConfiguration.usingConfig.toString() })
         addCustomChart(SimplePie("servers_using_player_list") { (advancedConfiguration.usingConfig && configuration.playerListConfiguration.enabled).toString() })

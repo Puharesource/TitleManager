@@ -164,7 +164,7 @@ class InstalledSidebarTest {
     }
 
     @Test
-    fun `reload and repeated reconnects retire timers and invalidate handles on the original connection`() {
+    fun `reload retains the connection until a replacement or disconnect retires its handle`() {
         val trace = scenario("1.20.4") {
             val sidebars = TitleManagerServices.requireFor(MockBukkit.createMockPlugin()).sidebars
             val title = typewriter("Old", 250)
@@ -180,8 +180,9 @@ class InstalledSidebarTest {
             val player = join("Alice")
             val stale = sidebars.show(player, old)
             reload(mapOf("advanced.yml" to "usingConfig: false"))
-            assertTrue(stale.isClosed)
+            assertTrue(!stale.isClosed)
             sidebars.show(player, fresh)
+            assertTrue(stale.isClosed)
             stale.update(old)
             stale.close()
             advanceTo(100)

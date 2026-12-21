@@ -1,57 +1,45 @@
-import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
-import dev.tarkan.titlemanager.bukkit.lifecycle.TransactionalTitleManagerReloader
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
+import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import org.mockbukkit.mockbukkit.MockBukkit
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
-class TransactionalTitleManagerReloaderTest {
+class TransactionalTitleManagerReloaderTest : TitleManagerPluginMockBukkitTestSupport() {
     @Test
-    fun `started runtime validates configuration before disabling and enabling`() {
-        val events = mutableListOf<String>()
-        val reloader = TransactionalTitleManagerReloader(
-            isRuntimeStarted = { true },
-            validateConfiguration = { events += "validate" },
-            disableRuntime = { events += "disable" },
-            enableRuntime = { events += "enable" },
-        )
-
-        reloader.reload()
-
-        assertEquals(listOf("validate", "disable", "enable"), events)
-    }
-
-    @Test
-    fun `started runtime remains running when configuration validation fails`() {
-        val events = mutableListOf<String>()
-        val reloader = TransactionalTitleManagerReloader(
-            isRuntimeStarted = { true },
-            validateConfiguration = {
-                events += "validate"
-                throw ConfigurationException("Invalid config")
-            },
-            disableRuntime = { events += "disable" },
-            enableRuntime = { events += "enable" },
-        )
-
-        assertFailsWith<ConfigurationException> {
-            reloader.reload()
+    fun `each failed preparation releases its adapter and successful recovery keeps its own until disable`() {
+        val server = MockBukkit.mock()
+        val previous = TitleManagerPlugin.versionModuleSelectorFactory
+        val adapters = mutableListOf<ThreadRecordingRuntimeModule>()
+        try {
+            TitleManagerPlugin.versionModuleSelectorFactory = {
+                val missing = DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.UNAVAILABLE, "No Sidebar")
+                val adapter = ThreadRecordingRuntimeModule(capabilities = ThreadRecordingRuntimeModule.runtimeCapabilities(sidebar = missing))
+                adapters += adapter
+                VersionModuleSelector(listOf(ThreadRecordingRuntimeModuleFactory(adapter)))
+            }
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            repeat(2) {
+                assertNull(server.servicesManager.load(TitleManagerApi::class.java))
+                assertEquals(listOf("module-close"), adapters.last().operations.toList())
+                plugin.reload()
+            }
+            plugin.dataFolder.resolve("advanced.yml").writeText("usingConfig: false")
+            plugin.reload()
+            assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            plugin.reload()
+            assertEquals(4, adapters.size)
+            assertEquals(emptyList(), adapters.last().operations.toList())
+            server.pluginManager.disablePlugin(plugin)
+            adapters.forEach { assertEquals(listOf("module-close"), it.operations.toList()) }
+        } finally {
+            TitleManagerPlugin.versionModuleSelectorFactory = previous
+            MockBukkit.unmock()
         }
-
-        assertEquals(listOf("validate"), events)
-    }
-
-    @Test
-    fun `safe mode reload skips preflight and attempts enable`() {
-        val events = mutableListOf<String>()
-        val reloader = TransactionalTitleManagerReloader(
-            isRuntimeStarted = { false },
-            validateConfiguration = { events += "validate" },
-            disableRuntime = { events += "disable" },
-            enableRuntime = { events += "enable" },
-        )
-
-        reloader.reload()
-
-        assertEquals(listOf("disable", "enable"), events)
     }
 }

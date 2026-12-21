@@ -37,6 +37,12 @@ Run the [public contract checks](contracts.md) when changing module dependencies
 4. The backend server owns the HUD. A proxy can supply network information. Plugins using the installed service share coordination. An embedded runtime can operate independently, with coordination limited to its own requests.
 5. Closing Alice's old session leaves its replacement intact. Disconnecting releases connection state. A configuration reload preserves unrelated programmatic work.
 
+## Installed runtime and reload
+
+The installed plugin validates one candidate and retains the accepted animation sources for deferred playback. A failed candidate leaves existing sessions and future joins on the previous design. The plugin owns the adapter, player connections and storage, workers, installed service and input subscriptions until their respective lifetimes end. A successful reload replaces configured displays affected by the changed inputs. It keeps Countdown clocks ahead of the displays that sample them on each tick.
+
+When [removing global Koin state](https://github.com/Puharesource/TitleManager/issues/810), keep those lifetimes separate. Construct long-lived services once per runtime and pass the current settings to new work. Keep the registration and shutdown order covered by [plugin lifecycle tests](../apps/bukkit-plugin/src/test/kotlin/TitleManagerPluginLifecycleTest.kt). Run the [tournament Scenarios](../apps/hud-simulation/src/test/kotlin/TournamentReloadTest.kt) to verify deadlines, packet counts, shared frames and late joins.
+
 ## What stays compatible throughout 3.x
 
 The first stable 3.0.0 release establishes the baseline. Protect source and applicable binary compatibility for consumer APIs, extension contracts and the types they expose. Keep feature services separate from the interfaces third parties implement. Mark experimental contracts explicitly.

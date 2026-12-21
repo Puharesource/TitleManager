@@ -15,11 +15,19 @@ fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addAnimationFilePl
     intermediaryParser: IntermediaryParser,
     animationParser: () -> AnimationParser<TContext>,
 ): AnimationPlaceholderRegistry.Builder<TContext> {
-    for (animationFile in animationFiles) {
-        addSimple(animationFile.nameWithoutExtension, dataSerializer = StringAnimationDataSerializer) {
-            val parsed = intermediaryParser.parseText(animationFile.readText())
+    return addAnimationSources(animationFiles.animationSources(), intermediaryParser, animationParser)
+}
 
-            animationParser().parseAnimation(parsed)
+internal fun Iterable<Path>.animationSources() = associate { it.nameWithoutExtension to it.readText() }
+
+private fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addAnimationSources(
+    sources: Map<String, String>,
+    intermediaryParser: IntermediaryParser,
+    animationParser: () -> AnimationParser<TContext>,
+): AnimationPlaceholderRegistry.Builder<TContext> {
+    for ((name, source) in sources) {
+        addSimple(name, dataSerializer = StringAnimationDataSerializer) {
+            animationParser().parseAnimation(intermediaryParser.parseText(source))
         }
     }
 
@@ -28,14 +36,14 @@ fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addAnimationFilePl
 
 internal fun <TContext> animationPlaceholders(
     gradients: GradientsConfiguration,
-    animationFiles: Iterable<Path>,
+    animationFiles: Map<String, String>,
     intermediaryParser: IntermediaryParser,
     shineColor: (String) -> String = { it },
     animationParser: () -> AnimationParser<TContext>,
 ) = AnimationPlaceholderRegistry.build<TContext> {
     // Existing server files keep their names when a new effect ships.
-    addBuiltinAnimations(gradients, shineColor, animationFiles.map { it.nameWithoutExtension.lowercase() }.toSet())
-    addAnimationFilePlaceholders(animationFiles, intermediaryParser, animationParser)
+    addBuiltinAnimations(gradients, shineColor, animationFiles.keys.map { it.lowercase() }.toSet())
+    addAnimationSources(animationFiles, intermediaryParser, animationParser)
 }
 
 internal fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addBuiltinAnimations(

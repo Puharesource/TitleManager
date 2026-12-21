@@ -23,6 +23,7 @@ import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementChatLine
 import dev.tarkan.titlemanager.bukkit.configuration.ChatClick
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationChanges
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
@@ -114,7 +115,6 @@ import org.bukkit.scheduler.BukkitRunnable
 import org.koin.java.KoinJavaComponent.inject
 import java.io.Closeable
 import java.lang.ref.WeakReference
-import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.EmptyCoroutineContext
@@ -133,7 +133,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
     // A connection can span several configuration reloads. Bind lazy dependencies
     // to the current runtime without replacing session handles or their clocks.
-    internal class Runtime(animationFiles: List<Path> = emptyList()) {
+    internal class Runtime(animationFiles: Map<String, String> = emptyMap()) {
         val sharedFrames: SharedAnimationFrames by inject(SharedAnimationFrames::class.java)
         val builtIns: BuiltInPlaceholders by inject(BuiltInPlaceholders::class.java)
         val staticHudText: StaticHudText by inject(StaticHudText::class.java)
@@ -193,6 +193,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
     private var sidebar: RuntimeSidebar? = null
     private var installedSidebar: InstalledSidebar? = null
+    private var configuredList = false
+    private var configuredSidebar = false
     private var playerListSessionId = 0L
     private var scoreboardSessionId = 0L
     private var titleSessionId = 0L
@@ -236,6 +238,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     fun removeScoreboard() {
         installedSidebar?.close()
         installedSidebar = null
+        configuredSidebar = false
         scoreboardJob?.cancel()
         scoreboardJob = null
         val activeSidebar = sidebar ?: return
@@ -1025,6 +1028,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         format: TextFormat?,
         configured: Boolean,
     ): Long {
+        configuredList = configured
         if ((format ?: advancedConfiguration.textFormat) == TextFormat.LEGACY &&
             !requiresLivePlayback(header) && !requiresLivePlayback(footer)
         ) {
@@ -1514,19 +1518,19 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
             .also(bossBars::add)
     }
 
-    internal fun detachRuntime() {
-        discardUnseenWelcomeActionbar()
-        cancelPlayerListJob()
-        // Stop old producers. The client already owns the last Title and its expiry.
-        titleJob?.cancel()
-        subtitleJob?.cancel()
-        cancelScoreboardJob()
-    }
-
-    internal fun attachRuntime() {
-        polls = null
+    internal fun reload(changes: ConfigurationChanges) {
         runtime = plugin.playerRuntime.value
-        snapshot = null
+        if (changes.rendering) snapshot = null
+        // An unseen unified Welcome is withdrawn. Split-file messages already
+        // accepted on this connection keep their original delay and lifetime.
+        discardUnseenWelcomeActionbar()
+        if (changes.actionbar) refreshBackgroundActionbar()
+        if (changes.playerList && (configuredList || playerListJob == null)) {
+            if (advancedConfiguration.usingConfig) setConfigPlayerList() else cancelPlayerListJob()
+        }
+        if (changes.sidebar && (configuredSidebar || sidebar == null)) {
+            if (advancedConfiguration.usingConfig) setConfigScoreboard() else cancelScoreboardJob()
+        }
     }
 
     override fun close() {
@@ -1535,7 +1539,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         pendingWelcome?.cancel()
         cancelTitleJob()
         cancelSubtitleJob()
-        detachRuntime()
+        cancelPlayerListJob()
+        cancelScoreboardJob()
         val wasVisible = visibleActionbar != null
         stopActionbar()
         if (wasVisible) clearActionbar()
@@ -1555,6 +1560,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         }
 
         startSidebar(config.layout, config.updateIntervalMilliseconds)
+        configuredSidebar = true
     }
 
     internal fun sendWelcomeActionbar(bar: MessageActionbar, format: TextFormat?, delivered: () -> Unit) {

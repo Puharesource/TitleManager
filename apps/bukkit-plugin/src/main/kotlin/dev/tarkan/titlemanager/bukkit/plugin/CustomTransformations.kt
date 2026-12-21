@@ -24,6 +24,9 @@ internal class CustomTransformations :
     private val validName = Regex("[a-z][a-z0-9_-]*")
     private val registrations = ConcurrentHashMap<String, Registration>()
 
+    // Retain identities alone so a configuration cannot keep an unloaded owner alive.
+    fun identities() = registrations.mapValues { it.value.id }
+
     private enum class State { LOADING, ACTIVE, CLOSED }
     private var state = State.LOADING
 

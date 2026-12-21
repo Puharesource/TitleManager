@@ -125,12 +125,9 @@ private fun ConfigurationManager.inspectDisplayFields(
 }
 
 /** Validate executable expressions separately from structural schema and offline asset checks. */
-internal fun ConfigurationManager.validatePlayback(folder: Path) {
+internal fun ConfigurationManager.validatePlayback(files: Map<String, String>) {
     val variables = variablePlaceholders(this)
     if (!advancedConfiguration.usingConfig) return
-    val animations = folder.resolve("animations")
-    val files = if (animations.isDirectory()) animations.listDirectoryEntries("*.txt").filter { it.isRegularFile() } else emptyList()
-    validateReferences(files)
     val parser = IntermediaryParser(50u)
     val overrides = featureFormats()
     // Compile reachable expressions while the previous runtime still owns its displays.
