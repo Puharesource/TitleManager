@@ -6,7 +6,7 @@ import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleHandle
 import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions
 import dev.tarkan.titlemanager.bukkit.api.Announcements
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementEntry
-import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerEntryConfiguration
+import dev.tarkan.titlemanager.minecraft.authoring.LegacyAnnouncement
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.Audience
@@ -105,7 +105,7 @@ class AnnouncerService internal constructor(
         configuration.announcements
             .filterValues { it.titles.isNotEmpty() || it.actionbar.isNotEmpty() }
             .forEach { (name, announcement) ->
-                val intervalTicks = announcement.interval * TICKS_PER_SECOND
+                val intervalTicks = announcement.intervalTicks
                 val task = plugin.server.scheduler.runTaskTimer(
                     plugin,
                     Runnable { sendAnnouncement(name, announcement) },
@@ -458,7 +458,7 @@ class AnnouncerService internal constructor(
         return activation
     }
 
-    private fun sendAnnouncement(name: String, announcement: AnnouncerEntryConfiguration) {
+    private fun sendAnnouncement(name: String, announcement: LegacyAnnouncement) {
         val size = maxOf(announcement.titles.size, announcement.actionbar.size)
         if (size == 0) {
             return
@@ -493,7 +493,7 @@ class AnnouncerService internal constructor(
         }
     }
 
-    private fun AnnouncerEntryConfiguration.timing(): Timing = Timing(
+    private fun LegacyAnnouncement.timing(): Timing = Timing(
         (timings.fadeIn * 50).toUInt(),
         (timings.stay * 50).toUInt(),
         (timings.fadeOut * 50).toUInt(),
@@ -538,9 +538,5 @@ class AnnouncerService internal constructor(
         direct.forEach { it.cancel() }
         direct.clear()
         visible.clear()
-    }
-
-    private companion object {
-        const val TICKS_PER_SECOND = 20L
     }
 }

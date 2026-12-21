@@ -12,13 +12,13 @@ private val barKeys = sharedKeys + setOf("color", "style", "progress", "effects"
 enum class MessageSelection { RANDOM, SEQUENTIAL, SHUFFLE, WEIGHTED }
 
 internal fun SourceValue.selection(): MessageSelection = MessageSelection.entries.find { it.name.equals(text(), true) }
-    ?: fail("Unknown selection strategy '${text()}'")
+    ?: fail("${if (location.path == "selection") "welcome.selection" else location.path} has unknown strategy '${text()}'")
 
 internal fun SourceValue.weight(): Double {
     if (this is SourceValue.Scalar && (kind == SourceValue.Scalar.Kind.NUMBER || kind == SourceValue.Scalar.Kind.UNTYPED)) {
         value.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }?.let { return it }
     }
-    fail("Weight must be positive and finite")
+    fail("${if (location.path == "weight") "welcome.weight" else location.path} must be positive and finite")
 }
 
 internal fun SourceValue.field(key: String): SourceValue {

@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.Yaml
+import dev.tarkan.titlemanager.minecraft.authoring.AnnouncementSource
+import dev.tarkan.titlemanager.minecraft.authoring.MessageLibrary
 import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
 import dev.tarkan.titlemanager.minecraft.authoring.SplitWelcomeSource
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
@@ -274,7 +276,7 @@ class LegacyConfigurationMigrator(
                 ConfigurationManager.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> SplitWelcomeSource(YamlReader.read(fileName, contents)).actionbars()
                 ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME -> YamlReader.sidebar(fileName, contents).resolve()
                 ConfigurationManager.GRADIENTS_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<GradientsConfiguration>(contents)
-                ConfigurationManager.ANNOUNCER_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<AnnouncerConfiguration>(contents)
+                ConfigurationManager.ANNOUNCER_CONFIGURATION_FILE_NAME -> AnnouncementSource(YamlReader.read(fileName, contents)).resolve(MessageLibrary())
                 ConfigurationManager.HOOKS_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<HooksConfiguration>(contents)
             }
         }

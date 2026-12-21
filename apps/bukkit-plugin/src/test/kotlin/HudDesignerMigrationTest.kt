@@ -1,5 +1,3 @@
-import com.charleskorn.kaml.YamlMap
-import com.charleskorn.kaml.YamlScalar
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
 import dev.tarkan.titlemanager.bukkit.configuration.convertAnnouncementsOffline
@@ -279,7 +277,7 @@ class HudDesignerMigrationTest {
         assertEquals(0, conversion.exitCode, conversion.errors.joinToString())
         val schedules = ConfigurationManager(resources, folder).announcerConfiguration.schedules
         fun entries(name: String) = schedules.getValue(name).messages.map { node ->
-            (node as YamlMap).entries.entries.associate { (key, value) -> key.content to (value as YamlScalar).content }
+            node.message.fields.mapValues { it.value.text() }
         }
         val pair = mapOf("title" to "Same", "actionbar" to "Pair")
         assertEquals(
@@ -307,7 +305,7 @@ class HudDesignerMigrationTest {
         val config = ConfigurationManager(resources, folder).announcerConfiguration
         assertEquals(false, config.enabled)
         assertEquals(emptyMap(), config.announcements)
-        assertEquals("60s", config.schedules.getValue("example").interval)
+        assertEquals(dev.tarkan.titlemanager.time.TitleManagerDuration.seconds(60), config.schedules.getValue("example").interval)
         assertEquals(2, config.schedules.getValue("example").messages.size)
     }
 

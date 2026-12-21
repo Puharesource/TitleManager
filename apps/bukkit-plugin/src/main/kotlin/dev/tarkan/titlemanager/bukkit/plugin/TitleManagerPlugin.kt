@@ -33,7 +33,6 @@ import dev.tarkan.titlemanager.bukkit.command.title.TitleSubCommand
 import dev.tarkan.titlemanager.bukkit.command.title.WelcomeTitleToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownScope
@@ -149,6 +148,9 @@ open class TitleManagerPlugin : JavaPlugin() {
     private var koinStarted = false
     private var activeStorage: PlayerStorage? = null
     private var reloading: PlayerContextManager? = null
+    private var activeAnnouncer: AnnouncerService? = null
+    val announcer: AnnouncerService get() = checkNotNull(activeAnnouncer) { "Announcement service is closed" }
+    private var configuredDisplays: ConfiguredDisplaysListener? = null
     private var reloadingAnnouncer: AnnouncerService? = null
     private var bossBarListener: BossBarFeatureListener? = null
     private var configuredCountdowns: Lazy<CountdownService>? = null
@@ -260,7 +262,6 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single<AdvancedConfiguration>(createdAtStart = true) { configurationManager.advancedConfiguration }
                     single<PlaceholderConfiguration>(createdAtStart = true) { configurationManager.placeholderConfiguration }
                     single<GradientsConfiguration>(createdAtStart = true) { configurationManager.gradientsConfiguration }
-                    single<AnnouncerConfiguration>(createdAtStart = true) { configurationManager.announcerConfiguration }
                     single<HooksConfiguration>(createdAtStart = true) { configurationManager.hooksConfiguration }
 
                     single<PlayerStorage> { playerStorage }
@@ -302,7 +303,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::RuntimeDiagnosticsService)
                     singleOf(::MetricsService)
 
-                    single { AnnounceSubCommand(get(), get(), get(), ::commandSucceeded) }
+                    single { AnnounceSubCommand(get(), configurationManager, announcer, ::commandSucceeded) }
                     singleOf(::TitleSubCommand)
                     single { ActionbarSubCommand(get(), get(), get(), get(), get(), get(), configurationManager.actionbarConfiguration) }
                     single { BossBarSubCommand(this@TitleManagerPlugin, get(), playerStorage, configuredBars) }
@@ -324,19 +325,11 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::TitleManagerCommand)
                     single { createExternalPlaceholderIntegration() }
                     single { BungeeCordService(this@TitleManagerPlugin) }
-                    single {
-                        val format = configurationManager.announcerConfiguration.textFormat
-                            ?: configurationManager.advancedConfiguration.textFormat
-                        val displays = BukkitAnnouncementDisplays(get(), format, runtimeCapabilities)
-                        reloadingAnnouncer?.also { it.attach(configurationManager, get(), displays) }
-                            ?: AnnouncerService(get(), get(), get(), displays)
-                    }
                     if (isVaultEconomyAvailable || isVaultPermissionGroupsAvailable) {
                         single { VaultIntegration(this@TitleManagerPlugin, configurationManager.placeholderConfiguration) }
                     }
 
                     singleOf(::PlayerContextListener)
-                    singleOf(::ConfiguredDisplaysListener)
                     singleOf(::UpdateNotificationListener)
                 },
             )
@@ -353,18 +346,25 @@ open class TitleManagerPlugin : JavaPlugin() {
             )
         }
 
+        val playerContextManager = koin.koin.get<PlayerContextManager>()
+        val format = configurationManager.announcerConfiguration.textFormat ?: advancedConfiguration.textFormat
+        val displays = BukkitAnnouncementDisplays(playerContextManager, format, runtimeCapabilities)
+        activeAnnouncer = reloadingAnnouncer?.also { it.attach(configurationManager, playerContextManager, displays) }
+            ?: AnnouncerService(this, configurationManager, playerContextManager, displays)
         server.pluginManager.registerEvents(koin.koin.get<PlayerContextListener>(), this)
 
         if (advancedConfiguration.usingConfig) {
             // Only a named timer, existing state or first ad hoc command needs a service.
-            fun startTimers() = CountdownService(this, configurationManager, koin.koin.get(), clock, reloadingCountdowns)
+            fun startTimers() = CountdownService(this, configurationManager, announcer, clock, reloadingCountdowns)
             val definitions = configurationManager.countdownsConfiguration.definitions
             val needed = definitions.isNotEmpty() || reloadingCountdowns != null || dataFolder.resolve("countdown-state.json").isFile
             configuredCountdowns = if (needed) lazyOf(startTimers()) else lazy(::startTimers)
             if (definitions.values.any { it.scope == CountdownScope.PLAYER }) {
                 server.pluginManager.registerEvents(countdowns, this)
             }
-            server.pluginManager.registerEvents(koin.koin.get<ConfiguredDisplaysListener>(), this)
+            configuredDisplays = ConfiguredDisplaysListener(this, koin.koin.get(), configurationManager, playerContextManager, playerStorage).also {
+                server.pluginManager.registerEvents(it, this)
+            }
         }
         bossBarListener = BossBarFeatureListener(this, koin.koin.get(), koin.koin.get(), playerStorage).also {
             server.pluginManager.registerEvents(it, this)
@@ -376,8 +376,6 @@ open class TitleManagerPlugin : JavaPlugin() {
         koin.koin.get<UpdateService>().start()
         koin.koin.get<MetricsService>()
         server.pluginManager.registerEvents(koin.koin.get<UpdateNotificationListener>(), this)
-
-        val playerContextManager = koin.koin.get<PlayerContextManager>()
 
         bossBars.configure(configuredBars.takeIf { showBars }, playerContextManager, activeCountdowns)
         runBlocking {
@@ -400,7 +398,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             }
         }
 
-        if (advancedConfiguration.usingConfig) koin.koin.get<AnnouncerService>().start()
+        if (advancedConfiguration.usingConfig) announcer.start()
 
         val command = koin.koin.get<TitleManagerCommand>()
         getCommand("titlemanager")?.setExecutor(command)
@@ -569,7 +567,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             if (koinStarted) {
                 reloading = koin.koin.get<PlayerContextManager>()
                 reloadingCountdowns = activeCountdowns
-                reloadingAnnouncer = koin.koin.get<AnnouncerService>()
+                reloadingAnnouncer = announcer
             }
             stopRuntime()
         },
@@ -589,14 +587,16 @@ open class TitleManagerPlugin : JavaPlugin() {
     private fun closeRuntimeResources() {
         val advancedConfiguration = koin.koin.get<AdvancedConfiguration>()
 
-        reloadingAnnouncer?.detach() ?: koin.koin.get<AnnouncerService>().close()
+        reloadingAnnouncer?.detach() ?: activeAnnouncer?.close()
+        activeAnnouncer = null
         koin.koin.get<PlayerContextListener>().close()
         bossBarListener?.close()
         bossBarListener = null
         koin.koin.get<UpdateNotificationListener>().close()
 
         if (advancedConfiguration.usingConfig) {
-            koin.koin.get<ConfiguredDisplaysListener>().close()
+            configuredDisplays?.close()
+            configuredDisplays = null
             activeCountdowns?.let { countdowns ->
                 if (reloadingCountdowns == null) countdowns.save()
                 countdowns.close()

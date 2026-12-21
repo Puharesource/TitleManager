@@ -28,6 +28,8 @@ class ResolvedAnnouncements internal constructor(fields: Map<String, SourceValue
         val settings = node.mapping(scheduleKeys)
         val defaults = library.resolve("schedules.$id.defaults", settings["defaults"]?.settings(messageKeys).orEmpty())
         val interval = settings["interval"]?.duration() ?: node.field("interval").fail("Schedule interval is required")
+        val initialDelay = settings["initialDelay"]?.optional()?.duration(false) ?: interval
+        val selection = settings["selection"]?.selection() ?: MessageSelection.SEQUENTIAL
         val persist = settings["persistSelection"]?.boolean() ?: false
         val slots = settings["messages"]?.sequence() ?: node.field("messages").fail("Schedule messages are required")
         val entries = slots.map { entry(it, defaults) }
@@ -47,8 +49,8 @@ class ResolvedAnnouncements internal constructor(fields: Map<String, SourceValue
         ResolvedSchedule(
             settings["enabled"]?.boolean() ?: true,
             interval,
-            settings["initialDelay"]?.optional()?.duration(false) ?: interval,
-            settings["selection"]?.selection() ?: MessageSelection.SEQUENTIAL,
+            initialDelay,
+            selection,
             settings["avoidRepeats"]?.boolean() ?: false,
             persist,
             defaults,

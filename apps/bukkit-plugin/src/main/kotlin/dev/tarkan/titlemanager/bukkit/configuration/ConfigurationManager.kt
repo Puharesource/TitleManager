@@ -7,6 +7,9 @@ import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
+import dev.tarkan.titlemanager.minecraft.authoring.AnnouncementSource
+import dev.tarkan.titlemanager.minecraft.authoring.MessageLibrary
+import dev.tarkan.titlemanager.minecraft.authoring.WelcomeSource
 import dev.tarkan.titlemanager.minecraft.authoring.SplitWelcomeSource
 import dev.tarkan.titlemanager.minecraft.authoring.BossBarSource
 import dev.tarkan.titlemanager.minecraft.authoring.CountdownSource
@@ -144,12 +147,11 @@ class ConfigurationManager private constructor(
         bossBarsConfiguration = readConfiguration(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, legacy) { file ->
             BossBarsConfiguration(BossBarSource(readSource(file)), countdownsConfiguration.design)
         }
+        val library = MessageLibrary(actionbarConfiguration.design, bossBarsConfiguration.design, countdownsConfiguration.design)
+        val adapter = MessageAdapter(bossBarsConfiguration, actionbarConfiguration)
         if (unified) {
-            val file = readConfiguration<WelcomeConfiguration>(welcome.name)
-            welcomes = try {
-                WelcomeCatalog(file, bossBarsConfiguration, actionbarConfiguration)
-            } catch (error: Exception) {
-                throw ConfigurationLoadException(welcome.name, error)
+            welcomes = readConfiguration(welcome.name, false) {
+                WelcomeCatalog(WelcomeSource(readSource(it)).resolve(library), bossBarsConfiguration, adapter)
             }
             // Keep the non-null split configuration API and listeners inert without writing any files.
             val disabled = "enabled: false\nfirstJoin: {enabled: false}\nworlds: {}"
@@ -179,9 +181,11 @@ class ConfigurationManager private constructor(
         }
         sidebarLimit = limit
         gradientsConfiguration = readConfiguration(GRADIENTS_CONFIGURATION_FILE_NAME)
-        announcerConfiguration = readConfiguration(announcementsFile, legacy)
+        announcerConfiguration = readConfiguration(announcementsFile, legacy) {
+            AnnouncerConfiguration(AnnouncementSource(readSource(it)).resolve(library))
+        }
         announcements = try {
-            AnnouncementCatalog(announcerConfiguration, bossBarsConfiguration, actionbarConfiguration, announcementsFile)
+            AnnouncementCatalog(announcerConfiguration.design, adapter, announcementsFile)
         } catch (error: Exception) {
             throw ConfigurationLoadException(announcementsFile, error)
         }

@@ -1,10 +1,8 @@
 package dev.tarkan.titlemanager.simulation
 
-import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
 import dev.tarkan.titlemanager.hud.BossBarEffects
 import dev.tarkan.titlemanager.time.TitleManagerDuration
-import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -216,7 +214,7 @@ class AnnouncementBossBarTest {
                 assertEquals(0.5f, after.progress)
                 advanceTo(22)
                 assertEquals(emptyList(), client("Alice").bossBars)
-                GlobalContext.get().get<AnnouncerService>().next("notices")
+                announcer.next("notices")
                 assertEquals("Triple", client("Alice").bossBars.single().text)
             }
             scenario("1.20.4", folder) {
@@ -257,7 +255,7 @@ class AnnouncementBossBarTest {
                 val first = client("Alice").bossBars.single()
                 assertEquals("§cWelcome", first.text)
                 advanceTo(5)
-                val service = GlobalContext.get().get<AnnouncerService>()
+                val service = announcer
                 service.cancel("original")
                 assertEquals(first.copy(text = "§aHello Alice"), client("Alice").bossBars.single())
                 assertEquals("hud:heading", client("Alice").bossBars.single().richText?.runs()?.first()?.style?.font)

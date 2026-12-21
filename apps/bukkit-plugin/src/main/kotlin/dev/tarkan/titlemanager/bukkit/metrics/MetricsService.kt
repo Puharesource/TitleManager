@@ -1,7 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.metrics
 
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import org.bstats.bukkit.Metrics
@@ -11,14 +10,13 @@ class MetricsService(
     plugin: TitleManagerPlugin,
     advancedConfiguration: AdvancedConfiguration,
     configuration: ConfigurationManager,
-    announcerConfiguration: AnnouncerConfiguration,
 ) {
     val metrics: Metrics? = createMetrics(plugin)?.apply {
         addCustomChart(SimplePie("servers_using_config") { advancedConfiguration.usingConfig.toString() })
         addCustomChart(SimplePie("servers_using_player_list") { (advancedConfiguration.usingConfig && configuration.playerListConfiguration.enabled).toString() })
         addCustomChart(SimplePie("servers_using_scoreboard") { (advancedConfiguration.usingConfig && configuration.scoreboardConfiguration.enabled).toString() })
         addCustomChart(SimplePie("servers_using_bungeecord_features") { advancedConfiguration.usingBungeeCord.toString() })
-        addCustomChart(SimplePie("servers_using_announcer") { (advancedConfiguration.usingConfig && announcerConfiguration.enabled).toString() })
+        addCustomChart(SimplePie("servers_using_announcer") { (advancedConfiguration.usingConfig && configuration.announcerConfiguration.enabled).toString() })
     }
 
     val enabled: Boolean

@@ -9,6 +9,15 @@ import kotlin.test.assertEquals
 
 class AnnouncementValidationTest {
     @Test
+    fun `missing schedule references have a semantic diagnostic even before automatic startup`(@TempDir folder: Path) {
+        folder.resolve("announcer.yml").writeText("enabled: false\nschedules: {news: {interval: 1s, messages: [gone]}}")
+        val finding = validateOffline(folder).diagnostics.single { it.code == "announcement.missing" }
+        assertEquals("announcer.yml", finding.location.name)
+        assertEquals("schedules.news.messages[0].reference", finding.location.path)
+        assertEquals(2, finding.location.line)
+    }
+
+    @Test
     fun `only persisted anonymous entries warn about reordering`(@TempDir folder: Path) {
         folder.resolve("announcer.yml").writeText(
             """
