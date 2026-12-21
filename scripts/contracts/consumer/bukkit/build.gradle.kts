@@ -9,7 +9,7 @@ kotlin {
 dependencies {
     // Core must arrive transitively. Neither publication belongs on the plugin run classpath.
     compileOnly("dev.tarkan.titlemanager:titlemanager-bukkit-api:${providers.gradleProperty("titleManagerJvmVersion").get()}")
-    runtimeOnly(files(providers.gradleProperty("pluginJar").get()))
+    runtimeOnly(files(providers.gradleProperty("pluginJar")))
 }
 
 tasks.register<JavaExec>("runPackaged") {

@@ -63,7 +63,7 @@ Use the [API compatibility rules](adr/0016-define-stable-consumer-and-extension-
 
 Each item below requires implementation evidence. Prove native compilation and the independent platform contract before freezing the APIs.
 
-- [ ] Run a standalone application that uses the engine to animate its own display without Minecraft dependencies.
+- [x] Run a [standalone quest panel](../engine/animation/README.md#run-the-standalone-game) that uses the engine to animate its own display without Minecraft dependencies.
 - [ ] Compare browser and JVM presentation results for identical inputs and clocks. Verify supported Minecraft formatting against Adventure on every supported Minecraft target.
 - [ ] Build and run a macOS ARM64 example that consumes the engine and evaluates an animation at a supplied time.
 - [ ] Run the platform compatibility suite against an independent in-memory implementation without Bukkit or NMS. Retain separate [packet verification](adr/0002-verify-packet-generation-independently-of-titlemanager.md) for server adapters.

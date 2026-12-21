@@ -1,0 +1,36 @@
+public abstract interface class dev/tarkan/titlemanager/engine/animation/AnimationCompiler {
+	public abstract fun prepare ()Ldev/tarkan/titlemanager/engine/animation/PreparedAnimation;
+}
+
+public final class dev/tarkan/titlemanager/engine/animation/AnimationDefinition {
+	public fun <init> (Ldev/tarkan/titlemanager/engine/animation/AnimationCompiler;)V
+	public final fun frameAt (J)Ldev/tarkan/titlemanager/engine/animation/AnimationFrame;
+	public final fun prepare ()Ldev/tarkan/titlemanager/engine/animation/PreparedAnimation;
+	public final fun startAt (J)Ldev/tarkan/titlemanager/engine/animation/AnimationInstance;
+}
+
+public final class dev/tarkan/titlemanager/engine/animation/AnimationFrame {
+	public fun <init> (Ldev/tarkan/titlemanager/engine/text/RichText;Ljava/lang/Long;)V
+	public final fun getContent ()Ldev/tarkan/titlemanager/engine/text/RichText;
+	public final fun getRemainingMillis ()Ljava/lang/Long;
+}
+
+public final class dev/tarkan/titlemanager/engine/animation/AnimationInstance : java/lang/AutoCloseable {
+	public fun close ()V
+	public final fun frameAt (J)Ldev/tarkan/titlemanager/engine/animation/AnimationFrame;
+}
+
+public final class dev/tarkan/titlemanager/engine/animation/Animations {
+	public static final fun typewriter (Ldev/tarkan/titlemanager/engine/text/RichText;J)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
+	public static final fun typewriter (Ljava/lang/String;J)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
+}
+
+public abstract interface class dev/tarkan/titlemanager/engine/animation/PreparedAnimation {
+	public abstract fun frameAt (J)Ldev/tarkan/titlemanager/engine/animation/AnimationFrame;
+	public fun startAt (J)Ldev/tarkan/titlemanager/engine/animation/AnimationInstance;
+}
+
+public final class dev/tarkan/titlemanager/engine/animation/PreparedAnimation$DefaultImpls {
+	public static fun startAt (Ldev/tarkan/titlemanager/engine/animation/PreparedAnimation;J)Ldev/tarkan/titlemanager/engine/animation/AnimationInstance;
+}
+
