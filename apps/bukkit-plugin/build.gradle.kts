@@ -473,7 +473,10 @@ val bundleConfigurationSchemas = tasks.register<Zip>("bundleConfigurationSchemas
     destinationDirectory.set(rootProject.layout.buildDirectory.dir("distributions"))
     into(schemaDirectory) {
         from(generateConfigurationSchemas)
-        into("example/plugins/TitleManager") { from(hudSkill.file("examples/welcome-title.yml")) }
+        into("example/plugins/TitleManager") {
+            from(hudSkill.file("examples/welcome-title.yml"))
+            from(hudSkill.dir("examples/dispatch"))
+        }
     }
 }
 

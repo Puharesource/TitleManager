@@ -133,7 +133,7 @@ private fun SerialDescriptor.schema(field: String = "", example: Any? = null, ro
             }
             putJsonObject("properties") {
                 if (root) putJsonObject("extensions") {
-                    put("description", "Provider settings keyed by namespace:name. Unavailable providers are preserved without evaluation.")
+                    put("description", extensionHelp)
                     put("type", "object")
                     put("additionalProperties", false)
                     putJsonObject("patternProperties") {
@@ -175,7 +175,7 @@ private fun SerialDescriptor.schema(field: String = "", example: Any? = null, ro
 
 private fun JsonObjectBuilder.integerSchema(field: String) {
     put("type", "integer")
-    if (field == "schemaVersion") put("const", 1)
+    if (field == "schemaVersion") put("const", sidebarVersion)
 }
 
 private fun JsonObjectBuilder.sidebarInterval(model: SerialDescriptor, key: String) {

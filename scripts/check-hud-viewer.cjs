@@ -1350,6 +1350,21 @@ worlds: {}
   assert.deepEqual(stops, ["rgb(255, 170, 0)", "rgb(18, 52, 86)", "rgb(85, 255, 255)"]);
   await page.click("#save");
   await page.waitForSelector("#editor:not([inert])", { state: "attached" });
+  assert.match(await page.textContent("#editor [role=alert]"), /expression\.malformed/);
+  const draftDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download draft" }).click();
+  const draftPath = await (await draftDownload).path();
+  const read = (file, entry) =>
+    execFileSync("unzip", ["-p", file, entry], { encoding: "utf8" });
+  assert.equal(read(draftPath, "animations/status.txt"), draft);
+  assert.equal(read(draftPath, "player-list.yml"), yaml);
+
+  await page.selectOption("#filename", "animations/status.txt");
+  assert.equal(await input.inputValue(), draft);
+  const complete = draft + "Go}";
+  await input.fill(complete);
+  await page.click("#save");
+  await page.waitForSelector("#editor:not([inert])", { state: "attached" });
   assert.equal(
     await page.isVisible("#editor"),
     false,
@@ -1358,11 +1373,8 @@ worlds: {}
   const downloaded = page.waitForEvent("download");
   await page.click("#downloadZip");
   const path = await (await downloaded).path();
-  assert.equal(
-    execFileSync("unzip", ["-p", path, "animations/status.txt"], { encoding: "utf8" }),
-    draft,
-  );
-  assert.equal(execFileSync("unzip", ["-p", path, "player-list.yml"], { encoding: "utf8" }), yaml);
+  assert.equal(read(path, "animations/status.txt"), complete);
+  assert.equal(read(path, "player-list.yml"), yaml);
   if ((await page.getAttribute("#toggleList", "aria-pressed")) !== "true")
     await page.click("#toggleList");
   assert.match(await page.textContent("#playerList"), /Online 2\s*Team/);
@@ -1376,6 +1388,52 @@ worlds: {}
     return colors;
   });
   assert.deepEqual(rendered, stops, "The same stops appear in order on the simulated Player list");
+}
+
+async function verifyDispatch(page) {
+  const diagnostics = await page.textContent("#packageInfo");
+  assert.match(diagnostics, /extension\.unavailable/);
+  assert.match(diagnostics, /dispatch:map/);
+  assert.doesNotMatch(diagnostics, /animation\.missing/);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.click("#editPackage");
+  await page.selectOption("#filename", "sidebar.yml");
+  const source = page.locator("#text");
+  const original = await source.inputValue();
+  const broken = original.replace("title: Dispatch", "title: [");
+  await source.fill(broken);
+  await page.click("#save");
+  await page.waitForSelector("#editor:not([inert])", { state: "attached" });
+  assert.match(await page.textContent("#editor [role=alert]"), /sidebar.yml/);
+  await source.press("ControlOrMeta+a");
+  await source.press("ControlOrMeta+c");
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), broken);
+  const draft = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download draft" }).click();
+  const path = await (await draft).path();
+  const readBoard = (file) =>
+    execFileSync("unzip", ["-p", file, "sidebar.yml"], { encoding: "utf8" });
+  assert.equal(readBoard(path), broken);
+  await page.click("#editor .cancel");
+  const installation = page.waitForEvent("download");
+  await page.click("#downloadZip");
+  assert.equal(readBoard(await (await installation).path()), original);
+
+  await page.click("#importZip");
+  await page.setInputFiles("#archive", path);
+  await page.check("#consent");
+  await page.click("#importForm .primary");
+  await page.waitForSelector("#editor[open]");
+  await page.selectOption("#filename", "sidebar.yml");
+  assert.equal(await source.inputValue(), broken);
+  const repaired = original.replace("title: Dispatch", "title: Couriers");
+  await source.fill(repaired);
+  await page.click("#save");
+  await page.waitForSelector("#editor:not([inert])", { state: "attached" });
+  assert.match(await page.textContent("#sidebar"), /Couriers/);
+  const corrected = page.waitForEvent("download");
+  await page.click("#downloadZip");
+  assert.equal(readBoard(await (await corrected).path()), repaired);
 }
 
 async function verify(page) {
@@ -1399,6 +1457,8 @@ async function verify(page) {
   await ready();
   assert.ok(await page.isVisible("#sampleInfo"));
   assert.equal(await page.isVisible("#welcome"), false);
+  await importDesign("dispatch", 10);
+  await verifyDispatch(page);
   await importDesign("rich-text", 30);
   await verifyColourPreviews(page);
   await verifyYamlEditor(page);

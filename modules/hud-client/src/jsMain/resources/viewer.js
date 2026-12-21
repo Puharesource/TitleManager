@@ -199,7 +199,14 @@ async function submit(action, args = {}) {
         status.textContent = 'Running…';
         status.className = '';
         const result = await viewerResponse(action, args);
-        if (result.error) throw new Error(result.error);
+        if (result.error) {
+            if (action === 'import' && result.files && importDialog.open) {
+                importDialog.close();
+                openPackageEditor(args, result.files, 'import');
+            }
+            const errors = result.validation?.diagnostics.filter(item => item.severity === 'ERROR');
+            throw new Error(errors?.length ? errors.map(describeDiagnostic).join('\n') : result.error);
+        }
         if (action === 'files') {
             openEditor(result.files, result.directory);
             status.textContent = '';
@@ -218,7 +225,9 @@ async function submit(action, args = {}) {
         }
         // Only a fully rendered replay may replace the editor inputs and download.
         session = result;
-        if (action === 'import' || action === 'edit') showPackage(args, result);
+        if (result.validation) {
+            showPackage(action === 'import' || action === 'edit' ? args : packageRequest, result);
+        }
         document.querySelector('dialog[open]')?.close();
         byId('connection').textContent = sampleReplays && !packageRequest ? 'Sample replay' : 'Local simulation';
         byId('connection').className = 'push live';

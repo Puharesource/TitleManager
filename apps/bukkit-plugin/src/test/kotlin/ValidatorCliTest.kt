@@ -18,6 +18,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import java.util.jar.JarFile
+import java.util.zip.ZipFile
 import kotlin.io.path.Path
 import kotlin.io.path.bufferedReader
 import kotlin.io.path.copyTo
@@ -46,6 +47,34 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class ValidatorCliTest {
+    @Test
+    fun `the archived editor example passes with the same missing extension warning until its animation is removed`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val release = System.getenv("TITLEMANAGER_RELEASE_TAG") ?: System.getProperty("titleManagerVersion")
+        val directory = "titlemanager-schemas-$release"
+        val files = listOf("sidebar.yml", "animations/route.txt")
+        ZipFile("../../build/distributions/$directory.zip").use { zip ->
+            for (file in files) {
+                val entry = requireNotNull(zip.getEntry("$directory/example/plugins/TitleManager/$file")) { "Missing $file" }
+                val source = zip.getInputStream(entry).bufferedReader().use { it.readText() }
+                assertEquals(Path("../../skills/titlemanager-minecraft-config/examples/dispatch/$file").readText(), source)
+                candidate.resolve(file).parent.createDirectories()
+                candidate.resolve(file).writeText(source)
+            }
+        }
+        val checked = report(candidate, 0, "--server-version=1.20.4")
+        assertContains(checked.getValue("warnings").toString(), "dispatch:map")
+        val diagnostic = checked.getValue("diagnostics").jsonArray.map { it.jsonObject }
+            .single { it.getValue("code").jsonPrimitive.content == "extension.unavailable" }
+        assertEquals("WARNING", diagnostic.getValue("severity").jsonPrimitive.content)
+        assertEquals("LIVE", diagnostic.getValue("stage").jsonPrimitive.content)
+        assertEquals("dispatch:map", diagnostic.getValue("context").jsonPrimitive.content)
+        candidate.resolve("animations/route.txt").deleteExisting()
+        val missing = report(candidate, 1, "--server-version=1.20.4")
+        assertContains(missing.getValue("diagnostics").toString(), "animation.missing")
+        assertContains(missing.getValue("errors").toString(), "route")
+    }
+
     @Test
     fun `validation rejects conflicting names before staging legacy migration and never writes to the source`() {
         val candidate = workspace.resolve("candidate").createDirectory()
