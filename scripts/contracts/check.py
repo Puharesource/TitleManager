@@ -57,11 +57,11 @@ def check_consumer(gradle, work):
     plugin = ROOT / f"build/release-assets/TitleManager-{version}.jar"
     repository = ROOT / "build/maven-repository"
     command = [
-        *gradle, "-p", consumer, f"-PpluginJar={plugin}",
+        *gradle, "-p", consumer,
         f"-PtitleManagerJvmVersion={version}",
-        f"-PtitleManagerPaperApiVersion={properties['titleManagerPaperApiVersion']}",
         f"-PtitleManagerCoreVersion={properties['titleManagerCoreVersion']}",
     ]
+    # Standalone consumers must configure and run without Paper or the plugin JAR.
     subprocess.run(
         [
             *command, f"-Prepository={repository}", ":compileKotlinJs", ":jvmRun",
@@ -73,16 +73,20 @@ def check_consumer(gradle, work):
             ":playback:compileKotlinJs", ":playback:jvmRun", ":playback:verifyPortableDependencies",
             ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
             ":platform:compileKotlinJs", ":platform:jvmRun", ":platform:verifyPortableDependencies",
-            ":bukkit:runPackaged",
         ],
         cwd=ROOT, check=True,
     )
+    bukkit = [
+        *command, f"-PpluginJar={plugin}",
+        f"-PtitleManagerPaperApiVersion={properties['titleManagerPaperApiVersion']}",
+    ]
+    subprocess.run([*bukkit, f"-Prepository={repository}", ":bukkit:runPackaged"], cwd=ROOT, check=True)
 
     broken = work / "missing-core"
     shutil.copytree(repository, broken)
     shutil.rmtree(broken / GROUP / "titlemanager-core-jvm")
     reject(
-        [*command, f"-Prepository={broken}", ":bukkit:compileKotlin"],
+        [*bukkit, f"-Prepository={broken}", ":bukkit:compileKotlin"],
         "Could not find dev.tarkan.titlemanager:titlemanager-core-jvm",
     )
 
