@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.text
 
+import dev.tarkan.titlemanager.engine.text.InlineElement
 import kotlin.jvm.JvmOverloads
 import kotlin.jvm.JvmStatic
 
@@ -96,9 +97,9 @@ fun richText(
 ) = RichText(text, RichStyle(color, font, bold, italic, underlined, strikethrough, obfuscated, shadow), children.toList())
 
 /** One object in a rich text span. Sources may still contain placeholder expressions. */
-sealed interface InlineObject {
+sealed interface InlineObject : InlineElement {
     /** Null selects an automatic alternative. An empty string hides a decorative image. */
-    val fallback: String?
+    override val fallback: String?
 
     /** The server supplies the image and its alternative from icons.yml for the recipient. */
     data class NamedIcon(val name: String) : InlineObject {

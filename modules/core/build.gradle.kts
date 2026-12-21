@@ -52,6 +52,7 @@ kotlin {
 
             dependencies {
                 api(project(":engine:color"))
+                api(project(":engine:text"))
                 api(libs.kotlinx.coroutines.core)
             }
         }

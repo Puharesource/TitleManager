@@ -1,0 +1,59 @@
+public abstract interface class dev/tarkan/titlemanager/engine/text/GraphemeStyle {
+	public abstract fun apply (ILdev/tarkan/titlemanager/engine/text/RichStyle;)Ldev/tarkan/titlemanager/engine/text/RichStyle;
+}
+
+public final class dev/tarkan/titlemanager/engine/text/GraphemesKt {
+	public static final fun graphemeEnds (Ljava/lang/String;)Ljava/util/List;
+}
+
+public abstract interface class dev/tarkan/titlemanager/engine/text/InlineElement {
+	public abstract fun getFallback ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/engine/text/RichStyle {
+	public fun <init> ()V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBold ()Ljava/lang/Boolean;
+	public final fun getColor ()Ljava/lang/String;
+	public final fun getFont ()Ljava/lang/String;
+	public final fun getItalic ()Ljava/lang/Boolean;
+	public final fun getObfuscated ()Ljava/lang/Boolean;
+	public final fun getShadow ()Ljava/lang/Integer;
+	public final fun getStrikethrough ()Ljava/lang/Boolean;
+	public final fun getUnderlined ()Ljava/lang/Boolean;
+	public fun hashCode ()I
+	public final fun withBold (Ljava/lang/Boolean;)Ldev/tarkan/titlemanager/engine/text/RichStyle;
+	public final fun withColor (Ljava/lang/String;)Ldev/tarkan/titlemanager/engine/text/RichStyle;
+	public final fun withFont (Ljava/lang/String;)Ldev/tarkan/titlemanager/engine/text/RichStyle;
+	public final fun withItalic (Ljava/lang/Boolean;)Ldev/tarkan/titlemanager/engine/text/RichStyle;
+	public final fun withObfuscated (Ljava/lang/Boolean;)Ldev/tarkan/titlemanager/engine/text/RichStyle;
+	public final fun withShadow (Ljava/lang/Integer;)Ldev/tarkan/titlemanager/engine/text/RichStyle;
+	public final fun withStrikethrough (Ljava/lang/Boolean;)Ldev/tarkan/titlemanager/engine/text/RichStyle;
+	public final fun withUnderlined (Ljava/lang/Boolean;)Ldev/tarkan/titlemanager/engine/text/RichStyle;
+}
+
+public final class dev/tarkan/titlemanager/engine/text/RichText {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/engine/text/RichStyle;)V
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/engine/text/RichStyle;Ljava/util/List;)V
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/engine/text/RichStyle;Ljava/util/List;Ldev/tarkan/titlemanager/engine/text/InlineElement;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/engine/text/RichStyle;Ljava/util/List;Ldev/tarkan/titlemanager/engine/text/InlineElement;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChildren ()Ljava/util/List;
+	public final fun getElement ()Ldev/tarkan/titlemanager/engine/text/InlineElement;
+	public final fun getStyle ()Ldev/tarkan/titlemanager/engine/text/RichStyle;
+	public final fun getText ()Ljava/lang/String;
+	public final fun graphemes ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun plainText ()Ljava/lang/String;
+	public final fun runs ()Ljava/util/List;
+	public final fun styleGraphemes (Ldev/tarkan/titlemanager/engine/text/GraphemeStyle;)Ldev/tarkan/titlemanager/engine/text/RichText;
+	public final fun truncate (I)Ldev/tarkan/titlemanager/engine/text/RichText;
+}
+
+public final class dev/tarkan/titlemanager/engine/text/RichTextKt {
+	public static final fun richText (Ljava/lang/String;Ldev/tarkan/titlemanager/engine/text/RichStyle;[Ldev/tarkan/titlemanager/engine/text/RichText;Ldev/tarkan/titlemanager/engine/text/InlineElement;)Ldev/tarkan/titlemanager/engine/text/RichText;
+	public static synthetic fun richText$default (Ljava/lang/String;Ldev/tarkan/titlemanager/engine/text/RichStyle;[Ldev/tarkan/titlemanager/engine/text/RichText;Ldev/tarkan/titlemanager/engine/text/InlineElement;ILjava/lang/Object;)Ldev/tarkan/titlemanager/engine/text/RichText;
+}
+

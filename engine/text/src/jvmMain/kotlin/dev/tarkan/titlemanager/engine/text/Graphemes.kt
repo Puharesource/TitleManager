@@ -1,4 +1,4 @@
-package dev.tarkan.titlemanager.animation
+package dev.tarkan.titlemanager.engine.text
 
 private val grapheme = java.util.regex.Pattern.compile("\\X")
 

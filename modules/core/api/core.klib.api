@@ -172,7 +172,7 @@ abstract interface dev.tarkan.titlemanager.time/CountdownClock { // dev.tarkan.t
         abstract fun <get-serverTicks>(): kotlin/Long // dev.tarkan.titlemanager.time/CountdownClock.serverTicks.<get-serverTicks>|<get-serverTicks>(){}[0]
 }
 
-sealed interface dev.tarkan.titlemanager.text/InlineObject { // dev.tarkan.titlemanager.text/InlineObject|null[0]
+sealed interface dev.tarkan.titlemanager.text/InlineObject : dev.tarkan.titlemanager.engine.text/InlineElement { // dev.tarkan.titlemanager.text/InlineObject|null[0]
     abstract val fallback // dev.tarkan.titlemanager.text/InlineObject.fallback|{}fallback[0]
         abstract fun <get-fallback>(): kotlin/String? // dev.tarkan.titlemanager.text/InlineObject.fallback.<get-fallback>|<get-fallback>(){}[0]
 
@@ -1409,6 +1409,8 @@ final val dev.tarkan.titlemanager.time.units/weeks // dev.tarkan.titlemanager.ti
 final val dev.tarkan.titlemanager.time.units/weeks // dev.tarkan.titlemanager.time.units/weeks|@kotlin.Long{}weeks[0]
     final fun (kotlin/Long).<get-weeks>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time.units/weeks.<get-weeks>|<get-weeks>@kotlin.Long(){}[0]
 
+final fun (dev.tarkan.titlemanager.engine.text/RichText).dev.tarkan.titlemanager.text/toMinecraft(): dev.tarkan.titlemanager.text/RichText // dev.tarkan.titlemanager.text/toMinecraft|toMinecraft@dev.tarkan.titlemanager.engine.text.RichText(){}[0]
+final fun (dev.tarkan.titlemanager.text/RichText).dev.tarkan.titlemanager.text/toPortable(): dev.tarkan.titlemanager.engine.text/RichText // dev.tarkan.titlemanager.text/toPortable|toPortable@dev.tarkan.titlemanager.text.RichText(){}[0]
 final fun (dev.tarkan.titlemanager.time/TitleManagerDuration).dev.tarkan.titlemanager.time/toKotlinDuration(): kotlin.time/Duration // dev.tarkan.titlemanager.time/toKotlinDuration|toKotlinDuration@dev.tarkan.titlemanager.time.TitleManagerDuration(){}[0]
 final fun (kotlin.time/Duration).dev.tarkan.titlemanager.time/toTitleManagerDuration(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/toTitleManagerDuration|toTitleManagerDuration@kotlin.time.Duration(){}[0]
 final fun <#A: kotlin/Any?, #B: kotlin/Any?, #C: kotlin/Any?> (dev.tarkan.titlemanager.animation/Animation<#A, #B>).dev.tarkan.titlemanager.animation/mapFrames(kotlin/Function1<#B, #C>): dev.tarkan.titlemanager.animation/TimelineAnimation<#A, #C> // dev.tarkan.titlemanager.animation/mapFrames|mapFrames@dev.tarkan.titlemanager.animation.Animation<0:0,0:1>(kotlin.Function1<0:1,0:2>){0§<kotlin.Any?>;1§<kotlin.Any?>;2§<kotlin.Any?>}[0]

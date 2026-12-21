@@ -1,0 +1,84 @@
+// Klib ABI Dump
+// Targets: [js]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.tarkan.titlemanager:text>
+abstract fun interface dev.tarkan.titlemanager.engine.text/GraphemeStyle { // dev.tarkan.titlemanager.engine.text/GraphemeStyle|null[0]
+    abstract fun apply(kotlin/Int, dev.tarkan.titlemanager.engine.text/RichStyle): dev.tarkan.titlemanager.engine.text/RichStyle // dev.tarkan.titlemanager.engine.text/GraphemeStyle.apply|apply(kotlin.Int;dev.tarkan.titlemanager.engine.text.RichStyle){}[0]
+}
+
+abstract interface dev.tarkan.titlemanager.engine.text/InlineElement { // dev.tarkan.titlemanager.engine.text/InlineElement|null[0]
+    abstract val fallback // dev.tarkan.titlemanager.engine.text/InlineElement.fallback|{}fallback[0]
+        abstract fun <get-fallback>(): kotlin/String? // dev.tarkan.titlemanager.engine.text/InlineElement.fallback.<get-fallback>|<get-fallback>(){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.engine.text/InlineIcon : dev.tarkan.titlemanager.engine.text/InlineElement { // dev.tarkan.titlemanager.engine.text/InlineIcon|null[0]
+    constructor <init>(#A, kotlin/String? = ...) // dev.tarkan.titlemanager.engine.text/InlineIcon.<init>|<init>(1:0;kotlin.String?){}[0]
+
+    final val fallback // dev.tarkan.titlemanager.engine.text/InlineIcon.fallback|{}fallback[0]
+        final fun <get-fallback>(): kotlin/String? // dev.tarkan.titlemanager.engine.text/InlineIcon.fallback.<get-fallback>|<get-fallback>(){}[0]
+    final val value // dev.tarkan.titlemanager.engine.text/InlineIcon.value|{}value[0]
+        final fun <get-value>(): #A // dev.tarkan.titlemanager.engine.text/InlineIcon.value.<get-value>|<get-value>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.engine.text/RichStyle { // dev.tarkan.titlemanager.engine.text/RichStyle|null[0]
+    constructor <init>() // dev.tarkan.titlemanager.engine.text/RichStyle.<init>|<init>(){}[0]
+
+    final val bold // dev.tarkan.titlemanager.engine.text/RichStyle.bold|{}bold[0]
+        final fun <get-bold>(): kotlin/Boolean? // dev.tarkan.titlemanager.engine.text/RichStyle.bold.<get-bold>|<get-bold>(){}[0]
+    final val color // dev.tarkan.titlemanager.engine.text/RichStyle.color|{}color[0]
+        final fun <get-color>(): kotlin/String? // dev.tarkan.titlemanager.engine.text/RichStyle.color.<get-color>|<get-color>(){}[0]
+    final val font // dev.tarkan.titlemanager.engine.text/RichStyle.font|{}font[0]
+        final fun <get-font>(): kotlin/String? // dev.tarkan.titlemanager.engine.text/RichStyle.font.<get-font>|<get-font>(){}[0]
+    final val italic // dev.tarkan.titlemanager.engine.text/RichStyle.italic|{}italic[0]
+        final fun <get-italic>(): kotlin/Boolean? // dev.tarkan.titlemanager.engine.text/RichStyle.italic.<get-italic>|<get-italic>(){}[0]
+    final val obfuscated // dev.tarkan.titlemanager.engine.text/RichStyle.obfuscated|{}obfuscated[0]
+        final fun <get-obfuscated>(): kotlin/Boolean? // dev.tarkan.titlemanager.engine.text/RichStyle.obfuscated.<get-obfuscated>|<get-obfuscated>(){}[0]
+    final val shadow // dev.tarkan.titlemanager.engine.text/RichStyle.shadow|{}shadow[0]
+        final fun <get-shadow>(): kotlin/Int? // dev.tarkan.titlemanager.engine.text/RichStyle.shadow.<get-shadow>|<get-shadow>(){}[0]
+    final val strikethrough // dev.tarkan.titlemanager.engine.text/RichStyle.strikethrough|{}strikethrough[0]
+        final fun <get-strikethrough>(): kotlin/Boolean? // dev.tarkan.titlemanager.engine.text/RichStyle.strikethrough.<get-strikethrough>|<get-strikethrough>(){}[0]
+    final val underlined // dev.tarkan.titlemanager.engine.text/RichStyle.underlined|{}underlined[0]
+        final fun <get-underlined>(): kotlin/Boolean? // dev.tarkan.titlemanager.engine.text/RichStyle.underlined.<get-underlined>|<get-underlined>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.engine.text/RichStyle.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.engine.text/RichStyle.hashCode|hashCode(){}[0]
+    final fun withBold(kotlin/Boolean?): dev.tarkan.titlemanager.engine.text/RichStyle // dev.tarkan.titlemanager.engine.text/RichStyle.withBold|withBold(kotlin.Boolean?){}[0]
+    final fun withColor(kotlin/String?): dev.tarkan.titlemanager.engine.text/RichStyle // dev.tarkan.titlemanager.engine.text/RichStyle.withColor|withColor(kotlin.String?){}[0]
+    final fun withFont(kotlin/String?): dev.tarkan.titlemanager.engine.text/RichStyle // dev.tarkan.titlemanager.engine.text/RichStyle.withFont|withFont(kotlin.String?){}[0]
+    final fun withItalic(kotlin/Boolean?): dev.tarkan.titlemanager.engine.text/RichStyle // dev.tarkan.titlemanager.engine.text/RichStyle.withItalic|withItalic(kotlin.Boolean?){}[0]
+    final fun withObfuscated(kotlin/Boolean?): dev.tarkan.titlemanager.engine.text/RichStyle // dev.tarkan.titlemanager.engine.text/RichStyle.withObfuscated|withObfuscated(kotlin.Boolean?){}[0]
+    final fun withShadow(kotlin/Int?): dev.tarkan.titlemanager.engine.text/RichStyle // dev.tarkan.titlemanager.engine.text/RichStyle.withShadow|withShadow(kotlin.Int?){}[0]
+    final fun withStrikethrough(kotlin/Boolean?): dev.tarkan.titlemanager.engine.text/RichStyle // dev.tarkan.titlemanager.engine.text/RichStyle.withStrikethrough|withStrikethrough(kotlin.Boolean?){}[0]
+    final fun withUnderlined(kotlin/Boolean?): dev.tarkan.titlemanager.engine.text/RichStyle // dev.tarkan.titlemanager.engine.text/RichStyle.withUnderlined|withUnderlined(kotlin.Boolean?){}[0]
+}
+
+final class dev.tarkan.titlemanager.engine.text/RichText { // dev.tarkan.titlemanager.engine.text/RichText|null[0]
+    constructor <init>(kotlin/String = ..., dev.tarkan.titlemanager.engine.text/RichStyle = ..., kotlin.collections/List<dev.tarkan.titlemanager.engine.text/RichText> = ..., dev.tarkan.titlemanager.engine.text/InlineElement? = ...) // dev.tarkan.titlemanager.engine.text/RichText.<init>|<init>(kotlin.String;dev.tarkan.titlemanager.engine.text.RichStyle;kotlin.collections.List<dev.tarkan.titlemanager.engine.text.RichText>;dev.tarkan.titlemanager.engine.text.InlineElement?){}[0]
+
+    final val children // dev.tarkan.titlemanager.engine.text/RichText.children|{}children[0]
+        final fun <get-children>(): kotlin.collections/List<dev.tarkan.titlemanager.engine.text/RichText> // dev.tarkan.titlemanager.engine.text/RichText.children.<get-children>|<get-children>(){}[0]
+    final val element // dev.tarkan.titlemanager.engine.text/RichText.element|{}element[0]
+        final fun <get-element>(): dev.tarkan.titlemanager.engine.text/InlineElement? // dev.tarkan.titlemanager.engine.text/RichText.element.<get-element>|<get-element>(){}[0]
+    final val style // dev.tarkan.titlemanager.engine.text/RichText.style|{}style[0]
+        final fun <get-style>(): dev.tarkan.titlemanager.engine.text/RichStyle // dev.tarkan.titlemanager.engine.text/RichText.style.<get-style>|<get-style>(){}[0]
+    final val text // dev.tarkan.titlemanager.engine.text/RichText.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.engine.text/RichText.text.<get-text>|<get-text>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.engine.text/RichText.equals|equals(kotlin.Any?){}[0]
+    final fun graphemes(): kotlin.collections/List<dev.tarkan.titlemanager.engine.text/RichText> // dev.tarkan.titlemanager.engine.text/RichText.graphemes|graphemes(){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.engine.text/RichText.hashCode|hashCode(){}[0]
+    final fun plainText(): kotlin/String // dev.tarkan.titlemanager.engine.text/RichText.plainText|plainText(){}[0]
+    final fun runs(): kotlin.collections/List<dev.tarkan.titlemanager.engine.text/RichText> // dev.tarkan.titlemanager.engine.text/RichText.runs|runs(){}[0]
+    final fun styleGraphemes(dev.tarkan.titlemanager.engine.text/GraphemeStyle): dev.tarkan.titlemanager.engine.text/RichText // dev.tarkan.titlemanager.engine.text/RichText.styleGraphemes|styleGraphemes(dev.tarkan.titlemanager.engine.text.GraphemeStyle){}[0]
+    final fun truncate(kotlin/Int): dev.tarkan.titlemanager.engine.text/RichText // dev.tarkan.titlemanager.engine.text/RichText.truncate|truncate(kotlin.Int){}[0]
+}
+
+final fun dev.tarkan.titlemanager.engine.text/graphemeEnds(kotlin/String): kotlin.collections/List<kotlin/Int> // dev.tarkan.titlemanager.engine.text/graphemeEnds|graphemeEnds(kotlin.String){}[0]
+final fun dev.tarkan.titlemanager.engine.text/graphemes(dev.tarkan.titlemanager.engine.text/RichText): kotlin/Array<dev.tarkan.titlemanager.engine.text/RichText> // dev.tarkan.titlemanager.engine.text/graphemes|graphemes(dev.tarkan.titlemanager.engine.text.RichText){}[0]
+final fun dev.tarkan.titlemanager.engine.text/richText(kotlin/String = ..., dev.tarkan.titlemanager.engine.text/RichStyle = ..., kotlin/Array<dev.tarkan.titlemanager.engine.text/RichText> = ..., dev.tarkan.titlemanager.engine.text/InlineElement? = ...): dev.tarkan.titlemanager.engine.text/RichText // dev.tarkan.titlemanager.engine.text/richText|richText(kotlin.String;dev.tarkan.titlemanager.engine.text.RichStyle;kotlin.Array<dev.tarkan.titlemanager.engine.text.RichText>;dev.tarkan.titlemanager.engine.text.InlineElement?){}[0]
+final fun dev.tarkan.titlemanager.engine.text/runs(dev.tarkan.titlemanager.engine.text/RichText): kotlin/Array<dev.tarkan.titlemanager.engine.text/RichText> // dev.tarkan.titlemanager.engine.text/runs|runs(dev.tarkan.titlemanager.engine.text.RichText){}[0]
+final fun dev.tarkan.titlemanager.engine.text/styleGraphemes(dev.tarkan.titlemanager.engine.text/RichText, kotlin/Function2<kotlin/Int, dev.tarkan.titlemanager.engine.text/RichStyle, dev.tarkan.titlemanager.engine.text/RichStyle>): dev.tarkan.titlemanager.engine.text/RichText // dev.tarkan.titlemanager.engine.text/styleGraphemes|styleGraphemes(dev.tarkan.titlemanager.engine.text.RichText;kotlin.Function2<kotlin.Int,dev.tarkan.titlemanager.engine.text.RichStyle,dev.tarkan.titlemanager.engine.text.RichStyle>){}[0]
