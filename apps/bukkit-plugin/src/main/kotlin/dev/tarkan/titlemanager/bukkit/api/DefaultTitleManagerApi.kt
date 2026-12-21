@@ -162,7 +162,7 @@ class DefaultTitleManagerApi internal constructor(
     }
 
     override fun setPlayerListHeaderAndFooter(player: Player, header: String, footer: String): TitleManagerSession {
-        val context = playerContextManager.getContext(player)
+        val context = connectedContext(player)
         val sessionId = context.setPlayerListHeaderAndFooter(header, footer)
 
         return DefaultTitleManagerSession(context, TitleManagerSessionType.PLAYER_LIST, sessionId)
@@ -214,7 +214,7 @@ class DefaultTitleManagerApi internal constructor(
     }
 
     override fun clearPlayerListHeaderAndFooter(player: Player) {
-        playerContextManager.getContext(player).cancelPlayerListJob()
+        playerContextManager.current(player)?.cancelPlayerListJob()
     }
 
     override fun clearSidebar(player: Player) {
