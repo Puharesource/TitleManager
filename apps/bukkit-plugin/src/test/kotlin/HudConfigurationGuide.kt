@@ -5,7 +5,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerEntryConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarProgress
-import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfigurationFile
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownFile
@@ -288,7 +288,7 @@ internal val configurationModels = with(ConfigurationFiles) {
         WELCOME_CONFIGURATION_FILE_NAME to serializer<WelcomeConfiguration>(),
         WELCOME_TITLE_CONFIGURATION_FILE_NAME to serializer<WelcomeTitleConfiguration>(),
         ACTIONBAR_CONFIGURATION_FILE_NAME to serializer<ActionbarFile>(),
-        BOSS_BARS_CONFIGURATION_FILE_NAME to serializer<BossBarsConfiguration>(),
+        BOSS_BARS_CONFIGURATION_FILE_NAME to serializer<BossBarsConfigurationFile>(),
         WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME to serializer<WelcomeActionbarConfiguration>(),
         SCOREBOARD_CONFIGURATION_FILE_NAME to serializer<ScoreboardFile>(),
         GRADIENTS_CONFIGURATION_FILE_NAME to serializer<GradientsConfiguration>(),

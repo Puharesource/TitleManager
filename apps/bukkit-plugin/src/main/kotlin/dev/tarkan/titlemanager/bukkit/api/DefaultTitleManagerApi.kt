@@ -1,9 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.api
 
-import com.charleskorn.kaml.YamlPath
-import com.charleskorn.kaml.YamlScalar
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarDefinition
-import dev.tarkan.titlemanager.bukkit.configuration.BossBarEffects
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarType
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
@@ -12,6 +9,8 @@ import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
 import dev.tarkan.titlemanager.engine.placeholder.Request
+import dev.tarkan.titlemanager.minecraft.authoring.BossBarEffects
+import dev.tarkan.titlemanager.minecraft.authoring.BossBarProgress
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
 import dev.tarkan.titlemanager.text.RichText
@@ -84,7 +83,7 @@ class DefaultTitleManagerApi internal constructor(
         type = if (duration == null) BossBarType.CONTROLLED else BossBarType.TIMED,
         duration = duration, order = order, mandatory = mandatory,
         effects = BossBarEffects(darkenSky, playMusic, fog),
-        progress = YamlScalar(progress.toString(), YamlPath.root),
+        progress = BossBarProgress(value = progress.toString()),
     )
 
     private fun connectedContext(player: Player): PlayerContext {

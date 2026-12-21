@@ -90,6 +90,30 @@ internal class ActionFields(
 }
 
 @Serializable
+internal class BossBarProgress(
+    val value: String? = null,
+    val current: String? = null,
+    val max: String? = null,
+    val countdown: String? = null,
+    val follow: Boolean = false,
+    val inverted: Boolean = false,
+    @TimeUnit("ticks or elapsed")
+    @Serializable(with = ActionbarDurationSerializer::class)
+    val transition: TitleManagerDuration? = null,
+) {
+    fun resolve() = dev.tarkan.titlemanager.minecraft.authoring.BossBarProgress(value, current, max, countdown, follow, inverted, transition)
+}
+
+@Serializable
+class BossBarEffects(
+    val darkenSky: Boolean = false,
+    val playMusic: Boolean = false,
+    val fog: Boolean = false,
+) {
+    fun resolve() = dev.tarkan.titlemanager.minecraft.authoring.BossBarEffects(darkenSky, playMusic, fog)
+}
+
+@Serializable
 internal class BarFields(
     val reference: String? = null,
     val text: String? = null,
@@ -107,6 +131,12 @@ internal class BarFields(
             requireNotNull(bars.bars[reference]) { "$path.reference: unknown Boss bar '$reference'" }
         }
         val localDuration = duration?.durationAt("$path.duration", positive = true)
+        val fill = when (progress) {
+            null -> null
+            is YamlScalar -> BossBarProgress(value = progress.content)
+            else -> progress.decodeAt<BossBarProgress>("$path.progress")
+        }?.resolve()
+        val flags = effects?.resolve()
         fun applyTo(bar: BossBarDefinition): BossBarDefinition {
             val lifetime = localDuration ?: bar.duration
             return bar.copy(
@@ -115,8 +145,8 @@ internal class BarFields(
                 text = text ?: bar.text,
                 color = color ?: bar.color,
                 style = style ?: bar.style,
-                progress = progress ?: bar.progress,
-                effects = effects ?: bar.effects,
+                progress = fill ?: bar.progress,
+                effects = flags ?: bar.effects,
             )
         }
         val definition = applyTo(source ?: BossBarDefinition(text = requireNotNull(text) { "$path.text is required" }))

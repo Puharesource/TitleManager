@@ -264,16 +264,8 @@ class RuntimeConfigurationValidator(
         }
     }
 
-    private fun bossBarFields(configurationManager: ConfigurationManager) = buildList<ConfiguredText> {
-        val bossBars = configurationManager.bossBarsConfiguration
-        if (bossBars.enabled) {
-            for (display in bossBars.allDisplays) {
-                if (!display.bar.enabled) continue
-                for ((field, source) in display.sources) {
-                    this += ConfiguredText(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, "${display.path}.$field", source)
-                }
-            }
-        }
+    private fun bossBarFields(configurationManager: ConfigurationManager) = configurationManager.bossBarsConfiguration.design.activeFields.map { field ->
+        ConfiguredText(field.location.name, field.location.path, field.value, location = field.location)
     }
 
     private fun welcomeFields(configurationManager: ConfigurationManager) = buildList<ConfiguredText> {
