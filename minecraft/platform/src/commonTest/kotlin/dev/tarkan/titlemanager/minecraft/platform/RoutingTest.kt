@@ -13,6 +13,64 @@ class RoutingTest {
     private val queue = host.connect(alex, "east")
 
     @Test
+    fun deferredFollowUpYieldsUntilTheHostChoosesItsNextOwner() {
+        val titles = host.platform.titles
+        queue.submit { player ->
+            titles.show(player, Title(richText("Quest")), 0)
+            queue.submit { titles.clear(it) }
+        }
+        host.run(alex)
+        assertEquals(listOf("east alex Quest"), host.writes)
+        host.region[alex] = "west"
+        host.run(alex)
+        assertEquals(listOf("east alex Quest", "west alex clear"), host.writes)
+    }
+
+    @Test
+    fun failedInlineDeliveryDoesNotStrandAnAcceptedFollowUp() {
+        val inline = Scheduler { _, _, task ->
+            task.run()
+            AutoCloseable {}
+        }
+        val direct = PlayerQueue(alex, inline, 1)
+        var delivered = false
+        val failure = assertFailsWith<IllegalStateException> {
+            direct.submit {
+                assertEquals(Submission.ACCEPTED, direct.submit { delivered = true })
+                error("failed delivery")
+            }
+        }
+        assertEquals("failed delivery", failure.message)
+        assertEquals(true, delivered)
+    }
+
+    @Test
+    fun reentrantInlineRequestsReturnToTheHostBetweenTurns() {
+        var insideOwner = false
+        var turns = 0
+        val inline = Scheduler { player, _, task ->
+            assertEquals(alex, player)
+            check(!insideOwner) { "Nested scheduler callback" }
+            insideOwner = true
+            turns++
+            task.run()
+            insideOwner = false
+            AutoCloseable {}
+        }
+        val direct = PlayerQueue(alex, inline, 1)
+        var delivered = 0
+        val chain = object : PlayerTask {
+            override fun run(player: PlayerConnection) {
+                check(insideOwner)
+                if (++delivered < 4096) assertEquals(Submission.ACCEPTED, direct.submit(this))
+            }
+        }
+        direct.submit(chain)
+        assertEquals(4096, delivered)
+        assertEquals(4096, turns)
+    }
+
+    @Test
     fun schedulerFailurePropagatesAndRetiresTheQueue() {
         val rejected = PlayerQueue(alex, { _, _, _ -> error("retired") }, 4)
         assertFailsWith<IllegalStateException> { rejected.submit { error("unexpected delivery") } }

@@ -95,24 +95,31 @@ class PlayerQueue(player: PlayerConnection, scheduler: Scheduler, private val ca
     }
 
     private fun schedule() {
-        val next = locked(lock) {
-            if (wakeup != null || pending.isEmpty()) return
-            Wakeup().also { wakeup = it }
+        // An inline callback may add work. Return to the host before requesting the next turn.
+        var inlineFailure: Throwable? = null
+        while (true) {
+            val next = locked(lock) {
+                if (wakeup != null || pending.isEmpty()) null else Wakeup().also { wakeup = it }
+            } ?: break
+            try {
+                next.start()
+            } catch (failure: Throwable) {
+                if (locked(lock) { wakeup === next }) {
+                    close()
+                    throw failure
+                }
+                // A failed inline delivery already retired its wakeup. Continue accepted work.
+                if (inlineFailure == null) inlineFailure = failure
+            }
         }
-        next.start()
+        inlineFailure?.let { throw it }
     }
 
     private inner class Wakeup : Task {
         fun start() {
             val host = locked(lock) { scheduler } ?: return
             val player = locked(lock) { connection } ?: return
-            val scheduled = try {
-                host.schedule(player, 0, this)
-            } catch (failure: Throwable) {
-                // A failed inline delivery already retired its wakeup in run().
-                if (locked(lock) { wakeup === this }) close()
-                throw failure
-            }
+            val scheduled = host.schedule(player, 0, this)
             locked(lock) {
                 if (wakeup === this) {
                     handle = scheduled
@@ -139,11 +146,14 @@ class PlayerQueue(player: PlayerConnection, scheduler: Scheduler, private val ca
                     }
                 }
             } finally {
-                locked(lock) {
+                val deferred = locked(lock) {
                     wakeup = null
+                    val registered = handle != null
                     handle = null
+                    registered
                 }
-                schedule()
+                // Until start() installs the handle, the scheduling loop is still responsible.
+                if (deferred) schedule()
             }
         }
     }
