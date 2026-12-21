@@ -12,6 +12,35 @@ import kotlin.test.assertTrue
 
 class WelcomeScenarioTest {
     @Test
+    fun `reconnecting restores the visible bar and history but never starts the previous delayed part`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("boss-bars.yml").writeText("enabled: true")
+        folder.resolve("welcome.yml").writeText(
+            """
+            selection: sequential
+            variants:
+              guide: {bossBar: {text: Guide, duration: 60t}, actionbar: {text: Old, delay: 4t}}
+              news: {title: News, delay: 6t}
+            """.trimIndent(),
+        )
+        scenario("1.20.4", folder) {
+            join("Alice")
+            advanceTo(1)
+            assertEquals("Guide", client("Alice").bossBars.single().text)
+            disconnect("Alice")
+            join("Alice")
+            advanceTo(6)
+            assertEquals("Guide", client("Alice").bossBars.single().text)
+            assertEquals(null, client("Alice").actionbar)
+            assertEquals(null, client("Alice").title)
+            advanceTo(7)
+            assertEquals("News", client("Alice").title)
+        }
+    }
+
+    @Test
     fun `cancelled visits do no placeholder work and partial visits advance only their own player`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
@@ -27,8 +56,9 @@ class WelcomeScenarioTest {
         )
         val names = (1..32).map { "Visitor$it" }
         val ranks = names.associateWith { "Rank$it" }
-        scenario("1.20.4", folder, integrations = IntegrationResponses(ranks = ranks)) {
+        val trace = scenario("1.20.4", folder, integrations = IntegrationResponses(ranks = ranks)) {
             capacity(names.size)
+            val baseline = pendingPluginTasks()
             repeat(3) { round ->
                 names.forEach { join(it, returning = true) }
                 advanceTo(round + 1L)
@@ -58,7 +88,17 @@ class WelcomeScenarioTest {
                 val expected = if (index < 16) listOf(7L, 16L, 20L) else listOf(16L, 20L)
                 assertEquals(expected, sent.map { it.first.tick }, name)
             }
+            names.forEach { disconnect(it) }
+            advanceTo(522)
+            assertEquals(0, pendingHandoffs())
+            assertEquals(baseline, pendingPluginTasks())
         }
+        assertEquals(HudWork(), trace.work(0L..6, display = Display.TITLE))
+        assertEquals(
+            HudWork(renders = 64, conversions = 64, scheduled = 32, packets = 96, bytes = 1536),
+            trace.work(16L..16, display = Display.TITLE),
+        )
+        assertEquals(HudWork(), trace.work(17L..520, display = Display.TITLE))
     }
 
     @Test
@@ -469,6 +509,8 @@ class WelcomeScenarioTest {
                     assertEquals(listOf(add, "01"), packets.map { it.payload.toHexString().drop(32) })
                 } else {
                     assertEquals(emptyList(), client("Alice").bossBars)
+                    val warning = hudWarning.orEmpty()
+                    assertTrue("welcome.yml" in warning && "1.9+" in warning && "Boss bar" in warning, warning)
                 }
             }
         }
@@ -530,7 +572,7 @@ class WelcomeScenarioTest {
     }
 
     @Test
-    fun `the same identifiers advance independently on join and entry`(@TempDir folder: File) {
+    fun `the same identifiers advance independently on join and entry across storage reopen`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
@@ -559,8 +601,11 @@ class WelcomeScenarioTest {
             advanceTo(6)
             assertEquals("Hello", client("Alice").title)
             disconnect("Alice")
+            command("tm reload")
             join("Alice", world = "arena")
+            join("Bob", returning = true, world = "arena")
             advanceTo(8)
+            assertEquals("Hello", client("Bob").title)
             assertEquals("News", client("Alice").title)
             changeWorld("Alice", "world")
             changeWorld("Alice", "arena")

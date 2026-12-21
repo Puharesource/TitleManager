@@ -55,3 +55,14 @@ Snapshots allow 2,000 frames per custom effect or inline countdown by default. C
 Build `@titlemanager/core` with `./gradlew :modules:core:verifyJsPackageMetadata`. The [ES module example](../../scripts/contracts/minecraft-animations.mjs) loads the shipped left-to-right animation, supplies a name, samples a styled reveal and seeks the same legacy timeline as the web Viewer. JavaScript uses an optional boolean for qualified grammar on each file and field. The [HUD Scenario](../../apps/hud-simulation/src/test/kotlin/AnimationStallTest.kt) checks the same pair on the simulated Client after a stall.
 
 Run `python3 scripts/contracts/check.py` for publication and packaged plugin checks. Run `./gradlew :modules:core:allTests :apps:hud-simulation:test --tests '*AnimationStallTest*'` for timing and work counts. After building the formatting tests with `:minecraft:formatting:jsNodeTest`, run `bun verify-gradients.ts` in `website` with Chromium installed.
+
+## Select and deliver a Welcome
+
+The [portable example](../../scripts/contracts/consumer/src/commonMain/kotlin/WelcomeDemo.kt) runs without Bukkit. Create one `Welcome` per resolved context, with all variants in configuration order. Pass stable identifiers even for temporarily disabled variants. The same definition can serve concurrent visits.
+
+1. Choose the context for the first visit, returning join or world entry. Load its `SelectionHistory` under the persistent player ID and context path.
+2. Call `select` once. For each eligible part, return its delay on the original clock. Return null for missing or unavailable parts. The Title includes the subtitle. An entirely ineligible visit returns null and consumes no draw.
+3. On the connection owner, call `advance` with ticks and elapsed milliseconds since arrival. Stop scheduling when it returns false. Check connection identity and current preferences at each start. A suspended Actionbar or covered Boss bar may still be waiting for visibility.
+4. Call `delivered()` only after a successful send to the current connection. Save its first non-null result. Close the visit on departure and discard any unseen displays. Active displays retain their own lifetimes.
+
+The [Bukkit adapter](../../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/listeners/PlayerWelcomes.kt) uses the same Title, Actionbar and Boss bar sessions as the installed service. The [shared readers planned in #808](https://github.com/Puharesource/TitleManager/issues/808) can supply resolved entries and delays here. Keep context paths, named references, format overrides and the distinction between absent and disabled parts. Until then, legacy split files retain independent world mappings and millisecond delays.

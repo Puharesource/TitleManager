@@ -65,6 +65,18 @@ final enum class dev.tarkan.titlemanager.animation/Motion : kotlin/Enum<dev.tark
     }
 }
 
+final enum class dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomePart : kotlin/Enum<dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomePart> { // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomePart|null[0]
+    enum entry ACTIONBAR // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomePart.ACTIONBAR|null[0]
+    enum entry BOSS_BAR // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomePart.BOSS_BAR|null[0]
+    enum entry TITLE // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomePart.TITLE|null[0]
+
+    final val entries // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomePart.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomePart> // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomePart.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomePart // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomePart.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomePart> // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomePart.values|values#static(){}[0]
+}
+
 final enum class dev.tarkan.titlemanager.selection/SelectionStrategy : kotlin/Enum<dev.tarkan.titlemanager.selection/SelectionStrategy> { // dev.tarkan.titlemanager.selection/SelectionStrategy|null[0]
     enum entry RANDOM // dev.tarkan.titlemanager.selection/SelectionStrategy.RANDOM|null[0]
     enum entry SEQUENTIAL // dev.tarkan.titlemanager.selection/SelectionStrategy.SEQUENTIAL|null[0]
@@ -114,6 +126,14 @@ final enum class dev.tarkan.titlemanager.time/DisconnectPolicy : kotlin/Enum<dev
 
     final fun valueOf(kotlin/String): dev.tarkan.titlemanager.time/DisconnectPolicy // dev.tarkan.titlemanager.time/DisconnectPolicy.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<dev.tarkan.titlemanager.time/DisconnectPolicy> // dev.tarkan.titlemanager.time/DisconnectPolicy.values|values#static(){}[0]
+}
+
+abstract fun interface <#A: kotlin/Any?> dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeDelivery { // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeDelivery|null[0]
+    abstract fun start(#A, dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomePart) // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeDelivery.start|start(1:0;dev.tarkan.titlemanager.minecraft.hud.welcome.WelcomePart){}[0]
+}
+
+abstract fun interface <#A: kotlin/Any?> dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeEligibility { // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeEligibility|null[0]
+    abstract fun delay(dev.tarkan.titlemanager.selection/SelectionEntry<#A>, dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomePart): dev.tarkan.titlemanager.time/TitleManagerDuration? // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeEligibility.delay|delay(dev.tarkan.titlemanager.selection.SelectionEntry<1:0>;dev.tarkan.titlemanager.minecraft.hud.welcome.WelcomePart){}[0]
 }
 
 abstract fun interface dev.tarkan.titlemanager.animation/PlaybackClock { // dev.tarkan.titlemanager.animation/PlaybackClock|null[0]
@@ -509,6 +529,23 @@ final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/VariablePlacehol
     constructor <init>(dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder<#A, kotlin/String>, dev.tarkan.titlemanager.time/Timing, kotlin/String?, kotlin/Boolean, kotlin/Function1<#A, kotlin/String>) // dev.tarkan.titlemanager.animation/VariablePlaceholderAnimation.<init>|<init>(dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholder<1:0,kotlin.String>;dev.tarkan.titlemanager.time.Timing;kotlin.String?;kotlin.Boolean;kotlin.Function1<1:0,kotlin.String>){}[0]
 
     final fun flowWithTimings(#A, kotlin/Boolean): kotlinx.coroutines.flow/Flow<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/VariablePlaceholderAnimation.flowWithTimings|flowWithTimings(1:0;kotlin.Boolean){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.minecraft.hud.welcome/Welcome { // dev.tarkan.titlemanager.minecraft.hud.welcome/Welcome|null[0]
+    constructor <init>(kotlin.collections/List<dev.tarkan.titlemanager.selection/SelectionEntry<#A>>, dev.tarkan.titlemanager.selection/SelectionStrategy, kotlin/Boolean) // dev.tarkan.titlemanager.minecraft.hud.welcome/Welcome.<init>|<init>(kotlin.collections.List<dev.tarkan.titlemanager.selection.SelectionEntry<1:0>>;dev.tarkan.titlemanager.selection.SelectionStrategy;kotlin.Boolean){}[0]
+
+    final fun select(dev.tarkan.titlemanager.selection/SelectionHistory?, kotlin/Long?, dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeEligibility<#A>): dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeVisit<#A>? // dev.tarkan.titlemanager.minecraft.hud.welcome/Welcome.select|select(dev.tarkan.titlemanager.selection.SelectionHistory?;kotlin.Long?;dev.tarkan.titlemanager.minecraft.hud.welcome.WelcomeEligibility<1:0>){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeVisit : kotlin/AutoCloseable { // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeVisit|null[0]
+    final val id // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeVisit.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeVisit.id.<get-id>|<get-id>(){}[0]
+    final val warning // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeVisit.warning|{}warning[0]
+        final fun <get-warning>(): dev.tarkan.titlemanager.selection/SelectionWarning? // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeVisit.warning.<get-warning>|<get-warning>(){}[0]
+
+    final fun advance(kotlin/Long, kotlin/Long, dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeDelivery<#A>): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeVisit.advance|advance(kotlin.Long;kotlin.Long;dev.tarkan.titlemanager.minecraft.hud.welcome.WelcomeDelivery<1:0>){}[0]
+    final fun close() // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeVisit.close|close(){}[0]
+    final fun delivered(): dev.tarkan.titlemanager.selection/SelectionHistory? // dev.tarkan.titlemanager.minecraft.hud.welcome/WelcomeVisit.delivered|delivered(){}[0]
 }
 
 final class <#A: kotlin/Any?> dev.tarkan.titlemanager.parser.animation/AnimationParser { // dev.tarkan.titlemanager.parser.animation/AnimationParser|null[0]

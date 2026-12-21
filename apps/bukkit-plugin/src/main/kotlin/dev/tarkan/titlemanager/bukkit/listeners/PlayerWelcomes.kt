@@ -5,15 +5,18 @@ import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeCatalog
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeContext
 import dev.tarkan.titlemanager.bukkit.context.Audience
+import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
-import dev.tarkan.titlemanager.selection.TitleManagerSelector
-import dev.tarkan.titlemanager.time.TitleManagerDuration
+import dev.tarkan.titlemanager.minecraft.hud.welcome.WelcomeDelivery
+import dev.tarkan.titlemanager.minecraft.hud.welcome.WelcomePart
+import dev.tarkan.titlemanager.minecraft.hud.welcome.WelcomeVisit
+import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import org.bukkit.entity.Player
-import org.bukkit.scheduler.BukkitTask
+import java.lang.ref.WeakReference
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicReference
+import kotlin.time.TimeMark
 
 internal class PlayerWelcomes(
     private val plugin: TitleManagerPlugin,
@@ -23,8 +26,15 @@ internal class PlayerWelcomes(
     defaultFormat: TextFormat,
 ) {
     private val format = welcomes.textFormat ?: defaultFormat
-    private val pending = mutableMapOf<UUID, BukkitTask>()
+    private val pending = mutableMapOf<UUID, Pending>()
     private val warned = welcomes.warnings.toMutableSet()
+
+    init {
+        if (welcomes.enabledMessages.any { it.bossBar != null }) {
+            val support = plugin.bossBars.supportFor(null)
+            if (support.level == SupportLevel.UNAVAILABLE) plugin.hudFormatting.unavailableWelcomeBar(support.reason)
+        }
+    }
 
     fun join(player: Player) {
         val context = if (player.hasPlayedBefore()) {
@@ -36,7 +46,8 @@ internal class PlayerWelcomes(
     }
 
     fun leave(player: Player) {
-        pending.remove(player.uniqueId)?.cancel()
+        val current = pending[player.uniqueId] ?: return
+        if (current.connection.get() === player) current.cancel()
     }
 
     fun enter(player: Player) {
@@ -49,105 +60,112 @@ internal class PlayerWelcomes(
         if (!context.enabled) return
         val start = plugin.elapsedTimeSource.markNow()
         val uuid = player.uniqueId
-        val seed = plugin.welcomeSeed(uuid, context.path)
-        val selector = if (seed == null) {
-            TitleManagerSelector<DisplayMessage>(context.selection, context.avoidRepeats)
-        } else {
-            TitleManagerSelector<DisplayMessage>(context.selection, context.avoidRepeats, seed)
-        }
-        storage.welcomeHistory(uuid, context.path)?.let { selector.restore(it, context.entries) }
+        val connection = contexts.current(player) ?: return
+        if (plugin.server.getPlayer(uuid) !== player) return
         val preferences = storage.get(uuid)
-        val canReceiveActionbar = preferences.isWelcomeActionbarEnabled && !contexts.getContext(player).actionbarSuspended
-        fun DisplayMessage.eligibleTitle() = preferences.isWelcomeTitleEnabled &&
-            (!title.isNullOrBlank() || !subtitle.isNullOrBlank())
-        fun DisplayMessage.eligibleActionbar() = actionbar?.takeIf { canReceiveActionbar }
-        fun DisplayMessage.eligibleBossBar() = bossBar?.takeIf {
-            plugin.bossBars.canWelcome(player, it, preferences.isBossBarEnabled)
-        }
+        val titles = preferences.isWelcomeTitleEnabled
+        val actionbars = preferences.isWelcomeActionbarEnabled && !connection.actionbarSuspended
         val forced = plugin.welcomeVariant
-        val choice = selector.select(context.entries) { entry ->
-            if (forced != null && entry.id != forced) return@select false
-            if (!context.isEnabled(entry)) return@select false
+        val visit = context.welcome.select(storage.welcomeHistory(uuid, context.path), plugin.welcomeSeed(uuid, context.path)) { entry, part ->
+            if ((forced != null && entry.id != forced) || !context.isEnabled(entry)) return@select null
             val message = entry.value
-            message.eligibleTitle() || message.eligibleActionbar() != null || message.eligibleBossBar() != null
+            when (part) {
+                WelcomePart.TITLE -> message.delay.takeIf {
+                    titles && (!message.title.isNullOrBlank() || !message.subtitle.isNullOrBlank())
+                }
+
+                WelcomePart.ACTIONBAR -> message.actionbarDelay.takeIf { actionbars && message.actionbar != null }
+
+                WelcomePart.BOSS_BAR -> message.bossBarDelay.takeIf {
+                    message.bossBar != null && plugin.bossBars.canWelcome(player, message.bossBar, preferences.isBossBarEnabled)
+                }
+            }
         } ?: run {
             if (forced != null) plugin.unavailableWelcomeVariant(forced, context.path)
             return
         }
         // Preferences can narrow a larger pool to a pair. Warn once per configuration.
-        choice.warning?.let(context::warning)?.let { if (warned.add(it)) plugin.logger.warning(it) }
-        val message = choice.value
-        // Animation jobs can deliver on separate threads. Count the first actual send only.
-        val confirm = AtomicReference<(() -> Unit)?> {
-            choice.commit()
-            storage.recordWelcome(uuid, context.path, selector.snapshot())
+        visit.warning?.let(context::warning)?.let { if (warned.add(it)) plugin.logger.warning(it) }
+        pending.put(uuid, Pending(player, context.path, visit, start))?.cancel()
+    }
+
+    // Every start and visibility callback runs on the server thread. A queued timer or
+    // covered display must never keep a departed player alive or acquire a new context.
+    private inner class Pending(
+        player: Player,
+        private val path: String,
+        private val visit: WelcomeVisit<DisplayMessage>,
+        private val start: TimeMark,
+    ) : Runnable, WelcomeDelivery<DisplayMessage> {
+        val connection = WeakReference(player)
+        private val uuid = player.uniqueId
+        private val world = player.world.uid
+        private var ticks = 0L
+        private val task = plugin.server.scheduler.runTaskTimer(plugin, this, 1L, 1L)
+
+        private fun current(): PlayerContext? {
+            val player = connection.get() ?: return null
+            if (plugin.server.getPlayer(uuid) !== player || !player.isOnline || player.world.uid != world) return null
+            return contexts.current(player)
         }
-        fun delivered() {
-            confirm.getAndSet(null)?.invoke()
+
+        override fun run() {
+            if (!visit.advance(++ticks, start.elapsedNow().inWholeMilliseconds, this)) finish()
         }
-        val world = player.world
-        val parts = mutableListOf<Pair<TitleManagerDuration, () -> Unit>>()
-        fun after(delay: TitleManagerDuration, send: () -> Unit) {
-            parts += delay to send
+
+        private fun finish() {
+            task.cancel()
+            pending.remove(uuid, this)
         }
-        // Schedule only eligible parts. A later opt-out can still suppress a pending send.
-        if (message.eligibleTitle()) {
-            after(message.delay) {
-                if (player.isOnline && player.world == world && storage.get(player).isWelcomeTitleEnabled) {
-                    contexts.getContext(player).sendTitleAndSubtitle(
+
+        fun cancel() {
+            visit.close()
+            finish()
+        }
+
+        private val delivered = FirstDelivery {
+            if (current() != null) visit.delivered()?.let { storage.recordWelcome(uuid, path, it) }
+        }
+
+        override fun start(message: DisplayMessage, part: WelcomePart) {
+            val context = current() ?: return cancel()
+            val preferences = storage.get(uuid)
+            when (part) {
+                WelcomePart.TITLE -> if (preferences.isWelcomeTitleEnabled) {
+                    context.sendTitleAndSubtitle(
                         message.title.orEmpty(),
                         message.subtitle.orEmpty(),
                         message.timings.clientTiming(),
                         exactTiming = true,
                         format = format,
-                        delivered = ::delivered,
+                        delivered = delivered,
                     )
                 }
-            }
-        }
-        message.eligibleActionbar()?.let { bar ->
-            after(message.actionbarDelay) {
-                if (player.isOnline && player.world == world && storage.get(player).isWelcomeActionbarEnabled) {
-                    contexts.getContext(player).sendWelcomeActionbar(bar, welcomes.actionbarTextFormat ?: format, ::delivered)
+
+                WelcomePart.ACTIONBAR -> if (preferences.isWelcomeActionbarEnabled) {
+                    context.sendWelcomeActionbar(checkNotNull(message.actionbar), welcomes.actionbarTextFormat ?: format, delivered)
+                }
+
+                WelcomePart.BOSS_BAR -> {
+                    val bar = checkNotNull(message.bossBar)
+                    if (plugin.bossBars.canWelcome(context.player, bar, preferences.isBossBarEnabled)) {
+                        plugin.bossBars.announce(Audience.Personal(uuid), bar, format)?.onWelcomeVisible(delivered)
+                    }
                 }
             }
         }
-        message.eligibleBossBar()?.let { bar ->
-            after(message.bossBarDelay) {
-                if (player.isOnline && player.world == world &&
-                    plugin.bossBars.canWelcome(player, bar, storage.get(player).isBossBarEnabled)
-                ) {
-                    plugin.bossBars.announce(Audience.Personal(uuid), bar, format)?.onWelcomeVisible(::delivered)
-                }
-            }
+    }
+
+    // Animated Titles can report more than one frame. Release the visit on the first send.
+    private class FirstDelivery(private var confirm: (() -> Unit)?) : () -> Unit {
+        override fun invoke() {
+            val action = confirm ?: return
+            confirm = null
+            action()
         }
-        // Run all due parts on the same server tick, in display order.
-        var ticks = 0L
-        lateinit var task: BukkitTask
-        task = plugin.server.scheduler.runTaskTimer(
-            plugin,
-            Runnable {
-                ticks++
-                val elapsed = start.elapsedNow().inWholeMilliseconds
-                parts.removeAll { (delay, send) ->
-                    val now = if (delay.clock == TitleManagerDuration.Clock.TICKS) ticks else elapsed
-                    if (now < delay.quantity) return@removeAll false
-                    send()
-                    true
-                }
-                if (parts.isEmpty()) {
-                    task.cancel()
-                    pending.remove(uuid, task)
-                }
-            },
-            1L,
-            1L,
-        )
-        pending.put(uuid, task)?.cancel()
     }
 
     fun close() {
-        pending.values.forEach(BukkitTask::cancel)
-        pending.clear()
+        pending.values.toList().forEach(Pending::cancel)
     }
 }

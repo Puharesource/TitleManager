@@ -591,6 +591,36 @@ public final class dev/tarkan/titlemanager/api/TitleManagerTimelineResult {
 	public final fun isSuccess ()Z
 }
 
+public final class dev/tarkan/titlemanager/minecraft/hud/welcome/Welcome {
+	public fun <init> (Ljava/util/List;Ldev/tarkan/titlemanager/selection/SelectionStrategy;Z)V
+	public final fun select (Ldev/tarkan/titlemanager/selection/SelectionHistory;Ljava/lang/Long;Ldev/tarkan/titlemanager/minecraft/hud/welcome/WelcomeEligibility;)Ldev/tarkan/titlemanager/minecraft/hud/welcome/WelcomeVisit;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/hud/welcome/WelcomeDelivery {
+	public abstract fun start (Ljava/lang/Object;Ldev/tarkan/titlemanager/minecraft/hud/welcome/WelcomePart;)V
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/hud/welcome/WelcomeEligibility {
+	public abstract fun delay (Ldev/tarkan/titlemanager/selection/SelectionEntry;Ldev/tarkan/titlemanager/minecraft/hud/welcome/WelcomePart;)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/hud/welcome/WelcomePart : java/lang/Enum {
+	public static final field ACTIONBAR Ldev/tarkan/titlemanager/minecraft/hud/welcome/WelcomePart;
+	public static final field BOSS_BAR Ldev/tarkan/titlemanager/minecraft/hud/welcome/WelcomePart;
+	public static final field TITLE Ldev/tarkan/titlemanager/minecraft/hud/welcome/WelcomePart;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/hud/welcome/WelcomePart;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/hud/welcome/WelcomePart;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/hud/welcome/WelcomeVisit : java/lang/AutoCloseable {
+	public final fun advance (JJLdev/tarkan/titlemanager/minecraft/hud/welcome/WelcomeDelivery;)Z
+	public fun close ()V
+	public final fun delivered ()Ldev/tarkan/titlemanager/selection/SelectionHistory;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getWarning ()Ldev/tarkan/titlemanager/selection/SelectionWarning;
+}
+
 public final class dev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine {
 	public fun <init> (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;)V
 	public fun <init> (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;)V
