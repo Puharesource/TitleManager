@@ -20,7 +20,13 @@ class SourceException(val diagnostic: Diagnostic, cause: Throwable?) : IllegalAr
 }
 
 sealed class SourceValue(val location: SourceLocation) {
-    class Scalar(location: SourceLocation, val value: String) : SourceValue(location)
+    /** Keep the original number spelling. Readers without native scalar types can use the two-argument constructor. */
+    class Scalar(location: SourceLocation, val value: String, val kind: Kind) : SourceValue(location) {
+        enum class Kind { UNTYPED, STRING, BOOLEAN, NUMBER }
+
+        constructor(location: SourceLocation, value: String) : this(location, value, Kind.UNTYPED)
+    }
+
     class Mapping(location: SourceLocation, val entries: Map<String, SourceValue>) : SourceValue(location)
     class Sequence(location: SourceLocation, val items: List<SourceValue>) : SourceValue(location)
     class Null(location: SourceLocation) : SourceValue(location)
@@ -35,9 +41,14 @@ sealed class SourceValue(val location: SourceLocation) {
         }
     }
 
-    fun text() = (this as? Scalar)?.value ?: fail("Expected text")
-    fun integer() = text().toIntOrNull() ?: fail("Expected an integer")
-    fun long() = text().toLongOrNull() ?: fail("Expected an integer")
-    fun boolean() = text().lowercase().toBooleanStrictOrNull() ?: fail("Expected true or false")
+    private fun scalar(kind: Scalar.Kind, expected: String): String {
+        if (this !is Scalar || (this.kind != Scalar.Kind.UNTYPED && this.kind != kind)) fail("Expected $expected")
+        return value
+    }
+
+    fun text() = scalar(Scalar.Kind.STRING, "text")
+    fun integer() = scalar(Scalar.Kind.NUMBER, "an integer").toIntOrNull() ?: fail("Expected an integer")
+    fun long() = scalar(Scalar.Kind.NUMBER, "an integer").toLongOrNull() ?: fail("Expected an integer")
+    fun boolean() = scalar(Scalar.Kind.BOOLEAN, "true or false").lowercase().toBooleanStrictOrNull() ?: fail("Expected true or false")
     fun sequence() = (this as? Sequence)?.items ?: fail("Expected a sequence")
 }

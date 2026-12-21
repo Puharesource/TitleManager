@@ -1,0 +1,12 @@
+// Klib ABI Dump
+// Targets: [js]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.tarkan.titlemanager:json>
+final object dev.tarkan.titlemanager.minecraft.json/JsonReader { // dev.tarkan.titlemanager.minecraft.json/JsonReader|null[0]
+    final fun read(kotlin/String, kotlin/String): dev.tarkan.titlemanager.minecraft.authoring/SourceValue // dev.tarkan.titlemanager.minecraft.json/JsonReader.read|read(kotlin.String;kotlin.String){}[0]
+    final fun sidebar(kotlin/String, kotlin/String): dev.tarkan.titlemanager.minecraft.authoring/SidebarSource // dev.tarkan.titlemanager.minecraft.json/JsonReader.sidebar|sidebar(kotlin.String;kotlin.String){}[0]
+}

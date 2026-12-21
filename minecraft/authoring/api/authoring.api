@@ -136,7 +136,19 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Null 
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar : dev/tarkan/titlemanager/minecraft/authoring/SourceValue {
 	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/lang/String;)V
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;)V
+	public final fun getKind ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;
 	public final fun getValue ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind : java/lang/Enum {
+	public static final field BOOLEAN Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;
+	public static final field NUMBER Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;
+	public static final field STRING Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;
+	public static final field UNTYPED Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;
 }
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Sequence : dev/tarkan/titlemanager/minecraft/authoring/SourceValue {

@@ -42,6 +42,7 @@ val publicModules = setOf(
     ":minecraft:storage",
     ":minecraft:authoring",
     ":minecraft:yaml",
+    ":minecraft:json",
     ":modules:core",
     ":modules:bukkit:api",
     ":platforms:bukkit:titles",
