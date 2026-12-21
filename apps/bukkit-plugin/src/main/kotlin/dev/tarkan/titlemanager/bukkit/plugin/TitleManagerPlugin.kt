@@ -9,6 +9,7 @@ import dev.tarkan.titlemanager.bukkit.announcer.BukkitAnnouncementDisplays
 import dev.tarkan.titlemanager.bukkit.api.DefaultTitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerProvider
 import dev.tarkan.titlemanager.bukkit.command.CountdownSubCommand
 import dev.tarkan.titlemanager.bukkit.command.SafeModeReloadResult
 import dev.tarkan.titlemanager.bukkit.command.SafeModeTitleManagerCommand
@@ -144,6 +145,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     internal val hudFormatting by formatter
 
     private lateinit var koin: KoinApplication
+    private var installedServices: AutoCloseable? = null
     private var koinStarted = false
     private var reloading: PlayerContextManager? = null
     private var reloadingAnnouncer: AnnouncerService? = null
@@ -398,6 +400,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         getCommand("titlemanager")?.setExecutor(command)
         getCommand("titlemanager")?.setTabCompleter(command)
         server.servicesManager.register(TitleManagerApi::class.java, koin.koin.get(), this, ServicePriority.Normal)
+        if (installedServices == null) installedServices = TitleManagerProvider.install(this, koin.koin.get())
         configurationFailure = null
         configurationFailureRuntimeCapabilities = null
         koinStarted = true
@@ -432,6 +435,8 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     override fun onDisable() {
         try {
+            installedServices?.close()
+            installedServices = null
             ownedCountdowns.shutdown()
             bossBars.shutdown()
             stopRuntime()

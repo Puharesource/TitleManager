@@ -3,6 +3,8 @@ package consumer
 import dev.tarkan.titlemanager.animation.MinecraftAnimations
 import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.bukkit.api.HudText
+import dev.tarkan.titlemanager.bukkit.api.TitleManager
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles
 import dev.tarkan.titlemanager.engine.placeholder.ExpressionParser
 import dev.tarkan.titlemanager.engine.placeholder.Variable
@@ -14,6 +16,7 @@ import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.richText
 import dev.tarkan.titlemanager.text.toMinecraft
 import dev.tarkan.titlemanager.text.toPortable
+import org.bukkit.plugin.Plugin
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import dev.tarkan.titlemanager.engine.text.richText as portableText
 
@@ -48,4 +51,13 @@ fun checkExpressions() {
     val braces = ExpressionParser { listOf(Variable(it.removeSurrounding("{{", "}}").trim(), null)) }
     val node = TitleManagerCoreApi.parseQualifiedAnimationText("%{bank::coins}", 1).lines.single().nodes.single()
     check(braces.parse("{{ bank:coins }}").single() == Variable(node.id, node.data))
+}
+
+fun checkInstalled(owner: Plugin, player: PlayerMock, expected: TitleManager) {
+    val manager = checkNotNull(TitleManagerServices.findFor(owner))
+    check(manager === expected)
+    manager.transformations.register("arena", {}) { value, _ -> "[$value]" }
+    manager.after(10) { error("Cancelled task fired") }.close()
+    manager.titles.show(player, Title(portableText("Ready")))
+    check(player.nextTitle() == "Ready")
 }

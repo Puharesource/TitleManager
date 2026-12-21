@@ -119,6 +119,16 @@ final class dev.tarkan.titlemanager.minecraft.hud.title/Title { // dev.tarkan.ti
         final fun <get-text>(): dev.tarkan.titlemanager.engine.text/RichText // dev.tarkan.titlemanager.minecraft.hud.title/Title.text.<get-text>|<get-text>(){}[0]
 }
 
+final class dev.tarkan.titlemanager.minecraft.platform/DisplayOwner : kotlin/AutoCloseable { // dev.tarkan.titlemanager.minecraft.platform/DisplayOwner|null[0]
+    constructor <init>() // dev.tarkan.titlemanager.minecraft.platform/DisplayOwner.<init>|<init>(){}[0]
+
+    final val isClosed // dev.tarkan.titlemanager.minecraft.platform/DisplayOwner.isClosed|{}isClosed[0]
+        final fun <get-isClosed>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.platform/DisplayOwner.isClosed.<get-isClosed>|<get-isClosed>(){}[0]
+
+    final fun close() // dev.tarkan.titlemanager.minecraft.platform/DisplayOwner.close|close(){}[0]
+    final fun own(kotlin/AutoCloseable): kotlin/AutoCloseable // dev.tarkan.titlemanager.minecraft.platform/DisplayOwner.own|own(kotlin.AutoCloseable){}[0]
+}
+
 final class dev.tarkan.titlemanager.minecraft.platform/MinecraftPlatform { // dev.tarkan.titlemanager.minecraft.platform/MinecraftPlatform|null[0]
     final val titles // dev.tarkan.titlemanager.minecraft.platform/MinecraftPlatform.titles|{}titles[0]
         final fun <get-titles>(): dev.tarkan.titlemanager.minecraft.platform/Titles // dev.tarkan.titlemanager.minecraft.platform/MinecraftPlatform.titles.<get-titles>|<get-titles>(){}[0]

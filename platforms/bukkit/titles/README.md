@@ -2,7 +2,9 @@
 
 ## Use the installed service
 
-Compile against `dev.tarkan.titlemanager:titlemanager-bukkit-api` and your server API. Declare a plugin dependency on TitleManager. On the Bukkit server thread, pass the current player and a [portable Title](../../../minecraft/platform/README.md) with tick timings.
+Add `dev.tarkan.titlemanager:titlemanager-bukkit-api` and your server API as compile-only dependencies. Keep the TitleManager libraries out of your JAR so the service and your plugin share the same classes. Declare `depend: [TitleManager]` in plugin.yml. Acquire the handle once in `onEnable`. Pass the current player and a [portable Title](../../../minecraft/platform/README.md) with tick timings on the server thread.
+
+For an optional integration use `softdepend: [TitleManager]`. Check `server.pluginManager.isPluginEnabled("TitleManager")` before loading the class that references TitleManager. Inside that class `TitleManagerServices.findFor(plugin)` returns null when no provider registered, for example after a startup configuration error. Setting `usingConfig: false` keeps these services available.
 
 ```kotlin
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
@@ -10,13 +12,13 @@ import dev.tarkan.titlemanager.engine.text.richText
 import dev.tarkan.titlemanager.minecraft.formatting.MinecraftText
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
 
-val api = TitleManagerServices.require(plugin)
+val manager = TitleManagerServices.requireFor(plugin)
 val quest = Title(MinecraftText.parse("<gold>Quest"), richText("Find the key"), 0, 60, 10)
-val handle = api.showTitle(player, quest)
+val handle = manager.titles.show(player, quest)
 plugin.logger.info(handle.support.reason)
 
 // This replaces both lines, removing the subtitle.
-val warning = api.showTitle(player, Title(richText("Combat")))
+val warning = manager.titles.show(player, Title(richText("Combat")))
 handle.close() // Leaves Combat intact.
 warning.close()
 ```
@@ -25,13 +27,22 @@ Java callers use the same overload and `getSupport()`.
 
 ```java
 var title = new Title(new RichText("Quest"), new RichText("Find the key"), 0, 60, 10);
-var handle = TitleManagerServices.require(plugin).showTitle(player, title);
+var manager = TitleManagerServices.requireFor(plugin);
+var handle = manager.getTitles().show(player, title);
 plugin.getLogger().info(handle.getSupport().getReason());
 ```
 
 Import `dev.tarkan.titlemanager.engine.text.RichText` in Java. A zero fade starts at full opacity. A new explicit show restarts the clock, including for identical content. The client handles expiry. Closing an old handle or clearing an old connection leaves the replacement alone. Reacquire the player after reconnect.
 
 The returned `TitleSession.support` reports the route and any formatting changes for this delivery. For example, on Minecraft 1.15 the recipient gets a nearby named colour and the result explains the RGB substitution. Server diagnostics deduplicate repeated warnings separately. An offline player or unavailable route fails before replacing the active session. Existing string APIs retain their parser and animation behaviour. The Minecraft Rich text overload retains its original millisecond timing and asynchronous delivery.
+
+### Lifetimes and testing
+
+The same plugin receives the same handle across configuration reloads. Disabling either plugin retires it. Reacquire on the next enable. Other integrations keep their own handles and Titles when a consumer stops. Disconnect ends the player's sessions.
+
+Use `manager.after(20) { handle.close() }` to close just this Title after twenty ticks. The callback survives reload. Close its return value to cancel early. For a runtime transformation use `manager.transformations.register("tag", {}) { value, _ -> "[$value]" }`. Disable withdraws registrations and cancels outstanding callbacks. For transformations needed during startup validation, keep using `TitleManagerServices.transformations(plugin)` in `onLoad`. The unbound `get` and `require` lookups remain available for earlier calls.
+
+To test a consumer, take a `dev.tarkan.titlemanager.bukkit.api.Titles` dependency. Pass `manager.titles` in production and `dev.tarkan.titlemanager.bukkit.api.testing.TitleRecorder().titles` in a test. Keep the recorder to inspect `current(player)`. This tests replacement and closure for a Bukkit player fixture without loading TitleManager. Use the simulator to check client timing and packets.
 
 ## Choose a transport
 
