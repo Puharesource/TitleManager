@@ -62,7 +62,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
     // Keep per-recipient evidence independent of the global, deduplicated diagnostics log.
     private val request = ScopedValue.newInstance<MutableMap<String, String>>()
 
-    fun titleReport(deliver: () -> Support): Support {
+    fun deliveryReport(deliver: () -> Support): Support {
         val changes = linkedMapOf<String, String>()
         val route = ScopedValue.where(request, changes).call<Support, RuntimeException> { deliver() }
         return if (changes.isEmpty()) route else Support(SupportLevel.DEGRADED, route.reason + ". " + changes.values.joinToString(" "))
