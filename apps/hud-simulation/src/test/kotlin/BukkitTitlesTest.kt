@@ -179,9 +179,11 @@ class BukkitTitlesTest {
         scenario("1.20.4") {
             val alice = join("Alice")
             fun message(label: String?) = Title(
-                richText(element = object : InlineElement {
-                    override val fallback = label
-                }),
+                richText(
+                    element = object : InlineElement {
+                        override val fallback = label
+                    },
+                ),
             )
             val active = api.showTitle(alice, message("Key"))
             assertEquals("Key", client("Alice").title)
