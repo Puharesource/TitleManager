@@ -33,10 +33,16 @@ class PlayerContextListener(plugin: TitleManagerPlugin, coroutineScopeManager: C
 
         registerEventExecutor<PluginDisableEvent> { event ->
             if (event.plugin !== plugin) {
+                plugin.bossBars.release(event.plugin)
                 plugin.ownedCountdowns.release(event.plugin)
                 playerContextManager.announcer.release(event.plugin)
-                playerContextManager.releaseActionbarSuspensions(event.plugin)
             }
+        }
+
+        // Retire installed foreground sessions at NORMAL before lifting the owner's silence.
+        // Otherwise disable would briefly redisplay the outgoing message.
+        registerEventExecutor<PluginDisableEvent>(priority = EventPriority.HIGH) { event ->
+            if (event.plugin !== plugin) playerContextManager.releaseActionbarSuspensions(event.plugin)
         }
 
         // Older Bukkit versions either lack the event or cannot identify the reported pack.

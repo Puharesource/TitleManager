@@ -91,6 +91,16 @@ final class <#A: kotlin/Any> dev.tarkan.titlemanager.minecraft.platform/Capabili
         final fun <get-name>(): kotlin/String // dev.tarkan.titlemanager.minecraft.platform/Capability.name.<get-name>|<get-name>(){}[0]
 }
 
+final class dev.tarkan.titlemanager.minecraft.hud.actionbar/ActionbarTimeline { // dev.tarkan.titlemanager.minecraft.hud.actionbar/ActionbarTimeline|null[0]
+    constructor <init>() // dev.tarkan.titlemanager.minecraft.hud.actionbar/ActionbarTimeline.<init>|<init>(){}[0]
+
+    final fun delivered(kotlin/Long) // dev.tarkan.titlemanager.minecraft.hud.actionbar/ActionbarTimeline.delivered|delivered(kotlin.Long){}[0]
+    final fun nativeFrame(kotlin/Long) // dev.tarkan.titlemanager.minecraft.hud.actionbar/ActionbarTimeline.nativeFrame|nativeFrame(kotlin.Long){}[0]
+    final fun nativeRemaining(kotlin/Long): kotlin/Long // dev.tarkan.titlemanager.minecraft.hud.actionbar/ActionbarTimeline.nativeRemaining|nativeRemaining(kotlin.Long){}[0]
+    final fun refreshDue(kotlin/Long): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.hud.actionbar/ActionbarTimeline.refreshDue|refreshDue(kotlin.Long){}[0]
+    final fun visible(kotlin/Long): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.hud.actionbar/ActionbarTimeline.visible|visible(kotlin.Long){}[0]
+}
+
 final class dev.tarkan.titlemanager.minecraft.hud.title/ActiveTitle { // dev.tarkan.titlemanager.minecraft.hud.title/ActiveTitle|null[0]
     constructor <init>(dev.tarkan.titlemanager.minecraft.hud.title/Title, kotlin/Long) // dev.tarkan.titlemanager.minecraft.hud.title/ActiveTitle.<init>|<init>(dev.tarkan.titlemanager.minecraft.hud.title.Title;kotlin.Long){}[0]
 

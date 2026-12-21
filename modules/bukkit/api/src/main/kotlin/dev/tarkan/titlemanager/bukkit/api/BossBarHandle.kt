@@ -10,6 +10,9 @@ interface BossBarHandle : AutoCloseable {
     /** Whether this activation currently appears for [player]. */
     fun isVisible(player: Player): Boolean
 
+    /** Exclude this player from just this activation, including after reconnect. */
+    fun hide(player: Player)
+
     /** Override a single property for this activation without changing its deadline. */
     fun setText(text: String)
     fun setColor(color: BossBarColor)

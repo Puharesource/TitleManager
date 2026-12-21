@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.api
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
+import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.CountdownTiming
 import dev.tarkan.titlemanager.time.DisconnectPolicy
@@ -27,6 +28,9 @@ interface TitleManagerApi {
     /** Create an idle Countdown from a portable timing definition. */
     fun createCountdown(owner: Plugin, id: String, timing: CountdownTiming, playerUniqueId: UUID?, onDisconnect: DisconnectPolicy): TitleManagerCountdown
 
+    /** Pass null for server-wide support or a specific current connection. */
+    fun bossBarSupport(player: Player?): Support
+
     /** Shows a personal native Boss bar. Throws UnsupportedOperationException on Minecraft 1.8. */
     fun showBossBar(player: Player, display: BossBarDisplay): BossBarSession
 
@@ -47,6 +51,13 @@ interface TitleManagerApi {
 
     /** Starts a programmatic broadcast for the players captured at this call. */
     fun broadcastBossBar(owner: Plugin, players: Collection<Player>, id: String, options: BossBarOptions): BossBarHandle
+
+    /** Show a controlled definition for the current run of the supplied Countdown. */
+    fun showBossBar(owner: Plugin, player: Player, id: String, options: BossBarOptions, countdown: TitleManagerCountdown): BossBarHandle
+
+    fun broadcastBossBar(owner: Plugin, id: String, options: BossBarOptions, countdown: TitleManagerCountdown): BossBarHandle
+
+    fun broadcastBossBar(owner: Plugin, players: Collection<Player>, id: String, options: BossBarOptions, countdown: TitleManagerCountdown): BossBarHandle
 
     /** Show both lines synchronously on the server thread, with exact Minecraft tick timings. */
     fun showTitle(player: Player, title: Title): TitleSession

@@ -43,6 +43,16 @@ internal class OwnedCountdowns(private val plugin: TitleManagerPlugin, wallClock
         return handle
     }
 
+    private fun current(owner: Plugin, countdown: TitleManagerCountdown) = owners[owner]?.get(Key(countdown.id, countdown.playerUniqueId))?.takeIf { it === countdown }
+
+    fun owns(owner: Plugin, countdown: TitleManagerCountdown) = current(owner, countdown) != null
+
+    /** Silent closure, including replacement, still ends displays attached to this exact handle. */
+    fun onClose(countdown: TitleManagerCountdown, display: AutoCloseable): AutoCloseable {
+        val handle = requireNotNull(current(countdown.owner, countdown)) { "Expected a current Countdown" }
+        return handle.onClose(display)
+    }
+
     fun connectionChanged(playerId: UUID, online: Boolean) {
         // Listeners may close or replace another timer during a transition.
         val timers = personal[playerId]?.toList() ?: return
@@ -83,6 +93,13 @@ internal class OwnedCountdowns(private val plugin: TitleManagerPlugin, wallClock
         private val entry = scheduler.Entry(timer) { snapshot() }
         private var callbacks = emptyList<Callback>()
         private var viewers = emptyList<Consumer<CountdownSnapshot>>()
+        private var displays = emptyList<AutoCloseable>()
+
+        fun onClose(display: AutoCloseable): AutoCloseable {
+            displays += display
+            return AutoCloseable { displays -= display }
+        }
+
         private var revision = 0L
         private var lastState: CountdownState? = null
         private var lastSeconds = -1L
@@ -213,6 +230,9 @@ internal class OwnedCountdowns(private val plugin: TitleManagerPlugin, wallClock
                 if (indexed != null && indexed.remove(this) && indexed.isEmpty()) personal.remove(player)
             }
             schedule()
+            val closing = displays
+            displays = emptyList()
+            closing.forEach { it.close() }
         }
     }
 }

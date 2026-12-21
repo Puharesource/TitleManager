@@ -62,6 +62,8 @@ The [Animation consumer](../engine/animation/README.md#register-and-test-extensi
 
 The independent [Arena example](../scripts/contracts/embedded/README.md) resolves only the published Bukkit Titles library and its dependencies. The check inspects the shaded classes and exercises timed delivery and cleanup on MockBukkit. A second process checks the registered service alongside the release JAR. Use the example's separate opt-in command for live Paper verification.
 
+The optional [JVM storage library](../minecraft/storage/README.md) has its own [standalone Java consumer](../scripts/contracts/consumer/storage/src/main/java/Storage.java). It supplies an in-memory adapter, verifies isolation and ordered writes under load, and checks that SQLite stays out of the dependency graph. Run `./gradlew --offline :apps:bukkit-plugin:checkPackagedSqlite` separately to open and reopen fresh player data through the shaded plugin.
+
 ## Calls from an installed plugin
 
 The Bukkit plugin relocates Kotlin classes inside its JAR. Consumers compile against unshaded signatures. A signature that names a relocated class can compile successfully and then throw `NoSuchMethodError` on first use.

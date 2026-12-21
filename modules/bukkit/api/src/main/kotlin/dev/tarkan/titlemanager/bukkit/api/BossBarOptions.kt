@@ -23,3 +23,17 @@ data class BossBarOptions @JvmOverloads constructor(
         require(progress in 0.0..100.0) { "Boss bar progress must be between 0 and 100" }
     }
 }
+
+/** Kotlin factory for installed plugins. Named and omitted arguments work across the plugin's relocated Kotlin runtime. */
+fun bossBar(
+    text: String,
+    duration: TitleManagerDuration? = null,
+    progress: Double = 100.0,
+    color: BossBarColor = BossBarColor.WHITE,
+    style: BossBarStyle = BossBarStyle.SOLID,
+    darkenSky: Boolean = false,
+    playMusic: Boolean = false,
+    fog: Boolean = false,
+    mandatory: Boolean = false,
+    order: Int = 0,
+): BossBarOptions = BossBarOptions(text, duration, progress, color, style, darkenSky, playMusic, fog, mandatory, order)
