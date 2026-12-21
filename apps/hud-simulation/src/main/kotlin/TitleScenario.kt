@@ -279,7 +279,7 @@ class Scenario internal constructor(
         val sender = senderName?.let(::player) ?: server.consoleSender
         val messages = sender as MessageTarget
         // Discard earlier replies so a failed submission only reports its own diagnostic.
-        while (messages.nextMessage() != null) Unit
+        while (messages.nextMessage() != null) {}
         plugin.commandAccepted = false
         command(line, sender)
         val feedback = generateSequence { messages.nextMessage() }.joinToString("\n").ifEmpty { null }
