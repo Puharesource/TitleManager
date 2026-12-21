@@ -43,6 +43,8 @@ final class <#A: kotlin/Any> dev.tarkan.titlemanager.engine.playback/ReactivePla
 
     final val nextWakeMillis // dev.tarkan.titlemanager.engine.playback/ReactivePlayback.nextWakeMillis|{}nextWakeMillis[0]
         final fun <get-nextWakeMillis>(): kotlin/Double? // dev.tarkan.titlemanager.engine.playback/ReactivePlayback.nextWakeMillis.<get-nextWakeMillis>|<get-nextWakeMillis>(){}[0]
+    final val playback // dev.tarkan.titlemanager.engine.playback/ReactivePlayback.playback|{}playback[0]
+        final fun <get-playback>(): dev.tarkan.titlemanager.engine.playback/Playback<#A> // dev.tarkan.titlemanager.engine.playback/ReactivePlayback.playback.<get-playback>|<get-playback>(){}[0]
 
     final fun advanceTo(kotlin/Double) // dev.tarkan.titlemanager.engine.playback/ReactivePlayback.advanceTo|advanceTo(kotlin.Double){}[0]
     final fun changed(#A, dev.tarkan.titlemanager.engine.placeholder/Request) // dev.tarkan.titlemanager.engine.playback/ReactivePlayback.changed|changed(1:0;dev.tarkan.titlemanager.engine.placeholder.Request){}[0]
@@ -53,6 +55,8 @@ final class <#A: kotlin/Any> dev.tarkan.titlemanager.engine.playback/ReactivePla
 final class dev.tarkan.titlemanager.engine.playback/BrowserContent { // dev.tarkan.titlemanager.engine.playback/BrowserContent|null[0]
     constructor <init>(kotlin/Function2<kotlin/Double, dev.tarkan.titlemanager.engine.placeholder/Evaluation, dev.tarkan.titlemanager.engine.playback/Sample>) // dev.tarkan.titlemanager.engine.playback/BrowserContent.<init>|<init>(kotlin.Function2<kotlin.Double,dev.tarkan.titlemanager.engine.placeholder.Evaluation,dev.tarkan.titlemanager.engine.playback.Sample>){}[0]
 
+    final val definition // dev.tarkan.titlemanager.engine.playback/BrowserContent.definition|{}definition[0]
+        final fun <get-definition>(): dev.tarkan.titlemanager.engine.playback/Content // dev.tarkan.titlemanager.engine.playback/BrowserContent.definition.<get-definition>|<get-definition>(){}[0]
     final val frameAt // dev.tarkan.titlemanager.engine.playback/BrowserContent.frameAt|{}frameAt[0]
         final fun <get-frameAt>(): kotlin/Function2<kotlin/Double, dev.tarkan.titlemanager.engine.placeholder/Evaluation, dev.tarkan.titlemanager.engine.playback/Sample> // dev.tarkan.titlemanager.engine.playback/BrowserContent.frameAt.<get-frameAt>|<get-frameAt>(){}[0]
 }

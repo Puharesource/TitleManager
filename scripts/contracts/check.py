@@ -73,6 +73,7 @@ def check_consumer(gradle, work):
             ":playback:compileKotlinJs", ":playback:jvmRun", ":playback:verifyPortableDependencies",
             ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
             ":platform:compileKotlinJs", ":platform:jvmRun", ":platform:verifyPortableDependencies",
+            ":sidebar:compileKotlinJs", ":sidebar:jvmRun", ":sidebar:verifyPortableDependencies",
         ],
         cwd=ROOT, check=True,
     )
@@ -119,6 +120,7 @@ def main():
             "preparePluginReleaseJar", ":engine:color:jsNodeProductionLibraryDistribution",
             ":engine:placeholder:jsNodeProductionLibraryDistribution",
             ":engine:playback:jsNodeProductionLibraryDistribution",
+            ":minecraft:sidebar:allTests", ":minecraft:sidebar:jsNodeProductionLibraryDistribution",
             ":minecraft:formatting:allTests", ":minecraft:formatting:jsNodeProductionLibraryDistribution",
             ":engine:text:jsNodeProductionLibraryDistribution", ":modules:core:verifyJsPackageMetadata",
         ],
@@ -129,6 +131,7 @@ def main():
     check_package("text", "RichText")
     check_package("placeholder", "Evaluation")
     check_package("playback", "Content")
+    check_package("sidebar", "SidebarDefinition", area="minecraft")
     check_package("formatting", "RichText", area="minecraft")
     with tempfile.TemporaryDirectory() as work:
         check_abi_failure(gradle, Path(work))
