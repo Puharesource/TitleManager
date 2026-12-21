@@ -36,6 +36,7 @@ val publicModules = setOf(
     ":engine:playback",
     ":engine:text",
     ":minecraft:expressions",
+    ":minecraft:time",
     ":minecraft:formatting",
     ":minecraft:platform",
     ":minecraft:sidebar",

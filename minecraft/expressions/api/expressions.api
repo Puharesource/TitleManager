@@ -4,24 +4,6 @@ public final class dev/tarkan/titlemanager/minecraft/expressions/LocatedExpressi
 	public final fun getOffset ()I
 }
 
-public final class dev/tarkan/titlemanager/minecraft/expressions/MinecraftDuration {
-	public static final field Companion Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftDuration$Companion;
-	public final fun getClock ()Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftDuration$Clock;
-	public final fun getQuantity ()J
-}
-
-public final class dev/tarkan/titlemanager/minecraft/expressions/MinecraftDuration$Clock : java/lang/Enum {
-	public static final field ELAPSED Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftDuration$Clock;
-	public static final field TICKS Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftDuration$Clock;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftDuration$Clock;
-	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftDuration$Clock;
-}
-
-public final class dev/tarkan/titlemanager/minecraft/expressions/MinecraftDuration$Companion {
-	public final fun parse (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftDuration;
-}
-
 public final class dev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar : java/lang/Enum, dev/tarkan/titlemanager/engine/placeholder/ExpressionParser {
 	public static final field LEGACY Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;
 	public static final field QUALIFIED Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;

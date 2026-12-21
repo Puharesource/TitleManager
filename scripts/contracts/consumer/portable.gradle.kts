@@ -9,9 +9,10 @@ tasks.register("verifyPortableDependencies") {
         "playback" -> listOf("engine-playback", "engine-animation", "engine-placeholder", "engine-text")
         "conformance" -> listOf("platform-conformance", "minecraft-sidebar", "minecraft-platform", "engine-playback", "engine-placeholder", "engine-animation", "engine-text")
         "authoring", "json" -> listOf(
-            "minecraft-authoring", "minecraft-expressions", "minecraft-formatting", "minecraft-sidebar", "minecraft-platform",
+            "minecraft-authoring", "minecraft-time", "minecraft-expressions", "minecraft-formatting", "minecraft-sidebar", "minecraft-platform",
             "engine-playback", "engine-placeholder", "engine-animation", "engine-text",
         ) + if (feature == "json") listOf("minecraft-json") else emptyList()
+        "time" -> listOf("minecraft-time")
         "sidebar" -> listOf("minecraft-sidebar", "minecraft-platform", "engine-playback", "engine-placeholder", "engine-animation", "engine-text")
         "presentation" -> listOf("engine-animation", "engine-color", "engine-text")
         else -> listOf("engine-$feature")

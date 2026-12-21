@@ -2,12 +2,12 @@ package dev.tarkan.titlemanager.minecraft.json
 
 import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
 import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
-import dev.tarkan.titlemanager.minecraft.expressions.MinecraftDuration
-import dev.tarkan.titlemanager.minecraft.platform.Support
-import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
+import dev.tarkan.titlemanager.minecraft.platform.Support
+import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -70,7 +70,7 @@ class DisplayDesignsTest {
                 assertEquals(125L, bars.worlds.getValue("shop").updateIntervalMilliseconds)
                 assertEquals(50L, bars.worlds.getValue("gate").updateIntervalMilliseconds)
                 assertEquals("Open", bars.worlds.getValue("gate").text.value)
-                assertEquals(MinecraftDuration.Clock.TICKS, bars.messages.getValue("reward").duration?.clock)
+                assertEquals(TitleManagerDuration.Clock.TICKS, bars.messages.getValue("reward").duration?.clock)
                 assertEquals(1500L, bars.messages.getValue("notice").duration?.quantity)
                 val validator = DesignValidator().animation("animations/sale.txt", "[2]%{balance}")
                 assertEquals("provider.unknown", validator.expressions(bars.activeFields).single().code)
