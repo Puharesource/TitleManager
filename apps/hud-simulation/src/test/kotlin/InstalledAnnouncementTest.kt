@@ -178,4 +178,25 @@ class InstalledAnnouncementTest {
             }
         }
     }
+
+    @Test
+    fun `optional network counts personalize a local group without expanding the audience`() {
+        val files = mapOf("advanced.yml" to "usingConfig: false\nusingBungeeCord: true")
+        withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder, integrations = IntegrationResponses(lobbyCount = 37)) {
+                val alice = join("Alice")
+                val bob = join("Bob")
+                val eve = join("Eve")
+                val notices = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Lobby")).announcements
+                notices.send(
+                    listOf(alice, bob),
+                    announcement(chat = listOf("%{name}: %{online:lobby}"), delay = TitleManagerDuration.ticks(2)),
+                )
+                advanceTo(2)
+                assertEquals("Alice: 37", alice.nextMessage())
+                assertEquals("Bob: 37", bob.nextMessage())
+                assertEquals(null, eve.nextMessage())
+            }
+        }
+    }
 }

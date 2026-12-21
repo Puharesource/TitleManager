@@ -66,3 +66,9 @@ The [portable example](../../scripts/contracts/consumer/src/commonMain/kotlin/We
 4. Call `delivered()` only after a successful send to the current connection. Save its first non-null result. Close the visit on departure and discard any unseen displays. Active displays retain their own lifetimes.
 
 The [Bukkit adapter](../../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/listeners/PlayerWelcomes.kt) uses the same Title, Actionbar and Boss bar sessions as the installed service. The [shared readers planned in #808](https://github.com/Puharesource/TitleManager/issues/808) can supply resolved entries and delays here. Keep context paths, named references, format overrides and the distinction between absent and disabled parts. Until then, legacy split files retain independent world mappings and millisecond delays.
+
+## Schedule an Announcement
+
+The [portable rotation example](../../scripts/contracts/consumer/src/commonMain/kotlin/Announcements.kt) starts two schedules from a single definition. Supply elapsed milliseconds and server ticks from the host. A late update consumes one choice and restarts the interval from that update. Supplying an empty audience advances the timer without advancing selection.
+
+For [shared readers in #808](https://github.com/Puharesource/TitleManager/issues/808), follow the [design resolution and activation rules](../bukkit/api/ANNOUNCEMENTS.md#resolve-a-design-for-live-use-or-preview). The server and offline preview can share the same schedule. Each owns its clock samples, history and delivery.
