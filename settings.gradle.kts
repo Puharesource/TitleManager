@@ -17,6 +17,7 @@ rootProject.name = "TitleManager"
 
 include("engine:color")
 include("engine:text")
+include("engine:placeholder")
 include("modules:core")
 include("modules:bukkit:api")
 include("modules:bukkit:defaults")

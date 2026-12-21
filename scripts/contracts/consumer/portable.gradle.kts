@@ -1,10 +1,10 @@
 val feature = project.name
 
 tasks.register("verifyPortableDependencies") {
-    val allowed = setOf(
-        "dev.tarkan.titlemanager:engine-$feature",
-        "dev.tarkan.titlemanager:engine-$feature-jvm",
-        "dev.tarkan.titlemanager:engine-$feature-js",
+    val libraries = if (feature == "placeholder") listOf(feature, "text") else listOf(feature)
+    val allowed = libraries.flatMap { library ->
+        listOf("", "-jvm", "-js").map { suffix -> "dev.tarkan.titlemanager:engine-$library$suffix" }
+    } + setOf(
         "org.jetbrains.kotlin:kotlin-stdlib",
         "org.jetbrains.kotlin:kotlin-stdlib-js",
         "org.jetbrains.kotlin:kotlin-dom-api-compat",

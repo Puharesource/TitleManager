@@ -27,7 +27,7 @@ repositories {
     mavenCentral()
 }
 
-val publicModules = setOf(":engine:color", ":engine:text", ":modules:core", ":modules:bukkit:api")
+val publicModules = setOf(":engine:color", ":engine:text", ":engine:placeholder", ":modules:core", ":modules:bukkit:api")
 
 subprojects {
     pluginManager.withPlugin("maven-publish") {
@@ -233,6 +233,7 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
     dependsOn(
         ":engine:color:dokkaGeneratePublicationHtml",
         ":engine:text:dokkaGeneratePublicationHtml",
+        ":engine:placeholder:dokkaGeneratePublicationHtml",
         ":modules:core:dokkaGeneratePublicationHtml",
         ":modules:bukkit:api:dokkaGeneratePublicationHtml",
         ":modules:bukkit:api:dokkaGeneratePublicationJavadoc",
@@ -241,6 +242,9 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
     into(layout.projectDirectory.dir("docs/site/static/api"))
     into("kotlin") {
         from(layout.projectDirectory.dir("modules/bukkit/api/build/dokka/html"))
+    }
+    into("kotlin/engine-placeholder") {
+        from(layout.projectDirectory.dir("engine/placeholder/build/dokka/html"))
     }
     into("kotlin/engine-text") {
         from(layout.projectDirectory.dir("engine/text/build/dokka/html"))
