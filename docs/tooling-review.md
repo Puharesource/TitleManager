@@ -39,6 +39,14 @@ No production import of Commons Imaging was found. Removing the direct dependenc
 
 This is evidence for a **1,604,803-byte download reduction**. It does not establish an improvement in startup time, heap use or tick cost. The full repository check, live Paper tests and CPU and memory comparisons were outside this experiment. Apply the [runtime performance requirements](agents/performance.md) before opening a runtime PR.
 
+### Standalone plugin after [#771](https://github.com/Puharesource/TitleManager/issues/771)
+
+The [release comparison](#compare-the-bukkit-distribution) measured 23,640,122 bytes, down 1,604,803 bytes (6.36%) from the 25,244,925-byte parent at `d930a4e2`. Against the original `4154eea5` release the saving was 1,600,719 bytes. Intervening changes account for the 4,084-byte difference. See the [matched CPU, memory and Paper measurements](performance/commons.md) for runtime results and reproduction commands.
+
+- Removing Imaging also removes its unbundled Commons IO 2.19.0 dependency. Maven Artifact 3.9.6 still resolves Commons Lang 3.12.0 on Paper's dependency graph. The old build shipped Lang 3.17.0, selected through Imaging. The simulation keeps its independent Commons Compress dependency.
+- The nine remaining relocated Commons Logging classes come from `org.slf4j:jcl-over-slf4j:1.7.36`. All six service descriptors and every retained class match the parent byte for byte. The Imaging notice disappeared. The surviving `META-INF/LICENSE.txt` matches SLF4J 2.0.20, and both SQLite licenses are unchanged.
+- MockBukkit loaded the release JAR with the optional APIs absent and with PlaceholderAPI and Vault APIs, mock plugins and a Vault economy provider present. Diagnostics reported the expected integration states, including the unsupported CombatLogX hook when present. Both runs discovered all 15 adapter factories, registered the API and opened the packaged SQLite database.
+
 ### Compare the Bukkit distribution
 
 [Distribution CI](../.github/workflows/distribution.yml) builds the PR's target SHA and proposed merge with the same collector, including targets that predate the collector. The job summary reports the final release JAR, compressed package groups, ZIP overhead and changes to resolved dependencies. Download the `bukkit-distribution` artifact for both inventories with revisions and the Markdown comparison. A missing build or inventory fails the job.
