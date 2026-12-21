@@ -1,7 +1,10 @@
 package dev.tarkan.titlemanager.animation
 
 import dev.tarkan.titlemanager.api.TitleManagerCoreApi
-import kotlin.test.*
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class MotionTest {
     private fun timeline(effect: String) = TitleManagerCoreApi.createAnimationTimeline("\${$effect}")

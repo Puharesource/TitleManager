@@ -4,7 +4,16 @@ package dev.tarkan.titlemanager.color
 
 import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
-import kotlin.math.*
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.cbrt
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.withSign
 
 /** Opaque OKLCH channels, with lightness in 0..1 and hue in degrees. */
 @JsExport

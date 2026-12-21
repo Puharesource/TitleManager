@@ -1,7 +1,15 @@
 package dev.tarkan.titlemanager.parser.animation
 
-import dev.tarkan.titlemanager.animation.*
-import dev.tarkan.titlemanager.parser.*
+import dev.tarkan.titlemanager.animation.Animation
+import dev.tarkan.titlemanager.animation.CombinedAnimation
+import dev.tarkan.titlemanager.animation.SequenceAnimation
+import dev.tarkan.titlemanager.animation.StaticAnimation
+import dev.tarkan.titlemanager.animation.VariablePlaceholderAnimation
+import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
+import dev.tarkan.titlemanager.parser.IntermediaryLineNode
+import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
+import dev.tarkan.titlemanager.parser.IntermediaryTextNode
+import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.time.TimedItem

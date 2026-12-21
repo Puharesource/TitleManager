@@ -2,7 +2,15 @@ package dev.tarkan.titlemanager.animation
 
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
-import kotlin.math.*
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /** A source index lets the component renderer reuse the original styled grapheme or object. */
 data class MotionGlyph(val text: String, val source: Int = -1, val rgb: Int? = null)

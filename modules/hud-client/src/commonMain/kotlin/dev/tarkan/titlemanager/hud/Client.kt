@@ -41,10 +41,10 @@ private val defaultTimes = TitlePacket.Times(10, 70, 20)
 
 class Client(private val version: String) {
     // 1.21.3 and 1.21.4 share packet IDs, but only the latter understands shadow_color.
-    private val supportsShadows = since1_21(4)
-    private val supportsObjects = since1_21(9)
+    private val supportsShadows = sinceMinecraft1Dot21(4)
+    private val supportsObjects = sinceMinecraft1Dot21(9)
 
-    private fun since1_21(release: Int) = version in paperProtocols && version.split('.').let { parts ->
+    private fun sinceMinecraft1Dot21(release: Int) = version in paperProtocols && version.split('.').let { parts ->
         val major = parts[0].toInt()
         val minor = parts[1].toInt()
         val patch = parts.getOrNull(2)?.toInt() ?: 0

@@ -1,6 +1,12 @@
 package dev.tarkan.titlemanager.time
 
-import dev.tarkan.titlemanager.time.units.*
+import dev.tarkan.titlemanager.time.units.days
+import dev.tarkan.titlemanager.time.units.hours
+import dev.tarkan.titlemanager.time.units.milliseconds
+import dev.tarkan.titlemanager.time.units.minutes
+import dev.tarkan.titlemanager.time.units.seconds
+import dev.tarkan.titlemanager.time.units.ticks
+import dev.tarkan.titlemanager.time.units.weeks
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
