@@ -100,7 +100,7 @@ class ConfigurationManager private constructor(
     val hooksConfiguration: HooksConfiguration
     val countdownsConfiguration: CountdownConfiguration
     internal val countdownMessages: Map<String, CountdownMessages>
-    internal val references = DesignValidator(engine)
+    internal val references = referenceValidator()
     internal val shadowSources = mutableSetOf<String>()
     internal val graphics = mutableSetOf<Pair<String, InlineObject>>()
     private val sections = mutableMapOf<String, ExtensionSettings>()
@@ -225,6 +225,8 @@ class ConfigurationManager private constructor(
             messages.onCancel?.let(::collect)
         }
     }.distinctBy { it.path }
+
+    internal fun referenceValidator() = DesignValidator(engine)
 
     private fun ensureDataFolderExists() {
         if (!dataFolder.exists()) {
