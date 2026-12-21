@@ -19,6 +19,7 @@ class StandardTest(unittest.TestCase):
                 "loadTest",
                 "-PloadTestProfile=standard",
             ],
+            check=False,
             cwd=Path(__file__).resolve().parents[2],
             capture_output=True,
             text=True,
@@ -71,7 +72,10 @@ class StandardTest(unittest.TestCase):
     def verify_comparison(self, path, report):
         compare = Path(__file__).with_name("compare_standard.py")
         result = subprocess.run(
-            ["python3", compare, path, path], text=True, capture_output=True
+            ["python3", compare, path, path],
+            check=False,
+            text=True,
+            capture_output=True,
         )
         if report["metadata"]["dirty"]:
             self.assertNotEqual(result.returncode, 0)
@@ -85,7 +89,10 @@ class StandardTest(unittest.TestCase):
             report["metadata"]["fixtures"]["animated/scoreboard.yml"] = "changed"
             candidate.write_text(json.dumps(report))
             result = subprocess.run(
-                ["python3", compare, path, candidate], text=True, capture_output=True
+                ["python3", compare, path, candidate],
+                check=False,
+                text=True,
+                capture_output=True,
             )
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("fixtures", result.stderr)

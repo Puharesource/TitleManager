@@ -62,7 +62,7 @@ private fun liveHeap(): Long {
     return ManagementFactory.getMemoryMXBean().heapMemoryUsage.used
 }
 
-private const val ticks = 60
+private const val TICKS = 60
 private val json = Json { prettyPrint = true }
 
 private fun BenchmarkWorkload.measure(warmups: Int, samples: Int): Result {
@@ -83,7 +83,7 @@ private fun BenchmarkWorkload.measure(warmups: Int, samples: Int): Result {
             simulation.mainThreadMeter = meter
             val allocated = thread.currentThreadAllocatedBytes
             val cpu = thread.currentThreadCpuTime
-            advanceTo(25L + ticks)
+            advanceTo(25L + TICKS)
             val total = thread.currentThreadCpuTime - cpu
             val bytes = thread.currentThreadAllocatedBytes - allocated
             simulation.mainThreadMeter = null
@@ -117,9 +117,9 @@ internal fun runBenchmark(revision: String, workloads: List<BenchmarkWorkload>, 
         "${runtime.vmVendor} ${runtime.vmName} ${runtime.vmVersion}, heap ${Runtime.getRuntime().maxMemory()}, " +
             ManagementFactory.getGarbageCollectorMXBeans().joinToString { it.name },
         hardware(),
-        "$benchmarkVersion ${System.getProperty("hud.build.$benchmarkVersion")} ${titleTarget(benchmarkVersion).automatic}",
+        "$BENCHMARK_VERSION ${System.getProperty("hud.build.$BENCHMARK_VERSION")} ${titleTarget(BENCHMARK_VERSION).automatic}",
         warmups,
-        ticks,
+        TICKS,
         workloads.map { it.measure(warmups, samples) },
         workloads.singleOrNull { it.name == "default" }?.let {
             BenchmarkWorkload("shipped", it.players).measure(warmups, samples)
@@ -151,7 +151,7 @@ fun main(args: Array<String>) {
     output.writeText(result)
     val report = json.decodeFromString<Report>(result)
     println("$revision  ${report.server}\n${report.hardware}\n${report.jvm}")
-    println("Median [min..max] across $samples samples of $ticks simulated ticks after $warmups warmups.")
+    println("Median [min..max] across $samples samples of $TICKS simulated ticks after $warmups warmups.")
     report.workloads.forEach { println(it.summary()) }
     report.shipped?.let { println(it.summary()) }
     println("Raw samples: $output")

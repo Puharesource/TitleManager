@@ -4,8 +4,16 @@ package dev.tarkan.titlemanager.simulation
 
 import io.papermc.paper.scoreboard.numbers.NumberFormat
 import net.kyori.adventure.text.Component
-import org.bukkit.scoreboard.*
-import org.mockbukkit.mockbukkit.scoreboard.*
+import org.bukkit.scoreboard.Criteria
+import org.bukkit.scoreboard.DisplaySlot
+import org.bukkit.scoreboard.Objective
+import org.bukkit.scoreboard.RenderType
+import org.bukkit.scoreboard.Score
+import org.bukkit.scoreboard.Team
+import org.mockbukkit.mockbukkit.scoreboard.ObjectiveMock
+import org.mockbukkit.mockbukkit.scoreboard.ScoreMock
+import org.mockbukkit.mockbukkit.scoreboard.ScoreboardMock
+import org.mockbukkit.mockbukkit.scoreboard.TeamMock
 
 /** Bridge the Bukkit string API to the target server's isolated CraftScoreboard.
  * Only tracked objectives produce packets. Changing boards discards the old

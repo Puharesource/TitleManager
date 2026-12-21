@@ -5,7 +5,13 @@ import dev.tarkan.titlemanager.hud.Sidebar
 import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.SidebarRow
 import dev.tarkan.titlemanager.text.richText
-import kotlin.test.*
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class ManagedSidebarTest {
     @Test

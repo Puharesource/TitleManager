@@ -20,12 +20,12 @@ def report(revision):
                 "players": 0 if name == "idle" else 100,
                 "configuration": "a" * 64,
                 "samples": [
-                    dict(
-                        mainThreadCpuNanos=100,
-                        totalCpuNanos=200,
-                        allocatedBytes=100,
-                        retainedBytes=100,
-                    )
+                    {
+                        "mainThreadCpuNanos": 100,
+                        "totalCpuNanos": 200,
+                        "allocatedBytes": 100,
+                        "retainedBytes": 100,
+                    }
                     for _ in range(3)
                 ],
             }
@@ -56,6 +56,7 @@ class ComparisonTest(unittest.TestCase):
                 budgets,
                 *options,
             ],
+            check=False,
             text=True,
             capture_output=True,
         )

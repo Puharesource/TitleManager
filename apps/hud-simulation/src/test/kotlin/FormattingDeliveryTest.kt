@@ -4,7 +4,10 @@ import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.bukkit.api.sidebar
 import dev.tarkan.titlemanager.bukkit.configuration.convertTextOffline
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
-import dev.tarkan.titlemanager.hud.*
+import dev.tarkan.titlemanager.hud.ActionbarPacket
+import dev.tarkan.titlemanager.hud.PlayerListPacket
+import dev.tarkan.titlemanager.hud.SidebarPacket
+import dev.tarkan.titlemanager.hud.TitlePacket
 import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.RichStyle
 import dev.tarkan.titlemanager.text.RichText
@@ -13,18 +16,26 @@ import dev.tarkan.titlemanager.text.richText
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.io.File
-import java.util.UUID
-import org.bukkit.event.player.PlayerResourcePackStatusEvent
-import org.bukkit.event.player.PlayerResourcePackStatusEvent.Status
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickEvent
-import net.kyori.adventure.text.`object`.ObjectContents
 import net.kyori.adventure.text.format.NamedTextColor
+import net.kyori.adventure.text.`object`.ObjectContents
+import org.bukkit.event.player.PlayerResourcePackStatusEvent
+import org.bukkit.event.player.PlayerResourcePackStatusEvent.Status
 import org.junit.jupiter.api.io.TempDir
 import org.koin.core.context.GlobalContext
-import kotlin.test.*
+import java.io.File
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class FormattingDeliveryTest {
     @Test

@@ -19,6 +19,7 @@ class MetricsTest(unittest.TestCase):
                 f"-PloadTestPlayers={players}",
                 *options,
             ],
+            check=False,
             cwd=Path(__file__).resolve().parents[2],
             capture_output=True,
             text=True,

@@ -23,6 +23,7 @@ class ScaleTest(unittest.TestCase):
                 f"-PloadTestProfile={profile}",
                 *options,
             ],
+            check=False,
             cwd=Path(__file__).resolve().parents[2],
             capture_output=True,
             text=True,

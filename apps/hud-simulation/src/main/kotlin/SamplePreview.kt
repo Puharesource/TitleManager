@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.simulation
 
-import kotlinx.serialization.json.*
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.io.File
 
 private val sampleFiles = mapOf(

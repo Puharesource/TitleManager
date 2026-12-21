@@ -1,3 +1,6 @@
+// The adapter expects this exact versioned CraftBukkit package.
+@file:Suppress("ktlint:standard:package-name")
+
 package org.bukkit.craftbukkit.v1_20_R3
 
 import dev.tarkan.titlemanager.hud.Packet

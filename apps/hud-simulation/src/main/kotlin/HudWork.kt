@@ -40,7 +40,7 @@ fun Trace.work(ticks: LongRange = 0L..tick, player: String? = null, display: Dis
     var count = 0
     var bytes = 0L
     for (packet in packets) {
-        if (packet.tick !in ticks || player != null && packet.recipient != player) continue
+        if (packet.tick !in ticks || (player != null && packet.recipient != player)) continue
         if (display != null) {
             val surface = when (client.receive(packet)) {
                 is TitlePacket -> Display.TITLE

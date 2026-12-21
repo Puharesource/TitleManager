@@ -51,7 +51,7 @@ class WelcomeScenarioTest {
             assertEquals(32, placeholderRequests)
             names.forEachIndexed { index, name ->
                 val sent = packets(name).zip(decoded(name)).filter { (_, part) ->
-                    part is ActionbarPacket || part is TitlePacket.Title && part.text.isNotEmpty()
+                    part is ActionbarPacket || (part is TitlePacket.Title && part.text.isNotEmpty())
                 }
                 val expected = if (index < 16) listOf(7L, 16L, 20L) else listOf(16L, 20L)
                 assertEquals(expected, sent.map { it.first.tick }, name)

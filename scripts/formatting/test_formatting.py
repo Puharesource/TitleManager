@@ -28,6 +28,7 @@ class FormattingTest(unittest.TestCase):
         scope.write_bytes(b"".join(name.encode() + b"\0" for name in files))
         return subprocess.run(
             ["./gradlew", "-p", "scripts/formatting", task, f"-PformatFiles={scope}"],
+            check=False,
             cwd=self.root,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,

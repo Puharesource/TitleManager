@@ -146,7 +146,12 @@ def smoke(run, port):
     def aspire(*args, timeout=180):
         command = ["aspire", *args, "--non-interactive", "--apphost", "AppHost.java"]
         result = subprocess.run(
-            command, cwd=run, timeout=timeout, capture_output=True, text=True
+            command,
+            check=False,
+            cwd=run,
+            timeout=timeout,
+            capture_output=True,
+            text=True,
         )
         if result.returncode:
             sys.stderr.write(result.stdout + result.stderr)

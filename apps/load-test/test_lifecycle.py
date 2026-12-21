@@ -51,6 +51,7 @@ class LauncherTest(unittest.TestCase):
     def test_explicit_refusal_overrides_environment_before_startup(self):
         result = subprocess.run(
             [*TASK, "-PacceptMinecraftEula=false"],
+            check=False,
             cwd=ROOT,
             env={**os.environ, "ACCEPT_MINECRAFT_EULA": "true"},
             capture_output=True,

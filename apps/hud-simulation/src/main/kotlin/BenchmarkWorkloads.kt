@@ -5,7 +5,7 @@ import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.PlayerListPacket
 import kotlinx.serialization.json.Json
 
-internal const val benchmarkVersion = "1.20.4"
+internal const val BENCHMARK_VERSION = "1.20.4"
 
 internal fun benchmarkWorkloads(players: Int): List<BenchmarkWorkload> {
     require(players in 1..1000) { "Select 1–1000 players. Idle always has zero." }
@@ -60,7 +60,7 @@ internal class BenchmarkWorkload(
                     files.save("advanced.yml", disabled)
                 }
             } else "usingConfig: true\n"
-            scenario(benchmarkVersion, directory, integrations = integrations) {
+            scenario(BENCHMARK_VERSION, directory, integrations = integrations) {
                 capacity(maxOf(1, players))
                 names.forEach { join(it) }
                 if (name == "visibility") {

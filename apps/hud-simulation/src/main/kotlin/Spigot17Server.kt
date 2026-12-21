@@ -1,4 +1,5 @@
-@file:Suppress("DEPRECATION")
+// The adapter expects this exact versioned CraftBukkit package.
+@file:Suppress("DEPRECATION", "ktlint:standard:package-name")
 
 package org.bukkit.craftbukkit.v1_17_R1
 
