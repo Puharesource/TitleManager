@@ -1,6 +1,6 @@
 # A Titles-only Minecraft platform
 
-Add `dev.tarkan.titlemanager:minecraft-platform` to a JVM or Kotlin Multiplatform project. It brings [Text](../../engine/text/README.md) transitively. The [example server](../../scripts/contracts/consumer/platform/src/commonMain/kotlin/TitlesDemo.kt) implements only `TitleDelivery`. It stores one current Title per connection in memory. No server, scheduler or plugin runs.
+Add `dev.tarkan.titlemanager:minecraft-platform` to a JVM or Kotlin Multiplatform project. It brings [Text](../../engine/text/README.md) transitively. The [example server](../../scripts/contracts/consumer/platform/src/commonMain/kotlin/TitlesDemo.kt) implements only `TitleDelivery`. It stores one current Title per connection in memory. A separate queue example uses a manually driven scheduler. Neither example starts a server or plugin.
 
 ## Run the example
 
@@ -14,7 +14,7 @@ From the repository root with JDK 25, publish locally, then run the separate con
   :platform:jvmRun :platform:compileKotlinJs :platform:verifyPortableDependencies
 ```
 
-The JVM example checks a styled greeting, its subtitle and expiry, a replacement, a clear, a fallback and three rejected requests. Only four shows and one clear reach the server. The dependency check allows only Platform, Text and Kotlin platform dependencies on JVM and JS compile and runtime classpaths.
+The JVM example checks a styled greeting, its subtitle and expiry, a replacement, a clear, a fallback and three rejected requests. Only four shows and one clear reach the first server. In the queue example only the replacement reaches the second server. The dependency check allows only Platform, Text and Kotlin platform dependencies on JVM and JS compile and runtime classpaths.
 
 ## Build a host
 
@@ -36,8 +36,34 @@ platform.titles.clear(player)
 - `TitleDelivery.show` replaces **both** lines. A null subtitle removes a previous subtitle. Use `ActiveTitle.at(tick)` and `opacityAt(tick)` on the same clock as the supplied start tick. Expiry is exclusive. Sampling any tick takes constant work, starts no timer and causes no delivery. An explicit repeat starts a fresh presentation.
 - Other independent keys cover player names, permissions, player commands, scheduling and disconnect events. Close a scheduled task to cancel it and an event registration to unsubscribe. See the [common tests](src/commonTest/kotlin/dev/tarkan/titlemanager/minecraft/platform/CapabilityTest.kt) for combinations. A new library can publish its own `Capability<T>` and use `platform.request` without changing existing providers. The example uses a Sidebar clear to demonstrate rejection.
 
+## Queue work for a player
+
+Direct platform calls run in the caller's context. To cross execution contexts, give each connection a single `PlayerQueue` shared by all display owners in the runtime. Keep `playerId` stable across visits and supply a fresh `connectionId` per visit. Both are opaque strings. The adapter owns the mapping to native players.
+
+```kotlin
+val queue = PlayerQueue(player, scheduler, 64)
+val warning = queue.replace(Capabilities.titles)
+val result = warning.submit { current ->
+    platform.titles.show(current, Title(richText("Combat")), 42)
+}
+check(result == Submission.ACCEPTED)
+
+// A newer Title makes a late expiry harmless.
+val expiry = warning.end { current -> platform.titles.clear(current) }
+check(expiry != Submission.FULL)
+```
+
+- Use `queue.submit` for explicit requests, commands and Announcements. They run in submission order even across changes of Display session. Use `replace` for a single display slot, keyed by its shared capability instance. Use the resulting session for delayed updates, expiry and closures. Replacing it removes its pending work, including any queued clear.
+- Use `session.submit` for each required transition or refresh. Use `session.frame` for disposable animation samples and read the original Timeline at delivery. Each new sample replaces the pending sample for the session. Use `session.end` for a final transition. Use `session.close()` to discard work without writing to the client.
+- Check every submission. `ACCEPTED` means queued or run inline. `STALE` means the session or connection has ended. `FULL` leaves the request with its caller. Pause that producer and retry after space becomes available, or report rejection to the caller. A full queue leaves an attempted end retryable. The example uses 64 as a host choice. Capacity covers pending operations across all slots. A burst needs one scheduler callback, and each turn handles at most the initial pending count. Idle queues schedule nothing.
+- On disconnect, remove the queue by exact connection and call `queue.close()`. Clear the native mapping and per-connection caches. Closure cancels pending work, invalidates late callbacks and leaves the borrowed scheduler open. A scheduling failure retires the queue and propagates to the host.
+
 ## Integrate a server adapter
 
-Calls run in the caller's context. A host must route work to the current owner, check the connection and Display session immediately before a send or clear, and release state on disconnect. Use a fresh connection ID for each visit. This synchronous entry point does not queue operations or guard delayed closures.
+A host can register each execution capability independently. Use `Capabilities.scheduling` for player work and pass a null player for global work. Use `Capabilities.worldExecution` for a host world ID and `Capabilities.backgroundExecution` for work on immutable data. Close the returned handle to cancel a task.
+
+- **Bukkit Titles**. Accept the native player at the entry point. Resolve the exact queued connection again when running on its current owner, including after a region move. Keep ownership for the duration of the callback. Reject offline or mismatched connections. Finish probes, conversion and writes synchronously inside the session operation. A second unguarded handoff loses the ownership check.
+- **Sidebar**. Share one slot key across providers. Capture the session before background preparation. Submit the result through that same session, so a change of owner invalidates the prepared update. Keep mandatory row removals in ordered updates. Keep the queue alive for other displays when replacing a Sidebar.
+- **Conformance**. The [in-memory host](src/commonTest/kotlin/dev/tarkan/titlemanager/minecraft/platform/RoutingTest.kt) rejects access from the wrong region, moves players before delivery and runs a late callback after reconnect. The [JVM tests](src/jvmTest/kotlin/dev/tarkan/titlemanager/minecraft/platform/ConcurrentRoutingTest.kt) exercise independent threads, concurrent producers and cleanup. The [stall Scenario](../../apps/hud-simulation/src/test/kotlin/PlayerQueueScenarioTest.kt) feeds a queue into the existing Bukkit API and checks client timing, work, packets and bytes.
 
 Choose each delivery mechanism independently and explain the route in the probe. For example, a Sidebar adapter can declare a separate key for custom values. Keep final comparisons of converted output in the adapter. The example exercises intended state. Verify actual delivery independently with [Reference packets](../../docs/adr/0002-verify-packet-generation-independently-of-titlemanager.md), [HUD Scenarios](../../apps/hud-simulation/SCENARIOS.md) and real server checks.

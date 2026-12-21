@@ -5,8 +5,8 @@ import dev.tarkan.titlemanager.animation.CombinedAnimation
 import dev.tarkan.titlemanager.animation.SequenceAnimation
 import dev.tarkan.titlemanager.animation.StaticAnimation
 import dev.tarkan.titlemanager.animation.VariablePlaceholderAnimation
+import dev.tarkan.titlemanager.engine.placeholder.Expression
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
-import dev.tarkan.titlemanager.parser.IntermediaryLineNode
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryTextNode
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
@@ -31,11 +31,12 @@ class AnimationParser<TContext>(
         private const val UNKNOWN_ANIMATION_PLACEHOLDER = "Unknown-Animation-Placeholder"
     }
 
-    fun parseAnimation(line: IntermediaryParsedAnimationLine): Animation<TContext, String> {
-        val parsedLines = line.parse().map { it.toParsedString(line.timing) }
+    fun parseAnimation(line: IntermediaryParsedAnimationLine): Animation<TContext, String> = compile(line.parse(), line.timing)
 
-        return CombinedAnimation(parsedLines)
-    }
+    /** Prepare a line once, using expressions from any parser or directly constructed by the caller. */
+    fun compile(expressions: List<Expression>, timing: Timing): Animation<TContext, String> = CombinedAnimation(
+        expressions.map { it.toParsedString(timing) },
+    )
 
     fun parseAnimation(lines: List<IntermediaryParsedAnimationLine>): Animation<TContext, String> {
         val parsedLines = lines.map { parseAnimation(it) }
@@ -43,10 +44,10 @@ class AnimationParser<TContext>(
         return SequenceAnimation(parsedLines)
     }
 
-    private fun IntermediaryLineNode.toParsedString(timing: Timing = Timing.default): Animation<TContext, String> = when (this) {
+    private fun Expression.toParsedString(timing: Timing): Animation<TContext, String> = when (this) {
         is IntermediaryTextNode -> StaticAnimation(TimedItem(timing, text))
         is IntermediaryVariablePlaceholderNode -> compileVariable(this, timing) ?: StaticAnimation(TimedItem(Timing.never, UNKNOWN_VARIABLE_PLACEHOLDER))
         is IntermediaryAnimationPlaceholderNode -> animationPlaceholderRegistry[id]?.compile(data) ?: StaticAnimation(TimedItem(Timing.never, UNKNOWN_ANIMATION_PLACEHOLDER))
-        else -> throw IllegalArgumentException("Unknown IntermediaryLineNode")
+        else -> throw IllegalArgumentException("Unsupported animation expression")
     }
 }

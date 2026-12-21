@@ -8,6 +8,8 @@ import dev.tarkan.titlemanager.color.GradientSampler
 import dev.tarkan.titlemanager.color.OklchColor
 import dev.tarkan.titlemanager.engine.color.Gradient
 import dev.tarkan.titlemanager.engine.color.parseHexColorRgb
+import dev.tarkan.titlemanager.legacy.legacyRgb
+import dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
@@ -17,7 +19,6 @@ import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.animation.addCoreAnimationPlaceholders
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
-import dev.tarkan.titlemanager.text.legacyRgb
 import dev.tarkan.titlemanager.time.Timing
 import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
@@ -104,6 +105,13 @@ object TitleManagerCoreApi {
     fun parseAnimationTextWithTimingScale(text: String, timingScale: Int): TitleManagerParseResult {
         val parsedText = parseAnimationTextInternal(text, timingScale)
 
+        return TitleManagerParseResult(parsedText.lines, parsedText.errors)
+    }
+
+    /** Explicitly opt standalone animation text into double-colon qualification. */
+    @JsName("parseQualifiedAnimationText")
+    fun parseQualifiedAnimationText(text: String, timingScale: Int): TitleManagerParseResult {
+        val parsedText = parseAnimationTextInternal(text, timingScale, MinecraftGrammar.QUALIFIED)
         return TitleManagerParseResult(parsedText.lines, parsedText.errors)
     }
 
@@ -246,7 +254,7 @@ object TitleManagerCoreApi {
     @JsName("splitTypedLineBreak")
     fun splitTypedLineBreak(text: String, limit: Int): Array<String> = text.splitTypedLineBreak(limit).toTypedArray()
 
-    private fun parseAnimationTextInternal(text: String, timingScale: Int): ParsedAnimationText {
+    private fun parseAnimationTextInternal(text: String, timingScale: Int, grammar: MinecraftGrammar = MinecraftGrammar.LEGACY): ParsedAnimationText {
         if (timingScale < 1) {
             return ParsedAnimationText(
                 emptyArray(),
@@ -256,7 +264,7 @@ object TitleManagerCoreApi {
         }
 
         val unsignedTimingScale = timingScale.toUInt()
-        val parser = IntermediaryParser(unsignedTimingScale)
+        val parser = IntermediaryParser(unsignedTimingScale, grammar)
         val intermediaryLines = mutableListOf<IntermediaryParsedAnimationLine>()
         val parsedLines = mutableListOf<TitleManagerParsedLine>()
         val errors = mutableListOf<TitleManagerParseError>()

@@ -20,6 +20,12 @@ object Capabilities {
     val scheduling = Capability<Scheduler>("minecraft:scheduling")
 
     @JvmField
+    val worldExecution = Capability<WorldExecutor>("minecraft:world_execution")
+
+    @JvmField
+    val backgroundExecution = Capability<BackgroundExecutor>("minecraft:background_execution")
+
+    @JvmField
     val events = Capability<Events>("minecraft:events")
 }
 
@@ -41,8 +47,22 @@ fun interface Task {
 }
 
 fun interface Scheduler {
-    /** Schedule once on the current owner of [player], or globally for null. Close to cancel. */
+    /**
+     * Schedule once on the owner of the exact [player] connection at execution time, or globally for null.
+     * Keep ownership for the duration of the callback. A zero delay may run inline on the owner.
+     * Allow concurrent submissions, close to cancel and throw if scheduling fails.
+     */
     fun schedule(player: PlayerConnection?, delayTicks: Long, task: Task): AutoCloseable
+}
+
+fun interface WorldExecutor {
+    /** Execute once on the current owner of the host's world ID. Close to cancel. */
+    fun execute(worldId: String, task: Task): AutoCloseable
+}
+
+fun interface BackgroundExecutor {
+    /** Execute once away from server state. Close to cancel. */
+    fun execute(task: Task): AutoCloseable
 }
 
 fun interface DisconnectListener {

@@ -6,8 +6,12 @@ import dev.tarkan.titlemanager.minecraft.platform.Capabilities
 import dev.tarkan.titlemanager.minecraft.platform.Capability
 import dev.tarkan.titlemanager.minecraft.platform.MinecraftPlatform
 import dev.tarkan.titlemanager.minecraft.platform.PlayerConnection
+import dev.tarkan.titlemanager.minecraft.platform.PlayerQueue
+import dev.tarkan.titlemanager.minecraft.platform.Scheduler
+import dev.tarkan.titlemanager.minecraft.platform.Submission
 import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
+import dev.tarkan.titlemanager.minecraft.platform.Task
 import dev.tarkan.titlemanager.minecraft.platform.TitleDelivery
 
 private class MemoryServer : TitleDelivery {
@@ -89,5 +93,28 @@ fun main() {
     check(platform.titles.show(offline, title, 70).level == SupportLevel.UNAVAILABLE)
     check(server.visible(pending, 75) == null && server.visible(offline, 75) == null)
     check(server.writes == 5)
+    checkQueuedReplacement()
     println("Titles passed with ${server.writes} writes. ${unsupported.reason}. ${fallback.reason}.")
+}
+
+private fun checkQueuedReplacement() {
+    val server = MemoryServer()
+    val player = PlayerConnection("alex", "second")
+    val pending = mutableListOf<Task>()
+    val scheduler = Scheduler { recipient, _, task ->
+        check(recipient == player)
+        pending.add(task)
+        AutoCloseable { pending.remove(task) }
+    }
+    val queue = PlayerQueue(player, scheduler, 8)
+    val titles = server.platform.titles
+    val quest = queue.replace(Capabilities.titles)
+    check(quest.submit { titles.show(it, Title(richText("Quest")), 0) } == Submission.ACCEPTED)
+    val warning = queue.replace(Capabilities.titles)
+    check(warning.submit { titles.show(it, Title(richText("Combat")), 1) } == Submission.ACCEPTED)
+    check(quest.end { titles.clear(it) } == Submission.STALE)
+    pending.single().run()
+    check(server.visible(player, 1)?.text?.plainText() == "Combat")
+    check(server.writes == 1)
+    queue.close()
 }

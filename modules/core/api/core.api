@@ -506,6 +506,7 @@ public final class dev/tarkan/titlemanager/api/TitleManagerCoreApi {
 	public final fun parseColor (Ljava/lang/String;)Ldev/tarkan/titlemanager/color/OklchColor;
 	public final fun parseColorRgb (Ljava/lang/String;)I
 	public final fun parseLegacyHexColorRgb (Ljava/lang/String;)I
+	public final fun parseQualifiedAnimationText (Ljava/lang/String;I)Ldev/tarkan/titlemanager/api/TitleManagerParseResult;
 	public final fun renderLegacyText (Ljava/lang/String;)[Ldev/tarkan/titlemanager/api/TitleManagerLegacyTextSegment;
 	public final fun splitTypedLineBreak (Ljava/lang/String;I)[Ljava/lang/String;
 	public final fun translateLegacyColorCodes (Ljava/lang/String;)Ljava/lang/String;
@@ -576,30 +577,16 @@ public final class dev/tarkan/titlemanager/api/TitleManagerTimelineResult {
 	public final fun isSuccess ()Z
 }
 
-public final class dev/tarkan/titlemanager/parser/IntermediaryAnimationPlaceholderNode : dev/tarkan/titlemanager/parser/IntermediaryLineNode {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/IntermediaryAnimationPlaceholderNode;
-	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/parser/IntermediaryAnimationPlaceholderNode;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryAnimationPlaceholderNode;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getData ()Ljava/lang/String;
-	public final fun getId ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class dev/tarkan/titlemanager/parser/IntermediaryLineNode {
-}
-
 public final class dev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine {
-	public static final field Companion Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine$Companion;
 	public fun <init> (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;)V
+	public fun <init> (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;)V
 	public final fun component1 ()Ldev/tarkan/titlemanager/time/Timing;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
-	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
+	public final fun component3 ()Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;
+	public final fun copy (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGrammar ()Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;
 	public final fun getText ()Ljava/lang/String;
 	public final fun getTiming ()Ldev/tarkan/titlemanager/time/Timing;
 	public fun hashCode ()I
@@ -608,46 +595,20 @@ public final class dev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLin
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine$Companion {
-}
-
 public final class dev/tarkan/titlemanager/parser/IntermediaryParser {
 	public fun <init> ()V
-	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ILdev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ILdev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun parseLine (Ljava/lang/String;Ldev/tarkan/titlemanager/time/Timing;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
 	public static synthetic fun parseLine$default (Ldev/tarkan/titlemanager/parser/IntermediaryParser;Ljava/lang/String;Ldev/tarkan/titlemanager/time/Timing;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
 	public final fun parseLines (Ljava/lang/Iterable;)Ljava/util/List;
 	public final fun parseText (Ljava/lang/String;)Ljava/util/List;
 }
 
-public final class dev/tarkan/titlemanager/parser/IntermediaryTextNode : dev/tarkan/titlemanager/parser/IntermediaryLineNode {
-	public fun <init> (Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/IntermediaryTextNode;
-	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/parser/IntermediaryTextNode;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryTextNode;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getText ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/tarkan/titlemanager/parser/IntermediaryVariablePlaceholderNode : dev/tarkan/titlemanager/parser/IntermediaryLineNode {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/IntermediaryVariablePlaceholderNode;
-	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/parser/IntermediaryVariablePlaceholderNode;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryVariablePlaceholderNode;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getData ()Ljava/lang/String;
-	public final fun getId ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class dev/tarkan/titlemanager/parser/animation/AnimationParser {
 	public fun <init> (Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry;Lkotlin/jvm/functions/Function2;)V
 	public fun <init> (Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholderRegistry;Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry;)V
+	public final fun compile (Ljava/util/List;Ldev/tarkan/titlemanager/time/Timing;)Ldev/tarkan/titlemanager/animation/Animation;
 	public final fun parseAnimation (Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;)Ldev/tarkan/titlemanager/animation/Animation;
 	public final fun parseAnimation (Ljava/util/List;)Ldev/tarkan/titlemanager/animation/Animation;
 }
@@ -848,159 +809,6 @@ public final class dev/tarkan/titlemanager/selection/TitleManagerSelector {
 	public final fun select (Ljava/util/List;Lkotlin/jvm/functions/Function1;)Ldev/tarkan/titlemanager/selection/SelectionChoice;
 	public static synthetic fun select$default (Ldev/tarkan/titlemanager/selection/TitleManagerSelector;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/tarkan/titlemanager/selection/SelectionChoice;
 	public final fun snapshot ()Ldev/tarkan/titlemanager/selection/SelectionHistory;
-}
-
-public abstract interface class dev/tarkan/titlemanager/text/InlineObject : dev/tarkan/titlemanager/engine/text/InlineElement {
-	public abstract fun getFallback ()Ljava/lang/String;
-}
-
-public final class dev/tarkan/titlemanager/text/InlineObject$NamedIcon : dev/tarkan/titlemanager/text/InlineObject {
-	public fun <init> (Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/InlineObject$NamedIcon;
-	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/text/InlineObject$NamedIcon;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/InlineObject$NamedIcon;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun getFallback ()Ljava/lang/String;
-	public final fun getName ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/tarkan/titlemanager/text/InlineObject$PlayerHead : dev/tarkan/titlemanager/text/InlineObject {
-	public fun <init> (Ljava/lang/String;)V
-	public fun <init> (Ljava/lang/String;Z)V
-	public fun <init> (Ljava/lang/String;ZLjava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Z
-	public final fun component3 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;ZLjava/lang/String;)Ldev/tarkan/titlemanager/text/InlineObject$PlayerHead;
-	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/text/InlineObject$PlayerHead;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/InlineObject$PlayerHead;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun getFallback ()Ljava/lang/String;
-	public final fun getHat ()Z
-	public final fun getSource ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/tarkan/titlemanager/text/InlineObject$Sprite : dev/tarkan/titlemanager/text/InlineObject {
-	public fun <init> (Ljava/lang/String;)V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/text/InlineObject$Sprite;
-	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/text/InlineObject$Sprite;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/InlineObject$Sprite;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAtlas ()Ljava/lang/String;
-	public fun getFallback ()Ljava/lang/String;
-	public final fun getSource ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/tarkan/titlemanager/text/PortableTextKt {
-	public static final fun toMinecraft (Ldev/tarkan/titlemanager/engine/text/RichText;)Ldev/tarkan/titlemanager/text/RichText;
-	public static final fun toPortable (Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/engine/text/RichText;
-}
-
-public final class dev/tarkan/titlemanager/text/RichStyle {
-	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/tarkan/titlemanager/text/TextShadow;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/tarkan/titlemanager/text/TextShadow;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Ljava/lang/Boolean;
-	public final fun component4 ()Ljava/lang/Boolean;
-	public final fun component5 ()Ljava/lang/Boolean;
-	public final fun component6 ()Ljava/lang/Boolean;
-	public final fun component7 ()Ljava/lang/Boolean;
-	public final fun component8 ()Ldev/tarkan/titlemanager/text/TextShadow;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)Ldev/tarkan/titlemanager/text/RichStyle;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/tarkan/titlemanager/text/TextShadow;)Ldev/tarkan/titlemanager/text/RichStyle;
-	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/text/RichStyle;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/RichStyle;
-	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/text/RichStyle;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/tarkan/titlemanager/text/TextShadow;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/RichStyle;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getBold ()Ljava/lang/Boolean;
-	public final fun getColor ()Ljava/lang/String;
-	public final fun getFont ()Ljava/lang/String;
-	public final fun getItalic ()Ljava/lang/Boolean;
-	public final fun getObfuscated ()Ljava/lang/Boolean;
-	public final fun getShadow ()Ldev/tarkan/titlemanager/text/TextShadow;
-	public final fun getStrikethrough ()Ljava/lang/Boolean;
-	public final fun getUnderlined ()Ljava/lang/Boolean;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/tarkan/titlemanager/text/RichText {
-	public static final field Companion Ldev/tarkan/titlemanager/text/RichText$Companion;
-	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/text/RichStyle;Ljava/util/List;)V
-	public synthetic fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/text/RichStyle;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/text/RichStyle;Ljava/util/List;Ldev/tarkan/titlemanager/text/InlineObject;)V
-	public synthetic fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/text/RichStyle;Ljava/util/List;Ldev/tarkan/titlemanager/text/InlineObject;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public static final fun builder (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText$Builder;
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ldev/tarkan/titlemanager/text/RichStyle;
-	public final fun component3 ()Ljava/util/List;
-	public final fun component4 ()Ldev/tarkan/titlemanager/text/InlineObject;
-	public final fun copy (Ljava/lang/String;Ldev/tarkan/titlemanager/text/RichStyle;Ljava/util/List;Ldev/tarkan/titlemanager/text/InlineObject;)Ldev/tarkan/titlemanager/text/RichText;
-	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/text/RichText;Ljava/lang/String;Ldev/tarkan/titlemanager/text/RichStyle;Ljava/util/List;Ldev/tarkan/titlemanager/text/InlineObject;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/RichText;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getChildren ()Ljava/util/List;
-	public final fun getInlineObject ()Ldev/tarkan/titlemanager/text/InlineObject;
-	public final fun getStyle ()Ldev/tarkan/titlemanager/text/RichStyle;
-	public final fun getText ()Ljava/lang/String;
-	public fun hashCode ()I
-	public final fun runs ()Ljava/util/List;
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/tarkan/titlemanager/text/RichText$Builder {
-	public final fun append (Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/text/RichText$Builder;
-	public final fun append (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText$Builder;
-	public final fun bold (Z)Ldev/tarkan/titlemanager/text/RichText$Builder;
-	public final fun build ()Ldev/tarkan/titlemanager/text/RichText;
-	public final fun color (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText$Builder;
-	public final fun font (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText$Builder;
-	public final fun italic (Z)Ldev/tarkan/titlemanager/text/RichText$Builder;
-	public final fun obfuscated (Z)Ldev/tarkan/titlemanager/text/RichText$Builder;
-	public final fun shadow (Ldev/tarkan/titlemanager/text/TextShadow;)Ldev/tarkan/titlemanager/text/RichText$Builder;
-	public final fun strikethrough (Z)Ldev/tarkan/titlemanager/text/RichText$Builder;
-	public final fun underlined (Z)Ldev/tarkan/titlemanager/text/RichText$Builder;
-}
-
-public final class dev/tarkan/titlemanager/text/RichText$Companion {
-	public final fun builder (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText$Builder;
-}
-
-public final class dev/tarkan/titlemanager/text/RichTextKt {
-	public static final fun richText (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;)Ldev/tarkan/titlemanager/text/RichText;
-	public static final fun richText (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;Ldev/tarkan/titlemanager/text/TextShadow;)Ldev/tarkan/titlemanager/text/RichText;
-	public static synthetic fun richText$default (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/RichText;
-	public static synthetic fun richText$default (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;Ldev/tarkan/titlemanager/text/TextShadow;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/RichText;
-}
-
-public final class dev/tarkan/titlemanager/text/TextShadow {
-	public static final field Companion Ldev/tarkan/titlemanager/text/TextShadow$Companion;
-	public fun <init> (I)V
-	public final fun component1 ()I
-	public final fun copy (I)Ldev/tarkan/titlemanager/text/TextShadow;
-	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/text/TextShadow;IILjava/lang/Object;)Ldev/tarkan/titlemanager/text/TextShadow;
-	public static final fun disabled ()Ldev/tarkan/titlemanager/text/TextShadow;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getArgb ()I
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/tarkan/titlemanager/text/TextShadow$Companion {
-	public final fun disabled ()Ldev/tarkan/titlemanager/text/TextShadow;
 }
 
 public final class dev/tarkan/titlemanager/time/Countdown {

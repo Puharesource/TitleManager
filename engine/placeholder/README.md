@@ -45,7 +45,7 @@ console.log(frame.display(label)?.plainText())
 
 ## Parsing and change notifications
 
-[Expression parsers](https://github.com/Puharesource/TitleManager/issues/780) pass a resolved identifier and an opaque argument to `placeholder(name, argument)`. Null, empty and leading-colon arguments are distinct. Select the grammar and resolve shorthand before lookup, following [ADR 0019](../../docs/adr/0019-scope-extensions-to-an-engine.md). The registry never splits or normalizes a name.
+[Expression parsers](../../minecraft/expressions/README.md) pass a resolved identifier and an opaque argument to `placeholder(name, argument)`. Null, empty and leading-colon arguments are distinct. Select the grammar and resolve shorthand before lookup, following [ADR 0019](../../docs/adr/0019-scope-extensions-to-an-engine.md). The registry never splits or normalizes a name.
 
 Use [reactive playback](../playback/README.md) to track provider requests automatically per field and recipient. For explicit evaluation, `dependencies()` includes exact name and argument pairs for aliases, direct inputs, providers and missing requests. Use `evaluateWith` for custom lookup execution after alias resolution.
 

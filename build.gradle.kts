@@ -33,6 +33,8 @@ val publicModules = setOf(
     ":engine:placeholder",
     ":engine:playback",
     ":engine:text",
+    ":minecraft:expressions",
+    ":minecraft:formatting",
     ":minecraft:platform",
     ":modules:core",
     ":modules:bukkit:api",
@@ -242,9 +244,11 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
     dependsOn(
         ":engine:animation:dokkaGeneratePublicationHtml",
         ":engine:color:dokkaGeneratePublicationHtml",
+        ":minecraft:formatting:dokkaGeneratePublicationHtml",
         ":engine:text:dokkaGeneratePublicationHtml",
         ":engine:placeholder:dokkaGeneratePublicationHtml",
         ":engine:playback:dokkaGeneratePublicationHtml",
+        ":minecraft:expressions:dokkaGeneratePublicationHtml",
         ":minecraft:platform:dokkaGeneratePublicationHtml",
         ":modules:core:dokkaGeneratePublicationHtml",
         ":modules:bukkit:api:dokkaGeneratePublicationHtml",
@@ -264,11 +268,17 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
     into("kotlin/engine-playback") {
         from(layout.projectDirectory.dir("engine/playback/build/dokka/html"))
     }
+    into("kotlin/minecraft-formatting") {
+        from(layout.projectDirectory.dir("minecraft/formatting/build/dokka/html"))
+    }
     into("kotlin/engine-text") {
         from(layout.projectDirectory.dir("engine/text/build/dokka/html"))
     }
     into("kotlin/engine-color") {
         from(layout.projectDirectory.dir("engine/color/build/dokka/html"))
+    }
+    into("kotlin/minecraft-expressions") {
+        from(layout.projectDirectory.dir("minecraft/expressions/build/dokka/html"))
     }
     into("kotlin/minecraft-platform") {
         from(layout.projectDirectory.dir("minecraft/platform/build/dokka/html"))
