@@ -1,7 +1,7 @@
 val feature = project.name
 
 tasks.register("verifyPortableDependencies") {
-    val libraries = if (feature == "placeholder") listOf(feature, "text") else listOf(feature)
+    val libraries = if (feature == "animation" || feature == "placeholder") listOf(feature, "text") else listOf(feature)
     val allowed = libraries.flatMap { library ->
         listOf("", "-jvm", "-js").map { suffix -> "dev.tarkan.titlemanager:engine-$library$suffix" }
     } + setOf(

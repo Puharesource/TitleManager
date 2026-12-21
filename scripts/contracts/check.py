@@ -64,6 +64,7 @@ def check_consumer(gradle, work):
     subprocess.run(
         [
             *command, f"-Prepository={repository}", ":compileKotlinJs", ":jvmRun",
+            ":animation:compileKotlinJs", ":animation:jvmRun", ":animation:verifyPortableDependencies",
             ":color:compileKotlinJs", ":color:jvmRun", ":color:verifyPortableDependencies",
             ":placeholder:compileKotlinJs", ":placeholder:jvmRun", ":placeholder:verifyPortableDependencies",
             ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
@@ -105,12 +106,14 @@ def main():
     subprocess.run(
         [
             *gradle, "checkArchitecture", "checkKotlinAbi", "syncPublicMavenRepository",
+            ":engine:animation:jsNodeProductionLibraryDistribution",
             "preparePluginReleaseJar", ":engine:color:jsNodeProductionLibraryDistribution",
             ":engine:placeholder:jsNodeProductionLibraryDistribution",
             ":engine:text:jsNodeProductionLibraryDistribution", ":modules:core:verifyJsPackageMetadata",
         ],
         cwd=ROOT, check=True,
     )
+    check_package("animation", "Animation")
     check_package("color", "Gradient")
     check_package("text", "RichText")
     check_package("placeholder", "Evaluation")

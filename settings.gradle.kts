@@ -15,6 +15,7 @@ plugins {
 
 rootProject.name = "TitleManager"
 
+include("engine:animation")
 include("engine:color")
 include("engine:text")
 include("engine:placeholder")
