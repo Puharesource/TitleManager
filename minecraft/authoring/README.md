@@ -97,3 +97,12 @@ The reader checks required fields, types and unknown keys before invoking the de
 - Editors can use the release schema for the envelope and `ExtensionSettings.schema(engine)` for known providers. Save changes against the original document. Preserve unedited YAML subtrees and use [JsonWriter](../json/README.md#validation-and-editing) for JSON. Combine two sections only when their identifiers differ. Validate the result before replacing a file.
 
 Loading scales with document size and the fields supplied. Only documents with sections require a second parse in the older Bukkit readers. Shared readers reuse the same source tree. No provider lookup or decoding belongs in a player update.
+
+## Reusing a Definition in an installed display
+
+The [Sidebar adapter](../../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/configuration/ScoreboardConfiguration.kt) illustrates the split between reading a design and binding a player.
+
+1. In the configuration loader, call `YamlReader.read(file.name, file.readText())` and `readExtensions(file.name, source)` once. Pass the original tree to the portable source model. Decode known settings strictly and preserve omissions until the parent is available. The model resolves world defaults and builds Definitions. The converter reads its proposal through the same model.
+2. Keep the original `SourceLocation` on each compiled field. Pass it to `ConfiguredText` so CLI Diagnostics point at the author’s field, including inherited text. For Sidebars, `ResolvedSidebar.line(index)` visits all alternatives in authored order. Use the host’s `ScoreStyleParser` overload for named styles. The shared reader checks the formatted sample contains only the supplied number.
+3. Validate references on startup and before activating a reload. Check unselected alternatives too. The host can register animation names on the configuration’s `DesignValidator` without executing them. Keep integration and rendering checks in the host.
+4. Read the selected Definition from the current configuration. Select fields for that connection’s capabilities and bind only those fields to player inputs. Keep display jobs and delivery caches scoped to the connection. When retiring a feature-specific configuration registration, update consumers to use the current configuration and test replacement, disconnect and reload through the installed service.

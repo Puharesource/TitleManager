@@ -75,19 +75,27 @@ public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/Prov
 }
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebar {
+	public final fun getContent ()Ljava/lang/String;
 	public final fun getDefinition ()Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;
 	public final fun getEnabled ()Z
+	public final fun getLineCount ()I
 	public final fun getMode ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
 	public final fun getRows ()Ljava/util/List;
 	public final fun getScoreStyle ()Ldev/tarkan/titlemanager/engine/text/RichStyle;
+	public final fun getScoreStyleSource ()Ljava/lang/String;
 	public final fun getShowScores ()Z
 	public final fun getTitle ()Ljava/lang/String;
 	public final fun getUpdateIntervalMilliseconds ()J
+	public final fun line (I)Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarLine;
 }
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars {
 	public final fun getMain ()Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebar;
 	public final fun getWorlds ()Ljava/util/Map;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/ScoreStyleParser {
+	public abstract fun parse (Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;)Ldev/tarkan/titlemanager/engine/text/RichText;
 }
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/Severity : java/lang/Enum {
@@ -133,6 +141,11 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/SidebarSource {
 	public final fun resolve ()Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars;
 	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars;
 	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Ldev/tarkan/titlemanager/minecraft/authoring/ContentCompiler;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Ldev/tarkan/titlemanager/minecraft/authoring/ContentCompiler;Ldev/tarkan/titlemanager/minecraft/authoring/ScoreStyleParser;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SidebarSourceKt {
+	public static final fun scoreStyle (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Ldev/tarkan/titlemanager/minecraft/authoring/ScoreStyleParser;)Ldev/tarkan/titlemanager/engine/text/RichStyle;
 }
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/SourceException : java/lang/IllegalArgumentException {

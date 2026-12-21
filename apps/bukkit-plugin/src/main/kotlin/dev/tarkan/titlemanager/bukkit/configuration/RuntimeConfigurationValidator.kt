@@ -1,6 +1,5 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import dev.tarkan.titlemanager.bukkit.api.Sidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
@@ -16,6 +15,7 @@ import dev.tarkan.titlemanager.minecraft.authoring.SourceLocation
 import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
 import dev.tarkan.titlemanager.minecraft.authoring.Stage
 import dev.tarkan.titlemanager.minecraft.authoring.requirement
+import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
@@ -27,13 +27,14 @@ internal data class ConfiguredText(
     val setting: String,
     val value: String,
     val usage: Usage = Usage.DISPLAY,
+    val location: SourceLocation? = null,
 ) {
-    fun source() = SourceValue.Scalar(SourceLocation(file, setting, null, null), value)
+    fun source() = SourceValue.Scalar(location ?: SourceLocation(file, setting, null, null), value)
 
     enum class Usage { DISPLAY, CHAT, CLICK_VALUE }
 }
 
-internal const val MAX_SCOREBOARD_LINES = Sidebar.MAX_ROWS
+internal const val MAX_SCOREBOARD_LINES = SidebarDefinition.MAX_ROWS
 
 class RuntimeConfigurationValidator(
     private val vaultEconomyAvailable: Boolean? = false,
@@ -110,12 +111,15 @@ class RuntimeConfigurationValidator(
         )
         requireCapability(
             RuntimeCapability.SIDEBAR,
-            isScoreboardConfigured(configurationManager.scoreboardConfiguration),
+            configurationManager.loadedSidebar?.let(::isScoreboardConfigured) == true,
             configurationManager.sidebarFile,
             "Configuration for scoreboards",
         )
         checkScheduledDisplays(configurationManager, ::requireCapability)
-        addScoreboardLineLimitErrors(configurationManager)
+        configurationManager.sidebarLimit?.let { failure ->
+            val diagnostic = failure.diagnostic
+            add(Diagnostic(diagnostic.code, diagnostic.stage, diagnostic.severity, failure.location, diagnostic.context, failure.message.orEmpty(), null))
+        }
     }
 
     private fun checkScheduledDisplays(configurationManager: ConfigurationManager, requireCapability: (String, Boolean, String, String) -> Unit) {
@@ -156,10 +160,11 @@ class RuntimeConfigurationValidator(
     ): List<Diagnostic> = buildList {
         if (values.isEmpty()) return@buildList
         val variables = variablePlaceholders(configurationManager)
+        val labels = configurationManager.loadedSidebar?.text.orEmpty().associate { it.location to it.setting }
         for (value in values) {
             val file = value.location.name
-            val label = value.location.path
-            val usage = PlaceholderUsage(configurationManager, value.location, this)
+            val label = labels[value.location] ?: value.location.path
+            val usage = PlaceholderUsage(configurationManager, value.location, label, this)
             for (node in IntermediaryParsedAnimationLine(Timing.default, value.value).parse().filterIsInstance<IntermediaryVariablePlaceholderNode>()) {
                 try {
                     val pipeline = variables.compilePipeline(node, configurationManager.placeholderConfiguration)
@@ -175,10 +180,10 @@ class RuntimeConfigurationValidator(
     private inner class PlaceholderUsage(
         private val configurationManager: ConfigurationManager,
         private val location: SourceLocation,
+        private val label: String,
         private val findings: MutableList<Diagnostic>,
     ) {
         private val file = location.name
-        private val label = location.path
         val names = mutableSetOf<String>()
         private val visited = mutableSetOf<Pair<ComputedAlias, Boolean>>()
 
@@ -231,19 +236,6 @@ class RuntimeConfigurationValidator(
     internal fun configuredTextValues(configurationManager: ConfigurationManager): List<ConfiguredText> {
         val values = mutableListOf<ConfiguredText>()
 
-        fun addWelcomeTitle(label: String, configuration: WelcomeTitleConfigurationPart) {
-            if (configuration.enabled) {
-                values += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
-                values += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label subtitle", configuration.subtitle)
-            }
-        }
-
-        fun addWelcomeActionbar(label: String, configuration: WelcomeActionbarConfigurationPart) {
-            if (configuration.enabled) {
-                values += ConfiguredText(ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
-            }
-        }
-
         fun addPlayerList(label: String, configuration: PlayerListConfigurationPart) {
             if (configuration.enabled) {
                 values += ConfiguredText(ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME, "$label header", configuration.header)
@@ -251,36 +243,7 @@ class RuntimeConfigurationValidator(
             }
         }
 
-        fun addScoreboard(label: String, configuration: ScoreboardConfigurationPart) {
-            if (configuration.enabled) {
-                val file = configurationManager.sidebarFile
-                values += ConfiguredText(file, "$label title", configuration.title)
-                configuration.rows?.forEachIndexed { index, row ->
-                    val setting = "$label row ${index + 1}"
-                    row.text?.let { values += ConfiguredText(file, "$setting text", it) }
-                    row.value?.let { values += ConfiguredText(file, "$setting value", it) }
-                    row.fallback?.let { values += ConfiguredText(file, "$setting fallback", it) }
-                } ?: configuration.content.lines().forEachIndexed { index, line ->
-                    values += ConfiguredText(file, "$label content row ${index + 1}", line)
-                }
-            }
-        }
-
-        values += configurationManager.welcomes?.text.orEmpty()
-        val welcomeTitle = configurationManager.welcomeTitleConfiguration
-        addWelcomeTitle("welcome-title", welcomeTitle)
-        addWelcomeTitle("welcome-title firstJoin", welcomeTitle.firstJoin)
-        welcomeTitle.worlds.forEach { (world, worldConfiguration) ->
-            addWelcomeTitle("welcome-title world '$world'", worldConfiguration)
-        }
-
-        val welcomeActionbar = configurationManager.welcomeActionbarConfiguration
-        addWelcomeActionbar("welcome-actionbar", welcomeActionbar)
-        addWelcomeActionbar("welcome-actionbar firstJoin", welcomeActionbar.firstJoin)
-        welcomeActionbar.worlds.forEach { (world, worldConfiguration) ->
-            addWelcomeActionbar("welcome-actionbar world '$world'", worldConfiguration)
-        }
-
+        values += welcomeFields(configurationManager)
         val actionbar = configurationManager.actionbarConfiguration
         actionbar.messages.forEach { (id, message) ->
             values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "messages.$id.text", message.text)
@@ -294,51 +257,16 @@ class RuntimeConfigurationValidator(
             }
         }
 
-        val bossBars = configurationManager.bossBarsConfiguration
-        if (bossBars.enabled) {
-            for (display in bossBars.allDisplays) {
-                if (!display.bar.enabled) continue
-                for ((field, source) in display.sources) {
-                    values += ConfiguredText(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, "${display.path}.$field", source)
-                }
-            }
-        }
-
+        values += bossBarFields(configurationManager)
         val playerList = configurationManager.playerListConfiguration
         addPlayerList("player-list", playerList)
         playerList.worlds.forEach { (world, worldConfiguration) ->
             addPlayerList("player-list world '$world'", worldConfiguration)
         }
 
-        val scoreboard = configurationManager.scoreboardConfiguration
-        addScoreboard("scoreboard", scoreboard)
-        scoreboard.worlds.forEach { (world, worldConfiguration) ->
-            addScoreboard("scoreboard world '$world'", worldConfiguration)
-        }
+        values += configurationManager.loadedSidebar?.text.orEmpty()
 
-        val catalog = configurationManager.announcements
-        catalog.messages.values.forEach { values += it.text }
-        catalog.schedules.values.forEach { schedule ->
-            values += schedule.defaultText
-            schedule.messages.forEach { values += it.text }
-        }
-        configurationManager.countdownMessages.values.forEach { countdown ->
-            countdown.milestones.values.forEach { values += it.text }
-            countdown.onComplete?.let { values += it.text }
-            countdown.onCancel?.let { values += it.text }
-        }
-
-        val announcer = configurationManager.announcerConfiguration
-        if (announcer.enabled) {
-            announcer.announcements.forEach { (name, announcement) ->
-                announcement.titles.forEachIndexed { index, title ->
-                    values += ConfiguredText(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME, "announcer '$name' title ${index + 1}", title)
-                }
-                announcement.actionbar.forEachIndexed { index, actionbar ->
-                    values += ConfiguredText(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME, "announcer '$name' actionbar ${index + 1}", actionbar)
-                }
-            }
-        }
+        values += announcementFields(configurationManager)
 
         return values.map { text ->
             val file = configurationManager.inputs[text.file]
@@ -346,24 +274,71 @@ class RuntimeConfigurationValidator(
         }
     }
 
-    private fun MutableList<Diagnostic>.addScoreboardLineLimitErrors(configurationManager: ConfigurationManager) {
-        fun addScoreboard(label: String, configuration: ScoreboardConfigurationPart) {
-            if (!configuration.enabled) {
-                return
+    private fun bossBarFields(configurationManager: ConfigurationManager) = buildList<ConfiguredText> {
+        val bossBars = configurationManager.bossBarsConfiguration
+        if (bossBars.enabled) {
+            for (display in bossBars.allDisplays) {
+                if (!display.bar.enabled) continue
+                for ((field, source) in display.sources) {
+                    this += ConfiguredText(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, "${display.path}.$field", source)
+                }
             }
+        }
+    }
 
-            val lines = configuration.rows?.size ?: configuration.content.lines().size
-            if (lines > MAX_SCOREBOARD_LINES) {
-                val location = SourceLocation(configurationManager.sidebarFile, label, null, null)
-                val message = "${configurationManager.sidebarFile}: Configured $label has $lines lines, but Bukkit sidebars support at most $MAX_SCOREBOARD_LINES lines."
-                add(Diagnostic("sidebar.limit", Stage.SEMANTIC, Severity.ERROR, location, label, message, null))
+    private fun welcomeFields(configurationManager: ConfigurationManager) = buildList<ConfiguredText> {
+        fun addWelcomeTitle(label: String, configuration: WelcomeTitleConfigurationPart) {
+            if (configuration.enabled) {
+                this += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
+                this += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label subtitle", configuration.subtitle)
             }
         }
 
-        val scoreboard = configurationManager.scoreboardConfiguration
-        addScoreboard("scoreboard", scoreboard)
-        scoreboard.worlds.forEach { (world, worldConfiguration) ->
-            addScoreboard("scoreboard world '$world'", worldConfiguration)
+        fun addWelcomeActionbar(label: String, configuration: WelcomeActionbarConfigurationPart) {
+            if (configuration.enabled) {
+                this += ConfiguredText(ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
+            }
+        }
+
+        this += configurationManager.welcomes?.text.orEmpty()
+        val welcomeTitle = configurationManager.welcomeTitleConfiguration
+        addWelcomeTitle("welcome-title", welcomeTitle)
+        addWelcomeTitle("welcome-title firstJoin", welcomeTitle.firstJoin)
+        welcomeTitle.worlds.forEach { (world, worldConfiguration) ->
+            addWelcomeTitle("welcome-title world '$world'", worldConfiguration)
+        }
+
+        val welcomeActionbar = configurationManager.welcomeActionbarConfiguration
+        addWelcomeActionbar("welcome-actionbar", welcomeActionbar)
+        addWelcomeActionbar("welcome-actionbar firstJoin", welcomeActionbar.firstJoin)
+        welcomeActionbar.worlds.forEach { (world, worldConfiguration) ->
+            addWelcomeActionbar("welcome-actionbar world '$world'", worldConfiguration)
+        }
+    }
+
+    private fun announcementFields(configurationManager: ConfigurationManager) = buildList<ConfiguredText> {
+        val catalog = configurationManager.announcements
+        catalog.messages.values.forEach { this += it.text }
+        catalog.schedules.values.forEach { schedule ->
+            this += schedule.defaultText
+            schedule.messages.forEach { this += it.text }
+        }
+        configurationManager.countdownMessages.values.forEach { countdown ->
+            countdown.milestones.values.forEach { this += it.text }
+            countdown.onComplete?.let { this += it.text }
+            countdown.onCancel?.let { this += it.text }
+        }
+
+        val announcer = configurationManager.announcerConfiguration
+        if (announcer.enabled) {
+            announcer.announcements.forEach { (name, announcement) ->
+                announcement.titles.forEachIndexed { index, title ->
+                    this += ConfiguredText(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME, "announcer '$name' title ${index + 1}", title)
+                }
+                announcement.actionbar.forEachIndexed { index, actionbar ->
+                    this += ConfiguredText(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME, "announcer '$name' actionbar ${index + 1}", actionbar)
+                }
+            }
         }
     }
 

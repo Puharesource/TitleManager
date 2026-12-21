@@ -27,6 +27,23 @@ import kotlin.test.assertTrue
 
 class HudDesignerSidebarTest {
     @Test
+    fun `inactive fallback diagnostics retain the same source as the editor`(@TempDir folder: Path) {
+        val yaml = """
+            rows: []
+            worlds:
+              arena:
+                rows:
+                  - {value: coins, fallback: '${'$'}{absent}'}
+        """.trimIndent()
+        folder.resolve("sidebar.yml").writeText(yaml)
+        val problem = validateOffline(folder).diagnostics.single { it.code == "animation.missing" }
+        assertEquals("sidebar.yml", problem.location.name)
+        assertEquals("worlds.arena.rows[0].fallback", problem.location.path)
+        assertEquals(5, problem.location.line)
+    }
+
+
+    @Test
     fun `the two column example uses documented row fields and validates without integrations`(@TempDir folder: Path) {
         val reference = examples.parent.resolve("references/configuration.md").readText()
         for (prefix in listOf("rows[]", "worlds.*.rows[]")) {

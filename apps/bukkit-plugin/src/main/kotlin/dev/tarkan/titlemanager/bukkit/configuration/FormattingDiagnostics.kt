@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
@@ -8,11 +9,13 @@ import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
 import dev.tarkan.titlemanager.bukkit.text.checkSpans
 import dev.tarkan.titlemanager.bukkit.text.createLint
+import dev.tarkan.titlemanager.minecraft.authoring.Severity
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
+import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.time.Timing
 import java.nio.file.Path
 import kotlin.io.path.isDirectory
@@ -28,37 +31,9 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
     val animations = folder.resolve("animations")
     val files = if (animations.isDirectory()) animations.listDirectoryEntries("*.txt").filter { it.isRegularFile() } else emptyList()
     val variables by lazy { variablePlaceholders(this@formattingWarnings) }
-    for ((name, icon) in namedStyles.icons) icon.compile(name, variables, placeholderConfiguration)
-    // Check syntax in all assets without requiring services for unused frames.
-    for (file in files) {
-        file.useLines { lines ->
-            lines.forEachIndexed { index, text ->
-                if ("%{" !in text) return@forEachIndexed
-                val nodes = IntermediaryParsedAnimationLine(Timing.default, text).parse()
-                try {
-                    for (node in nodes.filterIsInstance<IntermediaryVariablePlaceholderNode>()) variables.compilePipeline(node, placeholderConfiguration)
-                } catch (failure: IllegalArgumentException) {
-                    throw ConfigurationException("animations/${file.name}: frame ${index + 1}: ${failure.message}", failure)
-                }
-            }
-        }
-    }
+    inspectAssets(files) { variables }
     if (!advancedConfiguration.usingConfig) return@buildList
-    // Number styles are compiled separately from text spans. Only an exposed
-    // ordering score can display one, never a custom value or a hidden score.
-    fun inspectScores(sidebar: ScoreboardConfigurationPart, path: String) {
-        if (!sidebar.enabled || sidebar.textFormat == TextFormat.LEGACY) return
-        val layout = sidebar.layout
-        for ((index, row) in layout.lines.asReversed().withIndex()) {
-            if (row.value != null || !(row.showScore ?: layout.showScores)) continue
-            if (layout.style(row)?.shadowColor() == null) continue
-            val field = if (row.scoreStyle == null) "scoreStyle" else "rows[$index].scoreStyle"
-            shadowSources += "$sidebarFile: $path$field"
-        }
-    }
-    inspectScores(scoreboardConfiguration, "")
-    scoreboardConfiguration.worlds.forEach { (world, settings) -> inspectScores(settings, "worlds.$world.") }
-
+    inspectSidebarScores()
     val overrides = featureFormats()
     val sources = FormattingSources(files, placeholderConfiguration)
     allBossBarDisplays.forEach { it.validateFrames(sources.byName, sources.parser, inputs[it.file]) }
@@ -82,10 +57,57 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
             }
         }
     }
-    for ((file, setting, text, usage) in RuntimeConfigurationValidator().configuredTextValues(this@formattingWarnings)) {
+    inspectDisplayFields(sources, overrides, ::add, ::inspect)
+}
+
+private fun ConfigurationManager.inspectAssets(files: List<Path>, variables: () -> VariablePlaceholderRegistry<PlayerContext>) {
+    DefaultAnimationFiles.FILE_NAMES.forEach { references.effect(it.removeSuffix(".txt")) }
+    files.forEach { references.effect(it.nameWithoutExtension) }
+    for ((name, icon) in namedStyles.icons) icon.compile(name, variables(), placeholderConfiguration)
+    // Check syntax in all assets without requiring services for unused frames.
+    for (file in files) {
+        file.useLines { lines ->
+            lines.forEachIndexed { index, text ->
+                if ("%{" !in text) return@forEachIndexed
+                val nodes = IntermediaryParsedAnimationLine(Timing.default, text).parse()
+                try {
+                    for (node in nodes.filterIsInstance<IntermediaryVariablePlaceholderNode>()) variables().compilePipeline(node, placeholderConfiguration)
+                } catch (failure: IllegalArgumentException) {
+                    throw ConfigurationException("animations/${file.name}: frame ${index + 1}: ${failure.message}", failure)
+                }
+            }
+        }
+    }
+}
+
+private fun ConfigurationManager.inspectSidebarScores() {
+    // Number styles are compiled separately from text spans. Only an exposed
+    // ordering score can display one, never a custom value or a hidden score.
+    fun inspectScores(sidebar: ScoreboardConfigurationPart, path: String) {
+        if (!sidebar.enabled || sidebar.textFormat == TextFormat.LEGACY) return
+        val layout = sidebar.layout.definition.layout(true)
+        for (index in 0 until layout.rowCount) {
+            if (layout.row(index).numeric?.style?.shadow == null) continue
+            val field = if (sidebar.rows?.get(index)?.scoreStyle == null) "scoreStyle" else "rows[$index].scoreStyle"
+            shadowSources += "$sidebarFile: $path$field"
+        }
+    }
+    loadedSidebar?.let { board ->
+        inspectScores(board, "")
+        board.worlds.forEach { (world, settings) -> inspectScores(settings, "worlds.$world.") }
+    }
+}
+
+private fun ConfigurationManager.inspectDisplayFields(
+    sources: FormattingSources,
+    overrides: Map<String, TextFormat?>,
+    warn: (String) -> Unit,
+    inspect: (String, String) -> Unit,
+) {
+    for ((file, setting, text, usage) in RuntimeConfigurationValidator().configuredTextValues(this)) {
         if (usage != ConfiguredText.Usage.DISPLAY) {
             if (sources.parser.parseLine(text).parse().any { it is IntermediaryAnimationPlaceholderNode }) {
-                add("$file: $setting: chat cannot animate in place. Only the first frame is sent.")
+                warn("$file: $setting: chat cannot animate in place. Only the first frame is sent.")
             }
             if (usage == ConfiguredText.Usage.CLICK_VALUE) continue
         }
@@ -105,6 +127,7 @@ internal fun ConfigurationManager.validatePlayback(folder: Path) {
     if (!advancedConfiguration.usingConfig) return
     val animations = folder.resolve("animations")
     val files = if (animations.isDirectory()) animations.listDirectoryEntries("*.txt").filter { it.isRegularFile() } else emptyList()
+    validateReferences(sidebarFile)
     val parser = IntermediaryParser(50u)
     val overrides = featureFormats()
     // Compile reachable expressions while the previous runtime still owns its displays.
@@ -141,7 +164,7 @@ internal fun ConfigurationManager.featureFormats() = mapOf(
     ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME to bossBarsConfiguration.textFormat,
     ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME to welcomeActionbarConfiguration.textFormat,
     ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME to playerListConfiguration.textFormat,
-    sidebarFile to scoreboardConfiguration.textFormat,
+    sidebarFile to loadedSidebar?.textFormat,
     ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME to countdownsConfiguration.textFormat,
     announcementsFile to announcerConfiguration.textFormat,
 )
@@ -178,4 +201,11 @@ internal class FormattingSources(files: List<Path>, placeholders: PlaceholderCon
             }
         }
     }
+}
+
+internal fun ConfigurationManager.validateReferences(vararg features: String) {
+    if (!advancedConfiguration.usingConfig) return
+    val fields = RuntimeConfigurationValidator().configuredTextValues(this).filter { it.file in features }
+    val errors = references.expressions(fields.map { it.source() }).filter { it.severity == Severity.ERROR }
+    if (errors.isNotEmpty()) throw ConfigurationException(errors.joinToString("\n") { "${it.location}: ${it.message}" })
 }

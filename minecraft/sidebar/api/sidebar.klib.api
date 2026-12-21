@@ -45,6 +45,7 @@ final class dev.tarkan.titlemanager.minecraft.hud.sidebar/BrowserSidebarInstance
 final class dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDefinition { // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDefinition|null[0]
     final fun <#A1: kotlin/Any> watch(dev.tarkan.titlemanager.engine.playback/Playback<#A1>, #A1, kotlin/Boolean, dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarListener): dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarInstance // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDefinition.watch|watch(dev.tarkan.titlemanager.engine.playback.Playback<0:0>;0:0;kotlin.Boolean;dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarListener){0§<kotlin.Any>}[0]
     final fun frameAt(kotlin/Long, dev.tarkan.titlemanager.engine.placeholder/Evaluation, kotlin/Boolean): dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarState // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDefinition.frameAt|frameAt(kotlin.Long;dev.tarkan.titlemanager.engine.placeholder.Evaluation;kotlin.Boolean){}[0]
+    final fun layout(kotlin/Boolean): dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLayout // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDefinition.layout|layout(kotlin.Boolean){}[0]
 
     final class Builder { // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDefinition.Builder|null[0]
         final fun build(): dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDefinition // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDefinition.Builder.build|build(){}[0]
@@ -73,6 +74,19 @@ final class dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarInstance : kotl
     final fun close() // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarInstance.close|close(){}[0]
 }
 
+final class dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLayout { // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLayout|null[0]
+    final val customValues // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLayout.customValues|{}customValues[0]
+        final fun <get-customValues>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLayout.customValues.<get-customValues>|<get-customValues>(){}[0]
+    final val heading // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLayout.heading|{}heading[0]
+        final fun <get-heading>(): dev.tarkan.titlemanager.engine.playback/Content // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLayout.heading.<get-heading>|<get-heading>(){}[0]
+    final val rowCount // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLayout.rowCount|{}rowCount[0]
+        final fun <get-rowCount>(): kotlin/Int // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLayout.rowCount.<get-rowCount>|<get-rowCount>(){}[0]
+    final val warning // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLayout.warning|{}warning[0]
+        final fun <get-warning>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLayout.warning.<get-warning>|<get-warning>(){}[0]
+
+    final fun row(kotlin/Int): dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowPlan // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLayout.row|row(kotlin.Int){}[0]
+}
+
 final class dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLine { // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLine|null[0]
     constructor <init>(dev.tarkan.titlemanager.engine.playback/Content) // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLine.<init>|<init>(dev.tarkan.titlemanager.engine.playback.Content){}[0]
     constructor <init>(dev.tarkan.titlemanager.engine.playback/Content, dev.tarkan.titlemanager.engine.playback/Content) // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLine.<init>|<init>(dev.tarkan.titlemanager.engine.playback.Content;dev.tarkan.titlemanager.engine.playback.Content){}[0]
@@ -99,6 +113,19 @@ final class dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRow { // dev.ta
         final fun <get-text>(): dev.tarkan.titlemanager.engine.text/RichText // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRow.text.<get-text>|<get-text>(){}[0]
     final val value // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRow.value|{}value[0]
         final fun <get-value>(): dev.tarkan.titlemanager.engine.text/RichText? // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRow.value.<get-value>|<get-value>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowPlan { // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowPlan|null[0]
+    final val custom // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowPlan.custom|{}custom[0]
+        final fun <get-custom>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowPlan.custom.<get-custom>|<get-custom>(){}[0]
+    final val numeric // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowPlan.numeric|{}numeric[0]
+        final fun <get-numeric>(): dev.tarkan.titlemanager.engine.text/RichText? // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowPlan.numeric.<get-numeric>|<get-numeric>(){}[0]
+    final val score // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowPlan.score|{}score[0]
+        final fun <get-score>(): kotlin/Int // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowPlan.score.<get-score>|<get-score>(){}[0]
+    final val text // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowPlan.text|{}text[0]
+        final fun <get-text>(): dev.tarkan.titlemanager.engine.playback/Content // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowPlan.text.<get-text>|<get-text>(){}[0]
+    final val value // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowPlan.value|{}value[0]
+        final fun <get-value>(): dev.tarkan.titlemanager.engine.playback/Content? // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowPlan.value.<get-value>|<get-value>(){}[0]
 }
 
 final class dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarState { // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarState|null[0]

@@ -236,18 +236,18 @@ internal fun configurationHelp(model: String, key: String, unit: String?): Strin
         "fallback" -> when (model) {
             "NamedIcon" -> "Alternative text when the icon cannot be shown. An empty string hides it."
             "NamedStyle" -> "Fallback rule for the style's font."
-            else -> "Alternative text for clients without custom Sidebar values."
+            else -> "Complete replacement row when the value cannot appear separately. Omit to join the label and value."
         }
 
         "content" -> "Legacy Sidebar text. The first line appears at the bottom."
 
-        "rows" -> "Sidebar rows from top to bottom. Use an empty string for a blank row."
+        "rows" -> "Up to 15 Sidebar rows from top to bottom. Blanks and repeats count. Worlds inherit the list unless they replace it."
 
         "showScore" -> "Override score visibility for this row."
 
-        "showScores" -> "Show the ordering numbers where supported."
+        "showScores" -> "Show ordering numbers where supported. Defaults to true for content and false for rows."
 
-        "scoreStyle" -> "Named style for the displayed score."
+        "scoreStyle" -> "Formatting only for the numeric score. Use value for visible text."
 
         "inheritScoreStyle" -> "Use the main Sidebar's score style in this world."
 

@@ -29,8 +29,10 @@ import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.SidebarLayout
+import dev.tarkan.titlemanager.bukkit.configuration.SidebarField
+import dev.tarkan.titlemanager.bukkit.configuration.SidebarTemplate
+import dev.tarkan.titlemanager.bukkit.configuration.checkSidebarField
+import dev.tarkan.titlemanager.bukkit.configuration.sidebarField
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfigurationPart
 import dev.tarkan.titlemanager.bukkit.configuration.prepare
@@ -66,6 +68,8 @@ import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
 import dev.tarkan.titlemanager.minecraft.hud.actionbar.ActionbarTimeline
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
+import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarLine
+import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarRowPlan
 import dev.tarkan.titlemanager.minecraft.hud.title.ActiveTitle
 import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
@@ -147,7 +151,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         val actionbarConfiguration: ActionbarConfiguration by inject(ActionbarConfiguration::class.java)
         val configuration: ConfigurationManager by inject(ConfigurationManager::class.java)
         val advancedConfiguration: AdvancedConfiguration by inject(AdvancedConfiguration::class.java)
-        val scoreboardConfiguration: ScoreboardConfiguration by inject(ScoreboardConfiguration::class.java)
         val playerListConfiguration: PlayerListConfiguration by inject(PlayerListConfiguration::class.java)
         val playerStorage: PlayerStorage by inject(PlayerStorage::class.java)
         val runtimeVersionModule: RuntimeVersionModule by inject(RuntimeVersionModule::class.java)
@@ -174,7 +177,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     internal val countdowns get() = if (advancedConfiguration.usingConfig) runtime.countdowns else null
     internal val actionbarConfiguration get() = runtime.actionbarConfiguration
     private val advancedConfiguration get() = runtime.advancedConfiguration
-    private val scoreboardConfiguration get() = runtime.scoreboardConfiguration
+    private val scoreboardConfiguration get() = runtime.configuration.scoreboardConfiguration
     private val playerListConfiguration get() = runtime.playerListConfiguration
     private val playerStorage get() = runtime.playerStorage
     private val runtimeVersionModule get() = runtime.runtimeVersionModule
@@ -932,22 +935,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
     private fun startLegacySidebar(
         title: String,
-        content: List<Sidebar.Row>,
-        showScores: Boolean,
+        content: List<SidebarRowPlan>,
         updateIntervalMilliseconds: Long,
-    ): Long {
-        requireSidebarCapability()
-        require(content.size <= MAX_SCOREBOARD_LINES) {
-            "Sidebars support at most $MAX_SCOREBOARD_LINES lines. Lines provided: ${content.size}"
-        }
-        require(updateIntervalMilliseconds > 0) { "Scoreboard update interval must be greater than zero milliseconds" }
-
-        val sessionId = nextScoreboardSessionId()
-        cancelScoreboardJob()
-        giveScoreboard()
+    ) {
         val target = checkNotNull(sidebar)
-
-        val lines = content.map { (it.text as Sidebar.Formatted).source }
+        val lines = content.map { (it.text.sidebarField.input as Sidebar.Formatted).source }
         val inputs = if ("%{" in title || lines.any { "%{" in it }) {
             callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, lines + title) }
         } else {
@@ -961,7 +953,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
                 this.launch {
                     val row = PersistentField(line, coroutineContext.job, inputs, external)
                     row.collectSidebar(updateIntervalMilliseconds, clockDeadline(updateIntervalMilliseconds, line)) {
-                        if (!target.set(index + 1, it, content[index].showScore ?: showScores)) {
+                        if (!target.set(index + 1, it, content[index].numeric != null)) {
                             plugin.hudFormatting.visibleScores()
                         }
                     }
@@ -976,7 +968,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
             if (inputs != null) job.invokeOnCompletion { inputs.close() }
         }
 
-        return sessionId
     }
 
     private fun lookup(token: String, provider: String = ExternalLookupCosts.providerName(token)): String {
@@ -1133,14 +1124,14 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         content: List<String>,
         updateIntervalMilliseconds: Long = scoreboardConfiguration.updateIntervalMilliseconds,
     ): Long {
-        val layout = SidebarLayout(
-            Sidebar.Formatted(title),
-            content.map { Sidebar.Row(Sidebar.Formatted(it)) },
-            TextFormat.LEGACY,
-            showScores = true,
-            namedStyles = scoreboardConfiguration.namedStyles,
-        )
-        return startSidebar(layout, updateIntervalMilliseconds)
+        val references = runtime.configuration.references
+        references.checkSidebarField("title", title)
+        val builder = SidebarDefinition.legacyBuilder().heading(SidebarField(Sidebar.Formatted(title)))
+        content.forEachIndexed { index, line ->
+            if ('$' in line || '%' in line) references.checkSidebarField("content[$index]", line)
+            builder.row(SidebarLine(SidebarField(Sidebar.Formatted(line))))
+        }
+        return startSidebar(SidebarTemplate(builder.build(), TextFormat.LEGACY), updateIntervalMilliseconds)
     }
 
     internal fun showSidebar(definition: SidebarDefinition, inputs: Placeholders<Player>): Pair<Long, Support> {
@@ -1167,37 +1158,39 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         if (closed || id != scoreboardSessionId) null else installedSidebar
 
     fun setScoreboard(layout: Sidebar): Long {
-        val settings = layout.prepare(scoreboardConfiguration, ::literal, plugin.logger::warning)
+        val settings = layout.prepare(scoreboardConfiguration, runtime.configuration.references, ::literal, plugin.logger::warning)
         return startSidebar(settings, scoreboardConfiguration.updateIntervalMilliseconds)
     }
 
     private fun requiresLivePlayback(source: String) = "%{" in source &&
         animationParser.parseAnimation(intermediaryParser.parseLine(source)).refreshWhileVisible
 
-    private fun startSidebar(config: SidebarLayout, updateIntervalMilliseconds: Long): Long {
-        val content = config.lines
-        val title = config.title
-        if (config.textFormat == TextFormat.LEGACY && title is Sidebar.Formatted &&
-            !requiresLivePlayback(title.source) && content.all { row ->
-                val label = row.text
-                label is Sidebar.Formatted && row.value == null &&
-                    config.style(row) == null && !requiresLivePlayback(label.source)
-            }
-        ) {
-            return startLegacySidebar(title.source, content, config.showScores, updateIntervalMilliseconds)
-        }
+    private fun SidebarRowPlan.canUseLegacyPlayback(): Boolean {
+        val label = text.sidebarField.input as? Sidebar.Formatted ?: return false
+        return value == null && (numeric == null || numeric?.style == nativeScoreStyle) && !requiresLivePlayback(label.source)
+    }
+
+    private fun startSidebar(config: SidebarTemplate, updateIntervalMilliseconds: Long): Long {
         requireSidebarCapability()
-        require(content.size <= MAX_SCOREBOARD_LINES) {
-            "Sidebars support at most $MAX_SCOREBOARD_LINES lines. Lines provided: ${content.size}"
-        }
         require(updateIntervalMilliseconds > 0) { "Scoreboard update interval must be greater than zero milliseconds" }
 
         val sessionId = nextScoreboardSessionId()
         cancelScoreboardJob()
         giveScoreboard()
-
-        val output = SidebarSession(checkNotNull(sidebar), plugin.hudFormatting::visibleScores)
-        val fields = (content.flatMap { listOfNotNull(it.text, it.value, it.fallback) } + title)
+        val target = checkNotNull(sidebar)
+        val layout = config.definition.layout(target.supportsCustomScores)
+        layout.warning?.let(plugin.hudFormatting::inlineIssue)
+        val title = layout.heading.sidebarField.input
+        // Preserve the adapter's bottom-first update order, including repeated and empty rows.
+        val content = List(layout.rowCount) { layout.row(layout.rowCount - it - 1) }
+        if (config.textFormat == TextFormat.LEGACY && title is Sidebar.Formatted &&
+            !requiresLivePlayback(title.source) && content.all { it.canUseLegacyPlayback() }
+        ) {
+            startLegacySidebar(title.source, content, updateIntervalMilliseconds)
+            return sessionId
+        }
+        val output = SidebarSession(target, plugin.hudFormatting::visibleScores)
+        val fields = (content.flatMap { listOfNotNull(it.text.sidebarField.input, it.value?.sidebarField?.input) } + title)
             .filterIsInstance<Sidebar.Formatted>().map { it.source }
         scoreboardJob = launchDisplay(RuntimeCapability.SIDEBAR, fields) {
             // Sample all live columns together, without queuing a previous tick's text for delivery.
@@ -1219,7 +1212,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
                 }
             }
 
-            val heading = sidebarText(config.title, config, "Sidebar heading")
+            val heading = sidebarText(title, config, "Sidebar heading")
             if (heading.live) updates += { output.heading(heading.current()) }
             if (updates.isNotEmpty()) {
                 launch {
@@ -1248,42 +1241,25 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         return sessionId
     }
 
-    private fun sidebarRows(line: Sidebar.Row, config: SidebarLayout): SidebarFrames<RenderedRow> {
-        fun column(input: Sidebar.Content) = sidebarText(input, config)
-
-        val custom = sidebar?.supportsCustomScores == true
+    private fun sidebarRows(line: SidebarRowPlan, config: SidebarTemplate): SidebarFrames<RenderedRow> {
+        val text = sidebarText(line.text.sidebarField.input, config)
         val right = line.value
-        if (right != null && !custom) {
-            plugin.hudFormatting.inlineValues()
-            line.fallback?.let { return column(it).map { text -> RenderedRow(text, SidebarScore.Native) } }
-        }
-
-        val text = column(line.text)
         if (right != null) {
-            val values = sidebarText(right, config, "Sidebar value").map { it.component }
+            val values = sidebarText(right.sidebarField.input, config, "Sidebar value").map { it.component }
             return text.combine(values) { label, component ->
                 when {
-                    !custom -> RenderedRow(inlineRow(label, component), SidebarScore.Native)
+                    !line.custom -> RenderedRow(inlineRow(label, component), SidebarScore.Native)
                     component == Component.empty() -> RenderedRow(label, SidebarScore.Blank)
                     else -> RenderedRow(label, SidebarScore.Fixed(component))
                 }
             }
         }
 
-        val style = config.style(line)
+        val numeric = line.numeric
         val score = when {
-            !(line.showScore ?: config.showScores) -> SidebarScore.Blank
-
-            style == null -> SidebarScore.Native
-
-            custom -> SidebarScore.Styled(
-                delivery(Component.text("0", style), "Sidebar score", sidebar?.supportsFonts == true).style(),
-            )
-
-            else -> {
-                plugin.hudFormatting.nativeScores()
-                SidebarScore.Native
-            }
+            numeric == null -> SidebarScore.Blank
+            numeric.style == nativeScoreStyle -> SidebarScore.Native
+            else -> SidebarScore.Styled(delivery(literal(numeric.toMinecraft()), "Sidebar score", sidebar?.supportsFonts == true).style())
         }
         return text.map { RenderedRow(it, score) }
     }
@@ -1759,7 +1735,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         }
     }
 
-    private fun sidebarText(input: Sidebar.Content, config: SidebarLayout, field: String = "Sidebar row"): SidebarFrames<SidebarText> {
+    private fun sidebarText(input: Sidebar.Content, config: SidebarTemplate, field: String = "Sidebar row"): SidebarFrames<SidebarText> {
         val source = sidebarFrames(input, config)
         val fonts = sidebar?.supportsFonts == true
         // Static columns keep their last frame so a late pack report can change the font.
@@ -1777,7 +1753,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         }
     }
 
-    private fun sidebarFrames(input: Sidebar.Content, config: SidebarLayout): SidebarFrames<SidebarText> = when (input) {
+    private fun sidebarFrames(input: Sidebar.Content, config: SidebarTemplate): SidebarFrames<SidebarText> = when (input) {
         is Sidebar.Literal -> SidebarFrames(SidebarText.Styled(config.literals.getValue(input)))
 
         is Sidebar.Formatted -> {
