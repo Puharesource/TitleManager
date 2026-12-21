@@ -1,7 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.hud.paperProtocols
-import net.kyori.adventure.bossbar.BossBar as AdventureBar
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import org.bukkit.boss.BarColor
@@ -13,12 +12,18 @@ import org.bukkit.craftbukkit.v1_20_R3.JsonPaperRuntime
 import org.bukkit.craftbukkit.v1_20_R3.PaperRuntime
 import org.bukkit.entity.Player
 import java.util.function.BiConsumer
+import net.kyori.adventure.bossbar.BossBar as AdventureBar
 
 // CraftBossBar and the packet writer live in the target loader. Substitute only
 // the list of connected players and the connection's packet dispatch.
 internal class DeliveryBossBar(
-    version: String, title: String, color: BarColor, style: BarStyle, flags: Array<out BarFlag>
-) : BossBar, AdventureBar.Listener {
+    version: String,
+    title: String,
+    color: BarColor,
+    style: BarStyle,
+    flags: Array<out BarFlag>,
+) : BossBar,
+    AdventureBar.Listener {
     private val wire = paperProtocols[version]
     private val paper = when (wire?.writerVersion) {
         "1.20.2" -> JsonPaperRuntime
@@ -28,14 +33,18 @@ internal class DeliveryBossBar(
     private val loader = paper?.serialize?.declaringClass?.classLoader ?: Spigot17Runtime.loader
     private val revision = releases.single { it.version == (wire?.writerVersion ?: version) }.revision
     private val type = loader.loadClass("org.bukkit.craftbukkit.$revision.boss.CraftBossBar")
-    private val packets = loader.loadClass("net.minecraft.network.protocol.game." +
-        if (paper == null) "PacketPlayOutBoss" else "ClientboundBossEventPacket")
+    private val packets = loader.loadClass(
+        "net.minecraft.network.protocol.game." +
+            if (paper == null) "PacketPlayOutBoss" else "ClientboundBossEventPacket",
+    )
     private fun native(value: Enum<*>) = loader.loadClass(value.javaClass.name).getField(value.name).get(null)
     private val craft = type.constructors.single { it.parameterCount == 4 }.newInstance(
-        title, native(color), native(style),
+        title,
+        native(color),
+        native(style),
         java.lang.reflect.Array.newInstance(loader.loadClass("org.bukkit.boss.BarFlag"), flags.size).also { array ->
             flags.forEachIndexed { index, flag -> java.lang.reflect.Array.set(array, index, native(flag)) }
-        }
+        },
     )
     private val handle = type.getMethod("getHandle").invoke(craft)
     private val viewers = linkedSetOf<SimulatedPlayer>()
@@ -47,8 +56,11 @@ internal class DeliveryBossBar(
         val output = BiConsumer<Int, ByteArray> { id, bytes ->
             recipients.forEach { it.deliverBossBar(wire?.bossBar ?: id, bytes) }
         }
-        if (paper == null) Spigot17Runtime.send.invoke(Spigot17Runtime.bridge(output), packet)
-        else paper.serialize.invoke(null, packet, output)
+        if (paper == null) {
+            Spigot17Runtime.send.invoke(Spigot17Runtime.bridge(output), packet)
+        } else {
+            paper.serialize.invoke(null, packet, output)
+        }
     }
 
     private fun change(method: String, value: Any, action: String) {
@@ -60,7 +72,11 @@ internal class DeliveryBossBar(
         private fun AdventureBar.Overlay.style() = BarStyle.valueOf(name.replace("PROGRESS", "SOLID").replace("NOTCHED", "SEGMENTED"))
         private fun AdventureBar.Flag.flag() = BarFlag.valueOf(name.replace("DARKEN_SCREEN", "DARKEN_SKY").replace("CREATE_WORLD_FOG", "CREATE_FOG"))
         fun from(version: String, bar: AdventureBar) = DeliveryBossBar(
-            version, "", BarColor.valueOf(bar.color().name), bar.overlay().style(), bar.flags().map { it.flag() }.toTypedArray()
+            version,
+            "",
+            BarColor.valueOf(bar.color().name),
+            bar.overlay().style(),
+            bar.flags().map { it.flag() }.toTypedArray(),
         ).apply {
             progress = bar.progress().toDouble()
             setName(bar.name())
@@ -75,10 +91,8 @@ internal class DeliveryBossBar(
 
     override fun bossBarNameChanged(bar: AdventureBar, oldName: Component, newName: Component) = setName(newName)
     override fun bossBarProgressChanged(bar: AdventureBar, oldProgress: Float, newProgress: Float) = setProgress(newProgress.toDouble())
-    override fun bossBarColorChanged(bar: AdventureBar, oldColor: AdventureBar.Color, newColor: AdventureBar.Color) =
-        setColor(BarColor.valueOf(newColor.name))
-    override fun bossBarOverlayChanged(bar: AdventureBar, oldOverlay: AdventureBar.Overlay, newOverlay: AdventureBar.Overlay) =
-        setStyle(newOverlay.style())
+    override fun bossBarColorChanged(bar: AdventureBar, oldColor: AdventureBar.Color, newColor: AdventureBar.Color) = setColor(BarColor.valueOf(newColor.name))
+    override fun bossBarOverlayChanged(bar: AdventureBar, oldOverlay: AdventureBar.Overlay, newOverlay: AdventureBar.Overlay) = setStyle(newOverlay.style())
     override fun bossBarFlagsChanged(bar: AdventureBar, added: Set<AdventureBar.Flag>, removed: Set<AdventureBar.Flag>) {
         added.forEach { addFlag(it.flag()) }
         removed.forEach { removeFlag(it.flag()) }

@@ -31,7 +31,7 @@ class DisplaySessionTest {
         val inputs = mapOf(
             "advanced.yml" to "usingConfig: true\n",
             "welcome-title.yml" to "firstJoin:\n  title: '\${greet}'\n  delayMilliseconds: 1000\n",
-            "animations/greet.txt" to "[0;2;0]First\n[0;2;0]Second\n"
+            "animations/greet.txt" to "[0;2;0]First\n[0;2;0]Second\n",
         )
         withViewerFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
@@ -130,7 +130,7 @@ class DisplaySessionTest {
         val inputs = mapOf(
             "advanced.yml" to "usingConfig: true\n",
             "animations/rotatingrows.txt" to "[0;2;0]First\n[0;2;0]Second\n",
-            "scoreboard.yml" to "title: '%{world}'\ncontent: '\${rotatingrows}'\n"
+            "scoreboard.yml" to "title: '%{world}'\ncontent: '\${rotatingrows}'\n",
         )
         val trace = withViewerFiles(inputs) { folder ->
             scenario("1.20.4", folder) {

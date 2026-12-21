@@ -1,8 +1,9 @@
 """Acceptance checks on real server measurements through Gradle."""
+
 import json
-from pathlib import Path
 import subprocess
 import unittest
+from pathlib import Path
 
 from eula import accepted
 
@@ -10,13 +11,26 @@ from eula import accepted
 @unittest.skipUnless(accepted(), "Minecraft EULA opt-in required")
 class MetricsTest(unittest.TestCase):
     def measure(self, players, *options):
-        result = subprocess.run([
-            "./gradlew", "--console=plain", "loadTest",
-            f"-PloadTestPlayers={players}", *options
-        ], cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, timeout=360)
+        result = subprocess.run(
+            [
+                "./gradlew",
+                "--console=plain",
+                "loadTest",
+                f"-PloadTestPlayers={players}",
+                *options,
+            ],
+            check=False,
+            cwd=Path(__file__).resolve().parents[2],
+            capture_output=True,
+            text=True,
+            timeout=360,
+        )
         self.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-3000:])
-        paths = [line.removeprefix("Performance report: ") for line in result.stdout.splitlines()
-                 if line.startswith("Performance report: ")]
+        paths = [
+            line.removeprefix("Performance report: ")
+            for line in result.stdout.splitlines()
+            if line.startswith("Performance report: ")
+        ]
         self.assertEqual(len(paths), 1)
         return json.loads(Path(paths[0]).read_text())
 
@@ -48,7 +62,9 @@ class MetricsTest(unittest.TestCase):
         self.assertGreater(report["clients"]["cpuMs"], 0)
         self.assertGreater(report["clients"]["allocatedBytes"], 0)
         self.assertGreater(report["clients"]["hudPackets"], 0)
-        self.assertGreater(report["clients"]["hudBytes"], report["clients"]["hudPackets"])
+        self.assertGreater(
+            report["clients"]["hudBytes"], report["clients"]["hudPackets"]
+        )
         self.assertGreater(report["phases"]["join"]["plugin"]["asyncCalls"], 0)
         steady = report["phases"]["steady"]
         self.assertEqual(steady["maxPlayers"], 1)

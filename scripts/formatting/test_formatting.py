@@ -28,6 +28,7 @@ class FormattingTest(unittest.TestCase):
         scope.write_bytes(b"".join(name.encode() + b"\0" for name in files))
         return subprocess.run(
             ["./gradlew", "-p", "scripts/formatting", task, f"-PformatFiles={scope}"],
+            check=False,
             cwd=self.root,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
@@ -88,7 +89,7 @@ class FormattingTest(unittest.TestCase):
 
     def test_scoped_check_and_fix(self):
         files = {
-            "Sample.kt": b"class Sample {\r\nval message=\"hello\"\r\n}",
+            "Sample.kt": b'class Sample {\r\nval message="hello"\r\n}',
             "module with spaces/build.gradle.kts": b'val name="sample"',
         }
         for name, content in files.items():
@@ -97,7 +98,7 @@ class FormattingTest(unittest.TestCase):
             path.write_bytes(content)
 
         unrelated = self.root / "Other.kt"
-        original = b'val untouched=0'
+        original = b"val untouched=0"
         unrelated.write_bytes(original)
         result = self.format_files("spotlessCheck", [*files, unrelated.name])
         self.assertNotEqual(result.returncode, 0)

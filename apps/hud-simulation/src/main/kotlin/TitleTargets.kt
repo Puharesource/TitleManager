@@ -7,7 +7,7 @@ import org.bukkit.craftbukkit.v1_20_R3.ModernServer
 
 class TitleTarget(
     val version: String,
-    private val createServer: () -> SimulatedServer
+    private val createServer: () -> SimulatedServer,
 ) {
     val release = releases.single { it.version == version }
     val automatic = release.automatic
@@ -44,7 +44,7 @@ val titleTargets = listOf(
     TitleTarget("1.19.3") { ApiServer("1.19.3") },
     TitleTarget("1.20.1") { ApiServer("1.20.1") },
     TitleTarget("1.20.2", ::JsonServer),
-    TitleTarget("1.20.4", ::ModernServer)
+    TitleTarget("1.20.4", ::ModernServer),
 ) + (paperProtocols.filterValues { it.nbt }.keys - "1.20.4").map { version -> TitleTarget(version) { ApiServer(version) } }
 
 fun titleTarget(version: String) = requireNotNull(titleTargets.singleOrNull { it.version == version }) {

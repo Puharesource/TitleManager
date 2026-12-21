@@ -1,7 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
-import dev.tarkan.titlemanager.hud.paperProtocols
 import dev.tarkan.titlemanager.hud.TeamEncoding
+import dev.tarkan.titlemanager.hud.paperProtocols
 import io.papermc.paper.scoreboard.numbers.FixedFormat
 import io.papermc.paper.scoreboard.numbers.NumberFormat
 import io.papermc.paper.scoreboard.numbers.StyledFormat
@@ -49,8 +49,11 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
     }
 
     fun createObjective(name: String, title: String) {
-        objectives[name] = if (paper || spigot17 != null) craft.call("registerNewObjective", name, "dummy", title)
-        else craft.call("registerNewObjective", name, "dummy")
+        objectives[name] = if (paper || spigot17 != null) {
+            craft.call("registerNewObjective", name, "dummy", title)
+        } else {
+            craft.call("registerNewObjective", name, "dummy")
+        }
     }
 
     fun unregisterObjective(name: String) {
@@ -82,11 +85,15 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
         val objective = board.call("getObjective", name)
         if (paper) {
             val slot = loader.loadClass("net.minecraft.world.scores.DisplaySlot")
-            send(game("SetDisplayObjective").getConstructor(slot, objective.javaClass)
-                .newInstance(slot.getField("SIDEBAR").get(null), objective))
+            send(
+                game("SetDisplayObjective").getConstructor(slot, objective.javaClass)
+                    .newInstance(slot.getField("SIDEBAR").get(null), objective),
+            )
         } else {
-            send(nms("PacketPlayOutScoreboardDisplayObjective").getConstructor(Int::class.java, objective.javaClass)
-                .newInstance(1, objective))
+            send(
+                nms("PacketPlayOutScoreboardDisplayObjective").getConstructor(Int::class.java, objective.javaClass)
+                    .newInstance(1, objective),
+            )
         }
     }
 
@@ -119,20 +126,29 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
             Spigot17Runtime.team.invoke(spigot17, team, mode, entry)
         } else if (paper) {
             val type = game("SetPlayerTeam")
-            send(when (mode) {
-                1 -> type.getMethod("createRemovePacket", team.javaClass).invoke(null, team)
-                3 -> {
-                    val action = loader.loadClass(type.name + "\$Action")
-                    type.getMethod("createPlayerPacket", team.javaClass, String::class.java, action)
-                        .invoke(null, team, entry, action.getField("ADD").get(null))
-                }
-                else -> type.getMethod("createAddOrModifyPacket", team.javaClass, Boolean::class.java)
-                    .invoke(null, team, mode == 0)
-            })
+            send(
+                when (mode) {
+                    1 -> type.getMethod("createRemovePacket", team.javaClass).invoke(null, team)
+
+                    3 -> {
+                        val action = loader.loadClass(type.name + "\$Action")
+                        type.getMethod("createPlayerPacket", team.javaClass, String::class.java, action)
+                            .invoke(null, team, entry, action.getField("ADD").get(null))
+                    }
+
+                    else -> type.getMethod("createAddOrModifyPacket", team.javaClass, Boolean::class.java)
+                        .invoke(null, team, mode == 0)
+                },
+            )
         } else {
             val type = nms("PacketPlayOutScoreboardTeam")
-            send(if (entry == null) type.getConstructor(team.javaClass, Int::class.java).newInstance(team, mode)
-                else type.getConstructor(team.javaClass, Collection::class.java, Int::class.java).newInstance(team, listOf(entry), mode))
+            send(
+                if (entry == null) {
+                    type.getConstructor(team.javaClass, Int::class.java).newInstance(team, mode)
+                } else {
+                    type.getConstructor(team.javaClass, Collection::class.java, Int::class.java).newInstance(team, listOf(entry), mode)
+                },
+            )
         }
     }
 
@@ -144,13 +160,24 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
                 val fixed = (format as? FixedFormat)?.component()
                 val styled = (format as? StyledFormat)?.let { Component.text("0").style(it.style()) }
                 val serializer = GsonComponentSerializer.gson()
-                send(PaperRuntime.scoreWriter.invoke(null, entry, name, value, format != null,
-                    fixed?.forPaperWriter()?.let(serializer::serialize), styled?.forPaperWriter()?.let(serializer::serialize)))
+                send(
+                    PaperRuntime.scoreWriter.invoke(
+                        null,
+                        entry,
+                        name,
+                        value,
+                        format != null,
+                        fixed?.forPaperWriter()?.let(serializer::serialize),
+                        styled?.forPaperWriter()?.let(serializer::serialize),
+                    ),
+                )
             }
+
             json -> {
                 if (first && value != 0) scorePacket(name, entry, 0)
                 scorePacket(name, entry, value)
             }
+
             else -> {
                 val score = board.call("getPlayerScoreForObjective", entry, board.call("getObjective", name))
                 score.javaClass.getMethod("setScore", Int::class.java).invoke(score, value)
@@ -168,10 +195,15 @@ internal class ScoreboardPackets(version: String, private val output: BiConsumer
     private fun scorePacket(name: String?, entry: String, value: Int) {
         val actions = if (paper) loader.loadClass("net.minecraft.server.ServerScoreboard\$Method") else nms("ScoreboardServer\$Action")
         val type = if (paper) game("SetScore") else nms("PacketPlayOutScoreboardScore")
-        val action = if (spigot17 != null) actions.enumConstants[if (name == null) 1 else 0]
-            else actions.getField(if (name == null) "REMOVE" else "CHANGE").get(null)
-        send(type.constructors.single { it.parameterCount == 4 }
-            .newInstance(action, name, entry, value))
+        val action = if (spigot17 != null) {
+            actions.enumConstants[if (name == null) 1 else 0]
+        } else {
+            actions.getField(if (name == null) "REMOVE" else "CHANGE").get(null)
+        }
+        send(
+            type.constructors.single { it.parameterCount == 4 }
+                .newInstance(action, name, entry, value),
+        )
     }
 
     private val scoreboardOutput = BiConsumer<Int, ByteArray> { id, bytes ->

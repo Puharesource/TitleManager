@@ -83,16 +83,21 @@ if ! node -e 'require("playwright")' 2>/dev/null; then
   export NODE_PATH="$staging/node_modules"
 fi
 touch "$staging/viewer.log"
-"$staging"/TitleManager-Viewer-*/Viewer.command -PopenViewer=false >"$staging/viewer.log" 2>&1 &
+launchers=("$staging"/TitleManager-Viewer-*/Viewer.command)
+if [[ ${#launchers[@]} -ne 1 || ! -x ${launchers[0]} ]]; then
+  echo "Expected exactly one executable Viewer.command in the archive." >&2
+  exit 1
+fi
+"${launchers[0]}" -PopenViewer=false >"$staging/viewer.log" 2>&1 &
 launcher=$!
 for ((i = 0; i < 900; i++)); do
   url=$(awk '/^Open http:\/\/127\.0\.0\.1:/ {print $2; exit}' "$staging/viewer.log")
-  if [[ -n "$url" ]]; then
-    node scripts/check-hud-viewer.cjs "$url" "$staging"
-    exit
-  fi
+  if [[ -n "$url" ]]; then break; fi
   kill -0 "$launcher" 2>/dev/null || break
   sleep 1
 done
-cat "$staging/viewer.log" >&2
-exit 1
+if [[ -z "$url" ]]; then
+  cat "$staging/viewer.log" >&2
+  exit 1
+fi
+node scripts/check-hud-viewer.cjs "$url" "$staging"

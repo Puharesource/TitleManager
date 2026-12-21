@@ -3,24 +3,24 @@ package dev.tarkan.titlemanager.simulation
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Delay
-import kotlinx.coroutines.InternalCoroutinesApi
-import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
-import org.mockbukkit.mockbukkit.ServerMock
 import org.bukkit.boss.BarColor
 import org.bukkit.boss.BarFlag
 import org.bukkit.boss.BarStyle
 import org.bukkit.boss.BossBar
-import java.io.File
+import org.mockbukkit.mockbukkit.ServerMock
 import org.mockbukkit.mockbukkit.scoreboard.ScoreboardManagerMock
 import org.mockbukkit.mockbukkit.world.WorldMock
-import kotlin.math.roundToLong
+import java.io.File
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
+import kotlin.coroutines.CoroutineContext
+import kotlin.math.roundToLong
 
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class SimulatedServer : ServerMock() {
@@ -45,8 +45,7 @@ abstract class SimulatedServer : ServerMock() {
         override fun getNewScoreboard() = DeliveryScoreboard(bukkitVersion.substringBefore('-'))
     }
 
-    override fun createBossBar(title: String?, color: BarColor, style: BarStyle, vararg flags: BarFlag): BossBar =
-        DeliveryBossBar(bukkitVersion.substringBefore("-"), title.orEmpty(), color, style, flags)
+    override fun createBossBar(title: String?, color: BarColor, style: BarStyle, vararg flags: BarFlag): BossBar = DeliveryBossBar(bukkitVersion.substringBefore("-"), title.orEmpty(), color, style, flags)
 
     override fun getScoreboardManager(): ScoreboardManagerMock = boards
 
@@ -92,7 +91,9 @@ abstract class SimulatedServer : ServerMock() {
 
         private var offset = -scheduler.currentTick
         override fun getFullTime() = scheduler.currentTick + offset
-        override fun setFullTime(value: Long) { offset = value - scheduler.currentTick }
+        override fun setFullTime(value: Long) {
+            offset = value - scheduler.currentTick
+        }
     }.also {
         it.name = name
         addWorld(it)
@@ -100,7 +101,11 @@ abstract class SimulatedServer : ServerMock() {
 
     private var failure: Throwable? = null
     internal val jobErrors = CoroutineExceptionHandler { _, error ->
-        if (failure == null) failure = error else if (failure !== error) failure?.addSuppressed(error)
+        if (failure == null) {
+            failure = error
+        } else if (failure !== error) {
+            failure?.addSuppressed(error)
+        }
     }
 
     private fun checkJobs(action: String) {
@@ -118,11 +123,18 @@ abstract class SimulatedServer : ServerMock() {
     // resumes. Ordinary slow ticks still allow background work to progress.
     @OptIn(InternalCoroutinesApi::class)
     val dispatcher: CoroutineDispatcher
-        get() = if (!pauseWorkersDuringLag) worker else object : CoroutineDispatcher(), Delay by worker {
-            override fun dispatch(context: CoroutineContext, block: Runnable) {
-                val remaining = resumeAt - clock.currentTime
-                if (remaining > 0) worker.invokeOnTimeout(remaining, block, context)
-                else worker.dispatch(context, block)
+        get() = if (!pauseWorkersDuringLag) {
+            worker
+        } else {
+            object : CoroutineDispatcher(), Delay by worker {
+                override fun dispatch(context: CoroutineContext, block: Runnable) {
+                    val remaining = resumeAt - clock.currentTime
+                    if (remaining > 0) {
+                        worker.invokeOnTimeout(remaining, block, context)
+                    } else {
+                        worker.dispatch(context, block)
+                    }
+                }
             }
         }
     private var runningAsync = false

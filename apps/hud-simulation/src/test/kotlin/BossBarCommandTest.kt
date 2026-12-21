@@ -11,7 +11,7 @@ class BossBarCommandTest {
         "welcome-actionbar.yml" to "enabled: false\nfirstJoin: {enabled: false}\nworlds: {}",
         "player-list.yml" to "enabled: false\nworlds: {}",
         "scoreboard.yml" to "enabled: false\nworlds: {}",
-        "boss-bars.yml" to "enabled: true\nbars:\n" + bars.prependIndent("  ")
+        "boss-bars.yml" to "enabled: true\nbars:\n" + bars.prependIndent("  "),
     )
 
     @Test
@@ -95,9 +95,11 @@ class BossBarCommandTest {
             scenario("1.20.4", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 join("Bob", world = "other")
-                for (target in listOf("-world", "-world=", "-world=missing", "-radius", "-radius=", "-radius=NaN",
+                for (target in listOf(
+                    "-world", "-world=", "-world=missing", "-radius", "-radius=", "-radius=NaN",
                     "-radius=-1", "-radius=Infinity", "-radius=0", "-world=world -world=other",
-                    "-radius=20 -world=world", "-wrold=world")) {
+                    "-radius=20 -world=world", "-wrold=world",
+                )) {
                     command("tm bb bc -duration=5s $target Danger", alice)
                     assertEquals(emptyList(), packets("Alice"), target)
                 }
@@ -242,8 +244,10 @@ class BossBarCommandTest {
                 assertEquals(listOf("alert"), complete("show", "Alice", ""))
                 assertEquals(listOf("-world=world"), complete("bc", "-world=w"))
                 assertEquals(listOf("-color=green"), complete("bc", "-color=g"))
-                assertEquals(setOf("-bar", "-id", "-duration", "-color", "-mandatory", "-progress", "-silent", "-world", "-radius"),
-                    complete("broadcast", "-").toSet())
+                assertEquals(
+                    setOf("-bar", "-id", "-duration", "-color", "-mandatory", "-progress", "-silent", "-world", "-radius"),
+                    complete("broadcast", "-").toSet(),
+                )
                 command("tm bb bc -id=repair News")
                 assertEquals(listOf("repair"), complete("remove", "re"))
                 assertEquals(listOf("repair"), complete("hide", "Bob", "re"))

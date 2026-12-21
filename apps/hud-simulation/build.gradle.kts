@@ -63,6 +63,8 @@ dependencies {
     implementation(libs.vault.api)
     implementation(libs.placeholderapi)
     testImplementation(kotlin("test"))
+    // Boss bar fixtures call constructors and copy methods with defaulted YamlNode parameters.
+    testImplementation(libs.kaml)
 }
 
 kotlin {

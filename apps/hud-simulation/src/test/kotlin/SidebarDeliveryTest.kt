@@ -1,10 +1,17 @@
 package dev.tarkan.titlemanager.simulation
 
-import dev.tarkan.titlemanager.hud.Sidebar
 import dev.tarkan.titlemanager.hud.Client
+import dev.tarkan.titlemanager.hud.Sidebar
 import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.SidebarRow
-import kotlin.test.*
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SidebarDeliveryTest {
     @Test
@@ -31,8 +38,10 @@ class SidebarDeliveryTest {
             scenario("1.20.4", folder) {
                 join("Alice", world = "world_nether")
                 advanceTo(5)
-                assertEquals(listOf(SidebarRow("Top", null), SidebarRow("", null), SidebarRow("Bottom", null)),
-                    client("Alice").sidebar!!.rows)
+                assertEquals(
+                    listOf(SidebarRow("Top", null), SidebarRow("", null), SidebarRow("Bottom", null)),
+                    client("Alice").sidebar!!.rows,
+                )
             }
         } finally {
             folder.deleteRecursively()
@@ -66,20 +75,25 @@ class SidebarDeliveryTest {
         val folder = kotlin.io.path.createTempDirectory().toFile()
         try {
             folder.resolve("advanced.yml").writeText("usingConfig: true\n")
-            folder.resolve("scoreboard.yml").writeText("""
+            folder.resolve("scoreboard.yml").writeText(
+                """
                 title: Order
                 rows:
                   - Top
                   - { text: Middle, showScore: true }
                   - End
-            """.trimIndent())
+                """.trimIndent(),
+            )
             for ((version, adapter) in listOf("1.20.4" to null, "1.20.4" to "nms-v1_20_R3", "1.20.2" to null)) {
                 scenario(version, folder, adapter) {
                     join("Alice", world = "world_nether")
                     advanceTo(5)
                     val capable = version == "1.20.4"
-                    val rows = listOf(SidebarRow("Top", if (capable) null else 2), SidebarRow("Middle", 1),
-                        SidebarRow("End", if (capable) null else 0))
+                    val rows = listOf(
+                        SidebarRow("Top", if (capable) null else 2),
+                        SidebarRow("Middle", 1),
+                        SidebarRow("End", if (capable) null else 0),
+                    )
                     assertEquals(Sidebar("Order", rows), client("Alice").sidebar)
                     if (capable) assertNull(hudWarning) else assertContains(assertNotNull(hudWarning), "scores remain visible")
                     val before = decoded("Alice").filterIsInstance<SidebarPacket>()
@@ -107,7 +121,7 @@ class SidebarDeliveryTest {
                 for ((bad, message) in listOf(
                     full + "  - Extra\n" to "16",
                     full + "content: \"\"\n" to "content",
-                    full + "worlds:\n  lobby: { content: Legacy, rows: [] }\n" to "content"
+                    full + "worlds:\n  lobby: { content: Legacy, rows: [] }\n" to "content",
                 )) {
                     val error = assertFailsWith<dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException> {
                         reload(mapOf("scoreboard.yml" to bad))
@@ -127,7 +141,8 @@ class SidebarDeliveryTest {
         val config = kotlin.io.path.createTempDirectory().toFile()
         try {
             config.resolve("advanced.yml").writeText("usingConfig: true\n")
-            config.resolve("scoreboard.yml").writeText("""
+            config.resolve("scoreboard.yml").writeText(
+                """
                 title: Home
                 showScores: true
                 rows:
@@ -142,7 +157,8 @@ class SidebarDeliveryTest {
                     rows: [Lobby]
                   world_the_end:
                     enabled: false
-            """.trimIndent())
+                """.trimIndent(),
+            )
             scenario("1.20.4", config) {
                 join("Alice")
                 advanceTo(5)
@@ -203,9 +219,18 @@ class SidebarDeliveryTest {
                 join("Bob")
                 val first = api.setSidebar(alice, "Stats", listOf("End", "", "End", "Start"))
                 advanceTo(2)
-                assertEquals(Sidebar("Stats", listOf(
-                    SidebarRow("Start", 3), SidebarRow("End", 2), SidebarRow("", 1), SidebarRow("End", 0)
-                )), client("Alice").sidebar)
+                assertEquals(
+                    Sidebar(
+                        "Stats",
+                        listOf(
+                            SidebarRow("Start", 3),
+                            SidebarRow("End", 2),
+                            SidebarRow("", 1),
+                            SidebarRow("End", 0),
+                        ),
+                    ),
+                    client("Alice").sidebar,
+                )
                 val count = packets("Alice").size
                 advanceTo(100)
                 assertEquals(count, packets("Alice").size, "unchanged rows")

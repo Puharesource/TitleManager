@@ -6,8 +6,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ScenarioTest {
@@ -74,7 +74,7 @@ class ScenarioTest {
                 assertEquals(listOf(1L, 1L, 1L), packets("Alice").map { it.tick })
                 assertEquals(
                     listOf(TitlePacket.Times(0, 70, 0), TitlePacket.Title("Hello"), TitlePacket.Subtitle("World")),
-                    decoded("Alice")
+                    decoded("Alice"),
                 )
                 assertEquals("World", client("Alice").subtitle)
                 assertEquals(emptyList(), packets("Bob"))

@@ -140,7 +140,9 @@ class SharedAnimationTest {
             val names = listOf("Alice", "Bob")
             for (name in names) {
                 api.setPlayerListHeaderAndFooter(
-                    join(name), "\${gradient:[0;200;0][sunset]ABC}", "\${cgradient:[0;200;0][sunset]ABC}"
+                    join(name),
+                    "\${gradient:[0;200;0][sunset]ABC}",
+                    "\${cgradient:[0;200;0][sunset]ABC}",
                 )
             }
             fun list(name: String) = client(name).apply { playerListOpen = true }.playerList!!

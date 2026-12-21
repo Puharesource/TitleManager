@@ -13,8 +13,11 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
 enum class Display(val capability: String) {
-    TITLE(RuntimeCapability.TITLES), ACTIONBAR(RuntimeCapability.ACTIONBAR),
-    BOSS_BAR(RuntimeCapability.BOSS_BAR), PLAYER_LIST(RuntimeCapability.PLAYER_LIST), SIDEBAR(RuntimeCapability.SIDEBAR)
+    TITLE(RuntimeCapability.TITLES),
+    ACTIONBAR(RuntimeCapability.ACTIONBAR),
+    BOSS_BAR(RuntimeCapability.BOSS_BAR),
+    PLAYER_LIST(RuntimeCapability.PLAYER_LIST),
+    SIDEBAR(RuntimeCapability.SIDEBAR),
 }
 
 data class HudWork(
@@ -25,7 +28,7 @@ data class HudWork(
     val packets: Int = 0,
     val bytes: Long = 0,
     val preparedFrames: Int = 0,
-    val formats: Int = 0
+    val formats: Int = 0,
 )
 
 data class HudOperation(val tick: Long, val player: String?, val display: Display?, val kind: Kind) {
@@ -40,7 +43,7 @@ fun Trace.work(ticks: LongRange = 0L..tick, player: String? = null, display: Dis
     var count = 0
     var bytes = 0L
     for (packet in packets) {
-        if (packet.tick !in ticks || player != null && packet.recipient != player) continue
+        if (packet.tick !in ticks || (player != null && packet.recipient != player)) continue
         if (display != null) {
             val surface = when (client.receive(packet)) {
                 is TitlePacket -> Display.TITLE
@@ -60,8 +63,10 @@ fun Trace.work(ticks: LongRange = 0L..tick, player: String? = null, display: Dis
         selected.count { it.kind == HudOperation.Kind.LOOKUP || it.kind == HudOperation.Kind.SAMPLE },
         selected.count { it.kind == HudOperation.Kind.CONVERSION },
         selected.count { it.kind == HudOperation.Kind.SCHEDULED },
-        count, bytes, selected.count { it.kind == HudOperation.Kind.FRAME },
-        selected.count { it.kind == HudOperation.Kind.FORMAT }
+        count,
+        bytes,
+        selected.count { it.kind == HudOperation.Kind.FRAME },
+        selected.count { it.kind == HudOperation.Kind.FORMAT },
     )
 }
 
@@ -71,7 +76,8 @@ internal class WorkRecorder(private val server: SimulatedServer) : HudObserver {
     private object SessionKey : CoroutineContext.Key<Session>
 
     private inner class Session(val player: String, val display: Display) :
-        AbstractCoroutineContextElement(SessionKey), ThreadContextElement<Session?> {
+        AbstractCoroutineContextElement(SessionKey),
+        ThreadContextElement<Session?> {
         private var lastRun: Long? = null
 
         override fun updateThreadContext(context: CoroutineContext): Session? {
@@ -91,8 +97,7 @@ internal class WorkRecorder(private val server: SimulatedServer) : HudObserver {
         }
     }
 
-    override fun session(player: String, capability: String): CoroutineContext =
-        Session(player, Display.entries.single { it.capability == capability })
+    override fun session(player: String, capability: String): CoroutineContext = Session(player, Display.entries.single { it.capability == capability })
 
     override fun <T> inSession(context: CoroutineContext, work: () -> T): T {
         val session = context[SessionKey] ?: return work()
@@ -112,7 +117,9 @@ internal class WorkRecorder(private val server: SimulatedServer) : HudObserver {
     var pending = 0
         private set
 
-    override fun pendingHandoffs(count: Int) { pending = count }
+    override fun pendingHandoffs(count: Int) {
+        pending = count
+    }
 
     override fun sample() {
         operations += HudOperation(server.workTick, null, null, HudOperation.Kind.SAMPLE)

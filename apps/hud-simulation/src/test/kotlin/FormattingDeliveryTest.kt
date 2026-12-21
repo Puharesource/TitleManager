@@ -4,7 +4,12 @@ import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.bukkit.api.sidebar
 import dev.tarkan.titlemanager.bukkit.configuration.convertTextOffline
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
-import dev.tarkan.titlemanager.hud.*
+import dev.tarkan.titlemanager.hud.ActionbarPacket
+import dev.tarkan.titlemanager.hud.PlayerListPacket
+import dev.tarkan.titlemanager.hud.Sidebar
+import dev.tarkan.titlemanager.hud.SidebarPacket
+import dev.tarkan.titlemanager.hud.SidebarRow
+import dev.tarkan.titlemanager.hud.TitlePacket
 import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.RichStyle
 import dev.tarkan.titlemanager.text.RichText
@@ -13,18 +18,26 @@ import dev.tarkan.titlemanager.text.richText
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.io.File
-import java.util.UUID
-import org.bukkit.event.player.PlayerResourcePackStatusEvent
-import org.bukkit.event.player.PlayerResourcePackStatusEvent.Status
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickEvent
-import net.kyori.adventure.text.`object`.ObjectContents
 import net.kyori.adventure.text.format.NamedTextColor
+import net.kyori.adventure.text.`object`.ObjectContents
+import org.bukkit.event.player.PlayerResourcePackStatusEvent
+import org.bukkit.event.player.PlayerResourcePackStatusEvent.Status
 import org.junit.jupiter.api.io.TempDir
 import org.koin.core.context.GlobalContext
-import kotlin.test.*
+import java.io.File
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class FormattingDeliveryTest {
     @Test
@@ -32,32 +45,35 @@ class FormattingDeliveryTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
         folder.resolve("scoreboard.yml").writeText("title: '\${rule}'\nrows: ['\${rule}']")
         folder.resolve("animations").mkdirs()
-        folder.resolve("animations/rule.txt").writeText("""
+        folder.resolve("animations/rule.txt").writeText(
+            """
             [4]<#ac6131><st>-----</st></#ac6131>
             [4]<font:hud:rule><bold>A<!bold>B</!bold>C</bold></font>
-        """.trimIndent())
-        for (version in listOf("1.20.4", "1.21.4")) scenario(version, folder) {
-            join("Alice")
-            for (tick in listOf(3L, 7L, 11L)) {
-                advanceTo(tick)
-                val board = assertNotNull(client("Alice").sidebar)
-                val title = assertNotNull(board.richTitle).runs()
-                assertEquals(title, board.rows.single().richText?.runs())
-                if (tick == 7L) {
-                    assertEquals("ABC", title.joinToString("") { it.text })
-                    assertEquals(listOf(true, false, true), title.map { it.style.bold })
-                    assertTrue(title.all { it.style.font == "hud:rule" })
-                } else {
-                    val rule = title.single()
-                    assertEquals("-----", rule.text)
-                    assertEquals("#ac6131", rule.style.color?.lowercase())
-                    assertEquals(true, rule.style.strikethrough)
-                    assertNull(rule.style.font)
+            """.trimIndent(),
+        )
+        for (version in listOf("1.20.4", "1.21.4")) {
+            scenario(version, folder) {
+                join("Alice")
+                for (tick in listOf(3L, 7L, 11L)) {
+                    advanceTo(tick)
+                    val board = assertNotNull(client("Alice").sidebar)
+                    val title = assertNotNull(board.richTitle).runs()
+                    assertEquals(title, board.rows.single().richText?.runs())
+                    if (tick == 7L) {
+                        assertEquals("ABC", title.joinToString("") { it.text })
+                        assertEquals(listOf(true, false, true), title.map { it.style.bold })
+                        assertTrue(title.all { it.style.font == "hud:rule" })
+                    } else {
+                        val rule = title.single()
+                        assertEquals("-----", rule.text)
+                        assertEquals("#ac6131", rule.style.color?.lowercase())
+                        assertEquals(true, rule.style.strikethrough)
+                        assertNull(rule.style.font)
+                    }
                 }
             }
         }
     }
-
 
     @Test
     fun `unsupported Player list shadows send one effective pair per session`(@TempDir folder: File) {
@@ -79,24 +95,36 @@ class FormattingDeliveryTest {
     @Test
     fun `API icons resolve like configured icons for each recipient without expanding adjacent literals`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
-        folder.resolve("icons.yml").writeText("""
+        folder.resolve("icons.yml").writeText(
+            """
             icons:
               badge: {head: "%{player}", fallback: "%{player}"}
               ruby: {sprite: "hud:item/ruby", atlas: items, fallback: Ruby}
               hidden: {head: "%{player}", fallback: ""}
-        """.trimIndent())
-        val built = richText("%{player}", shadow = TextShadow.disabled(), children = listOf(
-            HudText.icon("badge"), HudText.head("%{player}", hat = false), HudText.sprite("hud:item/ruby", "items", "Ruby"),
-            HudText.head("%{player}", hat = false, fallback = ""), richText("!")
-        ))
+            """.trimIndent(),
+        )
+        val built = richText(
+            "%{player}",
+            shadow = TextShadow.disabled(),
+            children = listOf(
+                HudText.icon("badge"),
+                HudText.head("%{player}", hat = false),
+                HudText.sprite("hud:item/ruby", "items", "Ruby"),
+                HudText.head("%{player}", hat = false, fallback = ""),
+                richText("!"),
+            ),
+        )
         scenario("1.21.5", folder) {
             for (name in listOf("Alice", "Bob")) {
                 val player = join(name)
                 api.showTitle(player, built)
-                api.setSidebar(player, sidebar {
-                    row(built)
-                    row("<!shadow><icon:badge><head:%{player}:false><icon:ruby><icon:hidden>!</!shadow>")
-                })
+                api.setSidebar(
+                    player,
+                    sidebar {
+                        row(built)
+                        row("<!shadow><icon:badge><head:%{player}:false><icon:ruby><icon:hidden>!</!shadow>")
+                    },
+                )
             }
             advanceTo(4)
             for (name in listOf("Alice", "Bob")) {
@@ -115,11 +143,13 @@ class FormattingDeliveryTest {
     @Test
     fun `truncating an animated icon alias keeps whole objects and graphemes`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
-        folder.resolve("placeholder.yml").writeText("""
+        folder.resolve("placeholder.yml").writeText(
+            """
             aliases:
               badge: '<gold><sprite:item/diamond>é<!shadow><head:%{player}:false></!shadow>👩🏽‍🚀!</gold>'
               stone: '<sprite:block/stone>'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.21.11", folder) {
             val context = GlobalContext.get().get<PlayerContextManager>().getContext(join("Alice"))
             val units = listOf("<sprite:item/diamond>", "é", "<!shadow><head:Alice:false></!shadow>", "👩🏽‍🚀", "!")
@@ -128,24 +158,32 @@ class FormattingDeliveryTest {
                 val frame = context.renderChatFrame("\${text_delete:%{badge|truncate:$count}}")
                 assertEquals(expected.runs(), frame.runs(), "count $count")
             }
-            assertEquals(InlineObject.Sprite("block/stone"),
-                context.renderChatFrame("%{stone|truncate:1|default:Missing}").runs().single().inlineObject)
-            assertEquals(HudText.sprite("item/diamond").runs(),
-                context.renderChatFrame("%{badge|strip|truncate:1}").runs())
+            assertEquals(
+                InlineObject.Sprite("block/stone"),
+                context.renderChatFrame("%{stone|truncate:1|default:Missing}").runs().single().inlineObject,
+            )
+            assertEquals(
+                HudText.sprite("item/diamond").runs(),
+                context.renderChatFrame("%{badge|strip|truncate:1}").runs(),
+            )
         }
     }
 
     @Test
     fun `animated Sidebar icons keep recipient alternatives while scrolling`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
-        folder.resolve("icons.yml").writeText("""
+        folder.resolve("icons.yml").writeText(
+            """
             icons:
               badge: {head: "%{player}", fallback: "%{papi:hud_rank}"}
-        """.trimIndent())
-        folder.resolve("scoreboard.yml").writeText("""
+            """.trimIndent(),
+        )
+        folder.resolve("scoreboard.yml").writeText(
+            """
             rows:
               - '${'$'}{marquee:[0;10;0][1]<icon:badge><sprite:block/stone>}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val ranks = (1..8).associate { "Player$it" to "Rank $it" }
         scenario("1.21.5", folder, integrations = IntegrationResponses(ranks = ranks)) {
             val requests = placeholderRequests
@@ -164,11 +202,13 @@ class FormattingDeliveryTest {
     fun `animated Player list treats styled icons as one character before choosing alternatives`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         val content = "<!shadow><sprite:item/diamond><green><head:%{player}:false></green>👩🏽‍🚀</!shadow>"
-        folder.resolve("player-list.yml").writeText("""
+        folder.resolve("player-list.yml").writeText(
+            """
             header: '<gold>${'$'}{text_write:$content}!</gold>'
             footer: '<gold>${'$'}{marquee:[0;20;0][1]$content}</gold>'
             updateIntervalMilliseconds: 50
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.21.5", folder) {
             join("Alice")
             val diamond = richText("Diamond", color = "gold", shadow = TextShadow.disabled())
@@ -190,21 +230,27 @@ class FormattingDeliveryTest {
     @Test
     fun `older Sidebar uses inline graphics alternatives even after a font pack fails`(@TempDir folder: File) {
         val pack = UUID.randomUUID()
-        folder.resolve("advanced.yml").writeText("""
+        folder.resolve("advanced.yml").writeText(
+            """
             textFormat: minimessage
             fontFallbacks:
               hud:coins: {packId: $pack, text: Coin}
-        """.trimIndent())
-        folder.resolve("icons.yml").writeText("""
+            """.trimIndent(),
+        )
+        folder.resolve("icons.yml").writeText(
+            """
             icons:
               coin: {sprite: "hud:item/coin", fallback: "\uE001"}
               portrait: {head: "%{player}", fallback: ""}
-        """.trimIndent())
-        folder.resolve("scoreboard.yml").writeText("""
+            """.trimIndent(),
+        )
+        folder.resolve("scoreboard.yml").writeText(
+            """
             rows:
               - {text: '<gold><!shadow>A<bold><font:hud:coins><icon:coin></font></bold>B</!shadow></gold>', value: '<sprite:item/diamond>'}
               - {text: '<icon:portrait>%{player}', value: 'Below'}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.21.5", folder) {
             val alice = join("Alice")
             advanceTo(5)
@@ -213,8 +259,14 @@ class FormattingDeliveryTest {
                 assertEquals(listOf("Diamond", "Below"), rows.map { it.value })
                 assertEquals("Alice", rows.last().text)
                 val style = RichStyle("gold", shadow = TextShadow.disabled())
-                assertEquals(listOf(RichText("A", style), RichText(label, style.copy(font = font, bold = true)),
-                    RichText("B", style)), rows.first().richText?.runs())
+                assertEquals(
+                    listOf(
+                        RichText("A", style),
+                        RichText(label, style.copy(font = font, bold = true)),
+                        RichText("B", style),
+                    ),
+                    rows.first().richText?.runs(),
+                )
             }
             checkRows("\uE001", "hud:coins")
             alice.server.pluginManager.callEvent(PlayerResourcePackStatusEvent(alice, pack, Status.FAILED_DOWNLOAD))
@@ -234,11 +286,13 @@ class FormattingDeliveryTest {
         folder.resolve("player-list.yml").writeText("header: '$span'\nfooter: '$span'")
         folder.resolve("scoreboard.yml").writeText("title: '$span'\nrows: [{text: '$span', value: '$span'}]")
         folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {roles: {text: '$span'}}")
-        folder.resolve("announcer.yml").writeText("""
+        folder.resolve("announcer.yml").writeText(
+            """
             enabled: true
             schedules:
               greet: {initialDelay: 2t, interval: 1m, messages: [{chat: ['$span']}]}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.21.9", folder) {
             val alice = join("Alice", returning = true)
             advanceTo(5)
@@ -251,35 +305,46 @@ class FormattingDeliveryTest {
             }
             val chat = assertNotNull(alice.nextComponentMessage()).compact()
             assertEquals(0x951267AB.toInt(), chat.shadowColor()?.value())
-            assertEquals(Component.`object`(ObjectContents.playerHead().name("Alice").hat(false).build()),
-                chat.shadowColor(null))
+            assertEquals(
+                Component.`object`(ObjectContents.playerHead().name("Alice").hat(false).build()),
+                chat.shadowColor(null),
+            )
             assertNull(hudWarning)
         }
     }
 
     @Test
     fun `native inline graphics match independent Title packets across the item atlas change`(@TempDir folder: File) {
-        folder.resolve("icons.yml").writeText("""
+        folder.resolve("icons.yml").writeText(
+            """
             icons:
               ruby: {sprite: "hud:item/ruby", atlas: "hud:art", fallback: Ruby}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val parsed = HudText.parse(
             """A<sprite:item/diamond><sprite:"hud:art":"hud:item/ruby"><head:Alice:false>""" +
-                "<head:12345678-1234-1234-1234-123456789abc><head:entity/player/wide/steve>"
+                "<head:12345678-1234-1234-1234-123456789abc><head:entity/player/wide/steve>",
         )
-        val built = richText("A", children = listOf(
-            HudText.sprite("item/diamond"), HudText.icon("ruby"), HudText.head("%{player}", hat = false),
-            HudText.head(UUID.fromString("12345678-1234-1234-1234-123456789abc")),
-            HudText.head("entity/player/wide/steve")
-        ))
+        val built = richText(
+            "A",
+            children = listOf(
+                HudText.sprite("item/diamond"),
+                HudText.icon("ruby"),
+                HudText.head("%{player}", hat = false),
+                HudText.head(UUID.fromString("12345678-1234-1234-1234-123456789abc")),
+                HudText.head("entity/player/wide/steve"),
+            ),
+        )
         for (version in listOf("1.21.11", "1.21.9")) {
             val reference = checkNotNull(javaClass.getResource("/formatting/$version-objects.hex")).readText().trim()
-            for (title in listOf(parsed, built)) scenario(version, folder) {
-                api.showTitle(join("Alice"), title)
-                advanceTo(2)
-                val packet = packets("Alice").single { it.id == 0x70 }
-                assertEquals(reference, packet.id.toString(16) + packet.payload.toHexString())
-                assertContains(assertNotNull(hudWarning), "Cannot verify hud:item/ruby")
+            for (title in listOf(parsed, built)) {
+                scenario(version, folder) {
+                    api.showTitle(join("Alice"), title)
+                    advanceTo(2)
+                    val packet = packets("Alice").single { it.id == 0x70 }
+                    assertEquals(reference, packet.id.toString(16) + packet.payload.toHexString())
+                    assertContains(assertNotNull(hudWarning), "Cannot verify hud:item/ruby")
+                }
             }
         }
     }
@@ -287,21 +352,25 @@ class FormattingDeliveryTest {
     @Test
     fun `a styled Sidebar score drops just the shadow on older servers`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
-        folder.resolve("scoreboard.yml").writeText("""
+        folder.resolve("scoreboard.yml").writeText(
+            """
             rows: [{text: Wins, showScore: true, scoreStyle: '<gold><!shadow>'}]
-        """.trimIndent())
-        for (version in listOf("1.21.3", "1.21.4")) scenario(version, folder) {
-            join("Alice")
-            advanceTo(5)
-            val row = assertNotNull(client("Alice").sidebar).rows.single()
-            assertEquals("§60", row.value)
-            val style = assertNotNull(row.richValue).runs().single().style
-            if (version == "1.21.3") {
-                assertNull(style.shadow)
-                assertContains(assertNotNull(hudWarning), "Sidebar score")
-            } else {
-                assertEquals(0, style.shadow?.argb)
-                assertNull(hudWarning)
+            """.trimIndent(),
+        )
+        for (version in listOf("1.21.3", "1.21.4")) {
+            scenario(version, folder) {
+                join("Alice")
+                advanceTo(5)
+                val row = assertNotNull(client("Alice").sidebar).rows.single()
+                assertEquals("§60", row.value)
+                val style = assertNotNull(row.richValue).runs().single().style
+                if (version == "1.21.3") {
+                    assertNull(style.shadow)
+                    assertContains(assertNotNull(hudWarning), "Sidebar score")
+                } else {
+                    assertEquals(0, style.shadow?.argb)
+                    assertNull(hudWarning)
+                }
             }
         }
     }
@@ -315,40 +384,47 @@ class FormattingDeliveryTest {
         folder.resolve("player-list.yml").writeText("header: '$span'\nfooter: '$span'")
         folder.resolve("scoreboard.yml").writeText("title: '$span'\nrows: [{text: '$span', value: '$span'}]")
         folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {roles: {text: '$span'}}")
-        folder.resolve("announcer.yml").writeText("""
+        folder.resolve("announcer.yml").writeText(
+            """
             enabled: true
             schedules:
               greet: {initialDelay: 2t, interval: 1m, messages: [{chat: ['$span']}]}
-        """.trimIndent())
-        for (version in listOf("1.21.3", "1.21.4", "1.21.5", "26.3")) scenario(version, folder) {
-            val alice = join("Alice", returning = true)
-            advanceTo(5)
-            val client = client("Alice").apply { playerListOpen = true }
-            val list = assertNotNull(client.playerList)
-            val board = assertNotNull(client.sidebar)
-            val row = board.rows.single()
-            val shadow = if (version == "1.21.3") null else 0x951267AB.toInt()
-            for ((field, value) in mapOf(
-                "Title" to client.richTitle, "subtitle" to client.richSubtitle,
-                "Actionbar" to client.richActionbar, "Boss bar" to client.bossBars.single().richText,
-                "Player list header" to list.richHeader, "Player list footer" to list.richFooter,
-                "Sidebar heading" to board.richTitle, "Sidebar row" to row.richText, "Sidebar value" to row.richValue
-            )) {
-                val run = assertNotNull(value, field).runs().single()
-                assertEquals("Go", run.text, field)
-                assertEquals("gold", run.style.color, field)
-                assertEquals(true, run.style.bold, field)
-                assertEquals(shadow, run.style.shadow?.argb, "$version $field")
-                if (shadow == null) assertContains(assertNotNull(hudWarning), field)
+            """.trimIndent(),
+        )
+        for (version in listOf("1.21.3", "1.21.4", "1.21.5", "26.3")) {
+            scenario(version, folder) {
+                val alice = join("Alice", returning = true)
+                advanceTo(5)
+                val client = client("Alice").apply { playerListOpen = true }
+                val list = assertNotNull(client.playerList)
+                val board = assertNotNull(client.sidebar)
+                val row = board.rows.single()
+                val shadow = if (version == "1.21.3") null else 0x951267AB.toInt()
+                for ((field, value) in mapOf(
+                    "Title" to client.richTitle, "subtitle" to client.richSubtitle,
+                    "Actionbar" to client.richActionbar, "Boss bar" to client.bossBars.single().richText,
+                    "Player list header" to list.richHeader, "Player list footer" to list.richFooter,
+                    "Sidebar heading" to board.richTitle, "Sidebar row" to row.richText, "Sidebar value" to row.richValue,
+                )) {
+                    val run = assertNotNull(value, field).runs().single()
+                    assertEquals("Go", run.text, field)
+                    assertEquals("gold", run.style.color, field)
+                    assertEquals(true, run.style.bold, field)
+                    assertEquals(shadow, run.style.shadow?.argb, "$version $field")
+                    if (shadow == null) assertContains(assertNotNull(hudWarning), field)
+                }
+                assertEquals(shadow, assertNotNull(alice.nextComponentMessage()).shadowColor()?.value())
+                val messages = decoded("Alice")
+                assertEquals(1, messages.filterIsInstance<TitlePacket.Title>().size)
+                assertEquals(1, messages.filterIsInstance<TitlePacket.Subtitle>().size)
+                assertEquals(1, messages.filterIsInstance<ActionbarPacket>().size)
+                assertEquals(1, messages.filterIsInstance<PlayerListPacket.HeaderFooter>().size)
+                if (shadow == null) {
+                    assertTrue(packets("Alice").none { "shadow_color" in it.payload.decodeToString() })
+                } else {
+                    assertNull(hudWarning)
+                }
             }
-            assertEquals(shadow, assertNotNull(alice.nextComponentMessage()).shadowColor()?.value())
-            val messages = decoded("Alice")
-            assertEquals(1, messages.filterIsInstance<TitlePacket.Title>().size)
-            assertEquals(1, messages.filterIsInstance<TitlePacket.Subtitle>().size)
-            assertEquals(1, messages.filterIsInstance<ActionbarPacket>().size)
-            assertEquals(1, messages.filterIsInstance<PlayerListPacket.HeaderFooter>().size)
-            if (shadow == null) assertTrue(packets("Alice").none { "shadow_color" in it.payload.decodeToString() })
-            else assertNull(hudWarning)
         }
     }
 
@@ -408,16 +484,20 @@ class FormattingDeliveryTest {
     @Test
     fun `named icons default to readable labels and diagnose custom art with no alternative`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
-        folder.resolve("icons.yml").writeText("""
+        folder.resolve("icons.yml").writeText(
+            """
             icons:
               bottle: {sprite: item/experience_bottle}
               portrait: {head: "%{uuid}"}
               ruby: {sprite: "hud:item/ruby"}
-        """.trimIndent())
-        folder.resolve("welcome-title.yml").writeText("""
+            """.trimIndent(),
+        )
+        folder.resolve("welcome-title.yml").writeText(
+            """
             title: '<icon:portrait> <icon:bottle><icon:ruby>!'
             delayMilliseconds: 0
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice", returning = true)
             advanceTo(3)
@@ -429,12 +509,14 @@ class FormattingDeliveryTest {
     @Test
     fun `named icon sources use recipient data and failed substitutions fall back without injecting markup`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: mixed")
-        folder.resolve("icons.yml").writeText("""
+        folder.resolve("icons.yml").writeText(
+            """
             icons:
               portrait: {head: "%{papi:hud_rank}", fallback: "%{player}"}
               ruby: {sprite: "myserver:item/%{papi:hud_rank}", atlas: items, fallback: "%{papi:hud_rank}"}
               missing: {sprite: "item/%{none}", fallback: "?"}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val unsafe = "foo><head:Other>"
         val ranks = IntegrationResponses(ranks = mapOf("Alice" to "ruby", "Eve" to unsafe))
         scenario("1.21.11", folder, integrations = ranks) {
@@ -445,10 +527,13 @@ class FormattingDeliveryTest {
                     val runs = context.renderChatFrame("<gold>A<icon:portrait><icon:ruby><icon:missing>B</gold>").runs()
                     assertTrue(runs.all { it.style.color == "gold" })
                     if (name == "Alice") {
-                        assertEquals(listOf(
-                            InlineObject.PlayerHead("ruby", fallback = "Alice"),
-                            InlineObject.Sprite("myserver:item/ruby", "items", "ruby")
-                        ), runs.mapNotNull { it.inlineObject })
+                        assertEquals(
+                            listOf(
+                                InlineObject.PlayerHead("ruby", fallback = "Alice"),
+                                InlineObject.Sprite("myserver:item/ruby", "items", "ruby"),
+                            ),
+                            runs.mapNotNull { it.inlineObject },
+                        )
                         assertEquals("A?B", runs.joinToString("") { it.text })
                     } else {
                         assertTrue(runs.none { it.inlineObject != null })
@@ -465,7 +550,8 @@ class FormattingDeliveryTest {
     @Test
     fun `named icons share definitions and distinguish an empty alternative from an omitted one`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
-        folder.resolve("icons.yml").writeText("""
+        folder.resolve("icons.yml").writeText(
+            """
             icons:
               currency: {sprite: item/emerald, fallback: "$"}
               level: {sprite: item/experience_bottle, fallback: "XP"}
@@ -473,12 +559,15 @@ class FormattingDeliveryTest {
               ruby: {sprite: "myserver:item/ruby", atlas: items, fallback: Ruby}
               portrait: {head: "%{player}", fallback: ""}
               account: {head: "%{player}"}
-        """.trimIndent())
-        folder.resolve("welcome-title.yml").writeText("""
+            """.trimIndent(),
+        )
+        folder.resolve("welcome-title.yml").writeText(
+            """
             title: '<gold><icon:portrait>%{player} <icon:currency>10</gold>!'
             subtitle: '<icon:player> <icon:account> <icon:currency><icon:level> <icon:ruby>'
             delayMilliseconds: 0
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             val people = listOf("Alice", "Bob")
             for (name in people) join(name, returning = true)
@@ -494,8 +583,11 @@ class FormattingDeliveryTest {
     fun `head substitutions accept identities and texture keys but never introduce tags or arguments`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
         val sources = mapOf(
-            "Alice" to "12345678-1234-1234-1234-123456789abc", "Bob" to "hud:skins/ruby",
-            "Eve" to "Eve:false><click:run_command:/bad><head:Mallory", "Alex" to "", "Sam" to "Bob:false"
+            "Alice" to "12345678-1234-1234-1234-123456789abc",
+            "Bob" to "hud:skins/ruby",
+            "Eve" to "Eve:false><click:run_command:/bad><head:Mallory",
+            "Alex" to "",
+            "Sam" to "Bob:false",
         )
         scenario("1.21.11", folder, integrations = IntegrationResponses(ranks = sources)) {
             val people = sources.keys.associateWith { GlobalContext.get().get<PlayerContextManager>().getContext(join(it)) }
@@ -533,10 +625,14 @@ class FormattingDeliveryTest {
     @Test
     fun `sprite keys resolve once per viewer and missing or unsafe substitutions hide only the object`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
-        val ranks = IntegrationResponses(ranks = mapOf(
-            "Alice" to "item/diamond", "Bob" to "hud:item/ruby",
-            "Eve" to "items:item/diamond><click:run_command:/bad><head:Mallory", "Alex" to ""
-        ))
+        val ranks = IntegrationResponses(
+            ranks = mapOf(
+                "Alice" to "item/diamond",
+                "Bob" to "hud:item/ruby",
+                "Eve" to "items:item/diamond><click:run_command:/bad><head:Mallory",
+                "Alex" to "",
+            ),
+        )
         scenario("1.21.11", folder, integrations = ranks) {
             val people = ranks.ranks.keys.associateWith { GlobalContext.get().get<PlayerContextManager>().getContext(join(it)) }
             val source = "<gold>A<sprite:%{papi:hud_rank}><sprite:item/%{missing-provider}>" +
@@ -624,29 +720,35 @@ class FormattingDeliveryTest {
 
     @Test
     fun `older Title routes retain neighbouring text and a readable name while legacy strings keep inline syntax`() {
-        for (version in listOf("1.15.2", "1.20.4", "1.21.5")) scenario(version) {
-            val alice = join("Alice")
-            api.showTitle(alice, HudText.parse("H<head:ell>o"))
-            advanceTo(3)
-            assertEquals("Hello", client("Alice").title)
-            val reference = helloReferences.single { it.version == version && it.adapter == adapter }
-            val packet = packets("Alice")[1]
-            assertEquals(reference.packets[1], packet.id.toString(16) + packet.payload.toHexString())
-            assertContains(assertNotNull(hudWarning), "Title")
+        for (version in listOf("1.15.2", "1.20.4", "1.21.5")) {
+            scenario(version) {
+                val alice = join("Alice")
+                api.showTitle(alice, HudText.parse("H<head:ell>o"))
+                advanceTo(3)
+                assertEquals("Hello", client("Alice").title)
+                val reference = helloReferences.single { it.version == version && it.adapter == adapter }
+                val packet = packets("Alice")[1]
+                assertEquals(reference.packets[1], packet.id.toString(16) + packet.payload.toHexString())
+                assertContains(assertNotNull(hudWarning), "Title")
 
-            val literal = "A<sprite:block/stone><head:Alice>B"
-            api.showTitle(alice, literal, "")
-            advanceTo(6)
-            assertEquals(literal, client("Alice").title)
+                val literal = "A<sprite:block/stone><head:Alice>B"
+                api.showTitle(alice, literal, "")
+                advanceTo(6)
+                assertEquals(literal, client("Alice").title)
+            }
         }
     }
 
     @Test
     fun `inline identifiers stay in their own arguments on repeated player refreshes`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: mixed")
-        val ranks = IntegrationResponses(ranks = mapOf(
-            "Alice" to "diamond", "Bob" to "ruby", "Eve" to "Eve:false><click:run_command:/bad><head:Mallory"
-        ))
+        val ranks = IntegrationResponses(
+            ranks = mapOf(
+                "Alice" to "diamond",
+                "Bob" to "ruby",
+                "Eve" to "Eve:false><click:run_command:/bad><head:Mallory",
+            ),
+        )
         scenario("1.20.4", folder, integrations = ranks) {
             val people = ranks.ranks.keys.associateWith { GlobalContext.get().get<PlayerContextManager>().getContext(join(it)) }
             val source = "<gold>A<head:%{player}><sprite:items:\"hud:item/%{papi:hud_rank}\"><head:%hud_rank%:false>B</gold>"
@@ -676,7 +778,7 @@ class FormattingDeliveryTest {
     private val expected = listOf(
         RichText("Hi ", heading),
         RichText("A", heading.copy(color = "green", bold = false)),
-        RichText("!", heading)
+        RichText("!", heading),
     )
 
     private fun Scenario.assertReference(version: String, index: Int) {
@@ -718,28 +820,35 @@ class FormattingDeliveryTest {
     @Test
     fun `animated shine keeps font and decoration as the highlight moves`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: mixed")
-        folder.resolve("player-list.yml").writeText("""
+        folder.resolve("player-list.yml").writeText(
+            """
             header: '${'$'}{shine:[0;10;0][&3;&b]<font:hud:heading><bold>🪐é</bold></font>}'
             updateIntervalMilliseconds: 50
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice")
             advanceTo(14)
             val runs = client("Alice").apply { playerListOpen = true }.playerList?.richHeader?.runs()
-            assertEquals(listOf(
-                RichText("🪐", heading.copy(color = "aqua")),
-                RichText("e\u0301", heading.copy(color = "dark_aqua"))
-            ), runs)
+            assertEquals(
+                listOf(
+                    RichText("🪐", heading.copy(color = "aqua")),
+                    RichText("e\u0301", heading.copy(color = "dark_aqua")),
+                ),
+                runs,
+            )
         }
     }
 
     @Test
     fun `animated gradients count visible characters and keep styled player values local`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: minimessage")
-        folder.resolve("gradients.yml").writeText("""
+        folder.resolve("gradients.yml").writeText(
+            """
             gradients:
               test: {colorSpace: HSL, precision: 2, colors: ['#ff0000', '#00ff00']}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             val people = (1..12).map { "Player$it" }.associateWith {
                 GlobalContext.get().get<PlayerContextManager>().getContext(join(it))
@@ -748,12 +857,15 @@ class FormattingDeliveryTest {
             repeat(4) {
                 for ((name, context) in people) {
                     val runs = context.renderChatFrame("<gold>\${gradient:[test]$content}!</gold>").runs()
-                    assertEquals(listOf(
-                        RichText("🪐", heading.copy(color = "#FF0000")),
-                        RichText("e\u0301", heading.copy(color = "#FFFF00")),
-                        RichText(name, heading.copy(color = "green", bold = false)),
-                        richText("!", color = "gold")
-                    ), runs)
+                    assertEquals(
+                        listOf(
+                            RichText("🪐", heading.copy(color = "#FF0000")),
+                            RichText("e\u0301", heading.copy(color = "#FFFF00")),
+                            RichText(name, heading.copy(color = "green", bold = false)),
+                            richText("!", color = "gold"),
+                        ),
+                        runs,
+                    )
                 }
             }
         }
@@ -763,11 +875,13 @@ class FormattingDeliveryTest {
     fun `animated Player list clips nested spans at complete characters`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         val content = "<font:hud:heading><bold>🪐<green><!bold>e\u0301</!bold></green></bold></font>"
-        folder.resolve("player-list.yml").writeText("""
+        folder.resolve("player-list.yml").writeText(
+            """
             header: '<gold>${'$'}{text_write:$content}!</gold>'
             footer: '<gold>${'$'}{marquee:[0;20;0][1]$content}</gold>'
             updateIntervalMilliseconds: 50
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice")
             val planet = RichText("🪐", heading)
@@ -790,10 +904,12 @@ class FormattingDeliveryTest {
     fun `named style shorthand decorates visible Sidebar scores`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         folder.resolve("styles.yml").writeText("styles: {heading: {color: gold, bold: true}}")
-        folder.resolve("scoreboard.yml").writeText("""
+        folder.resolve("scoreboard.yml").writeText(
+            """
             showScores: true
             rows: [{text: Wins, scoreStyle: '<style:heading>'}]
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice")
             advanceTo(5)
@@ -804,14 +920,16 @@ class FormattingDeliveryTest {
     @Test
     fun `a named style supplies literal fallback text for its logo on string transports`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
-        folder.resolve("styles.yml").writeText("""
+        folder.resolve("styles.yml").writeText(
+            """
             styles:
               server-logo:
                 font: "myserver:logo"
                 fallback:
                   font: "minecraft:default"
                   text: "My Server"
-        """.trimIndent())
+            """.trimIndent(),
+        )
         folder.resolve("welcome-title.yml").writeText("title: '<gold><style:server-logo>\uE000</style>!</gold>'\ndelayMilliseconds: 0")
         scenario("1.15.2", folder) {
             join("Alice", returning = true)
@@ -824,36 +942,51 @@ class FormattingDeliveryTest {
     @Test
     fun `named style overrides stay local across mixed mode placeholders and repeated refreshes`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: legacy")
-        folder.resolve("styles.yml").writeText("""
+        folder.resolve("styles.yml").writeText(
+            """
             styles:
               badge: {color: gold, bold: true, italic: false, underlined: true, obfuscated: false, strikethrough: false}
-        """.trimIndent())
-        folder.resolve("placeholder.yml").writeText("""
+            """.trimIndent(),
+        )
+        folder.resolve("placeholder.yml").writeText(
+            """
             aliases:
               badge: '<style:badge>Hi <green><!bold>%{name}</!bold></green>!</style>'
-        """.trimIndent())
-        folder.resolve("player-list.yml").writeText("""
+            """.trimIndent(),
+        )
+        folder.resolve("player-list.yml").writeText(
+            """
             textFormat: mixed
             header: '<red><italic>%{badge}?</italic></red>.'
             footer: '&aReady'
             updateIntervalMilliseconds: 50
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             val names = (1..16).map { "Player$it" }
             names.forEach { join(it) }
-            val badge = RichStyle("gold", bold = true, italic = false, underlined = true,
-                obfuscated = false, strikethrough = false)
+            val badge = RichStyle(
+                "gold",
+                bold = true,
+                italic = false,
+                underlined = true,
+                obfuscated = false,
+                strikethrough = false,
+            )
             for (tick in listOf(5L, 25L)) {
                 advanceTo(tick)
                 for (name in names) {
                     val list = client(name).apply { playerListOpen = true }.playerList
-                    assertEquals(listOf(
-                        RichText("Hi ", badge),
-                        RichText(name, badge.copy(color = "green", bold = false)),
-                        RichText("!", badge),
-                        richText("?", color = "red", italic = true),
-                        richText(".")
-                    ), list?.richHeader?.runs())
+                    assertEquals(
+                        listOf(
+                            RichText("Hi ", badge),
+                            RichText(name, badge.copy(color = "green", bold = false)),
+                            RichText("!", badge),
+                            richText("?", color = "red", italic = true),
+                            richText("."),
+                        ),
+                        list?.richHeader?.runs(),
+                    )
                     assertEquals("§aReady", list?.footer)
                     assertEquals(1, decoded(name).filterIsInstance<PlayerListPacket.HeaderFooter>().size)
                 }
@@ -894,11 +1027,13 @@ class FormattingDeliveryTest {
     fun `a late pack failure updates static logos on persistent displays without duplicating bars`(@TempDir folder: File) {
         val pack = UUID.randomUUID()
         val logo = "<font:myserver:logo>\uE000</font>"
-        folder.resolve("advanced.yml").writeText("""
+        folder.resolve("advanced.yml").writeText(
+            """
             textFormat: minimessage
             fontFallbacks:
               myserver:logo: {packId: $pack, text: My Server}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         folder.resolve("player-list.yml").writeText("header: '$logo'\nfooter: '$logo'\nupdateIntervalMilliseconds: 50")
         folder.resolve("scoreboard.yml").writeText("title: '$logo'\nrows: [{text: '$logo', value: '$logo'}]")
         folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {roles: {text: '$logo'}}")
@@ -934,74 +1069,86 @@ class FormattingDeliveryTest {
     @Test
     fun `the required pack controls the logo and heading per viewer without assuming glyph coverage`(@TempDir folder: File) {
         val pack = UUID.randomUUID()
-        folder.resolve("advanced.yml").writeText("""
+        folder.resolve("advanced.yml").writeText(
+            """
             usingConfig: false
             textFormat: minimessage
             fontFallbacks:
               myserver:heading: {packId: $pack}
               myserver:logo: {packId: $pack, text: My Server}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val source = "<font:minecraft:uniform><gold><font:myserver:heading>Hi </font>" +
             "<font:myserver:logo><green>\uE000</green></font>!</gold></font>"
         val title = HudText.parse(source)
-        for (route in titleTarget("1.20.4").adapters) scenario("1.20.4", folder, adapter = route) {
-            val alice = join("Alice")
-            val bob = join("Bob")
-            val events = alice.server.pluginManager
-            events.callEvent(PlayerResourcePackStatusEvent(alice, pack, Status.SUCCESSFULLY_LOADED))
-            events.callEvent(PlayerResourcePackStatusEvent(bob, pack, Status.DECLINED))
-            api.showTitle(alice, title)
-            api.showTitle(bob, title)
-            advanceTo(3)
-            assertEquals(title.runs(), client("Alice").richTitle?.runs())
-            val replacement = listOf(
-                richText("Hi ", color = "gold", font = "minecraft:default"),
-                richText("My Server", color = "green", font = "minecraft:default"),
-                richText("!", color = "gold", font = "minecraft:uniform")
-            )
-            assertEquals(replacement, client("Bob").richTitle?.runs())
-            val warning = assertNotNull(hudWarning)
-            assertContains(warning, "pack is unavailable")
-            assertContains(warning, "fallback text")
-            assertFalse("unknown" in warning)
+        for (route in titleTarget("1.20.4").adapters) {
+            scenario("1.20.4", folder, adapter = route) {
+                val alice = join("Alice")
+                val bob = join("Bob")
+                val events = alice.server.pluginManager
+                events.callEvent(PlayerResourcePackStatusEvent(alice, pack, Status.SUCCESSFULLY_LOADED))
+                events.callEvent(PlayerResourcePackStatusEvent(bob, pack, Status.DECLINED))
+                api.showTitle(alice, title)
+                api.showTitle(bob, title)
+                advanceTo(3)
+                assertEquals(title.runs(), client("Alice").richTitle?.runs())
+                val replacement = listOf(
+                    richText("Hi ", color = "gold", font = "minecraft:default"),
+                    richText("My Server", color = "green", font = "minecraft:default"),
+                    richText("!", color = "gold", font = "minecraft:uniform"),
+                )
+                assertEquals(replacement, client("Bob").richTitle?.runs())
+                val warning = assertNotNull(hudWarning)
+                assertContains(warning, "pack is unavailable")
+                assertContains(warning, "fallback text")
+                assertFalse("unknown" in warning)
 
-            events.callEvent(PlayerResourcePackStatusEvent(alice, UUID.randomUUID(), Status.DECLINED))
-            events.callEvent(PlayerResourcePackStatusEvent(bob, pack, Status.ACCEPTED))
-            api.showTitle(alice, title)
-            api.showTitle(bob, title)
-            advanceTo(6)
-            assertEquals(title.runs(), client("Alice").richTitle?.runs())
-            assertEquals(title.runs(), client("Bob").richTitle?.runs())
-            assertContains(assertNotNull(hudWarning), "pack status is unknown")
+                events.callEvent(PlayerResourcePackStatusEvent(alice, UUID.randomUUID(), Status.DECLINED))
+                events.callEvent(PlayerResourcePackStatusEvent(bob, pack, Status.ACCEPTED))
+                api.showTitle(alice, title)
+                api.showTitle(bob, title)
+                advanceTo(6)
+                assertEquals(title.runs(), client("Alice").richTitle?.runs())
+                assertEquals(title.runs(), client("Bob").richTitle?.runs())
+                assertContains(assertNotNull(hudWarning), "pack status is unknown")
+            }
         }
     }
 
     @Test
     fun `a logo on string transports uses the configured literal once and restores the greeting`(@TempDir folder: File) {
         val logo = "<gold>Hi <font:myserver:logo><green><bold>\uE000</bold></green></font>!</gold>"
-        folder.resolve("advanced.yml").writeText("""
+        folder.resolve("advanced.yml").writeText(
+            """
             textFormat: minimessage
             fontFallbacks:
               myserver:logo: {font: minecraft:default, text: My Server}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         folder.resolve("welcome-title.yml").writeText("title: '$logo'\nsubtitle: '$logo'\ndelayMilliseconds: 0")
         folder.resolve("welcome-actionbar.yml").writeText("title: '$logo'\ndelayMilliseconds: 0")
         folder.resolve("player-list.yml").writeText("header: '$logo'\nfooter: '$logo'")
         folder.resolve("scoreboard.yml").writeText("title: '$logo'\nrows: [{text: '$logo', showScore: true}]")
         folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {roles: {text: '$logo'}}")
-        folder.resolve("announcer.yml").writeText("""
+        folder.resolve("announcer.yml").writeText(
+            """
             enabled: true
             schedules:
               greet: {initialDelay: 2t, interval: 1m, messages: [{chat: ['$logo']}]}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.15.2", folder) {
             val alice = join("Alice", returning = true)
             advanceTo(5)
             val client = client("Alice").apply { playerListOpen = true }
             val legacy = "§6Hi §a§lMy Server§6!"
-            for (field in listOf(client.title, client.subtitle, client.actionbar, client.playerList?.header,
+            for (field in listOf(
+                client.title, client.subtitle, client.actionbar, client.playerList?.header,
                 client.playerList?.footer, client.sidebar?.title, client.sidebar?.rows?.single()?.text,
-                client.bossBars.single().text, alice.nextMessage())) assertEquals(legacy, field)
+                client.bossBars.single().text, alice.nextMessage(),
+            )) {
+                assertEquals(legacy, field)
+            }
             val warning = assertNotNull(hudWarning)
             assertContains(warning, "myserver:logo")
             assertContains(warning, "fallback text")
@@ -1013,15 +1160,17 @@ class FormattingDeliveryTest {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("welcome-title.yml").writeText("title: '$greeting'\nsubtitle: '$greeting'\ndelayMilliseconds: 0")
-        for (version in listOf("1.20.2", "1.20.4")) for (path in titleTarget(version).adapters) {
-            scenario(version, folder, adapter = path) {
-                join("Alice", returning = true)
-                advanceTo(3)
-                assertReference(version, 0)
-                assertReference(version, 1)
-                assertEquals(expected, client("Alice").richTitle?.runs(), path)
-                assertEquals(expected, client("Alice").richSubtitle?.runs(), path)
-                assertContains(assertNotNull(hudWarning), "pack status is unknown")
+        for (version in listOf("1.20.2", "1.20.4")) {
+            for (path in titleTarget(version).adapters) {
+                scenario(version, folder, adapter = path) {
+                    join("Alice", returning = true)
+                    advanceTo(3)
+                    assertReference(version, 0)
+                    assertReference(version, 1)
+                    assertEquals(expected, client("Alice").richTitle?.runs(), path)
+                    assertEquals(expected, client("Alice").richSubtitle?.runs(), path)
+                    assertContains(assertNotNull(hudWarning), "pack status is unknown")
+                }
             }
         }
     }
@@ -1030,12 +1179,14 @@ class FormattingDeliveryTest {
     fun `the greeting keeps its font through Paper and Spigot Actionbars`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         folder.resolve("welcome-actionbar.yml").writeText("title: '$greeting'\ndelayMilliseconds: 0")
-        for (version in listOf("1.16.1", "1.16.5", "1.17.1", "1.20.2", "1.20.4")) for (path in titleTarget(version).adapters) {
-            scenario(version, folder, adapter = path) {
-                join("Alice", returning = true)
-                advanceTo(3)
-                assertReference(version, 2)
-                assertEquals(expected, client("Alice").richActionbar?.runs(), path)
+        for (version in listOf("1.16.1", "1.16.5", "1.17.1", "1.20.2", "1.20.4")) {
+            for (path in titleTarget(version).adapters) {
+                scenario(version, folder, adapter = path) {
+                    join("Alice", returning = true)
+                    advanceTo(3)
+                    assertReference(version, 2)
+                    assertEquals(expected, client("Alice").richActionbar?.runs(), path)
+                }
             }
         }
     }
@@ -1044,14 +1195,16 @@ class FormattingDeliveryTest {
     fun `the greeting keeps its font in both Player list fields on component transports`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         folder.resolve("player-list.yml").writeText("header: '$greeting'\nfooter: '$greeting'")
-        for (version in listOf("1.16.1", "1.20.2", "1.20.4")) for (path in titleTarget(version).adapters) {
-            scenario(version, folder, adapter = path) {
-                join("Alice")
-                advanceTo(3)
-                val list = client("Alice").apply { playerListOpen = true }.playerList
-                assertReference(version, 3)
-                assertEquals(expected, list?.richHeader?.runs(), path)
-                assertEquals(expected, list?.richFooter?.runs(), path)
+        for (version in listOf("1.16.1", "1.20.2", "1.20.4")) {
+            for (path in titleTarget(version).adapters) {
+                scenario(version, folder, adapter = path) {
+                    join("Alice")
+                    advanceTo(3)
+                    val list = client("Alice").apply { playerListOpen = true }.playerList
+                    assertReference(version, 3)
+                    assertEquals(expected, list?.richHeader?.runs(), path)
+                    assertEquals(expected, list?.richFooter?.runs(), path)
+                }
             }
         }
     }
@@ -1059,22 +1212,29 @@ class FormattingDeliveryTest {
     @Test
     fun `the greeting keeps its font in Sidebar headings labels and values`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
-        folder.resolve("scoreboard.yml").writeText("""
+        folder.resolve("scoreboard.yml").writeText(
+            """
             title: '$greeting'
             rows:
               - {text: '$greeting', showScore: true}
               - {text: 'Value', value: '$greeting'}
-        """.trimIndent())
-        for (version in listOf("1.20.2", "1.20.4")) for (path in titleTarget(version).adapters) {
-            scenario(version, folder, adapter = path) {
-                join("Alice")
-                advanceTo(3)
-                val board = assertNotNull(client("Alice").sidebar)
-                assertEquals(expected, board.richTitle?.runs(), path)
-                assertEquals(expected, board.rows.first().richText?.runs(), path)
-                val value = board.rows.last()
-                if (version == "1.20.4") assertEquals(expected, value.richValue?.runs(), path)
-                else assertEquals(expected, value.richText?.runs()?.takeLast(3), path)
+            """.trimIndent(),
+        )
+        for (version in listOf("1.20.2", "1.20.4")) {
+            for (path in titleTarget(version).adapters) {
+                scenario(version, folder, adapter = path) {
+                    join("Alice")
+                    advanceTo(3)
+                    val board = assertNotNull(client("Alice").sidebar)
+                    assertEquals(expected, board.richTitle?.runs(), path)
+                    assertEquals(expected, board.rows.first().richText?.runs(), path)
+                    val value = board.rows.last()
+                    if (version == "1.20.4") {
+                        assertEquals(expected, value.richValue?.runs(), path)
+                    } else {
+                        assertEquals(expected, value.richText?.runs()?.takeLast(3), path)
+                    }
+                }
             }
         }
     }
@@ -1082,43 +1242,51 @@ class FormattingDeliveryTest {
     @Test
     fun `a live Boss bar sends the greeting once and updates the same bar on Paper`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
-        folder.resolve("boss-bars.yml").writeText("""
+        folder.resolve("boss-bars.yml").writeText(
+            """
             enabled: true
             bars:
               roles: {text: '$greeting %{online}'}
-        """.trimIndent())
-        for (version in listOf("1.20.2", "1.20.4")) scenario(version, folder) {
-            join("Alice")
-            advanceTo(4)
-            val bar = client("Alice").bossBars.single()
-            assertTrue(packets("Alice").any { "hud:heading" in it.payload.decodeToString() })
-            join("Bob")
-            advanceTo(25)
-            val next = client("Alice").bossBars.single()
-            assertEquals(bar.id, next.id)
-            assertEquals(expected, next.richText?.runs()?.take(3))
-            assertEquals(2, packets("Alice").count { "hud:heading" in it.payload.decodeToString() })
-            assertTrue(next.text.endsWith(" 2"), next.text)
+            """.trimIndent(),
+        )
+        for (version in listOf("1.20.2", "1.20.4")) {
+            scenario(version, folder) {
+                join("Alice")
+                advanceTo(4)
+                val bar = client("Alice").bossBars.single()
+                assertTrue(packets("Alice").any { "hud:heading" in it.payload.decodeToString() })
+                join("Bob")
+                advanceTo(25)
+                val next = client("Alice").bossBars.single()
+                assertEquals(bar.id, next.id)
+                assertEquals(expected, next.richText?.runs()?.take(3))
+                assertEquals(2, packets("Alice").count { "hud:heading" in it.payload.decodeToString() })
+                assertTrue(next.text.endsWith(" 2"), next.text)
+            }
         }
     }
 
     @Test
     fun `an Announcement delivers the nested greeting to chat on Spigot and Paper`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("announcer.yml").writeText("""
+        folder.resolve("announcer.yml").writeText(
+            """
             enabled: true
             textFormat: minimessage
             messages:
               welcome: {chat: ['$greeting']}
             schedules:
               greet: {initialDelay: 2t, interval: 1m, messages: [welcome]}
-        """.trimIndent())
-        for (version in listOf("1.16.5", "1.17.1", "1.20.4")) scenario(version, folder) {
-            val alice = join("Alice", returning = true)
-            advanceTo(4)
-            val received = assertNotNull(alice.nextComponentMessage())
-            val json = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(received)
-            assertEquals(expected, HudText.fromAdventureJson(json).runs())
+            """.trimIndent(),
+        )
+        for (version in listOf("1.16.5", "1.17.1", "1.20.4")) {
+            scenario(version, folder) {
+                val alice = join("Alice", returning = true)
+                advanceTo(4)
+                val received = assertNotNull(alice.nextComponentMessage())
+                val json = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(received)
+                assertEquals(expected, HudText.fromAdventureJson(json).runs())
+            }
         }
     }
 
@@ -1130,11 +1298,13 @@ class FormattingDeliveryTest {
         folder.resolve("player-list.yml").writeText("header: '$greeting'\nfooter: '$greeting'")
         folder.resolve("scoreboard.yml").writeText("title: '$greeting'\nrows: [{text: '$greeting', showScore: true}]")
         folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {roles: {text: '$greeting'}}")
-        folder.resolve("announcer.yml").writeText("""
+        folder.resolve("announcer.yml").writeText(
+            """
             enabled: true
             schedules:
               greet: {initialDelay: 2t, interval: 1m, messages: [{chat: ['$greeting']}]}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.15.2", folder) {
             val alice = join("Alice", returning = true)
             advanceTo(5)
@@ -1150,8 +1320,12 @@ class FormattingDeliveryTest {
             assertEquals(legacy, client.bossBars.single().text)
             assertEquals(legacy, alice.nextMessage())
             val warning = assertNotNull(hudWarning)
-            for (surface in listOf("Title", "subtitle", "Actionbar", "Player list header", "Player list footer",
-                "Sidebar heading", "Sidebar row", "Boss bar", "Announcement chat")) assertContains(warning, surface)
+            for (surface in listOf(
+                "Title", "subtitle", "Actionbar", "Player list header", "Player list footer",
+                "Sidebar heading", "Sidebar row", "Boss bar", "Announcement chat",
+            )) {
+                assertContains(warning, surface)
+            }
         }
     }
 
@@ -1202,12 +1376,14 @@ class FormattingDeliveryTest {
     @Test
     fun `a live Boss bar restores the enclosing colour across viewers and refreshes`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("boss-bars.yml").writeText("""
+        folder.resolve("boss-bars.yml").writeText(
+            """
             enabled: true
             textFormat: minimessage
             bars:
               roles: {text: '<gold><font:hud:rank>%{papi:hud_rank}!</font></gold>'}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val ranks = IntegrationResponses(ranks = (1..10).associate { "Viewer$it" to "§aGuide$it" })
         scenario("1.20.4", folder, integrations = ranks) {
             for (name in ranks.ranks.keys) join(name)
@@ -1216,7 +1392,7 @@ class FormattingDeliveryTest {
             advanceTo(25)
             for ((name, rank) in ranks.ranks) {
                 assertEquals(initial[name], client(name).bossBars.single())
-                assertEquals("${rank}§6!", client(name).bossBars.single().text)
+                assertEquals("$rank§6!", client(name).bossBars.single().text)
                 assertEquals(1, packets(name).count { "hud:rank" in it.payload.decodeToString() })
             }
         }
@@ -1234,11 +1410,14 @@ class FormattingDeliveryTest {
             val context = GlobalContext.get().get<PlayerContextManager>().getContext(join("Alice"))
             val preview = context.renderChatFrame("<gold>Hi \${chat}!</gold>")
             advanceTo(50)
-            assertEquals(listOf(
-                RichText("Hi ", RichStyle("gold")),
-                RichText("Alice", RichStyle("green")),
-                RichText("!", RichStyle("gold"))
-            ), preview.runs())
+            assertEquals(
+                listOf(
+                    RichText("Hi ", RichStyle("gold")),
+                    RichText("Alice", RichStyle("green")),
+                    RichText("!", RichStyle("gold")),
+                ),
+                preview.runs(),
+            )
             assertEquals(0, placeholderRequests)
         }
     }
@@ -1251,24 +1430,29 @@ class FormattingDeliveryTest {
             join("Alice", returning = true).displayName(
                 Component.text("&a<red>ace", NamedTextColor.GREEN)
                     .font(Key.key("hud:nick"))
-                    .clickEvent(ClickEvent.runCommand("/bad"))
+                    .clickEvent(ClickEvent.runCommand("/bad")),
             )
             advanceTo(3)
-            assertEquals(listOf(
-                RichText("&A<RED>ACE", RichStyle("green", font = "hud:nick")),
-                RichText("!", RichStyle("gold"))
-            ), assertNotNull(client("Alice").richTitle).runs())
+            assertEquals(
+                listOf(
+                    RichText("&A<RED>ACE", RichStyle("green", font = "hud:nick")),
+                    RichText("!", RichStyle("gold")),
+                ),
+                assertNotNull(client("Alice").richTitle).runs(),
+            )
         }
     }
 
     @Test
     fun `visible edits preserve configured fonts and nested colours in a file frame`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
-        folder.resolve("placeholder.yml").writeText("""
+        folder.resolve("placeholder.yml").writeText(
+            """
             aliases:
               rank: '<font:hud:ranks><green>vip</green></font>'
               badge: '<bold>%{rank} %{name}</bold>'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         folder.resolve("animations/badge.txt").apply {
             parentFile.mkdirs()
             writeText("[0;20;0]<aqua>%{badge|upper|truncate:7}")
@@ -1277,12 +1461,15 @@ class FormattingDeliveryTest {
         scenario("1.20.4", folder, adapter = "nms-v1_20_R3") {
             join("Alice", returning = true)
             advanceTo(3)
-            assertEquals(listOf(
-                RichText("Hi ", RichStyle("gold")),
-                RichText("VIP", RichStyle("green", font = "hud:ranks", bold = true)),
-                RichText(" ALI", RichStyle("aqua", bold = true)),
-                RichText("!", RichStyle("gold"))
-            ), assertNotNull(client("Alice").richTitle).runs())
+            assertEquals(
+                listOf(
+                    RichText("Hi ", RichStyle("gold")),
+                    RichText("VIP", RichStyle("green", font = "hud:ranks", bold = true)),
+                    RichText(" ALI", RichStyle("aqua", bold = true)),
+                    RichText("!", RichStyle("gold")),
+                ),
+                assertNotNull(client("Alice").richTitle).runs(),
+            )
         }
     }
 
@@ -1290,10 +1477,12 @@ class FormattingDeliveryTest {
     fun `player and integration text cannot supply tags requests actions or animations`(@TempDir folder: File) {
         val input = "<click:run_command:/bad><red>\${wave}%hud_balance% %{name}</red></click>"
         val replies = IntegrationResponses(mapOf("Alice" to 10.0), mapOf("Alice" to input))
-        folder.resolve("player-list.yml").writeText("""
+        folder.resolve("player-list.yml").writeText(
+            """
             header: '%{nick} %hud_balance%'
             footer: '%hud_rank% %{papi:hud_rank|trim}'
-        """.trimIndent())
+            """.trimIndent(),
+        )
         for (mode in listOf("mixed", "minimessage", "legacy")) {
             folder.resolve("advanced.yml").writeText("textFormat: $mode")
             scenario("1.20.4", folder, integrations = replies) {
@@ -1311,20 +1500,25 @@ class FormattingDeliveryTest {
     @Test
     fun `a coloured rank inherits the heading and restores it before punctuation`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
-        folder.resolve("welcome-title.yml").writeText("""
+        folder.resolve("welcome-title.yml").writeText(
+            """
             title: '<gold><bold><font:hud:heading>Hi %{papi:hud_rank|upper}!</font></bold></gold>'
             delayMilliseconds: 0
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val ranks = IntegrationResponses(ranks = mapOf("Alice" to "§aguide"))
         scenario("1.20.4", folder, integrations = ranks, adapter = "nms-v1_20_R3") {
             join("Alice", returning = true)
             advanceTo(3)
             val heading = RichStyle("gold", font = "hud:heading", bold = true)
-            assertEquals(listOf(
-                RichText("Hi ", heading),
-                RichText("GUIDE", heading.copy(color = "green")),
-                RichText("!", heading)
-            ), assertNotNull(client("Alice").richTitle).runs())
+            assertEquals(
+                listOf(
+                    RichText("Hi ", heading),
+                    RichText("GUIDE", heading.copy(color = "green")),
+                    RichText("!", heading),
+                ),
+                assertNotNull(client("Alice").richTitle).runs(),
+            )
         }
     }
 
@@ -1349,12 +1543,14 @@ class FormattingDeliveryTest {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         folder.resolve("placeholder.yml").writeText("aliases: {rank: '&aA&lBC'}")
         folder.resolve("welcome-title.yml").writeText("title: '%{rank|truncate:2}'\ndelayMilliseconds: 0")
-        folder.resolve("player-list.yml").writeText("""
+        folder.resolve("player-list.yml").writeText(
+            """
             textFormat: mixed
             header: '%{rank|truncate:2}'
             footer: '%{rank|strip}'
             updateIntervalMilliseconds: 50
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             val names = (1..12).map { "Player$it" }
             for (name in names) join(name, returning = true)
@@ -1421,11 +1617,13 @@ class FormattingDeliveryTest {
     fun `visible words keep nested styles when a colour changes within the word`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         folder.resolve("placeholder.yml").writeText("aliases: {rank: '§cdA§lrK §bFoREST'}")
-        folder.resolve("welcome-title.yml").writeText("""
+        folder.resolve("welcome-title.yml").writeText(
+            """
             title: '<font:hud:heading>%{rank|title}</font>'
             subtitle: '%{rank|lower|capitalize}'
             delayMilliseconds: 0
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder, adapter = "nms-v1_20_R3") {
             join("Alice", returning = true)
             advanceTo(2)
@@ -1442,11 +1640,13 @@ class FormattingDeliveryTest {
     fun `title starts each word while capitalize edits just the first word`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("placeholder.yml").writeText("aliases: {biome: 'dark_forest'}")
-        folder.resolve("welcome-title.yml").writeText("""
+        folder.resolve("welcome-title.yml").writeText(
+            """
             title: '%{biome|replace:_: |title}'
             subtitle: '%{biome|replace:_: |capitalize}'
             delayMilliseconds: 0
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice", returning = true)
             advanceTo(2)
@@ -1469,14 +1669,19 @@ class FormattingDeliveryTest {
     @Test
     fun `Java Kotlin MiniMessage and Adventure greetings display the same styled Title`() {
         val parsed = HudText.parse("<gold><font:hud:heading><bold>Welcome <green><!bold>Alice</!bold></green>!</bold></font></gold>")
-        val built = richText("Welcome ", color = "gold", font = "hud:heading", bold = true,
-            children = listOf(richText("Alice", color = "green", bold = false), richText("!")))
+        val built = richText(
+            "Welcome ",
+            color = "gold",
+            font = "hud:heading",
+            bold = true,
+            children = listOf(richText("Alice", color = "green", bold = false), richText("!")),
+        )
         val imported = HudText.fromAdventureJson(HudText.toAdventureJson(built))
         val heading = RichStyle("gold", font = "hud:heading", bold = true)
         val expected = listOf(
             RichText("Welcome ", heading),
             RichText("Alice", heading.copy(color = "green", bold = false)),
-            RichText("!", heading)
+            RichText("!", heading),
         )
         scenario("1.20.4", adapter = "nms-v1_20_R3") {
             JavaTitleSender.send(api, join("Java"))
@@ -1495,10 +1700,12 @@ class FormattingDeliveryTest {
         val folder = kotlin.io.path.createTempDirectory().toFile()
         try {
             folder.resolve("advanced.yml").writeText("textFormat: mixed")
-            folder.resolve("welcome-title.yml").writeText("""
+            folder.resolve("welcome-title.yml").writeText(
+                """
                 title: '<gold><bold>A&aB</bold>C</gold>!'
                 delayMilliseconds: 0
-            """.trimIndent())
+                """.trimIndent(),
+            )
             scenario("1.20.4", folder) {
                 join("Alice", returning = true)
                 advanceTo(2)
@@ -1536,11 +1743,13 @@ class FormattingDeliveryTest {
         val folder = kotlin.io.path.createTempDirectory().toFile()
         try {
             folder.resolve("advanced.yml").writeText("textFormat: minimessage")
-            folder.resolve("welcome-title.yml").writeText("""
+            folder.resolve("welcome-title.yml").writeText(
+                """
                 title: '<gold>%{nick} %hud_rank%</gold>'
                 subtitle: '<click:run_command:/test>Test</click>'
                 delayMilliseconds: 0
-            """.trimIndent())
+                """.trimIndent(),
+            )
             val replies = IntegrationResponses(ranks = mapOf("Alice" to "<red>Rank"))
             scenario("1.20.4", folder, integrations = replies) {
                 val alice = join("Alice", returning = true)
@@ -1562,7 +1771,8 @@ class FormattingDeliveryTest {
         val folder = kotlin.io.path.createTempDirectory().toFile()
         try {
             folder.resolve("advanced.yml").writeText("usingConfig: true")
-            folder.resolve("announcer.yml").writeText("""
+            folder.resolve("announcer.yml").writeText(
+                """
                 textFormat: minimessage
                 enabled: true
                 announcements:
@@ -1570,7 +1780,8 @@ class FormattingDeliveryTest {
                     interval: 1
                     titles: ['${'$'}{banner}<nl><rainbow>AB</rainbow>']
                     actionbar: ['${'$'}{gradient:[sunset]A}']
-            """.trimIndent())
+                """.trimIndent(),
+            )
             folder.resolve("animations/banner.txt").apply {
                 parentFile.mkdirs()
                 writeText("[0;20;0]<#ABCDEF><strikethrough><obfuscated>%{name}</obfuscated></strikethrough></#ABCDEF>")
@@ -1597,25 +1808,31 @@ class FormattingDeliveryTest {
         try {
             folder.resolve("advanced.yml").writeText("usingConfig: true")
             folder.resolve("welcome-title.yml").writeText("title: '&e<red>Hi'\ndelayMilliseconds: 0")
-            folder.resolve("welcome-actionbar.yml").writeText("""
+            folder.resolve("welcome-actionbar.yml").writeText(
+                """
                 textFormat: mixed
                 title: '&a<bold>Hello</bold> &c%{name}<reset>!'
                 delayMilliseconds: 0
-            """.trimIndent())
-            folder.resolve("player-list.yml").writeText("""
+                """.trimIndent(),
+            )
+            folder.resolve("player-list.yml").writeText(
+                """
                 textFormat: minimessage
                 header: |-
                   <gold>First</gold>
                   <green>Second
                 footer: '<gradient:red:blue>AB</gradient>'
-            """.trimIndent())
-            folder.resolve("scoreboard.yml").writeText("""
+                """.trimIndent(),
+            )
+            folder.resolve("scoreboard.yml").writeText(
+                """
                 textFormat: mixed
                 title: '<underlined>Stats</underlined>'
                 rows:
                   - { text: '<gray>World</gray>', value: '&b<italic>%{world}</italic>' }
                   - { text: 'Online', showScore: true, scoreStyle: '<gold><bold>' }
-            """.trimIndent())
+                """.trimIndent(),
+            )
             scenario("1.20.4", folder, adapter = "nms-v1_20_R3") {
                 join("Alice", returning = true)
                 advanceTo(3)
@@ -1640,20 +1857,25 @@ class FormattingDeliveryTest {
         val folder = kotlin.io.path.createTempDirectory().toFile()
         try {
             folder.resolve("advanced.yml").writeText("textFormat: minimessage")
-            folder.resolve("welcome-title.yml").writeText("""
+            folder.resolve("welcome-title.yml").writeText(
+                """
                 title: '<gold><bold><font:hud:heading>A<green><!bold>B</!bold></green>!</font></bold></gold>'
                 subtitle: '<italic>Hi<reset> &b \<red>'
                 delayMilliseconds: 0
-            """.trimIndent())
+                """.trimIndent(),
+            )
             scenario("1.20.4", folder, adapter = "nms-v1_20_R3") {
                 join("Alice", returning = true)
                 advanceTo(2)
                 val gold = RichStyle("gold", font = "hud:heading", bold = true)
-                assertEquals(listOf(
-                    RichText("A", gold),
-                    RichText("B", gold.copy(color = "green", bold = false)),
-                    RichText("!", gold)
-                ), assertNotNull(client("Alice").richTitle).runs())
+                assertEquals(
+                    listOf(
+                        RichText("A", gold),
+                        RichText("B", gold.copy(color = "green", bold = false)),
+                        RichText("!", gold),
+                    ),
+                    assertNotNull(client("Alice").richTitle).runs(),
+                )
                 assertEquals("§oHi§r &b <red>", client("Alice").subtitle)
             }
         } finally {
@@ -1664,9 +1886,16 @@ class FormattingDeliveryTest {
     @Test
     fun `a nested greeting retains local styles and fonts through direct Title delivery and replay`() {
         val heading = RichStyle(color = "gold", font = "myserver:heading", bold = true, italic = true)
-        val badge = RichText("☆", RichStyle(
-            color = "#12AB34", font = "minecraft:uniform", italic = false, strikethrough = true, obfuscated = true
-        ))
+        val badge = RichText(
+            "☆",
+            RichStyle(
+                color = "#12AB34",
+                font = "minecraft:uniform",
+                italic = false,
+                strikethrough = true,
+                obfuscated = true,
+            ),
+        )
         val name = RichText("Alice", RichStyle(color = "green", bold = false, underlined = true), listOf(badge))
         val greeting = RichText("Welcome ", heading, listOf(name, RichText("!")))
         for ((version, route) in mapOf("1.20.2" to "nms-v1_20_R2", "1.20.4" to "nms-v1_20_R3")) {
@@ -1678,13 +1907,26 @@ class FormattingDeliveryTest {
                 assertEquals(reference, title.id.toString(16) + title.payload.toHexString())
                 val received = assertNotNull(client("Alice").richTitle)
                 assertEquals(greeting, received)
-                assertEquals(listOf(
-                    RichText("Welcome ", heading),
-                    RichText("Alice", RichStyle(color = "green", font = "myserver:heading", bold = false, italic = true, underlined = true)),
-                    RichText("☆", RichStyle(color = "#12AB34", font = "minecraft:uniform", bold = false,
-                        italic = false, underlined = true, strikethrough = true, obfuscated = true)),
-                    RichText("!", heading)
-                ), received.runs())
+                assertEquals(
+                    listOf(
+                        RichText("Welcome ", heading),
+                        RichText("Alice", RichStyle(color = "green", font = "myserver:heading", bold = false, italic = true, underlined = true)),
+                        RichText(
+                            "☆",
+                            RichStyle(
+                                color = "#12AB34",
+                                font = "minecraft:uniform",
+                                bold = false,
+                                italic = false,
+                                underlined = true,
+                                strikethrough = true,
+                                obfuscated = true,
+                            ),
+                        ),
+                        RichText("!", heading),
+                    ),
+                    received.runs(),
+                )
                 val warning = assertNotNull(hudWarning)
                 assertContains(warning, "myserver:heading")
                 assertContains(warning, "pack status is unknown")
@@ -1712,9 +1954,14 @@ class FormattingDeliveryTest {
     @Test
     fun `a structured RGB Title keeps readable colors on legacy clients`() {
         scenario("1.15.2") {
-            val greeting = RichText("Hi ", RichStyle("gold"), listOf(
-                RichText("Alice", RichStyle("#fe5555", bold = true)), RichText("!")
-            ))
+            val greeting = RichText(
+                "Hi ",
+                RichStyle("gold"),
+                listOf(
+                    RichText("Alice", RichStyle("#fe5555", bold = true)),
+                    RichText("!"),
+                ),
+            )
             api.showTitle(join("Alice"), greeting)
             advanceTo(2)
             assertEquals("§6Hi §c§lAlice§6!", client("Alice").title)
@@ -1739,17 +1986,19 @@ class FormattingDeliveryTest {
 
     @Test
     fun `Spigot 1_16 does not count gradient codes against the team limit`() {
-        for (version in listOf("1.16.1", "1.16.3", "1.16.5")) scenario(version) {
-            val letters = "ABCDEFGHIJKLMNO"
-            val gradient = "%{gradient:[#fe5555,#ffaa00,bold]$letters}"
-            api.setSidebar(join("Alice"), "Gradient", listOf(gradient))
-            advanceTo(2)
-            val sidebar = assertNotNull(client("Alice").sidebar)
-            val text = sidebar.rows.single().text
-            val run = Regex("§x(?:§[0-9a-f]){6}§l")
-            assertEquals(letters, run.replace(text, ""))
-            assertEquals(letters.length, run.findAll(text).count())
-            assertNull(hudWarning)
+        for (version in listOf("1.16.1", "1.16.3", "1.16.5")) {
+            scenario(version) {
+                val letters = "ABCDEFGHIJKLMNO"
+                val gradient = "%{gradient:[#fe5555,#ffaa00,bold]$letters}"
+                api.setSidebar(join("Alice"), "Gradient", listOf(gradient))
+                advanceTo(2)
+                val sidebar = assertNotNull(client("Alice").sidebar)
+                val text = sidebar.rows.single().text
+                val run = Regex("§x(?:§[0-9a-f]){6}§l")
+                assertEquals(letters, run.replace(text, ""))
+                assertEquals(letters.length, run.findAll(text).count())
+                assertNull(hudWarning)
+            }
         }
     }
 
@@ -1786,7 +2035,7 @@ class FormattingDeliveryTest {
         scenario("1.20.4") {
             val alice = join("Alice")
             val broken = "[#ffffff,oklch(bad),bold]"
-            api.sendActionbar(alice, "&a%{gradient:${broken}[One]}&r!")
+            api.sendActionbar(alice, "&a%{gradient:$broken[One]}&r!")
             advanceTo(2)
             assertEquals("§a[One]§r!", client("Alice").actionbar)
             api.sendActionbar(alice, "%{gradient:${broken}Two}%{gradient:[#bad,magic]!}")
@@ -1796,7 +2045,7 @@ class FormattingDeliveryTest {
                 alice,
                 "%{gradient:[oklch(70% 100% 35),bold,#000000]Go}&r!",
                 "%{gradient:[oklch(70% 100% 35),bold,oklch(0 0 0)]Go}&r!",
-                Timing.createStatic(2500u)
+                Timing.createStatic(2500u),
             )
             advanceTo(6)
             val expected = "§x§f§f§6§7§4§1§lG§x§7§f§3§3§2§0§lo§r!"
@@ -1851,18 +2100,23 @@ class FormattingDeliveryTest {
     @Test
     fun `named colors RGB styles and resets match the server writers on either side of the boundary`() {
         for ((version, text) in mapOf("1.15.2" to "§aA§c§lB§rC", "1.16.1" to rgb, "1.20.4" to rgb)) {
-            for (color in listOf("color:#fe5555", "color:$coral", "colour:$coral", "c:$coral")) scenario(version) {
-                val styled = "&aA%{$color}&lB&rC"
-                api.showTitle(join("Alice"), styled, styled, Timing.createStatic(2500u))
-                advanceTo(2)
-                val reference = checkNotNull(javaClass.getResource("/formatting/$version.hex")).readText().trim()
-                val title = packets("Alice")[1]
-                assertEquals(reference, title.id.toString(16) + title.payload.toHexString())
-                assertEquals(TitlePacket.Title(text), decoded("Alice").filterIsInstance<TitlePacket.Title>().single())
-                assertEquals(text, client("Alice").title)
-                assertEquals(text, client("Alice").subtitle)
-                if (version == "1.15.2") assertContains(assertNotNull(hudWarning), "#fe5555")
-                else assertNull(hudWarning)
+            for (color in listOf("color:#fe5555", "color:$coral", "colour:$coral", "c:$coral")) {
+                scenario(version) {
+                    val styled = "&aA%{$color}&lB&rC"
+                    api.showTitle(join("Alice"), styled, styled, Timing.createStatic(2500u))
+                    advanceTo(2)
+                    val reference = checkNotNull(javaClass.getResource("/formatting/$version.hex")).readText().trim()
+                    val title = packets("Alice")[1]
+                    assertEquals(reference, title.id.toString(16) + title.payload.toHexString())
+                    assertEquals(TitlePacket.Title(text), decoded("Alice").filterIsInstance<TitlePacket.Title>().single())
+                    assertEquals(text, client("Alice").title)
+                    assertEquals(text, client("Alice").subtitle)
+                    if (version == "1.15.2") {
+                        assertContains(assertNotNull(hudWarning), "#fe5555")
+                    } else {
+                        assertNull(hudWarning)
+                    }
+                }
             }
         }
     }
@@ -1949,10 +2203,12 @@ class FormattingDeliveryTest {
                 writeText("[0;2;0]%{color:#fe5555}One\n[0;2;0]%{color:#fe7f2a}Two")
             }
             val viewer = ViewerSession("\${pulse}", folder)
-            fun switch(version: String) = viewer.submit(buildJsonObject {
-                put("action", "version")
-                put("version", version)
-            })
+            fun switch(version: String) = viewer.submit(
+                buildJsonObject {
+                    put("action", "version")
+                    put("version", version)
+                },
+            )
             val old = switch("1.8.8")
             val warning = old["warning"].toString()
             assertContains(warning, "1.8.8")

@@ -20,17 +20,32 @@ class SidebarUpdateTest {
                     }
                     val changes = decoded("Alice").filterIsInstance<SidebarPacket.Team>().filter { it.mode == 2 }
                     // Each changed Bukkit field emits a complete team definition.
-                    assertEquals(listOf(
-                        "Red" to "", "Blue" to "", prefix to "", prefix to "Old",
-                        prefix to "New", "End" to "New", "End" to ""
-                    ), changes.map { it.prefix to it.suffix })
+                    assertEquals(
+                        listOf(
+                            "Red" to "",
+                            "Blue" to "",
+                            prefix to "",
+                            prefix to "Old",
+                            prefix to "New",
+                            "End" to "New",
+                            "End" to "",
+                        ),
+                        changes.map { it.prefix to it.suffix },
+                    )
                 }
             }
             assertEquals(listOf(6L, 10L, 10L, 14L, 18L, 18L), trace.packets.map { it.tick }.filter { it > 1 })
-            assertEquals(HudWork(
-                renders = 6, conversions = 6, scheduled = 14, packets = 13, preparedFrames = 5,
-                bytes = if (version == "1.12.2") 422 else 1102
-            ), trace.work())
+            assertEquals(
+                HudWork(
+                    renders = 6,
+                    conversions = 6,
+                    scheduled = 14,
+                    packets = 13,
+                    preparedFrames = 5,
+                    bytes = if (version == "1.12.2") 422 else 1102,
+                ),
+                trace.work(),
+            )
         }
     }
 
@@ -80,8 +95,10 @@ class SidebarUpdateTest {
                     "1.20.2" -> if (route == null) 351L else 369L
                     else -> if (route == null) 282L else 300L
                 }
-                assertEquals(HudWork(renders = 1, conversions = 2, scheduled = 3, packets = 2, bytes = bytes),
-                    trace.work(7L..10))
+                assertEquals(
+                    HudWork(renders = 1, conversions = 2, scheduled = 3, packets = 2, bytes = bytes),
+                    trace.work(7L..10),
+                )
             }
         }
     }
@@ -97,11 +114,15 @@ class SidebarUpdateTest {
                     advanceTo(6)
                     assertEquals("§aNew", client("Alice").sidebar!!.rows.single().text)
                     advanceTo(10)
-                    assertEquals(if (version == "1.13") "§cNew" else "§x§f§e§5§5§5§5New",
-                        client("Alice").sidebar!!.title)
+                    assertEquals(
+                        if (version == "1.13") "§cNew" else "§x§f§e§5§5§5§5New",
+                        client("Alice").sidebar!!.title,
+                    )
                     advanceTo(14)
-                    assertEquals(if (version == "1.13") "§cNew" else "§x§f§f§5§5§5§5New",
-                        client("Alice").sidebar!!.rows.single().text)
+                    assertEquals(
+                        if (version == "1.13") "§cNew" else "§x§f§f§5§5§5§5New",
+                        client("Alice").sidebar!!.rows.single().text,
+                    )
                 }
             }
             assertEquals(HudWork(renders = 2, conversions = 2, scheduled = 4), trace.work(3L..6))

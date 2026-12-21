@@ -24,7 +24,9 @@ class ExtractionReport(unittest.TestCase):
             "toolExecutionNotifications": [
                 {
                     "descriptor": {"id": identifier},
-                    "locations": [{"physicalLocation": {"artifactLocation": {"uri": uri}}}],
+                    "locations": [
+                        {"physicalLocation": {"artifactLocation": {"uri": uri}}}
+                    ],
                 }
                 for identifier, uri in diagnostics
             ],
@@ -32,33 +34,56 @@ class ExtractionReport(unittest.TestCase):
         sarif = {"runs": [{"invocations": [invocation]}]}
         (self.root / "results.sarif").write_text(json.dumps(sarif))
         return subprocess.run(
-            [sys.executable, Path(__file__).with_name("codeql-coverage.py").resolve(), language, "."],
-            cwd=self.root, text=True, capture_output=True, check=False,
+            [
+                sys.executable,
+                Path(__file__).with_name("codeql-coverage.py").resolve(),
+                language,
+                ".",
+            ],
+            cwd=self.root,
+            text=True,
+            capture_output=True,
+            check=False,
         )
 
     def test_java_without_build_leaves_kotlin_unsupported(self):
-        result = self.report("java-kotlin", ["Probe.java", "Plugin.kt"], [
-            ("java/diagnostics/successfully-extracted-files", "Probe.java"),
-            ("java/extractor/buildless/suggested-classpath-fetches-failed", "Probe.java"),
-        ])
+        result = self.report(
+            "java-kotlin",
+            ["Probe.java", "Plugin.kt"],
+            [
+                ("java/diagnostics/successfully-extracted-files", "Probe.java"),
+                (
+                    "java/extractor/buildless/suggested-classpath-fetches-failed",
+                    "Probe.java",
+                ),
+            ],
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Java 1/1", result.stdout)
         self.assertIn("Kotlin 0/1 unsupported", result.stdout)
         self.assertIn("Java classpath incomplete", result.stdout)
 
     def test_baseline_alone_is_not_extraction(self):
-        result = self.report("java-kotlin", ["Probe.java"], [
-            ("java/baseline/expected-extracted-files", "Probe.java"),
-        ])
+        result = self.report(
+            "java-kotlin",
+            ["Probe.java"],
+            [
+                ("java/baseline/expected-extracted-files", "Probe.java"),
+            ],
+        )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Java 0/1 unavailable", result.stdout)
 
     def test_partial_web_scan_reports_separate_languages(self):
-        result = self.report("javascript-typescript", ["main.js", "hidden.js", "[page].ts"], [
-            ("js/diagnostics/successfully-extracted-files", "main.js"),
-            ("js/diagnostics/successfully-extracted-files", "%5Bpage%5D.ts"),
-            ("js/diagnostics/successfully-extracted-files", "untracked.js"),
-        ])
+        result = self.report(
+            "javascript-typescript",
+            ["main.js", "hidden.js", "[page].ts"],
+            [
+                ("js/diagnostics/successfully-extracted-files", "main.js"),
+                ("js/diagnostics/successfully-extracted-files", "%5Bpage%5D.ts"),
+                ("js/diagnostics/successfully-extracted-files", "untracked.js"),
+            ],
+        )
         self.assertIn("JavaScript 1/2 incomplete", result.stdout)
         self.assertIn("TypeScript 1/1 extracted", result.stdout)
 

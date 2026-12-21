@@ -4,8 +4,8 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 
 class BossBarLifetimeTest {
     private fun settings(bars: String) = mapOf(
@@ -14,7 +14,7 @@ class BossBarLifetimeTest {
         "welcome-actionbar.yml" to "enabled: false\nfirstJoin: {enabled: false}\nworlds: {}",
         "player-list.yml" to "enabled: false\nworlds: {}",
         "scoreboard.yml" to "enabled: false\nworlds: {}",
-        "boss-bars.yml" to "enabled: true\nbars:\n" + bars.prependIndent("  ")
+        "boss-bars.yml" to "enabled: true\nbars:\n" + bars.prependIndent("  "),
     )
 
     @Test
@@ -154,8 +154,12 @@ class BossBarLifetimeTest {
                 val visible = client("Alice").bossBars
                 assertFailsWith<ConfigurationException> { reload(settings(bars.replace("1s", "0s"))) }
                 assertEquals(visible, client("Alice").bossBars)
-                reload(settings(bars.substringBefore("news:").replace("1s", "2h")
-                    .replace("Double", "Triple").replace("Repair", "Restart")))
+                reload(
+                    settings(
+                        bars.substringBefore("news:").replace("1s", "2h")
+                            .replace("Double", "Triple").replace("Repair", "Restart"),
+                    ),
+                )
                 val updated = client("Alice").bossBars
                 assertEquals(listOf("Triple", "Restart"), updated.map { it.text })
                 assertEquals(visible.take(2).map { it.id }, updated.map { it.id })

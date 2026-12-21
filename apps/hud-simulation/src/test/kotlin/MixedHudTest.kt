@@ -24,9 +24,17 @@ class MixedHudTest {
                 assertEquals("One", display.subtitle)
                 assertEquals(if (target.release.protocol in 335..734) "§fReady" else "Ready", display.actionbar)
                 assertEquals(PlayerList("North", "South", emptyList()), display.playerList)
-                assertEquals(Sidebar("Stats", listOf(
-                    SidebarRow("End", 2), SidebarRow("", 1), SidebarRow("End", 0)
-                )), display.sidebar)
+                assertEquals(
+                    Sidebar(
+                        "Stats",
+                        listOf(
+                            SidebarRow("End", 2),
+                            SidebarRow("", 1),
+                            SidebarRow("End", 0),
+                        ),
+                    ),
+                    display.sidebar,
+                )
 
                 command("tm title msg Alice Next<nl>Two")
                 command("tm actionbar msg Alice &a&lGo")

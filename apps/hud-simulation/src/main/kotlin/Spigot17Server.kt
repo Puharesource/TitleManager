@@ -1,4 +1,5 @@
-@file:Suppress("DEPRECATION")
+// The adapter expects this exact versioned CraftBukkit package.
+@file:Suppress("DEPRECATION", "ktlint:standard:package-name")
 
 package org.bukkit.craftbukkit.v1_17_R1
 
@@ -6,11 +7,11 @@ import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.simulation.PlayerInfo
 import dev.tarkan.titlemanager.simulation.SimulatedPlayer
 import dev.tarkan.titlemanager.simulation.SimulatedServer
+import dev.tarkan.titlemanager.simulation.spigotChat
 import net.md_5.bungee.api.ChatMessageType
 import net.md_5.bungee.api.chat.BaseComponent
 import net.md_5.bungee.chat.ComponentSerializer
 import org.bukkit.entity.Player
-import dev.tarkan.titlemanager.simulation.spigotChat
 import java.io.File
 import java.net.URLClassLoader
 import java.util.function.BiConsumer
@@ -23,7 +24,7 @@ internal object Spigot17Runtime {
     val loader = URLClassLoader(
         listOf("hud.spigot17.bridge", "hud.spigot.1.17.1").flatMap { System.getProperty(it).split(File.pathSeparator) }
             .map { File(it).toURI().toURL() }.toTypedArray(),
-        ClassLoader.getPlatformClassLoader()
+        ClassLoader.getPlatformClassLoader(),
     )
     private val type = loader.loadClass("dev.tarkan.titlemanager.simulation.Spigot17")
     fun bridge(output: BiConsumer<Int, ByteArray>) = type.constructors.single().newInstance(output)
@@ -43,8 +44,7 @@ internal object Spigot17Runtime {
     val title = type.methods.single { it.name == "title" }
 }
 
-internal class Spigot17Player(server: SimulatedServer, name: String, send: (Packet) -> Unit) :
-    SimulatedPlayer(server, name, send) {
+internal class Spigot17Player(server: SimulatedServer, name: String, send: (Packet) -> Unit) : SimulatedPlayer(server, name, send) {
     private val bridge = Spigot17Runtime.bridge { id, bytes -> deliver(Packet(server.scheduler.currentTick, name, id, bytes)) }
 
     // Player.sendActionBar(String) is a Paper extension missing from this server API.

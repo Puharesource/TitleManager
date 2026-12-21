@@ -34,8 +34,11 @@ internal fun spigotId(type: Class<*>): Int = packetIds.getOrPut(type) {
     val direction = nms("EnumProtocolDirection")
     val protocol = nms("EnumProtocol")
     protocol.getMethod("a", direction, nms("Packet"))
-        .invoke(protocol.getField("PLAY").get(null), direction.getField("CLIENTBOUND").get(null),
-            type.getConstructor().newInstance()) as Int
+        .invoke(
+            protocol.getField("PLAY").get(null),
+            direction.getField("CLIENTBOUND").get(null),
+            type.getConstructor().newInstance(),
+        ) as Int
 }
 
 internal fun sendSpigot(packet: Any, output: BiConsumer<Int, ByteArray>) {

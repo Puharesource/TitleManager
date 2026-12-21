@@ -4,8 +4,8 @@ import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
 import dev.tarkan.titlemanager.hud.BossBarEffects
 import dev.tarkan.titlemanager.time.TitleManagerDuration
-import org.mockbukkit.mockbukkit.MockBukkit
 import org.koin.core.context.GlobalContext
+import org.mockbukkit.mockbukkit.MockBukkit
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -18,18 +18,20 @@ class AnnouncementBossBarTest {
         "player-list.yml" to "enabled: false",
         "scoreboard.yml" to "enabled: false",
         "boss-bars.yml" to "enabled: true\n" + bars.trimIndent(),
-        "announcer.yml" to "enabled: true\n" + announcements.trimIndent()
+        "announcer.yml" to "enabled: true\n" + announcements.trimIndent(),
     )
 
     @Test
     fun `manual previews keep their rich Boss bar when scheduling is disabled`() {
         for (enabled in listOf(true, false)) {
-            val files = settings("", "textFormat: legacy") + ("announcer.yml" to """
+            val files = settings("", "textFormat: legacy") + (
+                "announcer.yml" to """
                 enabled: $enabled
                 textFormat: minimessage
                 messages:
                   event: {bossBar: {text: "<font:hud:heading>Prize</font>", duration: 1m}}
-            """.trimIndent())
+                """.trimIndent()
+                )
             withViewerFiles(files) { folder ->
                 scenario("1.20.4", folder) {
                     val alice = join("Alice", returning = true)
@@ -44,49 +46,58 @@ class AnnouncementBossBarTest {
 
     @Test
     fun `a mandatory operator override hides the scheduled event and preserves plugin effects`() {
-        withViewerFiles(settings("""
+        withViewerFiles(
+            settings(
+                """
             schedules:
               race:
                 interval: 1h
                 initialDelay: 2t
                 messages: [{bossBar: event}]
-        """, """
+        """,
+                """
             maxVisibleBars: 2
             bars:
               event: {type: timed, text: Race, order: 20, duration: 40t, progress: remaining, effects: {playMusic: true}}
               stop: {type: controlled, text: Stop, order: 10, mandatory: true, effects: {darkenSky: true}}
-        """)) { folder ->
-            for (version in listOf("1.9", "1.20.4")) scenario(version, folder) {
-                val alice = join("Alice", returning = true)
-                val guide = MockBukkit.createMockPlugin("Guide")
-                api.broadcastBossBar(guide, "event", BossBarOptions("Quest", fog = true))
-                advanceTo(3)
-                val initial = client("Alice").bossBars
-                assertEquals(listOf("Quest", "Race"), initial.map { it.text })
-                assertEquals(BossBarEffects(playMusic = true, fog = true), client("Alice").bossBarEffects)
-                command("tm bb bc -bar=stop")
-                advanceTo(22)
-                val stopped = client("Alice")
-                assertEquals(listOf("Quest", "Stop"), stopped.bossBars.map { it.text })
-                assertEquals(initial.first(), stopped.bossBars.first())
-                assertEquals(BossBarEffects(true, version == "1.9", true), stopped.bossBarEffects)
-                command("tm bb remove stop")
-                val resumed = client("Alice")
-                assertEquals(listOf("Quest", "Race"), resumed.bossBars.map { it.text })
-                assertEquals(0.5f, resumed.bossBars.last().progress)
-                alice.server.pluginManager.disablePlugin(guide)
-                assertEquals("Race", client("Alice").bossBars.single().text)
-                assertEquals(BossBarEffects(false, true, version == "1.9"), client("Alice").bossBarEffects)
-                advanceTo(42)
-                assertEquals(emptyList(), client("Alice").bossBars)
-                assertEquals(BossBarEffects(), client("Alice").bossBarEffects)
+        """,
+            ),
+        ) { folder ->
+            for (version in listOf("1.9", "1.20.4")) {
+                scenario(version, folder) {
+                    val alice = join("Alice", returning = true)
+                    val guide = MockBukkit.createMockPlugin("Guide")
+                    api.broadcastBossBar(guide, "event", BossBarOptions("Quest", fog = true))
+                    advanceTo(3)
+                    val initial = client("Alice").bossBars
+                    assertEquals(listOf("Quest", "Race"), initial.map { it.text })
+                    assertEquals(BossBarEffects(playMusic = true, fog = true), client("Alice").bossBarEffects)
+                    command("tm bb bc -bar=stop")
+                    advanceTo(22)
+                    val stopped = client("Alice")
+                    assertEquals(listOf("Quest", "Stop"), stopped.bossBars.map { it.text })
+                    assertEquals(initial.first(), stopped.bossBars.first())
+                    assertEquals(BossBarEffects(true, version == "1.9", true), stopped.bossBarEffects)
+                    command("tm bb remove stop")
+                    val resumed = client("Alice")
+                    assertEquals(listOf("Quest", "Race"), resumed.bossBars.map { it.text })
+                    assertEquals(0.5f, resumed.bossBars.last().progress)
+                    alice.server.pluginManager.disablePlugin(guide)
+                    assertEquals("Race", client("Alice").bossBars.single().text)
+                    assertEquals(BossBarEffects(false, true, version == "1.9"), client("Alice").bossBarEffects)
+                    advanceTo(42)
+                    assertEquals(emptyList(), client("Alice").bossBars)
+                    assertEquals(BossBarEffects(), client("Alice").bossBarEffects)
+                }
             }
         }
     }
 
     @Test
     fun `a local override shares the scheduled start and deadline without changing the library`() {
-        withViewerFiles(settings("""
+        withViewerFiles(
+            settings(
+                """
             messages:
               reward: {title: Reward, subtitle: Tonight, actionbar: Go, bossBar: bonus}
             schedules:
@@ -96,10 +107,13 @@ class AnnouncementBossBarTest {
                 messages:
                   - reference: reward
                     bossBar: {text: Sale, color: green, style: segmented-10, progress: remaining, duration: 30s}
-        """, """
+        """,
+                """
             bars:
               bonus: {type: timed, text: Bonus, duration: 10m, color: blue, progress: elapsed}
-        """)) { folder ->
+        """,
+            ),
+        ) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice", returning = true)
                 advanceTo(3)
@@ -134,11 +148,13 @@ class AnnouncementBossBarTest {
 
     @Test
     fun `a private inline bar follows an active Countdown without starting it or widening its audience`() {
-        val config = settings("""
+        val config = settings(
+            """
             messages:
               event:
                 bossBar: {text: Clock, progress: {countdown: event, follow: true}}
-        """) + ("countdowns.yml" to "countdowns: {event: {duration: 100t}}")
+        """,
+        ) + ("countdowns.yml" to "countdowns: {event: {duration: 100t}}")
         withViewerFiles(config) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true).apply { isOp = true }
@@ -164,7 +180,8 @@ class AnnouncementBossBarTest {
 
     @Test
     fun `reload reapplies local overrides to the updated definition and restart waits for the schedule`() {
-        fun config(label: String, delay: Int) = settings("""
+        fun config(label: String, delay: Int) = settings(
+            """
             messages:
               reward: {bossBar: {reference: bonus, color: yellow}}
             schedules:
@@ -172,7 +189,8 @@ class AnnouncementBossBarTest {
                 interval: 1h
                 initialDelay: ${delay}t
                 messages: [{reference: reward, bossBar: {duration: 20t}}]
-        """, """
+        """,
+            """
             bars:
               bonus:
                 type: timed
@@ -180,7 +198,8 @@ class AnnouncementBossBarTest {
                 duration: 10m
                 progress: remaining
                 worlds: {arena: {enabled: false}}
-        """)
+        """,
+        )
         withViewerFiles(config("Double", 2)) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice", returning = true)
@@ -212,7 +231,9 @@ class AnnouncementBossBarTest {
 
     @Test
     fun `a local replacement uses the text format of its source and owns its cancellation`() {
-        withViewerFiles(settings("""
+        withViewerFiles(
+            settings(
+                """
             textFormat: minimessage
             schedules:
               original:
@@ -223,10 +244,13 @@ class AnnouncementBossBarTest {
                 initialDelay: 4t
                 interval: 1h
                 messages: [{bossBar: {reference: event, text: "<green><font:hud:heading>Hello %{name}</font></green>"}}]
-        """, """
+        """,
+                """
             textFormat: legacy
             bars: {event: {type: controlled, text: "&cWelcome"}}
-        """)) { folder ->
+        """,
+            ),
+        ) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice", returning = true)
                 advanceTo(2)
@@ -245,7 +269,9 @@ class AnnouncementBossBarTest {
 
     @Test
     fun `a delayed static inline bar sends just native add and remove while 1_8 keeps the Title`() {
-        withViewerFiles(settings("""
+        withViewerFiles(
+            settings(
+                """
             schedules:
               notices:
                 initialDelay: 2t
@@ -254,27 +280,31 @@ class AnnouncementBossBarTest {
                   - title: Quest
                     actionbar: Ready
                     bossBar: {text: Quest, delay: 4t, duration: 200t}
-        """)) { folder ->
-            for (version in listOf("1.8.8", "1.9")) scenario(version, folder) {
-                val alice = join("Alice", returning = true).apply { isOp = true }
-                advanceTo(5)
-                assertEquals("Quest", client("Alice").title)
-                assertEquals("Ready", client("Alice").actionbar)
-                assertEquals(emptyList(), client("Alice").bossBars)
-                advanceTo(6)
-                if (version == "1.8.8") {
+        """,
+            ),
+        ) { folder ->
+            for (version in listOf("1.8.8", "1.9")) {
+                scenario(version, folder) {
+                    val alice = join("Alice", returning = true).apply { isOp = true }
+                    advanceTo(5)
+                    assertEquals("Quest", client("Alice").title)
+                    assertEquals("Ready", client("Alice").actionbar)
                     assertEquals(emptyList(), client("Alice").bossBars)
-                    command("tm diagnostics", alice)
-                    advanceTo(8)
-                    assertContains(generateSequence { alice.nextMessage() }.joinToString(), "boss-bar=unavailable")
-                } else {
-                    assertEquals("Quest", client("Alice").bossBars.single().text)
-                    advanceTo(206)
-                    val packets = packets("Alice").filter { it.id == 0x0c }
-                    assertEquals(listOf(6L, 206L), packets.map { it.tick })
-                    // Independent Spigot 1.9 probe in REFERENCES.md, omitting only the random UUID.
-                    val add = "00267b226578747261223a5b7b2274657874223a225175657374227d5d2c2274657874223a22227d3f800000060000"
-                    assertEquals(listOf(add, "01"), packets.map { it.payload.toHexString().drop(32) })
+                    advanceTo(6)
+                    if (version == "1.8.8") {
+                        assertEquals(emptyList(), client("Alice").bossBars)
+                        command("tm diagnostics", alice)
+                        advanceTo(8)
+                        assertContains(generateSequence { alice.nextMessage() }.joinToString(), "boss-bar=unavailable")
+                    } else {
+                        assertEquals("Quest", client("Alice").bossBars.single().text)
+                        advanceTo(206)
+                        val packets = packets("Alice").filter { it.id == 0x0c }
+                        assertEquals(listOf(6L, 206L), packets.map { it.tick })
+                        // Independent Spigot 1.9 probe in REFERENCES.md, omitting only the random UUID.
+                        val add = "00267b226578747261223a5b7b2274657874223a225175657374227d5d2c2274657874223a22227d3f800000060000"
+                        assertEquals(listOf(add, "01"), packets.map { it.payload.toHexString().drop(32) })
+                    }
                 }
             }
         }

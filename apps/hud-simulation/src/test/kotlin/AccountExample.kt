@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 internal object AccountExample {
     val initial = IntegrationResponses(
         balances = mapOf("Alice" to 1234.565, "Bob" to -15.75),
-        ranks = mapOf("Alice" to "senior_builder")
+        ranks = mapOf("Alice" to "senior_builder"),
     )
     val alice = EnvironmentInput.Player("Alice", health = 15.75, maxHealth = 20.0)
 

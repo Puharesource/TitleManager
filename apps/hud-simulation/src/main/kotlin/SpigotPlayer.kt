@@ -5,8 +5,8 @@ import net.md_5.bungee.api.ChatMessageType
 import net.md_5.bungee.api.chat.BaseComponent
 import net.md_5.bungee.chat.ComponentSerializer
 import org.bukkit.entity.Player
-import java.util.UUID
 import org.mockbukkit.mockbukkit.ServerMock
+import java.util.UUID
 
 // Replay CraftPlayer's calls inside the isolated server loader. Its bundled
 // CraftChatMessage and packet writers must use that server's own dependencies.
@@ -28,7 +28,9 @@ open class SpigotPlayer(server: ServerMock, name: String, send: (Packet) -> Unit
         fun text(mode: String, value: String) {
             val component = if (version == "1.12.2") {
                 (chat.getMethod("fromString", String::class.java).invoke(null, value) as Array<*>).first()
-            } else chat.getMethod("fromStringOrNull", String::class.java).invoke(null, value)
+            } else {
+                chat.getMethod("fromStringOrNull", String::class.java).invoke(null, value)
+            }
             send(packet.getConstructor(action, nms("IChatBaseComponent")).newInstance(action.getField(mode).get(null), component))
         }
         send(packet.getConstructor(Int::class.java, Int::class.java, Int::class.java).newInstance(fadeIn, stay, fadeOut))
@@ -38,9 +40,8 @@ open class SpigotPlayer(server: ServerMock, name: String, send: (Packet) -> Unit
 
     override fun setPlayerListHeaderFooter(header: String?, footer: String?) {
         val packet = nms("PacketPlayOutPlayerListHeaderFooter").getConstructor().newInstance()
-        fun component(value: String?) =
-            chat.getMethod("fromStringOrNull", String::class.java, Boolean::class.java).invoke(null, value, true)
-                ?: nms("ChatComponentText").getConstructor(String::class.java).newInstance("")
+        fun component(value: String?) = chat.getMethod("fromStringOrNull", String::class.java, Boolean::class.java).invoke(null, value, true)
+            ?: nms("ChatComponentText").getConstructor(String::class.java).newInstance("")
         packet.javaClass.getField("header").set(packet, component(header))
         packet.javaClass.getField("footer").set(packet, component(footer))
         send(packet)
@@ -73,7 +74,9 @@ open class SpigotPlayer(server: ServerMock, name: String, send: (Packet) -> Unit
             val json = message.joinToString(",", "[", "]") { ComponentSerializer.toString(it) }
             val runs = serializer.getMethod("parse", String::class.java).invoke(null, json)
             val text = loader.loadClass("net.md_5.bungee.api.chat.TextComponent")
-            val content = if (version.startsWith("1.16.")) runs else {
+            val content = if (version.startsWith("1.16.")) {
+                runs
+            } else {
                 val legacy = components.type.componentType.getMethod("toLegacyText", components.type).invoke(null, runs)
                 java.lang.reflect.Array.newInstance(text, 1).also {
                     java.lang.reflect.Array.set(it, 0, text.getConstructor(String::class.java).newInstance(legacy))
