@@ -1,16 +1,17 @@
 """Collect server and client measurements for isolated load-test runs."""
+
 import csv
 import hashlib
 import json
 import math
 import os
-from pathlib import Path
 import platform
 import re
 import shutil
 import statistics
 import subprocess
 import time
+from pathlib import Path
 
 import standard
 
@@ -27,9 +28,17 @@ def prepare(run):
         return
     if not 0 <= int(os.environ["LOAD_TEST_PLAYERS"]) <= 1000:
         raise ValueError("loadTestPlayers must be in 0..1000")
-    subprocess.run(["javac", "-d", run / "classes", *Path("probe").glob("*.java")], check=True)
-    (run / "manifest").write_text("Premain-Class: loadtest.Agent\nBoot-Class-Path: probe.jar\n")
-    subprocess.run(["jar", "cfm", "probe.jar", "manifest", "-C", "classes", "."], cwd=run, check=True)
+    subprocess.run(
+        ["javac", "-d", run / "classes", *Path("probe").glob("*.java")], check=True
+    )
+    (run / "manifest").write_text(
+        "Premain-Class: loadtest.Agent\nBoot-Class-Path: probe.jar\n"
+    )
+    subprocess.run(
+        ["jar", "cfm", "probe.jar", "manifest", "-C", "classes", "."],
+        cwd=run,
+        check=True,
+    )
     args = "-javaagent:probe.jar\n-Xlog:gc:file=gc.log:uptimemillis\n"
     if os.environ["LOAD_TEST_PROFILE"] == "soak":
         args += "-Dloadtest.soak=true\n"
@@ -77,7 +86,13 @@ def measure(run, port, clients, console):
         profile = os.environ["LOAD_TEST_PROFILE"]
         phase(run, "1-join" if profile == "soak" else "join")
         if profile:
-            clients(run, port, count, hold=240, verified=lambda: standard.exercise(run, console, count, phase, retain))
+            clients(
+                run,
+                port,
+                count,
+                hold=240,
+                verified=lambda: standard.exercise(run, console, count, phase, retain),
+            )
         else:
             clients(run, port, count, hold=9, verified=verified)
         if profile != "soak":
@@ -103,16 +118,23 @@ def summary(run, name, rows, pauses):
         "maxPlayers": max(int(r["players"]) for r in rows),
         "finalPlayers": int(rows[-1]["players"]),
         "server": {
-            "tickMeanMs": statistics.mean(tick), "tickP99Ms": tick[p99],
-            "cpuMs": total("serverCpuNs") / 1e6, "allocatedBytes": total("serverBytes"),
-            "gcPauses": len(gc), "gcPauseMs": sum(gc), "gcPauseMaxMs": max(gc, default=0),
+            "tickMeanMs": statistics.mean(tick),
+            "tickP99Ms": tick[p99],
+            "cpuMs": total("serverCpuNs") / 1e6,
+            "allocatedBytes": total("serverBytes"),
+            "gcPauses": len(gc),
+            "gcPauseMs": sum(gc),
+            "gcPauseMaxMs": max(gc, default=0),
             "retainedBytes": int(retained.read_text()) if retained.exists() else None,
         },
         "plugin": {
-            "mainMeanMs": statistics.mean(main), "mainP99Ms": main[p99],
-            "mainCalls": total("mainCalls"), "mainCpuMs": total("mainCpuNs") / 1e6,
+            "mainMeanMs": statistics.mean(main),
+            "mainP99Ms": main[p99],
+            "mainCalls": total("mainCalls"),
+            "mainCpuMs": total("mainCpuNs") / 1e6,
             "mainAllocatedBytes": total("mainBytes"),
-            "asyncMs": total("asyncNs") / 1e6, "asyncCalls": total("asyncCalls"),
+            "asyncMs": total("asyncNs") / 1e6,
+            "asyncCalls": total("asyncCalls"),
             "pendingMax": max(int(r["pending"]) for r in rows),
             "pendingFinal": int(rows[-1]["pending"]),
         },
@@ -128,36 +150,73 @@ def metadata(run):
     def git(*args):
         return subprocess.check_output(["git", *args], text=True).strip()
 
-    config = run / "defaults" if (run / "defaults").exists() else run / "plugins/TitleManager"
-    workload = [Path(name) for name in ("run.py", "eula.py", "metrics.py", "standard.py", "build.gradle.kts")]
+    config = (
+        run / "defaults"
+        if (run / "defaults").exists()
+        else run / "plugins/TitleManager"
+    )
+    workload = [
+        Path(name)
+        for name in (
+            "run.py",
+            "eula.py",
+            "metrics.py",
+            "standard.py",
+            "build.gradle.kts",
+        )
+    ]
     workload.extend(sorted(Path("src/main/kotlin").glob("*.kt")))
     workload.extend(sorted(Path("probe").glob("*.java")))
     cpu = platform.processor()
     if platform.system() == "Darwin":
-        cpu = subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
+        cpu = subprocess.check_output(
+            ["sysctl", "-n", "machdep.cpu.brand_string"], text=True
+        ).strip()
     elif Path("/proc/cpuinfo").exists():
-        cpu = next((line.split(":")[-1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
-                    if line.startswith("model name")), cpu)
+        cpu = next(
+            (
+                line.split(":")[-1].strip()
+                for line in Path("/proc/cpuinfo").read_text().splitlines()
+                if line.startswith("model name")
+            ),
+            cpu,
+        )
     log = (run / "console.log").read_text(errors="replace")
     probes = sorted(set(re.findall(r"Probe installed (\S+)", log)))
     if len(probes) != 6:
-        raise RuntimeError(f"Missing Paper or TitleManager instrumentation. Active probes: {probes}")
+        raise RuntimeError(
+            f"Missing Paper or TitleManager instrumentation. Active probes: {probes}"
+        )
     return {
         "probes": probes,
-        "revision": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain")),
+        "revision": git("rev-parse", "HEAD"),
+        "dirty": bool(git("status", "--porcelain")),
         "pluginSha256": digest(run / "plugins/TitleManager.jar"),
         "paperSha256": digest(run / "paper.jar"),
-        "bootstrap": [line.split("[bootstrap] ")[1] for line in log.splitlines() if "[bootstrap] " in line],
+        "bootstrap": [
+            line.split("[bootstrap] ")[1]
+            for line in log.splitlines()
+            if "[bootstrap] " in line
+        ],
         "hostSha256": hashlib.sha256(platform.node().encode()).hexdigest(),
         "physicalMemoryBytes": os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE"),
         "workload": {str(p): digest(p) for p in workload},
-        "platform": platform.platform(), "cpu": cpu, "logicalCpus": os.cpu_count(),
+        "platform": platform.platform(),
+        "cpu": cpu,
+        "logicalCpus": os.cpu_count(),
         "launcherSha256": digest(run / "AppHost.java"),
         "serverSettingsSha256": digest(Path("server.properties")),
-        "config": {str(p.relative_to(config)): digest(p) for p in sorted(config.rglob("*"))
-                   if p.suffix in (".yml", ".txt")},
-        "fixtures": {str(p.relative_to("fixtures")): digest(p) for p in sorted(Path("fixtures").rglob("*.yml"))}
-                    if os.environ["LOAD_TEST_PROFILE"] else {},
+        "config": {
+            str(p.relative_to(config)): digest(p)
+            for p in sorted(config.rglob("*"))
+            if p.suffix in (".yml", ".txt")
+        },
+        "fixtures": {
+            str(p.relative_to("fixtures")): digest(p)
+            for p in sorted(Path("fixtures").rglob("*.yml"))
+        }
+        if os.environ["LOAD_TEST_PROFILE"]
+        else {},
         "profile": os.environ["LOAD_TEST_PROFILE"] or "measured",
         "players": int(os.environ["LOAD_TEST_PLAYERS"]),
     }
@@ -168,7 +227,9 @@ def client_summary(run, count):
         return {"hudPackets": 0, "hudBytes": 0}
     log = (run / "clients.log").read_text(errors="replace")
     hud = re.findall(r"HUD received \w+ packets=(\d+) bytes=(\d+)", log)
-    usage = re.search(r"Client JVM cpuNs=(\d+) allocatedBytes=(\d+) heapBytes=(\d+)", log)
+    usage = re.search(
+        r"Client JVM cpuNs=(\d+) allocatedBytes=(\d+) heapBytes=(\d+)", log
+    )
     if len(hud) != count or not usage or "Clients complete" not in log:
         raise RuntimeError("Incomplete client measurements")
     return {
@@ -188,24 +249,43 @@ def report(run):
                 phases.setdefault(row["phase"], []).append(row)
     count = int(os.environ["LOAD_TEST_PLAYERS"])
     cycles = int(os.environ["LOAD_TEST_CYCLES"] or "1")
-    if count and cycles == 1 and ("steady" not in phases or any(int(r["players"]) != count for r in phases["steady"])):
+    if (
+        count
+        and cycles == 1
+        and (
+            "steady" not in phases
+            or any(int(r["players"]) != count for r in phases["steady"])
+        )
+    ):
         raise RuntimeError("Unexpected player count during steady state")
     if "idle" not in phases or not any(int(row["mainNs"]) for row in phases["setup"]):
         raise RuntimeError("Missing complete tick or diagnostics observations")
     gc = (run / "gc.log").read_text()
-    pauses = [(int(at), float(duration)) for at, duration in
-              re.findall(r"\[(\d+)ms\].*Pause .* ([\d.]+)ms", gc)]
-    if count and cycles == 1 and ("disconnect" not in phases or int(phases["disconnect"][-1]["players"]) != 0):
+    pauses = [
+        (int(at), float(duration))
+        for at, duration in re.findall(r"\[(\d+)ms\].*Pause .* ([\d.]+)ms", gc)
+    ]
+    if (
+        count
+        and cycles == 1
+        and (
+            "disconnect" not in phases or int(phases["disconnect"][-1]["players"]) != 0
+        )
+    ):
         raise RuntimeError("Missing complete disconnect observations")
     if gc.count("Pause Full (System.gc())") < len(list(run.glob("retain-*"))):
-        raise RuntimeError("Missing explicit full collection for retained heap measurement")
+        raise RuntimeError(
+            "Missing explicit full collection for retained heap measurement"
+        )
     ticks = run.with_suffix(".csv")
     shutil.copyfile(run / "ticks.csv", ticks)
     result = {
         "metadata": metadata(run),
         "clients": client_summary(run, count * cycles),
         "ticksFile": str(ticks),
-        "phases": {name: summary(run, name, rows, pauses) for name, rows in phases.items()},
+        "phases": {
+            name: summary(run, name, rows, pauses) for name, rows in phases.items()
+        },
     }
     if os.environ["LOAD_TEST_PROFILE"] in ("stress", "soak"):
         scale_report(run, result, phases, count, cycles)
@@ -226,8 +306,12 @@ def scale_report(run, result, phases, count, cycles):
     result["clients"].update(generator_health(log))
     if result["clients"]["maxLagMs"] is None:
         raise RuntimeError("Missing generator measurements")
-    volumes = {name: (int(players), int(packets), int(size)) for name, players, packets, size in
-               re.findall(r"Checked ([\w-]+) players=(\d+) packets=(\d+) bytes=(\d+)", log)}
+    volumes = {
+        name: (int(players), int(packets), int(size))
+        for name, players, packets, size in re.findall(
+            r"Checked ([\w-]+) players=(\d+) packets=(\d+) bytes=(\d+)", log
+        )
+    }
     results = result["phases"]
     if result["clients"]["verifiedSessions"] != count * cycles:
         raise RuntimeError("Incomplete welcome HUD checks")
@@ -242,16 +326,27 @@ def scale_report(run, result, phases, count, cycles):
             checks.extend(["reload-animated", "world-change", "reload-steady"])
         for check in checks:
             name = prefix + check
-            if (not phases.get(name) or name not in volumes or volumes[name][0] != count
-                    or any(int(r["players"]) != count for r in phases[name])):
+            if (
+                not phases.get(name)
+                or name not in volumes
+                or volumes[name][0] != count
+                or any(int(r["players"]) != count for r in phases[name])
+            ):
                 raise RuntimeError(f"Incomplete workload: {name}")
-            results[name].update(verifiedPlayers=count, hudPackets=volumes[name][1], hudBytes=volumes[name][2])
+            results[name].update(
+                verifiedPlayers=count,
+                hudPackets=volumes[name][1],
+                hudBytes=volumes[name][2],
+            )
         if results[prefix + "disconnect"]["finalPlayers"] != 0:
             raise RuntimeError(f"Incomplete disconnect: {prefix}")
     if cycles == 1:
         return
     console = (run / "console.log").read_text(errors="replace")
-    if console.count("TitleManager configuration reload complete") != 2 * cycles or "reload failed" in console:
+    if (
+        console.count("TitleManager configuration reload complete") != 2 * cycles
+        or "reload failed" in console
+    ):
         raise RuntimeError("Missing successful configuration reloads")
     result["metadata"]["cycles"] = cycles
     result["growth"] = {}
@@ -261,13 +356,19 @@ def scale_report(run, result, phases, count, cycles):
             sample = results[name]
             if population == "cleanup" and sample["maxPlayers"]:
                 raise RuntimeError(f"Unexpected players during {name}")
-            sample["resources"] = json.loads((run / f"resources-{name}.json").read_text())
+            sample["resources"] = json.loads(
+                (run / f"resources-{name}.json").read_text()
+            )
             sample["resources"]["retainedBytes"] = sample["server"]["retainedBytes"]
             if population == "cleanup":
-                sample["resources"]["retainedPlayerCount"] = len(sample["resources"]["retainedPlayers"])
+                sample["resources"]["retainedPlayerCount"] = len(
+                    sample["resources"]["retainedPlayers"]
+                )
         first = results[f"1-{population}"]["resources"]
         last = results[f"{cycles}-{population}"]["resources"]
-        result["growth"][population] = {key: last[key] - first[key] for key in first if isinstance(first[key], int)}
+        result["growth"][population] = {
+            key: last[key] - first[key] for key in first if isinstance(first[key], int)
+        }
 
 
 def generator_health(log):
@@ -283,11 +384,14 @@ def incomplete(run, error):
     log = run / "clients.log"
     path = run.with_suffix(".incomplete.json")
     result = {
-        "status": "incomplete", "error": str(error),
+        "status": "incomplete",
+        "error": str(error),
         "profile": os.environ["LOAD_TEST_PROFILE"],
         "players": int(os.environ["LOAD_TEST_PLAYERS"]),
         "cycles": int(os.environ["LOAD_TEST_CYCLES"] or "1"),
-        "clients": generator_health(log.read_text(errors="replace") if log.exists() else ""),
+        "clients": generator_health(
+            log.read_text(errors="replace") if log.exists() else ""
+        ),
     }
     if (run / "ticks.csv").exists():
         ticks = run.with_suffix(".csv")

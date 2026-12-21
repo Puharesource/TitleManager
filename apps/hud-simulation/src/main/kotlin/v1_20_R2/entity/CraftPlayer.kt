@@ -1,4 +1,7 @@
-package org.bukkit.craftbukkit.v1_20_R3.entity
+// The adapter expects this exact versioned CraftBukkit package.
+@file:Suppress("ktlint:standard:package-name")
+
+package org.bukkit.craftbukkit.v1_20_R2.entity
 
 import dev.tarkan.titlemanager.hud.Packet
 import net.minecraft.server.level.ServerPlayer

@@ -37,15 +37,21 @@ private fun runClients(profile: String, port: Int, count: Int, hold: Int, offset
     val clients = pending.map { name -> QuickHud(name) { events.add(Result.success(name)) } }
     Executors.newVirtualThreadPerTaskExecutor().use { workers ->
         try {
-            if (stress || profile == "soak") workers.execute {
-                var worst = -1L
-                while (!Thread.currentThread().isInterrupted) {
-                    val start = System.nanoTime()
-                    try { Thread.sleep(100) } catch (_: InterruptedException) { break }
-                    val lag = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start) - 100
-                    if (lag > worst) {
-                        println("Generator lagMs=$lag")
-                        worst = lag
+            if (stress || profile == "soak") {
+                workers.execute {
+                    var worst = -1L
+                    while (!Thread.currentThread().isInterrupted) {
+                        val start = System.nanoTime()
+                        try {
+                            Thread.sleep(100)
+                        } catch (_: InterruptedException) {
+                            break
+                        }
+                        val lag = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start) - 100
+                        if (lag > worst) {
+                            println("Generator lagMs=$lag")
+                            worst = lag
+                        }
                     }
                 }
             }

@@ -3,13 +3,13 @@ package dev.tarkan.titlemanager.simulation
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.hud.BossBarEffects
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
-import org.junit.jupiter.api.io.TempDir
 
 class PersistentBossBarTest {
     private val inputs = mapOf(
@@ -17,14 +17,14 @@ class PersistentBossBarTest {
         "welcome-title.yml" to "enabled: false\nfirstJoin: {enabled: false}\nworlds: {}",
         "welcome-actionbar.yml" to "enabled: false\nfirstJoin: {enabled: false}\nworlds: {}",
         "player-list.yml" to "enabled: false\nworlds: {}",
-        "scoreboard.yml" to "enabled: false\nworlds: {}"
+        "scoreboard.yml" to "enabled: false\nworlds: {}",
     )
 
     @Test
     fun `fixed Boss bar aliases and account names need no refresh after delivery`() {
         val settings = inputs + mapOf(
             "placeholder.yml" to "aliases: {brand: Lobby}",
-            "boss-bars.yml" to "enabled: true\nbars: {home: {text: '%{brand} %{name}'}}"
+            "boss-bars.yml" to "enabled: true\nbars: {home: {text: '%{brand} %{name}'}}",
         )
         val trace = withViewerFiles(settings) { folder ->
             scenario("1.20.4", folder) {
@@ -186,7 +186,7 @@ class PersistentBossBarTest {
     fun `1_8 skips configured bars without losing other HUD displays`() {
         val settings = inputs + mapOf(
             "boss-bars.yml" to "enabled: true\nbars: {info: {text: Hi}}",
-            "actionbar.yml" to "enabled: true\ntext: Ready"
+            "actionbar.yml" to "enabled: true\ntext: Ready",
         )
         withViewerFiles(settings) { folder ->
             scenario("1.8.8", folder) {

@@ -46,7 +46,7 @@ class DetektPilot(unittest.TestCase):
     def test_defect_points_to_its_source_and_clears_after_fix(self):
         path = "modules/hud-client/src/commonMain/kotlin/Key.kt"
         source = self.source(path)
-        finding, = self.scan(1)["findings"]
+        (finding,) = self.scan(1)["findings"]
         self.assertEqual(finding["path"], path)
         self.assertEqual(finding["line"], 1)
         self.assertEqual(finding["rule"], "EqualsWithHashCodeExist")
@@ -96,7 +96,8 @@ class DetektPilot(unittest.TestCase):
         scanner = shutil.copy(SCANNER, self.root / "detekt.py")
         config = SCANNER.with_suffix(".yml").read_text()
         scanner.with_suffix(".yml").write_text(
-            config + "standard-library:\n  active: true\n  MissingUseCall:\n    active: true\n"
+            config
+            + "standard-library:\n  active: true\n  MissingUseCall:\n    active: true\n"
         )
         result = self.scan(2, scanner=scanner)
         self.assertIn("MissingUseCall", result["error"])
@@ -111,10 +112,26 @@ class DetektPilot(unittest.TestCase):
         path = "modules/api/src/main/kotlin/Keys.kt"
         self.source(path)
         self.git("add", ".")
-        self.git("-c", "user.email=test@example.org", "-c", "user.name=Test", "commit", "-qm", "base")
+        self.git(
+            "-c",
+            "user.email=test@example.org",
+            "-c",
+            "user.name=Test",
+            "commit",
+            "-qm",
+            "base",
+        )
         self.source(path, "\n" + DEFECT + DEFECT.replace("Key", "Second"))
         self.git("add", ".")
-        self.git("-c", "user.email=test@example.org", "-c", "user.name=Test", "commit", "-qm", "change")
+        self.git(
+            "-c",
+            "user.email=test@example.org",
+            "-c",
+            "user.name=Test",
+            "commit",
+            "-qm",
+            "change",
+        )
         self.source("modules/api/src/main/kotlin/Unrelated.kt")
         args = ("--candidate", "HEAD")
         report = self.scan(1, *args, "--base", "HEAD^")
@@ -123,7 +140,9 @@ class DetektPilot(unittest.TestCase):
             [(2, "existing"), (3, "new")],
         )
         self.assertEqual(self.scan(0, *args, "--base", "HEAD")["status"], "existing")
-        self.assertEqual(self.scan(2, *args, "--base", "missing")["status"], "unavailable")
+        self.assertEqual(
+            self.scan(2, *args, "--base", "missing")["status"], "unavailable"
+        )
 
 
 if __name__ == "__main__":

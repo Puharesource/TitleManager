@@ -8,7 +8,7 @@ class BuiltInRefreshTest {
     fun `a join burst refreshes roster displays once even with a long display interval`() {
         val files = mapOf(
             "player-list.yml" to "updateIntervalMilliseconds: 3000",
-            "scoreboard.yml" to "updateIntervalMilliseconds: 3000"
+            "scoreboard.yml" to "updateIntervalMilliseconds: 3000",
         )
         val trace = withViewerFiles(files) { folder ->
             scenario("1.20.4", folder) {
@@ -119,7 +119,7 @@ class BuiltInRefreshTest {
     fun `one server clock follows each configuration's displayed fields across jumps and reloads`() {
         fun files(pattern: String) = mapOf(
             "placeholder.yml" to "dateFormat: \"$pattern\"\n",
-            "advanced.yml" to "usingConfig: false\n"
+            "advanced.yml" to "usingConfig: false\n",
         )
         val trace = withViewerFiles(files("HH:mm 'seconds'")) { folder ->
             scenario("1.20.4", folder) {

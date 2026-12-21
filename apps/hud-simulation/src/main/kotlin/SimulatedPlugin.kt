@@ -6,8 +6,8 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
-import java.io.File
 import org.bukkit.craftbukkit.v1_20_R3.directPaper
+import java.io.File
 import java.util.ServiceLoader
 
 open class SimulatedPlugin : TitleManagerPlugin() {
@@ -37,8 +37,7 @@ open class SimulatedPlugin : TitleManagerPlugin() {
     override fun announcementSeed(scheduleId: String) = scheduleId.hashCode().toLong()
 
     // Give each history its own deterministic sequence, regardless of join order.
-    override fun welcomeSeed(player: java.util.UUID, context: String) =
-        simulation.welcome.seed xor player.mostSignificantBits xor player.leastSignificantBits xor context.hashCode().toLong()
+    override fun welcomeSeed(player: java.util.UUID, context: String) = simulation.welcome.seed xor player.mostSignificantBits xor player.leastSignificantBits xor context.hashCode().toLong()
 
     override val welcomeVariant get() = simulation.welcome.variant
 
@@ -65,8 +64,7 @@ open class SimulatedPlugin : TitleManagerPlugin() {
 
     override fun createUpdateClient() = UpdateClient { "" }
 
-    override fun createExternalPlaceholderIntegration() =
-        ExternalPlaceholderIntegration(this, simulation.integrations::expand)
+    override fun createExternalPlaceholderIntegration() = ExternalPlaceholderIntegration(this, simulation.integrations::expand)
 
     private fun File.copyInputsTo(destination: File) {
         fun copyMissing(file: File) {

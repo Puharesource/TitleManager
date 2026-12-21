@@ -13,7 +13,7 @@ class DynamicBossBarTest {
         "welcome-actionbar.yml" to "enabled: false\nfirstJoin: {enabled: false}\nworlds: {}",
         "player-list.yml" to "enabled: false\nworlds: {}",
         "scoreboard.yml" to "enabled: false\nworlds: {}",
-        "boss-bars.yml" to "enabled: true\nbars:\n" + bars.prependIndent("  ")
+        "boss-bars.yml" to "enabled: true\nbars:\n" + bars.prependIndent("  "),
     )
 
     @Test
@@ -37,7 +37,7 @@ class DynamicBossBarTest {
                         bars:
                           event: {type: controlled, text: '${'$'}{pulse}', progress: '%{online|loadfactor}'}
                     """.trimIndent(),
-                    "animations/pulse.txt" to "[5]Ready\n[5]Go"
+                    "animations/pulse.txt" to "[5]Ready\n[5]Go",
                 )
                 reload(files)
                 val event = api.broadcastBossBar(owner, "event")
@@ -148,7 +148,7 @@ class DynamicBossBarTest {
             "animations/label.txt" to "[2]%{world|round:0}\n[2]Hi %{name}\n[2]%{world|round:0}\n[2]Go",
             "animations/colors.txt" to "[2]%{world}\n[2]green\n[2]red\n[2]yellow",
             "animations/styles.txt" to "[2]%{world}\n[2]segmented-6\n[2]%{world}\n[2]segmented-10",
-            "animations/fill.txt" to "[2]%{world}\n[2]75\n[2]%{world}\n[2]20"
+            "animations/fill.txt" to "[2]%{world}\n[2]75\n[2]%{world}\n[2]20",
         )
         withViewerFiles(files) { folder ->
             scenario("1.20.4", folder) {
@@ -170,8 +170,10 @@ class DynamicBossBarTest {
                 assertEquals(valid.copy(color = "RED"), client("Alice").bossBars.single())
                 assertEquals(count + 1, packets("Alice").size)
                 advanceTo(6)
-                assertEquals(first.copy(text = "Go", color = "YELLOW", style = "SEGMENTED_10", progress = 0.2f),
-                    client("Alice").bossBars.single())
+                assertEquals(
+                    first.copy(text = "Go", color = "YELLOW", style = "SEGMENTED_10", progress = 0.2f),
+                    client("Alice").bossBars.single(),
+                )
                 advanceTo(160)
                 assertEquals(warnings, hudWarning)
             }
@@ -214,8 +216,7 @@ class DynamicBossBarTest {
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 join("Bob")
-                val registry = checkNotNull(alice.server.servicesManager.load(
-                    dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry::class.java))
+                val registry = checkNotNull(alice.server.servicesManager.load(dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry::class.java))
                 val owner = org.mockbukkit.mockbukkit.MockBukkit.createMockPlugin("Capacity")
                 var reads = 0
                 registry.register(owner, "loadfactor", {}) { value, _ ->

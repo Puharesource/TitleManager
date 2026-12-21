@@ -15,7 +15,7 @@ class BossBarVisibilityTest {
         "welcome-actionbar.yml" to "enabled: false\nfirstJoin: {enabled: false}\nworlds: {}",
         "player-list.yml" to "enabled: false\nworlds: {}",
         "scoreboard.yml" to "enabled: false\nworlds: {}",
-        "boss-bars.yml" to "enabled: true\nbars:\n" + bars.prependIndent("  ")
+        "boss-bars.yml" to "enabled: true\nbars:\n" + bars.prependIndent("  "),
     )
 
     @Test
@@ -108,8 +108,10 @@ class BossBarVisibilityTest {
                 val greeting = client("Alice").bossBars.last()
                 assertEquals(BossBarEffects(true, true, true), client("Alice").bossBarEffects)
                 changeWorld("Alice", "world_nether")
-                assertEquals(greeting.copy(text = "Nether", color = "RED", effects = BossBarEffects(playMusic = true)),
-                    client("Alice").bossBars.last())
+                assertEquals(
+                    greeting.copy(text = "Nether", color = "RED", effects = BossBarEffects(playMusic = true)),
+                    client("Alice").bossBars.last(),
+                )
                 changeWorld("Alice", "world")
                 bossBars.broadcast("event")
                 advanceTo(5)
@@ -142,17 +144,27 @@ class BossBarVisibilityTest {
                 val bob = join("Bob")
                 val before = client("Alice").bossBars
                 assertEquals(BossBarEffects(true, true, true), client("Alice").bossBarEffects)
-                bossBars.broadcast("greeting", definition = BossBarDefinition(
-                    type = BossBarType.TIMED, text = "News", duration = TitleManagerDuration.ticks(4)
-                ))
+                bossBars.broadcast(
+                    "greeting",
+                    definition = BossBarDefinition(
+                        type = BossBarType.TIMED,
+                        text = "News",
+                        duration = TitleManagerDuration.ticks(4),
+                    ),
+                )
                 assertEquals(before.last().id, client("Alice").bossBars.last().id)
                 assertEquals(listOf("Storm", "News"), client("Alice").bossBars.map { it.text })
                 assertEquals(BossBarEffects(darkenSky = true), client("Alice").bossBarEffects)
                 val target = BossBarDefinition(type = BossBarType.CONTROLLED, text = "Group")
                 val group = bossBars.broadcast("greeting", listOf(alice, bob), definition = target)
-                val newer = bossBars.broadcast("greeting", listOf(alice), definition = target.copy(
-                    text = "Arena", worlds = mapOf("lobby" to WorldBossBarConfiguration(enabled = false))
-                ))
+                val newer = bossBars.broadcast(
+                    "greeting",
+                    listOf(alice),
+                    definition = target.copy(
+                        text = "Arena",
+                        worlds = mapOf("lobby" to WorldBossBarConfiguration(enabled = false)),
+                    ),
+                )
                 val personal = bossBars.show("greeting", alice, definition = target.copy(text = "Personal"))
                 fun greeting() = client("Alice").bossBars.last().text
                 assertEquals("Personal", greeting())
@@ -181,10 +193,12 @@ class BossBarVisibilityTest {
             label: {text: '${'$'}{label}', type: timed, duration: 20t, progress: remaining}
         """.trimIndent()
         val files = settings(bars)
-        withViewerFiles(files + mapOf(
-            "boss-bars.yml" to "maxVisibleBars: 1\n" + files.getValue("boss-bars.yml"),
-            "animations/label.txt" to "[2]%{world|round:0}\n[2]Wait\n[2]Go"
-        )) { folder ->
+        withViewerFiles(
+            files + mapOf(
+                "boss-bars.yml" to "maxVisibleBars: 1\n" + files.getValue("boss-bars.yml"),
+                "animations/label.txt" to "[2]%{world|round:0}\n[2]Wait\n[2]Go",
+            ),
+        ) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 bossBars.broadcast("first")

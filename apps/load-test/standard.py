@@ -1,8 +1,9 @@
 """Live workload commands and Standard completion requirements."""
+
 import os
-from pathlib import Path
 import shutil
 import time
+from pathlib import Path
 
 
 def exercise(run, console, count, phase, retain):
@@ -31,7 +32,9 @@ def exercise(run, console, count, phase, retain):
                 try:
                     os.kill(int((run / "clients.pid").read_text()), 0)
                 except ProcessLookupError:
-                    raise RuntimeError(f"Client verification failed waiting for {marker}") from None
+                    raise RuntimeError(
+                        f"Client verification failed waiting for {marker}"
+                    ) from None
                 if time.monotonic() > deadline:
                     raise RuntimeError(f"Missing HUD verification for {marker}")
                 time.sleep(0.1)
@@ -50,9 +53,13 @@ def exercise(run, console, count, phase, retain):
 
     def change_world(name, offset):
         # Use distinct locations on the bedrock roof to avoid entity cramming.
-        verify(name, "\n".join(
-            f"minecraft:execute in minecraft:the_nether run minecraft:tp TM{offset+i:04} {i % 16} 128 {i // 16}"
-            for i in range(1, count // 2 + 1)))
+        verify(
+            name,
+            "\n".join(
+                f"minecraft:execute in minecraft:the_nether run minecraft:tp TM{offset + i:04} {i % 16} 128 {i // 16}"
+                for i in range(1, count // 2 + 1)
+            ),
+        )
 
     def replace(name, source):
         for file in ("player-list.yml", "scoreboard.yml"):
@@ -111,12 +118,26 @@ def validate(run, phases, results, count):
         raise RuntimeError("Incomplete welcome HUD checks")
     results["join"]["verifiedPlayers"] = len(joined)
     console = (run / "console.log").read_text(errors="replace")
-    if console.count("TitleManager configuration reload complete") != 2 or "reload failed" in console:
+    if (
+        console.count("TitleManager configuration reload complete") != 2
+        or "reload failed" in console
+    ):
         raise RuntimeError("Missing successful configuration reloads")
-    for name in ("steady", "reload-static", "static", "reload-animated", "animated",
-                 "broadcast", "world-change", "world-broadcast"):
-        if (not any(line.startswith(f"Checked {name} players={count} ") for line in log) or not phases.get(name)
-                or any(int(r["players"]) != count for r in phases[name])):
+    for name in (
+        "steady",
+        "reload-static",
+        "static",
+        "reload-animated",
+        "animated",
+        "broadcast",
+        "world-change",
+        "world-broadcast",
+    ):
+        if (
+            not any(line.startswith(f"Checked {name} players={count} ") for line in log)
+            or not phases.get(name)
+            or any(int(r["players"]) != count for r in phases[name])
+        ):
             raise RuntimeError(f"Incomplete workload: {name}")
         results[name]["verifiedPlayers"] = count
         results[name]["recipients"] = count // 2 if name.startswith("world-") else count

@@ -1,4 +1,10 @@
-import dev.tarkan.titlemanager.hud.*
+import dev.tarkan.titlemanager.hud.ActionbarPacket
+import dev.tarkan.titlemanager.hud.Client
+import dev.tarkan.titlemanager.hud.Packet
+import dev.tarkan.titlemanager.hud.PlayerListPacket
+import dev.tarkan.titlemanager.hud.SidebarPacket
+import dev.tarkan.titlemanager.hud.TitlePacket
+import dev.tarkan.titlemanager.hud.paperProtocols
 import java.io.DataInputStream
 import java.time.Instant
 import java.util.concurrent.TimeUnit
@@ -31,8 +37,15 @@ class QuickHud(val name: String, private val verified: () -> Unit) {
     @Synchronized
     fun snapshot(): Snapshot {
         client.advanceTo(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start) / 50)
-        return Snapshot(name, checkNotNull(client.playerList), client.sidebar, client.title?.plain(), timings,
-            client.opacity, client.actionbar?.plain())
+        return Snapshot(
+            name,
+            checkNotNull(client.playerList),
+            client.sidebar,
+            client.title?.plain(),
+            timings,
+            client.opacity,
+            client.actionbar?.plain(),
+        )
     }
 
     @Synchronized
@@ -50,10 +63,13 @@ class QuickHud(val name: String, private val verified: () -> Unit) {
 
         when (decoded) {
             is TitlePacket.Title -> titleAt = ms
+
             is ActionbarPacket -> actionAt = ms
+
             is PlayerListPacket.HeaderFooter -> {
                 list = decoded.header.plain() == "My Server" && "Online Players" in decoded.footer.plain()
             }
+
             is SidebarPacket -> {
                 val display = client.sidebar
                 if (display == null) {
@@ -66,12 +82,14 @@ class QuickHud(val name: String, private val verified: () -> Unit) {
                 }
                 sidebar = display.title.plain() == "My Server" && name in rows
             }
+
             else -> Unit
         }
         if (list && sidebar && titleAt != null && actionAt != null && timings != null && client.subtitle != null) {
-            check(client.title?.plain() == "Welcome to My Server" &&
-                client.subtitle?.plain() == "Hope you enjoy your stay" &&
-                timings == TitlePacket.Times(20, 40, 20) && titleAt in 500L..5000L
+            check(
+                client.title?.plain() == "Welcome to My Server" &&
+                    client.subtitle?.plain() == "Hope you enjoy your stay" &&
+                    timings == TitlePacket.Times(20, 40, 20) && titleAt in 500L..5000L,
             ) { "$name Title ${client.title} / ${client.subtitle} $timings at ${titleAt}ms" }
             check(client.actionbar?.plain() == "Welcome to My Server" && actionAt in 0L..5000L) {
                 "$name Actionbar ${client.actionbar} at ${actionAt}ms"
@@ -94,8 +112,10 @@ class QuickHud(val name: String, private val verified: () -> Unit) {
                 if (!list) add("Player list")
                 if (!sidebar) add("Sidebar")
             }
-            println("$name missing or incorrect $missing, Title=${client.title}, Actionbar=${client.actionbar}, " +
-                "Player list=${client.playerList}, Sidebar=${client.sidebar}")
+            println(
+                "$name missing or incorrect $missing, Title=${client.title}, Actionbar=${client.actionbar}, " +
+                    "Player list=${client.playerList}, Sidebar=${client.sidebar}",
+            )
         }
         println("HUD received $name packets=$packets bytes=$bytes")
     }

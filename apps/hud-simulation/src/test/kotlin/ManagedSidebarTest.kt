@@ -5,23 +5,37 @@ import dev.tarkan.titlemanager.hud.Sidebar
 import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.SidebarRow
 import dev.tarkan.titlemanager.text.richText
-import kotlin.test.*
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class ManagedSidebarTest {
     @Test
     fun `Kotlin caller keeps two columns in place as placeholders change`() {
         scenario("1.20.4") {
             val alice = join("Alice")
-            val session = api.setSidebar(alice, sidebar {
-                title("Stats for %{name}")
-                row("Ping", "%{ping}ms")
-                emptyRow()
-                row("End")
-            })
+            val session = api.setSidebar(
+                alice,
+                sidebar {
+                    title("Stats for %{name}")
+                    row("Ping", "%{ping}ms")
+                    emptyRow()
+                    row("End")
+                },
+            )
             advanceTo(5)
-            fun expected(ping: Int) = Sidebar("Stats for Alice", listOf(
-                SidebarRow("Ping", 2, "${ping}ms"), SidebarRow("", null), SidebarRow("End", null)
-            ))
+            fun expected(ping: Int) = Sidebar(
+                "Stats for Alice",
+                listOf(
+                    SidebarRow("Ping", 2, "${ping}ms"),
+                    SidebarRow("", null),
+                    SidebarRow("End", null),
+                ),
+            )
             assertEquals(expected(0), client("Alice").sidebar)
             val sent = decoded("Alice").filterIsInstance<SidebarPacket>()
             updatePlayer("Alice", ping = 54)
@@ -36,22 +50,34 @@ class ManagedSidebarTest {
 
     @Test
     fun `Java caller controls score visibility and styling or supplies an inline replacement`() {
-        for (version in listOf("1.20.4", "1.20.2")) scenario(version) {
-            val alice = join("Alice")
-            val session = SidebarExample.show(api, alice)
-            advanceTo(5)
-            val rows = if (version == "1.20.4") listOf(
-                SidebarRow("First", 4, "§6§l4"), SidebarRow("Second", 3, "§83"),
-                SidebarRow("Caption", null), SidebarRow("Empty", null), SidebarRow("", 0, "§bAlice")
-            ) else listOf(
-                SidebarRow("First", 4), SidebarRow("Second", 3), SidebarRow("Caption", 2),
-                SidebarRow("Empty", 1), SidebarRow("Player Alice", 0)
-            )
-            assertEquals(Sidebar("§bStats", rows), client("Alice").sidebar)
-            if (version == "1.20.2") assertContains(assertNotNull(hudWarning), "inline")
-            session.close()
-            advanceTo(10)
-            assertNull(client("Alice").sidebar)
+        for (version in listOf("1.20.4", "1.20.2")) {
+            scenario(version) {
+                val alice = join("Alice")
+                val session = SidebarExample.show(api, alice)
+                advanceTo(5)
+                val rows = if (version == "1.20.4") {
+                    listOf(
+                        SidebarRow("First", 4, "§6§l4"),
+                        SidebarRow("Second", 3, "§83"),
+                        SidebarRow("Caption", null),
+                        SidebarRow("Empty", null),
+                        SidebarRow("", 0, "§bAlice"),
+                    )
+                } else {
+                    listOf(
+                        SidebarRow("First", 4),
+                        SidebarRow("Second", 3),
+                        SidebarRow("Caption", 2),
+                        SidebarRow("Empty", 1),
+                        SidebarRow("Player Alice", 0),
+                    )
+                }
+                assertEquals(Sidebar("§bStats", rows), client("Alice").sidebar)
+                if (version == "1.20.2") assertContains(assertNotNull(hudWarning), "inline")
+                session.close()
+                advanceTo(10)
+                assertNull(client("Alice").sidebar)
+            }
         }
     }
 
@@ -60,34 +86,45 @@ class ManagedSidebarTest {
         val folder = kotlin.io.path.createTempDirectory().toFile()
         try {
             folder.resolve("scoreboard.yml").writeText("textFormat: minimessage")
-            for (version in listOf("1.20.4", "1.20.2")) scenario(version, folder) {
-                val alice = join("Alice")
-                api.setSidebar(alice, sidebar {
-                    title(richText("Stats", color = "aqua"))
-                    row {
-                        text(richText("%{name}", bold = true))
-                        value("<green>%{name}</green>")
-                        fallback(richText("Inline %{name}", color = "gold"))
+            for (version in listOf("1.20.4", "1.20.2")) {
+                scenario(version, folder) {
+                    val alice = join("Alice")
+                    api.setSidebar(
+                        alice,
+                        sidebar {
+                            title(richText("Stats", color = "aqua"))
+                            row {
+                                text(richText("%{name}", bold = true))
+                                value("<green>%{name}</green>")
+                                fallback(richText("Inline %{name}", color = "gold"))
+                            }
+                            row("<gray>Literal</gray>", richText("<red>Hi", color = "yellow"))
+                            row {
+                                text("Position")
+                                showScore(true)
+                                scoreStyle("<gold><bold>")
+                            }
+                        },
+                    )
+                    advanceTo(5)
+                    val rows = if (version == "1.20.4") {
+                        listOf(
+                            SidebarRow("§l%{name}", 2, "§aAlice"),
+                            SidebarRow("§7Literal", 1, "§e<red>Hi"),
+                            SidebarRow("Position", 0, "§6§l0"),
+                        )
+                    } else {
+                        listOf(
+                            SidebarRow("§6Inline %{name}", 2),
+                            SidebarRow("§7Literal§r §e<red>Hi", 1),
+                            SidebarRow("Position", 0),
+                        )
                     }
-                    row("<gray>Literal</gray>", richText("<red>Hi", color = "yellow"))
-                    row {
-                        text("Position")
-                        showScore(true)
-                        scoreStyle("<gold><bold>")
-                    }
-                })
-                advanceTo(5)
-                val rows = if (version == "1.20.4") listOf(
-                    SidebarRow("§l%{name}", 2, "§aAlice"), SidebarRow("§7Literal", 1, "§e<red>Hi"),
-                    SidebarRow("Position", 0, "§6§l0")
-                ) else listOf(
-                    SidebarRow("§6Inline %{name}", 2), SidebarRow("§7Literal§r §e<red>Hi", 1),
-                    SidebarRow("Position", 0)
-                )
-                assertEquals(Sidebar("§bStats", rows), client("Alice").sidebar)
-                val sent = decoded("Alice").filterIsInstance<SidebarPacket>()
-                advanceTo(105)
-                assertEquals(sent, decoded("Alice").filterIsInstance<SidebarPacket>())
+                    assertEquals(Sidebar("§bStats", rows), client("Alice").sidebar)
+                    val sent = decoded("Alice").filterIsInstance<SidebarPacket>()
+                    advanceTo(105)
+                    assertEquals(sent, decoded("Alice").filterIsInstance<SidebarPacket>())
+                }
             }
         } finally {
             folder.deleteRecursively()
@@ -110,7 +147,7 @@ class ManagedSidebarTest {
             assertFailsWith<IllegalArgumentException> { sidebar { repeat(16) { emptyRow() } } }
             for (bad in listOf(
                 sidebar { scoreStyle("&6points") },
-                sidebar { row { scoreStyle("points") } }
+                sidebar { row { scoreStyle("points") } },
             )) {
                 val error = assertFailsWith<IllegalArgumentException> { api.setSidebar(alice, bad) }
                 assertContains(error.message.orEmpty(), "scoreStyle")
@@ -185,8 +222,13 @@ class ManagedSidebarTest {
                 advanceTo(5)
                 for ((field, invalid) in listOf(
                     "value" to sidebar { row("Bad", "<color:missing>Hi</color>") },
-                    "fallback" to sidebar { row { value("Hi"); fallback("<font:HUD:bad>Hi</font>") } },
-                    "title" to sidebar { title(richText("Bad", color = "missing")) }
+                    "fallback" to sidebar {
+                        row {
+                            value("Hi")
+                            fallback("<font:HUD:bad>Hi</font>")
+                        }
+                    },
+                    "title" to sidebar { title(richText("Bad", color = "missing")) },
                 )) {
                     val error = assertFailsWith<IllegalArgumentException> { api.setSidebar(alice, invalid) }
                     assertContains(error.message.orEmpty(), field)

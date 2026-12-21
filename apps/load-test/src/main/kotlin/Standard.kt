@@ -12,8 +12,13 @@ private fun String.leftBar() = substringAfterLast('\n').substringBefore(' ')
 private fun String.rightBar() = substringAfterLast(' ')
 
 data class Snapshot(
-    val name: String, val list: PlayerList, val sidebar: Sidebar?,
-    val message: String?, val timing: TitlePacket.Times?, val opacity: Double, val actionbar: String?
+    val name: String,
+    val list: PlayerList,
+    val sidebar: Sidebar?,
+    val message: String?,
+    val timing: TitlePacket.Times?,
+    val opacity: Double,
+    val actionbar: String?,
 ) {
     fun matches(phase: String, count: Int): Boolean {
         val workload = phase.removePrefix("reload-")
@@ -28,20 +33,25 @@ data class Snapshot(
         val nether = changedWorld && (name.drop(2).toInt() - 1) % count < count / 2
         val world = if (nether) "world_nether" else "world"
         return when (workload) {
-            "steady" -> title == "My Server" && header == "My Server" && "Online Players" in footer &&
-                name in rows && "$count players" in rows && list.header.shines() &&
-                (if (nether) "§4" in sidebar.title || "§c" in sidebar.title else sidebar.title.shines()) &&
-                list.footer.leftBar().plain() == "----------" && list.footer.rightBar().plain() == "----------" &&
-                rows.size == 10 && rows.first() == "-".repeat(34) && rows.last() == rows.first() &&
-                "§m" in sidebar.rows.first().text && "§m" in sidebar.rows.last().text &&
-                (!nether || sidebar.rows.all { it.text.isEmpty() || it.text.startsWith("§c") })
-            "static" -> title == "Static" && header == "Static header" && footer == "Static footer" &&
-                rows == listOf("First", "Second", "Third")
+            "steady" ->
+                title == "My Server" && header == "My Server" && "Online Players" in footer &&
+                    name in rows && "$count players" in rows && list.header.shines() &&
+                    (if (nether) "§4" in sidebar.title || "§c" in sidebar.title else sidebar.title.shines()) &&
+                    list.footer.leftBar().plain() == "----------" && list.footer.rightBar().plain() == "----------" &&
+                    rows.size == 10 && rows.first() == "-".repeat(34) && rows.last() == rows.first() &&
+                    "§m" in sidebar.rows.first().text && "§m" in sidebar.rows.last().text &&
+                    (!nether || sidebar.rows.all { it.text.isEmpty() || it.text.startsWith("§c") })
+
+            "static" ->
+                title == "Static" && header == "Static header" && footer == "Static footer" &&
+                    rows == listOf("First", "Second", "Third")
+
             "animated", "broadcast", "world-change", "world-broadcast" ->
                 title == "Animated" && header == "Animated $name" && footer == "Playing $world" &&
                     rows == listOf("Player $name", "World $world", "Online $count") + animatedRows &&
                     list.header.shines() && ("§4" in list.footer || "§c" in list.footer) &&
                     sidebar.title.shines() && sidebar.rows.all { it.text.shines() }
+
             else -> error("Unknown workload $workload")
         }
     }
@@ -50,7 +60,9 @@ data class Snapshot(
 // Compare formatted fields independently. A clock or roster update must
 // never count as progress for a neighboring animation.
 private class Progress(
-    initial: List<Snapshot>, private val duration: Long, private val fields: (Snapshot) -> Map<String, String>
+    initial: List<Snapshot>,
+    private val duration: Long,
+    private val fields: (Snapshot) -> Map<String, String>,
 ) {
     private var end = duration
     private var waiting = initial.map { fields(it).toMutableMap() }
@@ -84,25 +96,32 @@ internal class HudCheck(val phase: String, initial: List<Snapshot>) {
             Progress(initial, 2000) { hud ->
                 val rows = hud.sidebar!!.rows
                 mapOf(
-                    "left bar" to hud.list.footer.leftBar(), "right bar" to hud.list.footer.rightBar(),
-                    "top divider" to rows.first().text, "bottom divider" to rows.last().text
+                    "left bar" to hud.list.footer.leftBar(),
+                    "right bar" to hud.list.footer.rightBar(),
+                    "top divider" to rows.first().text,
+                    "bottom divider" to rows.last().text,
                 )
-            }
+            },
         )
-        "animated", "broadcast", "world-broadcast" -> listOf(Progress(initial, 2000) { hud ->
-            buildMap {
-                put("header", hud.list.header)
-                put("footer", hud.list.footer)
-                put("heading", hud.sidebar!!.title)
-                for (row in hud.sidebar.rows) put("row ${row.score}", row.text)
-            }
-        })
+
+        "animated", "broadcast", "world-broadcast" -> listOf(
+            Progress(initial, 2000) { hud ->
+                buildMap {
+                    put("header", hud.list.header)
+                    put("footer", hud.list.footer)
+                    put("heading", hud.sidebar!!.title)
+                    for (row in hud.sidebar.rows) put("row ${row.score}", row.text)
+                }
+            },
+        )
+
         else -> emptyList()
     }
     private var visible = false
 
     fun complete(
-        current: List<Snapshot>, elapsed: Long = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
+        current: List<Snapshot>,
+        elapsed: Long = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start),
     ): Boolean {
         val bad = current.firstOrNull { !it.matches(phase, count) }
         if (phase.startsWith("reload-") || phase == "world-change") {

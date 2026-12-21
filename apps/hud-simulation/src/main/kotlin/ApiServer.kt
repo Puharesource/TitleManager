@@ -32,7 +32,9 @@ internal fun playerWriter(version: String, output: BiConsumer<Int, ByteArray>): 
         val bytes = if (id == paper.info && payload.first().toInt() == 0x3f && wire.rosterFlags != 0x3f) {
             val fields = if (wire.rosterFlags == 0xff) byteArrayOf(0, 1) else byteArrayOf(0)
             (payload + fields).apply { this[0] = wire.rosterFlags.toByte() }
-        } else payload
+        } else {
+            payload
+        }
         output.accept(target, bytes)
     }
 }
@@ -47,7 +49,9 @@ internal fun Component.forPaperWriter(): Component {
             val json = GsonComponentSerializer.gson().serialize(Component.`object`(contents()))
             Component.text(json, style()).insertion("titlemanager:object:${shadow ?: ""}").shadowColor(null)
         }
+
         shadow != null -> insertion("titlemanager:shadow:$shadow").shadowColor(null)
+
         else -> this
     }
     if (children().isEmpty()) return result

@@ -3,7 +3,16 @@ package dev.tarkan.titlemanager.simulation
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.isSplitConfigurationFile
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
-import kotlinx.serialization.json.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import kotlinx.serialization.json.put
 import org.apache.commons.compress.archivers.zip.ZipFile
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -37,9 +46,13 @@ fun previewPackage(input: JsonObject): JsonObject {
     require(input["consent"] == JsonPrimitive(true)) { "Explicit consent is required to send files to the local Viewer." }
     val baseline = when (input["mode"]?.jsonPrimitive?.content) {
         "fresh" -> emptyMap()
-        "focused" -> readPackage(requireNotNull(input["baseline"]?.jsonPrimitive?.content) {
-            "Select a baseline ZIP with your current TitleManager configuration."
-        })
+
+        "focused" -> readPackage(
+            requireNotNull(input["baseline"]?.jsonPrimitive?.content) {
+                "Select a baseline ZIP with your current TitleManager configuration."
+            },
+        )
+
         else -> error("Choose a fresh installation or focused changes.")
     }
     val imported = readPackage(input.getValue("archive").jsonPrimitive.content)
@@ -94,16 +107,18 @@ fun previewPackage(input: JsonObject): JsonObject {
             title = null, directory = folder,
             initialEnvironment = listOf(
                 EnvironmentInput.Join("Alice", false, world("firstWorld")),
-                EnvironmentInput.Join("Bob", true, world("returningWorld"))
+                EnvironmentInput.Join("Bob", true, world("returningWorld")),
             ),
             integrations = viewerProviders, initialVersion = version,
             strict = true, playbackTicks = seconds * 20, playerEdits = editsByTick,
-            initialWelcome = input.welcomePreview()
+            initialWelcome = input.welcomePreview(),
         )
-        val result = session.submit(buildJsonObject {
-            put("action", "start")
-            put("tick", input.getValue("tick"))
-        })
+        val result = session.submit(
+            buildJsonObject {
+                put("action", "start")
+                put("tick", input.getValue("tick"))
+            },
+        )
         val effective = ViewerFiles(folder).read()
         // Existing installations already have unchanged assets. Never overwrite them with generated defaults.
         val export = if (baseline.isEmpty()) effective else changes.filter { (path, text) -> text != baseline[path] }

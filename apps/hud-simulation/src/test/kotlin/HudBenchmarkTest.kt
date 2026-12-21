@@ -1,6 +1,11 @@
 package dev.tarkan.titlemanager.simulation
 
-import kotlinx.serialization.json.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -26,7 +31,7 @@ class HudBenchmarkTest {
             "static" to "e37d730aba9181de1d604e5824f21838d63007b8c58ff0b0271c8ed54b7f8c75",
             "default" to "ca478e1a0ea848b8d7bc24ceda9ad6aab9d5bf1e5c843da24b1f9aeaf196c9cb",
             "heavy" to "60627905285383f95d5af2744e0094e319e9555e2323caa2bccc5a57d0be8b1a",
-            "placeholders" to "30a3622db1b4817e9261588f7077069fe3c94e36cce63200fa1f1ff758066359"
+            "placeholders" to "30a3622db1b4817e9261588f7077069fe3c94e36cce63200fa1f1ff758066359",
         )
         val report = Json.parseToJsonElement(runBenchmark("test", benchmarkWorkloads(1), 1, 2)).jsonObject
         val shipped = report.getValue("shipped").jsonObject
@@ -34,9 +39,12 @@ class HudBenchmarkTest {
         assertEquals(1, shipped.getValue("players").jsonPrimitive.int)
         assertEquals(2, shipped.getValue("samples").jsonArray.size)
         assertTrue(shipped.getValue("configuration").jsonPrimitive.content !in expected.values)
-        assertEquals(expected, report.getValue("workloads").jsonArray.associate {
-            it.jsonObject.getValue("name").jsonPrimitive.content to it.jsonObject.getValue("configuration").jsonPrimitive.content
-        })
+        assertEquals(
+            expected,
+            report.getValue("workloads").jsonArray.associate {
+                it.jsonObject.getValue("name").jsonPrimitive.content to it.jsonObject.getValue("configuration").jsonPrimitive.content
+            },
+        )
     }
 
     @Test
@@ -44,7 +52,7 @@ class HudBenchmarkTest {
         val workloads = benchmarkWorkloads(2)
         assertEquals(
             mapOf("idle" to 0, "static" to 2, "default" to 2, "heavy" to 2, "placeholders" to 2),
-            workloads.associate { it.name to it.players }
+            workloads.associate { it.name to it.players },
         )
         workloads.forEach { it.validate() }
         visibilityWorkload(3).validate()
@@ -52,10 +60,14 @@ class HudBenchmarkTest {
 
     @Test
     fun `a duplicated static row fails validation before timings can be reported`() {
-        val broken = BenchmarkWorkload("static", 1, mapOf(
-            "player-list.yml" to "header: Welcome\nfooter: Lobby\n",
-            "scoreboard.yml" to "title: Welcome\ncontent: |-\n  News\n  Rules\n  Rules\n"
-        ))
+        val broken = BenchmarkWorkload(
+            "static",
+            1,
+            mapOf(
+                "player-list.yml" to "header: Welcome\nfooter: Lobby\n",
+                "scoreboard.yml" to "title: Welcome\ncontent: |-\n  News\n  Rules\n  Rules\n",
+            ),
+        )
         val failure = assertFailsWith<IllegalStateException> { broken.validate() }
         assertTrue("unexpected HUD for Player1" in failure.message.orEmpty())
     }

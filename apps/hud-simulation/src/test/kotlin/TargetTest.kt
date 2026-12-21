@@ -22,7 +22,7 @@ class TargetTest {
     fun `each Paper override sends direct title bytes and returning to automatic restores API conversion`() {
         for ((version, direct, mismatch) in listOf(
             Triple("1.20.2", "nms-v1_20_R2", "nms-v1_20_R3"),
-            Triple("1.20.4", "nms-v1_20_R3", "nms-v1_20_R2")
+            Triple("1.20.4", "nms-v1_20_R3", "nms-v1_20_R2"),
         )) {
             assertFailsWith<IllegalArgumentException> { runTitle(version, "Hello", mismatch) }
             val forced = runTitle(version, "Hello", direct)

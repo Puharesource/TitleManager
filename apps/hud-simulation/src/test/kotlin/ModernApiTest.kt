@@ -24,12 +24,15 @@ class ModernApiTest {
             api.setPlayerListHeaderAndFooter(alice, "Hello", "")
             advanceTo(2)
             assertEquals(before, packets("Bob"))
-            assertEquals(listOf(
-                "3c3f0110920508d5d83eed93d292f193afe7d705416c696365000000010000",
-                "3c3f01faa5dca3c3d4354bae1bdde9e5a14b3b03426f62000000010000",
-                "48267b226578747261223a5b7b2274657874223a2248656c6c6f227d5d2c2274657874223a22227d",
-                "68107b2274657874223a2248656c6c6f227d0b7b2274657874223a22227d"
-            ), packets("Alice").map { it.id.toString(16) + it.payload.toHexString() })
+            assertEquals(
+                listOf(
+                    "3c3f0110920508d5d83eed93d292f193afe7d705416c696365000000010000",
+                    "3c3f01faa5dca3c3d4354bae1bdde9e5a14b3b03426f62000000010000",
+                    "48267b226578747261223a5b7b2274657874223a2248656c6c6f227d5d2c2274657874223a22227d",
+                    "68107b2274657874223a2248656c6c6f227d0b7b2274657874223a22227d",
+                ),
+                packets("Alice").map { it.id.toString(16) + it.payload.toHexString() },
+            )
             val client = client("Alice")
             assertEquals("Hello", client.actionbar)
             client.playerListOpen = true
@@ -48,7 +51,7 @@ class ModernApiTest {
             "1.21.11" to "44ff0110920508d5d83eed93d292f193afe7d705416c6963650000000100000001",
             "26.1.2" to "46ff0110920508d5d83eed93d292f193afe7d705416c6963650000000100000001",
             "26.2" to "46ff0110920508d5d83eed93d292f193afe7d705416c6963650000000100000001",
-            "26.3" to "47ff0110920508d5d83eed93d292f193afe7d705416c6963650000000100000001"
+            "26.3" to "47ff0110920508d5d83eed93d292f193afe7d705416c6963650000000100000001",
         )
         for ((version, add) in additions) {
             serverScenario(version, roster = true) {

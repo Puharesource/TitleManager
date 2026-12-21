@@ -12,10 +12,11 @@ class AnnouncementCommandTest {
             enabled: false
             messages:
               event: {chat: ['Notice for %{name}']}
-        """.trimIndent()
+        """.trimIndent(),
     )
 
-    private val scheduled = files + ("announcer.yml" to """
+    private val scheduled = files + (
+        "announcer.yml" to """
         enabled: true
         messages:
           event: {chat: ['Notice for %{name}']}
@@ -28,7 +29,8 @@ class AnnouncementCommandTest {
               - {id: finale, chat: [Finale]}
           inactive: {enabled: false, interval: 1t, messages: [event]}
           elapsed: {interval: 1m, messages: [event]}
-    """.trimIndent())
+        """.trimIndent()
+        )
 
     @Test
     fun `console sends a named notice to one exact player while automatic scheduling is off`() {
@@ -76,9 +78,11 @@ class AnnouncementCommandTest {
             scenario("1.20.4", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 val bob = join("Bob")
-                for (target in listOf("-world", "-world=", "-world=missing", "-radius", "-radius=NaN", "-radius=0",
+                for (target in listOf(
+                    "-world", "-world=", "-world=missing", "-radius", "-radius=NaN", "-radius=0",
                     "-radius=-1", "-radius=Infinity", "-world=world -world=world", "-radius=1 -world=world",
-                    "-wrold=world", "-silent=yes", "-stay=2")) {
+                    "-wrold=world", "-silent=yes", "-stay=2",
+                )) {
                     command("tm ann broadcast $target event", alice)
                     assertNull(bob.nextMessage(), target)
                     kotlin.test.assertNotEquals("Notice for Alice", checkNotNull(alice.nextMessage()), target)

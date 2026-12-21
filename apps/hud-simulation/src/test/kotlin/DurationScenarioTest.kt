@@ -28,7 +28,8 @@ class DurationScenarioTest {
         for (feature in listOf("player-list", "scoreboard", "welcome-title", "welcome-actionbar")) {
             folder.resolve("$feature.yml").writeText("enabled: false")
         }
-        folder.resolve("config.yml").writeText("""
+        folder.resolve("config.yml").writeText(
+            """
             config-version: 7
             announcer:
               enabled: true
@@ -36,7 +37,8 @@ class DurationScenarioTest {
                 legacy:
                   interval: 1
                   actionbar: ["Legacy"]
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             timing(tps = 10)
             join("Alice", returning = true)

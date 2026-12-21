@@ -13,7 +13,7 @@ class ExternalRefreshScenarioTest {
             "advanced.yml" to "usingConfig: true\ntextFormat: legacy",
             "player-list.yml" to "enabled: false",
             "scoreboard.yml" to "title: Stats\nrows: [{text: '%hud_rank%', value: '%{balance}'}]",
-            "boss-bars.yml" to "enabled: true\nbars: {live: {type: persistent, text: '%hud_rank%'}}"
+            "boss-bars.yml" to "enabled: true\nbars: {live: {type: persistent, text: '%hud_rank%'}}",
         )
         fun values(rank: String, coins: Double) = IntegrationResponses(mapOf("Alice" to coins), mapOf("Alice" to rank))
         withViewerFiles(files) { folder ->
@@ -43,7 +43,7 @@ class ExternalRefreshScenarioTest {
             "animations/fast.txt" to "[1]A\n[1]B",
             "player-list.yml" to "header: '<green>%hud_rank%</green>'\nfooter: '\${fast}'\nupdateIntervalMilliseconds: 50",
             "scoreboard.yml" to "title: Stats\nrows: [{text: '%hud_rank%', value: '%{money}'}]",
-            "boss-bars.yml" to "enabled: true\nbars: {live: {type: persistent, text: '%hud_rank%'}}"
+            "boss-bars.yml" to "enabled: true\nbars: {live: {type: persistent, text: '%hud_rank%'}}",
         )
         fun values(rank: String, coins: Double) = IntegrationResponses(mapOf("Alice" to coins), mapOf("Alice" to rank))
         withViewerFiles(files) { folder ->
@@ -100,17 +100,22 @@ class ExternalRefreshScenarioTest {
                 advanceTo(100)
             }
         }
-        assertEquals(HudWork(renders = 3, lookups = 3, conversions = 3, scheduled = 6, packets = 8, bytes = 335),
-            trace.work(player = "Alice"))
-        assertEquals(HudWork(renders = 4, lookups = 3, conversions = 13, scheduled = 34, packets = 11, bytes = 176, preparedFrames = 2),
-            trace.work(player = "Bob"))
+        assertEquals(
+            HudWork(renders = 3, lookups = 3, conversions = 3, scheduled = 6, packets = 8, bytes = 335),
+            trace.work(player = "Alice"),
+        )
+        assertEquals(
+            HudWork(renders = 4, lookups = 3, conversions = 13, scheduled = 34, packets = 11, bytes = 176, preparedFrames = 2),
+            trace.work(player = "Bob"),
+        )
         assertEquals(HudWork(), trace.work(45L..100))
     }
 
     @Test
     fun `reload changes individual intervals while invalid intervals preserve live lookups`() {
         fun responses(rank: String, coins: Double) = IntegrationResponses(
-            balances = mapOf("Alice" to coins), ranks = mapOf("Alice" to rank)
+            balances = mapOf("Alice" to coins),
+            ranks = mapOf("Alice" to rank),
         )
         fun config(rankMillis: Long) = mapOf(
             "advanced.yml" to "usingConfig: true",
@@ -121,7 +126,7 @@ class ExternalRefreshScenarioTest {
                   '%hud_rank%': $rankMillis
                   '%{balance}': 2000
                   '%hud_missing%': 10000
-            """.trimIndent()
+            """.trimIndent(),
         )
         val trace = scenario("1.20.4", integrations = responses("Guide", 1234.5)) {
             join("Alice")
@@ -179,7 +184,7 @@ class ExternalRefreshScenarioTest {
     fun `a faster override cannot be starved by the display debounce`() {
         val files = mapOf(
             "placeholder.yml" to "refreshIntervalsMilliseconds:\n  '%hud_rank%': 100",
-            "scoreboard.yml" to "updateIntervalMilliseconds: 200"
+            "scoreboard.yml" to "updateIntervalMilliseconds: 200",
         )
         val initial = IntegrationResponses(ranks = mapOf("Alice" to "Guide"))
         val trace = withViewerFiles(files) { folder ->
@@ -200,8 +205,10 @@ class ExternalRefreshScenarioTest {
     fun `the same animated row checks each provider at the configured cost`() {
         val initial = IntegrationResponses(mapOf("Alice" to 15.0), mapOf("Alice" to "Guide"))
         for ((interval, checks) in listOf(null to 6, 500 to 10, 2000 to 4)) {
-            val files = mutableMapOf("animations/status.txt" to
-                "[0;4;0]A %hud_rank% %{balance}\n[0;4;0]B %hud_rank% %{money}")
+            val files = mutableMapOf(
+                "animations/status.txt" to
+                    "[0;4;0]A %hud_rank% %{balance}\n[0;4;0]B %hud_rank% %{money}",
+            )
             if (interval != null) {
                 files["placeholder.yml"] =
                     "refreshIntervalsMilliseconds:\n  '%hud_rank%': $interval\n  '%{balance}': $interval"
