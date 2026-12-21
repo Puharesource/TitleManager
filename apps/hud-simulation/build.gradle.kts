@@ -65,6 +65,7 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation(project(":engine:playback"))
     testImplementation(project(":minecraft:platform"))
+    testImplementation(project(":testing:platform-conformance"))
     // Boss bar fixtures call constructors and copy methods with defaulted YamlNode parameters.
     testImplementation(libs.kaml)
 }

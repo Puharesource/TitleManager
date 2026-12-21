@@ -10,6 +10,8 @@ The scoreboard is the sidebar shown on the right side of the player's screen. Bu
 
 ## Configured sidebars
 
+Existing files can omit `schemaVersion`. The current format accepts `schemaVersion: 1` for both multiline and structured layouts. Adding an optional setting leaves this version unchanged. The older integer `configVersion` records migration metadata.
+
 Use `rows` in `sidebar.yml` to write a Sidebar from top to bottom. A string is shorthand for an object with a `text` field. Repeated rows and blank strings each use one of the 15 positions.
 
 ```yaml
@@ -95,7 +97,7 @@ You can also ask HUD Designer to preview the conversion. With `--json`, review `
 java -jar TitleManager.jar ./candidate --sidebar-rows=apply
 ```
 
-Only `sidebar.yml` is replaced after validation. The YAML writer may change spacing, quotes and comments. Compare the result with your preview before installing it. Repeating the conversion leaves structured layouts alone.
+After validation, the converter saves the original beside the selected file as `sidebar.yml.backup` or `scoreboard.yml.backup`. If that name is taken it appends `-1`, `-2` and so on. The converter keeps the filename you used and moves comments on `content` to `rows`. The YAML writer may change spacing and quotes. Compare the result with your preview before installing it. Repeating the conversion leaves structured layouts alone.
 
 ## API sidebars
 

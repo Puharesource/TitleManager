@@ -107,6 +107,7 @@ def check_consumer(gradle, work):
             *command, f"-Prepository={repository}", ":compileKotlinJs", ":jvmRun",
             ":animation:compileKotlinJs", ":animation:jvmRun", ":animation:verifyPortableDependencies",
             ":color:compileKotlinJs", ":color:jvmRun", ":color:verifyPortableDependencies",
+            ":conformance:compileKotlinJs", ":conformance:jvmRun", ":conformance:verifyPortableDependencies",
             ":engine:compileKotlinJs", ":engine:jvmRun", ":engine:verifyPortableDependencies",
             ":expressions:compileKotlinJs", ":expressions:jvmRun", ":expressions:verifyPortableDependencies",
             ":formatting:compileKotlinJs", ":formatting:jvmRun", ":formatting:verifyPortableDependencies",
@@ -115,6 +116,7 @@ def check_consumer(gradle, work):
             ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
             ":platform:compileKotlinJs", ":platform:jvmRun", ":platform:verifyPortableDependencies",
             ":sidebar:compileKotlinJs", ":sidebar:jvmRun", ":sidebar:verifyPortableDependencies",
+            ":yaml:compileKotlinJs", ":yaml:jvmRun",
         ],
         cwd=ROOT, check=True,
     )
@@ -181,6 +183,7 @@ def main():
             *gradle, "checkArchitecture", "checkKotlinAbi", "syncPublicMavenRepository",
             "bundleBrowserPackages", "preparePluginReleaseJar", ":modules:core:verifyJsPackageMetadata",
             ":minecraft:sidebar:allTests", ":minecraft:formatting:allTests",
+            ":minecraft:yaml:allTests",
         ],
         cwd=ROOT, check=True,
     )

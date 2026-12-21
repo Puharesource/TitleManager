@@ -760,6 +760,8 @@ Players can toggle Welcomes with `/tm actionbar toggle welcome` or `/tm actionba
 | `rows[].fallback` | String | — | no |
 | `showScores` | Boolean | — | no |
 | `scoreStyle` | String | — | no |
+| `schemaVersion` | Int | — | no |
+| `configVersion` | Int | — | no |
 | `textFormat` | TextFormat | — | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
@@ -810,6 +812,7 @@ Write `rows` top first. A string is shorthand for `text`. Scores are hidden by d
 Set `showScore` on a row to override `showScores`. Worlds inherit settings and replace whole row lists.
 Legacy `content` starts at the bottom, shows scores by default and replaces the whole layout per world.
 Omitting `worlds` keeps the legacy Nether override for `content` only.
+Applying a conversion saves the original as `sidebar.yml.backup` or `scoreboard.yml.backup`, adding a number if needed.
 Preview with `--sidebar-rows=preview` before using `--sidebar-rows=apply`. A world can set `inheritScoreStyle: false` to keep native numbers under a styled main layout.
 
 ## `gradients.yml`

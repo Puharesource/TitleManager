@@ -427,6 +427,7 @@ dependencies {
     compileOnly(libs.placeholderapi)
 
     testImplementation("org.jetbrains.kotlin:kotlin-test")
+    testImplementation(project(":minecraft:yaml"))
     testImplementation(libs.bundles.test)
     testImplementation(libs.mockbukkit)
     testImplementation(libs.vault.api)
