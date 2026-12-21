@@ -909,6 +909,7 @@ final class dev.tarkan.titlemanager.time/Countdown { // dev.tarkan.titlemanager.
     final fun checkpoint(): dev.tarkan.titlemanager.time/CountdownCheckpoint // dev.tarkan.titlemanager.time/Countdown.checkpoint|checkpoint(){}[0]
     final fun disconnect(dev.tarkan.titlemanager.time/DisconnectPolicy) // dev.tarkan.titlemanager.time/Countdown.disconnect|disconnect(dev.tarkan.titlemanager.time.DisconnectPolicy){}[0]
     final fun hasEndedFor(dev.tarkan.titlemanager.time/TitleManagerDuration): kotlin/Boolean // dev.tarkan.titlemanager.time/Countdown.hasEndedFor|hasEndedFor(dev.tarkan.titlemanager.time.TitleManagerDuration){}[0]
+    final fun nextWakeAt(kotlin/Boolean): kotlin/Long? // dev.tarkan.titlemanager.time/Countdown.nextWakeAt|nextWakeAt(kotlin.Boolean){}[0]
     final fun observe(kotlin/Function1<dev.tarkan.titlemanager.time/CountdownNotification, kotlin/Unit>): kotlin/AutoCloseable // dev.tarkan.titlemanager.time/Countdown.observe|observe(kotlin.Function1<dev.tarkan.titlemanager.time.CountdownNotification,kotlin.Unit>){}[0]
     final fun observeTransitions(kotlin/Function2<dev.tarkan.titlemanager.time/CountdownTransition, dev.tarkan.titlemanager.time/CountdownSnapshot, kotlin/Unit>): kotlin/AutoCloseable // dev.tarkan.titlemanager.time/Countdown.observeTransitions|observeTransitions(kotlin.Function2<dev.tarkan.titlemanager.time.CountdownTransition,dev.tarkan.titlemanager.time.CountdownSnapshot,kotlin.Unit>){}[0]
     final fun pause() // dev.tarkan.titlemanager.time/Countdown.pause|pause(){}[0]
