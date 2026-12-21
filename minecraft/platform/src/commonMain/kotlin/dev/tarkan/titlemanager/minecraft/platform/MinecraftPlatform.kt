@@ -34,9 +34,7 @@ class MinecraftPlatform private constructor(private val features: Map<Capability
     val titles = Titles(this)
 
     @JvmOverloads
-    fun support(capability: Capability<*>, player: PlayerConnection? = null): Support {
-        return features[capability]?.probe?.check(player) ?: missing(capability)
-    }
+    fun support(capability: Capability<*>, player: PlayerConnection? = null): Support = features[capability]?.probe?.check(player) ?: missing(capability)
 
     /**
      * Recheck support at the point of use. Full and degraded requests run once.

@@ -12,7 +12,5 @@ interface TitleDelivery {
 class Titles internal constructor(private val platform: MinecraftPlatform) {
     fun clear(player: PlayerConnection): Support = platform.request(Capabilities.titles, player) { it.clear(player) }
 
-    fun show(player: PlayerConnection, title: Title, tick: Long): Support {
-        return platform.request(Capabilities.titles, player) { it.show(player, ActiveTitle(title, tick)) }
-    }
+    fun show(player: PlayerConnection, title: Title, tick: Long): Support = platform.request(Capabilities.titles, player) { it.show(player, ActiveTitle(title, tick)) }
 }
