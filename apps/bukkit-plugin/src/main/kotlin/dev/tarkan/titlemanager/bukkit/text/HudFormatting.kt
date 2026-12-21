@@ -90,6 +90,10 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         report("placeholder.$provider.$operation", "Placeholder '$provider' failed at '$operation'. Check the input or supply |default:Unknown.")
     }
 
+    fun unavailableWelcomeBar(reason: String) {
+        report("welcome.boss-bar", "welcome.yml: Skipping the Boss bar ($reason). Other eligible Welcome parts remain available.")
+    }
+
     fun bossBarFrame(path: String) {
         report("boss-bar.$path", "boss-bars.yml: $path produced an invalid frame. Keeping the last valid value or its default.")
     }
