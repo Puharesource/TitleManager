@@ -23,7 +23,7 @@ public final class Resources {
 
     static boolean targets(String name) {
         return name.equals(ROOT + "context/PlayerContextManager")
-            || name.equals(ROOT + "storage/SqlitePlayerStorage")
+            || name.equals(ROOT + "storage/CachedPlayerStorage")
             || name.equals(ROOT + "concurrency/CoroutineScopeManager");
     }
 
@@ -73,7 +73,7 @@ public final class Resources {
             if (manager == null) continue;
             switch (manager.getClass().getSimpleName()) {
                 case "PlayerContextManager" -> contexts += ((Map<?, ?>) field(manager, "contexts")).size();
-                case "SqlitePlayerStorage" -> entries += ((Map<?, ?>) field(manager, "cache")).size();
+                case "CachedPlayerStorage" -> entries += ((Map<?, ?>) field(manager, "cache")).size();
                 case "CoroutineScopeManager" -> {
                     var job = manager.getClass().getClassLoader().loadClass("dev.tarkan.titlemanager.shaded.kotlinx.coroutines.Job");
                     jobs += jobs(field(manager, "syncJob"), job) + jobs(field(manager, "asyncJob"), job);
