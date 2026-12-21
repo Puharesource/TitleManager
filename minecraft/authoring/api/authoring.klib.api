@@ -140,6 +140,8 @@ final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar { // dev
         final fun <get-definition>(): dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDefinition // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.definition.<get-definition>|<get-definition>(){}[0]
     final val enabled // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.enabled|{}enabled[0]
         final fun <get-enabled>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val lineCount // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.lineCount|{}lineCount[0]
+        final fun <get-lineCount>(): kotlin/Int // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.lineCount.<get-lineCount>|<get-lineCount>(){}[0]
     final val mode // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.mode|{}mode[0]
         final fun <get-mode>(): dev.tarkan.titlemanager.minecraft.formatting/TextMode // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.mode.<get-mode>|<get-mode>(){}[0]
     final val rows // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.rows|{}rows[0]
@@ -154,6 +156,8 @@ final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar { // dev
         final fun <get-title>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.title.<get-title>|<get-title>(){}[0]
     final val updateIntervalMilliseconds // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.updateIntervalMilliseconds|{}updateIntervalMilliseconds[0]
         final fun <get-updateIntervalMilliseconds>(): kotlin/Long // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.updateIntervalMilliseconds.<get-updateIntervalMilliseconds>|<get-updateIntervalMilliseconds>(){}[0]
+
+    final fun line(kotlin/Int): dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarLine // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.line|line(kotlin.Int){}[0]
 }
 
 final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars { // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars|null[0]

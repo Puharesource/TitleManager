@@ -111,16 +111,7 @@ class SidebarDefinition private constructor(
             val style = line.scoreStyle ?: scoreStyle
             val custom = line.value != null && customValues
             val fallback = !customValues && line.value != null
-            when {
-                fallback -> {
-                    warnings.add("Custom values use inline text.")
-                    warnings.add("Ordering scores remain visible.")
-                }
-
-                !customValues && !show -> warnings.add("Ordering scores remain visible.")
-
-                !customValues && style != null -> warnings.add("This target cannot style Sidebar numbers.")
-            }
+            if (!customValues) warnings.reportFallback(fallback, show, style)
             val numeric = when {
                 custom || (customValues && !show) -> null
                 customValues && style != null -> RichText(score.toString(), style)
@@ -133,6 +124,12 @@ class SidebarDefinition private constructor(
             }
         }
         return SidebarLayout(heading, plans, customValues, warnings.takeIf { it.isNotEmpty() }?.joinToString(" "))
+    }
+
+    private fun MutableSet<String>.reportFallback(inline: Boolean, show: Boolean, style: RichStyle?) {
+        if (inline) add("Custom values use inline text.")
+        if (inline || !show) add("Ordering scores remain visible.")
+        if (!inline && show && style != null) add("This target cannot style Sidebar numbers.")
     }
 
     class Builder internal constructor(private val legacy: Boolean) {

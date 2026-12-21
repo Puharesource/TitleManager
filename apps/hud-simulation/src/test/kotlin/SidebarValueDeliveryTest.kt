@@ -15,6 +15,50 @@ import kotlin.test.fail
 
 class SidebarValueDeliveryTest {
     @Test
+    fun `a balance change sends only the affected players score and static worlds stay idle`() {
+        val files = mapOf(
+            "advanced.yml" to "usingConfig: true",
+            "sidebar.yml" to """
+                textFormat: minimessage
+                title: "<aqua>Shop</aqua>"
+                rows:
+                  - {text: Coins, value: "<green>%{balance}</green>", fallback: "Balance %{balance}"}
+                  - ""
+                  - Home
+                worlds:
+                  island: {rows: [{text: Coins, value: "<green>0</green>"}]}
+            """.trimIndent(),
+        )
+        fun accounts(alice: Double) = IntegrationResponses(mapOf("Alice" to alice, "Bob" to 20.0))
+        val trace = withViewerFiles(files) { folder ->
+            scenario("1.20.4", folder, integrations = accounts(10.0)) {
+                join("Alice")
+                join("Bob")
+                join("Claire", world = "island")
+                advanceTo(5)
+                fun rows(balance: Int) = listOf(SidebarRow("Coins", 2, "§a$balance"), SidebarRow("", null), SidebarRow("Home", null))
+                assertEquals(rows(10), client("Alice").sidebar!!.rows)
+                assertEquals(rows(20), client("Bob").sidebar!!.rows)
+                assertEquals("§bShop", client("Claire").sidebar!!.title)
+                val before = decoded("Alice").filterIsInstance<SidebarPacket>()
+                val score = before.filterIsInstance<SidebarPacket.Score>().single { it.value == 2 }
+                integrations(accounts(35.0))
+                advanceTo(19)
+                assertEquals(rows(10), client("Alice").sidebar!!.rows)
+                advanceTo(25)
+                assertEquals(rows(35), client("Alice").sidebar!!.rows)
+                assertEquals(rows(20), client("Bob").sidebar!!.rows)
+                assertEquals(listOf(SidebarRow("Coins", 0, "§a0")), client("Claire").sidebar!!.rows)
+                assertEquals(listOf(score.copy(format = ScoreFormat.Fixed("§a35"))), decoded("Alice").filterIsInstance<SidebarPacket>().drop(before.size))
+                advanceTo(200)
+            }
+        }
+        assertEquals(1, trace.work(6L..200, "Alice", Display.SIDEBAR).packets)
+        assertEquals(0, trace.work(6L..200, "Bob", Display.SIDEBAR).packets)
+        assertEquals(HudWork(), trace.work(6L..200, "Claire", Display.SIDEBAR))
+    }
+
+    @Test
     fun `automatic delivery selects native formats or readable inline rows for the same layout`() {
         val yaml = """
             title: Stats

@@ -1165,6 +1165,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     private fun requiresLivePlayback(source: String) = "%{" in source &&
         animationParser.parseAnimation(intermediaryParser.parseLine(source)).refreshWhileVisible
 
+    private fun SidebarRowPlan.canUseLegacyPlayback(): Boolean {
+        val label = text.sidebarField.input as? Sidebar.Formatted ?: return false
+        return value == null && (numeric == null || numeric?.style == nativeScoreStyle) && !requiresLivePlayback(label.source)
+    }
+
     private fun startSidebar(config: SidebarTemplate, updateIntervalMilliseconds: Long): Long {
         requireSidebarCapability()
         require(updateIntervalMilliseconds > 0) { "Scoreboard update interval must be greater than zero milliseconds" }
@@ -1179,11 +1184,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         // Preserve the adapter's bottom-first update order, including repeated and empty rows.
         val content = List(layout.rowCount) { layout.row(layout.rowCount - it - 1) }
         if (config.textFormat == TextFormat.LEGACY && title is Sidebar.Formatted &&
-            !requiresLivePlayback(title.source) && content.all { row ->
-                val label = row.text.sidebarField.input
-                label is Sidebar.Formatted && row.value == null &&
-                    (row.numeric == null || row.numeric?.style == nativeScoreStyle) && !requiresLivePlayback(label.source)
-            }
+            !requiresLivePlayback(title.source) && content.all { it.canUseLegacyPlayback() }
         ) {
             startLegacySidebar(title.source, content, updateIntervalMilliseconds)
             return sessionId

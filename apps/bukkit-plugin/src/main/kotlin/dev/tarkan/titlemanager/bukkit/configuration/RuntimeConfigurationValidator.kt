@@ -236,19 +236,6 @@ class RuntimeConfigurationValidator(
     internal fun configuredTextValues(configurationManager: ConfigurationManager): List<ConfiguredText> {
         val values = mutableListOf<ConfiguredText>()
 
-        fun addWelcomeTitle(label: String, configuration: WelcomeTitleConfigurationPart) {
-            if (configuration.enabled) {
-                values += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
-                values += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label subtitle", configuration.subtitle)
-            }
-        }
-
-        fun addWelcomeActionbar(label: String, configuration: WelcomeActionbarConfigurationPart) {
-            if (configuration.enabled) {
-                values += ConfiguredText(ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
-            }
-        }
-
         fun addPlayerList(label: String, configuration: PlayerListConfigurationPart) {
             if (configuration.enabled) {
                 values += ConfiguredText(ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME, "$label header", configuration.header)
@@ -256,21 +243,7 @@ class RuntimeConfigurationValidator(
             }
         }
 
-        values += configurationManager.welcomes?.text.orEmpty()
-        val welcomeTitle = configurationManager.welcomeTitleConfiguration
-        addWelcomeTitle("welcome-title", welcomeTitle)
-        addWelcomeTitle("welcome-title firstJoin", welcomeTitle.firstJoin)
-        welcomeTitle.worlds.forEach { (world, worldConfiguration) ->
-            addWelcomeTitle("welcome-title world '$world'", worldConfiguration)
-        }
-
-        val welcomeActionbar = configurationManager.welcomeActionbarConfiguration
-        addWelcomeActionbar("welcome-actionbar", welcomeActionbar)
-        addWelcomeActionbar("welcome-actionbar firstJoin", welcomeActionbar.firstJoin)
-        welcomeActionbar.worlds.forEach { (world, worldConfiguration) ->
-            addWelcomeActionbar("welcome-actionbar world '$world'", worldConfiguration)
-        }
-
+        values += welcomeFields(configurationManager)
         val actionbar = configurationManager.actionbarConfiguration
         actionbar.messages.forEach { (id, message) ->
             values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "messages.$id.text", message.text)
@@ -284,16 +257,7 @@ class RuntimeConfigurationValidator(
             }
         }
 
-        val bossBars = configurationManager.bossBarsConfiguration
-        if (bossBars.enabled) {
-            for (display in bossBars.allDisplays) {
-                if (!display.bar.enabled) continue
-                for ((field, source) in display.sources) {
-                    values += ConfiguredText(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, "${display.path}.$field", source)
-                }
-            }
-        }
-
+        values += bossBarFields(configurationManager)
         val playerList = configurationManager.playerListConfiguration
         addPlayerList("player-list", playerList)
         playerList.worlds.forEach { (world, worldConfiguration) ->
@@ -302,33 +266,79 @@ class RuntimeConfigurationValidator(
 
         values += configurationManager.loadedSidebar?.text.orEmpty()
 
+        values += announcementFields(configurationManager)
+
+        return values.map { text ->
+            val file = configurationManager.inputs[text.file]
+            if (file == text.file) text else text.copy(file = file)
+        }
+    }
+
+    private fun bossBarFields(configurationManager: ConfigurationManager) = buildList<ConfiguredText> {
+        val bossBars = configurationManager.bossBarsConfiguration
+        if (bossBars.enabled) {
+            for (display in bossBars.allDisplays) {
+                if (!display.bar.enabled) continue
+                for ((field, source) in display.sources) {
+                    this += ConfiguredText(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, "${display.path}.$field", source)
+                }
+            }
+        }
+    }
+
+    private fun welcomeFields(configurationManager: ConfigurationManager) = buildList<ConfiguredText> {
+        fun addWelcomeTitle(label: String, configuration: WelcomeTitleConfigurationPart) {
+            if (configuration.enabled) {
+                this += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
+                this += ConfiguredText(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, "$label subtitle", configuration.subtitle)
+            }
+        }
+
+        fun addWelcomeActionbar(label: String, configuration: WelcomeActionbarConfigurationPart) {
+            if (configuration.enabled) {
+                this += ConfiguredText(ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, "$label title", configuration.title)
+            }
+        }
+
+        this += configurationManager.welcomes?.text.orEmpty()
+        val welcomeTitle = configurationManager.welcomeTitleConfiguration
+        addWelcomeTitle("welcome-title", welcomeTitle)
+        addWelcomeTitle("welcome-title firstJoin", welcomeTitle.firstJoin)
+        welcomeTitle.worlds.forEach { (world, worldConfiguration) ->
+            addWelcomeTitle("welcome-title world '$world'", worldConfiguration)
+        }
+
+        val welcomeActionbar = configurationManager.welcomeActionbarConfiguration
+        addWelcomeActionbar("welcome-actionbar", welcomeActionbar)
+        addWelcomeActionbar("welcome-actionbar firstJoin", welcomeActionbar.firstJoin)
+        welcomeActionbar.worlds.forEach { (world, worldConfiguration) ->
+            addWelcomeActionbar("welcome-actionbar world '$world'", worldConfiguration)
+        }
+    }
+
+    private fun announcementFields(configurationManager: ConfigurationManager) = buildList<ConfiguredText> {
         val catalog = configurationManager.announcements
-        catalog.messages.values.forEach { values += it.text }
+        catalog.messages.values.forEach { this += it.text }
         catalog.schedules.values.forEach { schedule ->
-            values += schedule.defaultText
-            schedule.messages.forEach { values += it.text }
+            this += schedule.defaultText
+            schedule.messages.forEach { this += it.text }
         }
         configurationManager.countdownMessages.values.forEach { countdown ->
-            countdown.milestones.values.forEach { values += it.text }
-            countdown.onComplete?.let { values += it.text }
-            countdown.onCancel?.let { values += it.text }
+            countdown.milestones.values.forEach { this += it.text }
+            countdown.onComplete?.let { this += it.text }
+            countdown.onCancel?.let { this += it.text }
         }
 
         val announcer = configurationManager.announcerConfiguration
         if (announcer.enabled) {
             announcer.announcements.forEach { (name, announcement) ->
                 announcement.titles.forEachIndexed { index, title ->
-                    values += ConfiguredText(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME, "announcer '$name' title ${index + 1}", title)
+                    this += ConfiguredText(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME, "announcer '$name' title ${index + 1}", title)
                 }
                 announcement.actionbar.forEachIndexed { index, actionbar ->
-                    values += ConfiguredText(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME, "announcer '$name' actionbar ${index + 1}", actionbar)
+                    this += ConfiguredText(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME, "announcer '$name' actionbar ${index + 1}", actionbar)
                 }
             }
-        }
-
-        return values.map { text ->
-            val file = configurationManager.inputs[text.file]
-            if (file == text.file) text else text.copy(file = file)
         }
     }
 

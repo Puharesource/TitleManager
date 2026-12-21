@@ -113,24 +113,21 @@ open class ScoreboardConfigurationPart internal constructor(resolved: ResolvedSi
     val content = resolved.content
     internal val layout = SidebarTemplate(resolved.definition, textFormat)
 
-    // Visit both routes once for lint and cache eligibility. Inherited fields keep their author's location.
+    // Lint every alternative before delivery. Inherited fields keep their author's location.
     internal val fields = buildList {
-        val full = resolved.definition.layout(true)
-        val limited = resolved.definition.layout(false)
         fun addField(field: Content, label: String) {
             val template = field.sidebarField
             val source = (template.input as Sidebar.Formatted).source
             val at = template.location ?: return
             add(ConfiguredText(at.name, "scoreboard $label (${at.path})", source, location = at))
         }
-        addField(full.heading, "title")
-        for (index in 0 until full.rowCount) {
-            val row = full.row(index)
-            val label = if (rows == null) "content row ${row.score + 1}" else "row ${index + 1}"
+        addField(resolved.definition.layout(true).heading, "title")
+        for (index in 0 until resolved.lineCount) {
+            val row = resolved.line(index)
+            val label = if (rows == null) "content row ${index + 1}" else "row ${index + 1}"
             addField(row.text, "$label text")
             row.value?.let { addField(it, "$label value") }
-            val fallback = limited.row(index).text
-            if (fallback !== row.text) addField(fallback, "$label fallback")
+            row.fallback?.let { addField(it, "$label fallback") }
         }
     }
 }
