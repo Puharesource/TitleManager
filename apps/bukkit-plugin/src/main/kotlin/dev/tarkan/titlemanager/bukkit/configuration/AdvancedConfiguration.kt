@@ -44,7 +44,7 @@ data class FontFallback(
 ) {
     internal fun validate(path: String) {
         require(font == "minecraft:default") { "$path.font must be minecraft:default." }
-        require(text == null || text.isNotBlank() && !unreadable.containsMatchIn(text)) {
+        require(text == null || (text.isNotBlank() && !unreadable.containsMatchIn(text))) {
             "$path.text must be readable literal text without control codes or private-use glyphs."
         }
         require(packId == null || runCatching { UUID.fromString(packId).toString() }.getOrNull() == packId) {

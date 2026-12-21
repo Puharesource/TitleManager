@@ -10,8 +10,17 @@ import dev.tarkan.titlemanager.bukkit.configuration.convertSidebarOffline
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import kotlin.io.path.*
-import kotlin.test.*
+import kotlin.io.path.copyTo
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class HudDesignerSidebarTest {
     @Test

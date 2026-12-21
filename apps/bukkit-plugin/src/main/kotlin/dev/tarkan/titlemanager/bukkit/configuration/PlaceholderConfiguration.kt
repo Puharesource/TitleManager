@@ -10,7 +10,7 @@ import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Locale
 
 private val formatName = Regex("[A-Za-z0-9_-]+")
 private val decimalPattern = Regex("""[#0]+(?:,[#0]+)*(?:\.[#0]{1,12})?""")

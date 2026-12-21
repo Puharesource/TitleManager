@@ -1,7 +1,17 @@
 package dev.tarkan.titlemanager.bukkit.extensions
 
 import de.comahe.i18n4k.Locale
-import de.comahe.i18n4k.strings.*
+import de.comahe.i18n4k.strings.LocalizedString
+import de.comahe.i18n4k.strings.LocalizedStringFactory1
+import de.comahe.i18n4k.strings.LocalizedStringFactory10
+import de.comahe.i18n4k.strings.LocalizedStringFactory2
+import de.comahe.i18n4k.strings.LocalizedStringFactory3
+import de.comahe.i18n4k.strings.LocalizedStringFactory4
+import de.comahe.i18n4k.strings.LocalizedStringFactory5
+import de.comahe.i18n4k.strings.LocalizedStringFactory6
+import de.comahe.i18n4k.strings.LocalizedStringFactory7
+import de.comahe.i18n4k.strings.LocalizedStringFactory8
+import de.comahe.i18n4k.strings.LocalizedStringFactory9
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.ComponentLike

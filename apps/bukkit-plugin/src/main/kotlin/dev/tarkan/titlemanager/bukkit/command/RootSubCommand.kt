@@ -51,7 +51,7 @@ abstract class RootSubCommand(
     final override fun suggest(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<CommandSuggestion> {
         val argument = args.firstOrNull()
 
-        if (argument == null || args.size == 1 && subCommands.findByArgument(argument) == null) {
+        if (argument == null || (args.size == 1 && subCommands.findByArgument(argument) == null)) {
             return subCommands.visibleSuggestions(sender, argument, context)
         }
 

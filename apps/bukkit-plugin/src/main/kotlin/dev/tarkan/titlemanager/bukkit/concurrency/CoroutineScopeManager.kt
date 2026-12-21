@@ -38,7 +38,7 @@ class CoroutineScopeManager(
 
     internal val deadlines = HudDeadlines(scope, plugin::elapsedMilliseconds)
 
-    inline fun <T> run(concurrencyType: ConcurrencyType, crossinline body: suspend CoroutineScope.() -> T) {
+    inline fun run(concurrencyType: ConcurrencyType, crossinline body: suspend CoroutineScope.() -> Unit) {
         when (concurrencyType) {
             ConcurrencyType.UNDEFINED -> runBlocking {
                 body()

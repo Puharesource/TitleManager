@@ -1,6 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.storage.schema
 
-import java.util.*
+import java.util.UUID
 
 data class PlayerInfo(
     val uuid: UUID,

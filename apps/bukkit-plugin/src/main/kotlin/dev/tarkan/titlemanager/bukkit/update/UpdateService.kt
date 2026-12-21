@@ -177,7 +177,7 @@ private enum class ReleaseChannel {
 }
 
 private fun String.toSemanticVersionNumberOrNull(): Long? {
-    if (isEmpty() || length > 1 && this[0] == '0') {
+    if (isEmpty() || (length > 1 && this[0] == '0')) {
         return null
     }
     if (!all { it.isDigit() }) {

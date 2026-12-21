@@ -5,7 +5,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import net.kyori.adventure.text.format.TextColor
-import java.util.*
+import java.util.TreeMap
 
 @Serializable
 data class GradientsConfiguration(

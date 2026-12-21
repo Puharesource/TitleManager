@@ -44,17 +44,7 @@ internal fun PlaceholderConfiguration.numericOperation(name: String, parts: List
         PlaceholderValue("$display%", number, formattedNumber = true)
     }
 
-    "pad" -> {
-        val width = parts[1].toIntOrNull()
-        require(width != null && width in 0..32767) { "'pad' expects an integer width from 0 to 32767." }
-        Transformation(name) { value ->
-            val number = value.forDisplay()
-            val digits = number.abs().toPlainString()
-            val sign = if (number.signum() < 0) "-" else ""
-            val zeros = (width - digits.substringBefore('.').length).coerceAtLeast(0)
-            PlaceholderValue(sign + "0".repeat(zeros) + digits, number, formattedNumber = true)
-        }
-    }
+    "pad" -> padding(parts[1])
 
     "round", "fixed" -> {
         val precision = parts[1].toIntOrNull()
@@ -67,6 +57,18 @@ internal fun PlaceholderConfiguration.numericOperation(name: String, parts: List
     "ceil" -> rounding(name, 0, RoundingMode.CEILING)
 
     else -> arithmetic(name, parts)
+}
+
+private fun padding(argument: String): Transformation {
+    val width = argument.toIntOrNull()
+    require(width != null && width in 0..32767) { "'pad' expects an integer width from 0 to 32767." }
+    return Transformation("pad") { value ->
+        val number = value.forDisplay()
+        val digits = number.abs().toPlainString()
+        val sign = if (number.signum() < 0) "-" else ""
+        val zeros = (width - digits.substringBefore('.').length).coerceAtLeast(0)
+        PlaceholderValue(sign + "0".repeat(zeros) + digits, number, formattedNumber = true)
+    }
 }
 
 private fun arithmetic(name: String, parts: List<String>): Transformation {

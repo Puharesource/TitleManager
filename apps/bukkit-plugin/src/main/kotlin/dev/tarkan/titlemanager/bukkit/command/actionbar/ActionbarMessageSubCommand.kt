@@ -31,7 +31,7 @@ class ActionbarMessageSubCommand(
             sendInvalidUsage(sender, ActionbarMessageCommandMessages.showUsage, context)
             return
         }
-        if (args.isEmpty() || args.size == 1 && "message" !in parameters) {
+        if (args.isEmpty() || (args.size == 1 && "message" !in parameters)) {
             sendInvalidUsage(sender, ActionbarMessageCommandMessages.usage, context)
             return
         }

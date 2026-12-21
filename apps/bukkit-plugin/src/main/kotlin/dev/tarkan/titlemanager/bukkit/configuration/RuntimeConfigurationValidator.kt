@@ -98,17 +98,17 @@ class RuntimeConfigurationValidator(
         requireCapability(
             RuntimeCapability.TITLES,
             isAnnouncerTitleConfigured(configurationManager.announcerConfiguration) ||
-                configurationManager.announcerConfiguration.enabled && configurationManager.announcements.schedules.values.any { schedule ->
+                (configurationManager.announcerConfiguration.enabled && configurationManager.announcements.schedules.values.any { schedule ->
                     schedule.enabled && schedule.messages.any { it.message.title != null || it.message.subtitle != null }
-                },
+                }),
             "announcer.yml: Configuration for announcer titles"
         )
         requireCapability(
             RuntimeCapability.ACTIONBAR,
             isAnnouncerActionbarConfigured(configurationManager.announcerConfiguration) ||
-                configurationManager.announcerConfiguration.enabled && configurationManager.announcements.schedules.values.any { schedule ->
+                (configurationManager.announcerConfiguration.enabled && configurationManager.announcements.schedules.values.any { schedule ->
                     schedule.enabled && schedule.messages.any { it.message.actionbar != null }
-                },
+                }),
             "announcer.yml: Configuration for announcer actionbars"
         )
 

@@ -22,7 +22,9 @@ import net.kyori.adventure.text.minimessage.tag.Tag
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import java.nio.file.Path
-import kotlin.io.path.*
+import kotlin.io.path.inputStream
+import kotlin.io.path.name
+import kotlin.io.path.notExists
 
 @Serializable
 internal class IconsConfiguration(val icons: Map<String, NamedIcon>)

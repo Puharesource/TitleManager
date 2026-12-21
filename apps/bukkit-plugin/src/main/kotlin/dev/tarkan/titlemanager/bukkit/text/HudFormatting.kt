@@ -17,7 +17,7 @@ import net.kyori.adventure.text.format.TextColor
 internal class ComponentSupport(version: String?) {
     private val release = version?.split('.')?.mapNotNull(String::toIntOrNull).orEmpty()
     private fun since121(patch: Int) = (release.firstOrNull() ?: 0) >= 26 ||
-        release.getOrNull(1) == 21 && (release.getOrNull(2) ?: 0) >= patch
+        (release.getOrNull(1) == 21 && (release.getOrNull(2) ?: 0) >= patch)
     val nativeShadows = since121(4)
     val nativeObjects = since121(9)
     val blocks = Key.key("blocks")
@@ -123,7 +123,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         val selected = explicit ?: vanilla ?: support.blocks
         if (!support.nativeObjects) return selected
         // Bound diagnostics by category even when a provider returns a new key every frame.
-        if (vanilla == null || selected != support.blocks && selected != support.items) {
+        if (vanilla == null || (selected != support.blocks && selected != support.items)) {
             report("sprite:pack", "Cannot verify $sprite in $selected. Check the player's resource pack.")
         } else if (selected != vanilla) {
             report("sprite:atlas:$vanilla", "Vanilla $sprite uses $vanilla on Minecraft ${version.minecraftVersion}. " +

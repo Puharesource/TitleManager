@@ -1,6 +1,21 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
-import dev.tarkan.titlemanager.animation.*
+import dev.tarkan.titlemanager.animation.Animation
+import dev.tarkan.titlemanager.animation.mapFrames
+import dev.tarkan.titlemanager.animation.firstFrame
+import dev.tarkan.titlemanager.animation.FrameSequence
+import dev.tarkan.titlemanager.animation.MarqueeAnimation
+import dev.tarkan.titlemanager.animation.Motion
+import dev.tarkan.titlemanager.animation.MotionGlyph
+import dev.tarkan.titlemanager.animation.MotionLine
+import dev.tarkan.titlemanager.animation.MotionPlan
+import dev.tarkan.titlemanager.animation.MotionSpec
+import dev.tarkan.titlemanager.animation.ParallelAnimation
+import dev.tarkan.titlemanager.animation.ShineAnimation
+import dev.tarkan.titlemanager.animation.StaticAnimation
+import dev.tarkan.titlemanager.animation.TimelineAnimation
+import dev.tarkan.titlemanager.animation.VariableAnimation
+import dev.tarkan.titlemanager.animation.VariableUpdates
 import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.NamedIcon
@@ -16,7 +31,12 @@ import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderValue
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.text.compose
 import dev.tarkan.titlemanager.bukkit.text.parseComponent
-import dev.tarkan.titlemanager.parser.*
+import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
+import dev.tarkan.titlemanager.parser.IntermediaryLineNode
+import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
+import dev.tarkan.titlemanager.parser.IntermediaryParser
+import dev.tarkan.titlemanager.parser.IntermediaryTextNode
+import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.text.InlineObject

@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.countdown
 
-import dev.tarkan.titlemanager.bukkit.api.*
+import dev.tarkan.titlemanager.bukkit.api.CountdownEvent
+import dev.tarkan.titlemanager.bukkit.api.CountdownMilestoneEvent
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerCountdown
 import dev.tarkan.titlemanager.bukkit.configuration.validCountdownId
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.time.Countdown
