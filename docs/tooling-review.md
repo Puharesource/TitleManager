@@ -18,7 +18,7 @@ The baseline JAR is **25,240,841 bytes (24.07 MiB)**. The following figures sum 
 | Kaml, SnakeYAML KMP, Okio and URL encoder | 0.925 | Keep for typed configuration decoding. Keep these out of the presentation engine. |
 | Adventure and other Kyori classes | 0.672 | Retain at the Minecraft boundary. Use the supported Adventure behaviour as the formatting reference. |
 | Kotlin serialization | 0.592 | Keep for JSON state, configuration and validator output. Keep serialization models separate from public Definitions. |
-| i18n4k, immutable collections and atomicfu | 0.511 | Audit translation coverage and fallback behaviour before replacing generated accessors. |
+| i18n4k, immutable collections and atomicfu | 0.511 | [Keep i18n4k for command messages](localization.md). |
 | Koin | 0.390 | Replace global wiring with explicit construction as part of runtime isolation. Measure startup and reload separately. |
 | JVM SnakeYAML Engine | 0.247 | Retain while migration and comment-preserving edits need its node model. |
 | SLF4J packages and bStats | 0.078 | Keep logging bindings isolated. Keep metrics in the standalone application and opt-in for embedded hosts. |
