@@ -141,6 +141,7 @@ public final class dev/tarkan/titlemanager/bukkit/api/BossBarDisplay {
 
 public abstract interface class dev/tarkan/titlemanager/bukkit/api/BossBarHandle : java/lang/AutoCloseable {
 	public abstract fun close ()V
+	public abstract fun hide (Lorg/bukkit/entity/Player;)V
 	public abstract fun isActive ()Z
 	public abstract fun isVisible (Lorg/bukkit/entity/Player;)Z
 	public abstract fun setColor (Ldev/tarkan/titlemanager/bukkit/api/BossBarColor;)V
@@ -187,6 +188,11 @@ public final class dev/tarkan/titlemanager/bukkit/api/BossBarOptions {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/tarkan/titlemanager/bukkit/api/BossBarOptionsKt {
+	public static final fun bossBar (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZZZI)Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;
+	public static synthetic fun bossBar$default (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZZZIILjava/lang/Object;)Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;
+}
+
 public abstract interface class dev/tarkan/titlemanager/bukkit/api/BossBarSession : dev/tarkan/titlemanager/bukkit/api/TitleManagerSession {
 	public abstract fun update (Ldev/tarkan/titlemanager/bukkit/api/BossBarDisplay;)V
 }
@@ -200,6 +206,20 @@ public final class dev/tarkan/titlemanager/bukkit/api/BossBarStyle : java/lang/E
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;
 	public static fun values ()[Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/BossBars {
+	public final fun broadcast (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun broadcast (Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun broadcast (Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun broadcast (Ljava/util/Collection;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun broadcast (Ljava/util/Collection;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun broadcast (Ljava/util/Collection;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun show (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun show (Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun show (Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun support ()Ldev/tarkan/titlemanager/minecraft/platform/Support;
+	public final fun support (Lorg/bukkit/entity/Player;)Ldev/tarkan/titlemanager/minecraft/platform/Support;
 }
 
 public final class dev/tarkan/titlemanager/bukkit/api/CountdownAdjustEvent : dev/tarkan/titlemanager/bukkit/api/CountdownEvent {
@@ -409,6 +429,7 @@ public final class dev/tarkan/titlemanager/bukkit/api/SidebarKt {
 public final class dev/tarkan/titlemanager/bukkit/api/TitleManager {
 	public final fun after (JLjava/lang/Runnable;)Ljava/lang/AutoCloseable;
 	public final fun getActionbars ()Ldev/tarkan/titlemanager/bukkit/api/Actionbars;
+	public final fun getBossBars ()Ldev/tarkan/titlemanager/bukkit/api/BossBars;
 	public final fun getCountdowns ()Ldev/tarkan/titlemanager/bukkit/api/Countdowns;
 	public final fun getTitles ()Ldev/tarkan/titlemanager/bukkit/api/Titles;
 	public final fun getTransformations ()Ldev/tarkan/titlemanager/bukkit/api/Transformations;
@@ -416,10 +437,13 @@ public final class dev/tarkan/titlemanager/bukkit/api/TitleManager {
 
 public abstract interface class dev/tarkan/titlemanager/bukkit/api/TitleManagerApi {
 	public abstract fun announcements (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/Announcements;
+	public abstract fun bossBarSupport (Lorg/bukkit/entity/Player;)Ldev/tarkan/titlemanager/minecraft/platform/Support;
 	public abstract fun broadcastBossBar (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
 	public abstract fun broadcastBossBar (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public abstract fun broadcastBossBar (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
 	public abstract fun broadcastBossBar (Lorg/bukkit/plugin/Plugin;Ljava/util/Collection;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
 	public abstract fun broadcastBossBar (Lorg/bukkit/plugin/Plugin;Ljava/util/Collection;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public abstract fun broadcastBossBar (Lorg/bukkit/plugin/Plugin;Ljava/util/Collection;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
 	public abstract fun clearActionbar (Lorg/bukkit/entity/Player;)V
 	public abstract fun clearPlayerListHeaderAndFooter (Lorg/bukkit/entity/Player;)V
 	public abstract fun clearSidebar (Lorg/bukkit/entity/Player;)V
@@ -437,6 +461,7 @@ public abstract interface class dev/tarkan/titlemanager/bukkit/api/TitleManagerA
 	public abstract fun showBossBar (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/bukkit/api/BossBarDisplay;)Ldev/tarkan/titlemanager/bukkit/api/BossBarSession;
 	public abstract fun showBossBar (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
 	public abstract fun showBossBar (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public abstract fun showBossBar (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
 	public abstract fun showPersistentActionbar (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
 	public abstract fun showTitle (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/minecraft/hud/title/Title;)Ldev/tarkan/titlemanager/bukkit/api/TitleSession;
 	public fun showTitle (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;

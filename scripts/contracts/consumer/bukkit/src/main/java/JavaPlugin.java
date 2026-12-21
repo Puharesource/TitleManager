@@ -1,5 +1,6 @@
 package consumer;
 
+import dev.tarkan.titlemanager.bukkit.api.BossBarOptions;
 import dev.tarkan.titlemanager.bukkit.api.HudText;
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices;
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles;
@@ -44,8 +45,15 @@ public final class JavaPlugin {
         try (var timer = manager.getCountdowns().serverWide("round", TitleManagerDuration.ticks(20))) {
             var seconds = new java.util.ArrayList<Long>();
             timer.start();
+            var bar = manager.getBossBars().broadcast("gate", new BossBarOptions("Gate {seconds}"), timer);
+            if (!bar.isVisible(player)) {
+                throw new AssertionError("Missing linked Java Boss bar");
+            }
             timer.observeSeconds(reading -> seconds.add(reading.getRemaining().getQuantity()));
             server.getScheduler().performTicks(20);
+            if (bar.isActive()) {
+                throw new AssertionError("Java Boss bar survived completion");
+            }
             if (!seconds.equals(java.util.List.of(20L, 0L))) {
                 throw new AssertionError(seconds);
             }

@@ -43,7 +43,9 @@ class DefaultTitleManagerApi internal constructor(
         onDisconnect: DisconnectPolicy,
     ) = playerContextManager.ownedCountdowns.create(owner, id, timing, playerUniqueId, onDisconnect)
 
-    override fun showBossBar(player: Player, display: BossBarDisplay): BossBarSession = playerContextManager.getContext(player).showBossBar(display)
+    override fun bossBarSupport(player: Player?) = playerContextManager.bossBars.supportFor(player)
+
+    override fun showBossBar(player: Player, display: BossBarDisplay): BossBarSession = connectedContext(player).showBossBar(display)
 
     override fun showBossBar(owner: Plugin, player: Player, id: String): BossBarHandle = playerContextManager.bossBars.show(id, player, owner)
 
@@ -61,6 +63,18 @@ class DefaultTitleManagerApi internal constructor(
         id: String,
         options: BossBarOptions,
     ): BossBarHandle = playerContextManager.bossBars.broadcast(id, players, owner, options.definition())
+
+    override fun showBossBar(owner: Plugin, player: Player, id: String, options: BossBarOptions, countdown: TitleManagerCountdown): BossBarHandle = playerContextManager.bossBars.show(id, player, owner, options.definition(), countdown)
+
+    override fun broadcastBossBar(owner: Plugin, id: String, options: BossBarOptions, countdown: TitleManagerCountdown): BossBarHandle = playerContextManager.bossBars.broadcast(id, owner, options.definition(), countdown)
+
+    override fun broadcastBossBar(
+        owner: Plugin,
+        players: Collection<Player>,
+        id: String,
+        options: BossBarOptions,
+        countdown: TitleManagerCountdown,
+    ): BossBarHandle = playerContextManager.bossBars.broadcast(id, players, owner, options.definition(), countdown)
 
     private fun BossBarOptions.definition() = BossBarDefinition(
         text = text, color = color.name, style = style.name,
