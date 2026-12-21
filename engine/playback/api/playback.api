@@ -1,0 +1,22 @@
+public abstract interface class dev/tarkan/titlemanager/engine/playback/Content {
+	public abstract fun frameAt (JLdev/tarkan/titlemanager/engine/placeholder/Evaluation;)Ldev/tarkan/titlemanager/engine/animation/AnimationFrame;
+}
+
+public abstract interface class dev/tarkan/titlemanager/engine/playback/Freshness {
+	public abstract fun intervalMillis (Ljava/lang/Object;Ldev/tarkan/titlemanager/engine/placeholder/Request;)Ljava/lang/Long;
+}
+
+public abstract interface class dev/tarkan/titlemanager/engine/playback/Observer {
+	public abstract fun display (Ldev/tarkan/titlemanager/engine/text/RichText;)V
+}
+
+public final class dev/tarkan/titlemanager/engine/playback/Playback {
+	public fun <init> (Ldev/tarkan/titlemanager/engine/placeholder/Placeholders;)V
+	public fun <init> (Ldev/tarkan/titlemanager/engine/placeholder/Placeholders;Ldev/tarkan/titlemanager/engine/playback/Freshness;)V
+	public final fun advanceTo (J)V
+	public final fun changed (Ljava/lang/Object;Ldev/tarkan/titlemanager/engine/placeholder/Request;)V
+	public final fun disconnect (Ljava/lang/Object;)V
+	public final fun getNextWakeMillis ()Ljava/lang/Long;
+	public final fun watch (Ljava/lang/Object;Ldev/tarkan/titlemanager/engine/playback/Content;Ldev/tarkan/titlemanager/engine/playback/Observer;)Ljava/lang/AutoCloseable;
+}
+

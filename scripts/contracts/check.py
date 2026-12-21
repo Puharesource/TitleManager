@@ -67,6 +67,7 @@ def check_consumer(gradle, work):
             ":animation:compileKotlinJs", ":animation:jvmRun", ":animation:verifyPortableDependencies",
             ":color:compileKotlinJs", ":color:jvmRun", ":color:verifyPortableDependencies",
             ":placeholder:compileKotlinJs", ":placeholder:jvmRun", ":placeholder:verifyPortableDependencies",
+            ":playback:compileKotlinJs", ":playback:jvmRun", ":playback:verifyPortableDependencies",
             ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
             ":platform:compileKotlinJs", ":platform:jvmRun", ":platform:verifyPortableDependencies",
             ":bukkit:runPackaged",
@@ -110,6 +111,7 @@ def main():
             ":engine:animation:jsNodeProductionLibraryDistribution",
             "preparePluginReleaseJar", ":engine:color:jsNodeProductionLibraryDistribution",
             ":engine:placeholder:jsNodeProductionLibraryDistribution",
+            ":engine:playback:jsNodeProductionLibraryDistribution",
             ":engine:text:jsNodeProductionLibraryDistribution", ":modules:core:verifyJsPackageMetadata",
         ],
         cwd=ROOT, check=True,
@@ -118,6 +120,7 @@ def main():
     check_package("color", "Gradient")
     check_package("text", "RichText")
     check_package("placeholder", "Evaluation")
+    check_package("playback", "Content")
     with tempfile.TemporaryDirectory() as work:
         check_abi_failure(gradle, Path(work))
         check_consumer(gradle, Path(work))

@@ -63,6 +63,7 @@ dependencies {
     implementation(libs.vault.api)
     implementation(libs.placeholderapi)
     testImplementation(kotlin("test"))
+    testImplementation(project(":engine:playback"))
     // Boss bar fixtures call constructors and copy methods with defaulted YamlNode parameters.
     testImplementation(libs.kaml)
 }

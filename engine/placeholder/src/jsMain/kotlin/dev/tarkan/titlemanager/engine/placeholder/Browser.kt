@@ -6,7 +6,8 @@ package dev.tarkan.titlemanager.engine.placeholder
 @JsExport
 @JsName("Placeholders")
 class BrowserPlaceholders<C : Any> {
-    private val registry = Placeholders<C>()
+    @JsExport.Ignore
+    val registry = Placeholders<C>()
 
     fun provider(name: String, provide: (C, String?) -> Any?) = apply {
         registry.provider(name, provide)
