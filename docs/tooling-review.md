@@ -41,7 +41,7 @@ This is evidence for a **1,604,803-byte download reduction**. It does not establ
 
 ### Standalone plugin after [#771](https://github.com/Puharesource/TitleManager/issues/771)
 
-The [release comparison](#compare-the-bukkit-distribution) measured 23,640,122 bytes, down 1,604,803 bytes (6.36%) from the 25,244,925-byte parent at `d930a4e2`. Against the original `4154eea5` release the saving was 1,600,719 bytes. Intervening changes account for the 4,084-byte difference. These figures measure download size only.
+The [release comparison](#compare-the-bukkit-distribution) measured 23,640,122 bytes, down 1,604,803 bytes (6.36%) from the 25,244,925-byte parent at `d930a4e2`. Against the original `4154eea5` release the saving was 1,600,719 bytes. Intervening changes account for the 4,084-byte difference. See the [matched CPU, memory and Paper measurements](performance/commons.md) for runtime results and reproduction commands.
 
 - Removing Imaging also removes its unbundled Commons IO 2.19.0 dependency. Maven Artifact 3.9.6 still resolves Commons Lang 3.12.0 on Paper's dependency graph. The old build shipped Lang 3.17.0, selected through Imaging. The simulation keeps its independent Commons Compress dependency.
 - The nine remaining relocated Commons Logging classes come from `org.slf4j:jcl-over-slf4j:1.7.36`. All six service descriptors and every retained class match the parent byte for byte. The Imaging notice disappeared. The surviving `META-INF/LICENSE.txt` matches SLF4J 2.0.20, and both SQLite licenses are unchanged.
