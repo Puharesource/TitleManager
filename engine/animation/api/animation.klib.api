@@ -10,9 +10,29 @@ abstract fun interface dev.tarkan.titlemanager.engine.animation/AnimationCompile
     abstract fun prepare(): dev.tarkan.titlemanager.engine.animation/PreparedAnimation // dev.tarkan.titlemanager.engine.animation/AnimationCompiler.prepare|prepare(){}[0]
 }
 
+abstract fun interface dev.tarkan.titlemanager.engine.animation/AnimationEffect { // dev.tarkan.titlemanager.engine.animation/AnimationEffect|null[0]
+    abstract fun create(dev.tarkan.titlemanager.engine.text/RichText, kotlin/Long): dev.tarkan.titlemanager.engine.animation/AnimationDefinition // dev.tarkan.titlemanager.engine.animation/AnimationEffect.create|create(dev.tarkan.titlemanager.engine.text.RichText;kotlin.Long){}[0]
+}
+
+abstract fun interface dev.tarkan.titlemanager.engine.animation/AnimationScheduler { // dev.tarkan.titlemanager.engine.animation/AnimationScheduler|null[0]
+    abstract fun schedule(kotlin/Long, dev.tarkan.titlemanager.engine.animation/AnimationWake): kotlin/AutoCloseable // dev.tarkan.titlemanager.engine.animation/AnimationScheduler.schedule|schedule(kotlin.Long;dev.tarkan.titlemanager.engine.animation.AnimationWake){}[0]
+}
+
+abstract fun interface dev.tarkan.titlemanager.engine.animation/AnimationWake { // dev.tarkan.titlemanager.engine.animation/AnimationWake|null[0]
+    abstract fun resume(kotlin/Long) // dev.tarkan.titlemanager.engine.animation/AnimationWake.resume|resume(kotlin.Long){}[0]
+}
+
+abstract fun interface dev.tarkan.titlemanager.engine.animation/FrameSink { // dev.tarkan.titlemanager.engine.animation/FrameSink|null[0]
+    abstract fun display(dev.tarkan.titlemanager.engine.text/RichText) // dev.tarkan.titlemanager.engine.animation/FrameSink.display|display(dev.tarkan.titlemanager.engine.text.RichText){}[0]
+}
+
 abstract fun interface dev.tarkan.titlemanager.engine.animation/PreparedAnimation { // dev.tarkan.titlemanager.engine.animation/PreparedAnimation|null[0]
     abstract fun frameAt(kotlin/Long): dev.tarkan.titlemanager.engine.animation/AnimationFrame // dev.tarkan.titlemanager.engine.animation/PreparedAnimation.frameAt|frameAt(kotlin.Long){}[0]
     open fun startAt(kotlin/Long): dev.tarkan.titlemanager.engine.animation/AnimationInstance // dev.tarkan.titlemanager.engine.animation/PreparedAnimation.startAt|startAt(kotlin.Long){}[0]
+}
+
+final class <#A: kotlin/Any> dev.tarkan.titlemanager.engine.animation/ExtensionPoint { // dev.tarkan.titlemanager.engine.animation/ExtensionPoint|null[0]
+    constructor <init>() // dev.tarkan.titlemanager.engine.animation/ExtensionPoint.<init>|<init>(){}[0]
 }
 
 final class dev.tarkan.titlemanager.engine.animation.js/Animation { // dev.tarkan.titlemanager.engine.animation.js/Animation|null[0]
@@ -21,7 +41,24 @@ final class dev.tarkan.titlemanager.engine.animation.js/Animation { // dev.tarka
     final fun startAt(kotlin/Double): dev.tarkan.titlemanager.engine.animation.js/Playback // dev.tarkan.titlemanager.engine.animation.js/Animation.startAt|startAt(kotlin.Double){}[0]
 }
 
+final class dev.tarkan.titlemanager.engine.animation.js/AnimationEngine { // dev.tarkan.titlemanager.engine.animation.js/AnimationEngine|null[0]
+    constructor <init>() // dev.tarkan.titlemanager.engine.animation.js/AnimationEngine.<init>|<init>(){}[0]
+
+    final fun <#A1: kotlin/Any> find(dev.tarkan.titlemanager.engine.animation/ExtensionPoint<#A1>, kotlin/String): #A1? // dev.tarkan.titlemanager.engine.animation.js/AnimationEngine.find|find(dev.tarkan.titlemanager.engine.animation.ExtensionPoint<0:0>;kotlin.String){0§<kotlin.Any>}[0]
+    final fun close() // dev.tarkan.titlemanager.engine.animation.js/AnimationEngine.close|close(){}[0]
+    final fun define(kotlin/String, dev.tarkan.titlemanager.engine.text/RichText, kotlin/Double): dev.tarkan.titlemanager.engine.animation.js/Animation // dev.tarkan.titlemanager.engine.animation.js/AnimationEngine.define|define(kotlin.String;dev.tarkan.titlemanager.engine.text.RichText;kotlin.Double){}[0]
+    final fun owner(): dev.tarkan.titlemanager.engine.animation.js/AnimationOwner // dev.tarkan.titlemanager.engine.animation.js/AnimationEngine.owner|owner(){}[0]
+}
+
+final class dev.tarkan.titlemanager.engine.animation.js/AnimationOwner { // dev.tarkan.titlemanager.engine.animation.js/AnimationOwner|null[0]
+    final fun <#A1: kotlin/Any> register(dev.tarkan.titlemanager.engine.animation/ExtensionPoint<#A1>, kotlin/String, #A1, kotlin/Array<kotlin/String> = ...) // dev.tarkan.titlemanager.engine.animation.js/AnimationOwner.register|register(dev.tarkan.titlemanager.engine.animation.ExtensionPoint<0:0>;kotlin.String;0:0;kotlin.Array<kotlin.String>){0§<kotlin.Any>}[0]
+    final fun close() // dev.tarkan.titlemanager.engine.animation.js/AnimationOwner.close|close(){}[0]
+    final fun effect(kotlin/String, kotlin/Function2<dev.tarkan.titlemanager.engine.text/RichText, kotlin/Double, kotlin/Function1<kotlin/Double, dev.tarkan.titlemanager.engine.animation.js/Frame>>, kotlin/Array<kotlin/String> = ...) // dev.tarkan.titlemanager.engine.animation.js/AnimationOwner.effect|effect(kotlin.String;kotlin.Function2<dev.tarkan.titlemanager.engine.text.RichText,kotlin.Double,kotlin.Function1<kotlin.Double,dev.tarkan.titlemanager.engine.animation.js.Frame>>;kotlin.Array<kotlin.String>){}[0]
+}
+
 final class dev.tarkan.titlemanager.engine.animation.js/Frame { // dev.tarkan.titlemanager.engine.animation.js/Frame|null[0]
+    constructor <init>(dev.tarkan.titlemanager.engine.text/RichText, kotlin/Double?) // dev.tarkan.titlemanager.engine.animation.js/Frame.<init>|<init>(dev.tarkan.titlemanager.engine.text.RichText;kotlin.Double?){}[0]
+
     final val content // dev.tarkan.titlemanager.engine.animation.js/Frame.content|{}content[0]
         final fun <get-content>(): dev.tarkan.titlemanager.engine.text/RichText // dev.tarkan.titlemanager.engine.animation.js/Frame.content.<get-content>|<get-content>(){}[0]
     final val remainingMillis // dev.tarkan.titlemanager.engine.animation.js/Frame.remainingMillis|{}remainingMillis[0]
@@ -41,6 +78,24 @@ final class dev.tarkan.titlemanager.engine.animation/AnimationDefinition { // de
     final fun startAt(kotlin/Long): dev.tarkan.titlemanager.engine.animation/AnimationInstance // dev.tarkan.titlemanager.engine.animation/AnimationDefinition.startAt|startAt(kotlin.Long){}[0]
 }
 
+final class dev.tarkan.titlemanager.engine.animation/AnimationEngine : kotlin/AutoCloseable { // dev.tarkan.titlemanager.engine.animation/AnimationEngine|null[0]
+    constructor <init>() // dev.tarkan.titlemanager.engine.animation/AnimationEngine.<init>|<init>(){}[0]
+    constructor <init>(dev.tarkan.titlemanager.engine.animation/AnimationScheduler?) // dev.tarkan.titlemanager.engine.animation/AnimationEngine.<init>|<init>(dev.tarkan.titlemanager.engine.animation.AnimationScheduler?){}[0]
+
+    final fun <#A1: kotlin/Any> find(dev.tarkan.titlemanager.engine.animation/ExtensionPoint<#A1>, kotlin/String): #A1? // dev.tarkan.titlemanager.engine.animation/AnimationEngine.find|find(dev.tarkan.titlemanager.engine.animation.ExtensionPoint<0:0>;kotlin.String){0§<kotlin.Any>}[0]
+    final fun close() // dev.tarkan.titlemanager.engine.animation/AnimationEngine.close|close(){}[0]
+    final fun define(kotlin/String, dev.tarkan.titlemanager.engine.text/RichText, kotlin/Long): dev.tarkan.titlemanager.engine.animation/AnimationDefinition // dev.tarkan.titlemanager.engine.animation/AnimationEngine.define|define(kotlin.String;dev.tarkan.titlemanager.engine.text.RichText;kotlin.Long){}[0]
+    final fun effect(kotlin/String): dev.tarkan.titlemanager.engine.animation/AnimationEffect? // dev.tarkan.titlemanager.engine.animation/AnimationEngine.effect|effect(kotlin.String){}[0]
+    final fun owner(): dev.tarkan.titlemanager.engine.animation/AnimationEngine.Owner // dev.tarkan.titlemanager.engine.animation/AnimationEngine.owner|owner(){}[0]
+    final fun play(kotlin/String, dev.tarkan.titlemanager.engine.text/RichText, kotlin/Long, kotlin/Long, dev.tarkan.titlemanager.engine.animation/FrameSink): kotlin/AutoCloseable // dev.tarkan.titlemanager.engine.animation/AnimationEngine.play|play(kotlin.String;dev.tarkan.titlemanager.engine.text.RichText;kotlin.Long;kotlin.Long;dev.tarkan.titlemanager.engine.animation.FrameSink){}[0]
+
+    final inner class Owner : kotlin/AutoCloseable { // dev.tarkan.titlemanager.engine.animation/AnimationEngine.Owner|null[0]
+        final fun <#A2: kotlin/Any> register(dev.tarkan.titlemanager.engine.animation/ExtensionPoint<#A2>, kotlin/String, #A2, kotlin/Array<out kotlin/String>...) // dev.tarkan.titlemanager.engine.animation/AnimationEngine.Owner.register|register(dev.tarkan.titlemanager.engine.animation.ExtensionPoint<0:0>;kotlin.String;0:0;kotlin.Array<out|kotlin.String>...){0§<kotlin.Any>}[0]
+        final fun close() // dev.tarkan.titlemanager.engine.animation/AnimationEngine.Owner.close|close(){}[0]
+        final fun effect(kotlin/String, dev.tarkan.titlemanager.engine.animation/AnimationEffect, kotlin/Array<out kotlin/String>...) // dev.tarkan.titlemanager.engine.animation/AnimationEngine.Owner.effect|effect(kotlin.String;dev.tarkan.titlemanager.engine.animation.AnimationEffect;kotlin.Array<out|kotlin.String>...){}[0]
+    }
+}
+
 final class dev.tarkan.titlemanager.engine.animation/AnimationFrame { // dev.tarkan.titlemanager.engine.animation/AnimationFrame|null[0]
     constructor <init>(dev.tarkan.titlemanager.engine.text/RichText, kotlin/Long?) // dev.tarkan.titlemanager.engine.animation/AnimationFrame.<init>|<init>(dev.tarkan.titlemanager.engine.text.RichText;kotlin.Long?){}[0]
 
@@ -53,6 +108,16 @@ final class dev.tarkan.titlemanager.engine.animation/AnimationFrame { // dev.tar
 final class dev.tarkan.titlemanager.engine.animation/AnimationInstance : kotlin/AutoCloseable { // dev.tarkan.titlemanager.engine.animation/AnimationInstance|null[0]
     final fun close() // dev.tarkan.titlemanager.engine.animation/AnimationInstance.close|close(){}[0]
     final fun frameAt(kotlin/Long): dev.tarkan.titlemanager.engine.animation/AnimationFrame // dev.tarkan.titlemanager.engine.animation/AnimationInstance.frameAt|frameAt(kotlin.Long){}[0]
+}
+
+final class dev.tarkan.titlemanager.engine.animation/ManualAnimationScheduler : dev.tarkan.titlemanager.engine.animation/AnimationScheduler { // dev.tarkan.titlemanager.engine.animation/ManualAnimationScheduler|null[0]
+    constructor <init>() // dev.tarkan.titlemanager.engine.animation/ManualAnimationScheduler.<init>|<init>(){}[0]
+
+    final val pendingCount // dev.tarkan.titlemanager.engine.animation/ManualAnimationScheduler.pendingCount|{}pendingCount[0]
+        final fun <get-pendingCount>(): kotlin/Int // dev.tarkan.titlemanager.engine.animation/ManualAnimationScheduler.pendingCount.<get-pendingCount>|<get-pendingCount>(){}[0]
+
+    final fun advanceTo(kotlin/Long) // dev.tarkan.titlemanager.engine.animation/ManualAnimationScheduler.advanceTo|advanceTo(kotlin.Long){}[0]
+    final fun schedule(kotlin/Long, dev.tarkan.titlemanager.engine.animation/AnimationWake): kotlin/AutoCloseable // dev.tarkan.titlemanager.engine.animation/ManualAnimationScheduler.schedule|schedule(kotlin.Long;dev.tarkan.titlemanager.engine.animation.AnimationWake){}[0]
 }
 
 final fun dev.tarkan.titlemanager.engine.animation.js/typewriter(dev.tarkan.titlemanager.engine.text/RichText, kotlin/Double): dev.tarkan.titlemanager.engine.animation.js/Animation // dev.tarkan.titlemanager.engine.animation.js/typewriter|typewriter(dev.tarkan.titlemanager.engine.text.RichText;kotlin.Double){}[0]

@@ -1,9 +1,59 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.engine.animation.AnimationFrame
+import dev.tarkan.titlemanager.engine.placeholder.Placeholders
+import dev.tarkan.titlemanager.engine.placeholder.Request
+import dev.tarkan.titlemanager.engine.placeholder.placeholder
+import dev.tarkan.titlemanager.engine.playback.Content
+import dev.tarkan.titlemanager.engine.playback.Playback
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class BuiltInRefreshTest {
+    @Test
+    fun `a portable balance notification updates one Player list and releases work on disconnect`() {
+        val balances = mutableMapOf("Alice" to 15, "Bob" to 7)
+        val reads = mutableListOf<String>()
+        val inputs = Placeholders<String>().provider("coins") { name, _ ->
+            reads.add(name)
+            balances[name]
+        }
+        val live = Playback(inputs)
+        val balance = placeholder("coins")
+        val field = Content { _, values -> AnimationFrame(values.display(balance)!!, null) }
+        val trace = scenario("1.20.4") {
+            fun start(name: String) {
+                val player = join(name)
+                live.watch(name, field) { api.setPlayerListHeaderAndFooter(player, it.plainText(), "") }
+            }
+            fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
+            start("Alice")
+            start("Bob")
+            advanceTo(4)
+            assertEquals("15", header("Alice"))
+            balances["Alice"] = 25
+            live.changed("Alice", Request("coins"))
+            advanceTo(8)
+            assertEquals("25", header("Alice"))
+            assertEquals("7", header("Bob"))
+            repeat(3) { round ->
+                live.disconnect("Alice")
+                disconnect("Alice")
+                live.changed("Alice", Request("coins"))
+                advanceTo(11L + round * 6)
+                balances["Alice"] = 30 + round
+                start("Alice")
+                advanceTo(14L + round * 6)
+                assertEquals((30 + round).toString(), header("Alice"))
+            }
+            advanceTo(200)
+        }
+        assertEquals(listOf("Alice", "Bob", "Alice", "Alice", "Alice", "Alice"), reads)
+        assertEquals(HudWork(), trace.work(5L..200, "Bob"))
+        assertEquals(HudWork(scheduled = 1, packets = 1, bytes = 9), trace.work(5L..8, "Alice"))
+        assertEquals(HudWork(), trace.work(27L..200))
+    }
+
     @Test
     fun `a join burst refreshes roster displays once even with a long display interval`() {
         val files = mapOf(
