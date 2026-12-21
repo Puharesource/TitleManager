@@ -38,7 +38,7 @@ internal class NamedIcon(
 ) {
     fun validate(path: String) {
         require((sprite == null) != (head == null)) { "$path: Specify exactly one sprite or head." }
-        require(atlas == null || sprite != null && validSpriteKey(atlas)) { "$path.atlas: Use a valid atlas key on a sprite only." }
+        require(atlas == null || (sprite != null && validSpriteKey(atlas))) { "$path.atlas: Use a valid atlas key on a sprite only." }
         require(sprite == null || validSpriteKey(sprite, template = true)) { "$path.sprite: Invalid sprite identifier." }
         require(head == null || validHeadSource(head, template = true)) { "$path.head: Supply a player name, UUID or texture key." }
     }

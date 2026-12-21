@@ -344,8 +344,8 @@ private fun ValidationReport.checkGraphics(config: ConfigurationManager, version
             val alternative = when {
                 icon.fallback == "" -> "The empty fallback hides this graphic."
                 icon.fallback == null && source != null &&
-                    (icon.sprite != null && Key.key(source).namespace() != "minecraft" ||
-                        icon.head != null && ('/' in source || ':' in source)) ->
+                    ((icon.sprite != null && Key.key(source).namespace() != "minecraft") ||
+                        (icon.head != null && ('/' in source || ':' in source))) ->
                     "This graphic has no readable fallback. Supply one in icons.yml."
                 else -> "Using fallback text when available."
             }
