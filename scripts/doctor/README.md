@@ -1,6 +1,92 @@
-# Preview a pull request with TitleManager Doctor
+# TitleManager Doctor
 
-Run from the repository root with Python 3 and Git. Check out the proposed head
+Run from the root with Git, Python 3.11+, JDK 25, Node 26 and Bun 1.4.4.
+Install the [pinned native tools and website dependencies](native.md).
+The [detekt pilot](../../docs/detekt.md) downloads and verifies its CLI on first use.
+
+## Prepare a PR or draft
+
+Ordinary commits, pushes and ready-to-commit handoffs trigger no automatic
+cleanup. Immediately before opening, choose the actual target and fetch its history.
+For example, with a release branch and all proposed work committed, run the following.
+
+```sh
+git fetch origin
+target=origin/release/3
+python3 scripts/doctor/scope.py --target "$target"
+python3 scripts/doctor/main.py fix --target "$target"
+```
+
+Check the preview first. For pending work, repeat the same [explicit selections](#preview-pending-work)
+on both commands. Fix records the proposed diff as `before.patch` in a private
+temporary directory, runs one pass on eligible files and shows the resulting
+`after.patch`, even if a formatter fails. The printed directory contains both
+patches, which may include sensitive content. Review them locally. Fix never
+stages changes. Resolve outstanding diagnostics manually and commit the intended
+result before final verification.
+
+```sh
+python3 scripts/doctor/main.py check --target "$target"
+```
+
+Use `runtime` below for runtime PRs. Verify again after any changes to the candidate.
+CI and subsequent PR updates use read-only checks. Do not repeat automatic fixes.
+For an early read-only check, `--include` works with pending work too. Use a
+separate clean checkout when unrelated edits could affect the build.
+
+All verification modes run `./gradlew check` for compilation and tests,
+Spotless for selected Kotlin files, [native checks](native.md) for affected
+files and consumers, and detekt across maintained source sets. CI also runs
+the packaging, browser and schema jobs. For explicit repository-wide formatting
+and native analysis use `python3 scripts/doctor/main.py deep --target "$target"`.
+Shared inputs can broaden checks without expanding write access.
+
+Exit 0 means the selected checks passed. Read `build/reports/detekt.json` for
+new and existing findings. Doctor counts existing findings outside the changed
+files separately. Fix new findings. Investigate other failures, including
+pre-existing violations of required checks. Exit 1 signals a blocker and exit 2
+signals unavailable evidence, an invalid scope or invocation. Stop on either.
+Never waive a failed check, lower a threshold or refresh a baseline automatically.
+
+## Runtime PRs
+
+Follow the [performance requirements](../../docs/agents/performance.md)
+to collect CPU, memory and Standard reports from the clean target tip and
+final candidate. Save the shuffled benchmark order in `order.txt` alongside
+the twelve JSON files, one run name per line, e.g. `candidate-3` without
+the extension. Supply each alternating Standard pair in run order, target first.
+
+```sh
+python3 scripts/doctor/main.py runtime --target "$target" --reports "$reports" \
+    --standard "$target1" "$candidate1" --standard "$target2" "$candidate2"
+```
+
+Doctor checks revisions, required measurements and both comparison tools.
+It never starts Paper or accepts the EULA. Only run Standard separately with
+the operator's EULA acceptance. Preserve run logs and report conditions, order,
+uncertainty and before/after results in PR Evidence. For non-runtime PRs
+explain the exemption and include the full check result.
+
+## One-time initial cleanup
+
+For the initial maintenance batches only, make a NUL-separated manifest of
+exact tracked paths. For example, to select only the shared library directory
+in its scheduled batch, use the following commands.
+
+```sh
+manifest=$(mktemp)
+git ls-files -z -- modules/core > "$manifest"
+python3 scripts/doctor/main.py initial-cleanup --files-from "$manifest"
+```
+
+This separate mode requires clean selected files unless explicitly included.
+Keep mechanical changes in their own commit. Repeat with the same manifest
+to confirm an empty diff. Run read-only verification and review findings
+individually. Never use this mode to compensate for a missing PR base.
+
+## Preview pending work
+
+Check out the proposed head
 and supply the actual target ref or commit, fetching its history first if needed.
 
 ```sh
@@ -32,6 +118,9 @@ object directory. The preview leaves the worktree and staging area alone.
   [scoped formatter](../formatting/README.md). Deletions, rename sources,
   excluded directories, symlinks, multiply linked files and protected paths
   stay out. Recompute the preview after edits.
+- `web_writable` lists eligible website sources for the native formatter.
+  The HUD simulation's `src/legacy` templates contain substitution tokens and
+  stay outside Kotlin formatting.
 - `verify_projects` lists directories for additional read-only checks. It
   considers both rename paths and deletions. Shared library and Gradle inputs
   conservatively select all subprojects with a Gradle Kotlin build or npm
@@ -44,5 +133,6 @@ base is unavailable or ambiguous, or a requested path cannot be selected,
 the preview exits with code 2, an `error` message and an empty `writable` list.
 Stop on failure. Never substitute a repository-wide file list.
 
-Run `python3 scripts/doctor/test_scope.py` to exercise the CLI in disposable
-Git repositories.
+Run `python3 scripts/doctor/test_scope.py`, `python3 scripts/doctor/test_native.py`
+and `python3 scripts/doctor/test_doctor.py` to exercise the CLI in disposable
+directories. The runtime tests use archived measurements as fixtures.

@@ -185,6 +185,8 @@ Run the [HUD Designer conversation evaluations](evals/hud-designer/README.md) se
 
 ## Contributing
 
+Before opening a pull request or draft, run [TitleManager Doctor](scripts/doctor/README.md) once in fix mode, inspect the changes and verify the final candidate. CI and subsequent updates use read-only verification.
+
 Use the [scoped Kotlin formatter](scripts/formatting/README.md) to check or fix selected Kotlin files and Gradle scripts.
 
 Read the [performance requirements](docs/agents/performance.md) before designing a runtime change. The [PR workflow](docs/agents/performance.md#before-opening-a-pr) covers deterministic checks, CPU and memory comparisons, the 100-player Paper run and evidence for documentation-only changes.
