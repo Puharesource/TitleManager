@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.api
 
+import dev.tarkan.titlemanager.minecraft.hud.title.Title
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.Timing
 import dev.tarkan.titlemanager.time.TitleManagerDuration
@@ -39,6 +40,9 @@ interface TitleManagerApi {
 
     /** Starts a programmatic broadcast for the players captured at this call. */
     fun broadcastBossBar(owner: Plugin, players: Collection<Player>, id: String, options: BossBarOptions): BossBarHandle
+
+    /** Show both lines synchronously on the server thread, with exact Minecraft tick timings. */
+    fun showTitle(player: Player, title: Title): TitleSession
 
     fun showTitle(player: Player, title: String, subtitle: String, timing: Timing = Timing.default): TitleManagerSession
 

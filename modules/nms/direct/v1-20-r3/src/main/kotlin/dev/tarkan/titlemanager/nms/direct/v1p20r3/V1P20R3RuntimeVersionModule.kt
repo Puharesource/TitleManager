@@ -90,6 +90,14 @@ class V1P20R3RuntimeVersionModule(
         }
     }
 
+    override fun titleStatus(player: Player) = if (player.connectionOrNull() == null) {
+        delegate.titleStatus(player)
+    } else {
+        super<RuntimeVersionModule>.titleStatus(player)
+    }
+
+    override fun sendsBothTitleLines(player: Player) = player.connectionOrNull() == null && delegate.sendsBothTitleLines(player)
+
     override fun supportsTitleFonts(player: Player) = player.connectionOrNull() != null || delegate.supportsTitleFonts(player)
 
     override fun sendTitleTimes(player: Player, times: Title.Times) {

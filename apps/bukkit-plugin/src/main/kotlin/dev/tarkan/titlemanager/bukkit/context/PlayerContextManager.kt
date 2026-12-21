@@ -23,6 +23,9 @@ class PlayerContextManager : Closeable {
         PlayerContext(player, plugin)
     }
 
+    // Bukkit can compare two visits equal by UUID. Never reuse a replacement for a late clear.
+    internal fun current(player: Player) = contexts[player]?.takeIf { it.player === player }
+
     internal fun releaseActionbarSuspensions(owner: Plugin) {
         contexts.values.forEach { it.releaseActionbarSuspensions(owner) }
     }

@@ -71,6 +71,8 @@ class LegacyDirectNmsRuntimeVersionModule(
         ),
     )
 
+    override val sendsBothTitleLines: Boolean get() = usesApiTitle()
+
     override fun sendTitleTimes(player: Player, times: Title.Times) {
         if (usesApiTitle()) {
             delegate?.sendTitleTimes(player, times)
@@ -170,7 +172,7 @@ class LegacyDirectNmsRuntimeVersionModule(
         }
     }
 
-    private fun usesApiTitle(): Boolean = metadata.versionIndex >= 6
+    private fun usesApiTitle(): Boolean = delegate?.supportsTitleTiming == true
 
     private fun usesApiActionbar(): Boolean = metadata.versionIndex >= 6
 

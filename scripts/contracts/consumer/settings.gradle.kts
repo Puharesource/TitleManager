@@ -8,5 +8,6 @@ dependencyResolutionManagement {
             filter { includeGroup("dev.tarkan.titlemanager") }
         }
         mavenCentral()
+        maven("https://repo.papermc.io/repository/maven-public/")
     }
 }

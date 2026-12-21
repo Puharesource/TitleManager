@@ -414,6 +414,7 @@ public abstract interface class dev/tarkan/titlemanager/bukkit/api/TitleManagerA
 	public abstract fun showBossBar (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
 	public abstract fun showBossBar (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
 	public abstract fun showPersistentActionbar (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
+	public abstract fun showTitle (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/minecraft/hud/title/Title;)Ldev/tarkan/titlemanager/bukkit/api/TitleSession;
 	public fun showTitle (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
 	public abstract fun showTitle (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/text/RichText;Ldev/tarkan/titlemanager/time/Timing;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
 	public abstract fun showTitle (Lorg/bukkit/entity/Player;Ljava/lang/String;Ljava/lang/String;Ldev/tarkan/titlemanager/time/Timing;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
@@ -487,5 +488,9 @@ public final class dev/tarkan/titlemanager/bukkit/api/TitleManagerSessionType : 
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSessionType;
 	public static fun values ()[Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSessionType;
+}
+
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/TitleSession : dev/tarkan/titlemanager/bukkit/api/TitleManagerSession {
+	public abstract fun getSupport ()Ldev/tarkan/titlemanager/minecraft/platform/Support;
 }
 
