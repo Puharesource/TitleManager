@@ -10,6 +10,10 @@ abstract fun interface <#A: kotlin/Any, #B: kotlin/Any> dev.tarkan.titlemanager.
     abstract fun apply(#A): #B? // dev.tarkan.titlemanager.engine.placeholder/Transformation.apply|apply(1:0){}[0]
 }
 
+abstract fun interface <#A: kotlin/Any> dev.tarkan.titlemanager.engine.placeholder/Lookup { // dev.tarkan.titlemanager.engine.placeholder/Lookup|null[0]
+    abstract fun resolve(dev.tarkan.titlemanager.engine.placeholder/Request, dev.tarkan.titlemanager.engine.placeholder/Provider<#A>?): kotlin/Any? // dev.tarkan.titlemanager.engine.placeholder/Lookup.resolve|resolve(dev.tarkan.titlemanager.engine.placeholder.Request;dev.tarkan.titlemanager.engine.placeholder.Provider<1:0>?){}[0]
+}
+
 abstract fun interface <#A: kotlin/Any> dev.tarkan.titlemanager.engine.placeholder/Provider { // dev.tarkan.titlemanager.engine.placeholder/Provider|null[0]
     abstract fun provide(#A, kotlin/String?): kotlin/Any? // dev.tarkan.titlemanager.engine.placeholder/Provider.provide|provide(1:0;kotlin.String?){}[0]
 }
@@ -30,6 +34,9 @@ abstract interface dev.tarkan.titlemanager.engine.placeholder/Input { // dev.tar
 final class <#A: kotlin/Any> dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders { // dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders|null[0]
     constructor <init>() // dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders.<init>|<init>(){}[0]
 
+    final val registry // dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders.registry|{}registry[0]
+        final fun <get-registry>(): dev.tarkan.titlemanager.engine.placeholder/Placeholders<#A> // dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders.registry.<get-registry>|<get-registry>(){}[0]
+
     final fun <#A1: kotlin/Any> alias(kotlin/String, dev.tarkan.titlemanager.engine.placeholder/Placeholder<#A1>): dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders<#A> // dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders.alias|alias(kotlin.String;dev.tarkan.titlemanager.engine.placeholder.Placeholder<0:0>){0§<kotlin.Any>}[0]
     final fun evaluate(#A, kotlin/Array<dev.tarkan.titlemanager.engine.placeholder/Input> = ...): dev.tarkan.titlemanager.engine.placeholder/Evaluation // dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders.evaluate|evaluate(1:0;kotlin.Array<dev.tarkan.titlemanager.engine.placeholder.Input>){}[0]
     final fun provider(kotlin/String, kotlin/Function2<#A, kotlin/String?, kotlin/Any?>): dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders<#A> // dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders.provider|provider(kotlin.String;kotlin.Function2<1:0,kotlin.String?,kotlin.Any?>){}[0]
@@ -45,6 +52,7 @@ final class <#A: kotlin/Any> dev.tarkan.titlemanager.engine.placeholder/Placehol
 
     final fun alias(kotlin/String, dev.tarkan.titlemanager.engine.placeholder/Placeholder<*>): dev.tarkan.titlemanager.engine.placeholder/Placeholders<#A> // dev.tarkan.titlemanager.engine.placeholder/Placeholders.alias|alias(kotlin.String;dev.tarkan.titlemanager.engine.placeholder.Placeholder<*>){}[0]
     final fun evaluate(#A, kotlin.collections/Map<kotlin/String, kotlin/Any> = ...): dev.tarkan.titlemanager.engine.placeholder/Evaluation // dev.tarkan.titlemanager.engine.placeholder/Placeholders.evaluate|evaluate(1:0;kotlin.collections.Map<kotlin.String,kotlin.Any>){}[0]
+    final fun evaluateWith(dev.tarkan.titlemanager.engine.placeholder/Lookup<#A>): dev.tarkan.titlemanager.engine.placeholder/Evaluation // dev.tarkan.titlemanager.engine.placeholder/Placeholders.evaluateWith|evaluateWith(dev.tarkan.titlemanager.engine.placeholder.Lookup<1:0>){}[0]
     final fun provider(kotlin/String, dev.tarkan.titlemanager.engine.placeholder/Provider<#A>): dev.tarkan.titlemanager.engine.placeholder/Placeholders<#A> // dev.tarkan.titlemanager.engine.placeholder/Placeholders.provider|provider(kotlin.String;dev.tarkan.titlemanager.engine.placeholder.Provider<1:0>){}[0]
 }
 

@@ -42,6 +42,10 @@ public final class dev/tarkan/titlemanager/engine/placeholder/Literal : dev/tark
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class dev/tarkan/titlemanager/engine/placeholder/Lookup {
+	public abstract fun resolve (Ldev/tarkan/titlemanager/engine/placeholder/Request;Ldev/tarkan/titlemanager/engine/placeholder/Provider;)Ljava/lang/Object;
+}
+
 public final class dev/tarkan/titlemanager/engine/placeholder/Placeholder {
 	public final fun map (Ldev/tarkan/titlemanager/engine/placeholder/Transformation;)Ldev/tarkan/titlemanager/engine/placeholder/Placeholder;
 	public final fun orElse (Ljava/lang/Object;)Ldev/tarkan/titlemanager/engine/placeholder/Placeholder;
@@ -53,6 +57,7 @@ public final class dev/tarkan/titlemanager/engine/placeholder/Placeholders {
 	public final fun evaluate (Ljava/lang/Object;)Ldev/tarkan/titlemanager/engine/placeholder/Evaluation;
 	public final fun evaluate (Ljava/lang/Object;Ljava/util/Map;)Ldev/tarkan/titlemanager/engine/placeholder/Evaluation;
 	public static synthetic fun evaluate$default (Ldev/tarkan/titlemanager/engine/placeholder/Placeholders;Ljava/lang/Object;Ljava/util/Map;ILjava/lang/Object;)Ldev/tarkan/titlemanager/engine/placeholder/Evaluation;
+	public final fun evaluateWith (Ldev/tarkan/titlemanager/engine/placeholder/Lookup;)Ldev/tarkan/titlemanager/engine/placeholder/Evaluation;
 	public final fun provider (Ljava/lang/String;Ldev/tarkan/titlemanager/engine/placeholder/Provider;)Ldev/tarkan/titlemanager/engine/placeholder/Placeholders;
 }
 

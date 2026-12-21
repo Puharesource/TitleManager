@@ -5,6 +5,7 @@ tasks.register("verifyPortableDependencies") {
         "animation", "placeholder" -> listOf("engine-$feature", "engine-text")
         "expressions" -> listOf("minecraft-expressions", "engine-placeholder", "engine-text")
         "formatting", "platform" -> listOf("minecraft-$feature", "engine-text")
+        "playback" -> listOf("engine-playback", "engine-animation", "engine-placeholder", "engine-text")
         "presentation" -> listOf("engine-animation", "engine-color", "engine-text")
         else -> listOf("engine-$feature")
     }

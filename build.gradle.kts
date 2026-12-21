@@ -31,6 +31,7 @@ val publicModules = setOf(
     ":engine:animation",
     ":engine:color",
     ":engine:placeholder",
+    ":engine:playback",
     ":engine:text",
     ":minecraft:expressions",
     ":minecraft:formatting",
@@ -246,6 +247,7 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
         ":minecraft:formatting:dokkaGeneratePublicationHtml",
         ":engine:text:dokkaGeneratePublicationHtml",
         ":engine:placeholder:dokkaGeneratePublicationHtml",
+        ":engine:playback:dokkaGeneratePublicationHtml",
         ":minecraft:expressions:dokkaGeneratePublicationHtml",
         ":minecraft:platform:dokkaGeneratePublicationHtml",
         ":modules:core:dokkaGeneratePublicationHtml",
@@ -262,6 +264,9 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
     }
     into("kotlin/engine-placeholder") {
         from(layout.projectDirectory.dir("engine/placeholder/build/dokka/html"))
+    }
+    into("kotlin/engine-playback") {
+        from(layout.projectDirectory.dir("engine/playback/build/dokka/html"))
     }
     into("kotlin/minecraft-formatting") {
         from(layout.projectDirectory.dir("minecraft/formatting/build/dokka/html"))
