@@ -391,6 +391,12 @@ public final class dev/tarkan/titlemanager/bukkit/api/SidebarKt {
 	public static final synthetic fun sidebar (Lkotlin/jvm/functions/Function1;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar;
 }
 
+public final class dev/tarkan/titlemanager/bukkit/api/TitleManager {
+	public final fun after (JLjava/lang/Runnable;)Ljava/lang/AutoCloseable;
+	public final fun getTitles ()Ldev/tarkan/titlemanager/bukkit/api/Titles;
+	public final fun getTransformations ()Ldev/tarkan/titlemanager/bukkit/api/Transformations;
+}
+
 public abstract interface class dev/tarkan/titlemanager/bukkit/api/TitleManagerApi {
 	public abstract fun announcements (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/Announcements;
 	public abstract fun broadcastBossBar (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
@@ -465,10 +471,22 @@ public final class dev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown$Defa
 	public static fun onComplete (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;Ljava/util/function/Consumer;)Ljava/lang/AutoCloseable;
 }
 
+public final class dev/tarkan/titlemanager/bukkit/api/TitleManagerProvider {
+	public static final field Companion Ldev/tarkan/titlemanager/bukkit/api/TitleManagerProvider$Companion;
+	public final fun forPlugin (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/TitleManager;
+	public static final fun install (Lorg/bukkit/plugin/Plugin;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;)Ljava/lang/AutoCloseable;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/TitleManagerProvider$Companion {
+	public final fun install (Lorg/bukkit/plugin/Plugin;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;)Ljava/lang/AutoCloseable;
+}
+
 public final class dev/tarkan/titlemanager/bukkit/api/TitleManagerServices {
 	public static final field INSTANCE Ldev/tarkan/titlemanager/bukkit/api/TitleManagerServices;
+	public static final fun findFor (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/TitleManager;
 	public static final fun get (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;
 	public static final fun require (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;
+	public static final fun requireFor (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/TitleManager;
 	public static final fun transformations (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/PlaceholderTransformationRegistry;
 }
 
@@ -492,5 +510,19 @@ public final class dev/tarkan/titlemanager/bukkit/api/TitleManagerSessionType : 
 
 public abstract interface class dev/tarkan/titlemanager/bukkit/api/TitleSession : dev/tarkan/titlemanager/bukkit/api/TitleManagerSession {
 	public abstract fun getSupport ()Ldev/tarkan/titlemanager/minecraft/platform/Support;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Titles {
+	public final fun show (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/minecraft/hud/title/Title;)Ldev/tarkan/titlemanager/bukkit/api/TitleSession;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Transformations {
+	public final fun register (Ljava/lang/String;Ljava/util/function/Consumer;Ljava/util/function/BiFunction;)Ljava/lang/AutoCloseable;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/testing/TitleRecorder {
+	public fun <init> ()V
+	public final fun current (Lorg/bukkit/entity/Player;)Ldev/tarkan/titlemanager/minecraft/hud/title/Title;
+	public final fun getTitles ()Ldev/tarkan/titlemanager/bukkit/api/Titles;
 }
 

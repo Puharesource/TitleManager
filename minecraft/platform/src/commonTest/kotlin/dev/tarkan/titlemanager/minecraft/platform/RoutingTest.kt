@@ -13,6 +13,44 @@ class RoutingTest {
     private val queue = host.connect(alex, "east")
 
     @Test
+    fun earlyReleaseAndFailedCleanupStillRetireEveryRegistrationOnce() {
+        val owner = DisplayOwner()
+        val released = mutableListOf<String>()
+        val first = owner.own(AutoCloseable { released += "first" })
+        owner.own(AutoCloseable { released += "second" })
+        owner.own(AutoCloseable { error("failed") })
+        owner.own(AutoCloseable { released += "last" })
+        first.close()
+        first.close()
+        assertFailsWith<IllegalStateException> { owner.close() }
+        owner.close()
+        assertEquals(listOf("first", "last", "second"), released)
+    }
+
+    @Test
+    fun retiringOneOwnerCancelsItsWorkAndLeavesTheReplacementAndQueueUsable() {
+        val quest = DisplayOwner()
+        val combat = DisplayOwner()
+        val old = queue.replace(Capabilities.titles)
+        quest.own(old)
+        old.submit { host.platform.titles.show(it, Title(richText("Quest")), 0) }
+        quest.own(host.schedule(null, 10) { error("Retired owner's timer") })
+        val current = queue.replace(Capabilities.titles)
+        combat.own(current)
+        current.submit { host.platform.titles.show(it, Title(richText("Combat")), 0) }
+        quest.close()
+        quest.close()
+        assertEquals(1, host.jobs.size)
+        host.run(alex)
+        assertEquals(listOf("east alex Combat"), host.writes)
+        assertFailsWith<IllegalStateException> { quest.own(host.schedule(null, 10) {}) }
+        assertEquals(0, host.jobs.size)
+        combat.close()
+        assertEquals(Submission.STALE, current.submit { error("Closed session") })
+        assertEquals(Submission.ACCEPTED, queue.submit { host.platform.titles.clear(it) })
+    }
+
+    @Test
     fun deferredFollowUpYieldsUntilTheHostChoosesItsNextOwner() {
         val titles = host.platform.titles
         queue.submit { player ->

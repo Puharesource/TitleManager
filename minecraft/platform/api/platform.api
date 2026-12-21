@@ -45,6 +45,13 @@ public abstract interface class dev/tarkan/titlemanager/minecraft/platform/Disco
 	public abstract fun disconnected (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)V
 }
 
+public final class dev/tarkan/titlemanager/minecraft/platform/DisplayOwner : java/lang/AutoCloseable {
+	public fun <init> ()V
+	public fun close ()V
+	public final fun isClosed ()Z
+	public final fun own (Ljava/lang/AutoCloseable;)Ljava/lang/AutoCloseable;
+}
+
 public abstract interface class dev/tarkan/titlemanager/minecraft/platform/Events {
 	public abstract fun onDisconnect (Ldev/tarkan/titlemanager/minecraft/platform/DisconnectListener;)Ljava/lang/AutoCloseable;
 }
