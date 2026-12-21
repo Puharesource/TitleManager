@@ -1,9 +1,13 @@
 package dev.tarkan.titlemanager.minecraft.json
 
+import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
 import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
+import dev.tarkan.titlemanager.minecraft.authoring.ExtensionField
+import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSection
 import dev.tarkan.titlemanager.minecraft.authoring.Severity
 import dev.tarkan.titlemanager.minecraft.authoring.SourceException
+import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
 import dev.tarkan.titlemanager.minecraft.authoring.Stage
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -125,5 +129,23 @@ class JsonSidebarTest {
         val finding = DesignValidator().sidebar { JsonReader.sidebar("deep.json", source) }.single()
         assertEquals("source.invalid", finding.code)
         assertEquals(depth, finding.location.column)
+    }
+
+    @Test
+    fun editingTheTitlePreservesOpaqueTypesUntilAProviderReturns() {
+        val document = """{"title":"Old","extensions":{"shop:wave":{"speed":"2","draft":[null,false,1.30e+20,"\"x\n\\"]}}}"""
+        val design = JsonReader.sidebar("shop.json", document)
+        val warning = DesignValidator().sidebar { design }.single { it.severity == Severity.WARNING }
+        assertEquals("extension.unavailable", warning.code)
+        val source = design.source
+        val title = SourceValue.Scalar(source.location, "New", SourceValue.Scalar.Kind.STRING)
+        val saved = JsonWriter.write(SourceValue.Mapping(source.location, source.mapping() + ("title" to title)))
+        assertEquals(document.replace("Old", "New"), saved)
+        val engine = AnimationEngine()
+        val speed = ExtensionField("speed", ExtensionField.Kind.INTEGER, true, "Steps per second")
+        val draft = ExtensionField("draft", ExtensionField.Kind.SEQUENCE, false, "Saved values")
+        ExtensionSection("shop:wave", listOf(speed, draft)) { error("Invalid speed must prevent decoding") }.register(engine.owner())
+        val result = DesignValidator(engine).sidebar { JsonReader.sidebar("shop.json", saved) }
+        assertEquals("extensions.shop:wave.speed", result.single { it.severity == Severity.ERROR }.location.path)
     }
 }

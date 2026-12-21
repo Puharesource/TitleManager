@@ -1,10 +1,14 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.Yaml
-import com.charleskorn.kaml.decodeFromStream
+import com.charleskorn.kaml.YamlMap
 import com.charleskorn.kaml.yamlMap
 import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.engine.animation.AnimationEngine
+import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSettings
+import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
+import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import dev.tarkan.titlemanager.text.InlineObject
 import kotlinx.serialization.decodeFromString
 import java.io.InputStream
@@ -14,7 +18,6 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.createFile
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
-import kotlin.io.path.inputStream
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.listDirectoryEntries
@@ -43,10 +46,12 @@ class ConfigurationManager private constructor(
     private val resourceProvider: ConfigurationResourceProvider,
     private val dataFolder: Path,
     transformations: CustomTransformations?,
+    private val engine: AnimationEngine?,
 ) {
-    constructor(resourceProvider: ConfigurationResourceProvider, dataFolder: Path) : this(resourceProvider, dataFolder, null)
+    constructor(resourceProvider: ConfigurationResourceProvider, dataFolder: Path) : this(resourceProvider, dataFolder, null, null)
+    constructor(resourceProvider: ConfigurationResourceProvider, dataFolder: Path, engine: AnimationEngine) : this(resourceProvider, dataFolder, null, engine)
     constructor(plugin: TitleManagerPlugin, dataFolder: Path) :
-        this(PluginConfigurationResourceProvider(plugin), dataFolder, plugin.transformations)
+        this(PluginConfigurationResourceProvider(plugin), dataFolder, plugin.transformations, null)
 
     internal companion object {
         const val ADVANCED_CONFIGURATION_FILE_NAME = ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME
@@ -87,6 +92,9 @@ class ConfigurationManager private constructor(
     internal val countdownMessages: Map<String, CountdownMessages>
     internal val shadowSources = mutableSetOf<String>()
     internal val graphics = mutableSetOf<Pair<String, InlineObject>>()
+    private val sections = mutableMapOf<String, ExtensionSettings>()
+    val extensionSettings: Map<String, ExtensionSettings> get() = sections
+    internal val extensionDiagnostics get() = sections.values.flatMap { it.diagnostics }
     internal val warnings: List<String>
 
     init {
@@ -100,13 +108,13 @@ class ConfigurationManager private constructor(
         val fresh = !existing && !(styles.isRegularFile() && styles.fileSize() > 0)
         val unified = fresh || (welcome.exists() && welcome.fileSize() > 0)
         val (advanced, retired) = readConfiguration(ADVANCED_CONFIGURATION_FILE_NAME, existing) { file ->
-            val root = Yaml.default.parseToYamlNode(file.readText()).yamlMap
+            val root = settings(file)
             val retired = root.entries.keys.map { it.content }.filter { it in retiredAdvancedKeys }
             val active = root.copy(entries = root.entries.filterKeys { it.content !in retiredAdvancedKeys })
             Yaml.default.decodeFromYamlNode<AdvancedConfiguration>(active) to retired
         }
         retiredAdvancedSettings = retired
-        namedStyles = NamedStyles(dataFolder, advanced)
+        namedStyles = NamedStyles(dataFolder, advanced, ::settings)
         advancedConfiguration = advanced.copy(fontFallbacks = namedStyles.fallbacks)
         val legacy = advancedConfiguration.textFormat == TextFormat.LEGACY
         playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME, legacy)
@@ -197,7 +205,18 @@ class ConfigurationManager private constructor(
     }
 
     private inline fun <reified T> readConfiguration(path: String, legacy: Boolean = false): T = readConfiguration(path, legacy) { file ->
-        file.inputStream().use { stream -> Yaml.default.decodeFromStream<T>(stream) }
+        Yaml.default.decodeFromYamlNode<T>(settings(file))
+    }
+
+    private fun readExtensions(name: String, source: SourceValue) {
+        if ("extensions" in source.mapping()) sections[name] = ExtensionSettings(source, engine)
+    }
+
+    private fun settings(file: Path): YamlMap {
+        val text = file.readText()
+        return builtInSettings(text) {
+            readExtensions(file.name, YamlReader.read(file.name, text))
+        }
     }
 
     private inline fun <T> readConfiguration(path: String, legacy: Boolean, decode: (Path) -> T): T {
@@ -237,4 +256,11 @@ internal fun rejectLegacyScriptsDirectory(dataFolder: Path) {
     if (hasScriptFiles) {
         throw UnsupportedLegacyFeatureException("Legacy script files in the scripts folder are not supported in TitleManager Next because arbitrary script execution is disabled.")
     }
+}
+
+internal fun builtInSettings(text: String, onExtensions: () -> Unit): YamlMap {
+    val root = Yaml.default.parseToYamlNode(text).yamlMap
+    if (root.entries.keys.none { it.content == "extensions" }) return root
+    onExtensions()
+    return root.copy(entries = root.entries.filterKeys { it.content != "extensions" })
 }

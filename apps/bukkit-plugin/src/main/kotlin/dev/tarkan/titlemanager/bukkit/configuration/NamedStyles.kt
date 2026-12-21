@@ -1,9 +1,9 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.Yaml
+import com.charleskorn.kaml.YamlMap
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
-import com.charleskorn.kaml.decodeFromStream
 import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.bukkit.api.internal.inlineMarker
 import dev.tarkan.titlemanager.bukkit.api.internal.miniMessage
@@ -20,7 +20,6 @@ import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.minimessage.tag.Tag
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
 import java.nio.file.Path
-import kotlin.io.path.inputStream
 import kotlin.io.path.name
 import kotlin.io.path.notExists
 
@@ -83,8 +82,8 @@ internal class NamedStyle(
 }
 
 /** Compile once per reload. All players and features share the same immutable tags. */
-internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration) {
-    val icons = loadIcons(folder)
+internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration, settings: (Path) -> YamlMap) {
+    val icons = loadIcons(folder, settings)
     val parser: MiniMessage
     val validationTags: TagResolver
     val validation by lazy { createLint(validationTags) }
@@ -96,9 +95,7 @@ internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration) {
             val styles = if (file.notExists()) {
                 emptyMap()
             } else {
-                file.inputStream().use {
-                    Yaml.default.decodeFromStream<StylesConfiguration>(it).styles
-                }
+                Yaml.default.decodeFromYamlNode<StylesConfiguration>(settings(file)).styles
             }
             val rules = advanced.fontFallbacks.toMutableMap()
             val tags = styles.mapValues { (name, style) ->

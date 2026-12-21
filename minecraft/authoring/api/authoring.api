@@ -4,6 +4,7 @@ public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/Cont
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/DesignValidator {
 	public fun <init> ()V
+	public fun <init> (Ldev/tarkan/titlemanager/engine/animation/AnimationEngine;)V
 	public final fun animation (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
 	public final fun effect (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
 	public final fun expressions (Ljava/util/List;)Ljava/util/List;
@@ -26,6 +27,47 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/Diagnostic {
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/DiagnosticKt {
 	public static final fun requirement (Ldev/tarkan/titlemanager/minecraft/authoring/Stage;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/platform/Support;Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;)Ldev/tarkan/titlemanager/minecraft/authoring/Diagnostic;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/ExtensionDecoder {
+	public abstract fun decode (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)Ljava/lang/Object;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ExtensionField {
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;ZLjava/lang/String;)V
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getKind ()Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRequired ()Z
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind : java/lang/Enum {
+	public static final field BOOLEAN Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+	public static final field INTEGER Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+	public static final field MAPPING Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+	public static final field SEQUENCE Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+	public static final field TEXT Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ExtensionSection {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionDecoder;)V
+	public final fun getId ()Ljava/lang/String;
+	public final fun register (Ldev/tarkan/titlemanager/engine/animation/AnimationEngine$Owner;)V
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ExtensionSettings {
+	public static final field Companion Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionSettings$Companion;
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)V
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;Ldev/tarkan/titlemanager/engine/animation/AnimationEngine;)V
+	public final fun get (Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionSection;)Ljava/lang/Object;
+	public final fun getDiagnostics ()Ljava/util/List;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ExtensionSettings$Companion {
+	public final fun schema (Ldev/tarkan/titlemanager/engine/animation/AnimationEngine;)Ljava/util/Map;
 }
 
 public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/ProviderChecks {

@@ -91,6 +91,7 @@ final class dev.tarkan.titlemanager.engine.animation/AnimationEngine : kotlin/Au
     final fun close() // dev.tarkan.titlemanager.engine.animation/AnimationEngine.close|close(){}[0]
     final fun define(kotlin/String, dev.tarkan.titlemanager.engine.text/RichText, kotlin/Long): dev.tarkan.titlemanager.engine.animation/AnimationDefinition // dev.tarkan.titlemanager.engine.animation/AnimationEngine.define|define(kotlin.String;dev.tarkan.titlemanager.engine.text.RichText;kotlin.Long){}[0]
     final fun effect(kotlin/String): dev.tarkan.titlemanager.engine.animation/AnimationEffect? // dev.tarkan.titlemanager.engine.animation/AnimationEngine.effect|effect(kotlin.String){}[0]
+    final fun identifiers(dev.tarkan.titlemanager.engine.animation/ExtensionPoint<*>): kotlin.collections/Set<kotlin/String> // dev.tarkan.titlemanager.engine.animation/AnimationEngine.identifiers|identifiers(dev.tarkan.titlemanager.engine.animation.ExtensionPoint<*>){}[0]
     final fun owner(): dev.tarkan.titlemanager.engine.animation/AnimationEngine.Owner // dev.tarkan.titlemanager.engine.animation/AnimationEngine.owner|owner(){}[0]
     final fun play(kotlin/String, dev.tarkan.titlemanager.engine.text/RichText, kotlin/Long, kotlin/Long, dev.tarkan.titlemanager.engine.animation/FrameSink): kotlin/AutoCloseable // dev.tarkan.titlemanager.engine.animation/AnimationEngine.play|play(kotlin.String;dev.tarkan.titlemanager.engine.text.RichText;kotlin.Long;kotlin.Long;dev.tarkan.titlemanager.engine.animation.FrameSink){}[0]
 
@@ -98,6 +99,11 @@ final class dev.tarkan.titlemanager.engine.animation/AnimationEngine : kotlin/Au
         final fun <#A2: kotlin/Any> register(dev.tarkan.titlemanager.engine.animation/ExtensionPoint<#A2>, kotlin/String, #A2, kotlin/Array<out kotlin/String>...) // dev.tarkan.titlemanager.engine.animation/AnimationEngine.Owner.register|register(dev.tarkan.titlemanager.engine.animation.ExtensionPoint<0:0>;kotlin.String;0:0;kotlin.Array<out|kotlin.String>...){0§<kotlin.Any>}[0]
         final fun close() // dev.tarkan.titlemanager.engine.animation/AnimationEngine.Owner.close|close(){}[0]
         final fun effect(kotlin/String, dev.tarkan.titlemanager.engine.animation/AnimationEffect, kotlin/Array<out kotlin/String>...) // dev.tarkan.titlemanager.engine.animation/AnimationEngine.Owner.effect|effect(kotlin.String;dev.tarkan.titlemanager.engine.animation.AnimationEffect;kotlin.Array<out|kotlin.String>...){}[0]
+    }
+
+    final object Companion { // dev.tarkan.titlemanager.engine.animation/AnimationEngine.Companion|null[0]
+        final const val IDENTIFIER_PATTERN // dev.tarkan.titlemanager.engine.animation/AnimationEngine.Companion.IDENTIFIER_PATTERN|{}IDENTIFIER_PATTERN[0]
+            final fun <get-IDENTIFIER_PATTERN>(): kotlin/String // dev.tarkan.titlemanager.engine.animation/AnimationEngine.Companion.IDENTIFIER_PATTERN.<get-IDENTIFIER_PATTERN>|<get-IDENTIFIER_PATTERN>(){}[0]
     }
 }
 

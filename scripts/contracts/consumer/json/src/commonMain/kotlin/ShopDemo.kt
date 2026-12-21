@@ -1,6 +1,11 @@
+import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
+import dev.tarkan.titlemanager.minecraft.authoring.ExtensionField
+import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSection
+import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSettings
 import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
 import dev.tarkan.titlemanager.minecraft.json.JsonReader
+import dev.tarkan.titlemanager.minecraft.json.JsonWriter
 
 fun main() {
     val source = """
@@ -25,4 +30,22 @@ fun main() {
     check(fields[1].text() == "false" && !fields[2].boolean())
     val number = fields[3] as SourceValue.Scalar
     check(number.kind == SourceValue.Scalar.Kind.NUMBER && number.value == "9.01234567890123456789e20")
+
+    val engine = AnimationEngine()
+    val owner = engine.owner()
+    val speed = ExtensionField("speed", ExtensionField.Kind.INTEGER, true, "Steps per second")
+    val wave = ExtensionSection("shop:wave", listOf(speed)) {
+        val value = it.mapping().getValue("speed")
+        if (value.integer() < 1) value.fail("shop.slow", "Speed must be positive", "Use 1")
+        value.integer()
+    }
+    wave.register(owner)
+    val draft = JsonReader.read("shop.json", """{"extensions":{"shop:wave":{"speed":2}}}""")
+    check(ExtensionSettings.schema(engine).getValue("shop:wave").single().name == "speed")
+    check(ExtensionSettings(draft, engine)[wave] == 2)
+    owner.close()
+    val saved = JsonWriter.write(draft)
+    val reopened = ExtensionSettings(JsonReader.read("shop.json", saved), engine)
+    check(reopened.diagnostics.single().code == "extension.unavailable")
+    engine.close()
 }

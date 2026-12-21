@@ -198,4 +198,22 @@ class ConfigurationSchemaTest {
         assertFalse(format.has("default"))
         assertAgreement("advanced.yml", "{}" to true)
     }
+
+    @Test
+    fun `only qualified names are accepted under extensions and core keys stay strict`() {
+        assertAgreement(
+            "sidebar.yml",
+            "extensions: {'shop:typewriter': {speed: 4}}" to true,
+            "extensions: {typewriter: {speed: 4}}" to false,
+            "extensions: {'shop::typewriter': {}}" to false,
+            "extensions: []" to false,
+            "worlds: {shop: {extensions: {}}}" to false,
+            "extensions: {}\nrowz: []" to false,
+        )
+        assertAgreement(
+            "advanced.yml",
+            "threadPoolSize: [4]\nextensions: {'shop:threadPoolSize': {}}" to true,
+            "extensions: {threadPoolSize: [4]}" to false,
+        )
+    }
 }

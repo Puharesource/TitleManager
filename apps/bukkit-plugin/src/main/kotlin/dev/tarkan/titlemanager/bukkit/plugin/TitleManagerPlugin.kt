@@ -209,6 +209,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         configurationFailureRuntimeCapabilities = null
         val configurationManager = ConfigurationManager(this, dataFolder.toPath())
         configurationManager.warnings.forEach(logger::warning)
+        configurationManager.extensionDiagnostics.forEach { logger.warning("${it.location}: ${it.message}") }
         val retired = configurationManager.retiredAdvancedSettings.filter(warnedRetiredSettings::add)
         if (retired.isNotEmpty()) {
             logger.warning("Ignoring retired settings in advanced.yml. You can remove ${retired.joinToString()}.")

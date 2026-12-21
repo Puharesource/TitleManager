@@ -9,7 +9,7 @@ import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarLine
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.literal
 
 private val commonFields = setOf("enabled", "updateIntervalMilliseconds", "title", "content", "rows", "showScores", "scoreStyle")
-private val mainFields = commonFields + setOf("schemaVersion", "configVersion", "textFormat", "worlds")
+private val mainFields = commonFields + setOf("schemaVersion", "configVersion", "textFormat", "worlds", "extensions")
 private val worldFields = commonFields + "inheritScoreStyle"
 private val rowFields = setOf("text", "value", "showScore", "scoreStyle", "fallback")
 

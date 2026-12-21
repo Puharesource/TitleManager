@@ -51,7 +51,7 @@ internal fun writeWelcome(folder: Path, sources: Map<String, String?>, proposed:
     }
 }
 
-internal fun convertWelcome(config: ConfigurationManager): String {
+internal fun convertWelcome(config: ConfigurationManager, split: Map<String, String?>): String {
     val title = config.welcomeTitleConfiguration
     val bar = config.welcomeActionbarConfiguration
     val root = MappingNode(Tag.MAP, mutableListOf(), FlowStyle.BLOCK)
@@ -76,6 +76,16 @@ internal fun convertWelcome(config: ConfigurationManager): String {
                 world.mapping("onJoin").greeting(worldTitle ?: title, worldBar ?: bar)
                 world.mapping("onEnter").greeting(worldTitle, worldBar)
             }
+        }
+    }
+    for ((name, source) in split) {
+        if (source.isNullOrEmpty()) continue
+        try {
+            val extensions = parseMapping(source).value.firstOrNull { (it.keyNode as ScalarNode).value == "extensions" } ?: continue
+            // Preserve each subtree. Reloading the staged file rejects duplicate provider ids.
+            root.mapping("extensions").value.addAll((extensions.valueNode as MappingNode).value)
+        } catch (error: Exception) {
+            throw ConfigurationLoadException(name, error)
         }
     }
     return root.renderYaml()
