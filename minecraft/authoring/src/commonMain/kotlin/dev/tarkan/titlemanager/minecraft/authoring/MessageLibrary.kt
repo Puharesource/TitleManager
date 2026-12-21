@@ -104,24 +104,15 @@ class MessageLibrary private constructor(
 
     private fun SourceValue.action(base: MessageActionbar?, welcome: Boolean, rotation: Boolean): MessageActionbar {
         val fields = if (this is SourceValue.Scalar) mapOf("text" to this) else settings(actionKeys)
-        val name = fields["reference"]?.text()
-        val source = if (name == null) base else {
-            val action = actions[name] ?: fields.getValue("reference").conflict("actionbar.missing", "Unknown Actionbar '$name'")
-            MessageActionbar(name, action.text.value, null, action.duration, action.persistent, action.expiration, action.animationMode)
-        }
-        val text = fields["text"]?.text() ?: source?.text ?: field("text").fail("Actionbar text is required")
-        if (text.isBlank() && !(rotation && this is SourceValue.Scalar) && !(welcome && fields["text"]?.text() == "")) {
-            field("text").fail("Actionbar text must not be blank")
-        }
+        val source = actionSource(fields, base)
+        val text = actionText(fields, source, welcome, rotation)
         val persistent = fields["persistent"]?.boolean() ?: ("duration" !in fields && source?.persistent == true)
         val duration = fields["duration"]?.duration() ?: source?.duration.takeUnless { persistent }
         val expiration = fields["expiration"]?.let { value ->
             ActionbarExpiration.entries.find { it.name.lowercase() == value.text() } ?: value.fail("Expected clear or fade")
         } ?: source?.expiration.takeUnless { persistent }
         val mode = fields["animationMode"]?.mode() ?: source?.animationMode
-        if (persistent && duration != null) fail("Choose either persistent or duration")
-        if (expiration != null && duration == null) field("expiration").fail("Expiration requires duration")
-        if (mode != null && duration == null && !persistent) field("animationMode").fail("Animation mode requires duration or persistent")
+        checkLifetime(persistent, duration, expiration, mode)
         return MessageActionbar(
             source?.reference.takeUnless { "text" in fields },
             text,
@@ -131,6 +122,31 @@ class MessageLibrary private constructor(
             expiration,
             mode,
         )
+    }
+
+    private fun actionSource(fields: Map<String, SourceValue>, base: MessageActionbar?): MessageActionbar? {
+        val name = fields["reference"]?.text() ?: return base
+        val action = actions[name] ?: fields.getValue("reference").conflict("actionbar.missing", "Unknown Actionbar '$name'")
+        return MessageActionbar(name, action.text.value, null, action.duration, action.persistent, action.expiration, action.animationMode)
+    }
+
+    private fun SourceValue.actionText(fields: Map<String, SourceValue>, source: MessageActionbar?, welcome: Boolean, rotation: Boolean): String {
+        val text = fields["text"]?.text() ?: source?.text ?: field("text").fail("Actionbar text is required")
+        if (text.isBlank() && !(rotation && this is SourceValue.Scalar) && !(welcome && fields["text"]?.text() == "")) {
+            field("text").fail("Actionbar text must not be blank")
+        }
+        return text
+    }
+
+    private fun SourceValue.checkLifetime(
+        persistent: Boolean,
+        duration: TitleManagerDuration?,
+        expiration: ActionbarExpiration?,
+        mode: ActionbarMode?,
+    ) {
+        if (persistent && duration != null) fail("Choose either persistent or duration")
+        if (expiration != null && duration == null) field("expiration").fail("Expiration requires duration")
+        if (mode != null && duration == null && !persistent) field("animationMode").fail("Animation mode requires duration or persistent")
     }
 
     private fun SourceValue.bar(path: String, base: MessageBossBar?): MessageBossBar {
@@ -143,11 +159,39 @@ class MessageLibrary private constructor(
         } else {
             parent?.definition ?: BossBarDefinition(text = text ?: field("text").fail("Boss bar text is required"))
         }
-        val duration = fields["duration"]?.duration()
-        val color = fields["color"]?.text()
-        val style = fields["style"]?.text()
-        val progress = fields["progress"]?.bossBarProgress()
-        val effects = fields["effects"]?.bossBarEffects()
+        val overrides = BarOverrides(text, fields)
+        val definition = overrides.apply(source)
+        validateBar(definition, fields)
+        return MessageBossBar(
+            name ?: parent?.id ?: "announcement:$path",
+            name ?: parent?.reference,
+            definition,
+            fields["delay"]?.duration(false) ?: base?.delay,
+            text != null || parent?.localText == true,
+        ) { overrides.apply(parent?.applyTo(it) ?: it) }
+    }
+
+    private fun SourceValue.validateBar(definition: BossBarDefinition, fields: Map<String, SourceValue>) {
+        definition.progress?.countdown?.let {
+            if (it !in countdowns) field("progress.countdown").conflict("countdown.missing", "Unknown Countdown '$it'")
+        }
+        definition.checkSettings { key, issue -> (fields[key] ?: field(key)).conflict("bossbar.invalid", issue) }
+        for (world in definition.worlds.keys) {
+            val display = definition.inWorld(world)
+            display.checkSettings { key, issue -> field(key).conflict("bossbar.invalid", "$world $issue") }
+            if (display.followedCountdown != definition.followedCountdown) {
+                field("progress.follow").conflict("bossbar.lifetime", "World overrides must preserve the Countdown lifetime")
+            }
+        }
+    }
+
+    private class BarOverrides(private val text: String?, fields: Map<String, SourceValue>) {
+        private val duration = fields["duration"]?.duration()
+        private val color = fields["color"]?.text()
+        private val style = fields["style"]?.text()
+        private val progress = fields["progress"]?.bossBarProgress()
+        private val effects = fields["effects"]?.bossBarEffects()
+
         fun apply(bar: BossBarDefinition): BossBarDefinition {
             val lifetime = duration ?: bar.duration
             return bar.copy(
@@ -160,24 +204,5 @@ class MessageLibrary private constructor(
                 effects = effects ?: bar.effects,
             )
         }
-        val definition = apply(source)
-        definition.progress?.countdown?.let {
-            if (it !in countdowns) field("progress.countdown").conflict("countdown.missing", "Unknown Countdown '$it'")
-        }
-        definition.checkSettings { key, issue -> (fields[key] ?: field(key)).conflict("bossbar.invalid", issue) }
-        for (world in definition.worlds.keys) {
-            val display = definition.inWorld(world)
-            display.checkSettings { key, issue -> field(key).conflict("bossbar.invalid", "$world $issue") }
-            if (display.followedCountdown != definition.followedCountdown) {
-                field("progress.follow").conflict("bossbar.lifetime", "World overrides must preserve the Countdown lifetime")
-            }
-        }
-        return MessageBossBar(
-            name ?: parent?.id ?: "announcement:$path",
-            name ?: parent?.reference,
-            definition,
-            fields["delay"]?.duration(false) ?: base?.delay,
-            text != null || parent?.localText == true,
-        ) { apply(parent?.applyTo(it) ?: it) }
     }
 }

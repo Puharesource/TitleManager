@@ -40,7 +40,7 @@ their own texture in game. The Viewer never fetches skins or resource packs. Swi
 1.21.5 to see the actual text alternatives delivered to that client.
 
 To run your own commands, try different settings or inspect a local configuration, follow the
-[local HUD Viewer guide](https://github.com/Puharesource/TitleManager/tree/main/apps/hud-simulation#inspect-titlemanager-packets-locally).
+[local HUD Viewer guide](https://github.com/Puharesource/TitleManager/tree/main/testing/hud-simulation#inspect-titlemanager-packets-locally).
 
 ## Preview your own package
 
@@ -136,7 +136,7 @@ the doors follow a [zoned deadline](./configuration#countdownsyml) and each roun
 The Viewer starts at the Unix epoch. Replace the example dates before deployment.
 Keep `playerinfo.sqlite` and `countdown-state.json` out of the ZIP.
 
-For commands, lag and reconnects, use the [local development Viewer walkthrough](https://github.com/Puharesource/TitleManager/tree/main/apps/hud-simulation#replay-a-countdown-through-lag-and-reconnects).
+For commands, lag and reconnects, use the [local development Viewer walkthrough](https://github.com/Puharesource/TitleManager/tree/main/testing/hud-simulation#replay-a-countdown-through-lag-and-reconnects).
 Compare the [live placeholders](./placeholders#live-countdowns) with `/tm cd status event`.
 The [command guide](./commands#countdowns) covers ad hoc timers and personal targets.
 Grant only the required [operation permissions](./permissions), or use the
@@ -291,7 +291,7 @@ installation and restart.
 
 ## Animation viewer
 
-TitleManager Next includes a TypeScript/Vite web viewer in `apps/web-viewer`. It consumes the generated Kotlin/JS package from `:modules:core`, so the browser preview uses the same shared parser, timeline builder, safety limits, and legacy text renderer as the Minecraft-facing code path.
+TitleManager Next includes a TypeScript/Vite web viewer in `apps/web-viewer`. It consumes the generated Kotlin/JS package from `:minecraft:core`, so the browser preview uses the same shared parser, timeline builder, safety limits, and legacy text renderer as the Minecraft-facing code path.
 
 ## Build and verification
 
@@ -303,7 +303,7 @@ Run the standard repository build to include the viewer:
 
 The root Gradle build runs:
 
-- `:modules:core:jsNodeProductionLibraryDistribution`
+- `:minecraft:core:jsNodeProductionLibraryDistribution`
 - generated core package copy into `apps/web-viewer/.generated/titlemanager-core`
 - TypeScript type-checking
 - Vite production build

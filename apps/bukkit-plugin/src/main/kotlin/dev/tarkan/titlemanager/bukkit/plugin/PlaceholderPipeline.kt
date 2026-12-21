@@ -8,7 +8,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
-import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
+import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholder
@@ -120,7 +120,7 @@ internal class PlaceholderPipeline(
 }
 
 internal fun VariablePlaceholderRegistry<PlayerContext>.compilePipeline(
-    node: IntermediaryVariablePlaceholderNode,
+    node: Variable,
     placeholders: PlaceholderConfiguration,
     recoverInvalidSteps: Boolean = false,
 ): PlaceholderPipeline? {

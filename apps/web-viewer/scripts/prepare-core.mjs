@@ -9,7 +9,7 @@ const gradleEnvironment = { ...process.env };
 delete gradleEnvironment.JAVA_HOME;
 
 await runGradle([
-  ":modules:core:jsNodeProductionLibraryDistribution",
+  ":minecraft:core:jsNodeProductionLibraryDistribution",
   "--no-daemon",
   "--console=plain",
   "--quiet",

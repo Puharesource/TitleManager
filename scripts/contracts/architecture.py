@@ -11,12 +11,6 @@ from zipfile import ZipFile
 
 
 def area(module):
-    if module == ":modules:core":
-        return "minecraft"  # Legacy Core exposes Minecraft text and animation conventions.
-    if module.startswith((":modules:bukkit:", ":modules:nms:")):
-        return "platforms:bukkit"
-    if module.startswith((":modules:hud-", ":apps:hud-simulation", ":apps:load-test")):
-        return "testing"
     parts = module.split(":")
     if parts[1] == "platforms":
         return ":".join(parts[1:3])
@@ -35,28 +29,6 @@ def allowed(source, target):
     )
 
 
-# Existing owners only. Remove entries as the four legacy splits are resolved.
-LEGACY_SPLITS = {
-    "dev.tarkan.titlemanager.bukkit.api": {":apps:bukkit-plugin", ":modules:bukkit:api"},
-    "dev.tarkan.titlemanager.bukkit.diagnostics": {
-        ":apps:bukkit-plugin", ":modules:bukkit:runtime-contracts",
-    },
-    "dev.tarkan.titlemanager.simulation": {
-        ":apps:hud-simulation", ":modules:hud-paper", ":modules:hud-paper-json",
-    },
-    "dev.tarkan.titlemanager.nms.legacy": {
-        ":modules:nms:legacy-common",
-        *(
-            f":modules:nms:legacy:v{version}"
-            for version in (
-                "1-8-r1", "1-8-r2", "1-8-r3", "1-9-r1", "1-9-r2", "1-10-r1",
-                "1-11-r1", "1-12-r1", "1-13-r1", "1-13-r2", "1-14-r1", "1-15-r1", "1-16-r1",
-            )
-        ),
-    },
-}
-
-
 def check_packages(graph):
     owners = defaultdict(set)
     for module in graph:
@@ -64,13 +36,22 @@ def check_packages(graph):
         for source in root.rglob("*"):
             if source.suffix not in {".java", ".kt"}:
                 continue
-            if source.relative_to(root).parts[0].lower().endswith("test"):
+            source_set = source.relative_to(root).parts[0]
+            if source_set.lower().endswith("test"):
                 continue
-            match = re.search(r"(?m)^\s*package\s+([\w.`]+)", source.read_text(encoding="utf-8"))
+            text = source.read_text(encoding="utf-8")
+            if source_set == "commonMain" or (module == ":minecraft:core" and source_set == "main"):
+                for name in re.findall(r"(?m)^\s*import\s+([\w.`*]+)", text):
+                    if name.replace("`", "").startswith((
+                        "java.", "javax.", "org.bukkit.", "io.papermc.", "net.minecraft.",
+                        "dev.tarkan.titlemanager.bukkit.", "dev.tarkan.titlemanager.nms.",
+                    )):
+                        sys.exit(f"Platform import {name} in {source}")
+            match = re.search(r"(?m)^\s*package\s+([\w.`]+)", text)
             if match:
                 owners[match[1].replace("`", "")].add(module)
     for package, modules in owners.items():
-        if len(modules) > 1 and not modules <= LEGACY_SPLITS.get(package, set()):
+        if len(modules) > 1:
             sys.exit(f"Split package {package} in {sorted(modules)}")
 
 

@@ -5,9 +5,9 @@ import dev.tarkan.titlemanager.bukkit.configuration.RuntimeConfigurationValidato
 import dev.tarkan.titlemanager.bukkit.configuration.convertSidebarOffline
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
 import dev.tarkan.titlemanager.minecraft.authoring.ResolvedSidebar
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
@@ -41,7 +41,6 @@ class HudDesignerSidebarTest {
         assertEquals("worlds.arena.rows[0].fallback", problem.location.path)
         assertEquals(5, problem.location.line)
     }
-
 
     @Test
     fun `the two column example uses documented row fields and validates without integrations`(@TempDir folder: Path) {

@@ -14,9 +14,7 @@ fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addAnimationFilePl
     animationFiles: Iterable<Path>,
     intermediaryParser: IntermediaryParser,
     animationParser: () -> AnimationParser<TContext>,
-): AnimationPlaceholderRegistry.Builder<TContext> {
-    return addAnimationSources(animationFiles.animationSources(), intermediaryParser, animationParser)
-}
+): AnimationPlaceholderRegistry.Builder<TContext> = addAnimationSources(animationFiles.animationSources(), intermediaryParser, animationParser)
 
 internal fun Iterable<Path>.animationSources() = associate { it.nameWithoutExtension to it.readText() }
 

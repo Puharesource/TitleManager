@@ -44,8 +44,8 @@ val publicModules = setOf(
     ":minecraft:authoring",
     ":minecraft:yaml",
     ":minecraft:json",
-    ":modules:core",
-    ":modules:bukkit:api",
+    ":minecraft:core",
+    ":platforms:bukkit:api",
     ":platforms:bukkit:titles",
     ":testing:platform-conformance",
 )
@@ -263,11 +263,11 @@ val installWebViewer = tasks.register<Exec>("installWebViewer") {
 val copyWebViewerCore = tasks.register<Exec>("copyWebViewerCore") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Copy the generated Kotlin/JS core package into the web viewer workspace."
-    dependsOn(":modules:core:jsNodeProductionLibraryDistribution")
+    dependsOn(":minecraft:core:jsNodeProductionLibraryDistribution")
     workingDir = layout.projectDirectory.dir("apps/web-viewer").asFile
     commandLine("node", "scripts/copy-core.mjs")
 
-    inputs.dir(layout.projectDirectory.dir("modules/core/build/dist/js/productionLibrary"))
+    inputs.dir(layout.projectDirectory.dir("minecraft/core/build/dist/js/productionLibrary"))
     outputs.dir(layout.projectDirectory.dir("apps/web-viewer/.generated/titlemanager-core"))
 }
 
@@ -299,11 +299,11 @@ val installDocsSite = tasks.register<Exec>("installDocsSite") {
 val copyDocsSiteCore = tasks.register<Exec>("copyDocsSiteCore") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Copy the generated Kotlin/JS core package into the Docusaurus docs site workspace."
-    dependsOn(":modules:core:jsNodeProductionLibraryDistribution")
+    dependsOn(":minecraft:core:jsNodeProductionLibraryDistribution")
     workingDir = layout.projectDirectory.dir("docs/site").asFile
     commandLine("node", "scripts/copy-core.mjs")
 
-    inputs.dir(layout.projectDirectory.dir("modules/core/build/dist/js/productionLibrary"))
+    inputs.dir(layout.projectDirectory.dir("minecraft/core/build/dist/js/productionLibrary"))
     outputs.dir(layout.projectDirectory.dir("docs/site/.generated/titlemanager-core"))
 }
 
@@ -321,14 +321,14 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
         ":minecraft:platform:dokkaGeneratePublicationHtml",
         ":minecraft:sidebar:dokkaGeneratePublicationHtml",
         ":testing:platform-conformance:dokkaGeneratePublicationHtml",
-        ":modules:core:dokkaGeneratePublicationHtml",
-        ":modules:bukkit:api:dokkaGeneratePublicationHtml",
-        ":modules:bukkit:api:dokkaGeneratePublicationJavadoc",
+        ":minecraft:core:dokkaGeneratePublicationHtml",
+        ":platforms:bukkit:api:dokkaGeneratePublicationHtml",
+        ":platforms:bukkit:api:dokkaGeneratePublicationJavadoc",
     )
 
     into(layout.projectDirectory.dir("docs/site/static/api"))
     into("kotlin") {
-        from(layout.projectDirectory.dir("modules/bukkit/api/build/dokka/html"))
+        from(layout.projectDirectory.dir("platforms/bukkit/api/build/dokka/html"))
     }
     into("kotlin/engine-animation") {
         from(layout.projectDirectory.dir("engine/animation/build/dokka/html"))
@@ -361,10 +361,10 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
         from(layout.projectDirectory.dir("testing/platform-conformance/build/dokka/html"))
     }
     into("kotlin/titlemanager-core") {
-        from(layout.projectDirectory.dir("modules/core/build/dokka/html"))
+        from(layout.projectDirectory.dir("minecraft/core/build/dokka/html"))
     }
     into("javadoc") {
-        from(layout.projectDirectory.dir("modules/bukkit/api/build/dokka/javadoc"))
+        from(layout.projectDirectory.dir("platforms/bukkit/api/build/dokka/javadoc"))
     }
 }
 
@@ -372,7 +372,7 @@ val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Build the TitleManager Docusaurus docs site and Vite/Rolldown/Oxc preview entry."
     dependsOn(installDocsSite, copyDocsSiteCore, syncApiReferenceDocs)
-    dependsOn(":apps:hud-simulation:prepareHudPreview")
+    dependsOn(":testing:hud-simulation:prepareHudPreview")
     workingDir = layout.projectDirectory.dir("docs/site").asFile
     commandLine(npmCommand, "run", "check")
 
@@ -422,8 +422,8 @@ tasks.register<Exec>("loadTest") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
     description = "Run an explicit load profile against isolated Paper through Aspire."
     val pluginJar = project(":apps:bukkit-plugin").tasks.named<Jar>("shadowJar").flatMap { it.archiveFile }
-    dependsOn(pluginJar, ":apps:load-test:installDist")
-    workingDir("apps/load-test")
+    dependsOn(pluginJar, ":testing:load-test:installDist")
+    workingDir("testing/load-test")
     val accepted = providers.gradleProperty("acceptMinecraftEula")
     val profile = providers.gradleProperty("loadTestProfile")
     val players = providers.gradleProperty("loadTestPlayers")

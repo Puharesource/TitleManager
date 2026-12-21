@@ -26,7 +26,7 @@ tasks.matching { it.name == "explodeCodeSourceMain" }.configureEach {
 }
 ```
 
-Run `./gradlew :modules:bukkit:api:projectHealth :apps:bukkit-plugin:projectHealth`. Read each module's `build/reports/dependency-analysis/project-health-report.txt`. The [analyzer](https://github.com/autonomousapps/dependency-analysis-gradle-plugin) stays outside the regular build.
+Run `./gradlew :platforms:bukkit:api:projectHealth :apps:bukkit-plugin:projectHealth`. Read each module's `build/reports/dependency-analysis/project-health-report.txt`. The [analyzer](https://github.com/autonomousapps/dependency-analysis-gradle-plugin) stays outside the regular build.
 
 | Pilot advice | Review |
 | --- | --- |

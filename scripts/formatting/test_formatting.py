@@ -38,7 +38,7 @@ class FormattingTest(unittest.TestCase):
     def test_apply_protects_unrelated_and_excluded_files(self):
         protected = [
             "generated/Generated.kt",
-            "modules/core/vendor/Lib.kt",
+            "minecraft/core/vendor/Lib.kt",
             "gradle/wrapper/build.gradle.kts",
             "app/src/test/fixtures/Packet.kt",
             "build/Generated.kt",

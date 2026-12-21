@@ -9,6 +9,7 @@ import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
+import dev.tarkan.titlemanager.bukkit.storage.schema.PlayerInfo
 import dev.tarkan.titlemanager.minecraft.hud.welcome.WelcomeDelivery
 import dev.tarkan.titlemanager.minecraft.hud.welcome.WelcomePart
 import dev.tarkan.titlemanager.minecraft.hud.welcome.WelcomeVisit
@@ -63,23 +64,11 @@ internal class PlayerWelcomes(
         val connection = contexts.current(player) ?: return
         if (plugin.server.getPlayer(uuid) !== player) return
         val preferences = storage.get(uuid)
-        val titles = preferences.isWelcomeTitleEnabled
         val actionbars = preferences.isWelcomeActionbarEnabled && !connection.actionbarSuspended
         val forced = plugin.welcomeVariant
         val visit = context.welcome.select(storage.welcomeHistory(uuid, context.path), plugin.welcomeSeed(uuid, context.path)) { entry, part ->
             if ((forced != null && entry.id != forced) || !context.isEnabled(entry)) return@select null
-            val message = entry.value
-            when (part) {
-                WelcomePart.TITLE -> message.delay.takeIf {
-                    titles && (!message.title.isNullOrBlank() || !message.subtitle.isNullOrBlank())
-                }
-
-                WelcomePart.ACTIONBAR -> message.actionbarDelay.takeIf { actionbars && message.actionbar != null }
-
-                WelcomePart.BOSS_BAR -> message.bossBarDelay.takeIf {
-                    message.bossBar != null && plugin.bossBars.canWelcome(player, message.bossBar, preferences.isBossBarEnabled)
-                }
-            }
+            eligibleDelay(entry.value, part, player, preferences, actionbars)
         } ?: run {
             if (forced != null) plugin.unavailableWelcomeVariant(forced, context.path)
             return
@@ -89,6 +78,24 @@ internal class PlayerWelcomes(
         pending.put(uuid, Pending(player, context.path, visit, start))?.cancel()
     }
 
+    private fun eligibleDelay(
+        message: DisplayMessage,
+        part: WelcomePart,
+        player: Player,
+        preferences: PlayerInfo,
+        actionbars: Boolean,
+    ) = when (part) {
+        WelcomePart.TITLE -> message.delay.takeIf {
+            preferences.isWelcomeTitleEnabled && (!message.title.isNullOrBlank() || !message.subtitle.isNullOrBlank())
+        }
+
+        WelcomePart.ACTIONBAR -> message.actionbarDelay.takeIf { actionbars && message.actionbar != null }
+
+        WelcomePart.BOSS_BAR -> message.bossBarDelay.takeIf {
+            message.bossBar != null && plugin.bossBars.canWelcome(player, message.bossBar, preferences.isBossBarEnabled)
+        }
+    }
+
     // Every start and visibility callback runs on the server thread. A queued timer or
     // covered display must never keep a departed player alive or acquire a new context.
     private inner class Pending(
@@ -96,7 +103,8 @@ internal class PlayerWelcomes(
         private val path: String,
         private val visit: WelcomeVisit<DisplayMessage>,
         private val start: TimeMark,
-    ) : Runnable, WelcomeDelivery<DisplayMessage> {
+    ) : Runnable,
+        WelcomeDelivery<DisplayMessage> {
         val connection = WeakReference(player)
         private val uuid = player.uniqueId
         private val world = player.world.uid

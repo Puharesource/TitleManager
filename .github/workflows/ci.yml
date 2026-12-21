@@ -87,7 +87,7 @@ jobs:
         run: python3 scripts/contracts/check.py
 
       - name: Package verified outputs
-        run: ./gradlew buildDocsSite preparePluginReleaseJar prepareHudDesigner :apps:hud-simulation:bundleHudViewer
+        run: ./gradlew buildDocsSite preparePluginReleaseJar prepareHudDesigner :testing:hud-simulation:bundleHudViewer
 
       - name: Check offline YAML completion against the packaged release
         run: node docs/site/scripts/schema-package.test.mjs "build/distributions/titlemanager-schemas-${TITLEMANAGER_RELEASE_TAG}.zip"
@@ -101,9 +101,9 @@ jobs:
       - name: Repeat the HUD matrix and shared JVM and browser client tests offline
         run: |
           time ./gradlew --offline \
-            :apps:hud-simulation:test --rerun \
-            :modules:hud-client:jvmTest --rerun \
-            :modules:hud-client:jsNodeTest --rerun
+            :testing:hud-simulation:test --rerun \
+            :testing:hud-client:jvmTest --rerun \
+            :testing:hud-client:jsNodeTest --rerun
 
   performance:
     if: github.event_name == 'pull_request'
@@ -122,7 +122,7 @@ jobs:
         working-directory: candidate
         run: |
           paths=$(git diff --no-renames --name-only "$BASE" HEAD -- . \
-            ':(exclude)docs/**' ':(exclude)apps/web-viewer/**' ':(exclude)apps/load-test/**' ':(exclude).agents/**' \
+            ':(exclude)docs/**' ':(exclude)apps/web-viewer/**' ':(exclude)testing/load-test/**' ':(exclude).agents/**' \
             ':(exclude,glob)*.md' ':(exclude)animation-gifs/**')
           if [[ -n "$paths" ]]; then
             echo "measure=true" >> "$GITHUB_OUTPUT"
@@ -156,7 +156,8 @@ jobs:
           options=(--require-shipped)
           # Check history so removing the task cannot silently switch off the baseline.
           history=$(git -C target log -1 --format=%H -- .github/hud-limits.json \
-            apps/hud-simulation/src/main/kotlin/HudBenchmark.kt)
+            apps/hud-simulation/src/main/kotlin/HudBenchmark.kt \
+            testing/hud-simulation/src/main/kotlin/HudBenchmark.kt)
           if [[ -z "$history" ]]; then
             options+=(--bootstrap)
           else
@@ -169,7 +170,9 @@ jobs:
             role=${run%-*}
             echo "::group::$run"
             (cd "$role" && ./gradlew hudBenchmark -PbenchmarkPlayers=100 -PbenchmarkWarmups=3 -PbenchmarkSamples=3) </dev/null
-            mv "$role/apps/hud-simulation/build/reports/hud-benchmark.json" "reports/$run.json"
+            area=testing
+            if [[ -f "$role/apps/hud-simulation/build.gradle.kts" ]]; then area=apps; fi
+            mv "$role/$area/hud-simulation/build/reports/hud-benchmark.json" "reports/$run.json"
             jq -e --arg sha "$(git -C "$role" rev-parse HEAD)" '
               .revision == $sha and .warmups == 3 and .ticks == 60 and
               all(.workloads[]; (.samples | length) == 3 and

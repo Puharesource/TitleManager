@@ -1,8 +1,8 @@
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityRegistry
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeCapabilityRegistry
 import io.mockk.every
 import io.mockk.mockk
 import net.kyori.adventure.text.Component

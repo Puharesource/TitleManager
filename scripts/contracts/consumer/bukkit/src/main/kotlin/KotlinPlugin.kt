@@ -8,22 +8,27 @@ import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.bossBar
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles
 import dev.tarkan.titlemanager.engine.animation.AnimationFrame
+import dev.tarkan.titlemanager.engine.placeholder.Expression
 import dev.tarkan.titlemanager.engine.placeholder.ExpressionParser
+import dev.tarkan.titlemanager.engine.placeholder.Literal
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
 import dev.tarkan.titlemanager.engine.placeholder.Request
 import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.engine.placeholder.placeholder
 import dev.tarkan.titlemanager.engine.playback.Content
+import dev.tarkan.titlemanager.engine.text.graphemeEnds
 import dev.tarkan.titlemanager.minecraft.formatting.MinecraftText
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
+import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.richText
 import dev.tarkan.titlemanager.text.toMinecraft
 import dev.tarkan.titlemanager.text.toPortable
 import dev.tarkan.titlemanager.time.DisconnectPolicy
+import dev.tarkan.titlemanager.time.Timing
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
@@ -41,6 +46,7 @@ fun checkTitle(player: PlayerMock) {
 }
 
 fun checkIcon() {
+    check(graphemeEnds("a\u0301🚀") == listOf(2, 4))
     val label = richText("Coins", children = listOf(HudText.icon("coin")))
     check(MinecraftText.parse("Coins<icon:coin>").toMinecraft().runs() == label.runs())
     check(label.runs().last().inlineObject == InlineObject.NamedIcon("coin"))
@@ -55,6 +61,8 @@ fun checkGradient() {
 }
 
 fun checkExpressions() {
+    val nodes: List<Expression> = IntermediaryParsedAnimationLine(Timing.default, "A%{coins}").parse()
+    check(nodes == listOf(Literal("A"), Variable("coins", null)))
     val preview = MinecraftAnimations(TextMode.MIXED)
     preview.file("intro", "[4]Ready\n\${text_write:Hello}")
     check(preview.compile("\${intro}", true).frameAt(1200).content.plainText() == "H")

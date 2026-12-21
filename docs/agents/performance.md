@@ -16,7 +16,7 @@ Bound caches and define invalidation or eviction. Share immutable data where pos
 
 ## Before opening a PR
 
-Run `./gradlew check` for every PR. Add or extend performance coverage for each new runtime feature, or justify the specific coverage gap in Evidence. Use [Scenarios](../../apps/hud-simulation/SCENARIOS.md) to assert exact work and packet counts alongside timed Client state. [Simulated time and suite duration](../adr/0008-measure-plugin-performance-separately-from-simulated-time.md) cannot establish live tick cost.
+Run `./gradlew check` for every PR. Add or extend performance coverage for each new runtime feature, or justify the specific coverage gap in Evidence. Use [Scenarios](../../testing/hud-simulation/SCENARIOS.md) to assert exact work and packet counts alongside timed Client state. [Simulated time and suite duration](../adr/0008-measure-plugin-performance-separately-from-simulated-time.md) cannot establish live tick cost.
 
 **For every runtime PR, including drafts**, run both comparisons below before opening the PR. A coverage exemption waives neither benchmarks nor Standard. If any required check fails or is unavailable, stop and report the command, failure or missing prerequisite and which evidence is missing. Leave the PR unopened until the check passes.
 
@@ -24,13 +24,13 @@ Use clean target and candidate checkouts on the same quiet machine. Record both 
 
 ### Compare CPU and memory
 
-Run the [HUD benchmark](../../apps/hud-simulation/BENCHMARKS.md#pull-request-checks) from each checkout. Run six times per revision in shuffled order to match CI. Use one fresh, shared directory outside both checkouts for the reports.
+Run the [HUD benchmark](../../testing/hud-simulation/BENCHMARKS.md#pull-request-checks) from each checkout. Run six times per revision in shuffled order to match CI. Use one fresh, shared directory outside both checkouts for the reports.
 
 ```sh
 ./gradlew hudBenchmark -PbenchmarkPlayers=100 -PbenchmarkWarmups=3 -PbenchmarkSamples=3
 ```
 
-After **each** run, copy `apps/hud-simulation/build/reports/hud-benchmark.json` into that directory as `target-1.json` through `target-6.json` or `candidate-1.json` through `candidate-6.json`. From the candidate checkout, supply the directory to the comparator.
+After **each** run, copy `testing/hud-simulation/build/reports/hud-benchmark.json` into that directory as `target-1.json` through `target-6.json` or `candidate-1.json` through `candidate-6.json`. Targets before the [module move](../pre-release-migration.md) write the same file under `apps/hud-simulation/build/reports/`. From the candidate checkout, supply the directory to the comparator.
 
 ```sh
 python3 .github/scripts/compare-hud.py /path/to/reports .github/hud-limits.json --require-shipped
@@ -38,7 +38,7 @@ python3 .github/scripts/compare-hud.py /path/to/reports .github/hud-limits.json 
 
 ### Compare live ticks
 
-Follow the [Paper prerequisites and one-time EULA setup](../../apps/load-test/README.md). Run [Standard](../../apps/load-test/STANDARD.md) explicitly in both checkouts only if you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA). Quick with a custom player count skips required workloads.
+Follow the [Paper prerequisites and one-time EULA setup](../../testing/load-test/README.md). Run [Standard](../../testing/load-test/STANDARD.md) explicitly in both checkouts only if you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA). Quick with a custom player count skips required workloads.
 
 ```sh
 ./gradlew loadTest -PloadTestProfile=standard
@@ -47,7 +47,7 @@ Follow the [Paper prerequisites and one-time EULA setup](../../apps/load-test/RE
 Alternate revisions across repeated pairs. From the candidate checkout, compare the printed `run-*.json` paths for each pair, target first. Preserve the reports and accompanying logs. A single pair is inconclusive.
 
 ```sh
-python3 apps/load-test/compare_standard.py /path/to/target.json /path/to/candidate.json
+python3 testing/load-test/compare_standard.py /path/to/target.json /path/to/candidate.json
 ```
 
 ### PR Evidence
@@ -101,4 +101,4 @@ Run these explicitly on an isolated Paper server with automated clients. Measure
 | Stress | 500–1,000 | On request to evaluate scaling |
 | Soak | Sustained load | On request to check long-term stability |
 
-The [Standard profile](../../apps/load-test/STANDARD.md) covers shipped defaults, static and heavily animated displays, placeholders, broadcasts, bursts of joins and disconnects, world changes and reloads. Verify that clients receive the intended HUD throughout each workload.
+The [Standard profile](../../testing/load-test/STANDARD.md) covers shipped defaults, static and heavily animated displays, placeholders, broadcasts, bursts of joins and disconnects, world changes and reloads. Verify that clients receive the intended HUD throughout each workload.

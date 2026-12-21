@@ -14,8 +14,8 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
-import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
@@ -105,9 +105,11 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
 
         try {
             // The async render may span many scheduler ticks. Keep the world at noon.
-            server.addWorld(object : WorldMock() {
-                override fun getTime() = 6000L
-            }.apply { name = "world" })
+            server.addWorld(
+                object : WorldMock() {
+                    override fun getTime() = 6000L
+                }.apply { name = "world" },
+            )
             MockBukkit.createMockPlugin("PlaceholderAPI")
             every { PlaceholderAPI.setPlaceholders(any<Player>(), any<String>()) } answers {
                 secondArg<String>().replace("%placeholder_test%", "PAPI")

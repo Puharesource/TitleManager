@@ -10,9 +10,9 @@ import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.integration.externalTokens
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
+import dev.tarkan.titlemanager.engine.placeholder.Literal
+import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
-import dev.tarkan.titlemanager.parser.IntermediaryTextNode
-import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.time.Timing
@@ -54,14 +54,14 @@ internal class NamedIcon(
             val nodes = IntermediaryParsedAnimationLine(Timing.default, source).parseVariables()
             val parts = nodes.map { node ->
                 when (node) {
-                    is IntermediaryTextNode -> { context: PlayerContext ->
+                    is Literal -> { context: PlayerContext ->
                         var missing = false
                         externalTokens.replace(node.text) { token ->
                             context.expandExternal(token.value).also { if (it.isEmpty() || it == token.value) missing = true }
                         }.takeUnless { missing }
                     }
 
-                    is IntermediaryVariablePlaceholderNode -> {
+                    is Variable -> {
                         val pipeline = try {
                             variables.compilePipeline(node, placeholders)
                         } catch (failure: IllegalArgumentException) {

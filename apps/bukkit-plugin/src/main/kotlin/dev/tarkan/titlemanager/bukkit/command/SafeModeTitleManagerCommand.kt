@@ -1,8 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.command
 
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
-import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsRenderer
-import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsSnapshot
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.DiagnosticsRenderer
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.DiagnosticsSnapshot
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender

@@ -96,7 +96,7 @@ class DoctorTest(unittest.TestCase):
         self.commit("First change")
         self.assertEqual("val x=1", self.git("show", "HEAD:Moved.kt"))
         self.write("Restored.kt")
-        self.write("modules/core/Contract.kt", "val api=0")
+        self.write("minecraft/core/Contract.kt", "val api=0")
         self.write("fixtures/Bad.kt")
         self.write(SAMPLE, "val value=3")
         self.commit("Second change")
@@ -111,7 +111,7 @@ class DoctorTest(unittest.TestCase):
         for path in ["Moved.kt", "Pending.kt"]:
             self.assertEqual("val x = 1\n", (self.root / path).read_text())
         self.assertEqual(
-            "val api = 0\n", (self.root / "modules/core/Contract.kt").read_text()
+            "val api = 0\n", (self.root / "minecraft/core/Contract.kt").read_text()
         )
         for path in [
             "Local.kt",

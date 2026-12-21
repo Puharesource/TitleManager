@@ -3,9 +3,9 @@ package dev.tarkan.titlemanager.bukkit.command.subcommands
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerSubCommand
-import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsRenderer
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.localization.DiagnosticsCommandMessages
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.DiagnosticsRenderer
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeDiagnosticsService
 import org.bukkit.command.CommandSender
 
 class DiagnosticsSubCommand(

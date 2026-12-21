@@ -1,9 +1,9 @@
 import dev.tarkan.titlemanager.bukkit.command.SafeModeReloadResult
 import dev.tarkan.titlemanager.bukkit.command.SafeModeTitleManagerCommand
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
-import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsMode
-import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsSnapshot
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.DiagnosticsMode
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.DiagnosticsSnapshot
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify

@@ -86,8 +86,8 @@ class ConfigurationSchemaTest {
     @Test
     fun `every shipped default and HUD Designer example passes structural validation`() {
         val folders = listOf(
-            "../../modules/bukkit/defaults/src/main/resources/DefaultConfigs",
-            "../../modules/bukkit/defaults/src/main/resources/LegacyConfigs",
+            "../../apps/bukkit-plugin/src/main/resources/DefaultConfigs",
+            "../../apps/bukkit-plugin/src/main/resources/LegacyConfigs",
             "../../skills/titlemanager-minecraft-config/examples",
         )
         val files = folders.flatMap { Path.of(it).toFile().walk().filter { it.extension == "yml" }.toList() }

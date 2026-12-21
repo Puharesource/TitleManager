@@ -1,8 +1,8 @@
 import {
   MinecraftAnimations, Placeholders, TextMode, TitleManagerCoreApi, runs,
-} from "../../modules/core/build/dist/js/productionLibrary/TitleManager-modules-core.mjs"
+} from "../../minecraft/core/build/dist/js/productionLibrary/TitleManager-minecraft-core.mjs"
 
-const file = new URL("../../modules/bukkit/defaults/src/main/resources/DefaultAnimations/left-to-right.txt", import.meta.url)
+const file = new URL("../../apps/bukkit-plugin/src/main/resources/DefaultAnimations/left-to-right.txt", import.meta.url)
 const source = file.protocol === "file:"
   ? (await import("node:fs/promises")).readFile(file, "utf8")
   : fetch(file).then(response => response.text())

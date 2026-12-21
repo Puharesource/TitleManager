@@ -14,6 +14,8 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
 import dev.tarkan.titlemanager.bukkit.text.ComponentSupport
 import dev.tarkan.titlemanager.bukkit.text.usesLegacyColors
+import dev.tarkan.titlemanager.engine.placeholder.Literal
+import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
 import dev.tarkan.titlemanager.minecraft.authoring.Diagnostic
 import dev.tarkan.titlemanager.minecraft.authoring.Severity
@@ -25,8 +27,6 @@ import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
-import dev.tarkan.titlemanager.parser.IntermediaryTextNode
-import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.time.Timing
@@ -449,9 +449,9 @@ private fun fixedIdentifier(
     return buildString {
         for (part in IntermediaryParsedAnimationLine(Timing.default, template).parseVariables()) {
             when (part) {
-                is IntermediaryTextNode -> append(part.text)
+                is Literal -> append(part.text)
 
-                is IntermediaryVariablePlaceholderNode -> {
+                is Variable -> {
                     if (part.data != null) return null
                     val alias = aliases[part.id.lowercase()] ?: return null
                     if (alias.value.any { it in "%§<&" }) return null

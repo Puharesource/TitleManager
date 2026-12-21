@@ -10,12 +10,11 @@ import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
 import dev.tarkan.titlemanager.bukkit.text.checkSpans
 import dev.tarkan.titlemanager.bukkit.text.createLint
 import dev.tarkan.titlemanager.engine.placeholder.AnimationCall
+import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.minecraft.authoring.Severity
 import dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar
-import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
-import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.time.Timing
@@ -74,7 +73,7 @@ private fun ConfigurationManager.inspectAssets(files: List<Path>, variables: () 
                 if ("%{" !in text) return@forEachIndexed
                 val nodes = IntermediaryParsedAnimationLine(Timing.default, text).parse()
                 try {
-                    for (node in nodes.filterIsInstance<IntermediaryVariablePlaceholderNode>()) variables().compilePipeline(node, placeholderConfiguration)
+                    for (node in nodes.filterIsInstance<Variable>()) variables().compilePipeline(node, placeholderConfiguration)
                 } catch (failure: IllegalArgumentException) {
                     throw ConfigurationException("animations/${file.name}: frame ${index + 1}: ${failure.message}", failure)
                 }
@@ -109,7 +108,7 @@ private fun ConfigurationManager.inspectDisplayFields(
 ) {
     for ((file, setting, text, usage) in RuntimeConfigurationValidator().configuredTextValues(this)) {
         if (usage != ConfiguredText.Usage.DISPLAY) {
-            if (sources.parser.parseLine(text).parse().any { it is IntermediaryAnimationPlaceholderNode }) {
+            if (sources.parser.parseLine(text).parse().any { it is AnimationCall }) {
                 warn("$file: $setting: chat cannot animate in place. Only the first frame is sent.")
             }
             if (usage == ConfiguredText.Usage.CLICK_VALUE) continue
@@ -181,10 +180,10 @@ internal class FormattingSources(files: List<Path>, placeholders: PlaceholderCon
         location: String,
         source: String,
         alias: Boolean = false,
-        check: (String, String, List<IntermediaryVariablePlaceholderNode>) -> Unit,
+        check: (String, String, List<Variable>) -> Unit,
     ) {
         val line = parser.parseLine(source)
-        val variables = line.parseVariables().filterIsInstance<IntermediaryVariablePlaceholderNode>()
+        val variables = line.parseVariables().filterIsInstance<Variable>()
         val nodes = if (alias) variables else line.parse()
         check(location, source, variables.filterNot { it in nodes })
         for (node in variables) {
@@ -192,7 +191,7 @@ internal class FormattingSources(files: List<Path>, placeholders: PlaceholderCon
             val entry = aliases[id] ?: aliases[id.substringBefore('|')] ?: continue
             if (checkedAliases.add(entry.key)) visit("placeholder.yml: aliases.${entry.key}", entry.value, true, check)
         }
-        for (reference in nodes.filterIsInstance<IntermediaryAnimationPlaceholderNode>()) {
+        for (reference in nodes.filterIsInstance<AnimationCall>()) {
             val file = byName[reference.id.lowercase()] ?: continue
             if (checked.add(file)) {
                 file.readLines().forEachIndexed { index, text ->

@@ -2,15 +2,15 @@ package dev.tarkan.titlemanager.bukkit.configuration
 
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
 import dev.tarkan.titlemanager.bukkit.api.BossBarStyle
+import dev.tarkan.titlemanager.engine.placeholder.AnimationCall
+import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.minecraft.authoring.BossBarSource
 import dev.tarkan.titlemanager.minecraft.authoring.CountdownSource
 import dev.tarkan.titlemanager.minecraft.authoring.ResolvedCountdowns
 import dev.tarkan.titlemanager.minecraft.authoring.SourceLocation
 import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
 import dev.tarkan.titlemanager.minecraft.authoring.validate
-import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParser
-import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import java.nio.file.Path
 import kotlin.io.path.name
 import kotlin.io.path.readText
@@ -80,12 +80,24 @@ internal class BossBarPresentation(val path: String, val bar: BossBarDefinition,
         if (!input.dynamic()) {
             true
         } else {
-            val node = IntermediaryParser().parseLine(input).parse().singleOrNull() as? IntermediaryVariablePlaceholderNode
+            val node = IntermediaryParser().parseLine(input).parse().singleOrNull() as? Variable
             node?.id?.substringBefore('|')?.lowercase() in setOf("online", "online-players", "max", "max-players")
         }
     }
     val dynamicProgress = progress.countdown != null || progress.value == "remaining" || progress.value == "elapsed" ||
         listOfNotNull(progress.value, progress.current, progress.max).any { it.dynamic() }
+
+    private fun validFrame(field: String, input: String): Boolean {
+        val number = input.toDoubleOrNull()?.takeIf(Double::isFinite)
+        return when (field) {
+            "color" -> bossBarColor(input) != null
+            "style" -> bossBarStyle(input) != null
+            "progress" -> number != null && number in 0.0..100.0
+            "progress.current" -> number != null
+            "progress.max" -> number != null && number > 0
+            else -> true
+        }
+    }
 
     // Only a whole-property reference has a known frame type. A fragment such
     // as the number in segmented-${count} is checked after composition.
@@ -93,23 +105,14 @@ internal class BossBarPresentation(val path: String, val bar: BossBarDefinition,
         for ((field, source) in sources) {
             val visited = mutableSetOf<Path>()
             fun check(input: String, location: String) {
-                val reference = parser.parseLine(input).parse().singleOrNull() as? IntermediaryAnimationPlaceholderNode
+                val reference = parser.parseLine(input).parse().singleOrNull() as? AnimationCall
                 val file = reference?.let { files[it.id.lowercase()] }
                 if (file != null && visited.add(file)) {
                     parser.parseText(file.readText()).forEachIndexed { index, frame ->
                         check(frame.text, "animations/${file.name}: frame ${index + 1}")
                     }
                 } else if (!input.dynamic()) {
-                    val number = input.toDoubleOrNull()?.takeIf(Double::isFinite)
-                    val valid = when (field) {
-                        "color" -> bossBarColor(input) != null
-                        "style" -> bossBarStyle(input) != null
-                        "progress" -> number != null && number in 0.0..100.0
-                        "progress.current" -> number != null
-                        "progress.max" -> number != null && number > 0
-                        else -> true
-                    }
-                    if (!valid) throw ConfigurationException("$sourceFile: $path.$field: $location: invalid value '$input'")
+                    if (!validFrame(field, input)) throw ConfigurationException("$sourceFile: $path.$field: $location: invalid value '$input'")
                 }
             }
             if (source.dynamic()) check(source, path)

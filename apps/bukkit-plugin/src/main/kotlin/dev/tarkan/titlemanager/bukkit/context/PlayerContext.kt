@@ -27,16 +27,13 @@ import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarField
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarTemplate
-import dev.tarkan.titlemanager.bukkit.configuration.checkSidebarField
-import dev.tarkan.titlemanager.bukkit.configuration.sidebarField
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
+import dev.tarkan.titlemanager.bukkit.configuration.checkSidebarField
 import dev.tarkan.titlemanager.bukkit.configuration.prepare
-import dev.tarkan.titlemanager.bukkit.diagnostics.BossBarSupport
-import dev.tarkan.titlemanager.bukkit.diagnostics.ExternalLookupCosts
+import dev.tarkan.titlemanager.bukkit.configuration.sidebarField
 import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
 import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
@@ -48,6 +45,9 @@ import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh.Frame
 import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.plugin.PlayerSnapshot
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.BossBarSupport
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.ExternalLookupCosts
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.sendLegacySpigotChat
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.sendSpigotChat
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.spigotSupportsShadows
@@ -971,7 +971,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         }.also { job ->
             if (inputs != null) job.invokeOnCompletion { inputs.close() }
         }
-
     }
 
     private fun lookup(token: String, provider: String = ExternalLookupCosts.providerName(token)): String {
@@ -1159,8 +1158,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         }
     }
 
-    internal fun currentSidebar(id: Long): InstalledSidebar? =
-        if (closed || id != scoreboardSessionId) null else installedSidebar
+    internal fun currentSidebar(id: Long): InstalledSidebar? = if (closed || id != scoreboardSessionId) null else installedSidebar
 
     fun setScoreboard(layout: Sidebar): Long {
         val settings = layout.prepare(scoreboardConfiguration, runtime.configuration.references, ::literal, plugin.logger::warning)
@@ -1995,6 +1993,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         private var lastSample = 0L
         private val start = plugin.elapsedTimeSource.markNow()
         private val timeline = ActionbarTimeline()
+
         // The native frame producer already runs in an observed session. Managed playback
         // samples and refreshes on Bukkit callbacks outside its initial coroutine.
         private val playbackSession = if (display.playback != null) session(RuntimeCapability.ACTIONBAR) else null
@@ -2052,26 +2051,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
             val lifetime = display.lifetime
             val elapsed = start.elapsedNow().inWholeMilliseconds
             if (lifetime == ActionbarLifetime.Native) {
-                val live = display.playback
-                if (nativeRemaining(elapsed) > 0) {
-                    if (live != null && !actionbarSuspended && (resuming || elapsed - lastSample >= live.interval)) {
-                        lastSample = elapsed
-                        val frame = live.current()
-                        if (resuming || frame != lastSent) present(frame)
-                    } else if (resuming) {
-                        lastSent?.let(::present)
-                    }
-                    return
-                }
-                if (live != null) {
-                    finishForeground(clear = timeline.visible(elapsed))
-                    return
-                }
-                task.cancel()
-                display.timer = null
-                visibleActionbar = null
-                if (display.job?.isCompleted == true) foreground = null
-                if (player.isOnline && !showBackground(restore = true) && timeline.visible(elapsed)) clearActionbar()
+                updateNative(elapsed, resuming)
             } else if (lifetime is ActionbarLifetime.Timed && expired(lifetime.duration, elapsed)) {
                 when (lifetime.expiration) {
                     ActionbarLifetime.Expiration.CLEAR -> finishForeground(clear = !resuming)
@@ -2082,15 +2062,46 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
                     }
                 }
             } else if (!actionbarSuspended) {
-                val playback = checkNotNull(display.playback)
-                val current = if (resuming || elapsed - lastSample >= playback.interval) {
-                    lastSample = elapsed
-                    playback.current()
-                } else {
-                    lastSent ?: return
-                }
-                if (resuming || current != lastSent || timeline.refreshDue(elapsed)) present(current)
+                updatePlayback(elapsed, resuming)
             }
+        }
+
+        private fun updatePlayback(elapsed: Long, resuming: Boolean) {
+            val playback = checkNotNull(display.playback)
+            val current = if (resuming || elapsed - lastSample >= playback.interval) {
+                lastSample = elapsed
+                playback.current()
+            } else {
+                lastSent ?: return
+            }
+            if (resuming || current != lastSent || timeline.refreshDue(elapsed)) present(current)
+        }
+
+        private fun updateNative(elapsed: Long, resuming: Boolean) {
+            val live = display.playback
+            if (nativeRemaining(elapsed) > 0) {
+                if (live != null && !actionbarSuspended && (resuming || elapsed - lastSample >= live.interval)) {
+                    lastSample = elapsed
+                    val frame = live.current()
+                    if (resuming || frame != lastSent) present(frame)
+                } else if (resuming) {
+                    lastSent?.let(::present)
+                }
+                return
+            }
+            if (live != null) {
+                finishForeground(clear = timeline.visible(elapsed))
+                return
+            }
+            endNativePlayback(elapsed)
+        }
+
+        private fun endNativePlayback(elapsed: Long) {
+            task.cancel()
+            display.timer = null
+            visibleActionbar = null
+            if (display.job?.isCompleted == true) foreground = null
+            if (player.isOnline && !showBackground(restore = true) && timeline.visible(elapsed)) clearActionbar()
         }
 
         private fun expired(duration: TitleManagerDuration, elapsed: Long) = when (duration.clock) {

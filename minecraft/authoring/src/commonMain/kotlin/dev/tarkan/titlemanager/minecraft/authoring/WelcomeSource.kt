@@ -8,39 +8,14 @@ private val worldKeys = contextKeys + setOf("onJoin", "onEnter")
 private val welcomeKeys = contextKeys + setOf("textFormat", "actionbarTextFormat", "firstJoin", "worlds", "extensions")
 
 class WelcomeSource(val source: SourceValue) {
-    fun resolve(library: MessageLibrary): ResolvedWelcomes {
+    fun resolve(library: MessageLibrary): ResolvedWelcomes = WelcomeResolver(library).resolve(source)
+}
+
+private class WelcomeResolver(private val library: MessageLibrary) {
+    private val authored = mutableListOf<ResolvedMessage>()
+
+    fun resolve(source: SourceValue): ResolvedWelcomes {
         val fields = source.settings(welcomeKeys)
-        val authored = mutableListOf<ResolvedMessage>()
-
-        fun context(path: String, node: SourceValue, settings: Map<String, SourceValue>, parent: WelcomeContext?): WelcomeContext {
-            val direct = displayKeys.any { it in settings }
-            if (direct && "variants" in settings) node.conflict("settings.conflict", "$path: move direct message fields into variants or remove variants")
-            val weight = settings["weight"]?.weight() ?: parent?.weight ?: 1.0
-            val defaults = library.resolve(path, settings, parent?.defaults, welcome = true)
-            authored += defaults
-            val variants = if (direct) null else settings["variants"]?.mapping() ?: parent?.sources
-            val entries = variants?.mapValues { (id, value) ->
-                if (id.isBlank()) value.fail("Use a non-blank variant identifier")
-                val variant = value.settings(variantKeys)
-                val message = library.resolve("$path.variants.$id", variant, defaults, welcome = true)
-                if (message.title == null && message.subtitle == null && message.actionbar == null && message.bossBar == null) {
-                    value.fail("A variant needs a Title, subtitle, Actionbar or Boss bar")
-                }
-                if ("variants" in settings) authored += message
-                WelcomeVariant(variant["enabled"]?.boolean() ?: true, variant["weight"]?.weight() ?: weight, message)
-            } ?: mapOf("default" to WelcomeVariant(true, weight, defaults))
-            return WelcomeContext(
-                path,
-                settings["enabled"]?.boolean() ?: parent?.enabled ?: true,
-                settings["selection"]?.selection() ?: parent?.selection ?: MessageSelection.RANDOM,
-                settings["avoidRepeats"]?.boolean() ?: parent?.avoidRepeats ?: true,
-                entries,
-                defaults,
-                weight,
-                variants,
-            )
-        }
-
         val main = context("welcome", source, fields, null)
         val firstJoin = fields["firstJoin"]?.let { context("welcome.firstJoin", it, it.settings(contextKeys), main) } ?: main
         val worlds = fields["worlds"]?.mapping().orEmpty().mapValues { (id, world) ->
@@ -52,6 +27,46 @@ class WelcomeSource(val source: SourceValue) {
         }
         val mode = fields["textFormat"]?.textMode()
         return ResolvedWelcomes(mode, fields["actionbarTextFormat"]?.textMode() ?: mode, main, firstJoin, worlds, authored)
+    }
+
+    private fun context(path: String, node: SourceValue, settings: Map<String, SourceValue>, parent: WelcomeContext?): WelcomeContext {
+        val direct = displayKeys.any { it in settings }
+        if (direct && "variants" in settings) node.conflict("settings.conflict", "$path: move direct message fields into variants or remove variants")
+        val weight = settings["weight"]?.weight() ?: parent?.weight ?: 1.0
+        val defaults = library.resolve(path, settings, parent?.defaults, welcome = true)
+        authored += defaults
+        val variants = if (direct) null else settings["variants"]?.mapping() ?: parent?.sources
+        val entries = variants?.mapValues { (id, value) ->
+            variant(path, id, value, defaults, weight, "variants" in settings)
+        } ?: mapOf("default" to WelcomeVariant(true, weight, defaults))
+        return WelcomeContext(
+            path,
+            settings["enabled"]?.boolean() ?: parent?.enabled ?: true,
+            settings["selection"]?.selection() ?: parent?.selection ?: MessageSelection.RANDOM,
+            settings["avoidRepeats"]?.boolean() ?: parent?.avoidRepeats ?: true,
+            entries,
+            defaults,
+            weight,
+            variants,
+        )
+    }
+
+    private fun variant(
+        path: String,
+        id: String,
+        value: SourceValue,
+        defaults: ResolvedMessage,
+        weight: Double,
+        local: Boolean,
+    ): WelcomeVariant {
+        if (id.isBlank()) value.fail("Use a non-blank variant identifier")
+        val variant = value.settings(variantKeys)
+        val message = library.resolve("$path.variants.$id", variant, defaults, welcome = true)
+        if (message.title == null && message.subtitle == null && message.actionbar == null && message.bossBar == null) {
+            value.fail("A variant needs a Title, subtitle, Actionbar or Boss bar")
+        }
+        if (local) authored += message
+        return WelcomeVariant(variant["enabled"]?.boolean() ?: true, variant["weight"]?.weight() ?: weight, message)
     }
 }
 

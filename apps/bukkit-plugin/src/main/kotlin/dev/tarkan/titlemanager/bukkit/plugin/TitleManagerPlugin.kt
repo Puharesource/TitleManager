@@ -4,7 +4,6 @@ import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.announcer.BukkitAnnouncementDisplays
-import dev.tarkan.titlemanager.bukkit.api.DefaultTitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerProvider
@@ -48,14 +47,9 @@ import dev.tarkan.titlemanager.bukkit.context.SharedAnimationFrames
 import dev.tarkan.titlemanager.bukkit.context.StaticHudText
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.countdown.OwnedCountdowns
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeAnimationDiagnostics
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityRegistry
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
-import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
 import dev.tarkan.titlemanager.bukkit.integration.VaultIntegration
@@ -65,7 +59,13 @@ import dev.tarkan.titlemanager.bukkit.listeners.ConfiguredDisplaysListener
 import dev.tarkan.titlemanager.bukkit.listeners.PlayerContextListener
 import dev.tarkan.titlemanager.bukkit.listeners.UpdateNotificationListener
 import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeAnimationDiagnostics
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeCapabilities
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeCapabilityRegistry
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeDiagnosticsService
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.PaperComponents
+import dev.tarkan.titlemanager.bukkit.service.DefaultTitleManagerApi
 import dev.tarkan.titlemanager.bukkit.storage.CachedPlayerStorage
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.storage.SqlitePlayerStore
@@ -154,8 +154,12 @@ open class TitleManagerPlugin : JavaPlugin() {
         val network = lazy { BungeeCordService(this@TitleManagerPlugin) }
         val inputs = lazy {
             BuiltInPlaceholders(
-                this@TitleManagerPlugin, settings.intermediaryParser, settings.variables,
-                settings.advancedConfiguration, settings.serverTime, workers,
+                this@TitleManagerPlugin,
+                settings.intermediaryParser,
+                settings.variables,
+                settings.advancedConfiguration,
+                settings.serverTime,
+                workers,
             )
         }
         var connections: PlayerContextListener? = null
@@ -248,19 +252,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             vaultPermissionGroupsAvailable = isVaultPermissionGroupsAvailable,
         ).validate(configurationManager, runtimeCapabilities)
 
-        val animationsFolder = DefaultAnimationFiles.copyMissingTo(
-            dataFolder.toPath(),
-            ::getResource,
-            configurationManager.advancedConfiguration.textFormat == TextFormat.LEGACY,
-        )
-
-        val paths = animationsFolder
-            .listDirectoryEntries("*.txt")
-            .filter { !it.isDirectory() }
-
-        configurationManager.validateReferences(paths)
-        val animationFiles = configurationManager.sources.assets(paths)
-        if (!starting) configurationManager.validatePlayback(animationFiles)
+        val animationFiles = loadAnimations(configurationManager, starting)
         val changes = ConfigurationChanges(previous?.configuration, configurationManager)
         val advancedConfiguration = configurationManager.advancedConfiguration
         val parser = IntermediaryParser(50u)
@@ -290,8 +282,13 @@ open class TitleManagerPlugin : JavaPlugin() {
             services, configurationManager, serverTime, parser, variables, animations, playback, animationFiles, staticText, frames,
             lazy {
                 RuntimeDiagnosticsService(
-                    this, configurationManager, animations, runtimeCapabilityRegistry, RuntimeAnimationDiagnostics(animationFiles.size),
-                    services.updates, services.metrics,
+                    this,
+                    configurationManager,
+                    animations,
+                    runtimeCapabilityRegistry,
+                    RuntimeAnimationDiagnostics(animationFiles.size),
+                    services.updates,
+                    services.metrics,
                 )
             },
         )
@@ -310,6 +307,23 @@ open class TitleManagerPlugin : JavaPlugin() {
         configurationFailureRuntimeCapabilities = null
     }
 
+    private fun loadAnimations(configurationManager: ConfigurationManager, starting: Boolean): Map<String, String> {
+        val animationsFolder = DefaultAnimationFiles.copyMissingTo(
+            dataFolder.toPath(),
+            ::getResource,
+            configurationManager.advancedConfiguration.textFormat == TextFormat.LEGACY,
+        )
+
+        val paths = animationsFolder
+            .listDirectoryEntries("*.txt")
+            .filter { !it.isDirectory() }
+
+        configurationManager.validateReferences(paths)
+        val animationFiles = configurationManager.sources.assets(paths)
+        if (!starting) configurationManager.validatePlayback(animationFiles)
+        return animationFiles
+    }
+
     private fun commands(config: ConfigurationManager, animations: AnimationPlaceholderRegistry<PlayerContext>): TitleManagerCommand {
         val scopes = runtime.workers
         val contexts = runtime.contexts
@@ -323,7 +337,13 @@ open class TitleManagerPlugin : JavaPlugin() {
             TitleSubCommand(scopes, titles, title, WelcomeTitleToggleSubCommand(storage)),
             AnnounceSubCommand(scopes, config, announcer, ::commandSucceeded),
             ActionbarSubCommand(
-                scopes, bars, bar, WelcomeActionbarToggleSubCommand(storage, contexts), this, contexts, config.actionbarConfiguration,
+                scopes,
+                bars,
+                bar,
+                WelcomeActionbarToggleSubCommand(storage, contexts),
+                this,
+                contexts,
+                config.actionbarConfiguration,
             ),
             BossBarSubCommand(this, scopes, storage, config.bossBarsConfiguration),
             CountdownSubCommand(scopes, { configuredCountdowns?.value }, ::commandSucceeded),

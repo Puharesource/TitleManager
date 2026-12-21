@@ -85,9 +85,9 @@ class ScopeTest(unittest.TestCase):
     def test_only_rename_destination_is_writable_but_deleted_inputs_still_need_checks(
         self,
     ):
-        old = "apps/load-test/src/Old.kt"
-        new = "apps/load-test/src/Moved\tfile.kt"
-        removed = "apps/hud-simulation/src/Removed.kt"
+        old = "testing/load-test/src/Old.kt"
+        new = "testing/load-test/src/Moved\tfile.kt"
+        removed = "testing/hud-simulation/src/Removed.kt"
         self.write(old, "class Moved")
         self.write(removed, "class Removed")
         self.commit("Include both apps")
@@ -106,7 +106,7 @@ class ScopeTest(unittest.TestCase):
         )
         self.assertEqual(scope["writable"], [new])
         self.assertEqual(
-            scope["verify_projects"], ["apps/hud-simulation", "apps/load-test"]
+            scope["verify_projects"], ["testing/hud-simulation", "testing/load-test"]
         )
 
     def test_overlap_with_unselected_local_edits_is_protected(self):
@@ -181,9 +181,9 @@ class ScopeTest(unittest.TestCase):
 
     def test_shared_contract_expands_verification_only(self):
         for project in (
-            "modules/bukkit/api",
+            "platforms/bukkit/api",
             "apps/bukkit-plugin",
-            "apps/hud-simulation",
+            "testing/hud-simulation",
         ):
             self.write(f"{project}/build.gradle.kts")
         self.write("website/package.json", "{}")
@@ -191,7 +191,7 @@ class ScopeTest(unittest.TestCase):
         self.commit("Include projects")
         self.git("branch", "-f", "release/3")
 
-        contract = "modules/bukkit/api/src/Contract.kt"
+        contract = "platforms/bukkit/api/src/Contract.kt"
         self.write(contract, "interface Contract")
         self.commit("Change API")
         scope = self.preview()
@@ -199,8 +199,8 @@ class ScopeTest(unittest.TestCase):
             scope["verify_projects"],
             [
                 "apps/bukkit-plugin",
-                "apps/hud-simulation",
-                "modules/bukkit/api",
+                "platforms/bukkit/api",
+                "testing/hud-simulation",
                 "website",
             ],
         )
@@ -211,7 +211,7 @@ class ScopeTest(unittest.TestCase):
             "src/Good.kt",
             "build.gradle.kts",
             "generated/Bad.kt",
-            "apps/hud-simulation/src/legacy/CraftPlayer.kt",
+            "testing/hud-simulation/src/legacy/CraftPlayer.kt",
             "fixtures/Bad.kt",
             "vendor/Bad.kt",
             "gradle/wrapper/Bad.kt",
@@ -247,7 +247,7 @@ class ScopeTest(unittest.TestCase):
         scope = self.preview()
         self.assertEqual(
             scope["verify_projects"],
-            ["apps/bukkit-plugin", "apps/hud-simulation", "docs/site", "website"],
+            ["apps/bukkit-plugin", "docs/site", "testing/hud-simulation", "website"],
         )
         self.assertEqual(scope["writable"], ["apps/bukkit-plugin/src/Plugin.kt"])
 

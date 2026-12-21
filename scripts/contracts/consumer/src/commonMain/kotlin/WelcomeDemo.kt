@@ -6,9 +6,11 @@ import dev.tarkan.titlemanager.time.TitleManagerDuration
 
 fun greet() {
     val greeting = Welcome(listOf(SelectionEntry("intro", "Hello")), SelectionStrategy.SEQUENTIAL, true)
-    val visit = checkNotNull(greeting.select(null, null) { _, part ->
-        if (part == WelcomePart.TITLE) TitleManagerDuration.ticks(2) else null
-    })
+    val visit = checkNotNull(
+        greeting.select(null, null) { _, part ->
+            if (part == WelcomePart.TITLE) TitleManagerDuration.ticks(2) else null
+        },
+    )
     val titles = mutableListOf<String>()
     visit.advance(2, 150) { message, _ ->
         titles += message

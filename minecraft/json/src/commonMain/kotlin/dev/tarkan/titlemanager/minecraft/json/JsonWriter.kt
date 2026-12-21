@@ -34,13 +34,19 @@ object JsonWriter {
 
             is SourceValue.Null -> append("null")
 
-            is Scalar -> when (source.kind) {
-                Scalar.Kind.UNTYPED, Scalar.Kind.STRING -> quoted(source.value)
-                Scalar.Kind.BOOLEAN -> append(source.boolean())
-                Scalar.Kind.NUMBER -> {
-                    if (!number.matches(source.value)) source.fail("Invalid JSON number")
-                    append(source.value)
-                }
+            is Scalar -> scalar(source)
+        }
+    }
+
+    private fun StringBuilder.scalar(source: Scalar) {
+        when (source.kind) {
+            Scalar.Kind.UNTYPED, Scalar.Kind.STRING -> quoted(source.value)
+
+            Scalar.Kind.BOOLEAN -> append(source.boolean())
+
+            Scalar.Kind.NUMBER -> {
+                if (!number.matches(source.value)) source.fail("Invalid JSON number")
+                append(source.value)
             }
         }
     }
@@ -50,9 +56,13 @@ object JsonWriter {
         for (char in text) {
             when (char) {
                 '\\', '"' -> append('\\').append(char)
+
                 '\n' -> append("\\n")
+
                 '\r' -> append("\\r")
+
                 '\t' -> append("\\t")
+
                 else -> if (char < ' ' || char.isSurrogate()) {
                     append("\\u").append(char.code.toString(16).padStart(4, '0'))
                 } else {

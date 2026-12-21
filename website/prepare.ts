@@ -46,7 +46,7 @@ if (process.env.TITLEMANAGER_SITE_BUILD === "1") {
 }
 save("bukkit-api", { version: apiVersion, jar, browser })
 // The website and local Viewer use the very same HUD geometry, fonts and license.
-const viewer = "../modules/hud-client/src/jsMain/resources/"
+const viewer = "../testing/hud-client/src/jsMain/resources/"
 writeFileSync(
   "src/generated/hud-dom.js",
   read(viewer + "hud-dom.js") + "\nexport { drawBoard, drawBars, drawList }\n",
@@ -155,7 +155,7 @@ save(
       description,
     })),
 )
-const defaults = "../modules/bukkit/defaults/src/main/resources/LegacyAnimations"
+const defaults = "../apps/bukkit-plugin/src/main/resources/LegacyAnimations"
 save("directional", {
   "left-to-right": read(defaults + "/left-to-right.txt"),
   "right-to-left": read(defaults + "/right-to-left.txt"),

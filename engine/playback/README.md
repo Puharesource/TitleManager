@@ -66,7 +66,7 @@ field.close()
 
 ## Verification
 
-Run the [published consumers](../../docs/contracts.md), `./gradlew :engine:playback:allTests` and, on Apple silicon with Xcode selected, `./gradlew -PverifyMacosArm64 :engine:playback:macosArm64Test`. The [balance](../../apps/hud-simulation/src/test/kotlin/BuiltInRefreshTest.kt) and [shared animation](../../apps/hud-simulation/src/test/kotlin/SharedAnimationTest.kt) Scenarios use playback as a host calling the existing Player list API with simple literals. The standalone plugin keeps its existing renderer.
+Run the [published consumers](../../docs/contracts.md), `./gradlew :engine:playback:allTests` and, on Apple silicon with Xcode selected, `./gradlew -PverifyMacosArm64 :engine:playback:macosArm64Test`. The [balance](../../testing/hud-simulation/src/test/kotlin/BuiltInRefreshTest.kt) and [shared animation](../../testing/hud-simulation/src/test/kotlin/SharedAnimationTest.kt) Scenarios use playback as a host calling the existing Player list API with simple literals. The standalone plugin keeps its existing renderer.
 
 ### Focused JVM comparison
 

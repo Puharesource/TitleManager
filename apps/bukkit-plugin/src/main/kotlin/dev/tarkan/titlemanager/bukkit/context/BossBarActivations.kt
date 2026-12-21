@@ -12,8 +12,8 @@ import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.MessageBossBar
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
-import dev.tarkan.titlemanager.bukkit.diagnostics.BossBarSupport
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.BossBarSupport
 import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import dev.tarkan.titlemanager.time.Countdown
@@ -216,15 +216,17 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         val timer = (custom ?: settings.displays.getValue(id)).followedCountdown?.let { name ->
             requireNotNull(activeTimer(name, key.audience)) { "Boss bar '$id' requires an active Countdown '$name' for this audience" }
         }
-        if (countdown != null) {
-            require(bar.type == BossBarType.CONTROLLED && plugin.ownedCountdowns.owns(key.owner, countdown) && countdown.snapshot().active) {
-                "Use a controlled Boss bar with an active Countdown owned by this plugin"
-            }
-            require(countdown.playerUniqueId == null || countdown.playerUniqueId == (key.audience as? Audience.Personal)?.player) {
-                "A personal Countdown requires the same personal Boss bar audience"
-            }
-        }
+        if (countdown != null) checkCountdown(key, bar, countdown)
         return start(key, bar, custom, reference, timer, countdown = countdown)
+    }
+
+    private fun checkCountdown(key: Key, bar: BossBarDefinition, countdown: TitleManagerCountdown) {
+        require(bar.type == BossBarType.CONTROLLED && plugin.ownedCountdowns.owns(key.owner, countdown) && countdown.snapshot().active) {
+            "Use a controlled Boss bar with an active Countdown owned by this plugin"
+        }
+        require(countdown.playerUniqueId == null || countdown.playerUniqueId == (key.audience as? Audience.Personal)?.player) {
+            "A personal Countdown requires the same personal Boss bar audience"
+        }
     }
 
     private fun activeTimer(name: String, audience: Audience) = countdowns?.existing(name, (audience as? Audience.Personal)?.player)?.takeIf { it.snapshot().active }

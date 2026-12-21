@@ -53,7 +53,7 @@ async function verifyObjectReplay(page) {
   const component = (file) =>
     require("node:fs")
       .readFileSync(
-        __dirname + "/../apps/hud-simulation/src/test/resources/formatting/" + file + ".hex",
+        __dirname + "/../testing/hud-simulation/src/test/resources/formatting/" + file + ".hex",
         "utf8",
       )
       .trim()
@@ -154,7 +154,7 @@ async function verifyObjectReplay(page) {
 async function verifyShadowReplay(page) {
   const title = require("node:fs")
     .readFileSync(
-      __dirname + "/../apps/hud-simulation/src/test/resources/formatting/1.21.4-shadow.hex",
+      __dirname + "/../testing/hud-simulation/src/test/resources/formatting/1.21.4-shadow.hex",
       "utf8",
     )
     .trim();

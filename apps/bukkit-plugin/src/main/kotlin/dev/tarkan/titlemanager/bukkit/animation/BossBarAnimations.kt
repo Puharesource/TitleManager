@@ -12,9 +12,9 @@ import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.bukkit.plugin.PlayerVariable
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
+import dev.tarkan.titlemanager.engine.placeholder.Literal
+import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.parser.IntermediaryParser
-import dev.tarkan.titlemanager.parser.IntermediaryTextNode
-import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.time.TimedItem
@@ -54,9 +54,9 @@ internal class BossBarAnimations(
 
     fun fixed(source: String): Boolean = lines.parseLine(source).parse().all { node ->
         when (node) {
-            is IntermediaryTextNode -> !ExternalRefresh.token.containsMatchIn(node.text) && !rich.hasLiveIcon(node.text)
+            is Literal -> !ExternalRefresh.token.containsMatchIn(node.text) && !rich.hasLiveIcon(node.text)
 
-            is IntermediaryVariablePlaceholderNode -> {
+            is Variable -> {
                 val variable = variables[node.id]
                 variable != null && (!variable.usesContext || variable.id == "name")
             }

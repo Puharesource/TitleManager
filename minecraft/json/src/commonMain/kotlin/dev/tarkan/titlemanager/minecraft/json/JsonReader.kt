@@ -35,11 +35,13 @@ private class Document(private val name: String, private val source: String) {
         while (offset < source.length) {
             when (source[offset]) {
                 ' ', '\t' -> offset++
+
                 '\r', '\n' -> {
                     if (source[offset++] == '\r') take('\n')
                     line++
                     start = offset
                 }
+
                 else -> return
             }
         }
@@ -59,8 +61,11 @@ private class Document(private val name: String, private val source: String) {
         val at = location(path)
         val result = when {
             take('{') -> mapping(at, depth + 1)
+
             take('[') -> sequence(at, depth + 1)
+
             take('"') -> Scalar(at, string(path), Scalar.Kind.STRING)
+
             else -> {
                 val match = primitive.matchAt(source, offset) ?: fail(path, "Expected a JSON value")
                 offset += match.value.length
@@ -127,10 +132,15 @@ private class Document(private val name: String, private val source: String) {
         offset++
         return when (char) {
             'b' -> '\b'
+
             'f' -> '\u000c'
+
             'n' -> '\n'
+
             'r' -> '\r'
+
             't' -> '\t'
+
             'u' -> {
                 var code = 0
                 repeat(4) {
@@ -141,6 +151,7 @@ private class Document(private val name: String, private val source: String) {
                 }
                 code.toChar()
             }
+
             else -> char
         }
     }

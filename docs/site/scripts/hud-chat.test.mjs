@@ -236,7 +236,7 @@ test("the release ZIP contains exactly one skill and the matching release fixtur
   }
   // Check the generated guide's file list against the defaults shipped in the plugin.
   const defaults = readdirSync(
-    join(site, "../../modules/bukkit/defaults/src/main/resources/DefaultConfigs"),
+    join(site, "../../apps/bukkit-plugin/src/main/resources/DefaultConfigs"),
   ).filter((file) => file.endsWith(".yml"));
   for (const design of ["cirrus", "clash", "classic", "grove", "orbit", "ravnborg"]) {
     assert.ok(

@@ -1,8 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
 import dev.tarkan.titlemanager.animation.TimelineAnimation
-import dev.tarkan.titlemanager.animation.graphemeEnds
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import dev.tarkan.titlemanager.engine.text.graphemeEnds
 import dev.tarkan.titlemanager.time.TimedItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow

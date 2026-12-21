@@ -352,7 +352,7 @@ api.showTitle(player, message);
 var restored = gson.deserialize(HudText.toAdventureJson(message));
 ```
 
-You can build literal greetings with `titlemanager-core` alone. Outside the server, parsing and JSON conversion also need the Bukkit API artifact and Adventure's MiniMessage and Gson serializers. Run `./gradlew :modules:bukkit:api:test` to try the Java and Kotlin examples without a running server.
+You can build literal greetings with `titlemanager-core` alone. Outside the server, parsing and JSON conversion also need the Bukkit API artifact and Adventure's MiniMessage and Gson serializers. Run `./gradlew :platforms:bukkit:api:test` to try the Java and Kotlin examples without a running server.
 
 ## Shared animation core
 
@@ -502,7 +502,7 @@ To resume on the JVM or in Kotlin/JS, use the same core version, seed, strategy 
 
 Restoration forgets deleted IDs. Sequential selection resumes after the last confirmed ID in the edited order, or from the beginning if that ID was removed. Shuffle retains visited IDs that still exist and makes new IDs available immediately. Switching strategy starts a fresh sequence, shuffle cycle and seeded draw count while preserving the previous ID for repeat avoidance if it survives.
 
-Run `./gradlew :modules:core:allTests` to compare JVM and Kotlin/JS replays and measure repeated selections with 8 and 1,024 entries. The load test reports elapsed time and checks that saved visits stay within the current pool.
+Run `./gradlew :minecraft:core:allTests` to compare JVM and Kotlin/JS replays and measure repeated selections with 8 and 1,024 entries. The load test reports elapsed time and checks that saved visits stay within the current pool.
 
 ## Shared durations
 

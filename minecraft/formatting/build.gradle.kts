@@ -57,7 +57,7 @@ kotlin {
     }
 
     sourceSets.jvmTest.dependencies {
-        implementation(project(":modules:bukkit:api"))
+        implementation(project(":platforms:bukkit:api"))
         implementation("io.papermc.paper:paper-api:${providers.gradleProperty("titleManagerPaperApiVersion").get()}")
     }
 

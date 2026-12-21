@@ -95,14 +95,22 @@ private fun BossBarProgress.check(type: BossBarType, invalid: (String, String) -
         if (!validCountdownId(countdown)) invalid("progress.countdown", "requires a Countdown identifier")
         if (value != null || current != null || max != null) invalid("progress.countdown", "cannot be combined with value, current or max")
     } else if (value != null) {
-        if (current != null || max != null) invalid("progress", "uses either value or current and max")
-        when (value) {
-            "remaining", "elapsed" -> if (type != BossBarType.TIMED) invalid("progress", "requires a timed bar for $value")
-            else -> if (!value.dynamic() && value.toDoubleOrNull()?.let { it in 0.0..100.0 } != true) invalid("progress", "must be between 0 and 100")
-        }
+        checkValue(value, type, invalid)
     } else {
-        if (current == null || max == null) invalid("progress", "requires current and max")
-        if (!current.dynamic() && current.toDoubleOrNull()?.isFinite() != true) invalid("progress.current", "must be a number")
-        if (!max.dynamic() && max.toDoubleOrNull()?.let { it.isFinite() && it > 0 } != true) invalid("progress.max", "must be a positive number")
+        checkRatio(invalid)
     }
+}
+
+private fun BossBarProgress.checkValue(value: String, type: BossBarType, invalid: (String, String) -> Nothing) {
+    if (current != null || max != null) invalid("progress", "uses either value or current and max")
+    when (value) {
+        "remaining", "elapsed" -> if (type != BossBarType.TIMED) invalid("progress", "requires a timed bar for $value")
+        else -> if (!value.dynamic() && value.toDoubleOrNull()?.let { it in 0.0..100.0 } != true) invalid("progress", "must be between 0 and 100")
+    }
+}
+
+private fun BossBarProgress.checkRatio(invalid: (String, String) -> Nothing) {
+    if (current == null || max == null) invalid("progress", "requires current and max")
+    if (!current.dynamic() && current.toDoubleOrNull()?.isFinite() != true) invalid("progress.current", "must be a number")
+    if (!max.dynamic() && max.toDoubleOrNull()?.let { it.isFinite() && it > 0 } != true) invalid("progress.max", "must be a positive number")
 }

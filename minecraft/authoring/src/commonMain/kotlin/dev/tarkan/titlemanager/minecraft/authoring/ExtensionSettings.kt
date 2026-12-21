@@ -60,8 +60,13 @@ class ExtensionSettings(source: SourceValue, engine: AnimationEngine?) {
             if (section == null) {
                 add(
                     Diagnostic(
-                        "extension.unavailable", Stage.LIVE, Severity.WARNING, value.location, id,
-                        "No settings provider for '$id'. Preserved without evaluation.", null,
+                        "extension.unavailable",
+                        Stage.LIVE,
+                        Severity.WARNING,
+                        value.location,
+                        id,
+                        "No settings provider for '$id'. Preserved without evaluation.",
+                        null,
                     ),
                 )
             } else {
