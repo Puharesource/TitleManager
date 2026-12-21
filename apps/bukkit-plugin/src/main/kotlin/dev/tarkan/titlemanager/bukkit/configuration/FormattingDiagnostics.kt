@@ -208,17 +208,18 @@ internal class FormattingSources(files: List<Path>, placeholders: PlaceholderCon
 
 internal fun ConfigurationManager.validateReferences(files: List<Path>) {
     if (!advancedConfiguration.usingConfig) return
-    val fields = loadedSidebar?.text.orEmpty().map { it.source() } + playerListConfiguration.design.activeFields +
-        actionbarConfiguration.design.activeFields + bossBarsConfiguration.design.activeFields
     val messages = countdownMessages.values.flatMap { countdown ->
         val entries = countdown.milestones.values + listOfNotNull(countdown.onComplete, countdown.onCancel)
         entries.flatMap { it.text }.map { it.source() }
     }
-    val validator = references
+    val fields = loadedSidebar?.text.orEmpty().map { it.source() } + playerListConfiguration.design.activeFields +
+        actionbarConfiguration.design.activeFields + bossBarsConfiguration.design.activeFields + messages
+    // Keep reachable frames local to this load. Runtime Sidebar checks need only the registered names.
+    val validator = referenceValidator()
     DefaultAnimationFiles.FILE_NAMES.forEach { validator.effect(it.removeSuffix(".txt")) }
     // Only reachable files can block activation. Follow each file once, including cycles.
     val remaining = files.associateByTo(mutableMapOf()) { it.nameWithoutExtension.lowercase() }
-    val pending = ArrayDeque((fields + messages).map { it.value })
+    val pending = ArrayDeque(fields.map { it.value })
     while (pending.isNotEmpty()) {
         for (call in MinecraftGrammar.LEGACY.parse(pending.removeFirst()).filterIsInstance<AnimationCall>()) {
             val file = remaining.remove(call.id.lowercase()) ?: continue
@@ -227,6 +228,6 @@ internal fun ConfigurationManager.validateReferences(files: List<Path>) {
             pending.addAll(source.lines())
         }
     }
-    val errors = validator.expressions(fields + messages).filter { it.severity == Severity.ERROR }
+    val errors = validator.expressions(fields).filter { it.severity == Severity.ERROR }
     if (errors.isNotEmpty()) throw ConfigurationException(errors.joinToString("\n") { "${it.location}: ${it.message}" })
 }
