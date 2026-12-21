@@ -17,31 +17,41 @@ enum class MinecraftGrammar : ExpressionParser {
 
     override fun parse(text: String): List<Expression> = buildList {
         // An effect owns its argument, including any nested Placeholder syntax.
-        split(text, animations, ::AnimationCall) { variables(it) }
+        split(text, animations, ::AnimationCall, { _, value -> add(value) }) { _, part -> variables(part) }
     }
 
     /** Alias definitions allow Placeholders and leave animation syntax literal. */
     fun parseVariables(text: String): List<Expression> = buildList { variables(text) }
 
     private fun MutableList<Expression>.variables(text: String) {
-        split(text, placeholders, ::Variable) { add(Literal(it)) }
+        split(text, placeholders, ::Variable, { _, value -> add(value) }) { _, part -> add(Literal(part)) }
     }
 
-    private inline fun MutableList<Expression>.split(
+    /** Same expressions as [parse], with zero-based UTF-16 offsets into the original input. */
+    fun located(text: String): List<LocatedExpression> = buildList {
+        split(text, animations, ::AnimationCall, { start, value -> add(LocatedExpression(start, value)) }) { offset, part ->
+            split(part, placeholders, ::Variable, { start, value -> add(LocatedExpression(offset + start, value)) }) { start, literal ->
+                add(LocatedExpression(offset + start, Literal(literal)))
+            }
+        }
+    }
+
+    private inline fun split(
         text: String,
         pattern: Regex,
         reference: (String, String?) -> Expression,
-        literal: (String) -> Unit,
+        emit: (Int, Expression) -> Unit,
+        literal: (Int, String) -> Unit,
     ) {
         var offset = 0
         for (match in pattern.findAll(text)) {
-            if (offset < match.range.first) literal(text.substring(offset, match.range.first))
+            if (offset < match.range.first) literal(offset, text.substring(offset, match.range.first))
             val id = match.groupValues[1]
             val argument = match.groups[2]?.value?.let { unescape(it, pattern == animations) }
-            add(parseReference(id, argument, reference))
+            emit(match.range.first, parseReference(id, argument, reference))
             offset = match.range.last + 1
         }
-        if (offset < text.length || offset == 0) literal(text.substring(offset))
+        if (offset < text.length || offset == 0) literal(offset, text.substring(offset))
     }
 
     private inline fun parseReference(
@@ -70,3 +80,5 @@ private const val NESTED = """%\{(?:[^}\\]|\\.)*\}"""
 private val nestedOrEscape = Regex("""$NESTED|\\\}""")
 private val animations = Regex("""\$\{([^}:]+)(?::((?:$NESTED|[^}\\]|\\.)*))?\}""")
 private val placeholders = Regex("""%\{((?:builtin:)?[^}:]+)(?::((?:[^}\\]|\\.)*))?\}""", RegexOption.IGNORE_CASE)
+
+class LocatedExpression(val offset: Int, val expression: Expression)

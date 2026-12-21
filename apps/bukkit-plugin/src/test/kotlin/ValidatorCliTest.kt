@@ -6,6 +6,8 @@ import dev.tarkan.titlemanager.bukkit.configuration.UnsupportedLegacyFeatureExce
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
+import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
+import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -1474,6 +1476,60 @@ class ValidatorCliTest {
         candidate.resolve("player-list.yml").writeText("header: '%{server-name}'")
         val checks = report(candidate, 0).getValue("runtimeChecks").jsonArray
         assertTrue(checks.any { "BungeeCord" in it.toString() && "server-name" in it.toString() })
+    }
+
+    @Test
+    fun `CLI and editor point to the same invalid animation reference`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val design = "rows: ['\${banner}']"
+        val file = "animations/banner.txt"
+        val animation = "[1]Hello\n[3]\${gone}"
+        candidate.resolve("sidebar.yml").writeText(design)
+        candidate.resolve("animations").createDirectory()
+        candidate.resolve(file).writeText(animation)
+        val editor = DesignValidator().animation(file, animation).sidebar { YamlReader.sidebar("sidebar.yml", design) }
+            .single { it.code == "animation.missing" }
+        val result = report(candidate, 1)
+        val diagnostic = result.getValue("diagnostics").jsonArray.map { it.jsonObject }
+            .single { it.getValue("code").jsonPrimitive.content == editor.code }
+        assertEquals(editor.context, diagnostic.getValue("context").jsonPrimitive.content)
+        assertEquals(editor.correction, diagnostic.getValue("correction").jsonPrimitive.content)
+        val location = diagnostic.getValue("location").jsonObject
+        assertEquals(editor.location.name, location.getValue("name").jsonPrimitive.content)
+        assertEquals(editor.location.line.toString(), location.getValue("line").jsonPrimitive.content)
+        assertEquals(editor.location.column.toString(), location.getValue("column").jsonPrimitive.content)
+        assertContains(result.getValue("errors").toString(), editor.message)
+    }
+
+    @Test
+    fun `CLI identifies the capability and provider for each level of evidence`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("header: '%{balance}'\nfooter: '%{group-name}'")
+        val result = report(candidate, 1, "--sidebar=unavailable", "--vault-economy=unavailable", "--server-version=1.15.2")
+        val findings = result.getValue("diagnostics").jsonArray.map { it.jsonObject }
+        fun check(code: String, context: String, severity: String) {
+            val finding = findings.first { it.getValue("code").jsonPrimitive.content == code && it.getValue("context").jsonPrimitive.content == context }
+            assertEquals(severity, finding.getValue("severity").jsonPrimitive.content)
+        }
+        check("platform.unavailable", "minecraft:sidebar", "ERROR")
+        check("platform.degraded", "rgb", "WARNING")
+        check("provider.unavailable", "vault-economy", "ERROR")
+        check("provider.unknown", "vault-groups", "UNCHECKED")
+    }
+
+    @Test
+    fun `CLI and editor agree on conflicting settings in the historical file`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val source = "rows: []\ncontent: Hi"
+        candidate.resolve("scoreboard.yml").writeText(source)
+        val editor = DesignValidator().sidebar { YamlReader.sidebar("scoreboard.yml", source) }.single()
+        val result = report(candidate, 1)
+        val diagnostic = result.getValue("diagnostics").jsonArray.single().jsonObject
+        assertEquals(editor.code, diagnostic.getValue("code").jsonPrimitive.content)
+        val location = diagnostic.getValue("location").jsonObject
+        assertEquals(editor.location.name, location.getValue("name").jsonPrimitive.content)
+        assertEquals(editor.location.path, location.getValue("path").jsonPrimitive.content)
+        assertEquals(editor.location.line.toString(), location.getValue("line").jsonPrimitive.content)
     }
 
     private fun report(candidate: Path, expectedExit: Int, vararg options: String) = Json.parseToJsonElement(validate(candidate, expectedExit, "--json", *options)).jsonObject.also {

@@ -122,6 +122,8 @@ interface HudObserver {
     fun lookup()
     fun pendingHandoffs(count: Int) {}
     fun sample() {}
+    fun countdownPulse() {}
+    fun countdownWake() {}
     fun formatInput() {}
     fun render()
     fun frame()

@@ -1,4 +1,6 @@
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
+import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
+import dev.tarkan.titlemanager.minecraft.authoring.Severity
 import dev.tarkan.titlemanager.minecraft.authoring.SidebarSource
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
@@ -16,6 +18,11 @@ fun main() {
     """.trimIndent()
     val design = SidebarSource(YamlReader.read("example.yml", source))
     check(design.configVersion == 7 && design.schemaVersion == 1)
+    check(DesignValidator().sidebar { design }.none { it.severity == Severity.ERROR })
+    val validator = DesignValidator().animation("animations/offer.txt", "[2]%{balance}")
+    val findings = validator.sidebar { YamlReader.sidebar("example.yml", "rows: ['\${offer}']") }
+    val provider = findings.single { it.code == "provider.unknown" }
+    check(provider.severity == Severity.UNCHECKED && provider.location.name == "animations/offer.txt")
     val resolved = design.resolve()
     val inputs = Placeholders<String>().evaluate("Alex")
     val expected = SidebarDefinition.builder().row("Coins").row("").row("Coins").row("Price", "25").build()

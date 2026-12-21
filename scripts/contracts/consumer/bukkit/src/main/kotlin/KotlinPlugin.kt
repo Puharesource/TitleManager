@@ -16,6 +16,8 @@ import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.richText
 import dev.tarkan.titlemanager.text.toMinecraft
 import dev.tarkan.titlemanager.text.toPortable
+import dev.tarkan.titlemanager.time.DisconnectPolicy
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.bukkit.plugin.Plugin
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import dev.tarkan.titlemanager.engine.text.richText as portableText
@@ -56,6 +58,14 @@ fun checkExpressions() {
 fun checkInstalled(owner: Plugin, player: PlayerMock, expected: TitleManager) {
     val manager = checkNotNull(TitleManagerServices.findFor(owner))
     check(manager === expected)
+    val second = TitleManagerDuration.seconds(1)
+    manager.countdowns.personal(player, "travel", second, DisconnectPolicy.PAUSE).use { timer ->
+        var completed = false
+        timer.onComplete { completed = it.owner === owner && it.playerUniqueId == player.uniqueId }
+        timer.start()
+        timer.subtract(second)
+        check(completed)
+    }
     manager.transformations.register("arena", {}) { value, _ -> "[$value]" }
     manager.after(10) { error("Cancelled task fired") }.close()
     manager.titles.show(player, Title(portableText("Ready")))

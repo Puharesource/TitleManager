@@ -107,7 +107,7 @@ class CountdownApiTest {
                 events += event as CountdownEvent
             }, viewer)
         }
-        val timer = api.createCountdown(owner, "gate", 4.ticks)
+        val timer = TitleManagerServices.requireFor(owner).countdowns.serverWide("gate", 4.ticks)
         timer.start()
         timer.pause()
         assertFailsWith<IllegalStateException> { timer.pause() }

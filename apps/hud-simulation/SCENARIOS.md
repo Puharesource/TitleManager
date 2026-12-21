@@ -144,6 +144,20 @@ The last active display releases the loop, including any API-supplied text.
 A successful reload starts a fresh registry. The test also checks recipient
 names, worlds, external ranks, different colors and staggered starts.
 
+### Measure an installed Countdown
+
+[InstalledCountdownTest](src/test/kotlin/InstalledCountdownTest.kt) counts
+`COUNTDOWN_PULSE` and `COUNTDOWN` in `trace.operations` separately from
+display sessions. A pulse checks the shared clocks. A Countdown wake-up
+samples one due timeline, regardless of viewer count. Two viewers following
+the same sixty-tick timer on Paper need just three pulses and three wake-ups,
+at ticks 20, 40 and 60. The test compares the Title packets and bytes with
+direct server sends, then checks that completion stops the work.
+
+Elapsed and absolute timers share a check every server tick to catch stalls.
+Servers without a tick counter also need that check to count ticks. Pausing
+or cancelling the last running timer stops the shared task.
+
 ## Reproduce an animation stall
 
 [AnimationStallTest](src/test/kotlin/AnimationStallTest.kt) exercises two

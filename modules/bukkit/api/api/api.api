@@ -292,6 +292,13 @@ public final class dev/tarkan/titlemanager/bukkit/api/CountdownStartEvent$Compan
 	public final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
 }
 
+public final class dev/tarkan/titlemanager/bukkit/api/Countdowns {
+	public final fun personal (Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/time/CountdownTiming;Ldev/tarkan/titlemanager/time/DisconnectPolicy;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
+	public final fun personal (Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/DisconnectPolicy;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
+	public final fun serverWide (Ljava/lang/String;Ldev/tarkan/titlemanager/time/CountdownTiming;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
+	public final fun serverWide (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
+}
+
 public final class dev/tarkan/titlemanager/bukkit/api/HudText {
 	public static final field INSTANCE Ldev/tarkan/titlemanager/bukkit/api/HudText;
 	public static final fun fromAdventureJson (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText;
@@ -393,6 +400,7 @@ public final class dev/tarkan/titlemanager/bukkit/api/SidebarKt {
 
 public final class dev/tarkan/titlemanager/bukkit/api/TitleManager {
 	public final fun after (JLjava/lang/Runnable;)Ljava/lang/AutoCloseable;
+	public final fun getCountdowns ()Ldev/tarkan/titlemanager/bukkit/api/Countdowns;
 	public final fun getTitles ()Ldev/tarkan/titlemanager/bukkit/api/Titles;
 	public final fun getTransformations ()Ldev/tarkan/titlemanager/bukkit/api/Transformations;
 }
@@ -407,6 +415,7 @@ public abstract interface class dev/tarkan/titlemanager/bukkit/api/TitleManagerA
 	public abstract fun clearPlayerListHeaderAndFooter (Lorg/bukkit/entity/Player;)V
 	public abstract fun clearSidebar (Lorg/bukkit/entity/Player;)V
 	public abstract fun clearTitle (Lorg/bukkit/entity/Player;)V
+	public abstract fun createCountdown (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ldev/tarkan/titlemanager/time/CountdownTiming;Ljava/util/UUID;Ldev/tarkan/titlemanager/time/DisconnectPolicy;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
 	public fun createCountdown (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
 	public abstract fun createCountdown (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/util/UUID;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
 	public abstract fun sendActionbar (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
@@ -450,6 +459,7 @@ public abstract interface class dev/tarkan/titlemanager/bukkit/api/TitleManagerC
 	public fun getState ()Ldev/tarkan/titlemanager/time/CountdownState;
 	public abstract fun isClosed ()Z
 	public abstract fun observe (Ljava/util/function/Consumer;)Ljava/lang/AutoCloseable;
+	public abstract fun observeSeconds (Ljava/util/function/Consumer;)Ljava/lang/AutoCloseable;
 	public fun onCancel (Ljava/util/function/Consumer;)Ljava/lang/AutoCloseable;
 	public fun onComplete (Ljava/util/function/Consumer;)Ljava/lang/AutoCloseable;
 	public abstract fun onMilestone (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/util/function/Consumer;)Ljava/lang/AutoCloseable;

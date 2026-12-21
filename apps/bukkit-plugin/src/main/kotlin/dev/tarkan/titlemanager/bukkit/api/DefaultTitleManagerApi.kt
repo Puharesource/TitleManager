@@ -12,6 +12,8 @@ import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
 import dev.tarkan.titlemanager.text.RichText
+import dev.tarkan.titlemanager.time.CountdownTiming
+import dev.tarkan.titlemanager.time.DisconnectPolicy
 import dev.tarkan.titlemanager.time.Timing
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.bukkit.Bukkit
@@ -31,7 +33,15 @@ class DefaultTitleManagerApi internal constructor(
 
     override fun announcements(owner: Plugin): Announcements = playerContextManager.announcer.forOwner(owner)
 
-    override fun createCountdown(owner: Plugin, id: String, duration: TitleManagerDuration, playerUniqueId: UUID?) = playerContextManager.ownedCountdowns.create(owner, id, duration, playerUniqueId)
+    override fun createCountdown(owner: Plugin, id: String, duration: TitleManagerDuration, playerUniqueId: UUID?) = createCountdown(owner, id, CountdownTiming.Relative(duration), playerUniqueId, DisconnectPolicy.CONTINUE)
+
+    override fun createCountdown(
+        owner: Plugin,
+        id: String,
+        timing: CountdownTiming,
+        playerUniqueId: UUID?,
+        onDisconnect: DisconnectPolicy,
+    ) = playerContextManager.ownedCountdowns.create(owner, id, timing, playerUniqueId, onDisconnect)
 
     override fun showBossBar(player: Player, display: BossBarDisplay): BossBarSession = playerContextManager.getContext(player).showBossBar(display)
 

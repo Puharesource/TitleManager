@@ -2,6 +2,8 @@ package dev.tarkan.titlemanager.bukkit.api
 
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
 import dev.tarkan.titlemanager.text.RichText
+import dev.tarkan.titlemanager.time.CountdownTiming
+import dev.tarkan.titlemanager.time.DisconnectPolicy
 import dev.tarkan.titlemanager.time.Timing
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.bukkit.entity.Player
@@ -19,6 +21,9 @@ interface TitleManagerApi {
 
     /** Use a player UUID for an independent personal Countdown, or null for a server-wide one. */
     fun createCountdown(owner: Plugin, id: String, duration: TitleManagerDuration, playerUniqueId: UUID?): TitleManagerCountdown
+
+    /** Create an idle Countdown from a portable timing definition. */
+    fun createCountdown(owner: Plugin, id: String, timing: CountdownTiming, playerUniqueId: UUID?, onDisconnect: DisconnectPolicy): TitleManagerCountdown
 
     /** Shows a personal native Boss bar. Throws UnsupportedOperationException on Minecraft 1.8. */
     fun showBossBar(player: Player, display: BossBarDisplay): BossBarSession

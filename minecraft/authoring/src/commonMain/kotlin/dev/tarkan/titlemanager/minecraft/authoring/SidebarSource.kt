@@ -60,9 +60,9 @@ class SidebarSettings internal constructor(private val fields: Map<String, Sourc
     internal fun style(mode: TextMode) = fields["scoreStyle"]?.style(mode)
 
     init {
-        if (content != null && rows != null) fields.getValue("content").fail("Choose either content or rows")
+        if (content != null && rows != null) fields.getValue("content").fail("settings.conflict", "Choose either content or rows", "Choose either content or rows")
         if (updateIntervalMilliseconds != null && updateIntervalMilliseconds <= 0) {
-            fields.getValue("updateIntervalMilliseconds").fail("Expected a positive interval in milliseconds")
+            fields.getValue("updateIntervalMilliseconds").fail("duration.invalid", "Expected a positive interval in milliseconds", "Use a whole number above zero")
         }
         val count = rows?.size ?: content?.lines()?.size ?: 0
         if (count > SidebarDefinition.MAX_ROWS) {
