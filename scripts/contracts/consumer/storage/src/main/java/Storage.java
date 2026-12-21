@@ -3,9 +3,11 @@ import dev.tarkan.titlemanager.minecraft.storage.PlayerPersistence;
 import dev.tarkan.titlemanager.minecraft.storage.PlayerStore;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 class Storage {
     record Preferences(boolean sidebar) {}
@@ -34,6 +36,8 @@ class Storage {
 
     public static void main(String[] args) throws Exception {
         ownership();
+        interruptedClose();
+        workerClose();
         orderedBurst();
         var store = new Memory();
         try (var players = PlayerPersistence.borrowed(store, Throwable::printStackTrace)) {
@@ -41,6 +45,69 @@ class Storage {
             assert !players.load("Alice").get().getPreferences().sidebar();
             assert players.load("Bob").get().getPreferences().sidebar();
         }
+    }
+
+    static class PendingRead extends Memory {
+        final CountDownLatch started = new CountDownLatch(1);
+        final CountDownLatch release = new CountDownLatch(1);
+        int closes;
+
+        public PlayerData<Preferences, String> load(String id) {
+            started.countDown();
+            try {
+                if (!release.await(5, TimeUnit.SECONDS)) throw new AssertionError("Blocked read");
+            } catch (InterruptedException error) {
+                throw new AssertionError("Interrupted the storage worker", error);
+            }
+            return super.load(id);
+        }
+
+        public void close() { closes++; }
+    }
+
+    static void interruptedClose() throws Exception {
+        var store = new PendingRead();
+        var players = PlayerPersistence.owned(() -> store, Throwable::printStackTrace);
+        var reading = players.load("Alice");
+        assert store.started.await(5, TimeUnit.SECONDS);
+        players.savePreferences("Alice", new Preferences(false));
+        var interrupted = CompletableFuture.supplyAsync(() -> {
+            Thread.currentThread().interrupt();
+            players.close();
+            return Thread.interrupted();
+        });
+        var concurrent = CompletableFuture.runAsync(players::close);
+        try {
+            CompletableFuture.anyOf(interrupted, concurrent).get(200, TimeUnit.MILLISECONDS);
+            throw new AssertionError("Closed before the read finished");
+        } catch (TimeoutException expected) {
+            // Both callers must wait for the pending write, even on interruption.
+        } finally {
+            store.release.countDown();
+        }
+        assert interrupted.get(5, TimeUnit.SECONDS) : "Lost the caller's interrupt";
+        concurrent.get(5, TimeUnit.SECONDS);
+        assert reading.get().getPreferences().sidebar();
+        assert !store.saved.get("Alice").sidebar();
+        assert store.closes == 1;
+    }
+
+    static void workerClose() throws Exception {
+        var store = new PendingRead();
+        var players = PlayerPersistence.owned(() -> store, Throwable::printStackTrace);
+        var checked = players.load("Alice").thenRun(() -> {
+            try {
+                players.close();
+                throw new AssertionError("Worker must not wait for itself");
+            } catch (IllegalStateException expected) {
+                players.savePreferences("Alice", new Preferences(false));
+            }
+        });
+        store.release.countDown();
+        checked.get(5, TimeUnit.SECONDS);
+        players.close();
+        assert !store.saved.get("Alice").sidebar();
+        assert store.closes == 1;
     }
 
     static void orderedBurst() throws Exception {

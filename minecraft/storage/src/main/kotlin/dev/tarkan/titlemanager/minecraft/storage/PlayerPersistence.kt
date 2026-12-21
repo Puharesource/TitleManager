@@ -15,8 +15,10 @@ class PlayerPersistence<P : Any, H : Any> private constructor(
     private val owned: Boolean,
     private val onFailure: Consumer<Exception>,
 ) : AutoCloseable {
+    @Volatile
+    private var worker: Thread? = null
     private val io = ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, LinkedBlockingQueue(LIMIT + 1)) { task ->
-        Thread(task, "TitleManager storage")
+        Thread(task, "TitleManager storage").also { worker = it }
     }
     private val store = try {
         CompletableFuture.supplyAsync(open, io).join()
@@ -27,6 +29,7 @@ class PlayerPersistence<P : Any, H : Any> private constructor(
 
     private data class Key(val player: String, val context: String?)
     private val pending = mutableMapOf<Key, Runnable>()
+    private var closing: CompletableFuture<Void>? = null
 
     /** Reads follow all previously accepted changes, including changes just before disconnect. */
     @Synchronized
@@ -71,16 +74,25 @@ class PlayerPersistence<P : Any, H : Any> private constructor(
         if (io.queue.size >= LIMIT) throw RejectedExecutionException("Player storage queue full")
     }
 
-    /** Drain accepted writes and release this worker. Only owned stores are closed. */
+    /**
+     * Drain accepted writes and release this worker. Only owned stores are closed.
+     * Call from the host. A synchronous callback on this worker cannot wait for itself.
+     */
     override fun close() {
+        check(Thread.currentThread() !== worker) { "Close player storage from outside its worker" }
         val closed = synchronized(this) {
-            if (io.isShutdown) return
-            val result = CompletableFuture.runAsync({ if (owned) store.close() }, io)
-            io.shutdown()
-            result
+            closing ?: CompletableFuture.runAsync({ if (owned) store.close() }, io).also {
+                closing = it
+                io.shutdown()
+            }
         }
-        io.close()
-        closed.join()
+        // ExecutorService.close() discards queued tasks on interruption. Join the final
+        // task first so accepted writes and store cleanup always finish before termination.
+        try {
+            closed.join()
+        } finally {
+            io.close()
+        }
     }
 
     companion object {
