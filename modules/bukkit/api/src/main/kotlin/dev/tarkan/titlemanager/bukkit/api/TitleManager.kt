@@ -12,8 +12,10 @@ class TitleManager internal constructor(
 ) {
     val bossBars = BossBars(this)
     val countdowns = Countdowns(this)
+    val sidebars = Sidebars(this)
     val transformations = Transformations(this)
     val actionbars = Actionbars(this)
+    val playerLists = PlayerLists(this)
     val titles = Titles { player, title -> track(player, api.showTitle(player, title)) }
 
     /** Run once on the main thread after this many server ticks. Close the handle to cancel early. */

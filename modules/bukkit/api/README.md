@@ -1,5 +1,7 @@
 # Actionbars through the installed service
 
+See [Player lists](PLAYER_LISTS.md) for header and footer delivery.
+
 See also [Boss bars and linked Countdowns](BOSS_BARS.md) for personal and broadcast activations.
 
 Use the [compile-only API and plugin dependency](../../../platforms/bukkit/titles/README.md#use-the-installed-service). Acquire the service in `onEnable`. Use the current Bukkit player on the server thread. Each plugin gets its own handle. All plugins using this installed runtime share one foreground per connection.

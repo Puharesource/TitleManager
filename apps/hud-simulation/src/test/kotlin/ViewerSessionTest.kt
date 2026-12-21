@@ -30,6 +30,29 @@ import kotlin.test.assertNotEquals
 
 class ViewerSessionTest {
     @Test
+    fun `the Viewer keeps a multiline header through automatic and forced footer updates`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("player-list.yml").writeText("header: |-\n  &aHello\n\n  Alice\nfooter: '\${pulse}'")
+        folder.resolve("animations").mkdirs()
+        folder.resolve("animations/pulse.txt").writeText("[4]&lBye\n[4]&lBack\n")
+        val viewer = ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice")), strict = true, playbackTicks = 10)
+        val automatic = viewer.send("""{"action":"version","version":"1.20.4","tick":10}""")
+        val forced = viewer.send("""{"action":"adapter","adapter":"nms-v1_20_R3","tick":10}""")
+        for (result in listOf(automatic, forced)) {
+            val client = Client("1.20.4").apply { playerListOpen = true }
+            val packets = result.packets().filter { it.id == 0x6a }
+            assertEquals(listOf(1L, 6L, 10L), packets.map { it.tick })
+            assertEquals(styledPlayerListReference, packets.first().payload.toHexString())
+            assertEquals(styledPlayerListReference, packets.last().payload.toHexString())
+            for ((packet, footer) in packets.zip(listOf("§lBye", "§lBack", "§lBye"))) {
+                client.receive(packet)
+                assertEquals("§aHello\n\nAlice", client.playerList!!.header)
+                assertEquals(footer, client.playerList!!.footer)
+            }
+        }
+    }
+
+    @Test
     fun `a failed Viewer import keeps fallback defaults out of the installation`(@TempDir folder: File) {
         val sources = mapOf("scoreboard.yml" to "enabled: false", "hooks.yml" to "combatLogX: no-such-value")
         for ((file, text) in sources) folder.resolve(file).writeText(text)

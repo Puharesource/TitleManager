@@ -353,6 +353,10 @@ public abstract interface class dev/tarkan/titlemanager/bukkit/api/PlaceholderTr
 	public abstract fun register (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ljava/util/function/Consumer;Ljava/util/function/BiFunction;)Ljava/lang/AutoCloseable;
 }
 
+public final class dev/tarkan/titlemanager/bukkit/api/PlayerLists {
+	public final fun show (Lorg/bukkit/entity/Player;Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+}
+
 public final class dev/tarkan/titlemanager/bukkit/api/Sidebar {
 	public static final field Companion Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Companion;
 	public static final field MAX_ROWS I
@@ -426,11 +430,24 @@ public final class dev/tarkan/titlemanager/bukkit/api/SidebarKt {
 	public static final synthetic fun sidebar (Lkotlin/jvm/functions/Function1;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar;
 }
 
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/SidebarSession : dev/tarkan/titlemanager/bukkit/api/TitleManagerSession {
+	public abstract fun changed (Ldev/tarkan/titlemanager/engine/placeholder/Request;)V
+	public abstract fun getSupport ()Ldev/tarkan/titlemanager/minecraft/platform/Support;
+	public abstract fun update (Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;)V
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Sidebars {
+	public final fun show (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;)Ldev/tarkan/titlemanager/bukkit/api/SidebarSession;
+	public final fun show (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;Ldev/tarkan/titlemanager/engine/placeholder/Placeholders;)Ldev/tarkan/titlemanager/bukkit/api/SidebarSession;
+}
+
 public final class dev/tarkan/titlemanager/bukkit/api/TitleManager {
 	public final fun after (JLjava/lang/Runnable;)Ljava/lang/AutoCloseable;
 	public final fun getActionbars ()Ldev/tarkan/titlemanager/bukkit/api/Actionbars;
 	public final fun getBossBars ()Ldev/tarkan/titlemanager/bukkit/api/BossBars;
 	public final fun getCountdowns ()Ldev/tarkan/titlemanager/bukkit/api/Countdowns;
+	public final fun getPlayerLists ()Ldev/tarkan/titlemanager/bukkit/api/PlayerLists;
+	public final fun getSidebars ()Ldev/tarkan/titlemanager/bukkit/api/Sidebars;
 	public final fun getTitles ()Ldev/tarkan/titlemanager/bukkit/api/Titles;
 	public final fun getTransformations ()Ldev/tarkan/titlemanager/bukkit/api/Transformations;
 }
@@ -456,6 +473,7 @@ public abstract interface class dev/tarkan/titlemanager/bukkit/api/TitleManagerA
 	public fun sendActionbar-SxA4cEA (Lorg/bukkit/entity/Player;Ljava/lang/String;J)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
 	public abstract fun setPlayerListHeaderAndFooter (Lorg/bukkit/entity/Player;Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
 	public abstract fun setSidebar (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/bukkit/api/Sidebar;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+	public fun setSidebar (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;Ldev/tarkan/titlemanager/engine/placeholder/Placeholders;)Ldev/tarkan/titlemanager/bukkit/api/SidebarSession;
 	public abstract fun setSidebar (Lorg/bukkit/entity/Player;Ljava/lang/String;Ljava/util/List;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
 	public abstract fun showActionbar (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
 	public abstract fun showBossBar (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/bukkit/api/BossBarDisplay;)Ldev/tarkan/titlemanager/bukkit/api/BossBarSession;
@@ -475,6 +493,7 @@ public abstract interface class dev/tarkan/titlemanager/bukkit/api/TitleManagerA
 public final class dev/tarkan/titlemanager/bukkit/api/TitleManagerApi$DefaultImpls {
 	public static fun createCountdown (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
 	public static fun sendActionbar-SxA4cEA (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;Lorg/bukkit/entity/Player;Ljava/lang/String;J)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
+	public static fun setSidebar (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;Ldev/tarkan/titlemanager/engine/placeholder/Placeholders;)Ldev/tarkan/titlemanager/bukkit/api/SidebarSession;
 	public static fun showTitle (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
 	public static synthetic fun showTitle$default (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/text/RichText;Ldev/tarkan/titlemanager/time/Timing;ILjava/lang/Object;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
 	public static synthetic fun showTitle$default (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;Lorg/bukkit/entity/Player;Ljava/lang/String;Ljava/lang/String;Ldev/tarkan/titlemanager/time/Timing;ILjava/lang/Object;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;

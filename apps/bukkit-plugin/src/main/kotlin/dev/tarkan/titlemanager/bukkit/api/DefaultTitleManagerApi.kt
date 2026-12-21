@@ -10,6 +10,9 @@ import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
 import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
+import dev.tarkan.titlemanager.engine.placeholder.Placeholders
+import dev.tarkan.titlemanager.engine.placeholder.Request
+import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.CountdownTiming
@@ -159,23 +162,44 @@ class DefaultTitleManagerApi internal constructor(
     }
 
     override fun setPlayerListHeaderAndFooter(player: Player, header: String, footer: String): TitleManagerSession {
-        val context = playerContextManager.getContext(player)
+        val context = connectedContext(player)
         val sessionId = context.setPlayerListHeaderAndFooter(header, footer)
 
         return DefaultTitleManagerSession(context, TitleManagerSessionType.PLAYER_LIST, sessionId)
     }
 
     override fun setSidebar(player: Player, title: String, lines: List<String>): TitleManagerSession {
-        val context = playerContextManager.getContext(player)
+        val context = connectedContext(player)
         val sessionId = context.setScoreboard(title, lines)
 
         return DefaultTitleManagerSession(context, TitleManagerSessionType.SIDEBAR, sessionId)
     }
 
     override fun setSidebar(player: Player, sidebar: Sidebar): TitleManagerSession {
-        val context = playerContextManager.getContext(player)
+        val context = connectedContext(player)
         val sessionId = context.setScoreboard(sidebar)
         return DefaultTitleManagerSession(context, TitleManagerSessionType.SIDEBAR, sessionId)
+    }
+
+    override fun setSidebar(player: Player, definition: SidebarDefinition, inputs: Placeholders<Player>): SidebarSession {
+        check(Bukkit.isPrimaryThread()) { "Show a Sidebar on the server thread" }
+        val context = connectedContext(player)
+        val (id, result) = context.showSidebar(definition, inputs)
+        return object : DefaultTitleManagerSession(context, TitleManagerSessionType.SIDEBAR, id), SidebarSession {
+            override val isClosed get() = super.isClosed || owner.get()?.currentSidebar(id) == null
+            private var report = result
+            override val support get() = report
+
+            override fun changed(request: Request) {
+                check(Bukkit.isPrimaryThread()) { "Refresh a Sidebar on the server thread" }
+                if (!isClosed) owner.get()?.currentSidebar(id)?.changed(request)
+            }
+
+            override fun update(definition: SidebarDefinition) {
+                check(Bukkit.isPrimaryThread()) { "Update a Sidebar on the server thread" }
+                if (!isClosed) owner.get()?.currentSidebar(id)?.let { report = it.update(definition) }
+            }
+        }
     }
 
     override fun clearTitle(player: Player) {
@@ -190,11 +214,11 @@ class DefaultTitleManagerApi internal constructor(
     }
 
     override fun clearPlayerListHeaderAndFooter(player: Player) {
-        playerContextManager.getContext(player).cancelPlayerListJob()
+        playerContextManager.current(player)?.cancelPlayerListJob()
     }
 
     override fun clearSidebar(player: Player) {
-        playerContextManager.getContext(player).cancelScoreboardJob()
+        playerContextManager.current(player)?.cancelScoreboardJob()
     }
 
     private open class DefaultTitleManagerSession(

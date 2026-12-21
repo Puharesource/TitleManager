@@ -6,6 +6,7 @@ import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices;
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles;
 import dev.tarkan.titlemanager.engine.placeholder.AnimationCall;
 import dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar;
+import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition;
 import dev.tarkan.titlemanager.minecraft.hud.title.Title;
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel;
 import dev.tarkan.titlemanager.text.RichText;
@@ -58,12 +59,24 @@ public final class JavaPlugin {
                 throw new AssertionError(seconds);
             }
         }
+        var sidebar = SidebarDefinition.legacyBuilder().heading("Shop").row("Coins").build();
+        try (var board = manager.getSidebars().show(player, sidebar)) {
+            if (board.getSupport().getLevel() != SupportLevel.FULL || player.getScoreboard().getObjectives().isEmpty()) {
+                throw new AssertionError("Java Sidebar was not delivered");
+            }
+            board.update(SidebarDefinition.builder().heading("Exit").build());
+        }
         var message = new Title(new dev.tarkan.titlemanager.engine.text.RichText("Arena"));
         try (var session = manager.getTitles().show(player, message)) {
             if (!"Arena".equals(player.nextTitle())) {
                 throw new AssertionError("No installed Java Title");
             }
             KotlinPluginKt.checkInstalled(owner, player, manager);
+        }
+        var list = manager.getPlayerLists().show(player, "Lobby", "");
+        KotlinPlayerListsKt.checkPlayerLists(manager, player);
+        if (!list.isClosed()) {
+            throw new AssertionError("Replaced Java Player list is still open");
         }
         var quest = manager.getActionbars().send(player, "Quest");
         KotlinActionbarsKt.checkActionbars(manager, player);
