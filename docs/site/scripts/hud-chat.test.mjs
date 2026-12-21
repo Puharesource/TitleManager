@@ -160,7 +160,7 @@ test("the documented Player lists ship with the same aliases and formatting", ()
 });
 
 test("the documented Sidebar matches the offline two-column example", () => {
-  const example = read(join(skill, "examples/columns/scoreboard.yml")).trimEnd();
+  const example = read(join(skill, "examples/columns/sidebar.yml")).trimEnd();
   assert.ok(read(join(site, "docs/scoreboard.mdx")).includes(example));
   const guide = artifact("reference.md");
   assert.ok(guide.includes(example));
@@ -197,7 +197,7 @@ test("the release ZIP contains exactly one skill and the matching release fixtur
     `${name}/references/configuration.md`,
     `${name}/references/workflows.md`,
     `${name}/examples/returning-title/welcome-title.yml`,
-    `${name}/examples/ravenhold-vault/scoreboard.yml`,
+    `${name}/examples/ravenhold-vault/sidebar.yml`,
   ]);
   for (const file of linked) {
     assert.ok(files[file]?.length, `Missing or empty ZIP entry: ${file}`);
@@ -342,7 +342,7 @@ test("the documented shadow pulse ships with both Sidebar columns and every anim
   const page = read(join(site, "docs/animations.mdx"));
   const reference = artifact("reference.md");
   for (const file of [
-    "scoreboard.yml",
+    "sidebar.yml",
     "styles.yml",
     "animations/warning.txt",
     "animations/recipient.txt",

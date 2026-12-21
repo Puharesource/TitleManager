@@ -64,6 +64,10 @@ class ConfigurationManager private constructor(
         val CONFIGURATION_FILE_NAMES = ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES
     }
 
+    internal val inputs = ConfigurationInputs(dataFolder)
+    internal val sidebarFile = inputs[SCOREBOARD_CONFIGURATION_FILE_NAME]
+    internal val announcementsFile = inputs[ANNOUNCER_CONFIGURATION_FILE_NAME]
+    internal val integrationsFile = inputs[HOOKS_CONFIGURATION_FILE_NAME]
     internal val namedStyles: NamedStyles
     internal val retiredAdvancedSettings: List<String>
     val advancedConfiguration: AdvancedConfiguration
@@ -86,13 +90,11 @@ class ConfigurationManager private constructor(
     internal val warnings: List<String>
 
     init {
-        LegacyConfigurationMigrator(resourceProvider, dataFolder).migrateIfNeeded()
+        val migration = LegacyConfigurationMigrator(resourceProvider, dataFolder).migrateIfNeeded(inputs)
         rejectLegacyScriptsDirectory(dataFolder)
 
-        val existing = CONFIGURATION_FILE_NAMES.any {
-            val file = dataFolder.resolve(it)
-            file.isRegularFile() && file.fileSize() > 0
-        } || dataFolder.resolve("animations").let { it.isDirectory() && it.listDirectoryEntries("*.txt").isNotEmpty() }
+        val existing = inputs.supplied.isNotEmpty() || migration is LegacyConfigurationMigrationResult.Migrated ||
+            dataFolder.resolve("animations").let { it.isDirectory() && it.listDirectoryEntries("*.txt").isNotEmpty() }
         val welcome = dataFolder.resolve(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME)
         val styles = dataFolder.resolve(ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME)
         val fresh = !existing && !(styles.isRegularFile() && styles.fileSize() > 0)
@@ -129,18 +131,18 @@ class ConfigurationManager private constructor(
             welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)
         }
         scoreboardConfiguration = try {
-            ScoreboardConfiguration(readConfiguration(SCOREBOARD_CONFIGURATION_FILE_NAME, legacy), advancedConfiguration.textFormat, namedStyles)
+            ScoreboardConfiguration(readConfiguration(sidebarFile, legacy), advancedConfiguration.textFormat, namedStyles)
         } catch (error: IllegalArgumentException) {
-            throw ConfigurationLoadException(SCOREBOARD_CONFIGURATION_FILE_NAME, error)
+            throw ConfigurationLoadException(sidebarFile, error)
         }
         gradientsConfiguration = readConfiguration(GRADIENTS_CONFIGURATION_FILE_NAME)
-        announcerConfiguration = readConfiguration(ANNOUNCER_CONFIGURATION_FILE_NAME, legacy)
+        announcerConfiguration = readConfiguration(announcementsFile, legacy)
         announcements = try {
-            AnnouncementCatalog(announcerConfiguration, bossBarsConfiguration, actionbarConfiguration)
+            AnnouncementCatalog(announcerConfiguration, bossBarsConfiguration, actionbarConfiguration, announcementsFile)
         } catch (error: Exception) {
-            throw ConfigurationLoadException(ANNOUNCER_CONFIGURATION_FILE_NAME, error)
+            throw ConfigurationLoadException(announcementsFile, error)
         }
-        hooksConfiguration = readConfiguration(HOOKS_CONFIGURATION_FILE_NAME)
+        hooksConfiguration = readConfiguration(integrationsFile)
         countdownsConfiguration = readConfiguration(ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME)
         countdownMessages = try {
             countdownsConfiguration.resolveMessages(announcements)
@@ -150,7 +152,7 @@ class ConfigurationManager private constructor(
         for (display in allBossBarDisplays) {
             val id = display.progress.countdown ?: continue
             if (id !in countdownsConfiguration.definitions) {
-                throw ConfigurationException("${display.file}: ${display.path}.progress.countdown: unknown Countdown '$id'")
+                throw ConfigurationException("${inputs[display.file]}: ${display.path}.progress.countdown: unknown Countdown '$id'")
             }
         }
         warnings = buildList {
@@ -165,7 +167,7 @@ class ConfigurationManager private constructor(
             if (advancedConfiguration.usingConfig && !bossBarsConfiguration.enabled && announcerConfiguration.enabled &&
                 announcements.schedules.values.any { schedule -> schedule.enabled && schedule.messages.any { it.message.bossBar != null } }
             ) {
-                add("announcer.yml: Scheduled Boss bars are skipped. Set enabled: true in boss-bars.yml to show them.")
+                add("$announcementsFile: Scheduled Boss bars are skipped. Set enabled: true in boss-bars.yml to show them.")
             }
         }
     }
@@ -208,7 +210,7 @@ class ConfigurationManager private constructor(
                 configurationFile.createFile()
             }
 
-            if (configurationFile.fileSize() == 0L) {
+            if (path !in inputs.supplied && configurationFile.isEmptyConfiguration()) {
                 resourceProvider.copyDefaultConfiguration(path, configurationFile, legacy)
             }
 

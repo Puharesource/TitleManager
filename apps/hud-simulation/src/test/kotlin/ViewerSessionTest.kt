@@ -30,6 +30,15 @@ import kotlin.test.assertNotEquals
 
 class ViewerSessionTest {
     @Test
+    fun `a failed Viewer import keeps fallback defaults out of the installation`(@TempDir folder: File) {
+        val sources = mapOf("scoreboard.yml" to "enabled: false", "hooks.yml" to "combatLogX: no-such-value")
+        for ((file, text) in sources) folder.resolve(file).writeText(text)
+        val viewer = ViewerSession(null, folder)
+        assertContains(viewer.send("""{"action":"start"}""").getValue("warning").jsonPrimitive.content, "hooks.yml")
+        assertEquals(sources.keys, folder.list()!!.toSet())
+    }
+
+    @Test
     fun `mining Sidebar replays the reference score and animates the right column across both boundaries`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "mining").copyRecursively(folder)
         folder.resolve("advanced.yml").writeText("usingConfig: true")
@@ -692,7 +701,7 @@ class ViewerSessionTest {
     @Test
     fun `a fresh Sidebar can load the two column example and keep it through a failed reload`(@TempDir folder: File) {
         ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
-        val file = folder.resolve("scoreboard.yml")
+        val file = folder.resolve("sidebar.yml")
         val viewer = ViewerSession(
             null,
             folder,
@@ -724,7 +733,7 @@ class ViewerSessionTest {
                 put("text", text)
             },
         )
-        val design = File(System.getProperty("hudExamples"), "columns/scoreboard.yml").readText()
+        val design = File(System.getProperty("hudExamples"), "columns/sidebar.yml").readText()
         edit(design, 5)
         val modern = Sidebar(
             "§cThe Nether",
@@ -768,7 +777,7 @@ class ViewerSessionTest {
             """.trimIndent(),
         )
         ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
-        val file = folder.resolve("scoreboard.yml")
+        val file = folder.resolve("sidebar.yml")
         val migrated = file.readText()
         assertContains(migrated, "content:")
         assertEquals(legacy.readText(), folder.resolve("config.yml.legacy-backup").readText())
@@ -1165,7 +1174,7 @@ class ViewerSessionTest {
             folder.resolve("advanced.yml").writeText("usingConfig: true")
             checkRavenhold(ViewerSession(null, folder), "Online: 1")
 
-            examples.resolve("ravenhold-vault/scoreboard.yml").copyTo(folder.resolve("scoreboard.yml"), overwrite = true)
+            examples.resolve("ravenhold-vault/sidebar.yml").copyTo(folder.resolve("sidebar.yml"), overwrite = true)
             val economy = IntegrationResponses(balances = mapOf("Alice" to 81.0))
             checkRavenhold(ViewerSession(null, folder, integrations = economy), "Coins: 81")
         } finally {

@@ -40,6 +40,14 @@ python3 apps/load-test/compare_standard.py /path/to/target.json /path/to/candida
 
 The command rejects incomplete reports, dirty checkouts and mismatched conditions. A change to shipped defaults requires a separate explanation and a matched-configuration comparison. Keep the original reports for the full metrics, including client costs and HUD packet volume. Put the table, check outcomes, uncertainties and any accepted regressions in the PR Evidence section. One pair cannot establish a regression.
 
+### Comparing revisions across the filename change
+
+The [configuration names](../../docs/adr/0026-version-configuration-independently-of-releases.md) changed in #800. A fresh server now generates `sidebar.yml`, `announcements.yml` and `integrations.yml`. Both `fixtures/static` and `fixtures/animated` now contain `sidebar.yml`, and `standard.py` replaces that file at reload. Reports from opposite sides of this change have different configuration, fixture and workload hashes, even for byte-identical YAML.
+
+For #816 keep the original reports and prepare a separate matched control. Use clean revisions with the same workload scripts and fixture names, the same generated filenames and identical file contents. Verify that every reload replaces the active Sidebar. Record the control revisions and their changes, and use the unchanged comparator for the matched pairs.
+
+### Acceptance test
+
 After accepting the EULA, run the opt-in acceptance test from the repository root.
 
 ```sh

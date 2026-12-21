@@ -53,6 +53,13 @@ function indexedRow(file: string, row: string[]) {
       </li>
     ))}
   </ul>
+  <h2>Existing installations</h2>
+  <p>
+    Keep editing <code>scoreboard.yml</code>, <code>announcer.yml</code> or <code>hooks.yml</code>
+    if you already use them. They have the same settings as <code>sidebar.yml</code>,
+    <code>announcements.yml</code> and <code>integrations.yml</code>, respectively. If both names
+    contain settings, validation reports both files. Keep settings in one file per feature.
+  </p>
   <h2>How to read a setting</h2>
   <p>
     A dot takes you one level deeper in the file. In <code>bars.*.progress</code>, the star stands
@@ -86,7 +93,9 @@ function indexedRow(file: string, row: string[]) {
       .trim()
       .toLowerCase()
       .replace(/tab[ -]?list/g, "player-list")
-      .replace("sidebar", "scoreboard")
+      .replace("scoreboard", "sidebar")
+      .replace("announcer", "announcements")
+      .replace("hooks", "integrations")
     const terms = query.split(/\s+/)
     let count = 0
     files.forEach(({ item, link, rows, results, examples }, i) => {

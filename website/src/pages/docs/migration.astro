@@ -41,7 +41,9 @@ import Code from "../../components/Code.astro"
     <p>
       The converter only writes to missing or empty files. If a feature file already contains
       settings, TitleManager keeps them. Apply any changes for that feature directly in its{" "}
-      <a href="/reference/">configuration file</a>.
+      <a href="/reference/">configuration file</a>. Check for <code>scoreboard.yml</code>,
+      <code>announcer.yml</code> and <code>hooks.yml</code> before adding a new file. The plugin
+      reads these names in place and reports a conflict if both names contain settings.
     </p>
   </div>
   <div>
@@ -56,11 +58,11 @@ import Code from "../../components/Code.astro"
         <a href="/reference/welcome/">welcome.yml</a> takes priority over both files.
       </dd>
       <dt>
-        <a href="/reference/scoreboard/">scoreboard.yml</a>
+        <a href="/reference/sidebar/">sidebar.yml</a>
       </dt>
       <dd class="ml-0 mb-5 text-muted">
         The first 15 lines of <code>scoreboard.lines</code> become the Sidebar{" "}
-        <a href="/docs/sidebar/#example-scoreboard-content">content in legacy line order</a>.
+        <a href="/docs/sidebar/#example-sidebar-content">content in legacy line order</a>.
       </dd>
       <dt>
         <a href="/reference/player-list/">player-list.yml</a>
@@ -70,11 +72,11 @@ import Code from "../../components/Code.astro"
         <code>tabmenu</code>.
       </dd>
       <dt>
-        <a href="/reference/announcer/">announcer.yml</a>
+        <a href="/reference/announcements/">announcements.yml</a>
       </dt>
       <dd class="ml-0 text-muted">
         Entries under <code>announcer.announcements</code> retain their names and intervals as{" "}
-        <a href="/docs/announcements/#example-announcer-legacy">legacy rotations</a>.
+        <a href="/docs/announcements/#example-announcements-legacy">legacy rotations</a>.
       </dd>
     </dl>
   </div>

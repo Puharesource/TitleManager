@@ -48,14 +48,14 @@ subtitle: '<shadow:#000000FF><gradient:red:gold>Go</gradient><st><!shadow>--</!s
 YAML
 (cd "$staging/shadows" && zip -q "$staging/shadows.zip" welcome-title.yml)
 mkdir -p "$staging/objects"
-cat > "$staging/objects/scoreboard.yml" <<'YAML'
+cat > "$staging/objects/sidebar.yml" <<'YAML'
 textFormat: minimessage
 title: Inventory
 rows:
   - {text: 'L<bold><sprite:item/diamond></bold>R', value: '<!shadow><head:%{player}></!shadow>'}
   - {text: '<sprite:block/stone><sprite:item/emerald>', value: '<head:%{player}:false>'}
 YAML
-(cd "$staging/objects" && zip -q "$staging/objects.zip" scoreboard.yml)
+(cd "$staging/objects" && zip -q "$staging/objects.zip" sidebar.yml)
 mkdir -p "$staging/welcome"
 cat > "$staging/welcome/welcome.yml" <<'YAML'
 selection: sequential
@@ -66,7 +66,7 @@ YAML
 (cd "$staging/welcome" && zip -q "$staging/welcome.zip" welcome.yml)
 mkdir -p "$staging/sidebar/animations"
 echo 'usingConfig: true' > "$staging/sidebar/advanced.yml"
-cat > "$staging/sidebar/scoreboard.yml" <<'YAML'
+cat > "$staging/sidebar/sidebar.yml" <<'YAML'
 title: Stats
 updateIntervalMilliseconds: 100
 rows:

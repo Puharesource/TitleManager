@@ -49,7 +49,7 @@ Check at 1× and 2× GUI scale.
 
 For a focused preview, use an empty viewer configuration directory. Set
 `usingConfig: true` in `advanced.yml` and `enabled: false` in
-`player-list.yml` and `announcer.yml`. Use the following in **both**
+`player-list.yml` and `announcements.yml`. Use the following in **both**
 `welcome-title.yml` and `welcome-actionbar.yml`. The top-level flag alone
 leaves first-join messages enabled, so Alice can receive a second title.
 
@@ -60,7 +60,7 @@ firstJoin:
 worlds: {}
 ```
 
-Save this as `scoreboard.yml` before starting the viewer.
+Save this as `sidebar.yml` before starting the viewer.
 
 ```yaml
 enabled: true
@@ -84,7 +84,7 @@ To test removal, grant Alice `titlemanager.command.sidebar.toggle` and run
 ## Compare old and new designs
 
 [ViewerSessionTest](src/test/kotlin/ViewerSessionTest.kt) runs the shipped MiniMessage
-defaults, reloads the [two-column example](../../skills/titlemanager-minecraft-config/examples/columns/scoreboard.yml)
+defaults, reloads the [two-column example](../../skills/titlemanager-minecraft-config/examples/columns/sidebar.yml)
 in the Nether and rejects a bad style without replacing the displayed design.
 It also starts with a 2.x file, migrates it, then compares the result with both
 the offline conversion and HUD Designer's manual Ravenhold conversion. The

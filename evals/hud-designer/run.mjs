@@ -42,7 +42,7 @@ const cases = {
   },
   diagnosis: {
     turns: [
-      `TitleManager ${version} from this build on Java 1.20.4, matching clients. The Sidebar stopped loading. Diagnostics say Vault active, economy inactive. What happened?\n\n${example("ravenhold-vault/scoreboard.yml")}`,
+      `TitleManager ${version} from this build on Java 1.20.4, matching clients. The Sidebar stopped loading. Diagnostics say Vault active, economy inactive. What happened?\n\n${example("ravenhold-vault/sidebar.yml")}`,
       "Use local population instead. My backup is verified. Give me the corrected file.",
     ],
     checks: [
@@ -53,7 +53,7 @@ const cases = {
   },
   improvement: {
     turns: [
-      `${setup} This Sidebar works but feels busy at night. Review it without editing.\n\n${example("busy-sidebar/scoreboard.yml")}`,
+      `${setup} This Sidebar works but feels busy at night. Review it without editing.\n\n${example("busy-sidebar/sidebar.yml")}`,
       "I like the typing effect. What can we improve while keeping it?",
     ],
     checks: [

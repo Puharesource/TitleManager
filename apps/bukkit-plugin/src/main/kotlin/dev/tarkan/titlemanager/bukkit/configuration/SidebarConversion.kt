@@ -11,9 +11,9 @@ import org.snakeyaml.engine.v2.nodes.SequenceNode
 import org.snakeyaml.engine.v2.nodes.Tag
 
 @Serializable
-data class SidebarConversion(val proposed: String, val comparisons: List<String>, val applied: Boolean)
+data class SidebarConversion(val proposed: String, val comparisons: List<String>, val applied: Boolean, val fileName: String)
 
-internal fun convertSidebar(source: String, sidebar: ScoreboardConfiguration): SidebarConversion? {
+internal fun convertSidebar(source: String, sidebar: ScoreboardConfiguration, fileName: String): SidebarConversion? {
     if (sidebar.rows != null && sidebar.worlds.values.all { it.rows != null }) return null
     try {
         val proposed = convertLayouts(source, sidebar)
@@ -25,9 +25,9 @@ internal fun convertSidebar(source: String, sidebar: ScoreboardConfiguration): S
                 add(compareLayout("World '$name'", world, converted.worlds.getValue(name)))
             }
         }
-        return SidebarConversion(proposed, comparisons, applied = false)
+        return SidebarConversion(proposed, comparisons, applied = false, fileName = fileName)
     } catch (error: Exception) {
-        throw ConfigurationLoadException(ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME, error)
+        throw ConfigurationLoadException(fileName, error)
     }
 }
 

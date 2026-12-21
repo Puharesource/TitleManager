@@ -378,7 +378,7 @@ const playerList: Settings = {
 }
 export const displays: Record<string, Settings> = {
   "boss-bars.yml": boss,
-  "scoreboard.yml": sidebar,
+  "sidebar.yml": sidebar,
   "actionbar.yml": actionbar,
   "player-list.yml": playerList,
 }

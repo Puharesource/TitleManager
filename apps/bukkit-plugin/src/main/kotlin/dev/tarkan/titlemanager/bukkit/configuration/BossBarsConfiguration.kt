@@ -142,7 +142,7 @@ internal class BossBarPresentation(val path: String, val bar: BossBarDefinition,
 
     // Only a whole-property reference has a known frame type. A fragment such
     // as the number in segmented-${count} is checked after composition.
-    fun validateFrames(files: Map<String, Path>, parser: IntermediaryParser) {
+    fun validateFrames(files: Map<String, Path>, parser: IntermediaryParser, sourceFile: String) {
         for ((field, source) in sources) {
             val visited = mutableSetOf<Path>()
             fun check(input: String, location: String) {
@@ -162,7 +162,7 @@ internal class BossBarPresentation(val path: String, val bar: BossBarDefinition,
                         "progress.max" -> number != null && number > 0
                         else -> true
                     }
-                    if (!valid) throw ConfigurationException("${this.file}: $path.$field: $location: invalid value '$input'")
+                    if (!valid) throw ConfigurationException("$sourceFile: $path.$field: $location: invalid value '$input'")
                 }
             }
             if (source.dynamic()) check(source, path)

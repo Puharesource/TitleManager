@@ -45,6 +45,17 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `validation rejects conflicting names before staging legacy migration and never writes to the source`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("config.yml").writeText("scoreboard: {enabled: true}")
+        candidate.resolve("scoreboard.yml").writeText("enabled: false")
+        candidate.resolve("sidebar.yml").writeText("enabled: true")
+        val problem = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(problem, "scoreboard.yml")
+        assertContains(problem, "sidebar.yml")
+    }
+
+    @Test
     fun `older paths identify custom art without an alternative and respect intentional omissions`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("icons.yml").writeText("icons: {decoration: {sprite: 'hud:item/logo', fallback: ''}}")
@@ -157,7 +168,7 @@ class ValidatorCliTest {
         val older = report(candidate, 0, "--server-version=1.21.3")
         val warnings = older.getValue("warnings").jsonArray.map { it.jsonPrimitive.content }.filter { "shadow" in it }
         for (source in listOf(
-            "scoreboard.yml: scoreboard row 1 text",
+            "sidebar.yml: scoreboard row 1 text",
             "animations/warning.txt: frame 3",
             "animations/recipient.txt: frame 5",
         )) {
@@ -257,7 +268,7 @@ class ValidatorCliTest {
     fun `rotation edits diagnose forced alternation, unstable positions and duplicate IDs offline`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         examples.resolve("announcements").toFile().copyRecursively(candidate.toFile())
-        val file = candidate.resolve("announcer.yml")
+        val file = candidate.resolve("announcements.yml")
         val edited = file.readText()
             .replace("selection: weighted", "selection: weighted\n    avoidRepeats: true")
             .replace("weight: 5", "weight: 90").replace("weight: 2", "weight: 10")
@@ -268,7 +279,7 @@ class ValidatorCliTest {
         assertContains(warnings.single { "schedules.tours.messages[1]" in it }, "reorder")
         file.writeText(edited.replace("id: exit", "id: entrance"))
         val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
-        for (detail in listOf("announcer.yml", "schedules.tours.messages[2]", "entrance", "messages[0]")) {
+        for (detail in listOf("announcements.yml", "schedules.tours.messages[2]", "entrance", "messages[0]")) {
             assertContains(error, detail)
         }
     }
@@ -498,7 +509,7 @@ class ValidatorCliTest {
         val original = background.readText()
         background.writeText(original.replace("reward:", "gift:"))
         val reference = report(candidate, 1).getValue("errors").toString()
-        for (detail in listOf("announcer.yml", "actionbar.reference", "reward")) assertContains(reference, detail)
+        for (detail in listOf("announcements.yml", "actionbar.reference", "reward")) assertContains(reference, detail)
 
         background.writeText(original)
         candidate.resolve("animations/status.txt").deleteExisting()
@@ -1208,8 +1219,8 @@ class ValidatorCliTest {
         examples.resolve("designs/classic").toFile().copyRecursively(candidate.toFile())
         examples.resolve("welcome-title.yml").copyTo(candidate.resolve("welcome-title.yml"), overwrite = true)
         examples.resolve("ravenhold/player-list.yml").copyTo(candidate.resolve("player-list.yml"), overwrite = true)
-        val sidebar = candidate.resolve("scoreboard.yml")
-        examples.resolve("ravenhold-vault/scoreboard.yml").copyTo(sidebar, overwrite = true)
+        val sidebar = candidate.resolve("sidebar.yml")
+        examples.resolve("ravenhold-vault/sidebar.yml").copyTo(sidebar, overwrite = true)
 
         assertContains(report(candidate, 1).getValue("errors").toString(), "animations/ravenhold.txt")
         examples.resolve("ravenhold/animations").toFile().copyRecursively(candidate.resolve("animations").toFile())
@@ -1219,7 +1230,7 @@ class ValidatorCliTest {
         val rejected = report(candidate, 1, *evidence)
         assertContains(rejected.getValue("errors").toString(), "%{balance}")
 
-        examples.resolve("ravenhold/scoreboard.yml").copyTo(sidebar, overwrite = true)
+        examples.resolve("ravenhold/sidebar.yml").copyTo(sidebar, overwrite = true)
         val corrected = report(candidate, 0, *evidence)
         assertEquals(rejected.getValue("assumptions"), corrected.getValue("assumptions"))
         assertTrue(corrected.getValue("errors").jsonArray.isEmpty())
@@ -1231,13 +1242,13 @@ class ValidatorCliTest {
     fun `reviewing the busy Sidebar leaves it untouched and the requested calmer version preserves its rows`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val file = candidate.resolve("scoreboard.yml")
-        examples.resolve("busy-sidebar/scoreboard.yml").copyTo(file)
+        examples.resolve("busy-sidebar/sidebar.yml").copyTo(file)
         validate(candidate, 0)
 
         val before = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, candidate).scoreboardConfiguration
         assertEquals("&8\${text_write:Ravenhold}", before.title)
         assertEquals(50L, before.updateIntervalMilliseconds)
-        examples.resolve("ravenhold/scoreboard.yml").copyTo(file, overwrite = true)
+        examples.resolve("ravenhold/sidebar.yml").copyTo(file, overwrite = true)
         val after = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, candidate).scoreboardConfiguration
         assertEquals("&6Ravenhold", after.title)
         assertEquals(1000L, after.updateIntervalMilliseconds)

@@ -237,7 +237,7 @@ class TitleManagerPluginScoreboardTest : TitleManagerPluginMockBukkitTestSupport
         try {
             val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             server.pluginManager.disablePlugin(plugin)
-            plugin.dataFolder.resolve("scoreboard.yml").writeText(
+            plugin.dataFolder.resolve("sidebar.yml").writeText(
                 """
                 rows: [Home]
                 worlds:

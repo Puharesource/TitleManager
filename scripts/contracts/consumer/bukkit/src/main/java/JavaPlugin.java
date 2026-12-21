@@ -10,5 +10,6 @@ public final class JavaPlugin {
             throw new AssertionError(text);
         }
         KotlinPluginKt.checkIcon();
+        KotlinPluginKt.checkGradient();
     }
 }

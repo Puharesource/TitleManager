@@ -54,7 +54,7 @@ class StandardTest(unittest.TestCase):
                 if not phase.startswith("reload-"):
                     self.assertGreaterEqual(sample["ticks"], 100)
                     self.assertGreater(sample["server"]["retainedBytes"], 0)
-        self.assertIn("animated/scoreboard.yml", report["metadata"]["fixtures"])
+        self.assertIn("animated/sidebar.yml", report["metadata"]["fixtures"])
         for phase in ["broadcast", "world-change", "world-broadcast"]:
             self.assertEqual(report["phases"][phase]["verifiedPlayers"], 100)
             self.assertGreater(report["phases"][phase]["plugin"]["mainCalls"], 0)
@@ -86,7 +86,7 @@ class StandardTest(unittest.TestCase):
         self.assertIn("world-broadcast", result.stdout)
         with tempfile.TemporaryDirectory() as directory:
             candidate = Path(directory) / "candidate.json"
-            report["metadata"]["fixtures"]["animated/scoreboard.yml"] = "changed"
+            report["metadata"]["fixtures"]["animated/sidebar.yml"] = "changed"
             candidate.write_text(json.dumps(report))
             result = subprocess.run(
                 ["python3", compare, path, candidate],
