@@ -432,32 +432,22 @@ class AnnouncerService internal constructor(
         // A delayed Milestone retains its output. Other sends resolve the current format at delivery.
         fun output() = milestone ?: displays
         val activation = Activation(now, owner)
-        fun track(player: Player, part: Part, handle: AutoCloseable?) {
-            if (handle == null) return
-            if (owner === plugin) return activation.own(handle)
-            val display = Display(owner, handle)
-            visible.getOrPut(player) { mutableMapOf() }[part] = display
-            activation.own(display)
-        }
         // A foreground or chat belongs to a connection. Only shared bars follow identities.
         var connections: List<WeakReference<Player>>? = null
         fun each(delay: TitleManagerDuration, show: (Player) -> Unit) {
             if (delay.quantity == 0L) return recipients.forEach(show)
             val targets = connections ?: recipients.map(::WeakReference).also { connections = it }
             activation.after(delay) {
-                for (target in targets) {
-                    val player = target.get() ?: continue
-                    if (player.isOnline && plugin.server.getPlayer(player.uniqueId) === player) show(player)
-                }
+                showOnline(targets, show)
             }
         }
         val message = entry.message
         if (message.title != null || message.subtitle != null) {
             val part = if (message.title == null) Part.SUBTITLE else Part.TITLE
-            each(message.delay) { track(it, part, output().title(it, message)) }
+            each(message.delay) { activation.track(it, part, output().title(it, message)) }
         }
         message.actionbar?.let { bar ->
-            each(message.actionbarDelay) { track(it, Part.ACTIONBAR, output().actionbar(it, bar)) }
+            each(message.actionbarDelay) { activation.track(it, Part.ACTIONBAR, output().actionbar(it, bar)) }
         }
         message.bossBar?.let { bar ->
             activation.after(message.bossBarDelay) { activation.own(output().bossBar(audience, bar, owner)) }
@@ -466,6 +456,21 @@ class AnnouncerService internal constructor(
             each(message.delay) { output().chat(it, entry.chat) }
         }
         return activation
+    }
+
+    private fun Activation.track(player: Player, part: Part, handle: AutoCloseable?) {
+        if (handle == null) return
+        if (owner === plugin) return own(handle)
+        val display = Display(owner, handle)
+        visible.getOrPut(player) { mutableMapOf() }[part] = display
+        own(display)
+    }
+
+    private fun showOnline(targets: List<WeakReference<Player>>, show: (Player) -> Unit) {
+        for (target in targets) {
+            val player = target.get() ?: continue
+            if (player.isOnline && plugin.server.getPlayer(player.uniqueId) === player) show(player)
+        }
     }
 
     private fun sendAnnouncement(name: String, announcement: LegacyAnnouncement) {

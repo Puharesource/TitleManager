@@ -2052,26 +2052,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
             val lifetime = display.lifetime
             val elapsed = start.elapsedNow().inWholeMilliseconds
             if (lifetime == ActionbarLifetime.Native) {
-                val live = display.playback
-                if (nativeRemaining(elapsed) > 0) {
-                    if (live != null && !actionbarSuspended && (resuming || elapsed - lastSample >= live.interval)) {
-                        lastSample = elapsed
-                        val frame = live.current()
-                        if (resuming || frame != lastSent) present(frame)
-                    } else if (resuming) {
-                        lastSent?.let(::present)
-                    }
-                    return
-                }
-                if (live != null) {
-                    finishForeground(clear = timeline.visible(elapsed))
-                    return
-                }
-                task.cancel()
-                display.timer = null
-                visibleActionbar = null
-                if (display.job?.isCompleted == true) foreground = null
-                if (player.isOnline && !showBackground(restore = true) && timeline.visible(elapsed)) clearActionbar()
+                updateNative(elapsed, resuming)
             } else if (lifetime is ActionbarLifetime.Timed && expired(lifetime.duration, elapsed)) {
                 when (lifetime.expiration) {
                     ActionbarLifetime.Expiration.CLEAR -> finishForeground(clear = !resuming)
@@ -2082,15 +2063,46 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
                     }
                 }
             } else if (!actionbarSuspended) {
-                val playback = checkNotNull(display.playback)
-                val current = if (resuming || elapsed - lastSample >= playback.interval) {
-                    lastSample = elapsed
-                    playback.current()
-                } else {
-                    lastSent ?: return
-                }
-                if (resuming || current != lastSent || timeline.refreshDue(elapsed)) present(current)
+                updatePlayback(elapsed, resuming)
             }
+        }
+
+        private fun updatePlayback(elapsed: Long, resuming: Boolean) {
+            val playback = checkNotNull(display.playback)
+            val current = if (resuming || elapsed - lastSample >= playback.interval) {
+                lastSample = elapsed
+                playback.current()
+            } else {
+                lastSent ?: return
+            }
+            if (resuming || current != lastSent || timeline.refreshDue(elapsed)) present(current)
+        }
+
+        private fun updateNative(elapsed: Long, resuming: Boolean) {
+            val live = display.playback
+            if (nativeRemaining(elapsed) > 0) {
+                if (live != null && !actionbarSuspended && (resuming || elapsed - lastSample >= live.interval)) {
+                    lastSample = elapsed
+                    val frame = live.current()
+                    if (resuming || frame != lastSent) present(frame)
+                } else if (resuming) {
+                    lastSent?.let(::present)
+                }
+                return
+            }
+            if (live != null) {
+                finishForeground(clear = timeline.visible(elapsed))
+                return
+            }
+            endNativePlayback(elapsed)
+        }
+
+        private fun endNativePlayback(elapsed: Long) {
+            task.cancel()
+            display.timer = null
+            visibleActionbar = null
+            if (display.job?.isCompleted == true) foreground = null
+            if (player.isOnline && !showBackground(restore = true) && timeline.visible(elapsed)) clearActionbar()
         }
 
         private fun expired(duration: TitleManagerDuration, elapsed: Long) = when (duration.clock) {

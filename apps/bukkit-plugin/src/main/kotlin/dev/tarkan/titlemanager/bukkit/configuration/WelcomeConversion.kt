@@ -79,17 +79,21 @@ internal fun convertWelcome(config: ConfigurationManager, split: Map<String, Str
             }
         }
     }
+    root.mergeExtensions(split)
+    return root.renderYaml()
+}
+
+private fun MappingNode.mergeExtensions(split: Map<String, String?>) {
     for ((name, source) in split) {
         if (source.isNullOrEmpty()) continue
         try {
             val extensions = parseMapping(source).value.firstOrNull { (it.keyNode as ScalarNode).value == "extensions" } ?: continue
             // Preserve each subtree. Reloading the staged file rejects duplicate provider ids.
-            root.mapping("extensions").value.addAll((extensions.valueNode as MappingNode).value)
+            mapping("extensions").value.addAll((extensions.valueNode as MappingNode).value)
         } catch (error: Exception) {
             throw ConfigurationLoadException(name, error)
         }
     }
-    return root.renderYaml()
 }
 
 private fun MappingNode.greeting(title: SplitTitle?, bar: SplitActionbar?) {

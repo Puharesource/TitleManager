@@ -61,21 +61,9 @@ private fun SourceValue.countdown(dates: CountdownDates): CountdownDefinition {
         "player" -> CountdownScope.PLAYER
         else -> fields.getValue("scope").fail("Expected global or player")
     }
-    val policy = fields["onDisconnect"]?.optional()?.let { input ->
-        if (scope != CountdownScope.PLAYER) input.fail("onDisconnect requires player scope")
-        val value = DisconnectPolicy.entries.find { it.name.lowercase() == input.text() } ?: input.fail("Expected continue, pause or cancel")
-        if (absolute && value == DisconnectPolicy.PAUSE) input.fail("Cannot pause an absolute Countdown")
-        value
-    } ?: DisconnectPolicy.CONTINUE
+    val policy = fields["onDisconnect"]?.optional()?.disconnectPolicy(scope, absolute) ?: DisconnectPolicy.CONTINUE
 
-    val clock = (timing as? CountdownTiming.Relative)?.duration?.clock ?: TitleManagerDuration.Clock.ELAPSED
-    val milestones = buildMap {
-        for ((key, message) in fields["milestones"]?.mapping().orEmpty()) {
-            val threshold = SourceValue.Scalar(message.location, key).duration()
-            if (threshold.clock != clock) message.conflict("countdown.clock", "Use the Countdown's $clock clock")
-            if (put(threshold, message) != null) message.conflict("countdown.duplicate", "Use distinct Milestone thresholds")
-        }
-    }
+    val milestones = fields["milestones"]?.milestones(timing).orEmpty()
     return CountdownDefinition(
         timing,
         automatic,
@@ -89,6 +77,24 @@ private fun SourceValue.countdown(dates: CountdownDates): CountdownDefinition {
         fields["onComplete"]?.optional(),
         fields["onCancel"]?.optional(),
     )
+}
+
+private fun SourceValue.disconnectPolicy(scope: CountdownScope, absolute: Boolean): DisconnectPolicy {
+    if (scope != CountdownScope.PLAYER) fail("onDisconnect requires player scope")
+    val value = DisconnectPolicy.entries.find { it.name.lowercase() == text() } ?: fail("Expected continue, pause or cancel")
+    if (absolute && value == DisconnectPolicy.PAUSE) fail("Cannot pause an absolute Countdown")
+    return value
+}
+
+private fun SourceValue.milestones(timing: CountdownTiming): Map<TitleManagerDuration, SourceValue> {
+    val clock = (timing as? CountdownTiming.Relative)?.duration?.clock ?: TitleManagerDuration.Clock.ELAPSED
+    return buildMap {
+        for ((key, message) in mapping()) {
+            val threshold = SourceValue.Scalar(message.location, key).duration()
+            if (threshold.clock != clock) message.conflict("countdown.clock", "Use the Countdown's $clock clock")
+            if (put(threshold, message) != null) message.conflict("countdown.duplicate", "Use distinct Milestone thresholds")
+        }
+    }
 }
 
 private fun SourceValue.formatter() = when (val format = text()) {

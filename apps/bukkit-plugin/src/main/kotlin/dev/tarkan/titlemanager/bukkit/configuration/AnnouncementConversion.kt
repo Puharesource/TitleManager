@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
+import dev.tarkan.titlemanager.minecraft.authoring.LegacyAnnouncement
 import kotlinx.serialization.Serializable
 import org.snakeyaml.engine.v2.common.FlowStyle
 import org.snakeyaml.engine.v2.common.ScalarStyle
@@ -29,16 +30,7 @@ internal fun convertAnnouncements(source: String, config: AnnouncerConfiguration
         timings.put("fadeIn", duration("${legacy.timings.fadeIn}t"))
         timings.put("stay", duration("${legacy.timings.stay}t"))
         timings.put("fadeOut", duration("${legacy.timings.fadeOut}t"))
-        val entries = List(maxOf(legacy.titles.size, legacy.actionbar.size)) { index ->
-            val entry = MappingNode(Tag.MAP, mutableListOf(), FlowStyle.BLOCK)
-            legacy.titles.getOrNull(index)?.let { title ->
-                val parts = title.splitTypedLineBreak(2)
-                if (parts.first().isNotEmpty() || parts.size == 1) entry.put("title", quotedText(parts.first()))
-                parts.getOrNull(1)?.let { entry.put("subtitle", quotedText(it)) }
-            }
-            legacy.actionbar.getOrNull(index)?.let { entry.put("actionbar", quotedText(it)) }
-            entry
-        }
+        val entries = legacy.messages()
         schedule.put("messages", SequenceNode(Tag.SEQ, entries, FlowStyle.BLOCK))
     }
     // Keep unrelated settings and comments outside the emitted schedules.
@@ -61,6 +53,17 @@ internal fun convertAnnouncements(source: String, config: AnnouncerConfiguration
         }
     }
     return lines.joinToString(if ("\r\n" in source) "\r\n" else "\n")
+}
+
+private fun LegacyAnnouncement.messages() = List(maxOf(titles.size, actionbar.size)) { index ->
+    val entry = MappingNode(Tag.MAP, mutableListOf(), FlowStyle.BLOCK)
+    titles.getOrNull(index)?.let { title ->
+        val parts = title.splitTypedLineBreak(2)
+        if (parts.first().isNotEmpty() || parts.size == 1) entry.put("title", quotedText(parts.first()))
+        parts.getOrNull(1)?.let { entry.put("subtitle", quotedText(it)) }
+    }
+    actionbar.getOrNull(index)?.let { entry.put("actionbar", quotedText(it)) }
+    entry
 }
 
 private fun String.replaceFlow(legacy: NodeTuple, existing: NodeTuple?, schedules: MappingNode): String {

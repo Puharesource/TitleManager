@@ -87,6 +87,18 @@ internal class BossBarPresentation(val path: String, val bar: BossBarDefinition,
     val dynamicProgress = progress.countdown != null || progress.value == "remaining" || progress.value == "elapsed" ||
         listOfNotNull(progress.value, progress.current, progress.max).any { it.dynamic() }
 
+    private fun validFrame(field: String, input: String): Boolean {
+        val number = input.toDoubleOrNull()?.takeIf(Double::isFinite)
+        return when (field) {
+            "color" -> bossBarColor(input) != null
+            "style" -> bossBarStyle(input) != null
+            "progress" -> number != null && number in 0.0..100.0
+            "progress.current" -> number != null
+            "progress.max" -> number != null && number > 0
+            else -> true
+        }
+    }
+
     // Only a whole-property reference has a known frame type. A fragment such
     // as the number in segmented-${count} is checked after composition.
     fun validateFrames(files: Map<String, Path>, parser: IntermediaryParser, sourceFile: String) {
@@ -100,16 +112,7 @@ internal class BossBarPresentation(val path: String, val bar: BossBarDefinition,
                         check(frame.text, "animations/${file.name}: frame ${index + 1}")
                     }
                 } else if (!input.dynamic()) {
-                    val number = input.toDoubleOrNull()?.takeIf(Double::isFinite)
-                    val valid = when (field) {
-                        "color" -> bossBarColor(input) != null
-                        "style" -> bossBarStyle(input) != null
-                        "progress" -> number != null && number in 0.0..100.0
-                        "progress.current" -> number != null
-                        "progress.max" -> number != null && number > 0
-                        else -> true
-                    }
-                    if (!valid) throw ConfigurationException("$sourceFile: $path.$field: $location: invalid value '$input'")
+                    if (!validFrame(field, input)) throw ConfigurationException("$sourceFile: $path.$field: $location: invalid value '$input'")
                 }
             }
             if (source.dynamic()) check(source, path)
