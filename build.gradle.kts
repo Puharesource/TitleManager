@@ -6,7 +6,6 @@ plugins {
     id("org.jetbrains.kotlinx.kover") version "0.9.11" apply false
     id("org.jetbrains.dokka") version "2.3.1" apply false
     id("org.jetbrains.dokka-javadoc") version "2.3.1" apply false
-    id("org.jetbrains.qodana") version "2026.3.2" apply false
     id("org.sonarqube") version "7.6.0.18749"
 }
 

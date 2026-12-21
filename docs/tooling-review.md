@@ -1,6 +1,6 @@
 # TitleManager 3.0.0 tooling and dependency review
 
-This review covers commit `4154eea5bf1e5474a3462918cf8bed8c275d2754`. Measurements come from the packaged plugin and isolated experiments. The [dependency policy](adr/0027-measure-the-cost-of-shipped-dependencies.md) and [Doctor workflow](adr/0028-run-titlemanager-doctor-before-pull-requests.md) record the decisions for 3.0.0. The proposed tooling has not yet been applied to the build.
+This review covers commit `4154eea5bf1e5474a3462918cf8bed8c275d2754`. Measurements come from the packaged plugin and isolated experiments. The [dependency policy](adr/0027-measure-the-cost-of-shipped-dependencies.md) and [Doctor workflow](adr/0028-run-titlemanager-doctor-before-pull-requests.md) record the decisions for 3.0.0. The scanner follow-up below records the decision from [#762](https://github.com/Puharesource/TitleManager/issues/762).
 
 ## What ships
 
@@ -53,11 +53,36 @@ The [catalog](../settings.gradle.kts) includes unused Okio and datetime aliases 
 
 ### Qodana
 
-JetBrains [documents JVM Community for Java, Kotlin and Groovy](https://www.jetbrains.com/help/qodana/jvm.html). The [workflow](../.github/workflows/qodana_code_quality.yml) uses the 2026.3.2 action. The [configuration](../qodana.yaml) selects a floating image and the starter profile. It sets no explicit local [failure threshold](https://www.jetbrains.com/help/qodana/quality-gate.html).
+**We retired the advisory workflow, starter profile and unused Gradle plugin declaration.** The [workflow at the audited revision](https://github.com/Puharesource/TitleManager/blob/4154eea5bf1e5474a3462918cf8bed8c275d2754/.github/workflows/qodana_code_quality.yml) used action 2026.3.2 and a floating JVM Community image. Two successful jobs set project JDK 25 and then continued past the same failed Gradle import.
 
-The [scan on this commit](https://github.com/Puharesource/TitleManager/actions/runs/50540831355/job/155948078557) finished green despite a failed Paperweight patch step in `:modules:hud-paper-json:paperweightUserdevSetup` and missing core Kotlin project metadata during HUD client import. The log separately reports 47 sanity findings and 596 inspection findings. Of the latter, 201 concern multi-dollar interpolation, 161 positional destructuring and 114 destructured names. Treat the results as leads until import succeeds.
+| Scan step | Duration | Sanity findings | Inspection findings |
+| --- | ---: | ---: | ---: |
+| [PR at `e6329f62`](https://github.com/Puharesource/TitleManager/actions/runs/50533554881/job/155925257086) | 4m 23s | 3 | 0 |
+| [Push at `4154eea5`](https://github.com/Puharesource/TitleManager/actions/runs/50540831355/job/155948078557) | 9m 39s | 47 | 596 |
 
-Keep Qodana advisory while testing a pinned image, a matching JDK and a reproducible Gradle import. Require proof that the intended modules were analysed and that an intentionally broken sample triggers the expected check. Separate analysis failures from code findings. Only then baseline reviewed debt and gate new actionable findings. If it adds no reliable signal over the local checks, retire the workflow. Do not baseline the failed import.
+Paperweight finished the Paperclip patch but threw during `applyDevBundlePatches` for `:modules:hud-paper-json` (Paper 1.20.2). The log omits the underlying exception. Import continued without the core `kotlin-project-structure-metadata.json` needed to resolve HUD client `commonMain` and `commonTest`. The push log shows no run of `:modules:core:generateProjectStructureMetadata`. Neither job establishes coverage of these projects, even the one reporting zero inspection findings.
+
+The push reported 201 multi-dollar interpolation suggestions, 161 positional destructuring suggestions and 114 destructured name mismatches. Other leads outside the [detekt pilot](detekt.md) included three misplaced regex anchors and two resource handling warnings. We could not establish any distinct, reliable defects from the partial import. Do not baseline these results.
+
+#### Replacement checks
+
+Keep `./gradlew check` in [CI](../.github/workflows/ci.yml) for compilation and tests, ktlint for formatting and the pinned detekt CLI for Kotlin source checks. Light mode cannot verify imports or replace type-aware inspections. To repeat the focused checks from #762, use JDK 25 and a disposable checkout with cached dependencies.
+
+```sh
+set -e
+./gradlew --offline paperweightUserdevSetup prepareKotlinIdeaImport \
+  :modules:hud-paper-json:compileKotlin \
+  :modules:hud-client:compileKotlinJvm :modules:hud-client:compileKotlinJs
+test -s modules/core/build/kotlinProjectStructureMetadata/kotlin-project-structure-metadata.json
+python3 scripts/test_detekt.py
+```
+
+- **Unavailable project.** Changing the HUD client's core dependency to `:modules:missingCore` or the Paper JSON development bundle version to `1.20.2-unavailable-probe` separately made Gradle exit 1 during configuration. With the original inputs, all four Paperweight setups used cached artifacts, HUD client import preparation generated core metadata and all three compilations passed. This verifies the Gradle inputs. It does not reproduce the cold patch failure or certify an IDE import.
+- **Defect and repair.** The [scanner tests](../scripts/test_detekt.py) add `equals` without `hashCode` to a HUD client source in a temporary repository. Detekt reported `EqualsWithHashCodeExist` (exit 1), then no findings after repair (exit 0). A disabled rule set failed the scanner probe (exit 2). Comparing `8d650a97` with `4154eea5` inspected 472 Kotlin files across 45 source directories in 10.5 seconds on macOS ARM64 with the cached CLI. It reported 79 existing findings and zero new ones.
+
+#### Sonar
+
+Keep the existing `sonar` task. On 2026-12-21, the checked-in workflows, GitHub checks and statuses on `main`, repository webhook hosts and Actions secret names showed no Sonar integration. The [public analysis lookup](https://sonarcloud.io/api/project_analyses/search?project=tarkan_titlemanager&ps=1) returned 404 and the organization project search required authentication. Private or external consumers remain unverified. No new Gradle scanner is needed.
 
 ### Local scanner trial
 
@@ -116,7 +141,7 @@ end_of_line = crlf
 | Dependency analysis | Use Gradle dependency reports and archive inspection first. Pilot [Dependency Analysis Gradle Plugin](https://github.com/autonomousapps/dependency-analysis-gradle-plugin) on JVM projects. Check advice against reflection, service registration and shading. Its JVM analysis cannot certify JS or native consumers. |
 | Updates and supply chain | Keep wrapper checksums, frozen web lockfiles and npm audit. Add automated dependency update review including Actions. Stage [Gradle verification](https://docs.gradle.org/current/userguide/dependency_verification.html) with reviewed metadata. [Locking](https://docs.gradle.org/current/userguide/dependency_locking.html) alone cannot freeze the content of legacy Spigot snapshots. |
 | Security scanning | Check existing repository-level settings before adding workflows. Use CodeQL for supported languages with extraction coverage checks. The [support table](https://codeql.github.com/docs/codeql-overview/supported-languages-and-frameworks/) reviewed lists Kotlin through 2.4.2x. TitleManager uses 2.5.0. [No-build Java scans omit Kotlin](https://docs.github.com/en/code-security/reference/code-scanning/troubleshoot-analysis-errors/kotlin-detected-in-no-build). Do not count those as Kotlin coverage. |
-| Existing Gradle analysis plugins | The root build declares Kover and Qodana with `apply false`. No project applies them. Sonar is configured but no checked-in workflow invokes it. Verify any external Sonar use, then remove unused wiring. Add coverage reporting only for a decision it will inform. Keep Qodana's Action independent of the Gradle plugin. |
+| Existing Gradle analysis plugins | See the [scanner follow-up](#qodana) for Qodana and Sonar. Kover is declared with `apply false`. Add coverage reporting only for a decision it will inform. |
 | Build and release | Keep Kotlin Multiplatform, Gradle wrapper, JDK toolchain resolver, Shadow packaging checks, Paperweight where NMS requires it, Dokka and Hangar publishing. Replace unused no-op convention plugins with actual shared conventions or remove them. Investigate Gradle 10 deprecations for project properties and task-time project access. |
 | Testing | Keep Kotlin Test, Jupiter, MockK, MockBukkit, coroutine tests and schema checks scoped to tests. Retain the independent packet simulation, Netty and Commons Compress there. The Java Aspire host and Python harness remain separate from normal CI. Preserve the [Paper prerequisites](../apps/load-test/README.md). |
 | Website | Keep Astro, Bun, Vite Plus formatting and linting, template checks, TypeScript, unit tests and Playwright. Run `bun run verify` in `website/` for full checks, including example validation separately as in [Docs CI](../.github/workflows/docs.yml). React Doctor fits the React code in `docs/site/` only. |
