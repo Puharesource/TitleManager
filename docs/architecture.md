@@ -69,17 +69,17 @@ Use the [API compatibility rules](adr/0016-define-stable-consumer-and-extension-
 
 ## Evidence required for stable 3.0.0
 
-Each item below requires implementation evidence. Prove native compilation and the independent platform contract before freezing the APIs.
+The [candidate verification report](candidate.md) records the tested revisions, artifacts, known limits and proposed compatibility baseline. These checks cover the pre-release candidate. The first stable release still needs its own [immutable fixture](contracts.md#compare-against-a-released-jvm-fixture).
 
 - [x] Run a [standalone quest panel](../engine/animation/README.md#run-the-standalone-game) that uses the engine to animate its own display without Minecraft dependencies.
-- [ ] Verify supported Minecraft formatting against Adventure on every supported Minecraft target.
+- [x] Verify supported Minecraft formatting against Adventure on every supported Minecraft target.
 - [x] [Compare playback on macOS ARM64, JVM and Chromium](contracts.md#compare-playback-on-macos-arm64-jvm-and-chromium) using the same inputs and supplied times.
 - [x] Run the [platform compatibility suite](../testing/platform-conformance/README.md) against an independent in-memory implementation without Bukkit or NMS. Retain separate [packet verification](adr/0002-verify-packet-generation-independently-of-titlemanager.md) for server adapters.
 - [x] Run an [embedded Bukkit integration](../scripts/contracts/embedded/README.md) without the TitleManager plugin installed. Verify that disabled services stay inactive and shutdown leaves borrowed resources usable.
 - [x] Build an [external animation](../engine/animation/README.md#register-and-test-extensions) using only published extension contracts. Register it, play it and remove it without changing existing name resolution.
-- [ ] Run previously compiled Java and Kotlin consumers and extensions against the packaged candidate, then recompile their source. Establish the stable baseline for future 3.x comparisons.
-- [ ] Exercise existing configurations, migration previews, conflicting filenames and both expression grammars. Compare the resulting HUD behaviour and verify that failed validation preserves the active design.
-- [ ] Meet the [performance requirements](agents/performance.md), including exact Scenario counts, CPU and memory comparisons and the 100-player Standard Paper profile for runtime changes.
-- [ ] Demonstrate that CI enforces dependency direction, package ownership, stable API checks and resolution of published artifacts from outside the repository.
-- [ ] Show the JAR size and dependency changes against the PR target. Verify that optional dependencies stay out of consumers that do not request them.
+- [x] Run previously compiled Java and Kotlin consumers and extensions against the packaged candidate, then recompile their source. Record and replay the proposed baseline for future 3.x comparisons.
+- [x] Exercise existing configurations, migration previews, conflicting filenames and both expression grammars. Compare the resulting HUD behaviour and verify that failed validation preserves the active design.
+- [x] Meet the [performance requirements](agents/performance.md), including exact Scenario counts, CPU and memory comparisons and the 100-player Standard Paper profile for runtime changes.
+- [x] Demonstrate that CI enforces dependency direction, package ownership, stable API checks and resolution of published artifacts from outside the repository.
+- [x] Show the JAR size and dependency changes against the PR target. Verify that optional dependencies stay out of consumers that do not request them.
 - [x] [Verify](../scripts/doctor/test_doctor.py) that Doctor leaves an ordinary commit alone and cleans only the PR's changed files across multiple commits. Confirm that read-only verification leaves the worktree unchanged.

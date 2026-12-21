@@ -7,7 +7,45 @@ import unittest
 from pathlib import Path
 from zipfile import ZipFile
 
+from compatibility import copy_signatures
+
 CHECK = Path(__file__).with_name("architecture.py").resolve()
+
+
+class SignatureArchiveTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.source = Path(directory.name) / "source"
+        self.archive = Path(directory.name) / "signatures"
+        subprocess.run(["git", "init", "--quiet", self.source], check=True)
+
+    def track_signature(self):
+        path = Path("platforms/bukkit/api/api/api.api")
+        (self.source / path).parent.mkdir(parents=True)
+        (self.source / path).write_text("public class Example")
+        subprocess.run(["git", "add", path], cwd=self.source, check=True)
+        return path
+
+    def test_only_checked_in_signatures_survive_a_docs_build(self):
+        path = self.track_signature()
+        generated = self.source / "platforms/bukkit/api/build/dokka/html/api"
+        (generated / "dev.tarkan.titlemanager.bukkit.api").mkdir(parents=True)
+        (generated / "unreviewed.api").write_text("generated")
+        copy_signatures(self.source, self.archive)
+        self.assertEqual([self.archive / path], list(self.archive.rglob("*.api")))
+        self.assertEqual("public class Example", (self.archive / path).read_text())
+
+    def test_missing_tracked_signature_stops_recording(self):
+        path = self.track_signature()
+        (self.source / path).unlink()
+        with self.assertRaises(FileNotFoundError) as failure:
+            copy_signatures(self.source, self.archive)
+        self.assertEqual(self.source / path, Path(failure.exception.filename))
+
+    def test_recording_requires_signatures(self):
+        with self.assertRaisesRegex(ValueError, "No tracked API signatures"):
+            copy_signatures(self.source, self.archive)
 
 
 class ArchitectureTest(unittest.TestCase):

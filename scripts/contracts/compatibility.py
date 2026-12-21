@@ -81,18 +81,22 @@ def copy_sources(source, destination):
         )
 
 
-def copy_signatures(destination):
-    for area in ("engine", "minecraft", "platforms", "testing"):
-        for path in (ROOT / area).glob("**/api/*.api"):
-            target = destination / path.relative_to(ROOT)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(path, target)
+def copy_signatures(source, destination):
+    tracked = subprocess.check_output(
+        ["git", "ls-files", "-z", "--", ":(glob)**/api/*.api"], cwd=source,
+    )
+    if not tracked:
+        raise ValueError(f"No tracked API signatures in {source}")
+    for path in tracked.decode().rstrip("\0").split("\0"):
+        target = destination / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / path, target)
 
 
 def record(fixture, work, version):
     fixture.mkdir()
     copy_sources(HERE, fixture)
-    copy_signatures(fixture / "signatures")
+    copy_signatures(ROOT, fixture / "signatures")
     jars = fixture / "jars"
     jars.mkdir()
     for module in ("animation", "conformance", "bukkit"):
@@ -174,7 +178,7 @@ def main():
         else:
             fixture = args.against.resolve()
             release.compare(fixture, work)
-            copy_signatures(work / "signatures")
+            copy_signatures(ROOT, work / "signatures")
             result = subprocess.run([
                 "git", "diff", "--no-index", fixture / "signatures", work / "signatures",
             ], check=False)
