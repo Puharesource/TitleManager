@@ -1,8 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import dev.tarkan.titlemanager.hud.Client
@@ -14,7 +12,6 @@ import org.bukkit.command.CommandSender
 import org.bukkit.craftbukkit.v1_17_R1.Spigot17Player
 import org.bukkit.craftbukkit.v1_17_R1.Spigot17Server
 import org.bukkit.craftbukkit.v1_20_R3.modernPlayer
-import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.command.MessageTarget
 import org.mockbukkit.mockbukkit.entity.PlayerMock
@@ -218,10 +215,11 @@ class Scenario internal constructor(
     private val plugin: SimulatedPlugin,
 ) : ServerScenario(server, adapter, roster, plugin) {
     internal val simulation get() = server
+    internal fun context(player: org.bukkit.entity.Player) = plugin.playerContext(player)
     val placeholderRequests get() = server.integrations.placeholderRequests
     val balanceRequests get() = server.integrations.balanceRequests
     val hudWarning get() = (
-        listOfNotNull(GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning) +
+        listOfNotNull(plugin.hudWarning) +
             plugin.welcomeWarnings
         ).joinToString("\n").ifEmpty { null }
     val bossBars get() = plugin.bossBars
@@ -326,28 +324,22 @@ fun scenario(
     pauseWorkersDuringLag: Boolean = false,
     run: Scenario.() -> Unit,
 ): Trace {
-    check(GlobalContext.getOrNull() == null) { "A plugin runtime is already active" }
     val target = titleTarget(version)
-    try {
-        return withServer(target, adapter) { server ->
-            server.pauseWorkersDuringLag = pauseWorkersDuringLag
-            server.dataDirectory = dataDirectory
-            server.welcome = welcome
-            server.integrations.install(integrations)
-            // Keep the real commands, aliases and permissions when loading a subclass.
-            val plugin = checkNotNull(TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")).use {
-                MockBukkit.loadWith(SimulatedPlugin::class.java, it)
-            }
-            val selected = GlobalContext.get().get<RuntimeVersionModule>().id
-            check(selected == (adapter ?: target.automatic)) {
-                "$version expected ${adapter ?: target.automatic}, selected $selected"
-            }
-            val scenario = Scenario(server, selected, roster, plugin)
-            SidebarObjectiveNames.withSeed(0L) { scenario.execute { scenario.run() } }
+    return withServer(target, adapter) { server ->
+        server.pauseWorkersDuringLag = pauseWorkersDuringLag
+        server.dataDirectory = dataDirectory
+        server.welcome = welcome
+        server.integrations.install(integrations)
+        // Keep the real commands, aliases and permissions when loading a subclass.
+        val plugin = checkNotNull(TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")).use {
+            MockBukkit.loadWith(SimulatedPlugin::class.java, it)
         }
-    } finally {
-        // Startup can fail after Koin starts but before Bukkit enables the plugin.
-        if (GlobalContext.getOrNull() != null) GlobalContext.stopKoin()
+        val selected = plugin.adapterId
+        check(selected == (adapter ?: target.automatic)) {
+            "$version expected ${adapter ?: target.automatic}, selected $selected"
+        }
+        val scenario = Scenario(server, selected, roster, plugin)
+        SidebarObjectiveNames.withSeed(0L) { scenario.execute { scenario.run() } }
     }
 }
 

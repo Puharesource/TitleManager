@@ -4,12 +4,8 @@ import dev.tarkan.titlemanager.bukkit.api.CountdownMilestoneEvent
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
-import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
-import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
-import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
@@ -18,17 +14,12 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
 import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
-import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
-import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
-import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
-import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import dev.tarkan.titlemanager.selection.SelectionHistory
 import dev.tarkan.titlemanager.selection.SelectionStrategy
 import dev.tarkan.titlemanager.time.CountdownNotification
@@ -59,7 +50,6 @@ import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.plugin.ServicePriority
-import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.ByteArrayOutputStream
@@ -425,7 +415,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertNull(timers.global("removed"))
             val global = assertNotNull(timers.global("global"))
             val local = assertNotNull(timers.personal("local", player))
-            val config = GlobalContext.get().get<ConfigurationManager>()
+            val config = plugin.runtime.settings.configuration
             assertEquals("2s", config.countdownsConfiguration.definitions.getValue("global").remainingText(global.snapshot()))
             assertEquals(TitleManagerDuration.ticks(60), local.snapshot().remaining)
             global.reset()
@@ -840,7 +830,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         MockBukkit.mock()
         try {
             val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
-            val storage = GlobalContext.get().get<PlayerStorage>()
+            val storage = plugin.runtime.storage
             val player = UUID.randomUUID()
             fun choice(id: String) = SelectionHistory(SelectionStrategy.SEQUENTIAL, id, id, emptySet())
             runBlocking { storage.load(player) }
@@ -904,7 +894,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             )
 
             server.pluginManager.enablePlugin(plugin)
-            val storage = GlobalContext.get().get<PlayerStorage>()
+            val storage = plugin.runtime.storage
             val saved = runBlocking { storage.load(playerId) }
             assertTrue(saved.isSidebarEnabled)
             assertFalse(saved.isPlayerListEnabled)
@@ -921,13 +911,13 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         try {
             val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = server.addPlayer("Newcomer")
-            val storage = GlobalContext.get().get<PlayerStorage>()
+            val storage = plugin.runtime.storage
             assertTrue(storage.get(player).isSidebarEnabled)
             runBlocking { storage.setSidebarEnabled(player.uniqueId, false) }
 
             server.pluginManager.disablePlugin(plugin)
             server.pluginManager.enablePlugin(plugin)
-            assertFalse(GlobalContext.get().get<PlayerStorage>().get(player).isSidebarEnabled)
+            assertFalse(plugin.runtime.storage.get(player).isSidebarEnabled)
         } finally {
             MockBukkit.unmock()
         }
@@ -951,7 +941,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertTrue("copy interrupted" in failure.message.orEmpty())
             plugin.prepareSQLite("DROP TRIGGER block_copy")
             server.pluginManager.enablePlugin(plugin)
-            val storage = GlobalContext.get().get<PlayerStorage>()
+            val storage = plugin.runtime.storage
             assertFalse(runBlocking { storage.load(playerId) }.isSidebarEnabled)
         } finally {
             MockBukkit.unmock()
@@ -969,7 +959,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             server.pluginManager.enablePlugin(plugin)
             val player = CapturingPlayerMock(server, "Migrated", playerId)
             server.addPlayer(player)
-            val playerStorage = GlobalContext.get().get<PlayerStorage>()
+            val playerStorage = plugin.runtime.storage
             val migratedInfo = playerStorage.get(player.uniqueId)
 
             assertFalse(migratedInfo.isSidebarEnabled)
@@ -986,7 +976,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             repeat(2) {
                 server.pluginManager.disablePlugin(plugin)
                 server.pluginManager.enablePlugin(plugin)
-                val reopened = GlobalContext.get().get<PlayerStorage>()
+                val reopened = plugin.runtime.storage
                 assertTrue(reopened.get(playerId).isSidebarEnabled)
                 assertFalse(runBlocking { reopened.load(unsaved) }.isSidebarEnabled)
             }
@@ -1068,7 +1058,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertNoTitleWithin(player)
             assertNoActionBarWithin(player)
             assertNoPlayerListWithin(player)
-            assertFalse(GlobalContext.get().get<PlayerContextManager>().getContext(player).hasScoreboard())
+            assertFalse(plugin.runtime.contexts.getContext(player).hasScoreboard())
             assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
         } finally {
             MockBukkit.unmock()
@@ -1078,15 +1068,15 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
     @Test
     fun `plugin reload leaves programmatic displays and their adapter in place`() {
         val server = MockBukkit.mock()
-        val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
         val module = ThreadRecordingRuntimeModule()
 
         try {
-            TitleManagerPlugin.versionModuleSelectorFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.versionModuleSelectorFactory = {
                 VersionModuleSelector(listOf(ThreadRecordingRuntimeModuleFactory(module)))
             }
 
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
             val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
 
@@ -1112,7 +1102,6 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertTrue(module.operations.isEmpty(), "operations=${module.operations}")
             assertTrue(module.offMainThreadOperations.isEmpty(), "Runtime reload cleanup ran off the main thread: ${module.offMainThreadOperations}")
         } finally {
-            TitleManagerPlugin.versionModuleSelectorFactory = originalSelectorFactory
             MockBukkit.unmock()
         }
     }
@@ -1122,11 +1111,11 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         val server = MockBukkit.mock()
 
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = server.addPlayer("Alice")
             player.setOp(true)
-            val originalPlayerStorage = GlobalContext.get().get<PlayerStorage>()
-            val originalPlayerContextManager = GlobalContext.get().get<PlayerContextManager>()
+            val originalPlayerStorage = plugin.runtime.storage
+            val originalPlayerContextManager = plugin.runtime.contexts
             val originalApi = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
 
             server.execute("titlemanager", player, "sidebar", "toggle").apply {
@@ -1139,8 +1128,8 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 assertTrue(hasSucceeded())
             }
 
-            val reloadedPlayerStorage = GlobalContext.get().get<PlayerStorage>()
-            val reloadedPlayerContextManager = GlobalContext.get().get<PlayerContextManager>()
+            val reloadedPlayerStorage = plugin.runtime.storage
+            val reloadedPlayerContextManager = plugin.runtime.contexts
             val reloadedApi = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
 
             assertSame(originalPlayerStorage, reloadedPlayerStorage)
@@ -1163,8 +1152,8 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         try {
             val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = server.addPlayer("Alice")
-            val originalPlayerStorage = GlobalContext.get().get<PlayerStorage>()
-            val originalPlayerContextManager = GlobalContext.get().get<PlayerContextManager>()
+            val originalPlayerStorage = plugin.runtime.storage
+            val originalPlayerContextManager = plugin.runtime.contexts
 
             writeInvalidAdvancedConfig(plugin.dataFolder.toPath().resolve("advanced.yml"))
 
@@ -1177,8 +1166,8 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 assertNull(sender.nextMessage())
             }
 
-            assertSame(originalPlayerStorage, GlobalContext.get().get<PlayerStorage>())
-            assertSame(originalPlayerContextManager, GlobalContext.get().get<PlayerContextManager>())
+            assertSame(originalPlayerStorage, plugin.runtime.storage)
+            assertSame(originalPlayerContextManager, plugin.runtime.contexts)
             assertNotNull(originalPlayerStorage.get(player.uniqueId))
 
             val joinedAfterFailedReload = server.addPlayer("Bob")
@@ -1221,13 +1210,13 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             server.pluginManager.enablePlugin(plugin)
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
-            val bungeeCordService = GlobalContext.get().get<BungeeCordService>()
+            val bungeeCordService = plugin.runtime.network.value
 
             bungeeCordService.onPluginMessageReceived("BungeeCord", player, pluginMessage("GetServers", "hub, lobby"))
             bungeeCordService.onPluginMessageReceived("BungeeCord", player, pluginMessage("GetServer", "lobby"))
             bungeeCordService.onPluginMessageReceived("BungeeCord", player, pluginMessage("PlayerCount", "hub", 3))
             bungeeCordService.onPluginMessageReceived("BungeeCord", player, pluginMessage("PlayerCount", "lobby", 2))
-            GlobalContext.get().get<PlayerContextManager>().getContext(player).setConfigPlayerList()
+            plugin.runtime.contexts.getContext(player).setConfigPlayerList()
 
             assertTrue(plugin.isEnabled)
             assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
@@ -1261,13 +1250,13 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertTrue(plugin.isEnabled)
             assertTrue(dataFolder.resolve("config.yml.legacy-backup").toFile().isFile)
             assertTrue(dataFolder.resolve("advanced.yml").toFile().isFile)
-            assertEquals(7, GlobalContext.get().get<AdvancedConfiguration>().configVersion)
-            assertEquals("da-DK", GlobalContext.get().get<PlaceholderConfiguration>().locale)
-            assertEquals("\n\${shine:[0;2;0][&3;&b]Legacy Server}\n", GlobalContext.get().get<ConfigurationManager>().playerListConfiguration.header)
-            assertEquals(false, GlobalContext.get().get<ConfigurationManager>().scoreboardConfiguration.worlds["legacy-disabled-world"]?.enabled)
+            assertEquals(7, plugin.runtime.settings.advancedConfiguration.configVersion)
+            assertEquals("da-DK", plugin.runtime.settings.placeholders.locale)
+            assertEquals("\n\${shine:[0;2;0][&3;&b]Legacy Server}\n", plugin.runtime.settings.configuration.playerListConfiguration.header)
+            assertEquals(false, plugin.runtime.settings.configuration.scoreboardConfiguration.worlds["legacy-disabled-world"]?.enabled)
 
             val player = server.addPlayer("Migrated")
-            val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)
+            val playerContext = plugin.runtime.contexts.getContext(player)
             assertEventually {
                 assertEquals("Legacy Board", playerContext.getScoreboardTitle())
                 assertEquals("§aLine 1", playerContext.getScoreboardValue(1))

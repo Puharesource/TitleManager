@@ -8,11 +8,12 @@ import dev.tarkan.titlemanager.bukkit.localization.VersionCommandMessages
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import org.bukkit.event.player.PlayerJoinEvent
-import org.koin.java.KoinJavaComponent.inject
 
-class UpdateNotificationListener(plugin: TitleManagerPlugin, coroutineScopeManager: CoroutineScopeManager) : TitleManagerListener(plugin, coroutineScopeManager) {
-    private val updateService: UpdateService by inject(UpdateService::class.java)
-
+internal class UpdateNotificationListener(
+    plugin: TitleManagerPlugin,
+    coroutineScopeManager: CoroutineScopeManager,
+    updateService: UpdateService,
+) : TitleManagerListener(plugin, coroutineScopeManager) {
     init {
         registerEventExecutor<PlayerJoinEvent> { event ->
             if (!updateService.isUpdateAvailable || !event.player.hasPermission("titlemanager.update.notify")) {

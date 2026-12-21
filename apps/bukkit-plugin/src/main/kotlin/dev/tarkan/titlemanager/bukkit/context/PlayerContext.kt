@@ -19,15 +19,12 @@ import dev.tarkan.titlemanager.bukkit.api.Sidebar
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.api.internal.toComponent
 import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
-import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementChatLine
 import dev.tarkan.titlemanager.bukkit.configuration.ChatClick
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationChanges
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
-import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarField
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarTemplate
 import dev.tarkan.titlemanager.bukkit.configuration.checkSidebarField
@@ -42,11 +39,9 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
 import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarText
 import dev.tarkan.titlemanager.bukkit.extensions.color
-import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPolls
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh.Frame
@@ -56,7 +51,6 @@ import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.sendLegacySpigotChat
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.sendSpigotChat
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.spigotSupportsShadows
-import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.bukkit.text.RecipientPortrait
 import dev.tarkan.titlemanager.bukkit.text.toComponent
@@ -73,6 +67,7 @@ import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
+import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.RichText
@@ -112,7 +107,6 @@ import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import org.bukkit.scheduler.BukkitRunnable
-import org.koin.java.KoinJavaComponent.inject
 import java.io.Closeable
 import java.lang.ref.WeakReference
 import java.time.Duration
@@ -133,28 +127,38 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
     // A connection can span several configuration reloads. Bind lazy dependencies
     // to the current runtime without replacing session handles or their clocks.
-    internal class Runtime(animationFiles: Map<String, String> = emptyMap()) {
-        val sharedFrames: SharedAnimationFrames by inject(SharedAnimationFrames::class.java)
-        val builtIns: BuiltInPlaceholders by inject(BuiltInPlaceholders::class.java)
-        val staticHudText: StaticHudText by inject(StaticHudText::class.java)
-        val diagnostics: RuntimeDiagnosticsService by inject(RuntimeDiagnosticsService::class.java)
-        val placeholders: PlaceholderConfiguration by inject(PlaceholderConfiguration::class.java)
-        val variables: VariablePlaceholderRegistry<PlayerContext> by inject(VariablePlaceholderRegistry::class.java)
-        val coroutineScopeManager: CoroutineScopeManager by inject(CoroutineScopeManager::class.java)
-        val intermediaryParser: IntermediaryParser by inject(IntermediaryParser::class.java)
+    internal class Runtime(
+        services: TitleManagerPlugin.InstalledRuntime,
+        val configuration: ConfigurationManager,
+        val serverTime: ServerTime,
+        val intermediaryParser: IntermediaryParser,
+        val variables: VariablePlaceholderRegistry<PlayerContext>,
+        val animations: AnimationPlaceholderRegistry<PlayerContext>,
+        val animationParser: AnimationParser<PlayerContext>,
+        animationFiles: Map<String, String>,
+        val staticText: Lazy<StaticHudText>,
+        val frames: Lazy<SharedAnimationFrames>,
+        diagnostics: Lazy<RuntimeDiagnosticsService>,
+    ) {
+        val sharedFrames by frames
+        val builtIns by services.inputs
+        val staticHudText by staticText
+        val diagnostics by diagnostics
+        val placeholders = configuration.placeholderConfiguration
+        val coroutineScopeManager by services.scope
         val bossBarAnimations by lazy {
             BossBarAnimations(variables, placeholders, configuration.gradientsConfiguration, animationFiles, intermediaryParser, miniMessageAnimations)
         }
-        val miniMessageAnimations: MiniMessageAnimations by inject(MiniMessageAnimations::class.java)
-        val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
-        val configuration: ConfigurationManager by inject(ConfigurationManager::class.java)
-        val advancedConfiguration: AdvancedConfiguration by inject(AdvancedConfiguration::class.java)
-        val playerStorage: PlayerStorage by inject(PlayerStorage::class.java)
-        val runtimeVersionModule: RuntimeVersionModule by inject(RuntimeVersionModule::class.java)
-        val externalPlaceholderIntegration: ExternalPlaceholderIntegration by inject(ExternalPlaceholderIntegration::class.java)
+        val miniMessageAnimations by lazy {
+            MiniMessageAnimations(variables, placeholders, configuration.gradientsConfiguration, animationFiles, intermediaryParser, configuration.namedStyles)
+        }
+        val advancedConfiguration = configuration.advancedConfiguration
+        val playerStorage = services.storage
+        val runtimeVersionModule = services.adapter
+        val externalPlaceholderIntegration by services.external
     }
 
-    @Volatile private var runtime = plugin.playerRuntime.value
+    @Volatile private var runtime = plugin.runtime.settings
     private val sharedFrames get() = runtime.sharedFrames
     private val builtIns get() = runtime.builtIns
     private val staticHudText get() = runtime.staticHudText
@@ -1519,7 +1523,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     }
 
     internal fun reload(changes: ConfigurationChanges) {
-        runtime = plugin.playerRuntime.value
+        runtime = plugin.runtime.settings
         if (changes.rendering) snapshot = null
         // An unseen unified Welcome is withdrawn. Split-file messages already
         // accepted on this connection keep their original delay and lifetime.

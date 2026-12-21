@@ -1,9 +1,7 @@
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
-import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.selection.SelectionHistory
 import dev.tarkan.titlemanager.selection.SelectionStrategy
 import kotlinx.coroutines.runBlocking
-import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import java.lang.management.ManagementFactory
 import java.util.UUID
@@ -14,8 +12,8 @@ fun main() {
     val players = List(100) { UUID(0L, it.toLong()) }
     MockBukkit.mock()
     try {
-        MockBukkit.load(TitleManagerPlugin::class.java)
-        val storage = GlobalContext.get().get<PlayerStorage>()
+        val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+        val storage = plugin.runtime.storage
         runBlocking {
             players.forEach { storage.load(it) }
             repeat(10) { index ->

@@ -2,8 +2,6 @@ import com.destroystokyo.paper.profile.ProfileProperty
 import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
-import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.time.Timing
 import net.kyori.adventure.key.Key
@@ -12,7 +10,6 @@ import net.kyori.adventure.text.format.ShadowColor
 import net.kyori.adventure.text.`object`.ObjectContents
 import net.kyori.adventure.text.`object`.PlayerHeadObjectContents
 import net.kyori.adventure.title.Title
-import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.ServerMock
 import org.mockbukkit.mockbukkit.entity.PlayerMock
@@ -28,7 +25,7 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
     fun `a player on an older protocol sees the styled alternative on a modern server`() {
         val server = MockBukkit.mock()
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
             val title = HudText.parse("<font:hud:heading><!shadow>A<sprite:block/stone>B</!shadow></font>")
             for (protocol in listOf(772, 773)) {
@@ -54,7 +51,7 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
                     )
                 }
             }
-            val warning = assertNotNull(GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning)
+            val warning = assertNotNull(plugin.runtime.settings.diagnostics.hudWarning)
             assertContains(warning, "Client protocol 772")
             assertContains(warning, "Title")
         } finally {
@@ -83,7 +80,7 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
                 }
             }
             server.addPlayer(player)
-            GlobalContext.get().get<PlayerContextManager>().getContext(player).sendTitleAndSubtitle(
+            plugin.runtime.contexts.getContext(player).sendTitleAndSubtitle(
                 "A<icon:ruby><icon:mask><icon:account>B",
                 "",
                 Timing.default,
@@ -94,7 +91,7 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
                 .append(Component.`object`(ObjectContents.playerHead().texture(Key.key("hud:skins/mask")).build()))
                 .append(Component.text("AliceB"))
             assertEventually { assertEquals(expected, titles.firstOrNull()?.compact()) }
-            val warning = assertNotNull(GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning)
+            val warning = assertNotNull(plugin.runtime.settings.diagnostics.hudWarning)
             assertContains(warning, "Cannot verify hud:item/ruby")
             assertContains(warning, "icons.mask.fallback")
         } finally {
@@ -106,7 +103,7 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
     fun `Paper reuses each recipient's signed skin across Title refreshes by name and UUID`() {
         val server = MockBukkit.mock()
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             class Viewer(name: String) : PlayerMock(server, name) {
                 val titles = ConcurrentLinkedQueue<Component>()
                 var reads = 0
@@ -123,7 +120,7 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
 
             val viewers = listOf(Viewer("Alice"), Viewer("Bob"))
             viewers.forEach { server.addPlayer(it) }
-            val contexts = GlobalContext.get().get<PlayerContextManager>()
+            val contexts = plugin.runtime.contexts
             viewers.forEach { it.reads = 0 }
             repeat(4) { frame ->
                 for (viewer in viewers) {
@@ -158,7 +155,7 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
                 override fun getBukkitVersion() = "$target-R0.1-SNAPSHOT"
             })
             try {
-                MockBukkit.load(TitleManagerPlugin::class.java)
+                val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
                 val titles = ConcurrentLinkedQueue<Component>()
                 val player = object : PlayerMock(server, "Alice") {
                     override fun showTitle(title: Title) {
@@ -177,7 +174,7 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
                     .append(sprite("items", "item/diamond"))
                     .append(sprite("hud:icons", "hud:item/ruby"))
                 assertEventually { assertEquals(expected, titles.firstOrNull()?.compact(), target) }
-                val warning = assertNotNull(GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning)
+                val warning = assertNotNull(plugin.runtime.settings.diagnostics.hudWarning)
                 val mismatch = if (items == "blocks") "items" else "blocks"
                 assertContains(warning, "Vanilla minecraft:item/diamond uses minecraft:$items on Minecraft $target")
                 assertContains(warning, "Keeping the explicit minecraft:$mismatch atlas")
@@ -192,7 +189,7 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
     fun `Paper receives one Title with text around native sprites and player heads`() {
         val server = MockBukkit.mock()
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val titles = ConcurrentLinkedQueue<Component>()
             val player = object : PlayerMock(server, "Alice") {
                 override fun showTitle(title: Title) {
@@ -216,7 +213,7 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
                 .append(Component.`object`(ObjectContents.playerHead().texture(Key.key("hud:skins/ruby")).hat(false).build()))
                 .append(Component.text("B"))
             assertEventually { assertEquals(expected, titles.firstOrNull()?.compact()) }
-            val warning = assertNotNull(GlobalContext.get().get<RuntimeDiagnosticsService>().hudWarning)
+            val warning = assertNotNull(plugin.runtime.settings.diagnostics.hudWarning)
             assertContains(warning, "Cannot verify skin texture hud:skins/ruby")
         } finally {
             MockBukkit.unmock()

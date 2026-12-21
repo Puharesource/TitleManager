@@ -72,7 +72,6 @@ tasks {
             include(dependency("it.krzeminski:.*"))
             include(dependency("net.thauvin.erik.urlencoder:.*"))
             include(dependency("com.squareup.okio:.*"))
-            include(dependency("io.insert-koin:.*"))
             include(dependency("de.comahe.i18n4k:.*"))
             include(dependency("org.xerial:.*"))
             include(dependency("org.slf4j:.*"))
@@ -99,7 +98,6 @@ tasks {
         relocate("it.krzeminski", "dev.tarkan.titlemanager.shaded.it.krzeminski")
         relocate("net.thauvin.erik.urlencoder", "dev.tarkan.titlemanager.shaded.net.thauvin.erik.urlencoder")
         relocate("okio", "dev.tarkan.titlemanager.shaded.okio")
-        relocate("org.koin", "dev.tarkan.titlemanager.shaded.org.koin")
         relocate("de.comahe.i18n4k", "dev.tarkan.titlemanager.shaded.de.comahe.i18n4k")
         relocate("org.apache.commons.logging", "dev.tarkan.titlemanager.shaded.org.apache.commons.logging")
         // SQLite stays bundled under org.sqlite. Its JNI symbols require the original package.
@@ -150,6 +148,9 @@ tasks {
                     .filter { it.endsWith(".class") }
                     .toList()
             }
+            check(classEntries.none { "org/koin/" in it }) {
+                "Shadow jar contains Koin classes"
+            }
             val simulationClasses = classEntries.filter { entry ->
                 "dev/tarkan/titlemanager/simulation/" in entry || "dev/tarkan/titlemanager/hud/" in entry ||
                     "kotlinx/coroutines/test/" in entry || "org/mockbukkit/" in entry
@@ -187,7 +188,6 @@ tasks {
                         "org/apache/commons/",
                         "org/bstats/",
                         "org/jetbrains/",
-                        "org/koin/",
                         "org/slf4j/",
                         "org/snakeyaml/",
                         "net/kyori/",
@@ -420,7 +420,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation(libs.snakeyaml)
     implementation(libs.i18n4k)
-    implementation(libs.koin)
     implementation(libs.sqlite.jdbc)
     implementation(libs.slf4j.nop)
     implementation(libs.bstats.bukkit)

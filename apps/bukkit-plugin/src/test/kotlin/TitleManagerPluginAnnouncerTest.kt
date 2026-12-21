@@ -3,12 +3,8 @@ import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
-import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
-import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
@@ -16,17 +12,12 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
 import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
-import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
-import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
-import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
-import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import dev.tarkan.titlemanager.time.Timing
 import io.mockk.every
 import io.mockk.mockk
@@ -49,7 +40,6 @@ import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.plugin.ServicePriority
-import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.ByteArrayOutputStream
@@ -136,7 +126,7 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
             assertTrue(dataFolder.resolve("config.yml.legacy-backup").toFile().isFile)
             assertTrue(dataFolder.resolve("announcements.yml").toFile().isFile)
             assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
-            assertTrue(GlobalContext.get().get<ConfigurationManager>().announcerConfiguration.enabled)
+            assertTrue(plugin.runtime.settings.configuration.announcerConfiguration.enabled)
 
             val player = CapturingPlayerMock(server, "Announced")
             server.addPlayer(player)
@@ -372,9 +362,9 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
     @Test
     fun `a personal preview on a Title-only runtime skips the delayed Actionbar`() {
         val server = MockBukkit.mock()
-        val previous = TitleManagerPlugin.versionModuleSelectorFactory
         try {
-            TitleManagerPlugin.versionModuleSelectorFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.versionModuleSelectorFactory = {
                 VersionModuleSelector(
                     listOf(
                         FixedRuntimeModuleFactory("legacy-spigot-title-api-test") {
@@ -383,7 +373,6 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
                     ),
                 )
             }
-            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             val folder = plugin.dataFolder.toPath().createDirectories()
             for (file in listOf("player-list", "welcome-title", "welcome-actionbar", "scoreboard")) {
                 val firstJoin = if (file.startsWith("welcome")) "\nfirstJoin: {enabled: false}" else ""
@@ -407,7 +396,6 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
             awaitNextTitle(player, "News", "Tonight")
             assertNoActionBarWithin(player)
         } finally {
-            TitleManagerPlugin.versionModuleSelectorFactory = previous
             MockBukkit.unmock()
         }
     }

@@ -60,7 +60,6 @@ dependencies {
     implementation(libs.mockbukkit)
     implementation(libs.kotlinx.coroutines.test)
     implementation("io.papermc.paper:paper-api:${providers.gradleProperty("titleManagerPaperApiVersion").get()}")
-    implementation(libs.koin)
     implementation(libs.vault.api)
     implementation(libs.placeholderapi)
     testImplementation(kotlin("test"))

@@ -12,11 +12,13 @@ import dev.tarkan.titlemanager.bukkit.integration.VaultIntegration
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
-import org.koin.core.Koin
 import java.time.Clock
 import kotlin.math.roundToInt
 
-/** Registration is also used offline. Player and integration lookups only run during rendering. */
+/**
+ * The standalone validator registers placeholders without Bukkit on its classpath.
+ * Lazy providers keep even the integration classes unloaded until a live render.
+ */
 internal fun variablePlaceholders(
     configurationManager: ConfigurationManager,
     serverTime: ServerTime = ServerTime(Clock.systemUTC(), configurationManager.placeholderConfiguration.simpleDateFormat),
@@ -24,7 +26,8 @@ internal fun variablePlaceholders(
     isVaultEconomyAvailable: Boolean = false,
     isVaultPermissionGroupsAvailable: Boolean = false,
     onWarning: (String) -> Unit = {},
-    services: () -> Koin = { error("Live services unavailable offline") },
+    bungee: Lazy<BungeeCordService> = lazy { error("BungeeCord unavailable offline") },
+    vault: Lazy<VaultIntegration> = lazy { error("Vault unavailable offline") },
 ): VariablePlaceholderRegistry<PlayerContext> = VariablePlaceholderRegistry.build {
     addWithContextNoData("max-players", "max") {
         it.plugin.server.maxPlayers.toString()
@@ -33,7 +36,7 @@ internal fun variablePlaceholders(
         if (data.isNullOrBlank() || !configurationManager.advancedConfiguration.usingBungeeCord) {
             context.plugin.server.onlinePlayers.size.toString()
         } else {
-            services().get<BungeeCordService>().playerCount(data)
+            bungee.value.playerCount(data)
         }
     }
 
@@ -46,14 +49,14 @@ internal fun variablePlaceholders(
         "bungeecord-online-players",
         placeholder = PlayerVariable("bungeecord-online", cacheTime = 5u) { _, _ ->
             PlaceholderValue(
-                services().get<BungeeCordService>().onlinePlayers.toString(),
+                bungee.value.onlinePlayers.toString(),
                 available = configurationManager.advancedConfiguration.usingBungeeCord,
             )
         },
     )
 
     addWithContextNoData("server", "server-name") {
-        services().get<BungeeCordService>().currentServer.orEmpty()
+        bungee.value.currentServer.orEmpty()
     }
 
     add(
@@ -62,7 +65,7 @@ internal fun variablePlaceholders(
         placeholder = PlayerVariable("balance") { _, context ->
             if (isVaultEconomyAvailable) {
                 context.playerSnapshot().balance {
-                    services().get<VaultIntegration>().balanceValue(context.player)
+                    vault.value.balanceValue(context.player)
                 }
             } else {
                 PlaceholderValue("no-econ", available = false)
@@ -75,7 +78,7 @@ internal fun variablePlaceholders(
         "group-name",
         placeholder = PlayerVariable("group") { _, context ->
             if (isVaultPermissionGroupsAvailable) {
-                services().get<VaultIntegration>().groupValue(context.player)
+                vault.value.groupValue(context.player)
             } else {
                 PlaceholderValue("no-perms", available = false)
             }

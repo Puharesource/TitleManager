@@ -14,16 +14,16 @@ class TransactionalTitleManagerReloaderTest : TitleManagerPluginMockBukkitTestSu
     @Test
     fun `each failed preparation releases its adapter and successful recovery keeps its own until disable`() {
         val server = MockBukkit.mock()
-        val previous = TitleManagerPlugin.versionModuleSelectorFactory
         val adapters = mutableListOf<ThreadRecordingRuntimeModule>()
         try {
-            TitleManagerPlugin.versionModuleSelectorFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.versionModuleSelectorFactory = {
                 val missing = DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.UNAVAILABLE, "No Sidebar")
                 val adapter = ThreadRecordingRuntimeModule(capabilities = ThreadRecordingRuntimeModule.runtimeCapabilities(sidebar = missing))
                 adapters += adapter
                 VersionModuleSelector(listOf(ThreadRecordingRuntimeModuleFactory(adapter)))
             }
-            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            server.pluginManager.enablePlugin(plugin)
             repeat(2) {
                 assertNull(server.servicesManager.load(TitleManagerApi::class.java))
                 assertEquals(listOf("module-close"), adapters.last().operations.toList())
@@ -38,7 +38,6 @@ class TransactionalTitleManagerReloaderTest : TitleManagerPluginMockBukkitTestSu
             server.pluginManager.disablePlugin(plugin)
             adapters.forEach { assertEquals(listOf("module-close"), it.operations.toList()) }
         } finally {
-            TitleManagerPlugin.versionModuleSelectorFactory = previous
             MockBukkit.unmock()
         }
     }

@@ -3,12 +3,9 @@ import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
-import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
@@ -16,17 +13,12 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
 import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
-import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
-import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
-import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
-import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import dev.tarkan.titlemanager.time.Timing
 import io.mockk.every
 import io.mockk.mockk
@@ -49,7 +41,6 @@ import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.plugin.ServicePriority
-import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.ByteArrayOutputStream
@@ -84,7 +75,7 @@ class TitleManagerPluginPlayerStateTest : TitleManagerPluginMockBukkitTestSuppor
         val server = MockBukkit.mock()
 
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = server.addPlayer("Alice")
             player.setOp(true)
 
@@ -105,8 +96,8 @@ class TitleManagerPluginPlayerStateTest : TitleManagerPluginMockBukkitTestSuppor
                 assertTrue(hasSucceeded())
             }
 
-            val playerStorage = GlobalContext.get().get<PlayerStorage>()
-            val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)
+            val playerStorage = plugin.runtime.storage
+            val playerContext = plugin.runtime.contexts.getContext(player)
 
             playerStorage.get(player.uniqueId).apply {
                 assertFalse(isSidebarEnabled)
@@ -125,11 +116,11 @@ class TitleManagerPluginPlayerStateTest : TitleManagerPluginMockBukkitTestSuppor
         val server = MockBukkit.mock()
 
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = server.addPlayer("Alice")
             player.setOp(true)
-            val playerStorage = GlobalContext.get().get<PlayerStorage>()
-            val playerContextManager = GlobalContext.get().get<PlayerContextManager>()
+            val playerStorage = plugin.runtime.storage
+            val playerContextManager = plugin.runtime.contexts
 
             server.execute("titlemanager", player, "sidebar", "toggle").apply {
                 assertTrue(hasSucceeded())
@@ -170,8 +161,8 @@ class TitleManagerPluginPlayerStateTest : TitleManagerPluginMockBukkitTestSuppor
         try {
             val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = server.addPlayer("Alice")
-            val playerStorage = GlobalContext.get().get<PlayerStorage>()
-            val playerContextManager = GlobalContext.get().get<PlayerContextManager>()
+            val playerStorage = plugin.runtime.storage
+            val playerContextManager = plugin.runtime.contexts
 
             playerContextManager.getContext(player)
             assertEquals(1, playerContextManager.activeContextCount)
