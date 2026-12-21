@@ -4,7 +4,7 @@ import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
@@ -136,7 +136,7 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
             assertTrue(dataFolder.resolve("config.yml.legacy-backup").toFile().isFile)
             assertTrue(dataFolder.resolve("announcements.yml").toFile().isFile)
             assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
-            assertTrue(GlobalContext.get().get<AnnouncerConfiguration>().enabled)
+            assertTrue(GlobalContext.get().get<ConfigurationManager>().announcerConfiguration.enabled)
 
             val player = CapturingPlayerMock(server, "Announced")
             server.addPlayer(player)

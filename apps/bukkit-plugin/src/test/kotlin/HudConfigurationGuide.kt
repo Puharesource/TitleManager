@@ -2,7 +2,7 @@ import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ActionbarFile
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerFile
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerEntryConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarProgress
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfigurationFile
@@ -250,6 +250,7 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("The `news` schedule uses `selection: weighted` with the same definitions and its own history. Each player sees their name in the shared choice.")
     appendLine()
     appendLine("For explicit conversion, preview with `--announcements=preview` and compare every pair. Keep `interval: 60` as `60s` and `fadeIn: 20` as `20t`.")
+    appendLine("Use `--announcements=apply` after review. The original stays beside the selected file with a `.backup` suffix, then `.backup-1` and so on.")
     appendLine("At 10 TPS the legacy minute takes 120 seconds. The converted interval takes 60 seconds, subject to the next update.")
     fallback(serializer<AnnouncerEntryConfiguration>(), "For each legacy announcement, omitted keys use these values.")
     section(files.HOOKS_CONFIGURATION_FILE_NAME, resources)
@@ -294,7 +295,7 @@ internal val configurationModels = with(ConfigurationFiles) {
         WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME to serializer<WelcomeActionbarConfiguration>(),
         SCOREBOARD_CONFIGURATION_FILE_NAME to serializer<ScoreboardFile>(),
         GRADIENTS_CONFIGURATION_FILE_NAME to serializer<GradientsConfiguration>(),
-        ANNOUNCER_CONFIGURATION_FILE_NAME to serializer<AnnouncerConfiguration>(),
+        ANNOUNCER_CONFIGURATION_FILE_NAME to serializer<AnnouncerFile>(),
         HOOKS_CONFIGURATION_FILE_NAME to serializer<HooksConfiguration>(),
         COUNTDOWNS_CONFIGURATION_FILE_NAME to serializer<CountdownFile>(),
         STYLES_CONFIGURATION_FILE_NAME to serializer<StylesConfiguration>(),
@@ -330,7 +331,7 @@ private fun <T> StringBuilder.fallback(model: KSerializer<T>, label: String, shi
     val empty = defaults.decodeFromString(model, "{}")
     val values = defaults.encodeToString(model, empty)
     // Kaml can decode the polymorphic message fields but cannot re-encode their YamlNodes.
-    if (shipped != null && shipped !is AnnouncerConfiguration && values == defaults.encodeToString(model, shipped)) return
+    if (shipped != null && shipped !is AnnouncerFile && values == defaults.encodeToString(model, shipped)) return
 
     appendLine()
     appendLine(label)

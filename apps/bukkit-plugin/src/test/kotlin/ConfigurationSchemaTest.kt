@@ -171,6 +171,13 @@ class ConfigurationSchemaTest {
             "welcome.yml",
             "selection: SHUFFLE\nvariants: {intro: {title: Hello}}" to true,
             "selection: first\nvariants: {intro: {title: Hello}}" to false,
+            "title: Hello\nvariants: {intro: {title: Hello}}" to false,
+            "worlds: {shop: {onEnter: {variants: {tip: {title: Buy, weight: 0}}}}}" to false,
+        )
+        assertAgreement(
+            "announcements.yml",
+            "announcements: {news: {interval: 0}}" to false,
+            "schedules: {news: {interval: 1, messages: [{title: Hello, weight: 0}]}}" to false,
         )
         assertAgreement(
             "gradients.yml",

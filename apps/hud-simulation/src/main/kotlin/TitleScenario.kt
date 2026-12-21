@@ -226,6 +226,7 @@ class Scenario internal constructor(
         ).joinToString("\n").ifEmpty { null }
     val bossBars get() = plugin.bossBars
     val countdowns get() = plugin.countdowns
+    val announcer get() = plugin.announcer
     val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
 
     private val actionbarOwner by lazy { MockBukkit.createMockPlugin("Viewer") }

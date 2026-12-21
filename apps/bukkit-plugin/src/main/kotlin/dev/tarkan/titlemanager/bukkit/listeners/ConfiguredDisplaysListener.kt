@@ -54,7 +54,7 @@ internal class ConfiguredDisplaysListener(
         val firstJoin = joining && !player.hasPlayedBefore()
         val title = when {
             firstJoin -> titles.firstJoin
-            joining -> titles.worlds[world] ?: titles
+            joining -> titles.onJoin(world)
             else -> titles.worlds[world]
         }
         if (title?.enabled == true && storage.get(player).isWelcomeTitleEnabled) {
@@ -71,7 +71,7 @@ internal class ConfiguredDisplaysListener(
         context.setConfigActionbar()
         val actionbar = when {
             firstJoin -> actionbars.firstJoin
-            joining -> actionbars.worlds[world] ?: actionbars
+            joining -> actionbars.onJoin(world)
             else -> actionbars.worlds[world]
         }
         if (actionbar?.enabled == true && storage.get(player).isWelcomeActionbarEnabled) {

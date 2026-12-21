@@ -208,12 +208,7 @@ internal class FormattingSources(files: List<Path>, placeholders: PlaceholderCon
 
 internal fun ConfigurationManager.validateReferences(files: List<Path>) {
     if (!advancedConfiguration.usingConfig) return
-    val messages = countdownMessages.values.flatMap { countdown ->
-        val entries = countdown.milestones.values + listOfNotNull(countdown.onComplete, countdown.onCancel)
-        entries.flatMap { it.text }.map { it.source() }
-    }
-    val fields = loadedSidebar?.text.orEmpty().map { it.source() } + playerListConfiguration.design.activeFields +
-        actionbarConfiguration.design.activeFields + bossBarsConfiguration.design.activeFields + messages
+    val fields = RuntimeConfigurationValidator().configuredTextValues(this).map { it.source() }
     // Keep reachable frames local to this load. Runtime Sidebar checks need only the registered names.
     val validator = referenceValidator()
     DefaultAnimationFiles.FILE_NAMES.forEach { validator.effect(it.removeSuffix(".txt")) }

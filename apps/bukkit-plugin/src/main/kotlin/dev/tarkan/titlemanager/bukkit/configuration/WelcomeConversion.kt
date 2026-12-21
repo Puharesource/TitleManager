@@ -1,5 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.minecraft.authoring.SplitActionbar
+import dev.tarkan.titlemanager.minecraft.authoring.SplitTitle
 import kotlinx.serialization.Serializable
 import org.snakeyaml.engine.v2.common.FlowStyle
 import org.snakeyaml.engine.v2.common.ScalarStyle
@@ -8,7 +10,6 @@ import org.snakeyaml.engine.v2.nodes.ScalarNode
 import org.snakeyaml.engine.v2.nodes.Tag
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.createTempFile
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
@@ -36,7 +37,7 @@ internal fun writeWelcome(folder: Path, sources: Map<String, String?>, proposed:
     if (sources != splitWelcomeSources(folder)) throw ConfigurationException("Split Welcome changed during validation. Preview again.")
     if (target.exists()) {
         try {
-            target.replaceValidated("", proposed)
+            target.replaceValidated("", proposed, backup = true)
         } catch (failure: Exception) {
             throw ConfigurationLoadException(target.name, failure)
         }
@@ -61,7 +62,7 @@ internal fun convertWelcome(config: ConfigurationManager, split: Map<String, Str
     if (format != barFormat) root.put("actionbarTextFormat", quotedText(barFormat.name.lowercase()))
     // Keep root content out of the defaults inherited by each independent split context.
     val variants = root.mapping("variants")
-    if (title.enabled || bar.enabled) variants.mapping("greeting").greeting(title, bar)
+    if (title.enabled || bar.enabled) variants.mapping("greeting").greeting(title.main, bar.main)
     root.mapping("firstJoin").greeting(title.firstJoin, bar.firstJoin)
     val worlds = title.worlds.keys + bar.worlds.keys
     if (worlds.isNotEmpty()) {
@@ -73,7 +74,7 @@ internal fun convertWelcome(config: ConfigurationManager, split: Map<String, Str
             if (worldTitle != null && worldBar != null) {
                 world.greeting(worldTitle, worldBar)
             } else {
-                world.mapping("onJoin").greeting(worldTitle ?: title, worldBar ?: bar)
+                world.mapping("onJoin").greeting(title.onJoin(name), bar.onJoin(name))
                 world.mapping("onEnter").greeting(worldTitle, worldBar)
             }
         }
@@ -91,7 +92,7 @@ internal fun convertWelcome(config: ConfigurationManager, split: Map<String, Str
     return root.renderYaml()
 }
 
-private fun MappingNode.greeting(title: WelcomeTitleConfigurationPart?, bar: WelcomeActionbarConfigurationPart?) {
+private fun MappingNode.greeting(title: SplitTitle?, bar: SplitActionbar?) {
     if (title?.enabled != true && bar?.enabled != true) {
         put("enabled", ScalarNode(Tag.BOOL, "false", ScalarStyle.PLAIN))
         return
@@ -111,7 +112,8 @@ private fun MappingNode.greeting(title: WelcomeTitleConfigurationPart?, bar: Wel
         put("text", quotedText(bar.title))
         put("delay", duration("${bar.delayMilliseconds}ms"))
         bar.duration?.let {
-            put("duration", duration(it.configString()))
+            val declared = checkNotNull(bar.durationSource).value.trim()
+            put("duration", duration(if (declared.all(Char::isDigit)) it.configString() else declared))
         }
     }
 }

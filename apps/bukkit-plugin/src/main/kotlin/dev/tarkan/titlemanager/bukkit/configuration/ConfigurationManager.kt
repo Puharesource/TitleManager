@@ -7,18 +7,21 @@ import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
+import dev.tarkan.titlemanager.minecraft.authoring.AnnouncementSource
 import dev.tarkan.titlemanager.minecraft.authoring.BossBarSource
 import dev.tarkan.titlemanager.minecraft.authoring.CountdownSource
 import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
 import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSettings
+import dev.tarkan.titlemanager.minecraft.authoring.MessageLibrary
 import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
 import dev.tarkan.titlemanager.minecraft.authoring.SidebarSource
 import dev.tarkan.titlemanager.minecraft.authoring.SourceException
 import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
+import dev.tarkan.titlemanager.minecraft.authoring.SplitWelcomeSource
+import dev.tarkan.titlemanager.minecraft.authoring.WelcomeSource
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import dev.tarkan.titlemanager.text.InlineObject
-import kotlinx.serialization.decodeFromString
 import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -87,10 +90,10 @@ class ConfigurationManager private constructor(
     val playerListConfiguration: PlayerListConfiguration
     val placeholderConfiguration: PlaceholderConfiguration
     internal val welcomes: WelcomeCatalog?
-    val welcomeTitleConfiguration: WelcomeTitleConfiguration
+    val welcomeTitleConfiguration: SplitTitles
     val actionbarConfiguration: ActionbarConfiguration
     val bossBarsConfiguration: BossBarsConfiguration
-    val welcomeActionbarConfiguration: WelcomeActionbarConfiguration
+    val welcomeActionbarConfiguration: SplitActionbars
     internal val loadedSidebar: ScoreboardConfiguration?
     internal val sidebarLimit: SourceException?
     val scoreboardConfiguration get() = loadedSidebar ?: throw ConfigurationLoadException(sidebarFile, checkNotNull(sidebarLimit))
@@ -143,21 +146,25 @@ class ConfigurationManager private constructor(
         bossBarsConfiguration = readConfiguration(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, legacy) { file ->
             BossBarsConfiguration(BossBarSource(readSource(file)), countdownsConfiguration.design)
         }
+        val library = MessageLibrary(actionbarConfiguration.design, bossBarsConfiguration.design, countdownsConfiguration.design)
+        val adapter = MessageAdapter(bossBarsConfiguration, actionbarConfiguration)
         if (unified) {
-            val file = readConfiguration<WelcomeConfiguration>(welcome.name)
-            welcomes = try {
-                WelcomeCatalog(file, bossBarsConfiguration, actionbarConfiguration)
-            } catch (error: Exception) {
-                throw ConfigurationLoadException(welcome.name, error)
+            welcomes = readConfiguration(welcome.name, false) {
+                WelcomeCatalog(WelcomeSource(readSource(it)).resolve(library), bossBarsConfiguration, adapter)
             }
             // Keep the non-null split configuration API and listeners inert without writing any files.
             val disabled = "enabled: false\nfirstJoin: {enabled: false}\nworlds: {}"
-            welcomeTitleConfiguration = Yaml.default.decodeFromString(disabled)
-            welcomeActionbarConfiguration = Yaml.default.decodeFromString(disabled)
+            val inactive = SplitWelcomeSource(YamlReader.read(welcome.name, disabled))
+            welcomeTitleConfiguration = SplitTitles(inactive.titles())
+            welcomeActionbarConfiguration = SplitActionbars(inactive.actionbars())
         } else {
             welcomes = null
-            welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME, legacy)
-            welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)
+            welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME, legacy) {
+                SplitTitles(SplitWelcomeSource(readSource(it)).titles())
+            }
+            welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, false) {
+                SplitActionbars(SplitWelcomeSource(readSource(it)).actionbars())
+            }
         }
         // Keep reporting unrelated problems alongside legacy overflows. Never activate an invalid layout.
         var limit: SourceException? = null
@@ -173,9 +180,11 @@ class ConfigurationManager private constructor(
         }
         sidebarLimit = limit
         gradientsConfiguration = readConfiguration(GRADIENTS_CONFIGURATION_FILE_NAME)
-        announcerConfiguration = readConfiguration(announcementsFile, legacy)
+        announcerConfiguration = readConfiguration(announcementsFile, legacy) {
+            AnnouncerConfiguration(AnnouncementSource(readSource(it)).resolve(library))
+        }
         announcements = try {
-            AnnouncementCatalog(announcerConfiguration, bossBarsConfiguration, actionbarConfiguration, announcementsFile)
+            AnnouncementCatalog(announcerConfiguration.design, adapter, announcementsFile)
         } catch (error: Exception) {
             throw ConfigurationLoadException(announcementsFile, error)
         }

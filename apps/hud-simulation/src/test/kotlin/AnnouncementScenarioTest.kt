@@ -1,10 +1,8 @@
 package dev.tarkan.titlemanager.simulation
 
-import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.configuration.convertAnnouncementsOffline
 import dev.tarkan.titlemanager.hud.ActionbarPacket
 import org.junit.jupiter.api.io.TempDir
-import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import java.io.File
 import kotlin.test.Test
@@ -568,7 +566,7 @@ class AnnouncementScenarioTest {
             assertEquals(listOf(1L, 3L, 23L, 43L, 63L, 83L), packets("Alice").map { it.tick })
             api.showPersistentActionbar(alice, "Maintenance")
             advanceTo(91)
-            GlobalContext.get().get<AnnouncerService>().cancel("notices")
+            announcer.cancel("notices")
             advanceTo(92)
             assertEquals("Maintenance", client("Alice").actionbar)
             assertEquals("Lobby", client("Bob").actionbar)
@@ -751,7 +749,7 @@ class AnnouncementScenarioTest {
         )
         scenario("1.20.4", folder) {
             join("Alice", returning = true)
-            val schedules = GlobalContext.get().get<AnnouncerService>()
+            val schedules = announcer
             advanceTo(3)
             schedules.pause("notices")
             advanceTo(7)
@@ -780,7 +778,7 @@ class AnnouncementScenarioTest {
         scenario("1.20.4", folder) {
             timing(tps = 10)
             join("Alice", returning = true)
-            val schedules = GlobalContext.get().get<AnnouncerService>()
+            val schedules = announcer
             advanceTo(1)
             schedules.pause("notices")
             schedules.next("notices")
@@ -812,7 +810,7 @@ class AnnouncementScenarioTest {
             advanceTo(4)
             assertEquals("First", client("Alice").title)
             api.clearTitle(alice)
-            GlobalContext.get().get<AnnouncerService>().reset("notices")
+            announcer.reset("notices")
             advanceTo(7)
             assertEquals("", client("Alice").title)
             advanceTo(8)
@@ -861,7 +859,7 @@ class AnnouncementScenarioTest {
             advanceTo(1001)
             join("Alice", returning = true)
             advanceTo(1002)
-            val schedules = GlobalContext.get().get<AnnouncerService>()
+            val schedules = announcer
             for (id in 1..100) schedules.pause("event$id")
             advanceTo(1010)
             assertEquals("First", client("Alice").title)
@@ -884,7 +882,7 @@ class AnnouncementScenarioTest {
         )
         scenario("1.20.4", folder) {
             join("Alice", returning = true)
-            val schedules = GlobalContext.get().get<AnnouncerService>()
+            val schedules = announcer
             advanceTo(11)
             assertEquals(true, schedules.cancel("notices"))
             assertEquals(false, schedules.cancel("notices"))
@@ -923,7 +921,7 @@ class AnnouncementScenarioTest {
             api.showTitle(alice, "New", "Title")
             api.sendActionbar(bob, "Replacement")
             advanceTo(6)
-            GlobalContext.get().get<AnnouncerService>().cancel("notices")
+            announcer.cancel("notices")
             advanceTo(7)
             assertEquals("New", client("Alice").title)
             assertEquals("Title", client("Alice").subtitle)
@@ -952,7 +950,7 @@ class AnnouncementScenarioTest {
             assertEquals("Detail", client("Alice").subtitle)
             api.showTitle(bob, "New", "Pair")
             advanceTo(5)
-            GlobalContext.get().get<AnnouncerService>().cancel("detail")
+            announcer.cancel("detail")
             advanceTo(6)
             assertEquals("", client("Alice").subtitle)
             assertEquals("Pair", client("Bob").subtitle)
@@ -978,7 +976,7 @@ class AnnouncementScenarioTest {
             join("Alice", returning = true)
             advanceTo(6)
             assertEquals("New", client("Alice").subtitle)
-            GlobalContext.get().get<AnnouncerService>().cancel("heading")
+            announcer.cancel("heading")
             advanceTo(7)
             assertEquals("New", client("Alice").subtitle)
         }

@@ -739,10 +739,10 @@ class ValidatorCliTest {
         val target = candidate.resolve("welcome.yml")
         val before = "title: ''\nsubtitle: '&aHi'\ndelayMilliseconds: 175\nfadeIn: 4\nstay: 55\nfadeOut: 0\nworlds: {}"
         title.writeText(before)
-        bar.writeText("title: Ready\ndelayMilliseconds: 700\nduration: 12t\nworlds: {}")
+        bar.writeText("title: Ready\ndelayMilliseconds: 700\nduration: 12t\nfirstJoin: {duration: 1.5s}\nworlds: {}")
         val result = report(candidate, 0, "--welcome=preview")
         val proposed = result.getValue("welcomeConversion").jsonObject.getValue("proposed").jsonPrimitive.content
-        for (field in listOf("title: \"\"", "&aHi", "175ms", "4t", "55t", "0t", "Ready", "700ms", "12t", "firstJoin")) {
+        for (field in listOf("title: \"\"", "&aHi", "175ms", "4t", "55t", "0t", "Ready", "700ms", "12t", "firstJoin", "duration: 1.5s")) {
             assertContains(proposed, field)
         }
         assertTrue("nether-world" !in proposed)
@@ -776,6 +776,31 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `Announcement conversion keeps unrelated flow settings and document comments`() {
+        val legacy = "announcements: {hello: {titles: [Hi]}}"
+        val manual = """messages:  {info: {chat: [Tip]}}, extensions: {"shop:theme": {color:   orange}}"""
+        val schedule = "schedules: {news: {interval: 1h, messages: [info]}}"
+        for ((index, source) in listOf(
+            "{$legacy, $manual} # hi",
+            "{$schedule, $manual, $legacy} # hi",
+            "{messages: {info: {title: '🙂'}}, $legacy, $schedule} # hi",
+            "---\nannouncements:\n  hello:\n    titles: [Hi]\n... # end\n",
+            "  $legacy\n  messages:  {info: {chat: [Tip]}} # hi",
+        ).withIndex()) {
+            val candidate = workspace.resolve("candidate-$index").createDirectory()
+            val file = candidate.resolve("announcements.yml")
+            file.writeText(source)
+            invokeCli(candidate, 0, "--announcements=apply")
+            val converted = file.readText()
+            assertContains(converted, if ("# hi" in source) "# hi" else "... # end")
+            if (manual in source) assertContains(converted, manual)
+            if (source.startsWith("  ")) assertContains(converted, "  messages:  {info: {chat: [Tip]}}")
+            assertContains(converted, "interval: 60s")
+            assertEquals(source, candidate.resolve("announcements.yml.backup").readText())
+        }
+    }
+
+    @Test
     fun `Announcement preview preserves declared units and apply replaces only the selected legacy lists once`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val file = candidate.resolve("announcer.yml")
@@ -789,11 +814,18 @@ class ValidatorCliTest {
                 timings: {fadeIn: 20, stay: 75, fadeOut: 0}
                 titles: ["&aHello<nl>World"]
                 actionbar: [Welcome]
-            messages: {info: {chat: [Tip]}}
+            # Leave manual settings as written
+            messages:  {info: {chat: [Tip]}} # comment
             schedules: {tips: {interval: 1h, messages: [info]}}
+            extensions:
+              shop:theme:
+                color:   orange
             """.trimIndent(),
         )
+        val before = file.readText()
+        val backup = candidate.resolve("announcer.yml.backup")
         val result = report(candidate, 0, "--announcements=preview")
+        assertTrue(backup.notExists())
         val proposed = result.getValue("announcementConversion").jsonObject.getValue("proposed").jsonPrimitive.content
         for (field in listOf("interval: 60s", "fadeIn: 20t", "stay: 75t", "fadeOut: 0t", "&aHello", "World", "Welcome")) {
             assertContains(proposed, field)
@@ -803,6 +835,9 @@ class ValidatorCliTest {
         for (term in listOf("20 TPS", "10 TPS", "120 seconds", "60 seconds")) assertContains(warning, term)
         assertContains(invokeCli(candidate, 0, "--announcements=apply"), "Applied announcer.yml")
         assertEquals(proposed, file.readText())
+        assertEquals(before, backup.readText())
+        assertContains(proposed, "# Leave manual settings as written\nmessages:  {info: {chat: [Tip]}} # comment")
+        assertContains(proposed, "color:   orange")
         assertContains(validate(candidate, 0, "--announcements=apply"), "No legacy Announcement")
         report(candidate, 0)
     }

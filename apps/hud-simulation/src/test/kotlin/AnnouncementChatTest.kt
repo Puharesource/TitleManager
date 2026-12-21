@@ -1,11 +1,9 @@
 package dev.tarkan.titlemanager.simulation
 
-import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.text.format.NamedTextColor
 import org.junit.jupiter.api.io.TempDir
-import org.koin.core.context.GlobalContext
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -113,7 +111,7 @@ class AnnouncementChatTest {
                 .lineSequence().first { it.startsWith("2 ") }.substringAfter(' ')
             val packet = packets("Alice").last()
             assertEquals(reference, packet.id.toString(16) + packet.payload.toHexString())
-            assertEquals(true, GlobalContext.get().get<AnnouncerService>().cancel("greet"))
+            assertEquals(true, announcer.cancel("greet"))
             advanceTo(100)
             assertEquals(
                 Component.text("Invite 2").clickEvent(ClickEvent.suggestCommand("/invite Alice")),
