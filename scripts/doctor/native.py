@@ -85,8 +85,12 @@ def main():
     if args.all:
         tracked = subprocess.check_output(["git", "ls-files", "-z"])
         paths = [Path(os.fsdecode(path)) for path in tracked.split(b"\0") if path]
+    return scan(paths, fix=args.fix)
+
+
+def scan(paths, *, fix=False):
     files = list(maintained(paths))
-    if args.fix:
+    if fix:
         # vp fmt accepts glob patterns. Astro routes often contain literal brackets.
         escape = str.maketrans({c: "\\" + c for c in "[]{}*?"})
         names = [

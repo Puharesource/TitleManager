@@ -211,6 +211,7 @@ class ScopeTest(unittest.TestCase):
             "src/Good.kt",
             "build.gradle.kts",
             "generated/Bad.kt",
+            "apps/hud-simulation/src/legacy/CraftPlayer.kt",
             "fixtures/Bad.kt",
             "vendor/Bad.kt",
             "gradle/wrapper/Bad.kt",
@@ -224,7 +225,16 @@ class ScopeTest(unittest.TestCase):
         self.commit("Include excluded files")
         scope = self.preview()
         self.assertEqual(scope["writable"], ["build.gradle.kts", "src/Good.kt"])
-        self.assertEqual(len(scope["changes"]), 11)
+        self.assertEqual(len(scope["changes"]), 12)
+
+    def test_web_writes_exclude_protected_and_generated_files(self):
+        for name in ("Page.astro", "other.ts", "generated/output.js"):
+            self.write("website/" + name)
+        self.commit("Include web files")
+        self.write("website/other.ts", "unrelated")
+        scope = self.preview()
+        self.assertEqual(["website/Page.astro"], scope["web_writable"])
+        self.assertEqual(["website/other.ts"], scope["protected"])
 
     def test_application_changes_select_consumers_and_web_projects(self):
         for path in (
