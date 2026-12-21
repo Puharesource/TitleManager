@@ -16,6 +16,8 @@ The [quest panel](../../scripts/contracts/consumer/animation/src/commonMain/kotl
 
 The example checks the displayed rows, including a seek after a stall. The dependency check inspects JVM and JS compile and runtime graphs. Only Animation, Text and Kotlin platform dependencies are allowed.
 
+See [the three-target example](../../docs/contracts.md#compare-playback-on-macos-arm64-jvm-and-chromium) to compare Kotlin/Native, JVM and typed browser playback.
+
 ## Drive playback
 
 ```kotlin

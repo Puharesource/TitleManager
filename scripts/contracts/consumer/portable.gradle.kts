@@ -4,17 +4,24 @@ tasks.register("verifyPortableDependencies") {
     val artifacts = when (feature) {
         "animation", "placeholder" -> listOf("engine-$feature", "engine-text")
         "platform" -> listOf("minecraft-platform", "engine-text")
+        "presentation" -> listOf("engine-animation", "engine-color", "engine-text")
         else -> listOf("engine-$feature")
     }
+    val native = feature == "presentation" && providers.gradleProperty("verifyMacosArm64").isPresent
+    val suffixes = mutableListOf("", "-jvm", "-js")
+    if (native) suffixes.add("-macosArm64")
     val allowed = artifacts.flatMap { artifact ->
-        listOf("", "-jvm", "-js").map { suffix -> "dev.tarkan.titlemanager:$artifact$suffix" }
+        suffixes.map { suffix -> "dev.tarkan.titlemanager:$artifact$suffix" }
     } + setOf(
         "org.jetbrains.kotlin:kotlin-stdlib",
         "org.jetbrains.kotlin:kotlin-stdlib-js",
         "org.jetbrains.kotlin:kotlin-dom-api-compat",
         "org.jetbrains:annotations",
     )
-    val classpaths = listOf("jvmCompileClasspath", "jvmRuntimeClasspath", "jsCompileClasspath", "jsRuntimeClasspath")
+    val classpaths = mutableListOf("jvmCompileClasspath", "jvmRuntimeClasspath", "jsCompileClasspath", "jsRuntimeClasspath")
+    if (native) {
+        classpaths.add("macosArm64CompileKlibraries")
+    }
     val graphs = classpaths.associateWith { configurations.getByName(it).incoming.resolutionResult }
     doLast {
         for ((name, graph) in graphs) {

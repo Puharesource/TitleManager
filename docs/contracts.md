@@ -9,6 +9,25 @@ python3 scripts/contracts/check.py
 
 The first command runs the checks included in `./gradlew check`. The second runs the [complete CI check](../scripts/contracts/check.py), including the first command, publishing to a local repository, building the release JAR and running the [external examples](../scripts/contracts/consumer). Add `--offline` once dependencies are cached. Neither command updates tracked references.
 
+## Compare playback on macOS ARM64, JVM and Chromium
+
+Use an Apple silicon Mac with Xcode selected, Bun and the prerequisites above. The first run downloads Kotlin/Native and its toolchain. From the repository root run
+
+```sh
+(cd website && bun install --frozen-lockfile && bunx playwright install chromium)
+python3 scripts/contracts/presentation.py
+```
+
+The [check](../scripts/contracts/presentation.py) publishes Animation, Color and Text to a disposable Maven repository. An external [Kotlin program](../scripts/contracts/consumer/presentation/src/commonMain/kotlin/Replay.kt) runs on the JVM and as a native release executable. The native process starts directly without Java. Gradle checks the dependency graphs for unwanted libraries. A [TypeScript program](../scripts/contracts/presentation.ts) compiles in strict mode against the packaged declarations, then runs in Chromium. The examples supply all times directly and need no scheduler, Minecraft platform or server.
+
+All three programs must match the [same five rows](../scripts/contracts/presentation.txt). Each row records start and sample time, delay until the next frame, grapheme count, fallback text and styled runs. The label starts with a combining accent across a style boundary, then a joined emoji, a key icon and punctuation. The key must retain its identity and inherited gradient colour. At 1173 ms the first Instance has skipped ahead to the icon with 27 ms left before the next change. The second started 100 ms later and shows only the accented letter. Seeking the first backwards and closing it leaves the second free to finish.
+
+The default command fails if a target is unavailable. The Linux docs job explicitly runs `python3 scripts/contracts/presentation.py --jvm-browser` for partial evidence. Run the full comparison before freezing the API. The verification build enables `macosArm64()` with `-PverifyMacosArm64` only. Keep the production JVM and JS ABI checks and release publications separate. For a quick native test of the common fixtures use
+
+```sh
+./gradlew -PverifyMacosArm64 :engine:text:macosArm64Test :engine:animation:macosArm64Test
+```
+
 ## What CI proves
 
 - Gradle supplies the production project dependencies from non-test configurations. The [architecture check](../scripts/contracts/architecture.py) rejects cycles, directions outside [ADR 0020](adr/0020-organize-titlemanager-by-dependency-direction.md) and published libraries depending on private projects. It reads package declarations in maintained Java and Kotlin files under each project's `src` tree, excluding test source sets. Generated sources and external Maven coordinates are outside this graph.
