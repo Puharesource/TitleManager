@@ -61,8 +61,8 @@ class ViewerSessionTest {
             val client = Client("1.20.4").apply { playerListOpen = true }
             val packets = result.packets().filter { it.id == 0x6a }
             assertEquals(listOf(1L, 6L, 10L), packets.map { it.tick })
-            assertEquals(styledPlayerListReference, packets.first().payload.toHexString())
-            assertEquals(styledPlayerListReference, packets.last().payload.toHexString())
+            assertEquals(STYLED_PLAYER_LIST_REFERENCE, packets.first().payload.toHexString())
+            assertEquals(STYLED_PLAYER_LIST_REFERENCE, packets.last().payload.toHexString())
             for ((packet, footer) in packets.zip(listOf("§lBye", "§lBack", "§lBye"))) {
                 client.receive(packet)
                 assertEquals("§aHello\n\nAlice", client.playerList!!.header)

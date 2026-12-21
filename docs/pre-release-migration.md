@@ -32,3 +32,20 @@ Use `TitleManagerServices.requireFor(plugin)` to acquire the installed service. 
 Server operators can replace the plugin JAR in place. Keep existing settings, including legacy file names, split Welcome files and 2.x migration inputs. The server compatibility matrix and forced adapter selection remain in the [simulation checks](../testing/hud-simulation/MATRIX.md).
 
 For historical measurements use the paths in the measured checkout. The CI benchmark collector accepts either report location. Run [Doctor](../scripts/doctor/README.md) from the candidate. A Git rename preserves an existing detekt finding only when its rule, message and diagnostic source line match.
+
+## Compare the plugin archive
+
+On macOS ARM64 with Temurin 25 and Gradle 9.9.4, build each checkout with `./gradlew --offline -I .github/scripts/distribution.init.gradle :apps:bukkit-plugin:distributionInputs`. Use the [distribution comparison](tooling-review.md#compare-the-bukkit-distribution) on those outputs. These measurements compare the immediate predecessor `a3f0514b` with the #814 plugin, including the complexity refactors. They measure downloads only.
+
+| Bytes | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| JAR | 23,433,777 | 23,434,968 | +1,191 |
+| TitleManager classes and package resources, compressed | 3,085,801 | 3,089,203 | +3,402 |
+| `javax.inject`, compressed | 1,547 | 0 | −1,547 |
+| Kotlin, compressed | 1,765,208 | 1,765,199 | −9 |
+| Other resources, compressed | 50,506 | 50,507 | +1 |
+| ZIP overhead | 1,549,970 | 1,549,314 | −656 |
+
+Longer adapter and service names and extracted display and authoring helpers account for the change in TitleManager code. The only removed third-party coordinate was `javax.inject:javax.inject:1`, which came through Maven tooling on the server classpath. Dagger was already absent. No external coordinate was added. The Commons Logging bridge remains relocated for SLF4J.
+
+The four default and legacy resource trees, SQLite classes and native files, licenses and notices match byte for byte. Of seven service descriptors, only the runtime factory list changed. All 15 provider classes resolve to archive entries in each build. The [staged consumer check](contracts.md#verify-the-staged-libraries) starts the plugin in MockBukkit. The [Viewer test](../scripts/test-hud-viewer.sh) launches the ZIP and checks replay and export in Chromium.

@@ -221,7 +221,7 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine()
     appendLine("### Preview a design with an optional provider")
     appendLine()
-    appendLine(extensionHelp)
+    appendLine(EXTENSION_HELP)
     appendLine("Zip [the Dispatch Sidebar](../examples/dispatch/sidebar.yml) at the root and [its animation](../examples/dispatch/animations/route.txt) under `animations/`.")
     appendLine("Preview on 1.20.4. Alice and Bob see their own names. The Route value shows East at tick 10 and West at tick 30.")
     appendLine("Keep `dispatch:map` and its comments intact. Only its provider knows how to interpret the marker.")

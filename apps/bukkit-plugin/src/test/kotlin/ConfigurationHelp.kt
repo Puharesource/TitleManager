@@ -135,13 +135,9 @@ internal fun configurationHelp(model: String, key: String, unit: String?): Strin
 
 private fun fieldDescription(model: String, key: String) = when (key) {
     "worlds" -> worldsHelp(model)
-
     "value" -> valueHelp(model)
-
     "bold", "italic", "underlined", "strikethrough", "obfuscated" -> "Toggle the $key text decoration."
-
     "fallback" -> fallbackHelp(model)
-
     else -> messageHelp(model, key)
 }
 

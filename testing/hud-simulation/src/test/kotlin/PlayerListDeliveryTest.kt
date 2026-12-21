@@ -3,7 +3,7 @@ package dev.tarkan.titlemanager.simulation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-internal const val styledPlayerListReference =
+internal const val STYLED_PLAYER_LIST_REFERENCE =
     "0a080005636f6c6f720005677265656e08000474657874000c48656c6c6f0a0a416c69636500" +
         "0a010004626f6c640108000474657874000342796500"
 
@@ -147,7 +147,7 @@ class PlayerListDeliveryTest {
             val packet = packets("Alice").single()
             assertEquals(0x6a, packet.id)
             assertEquals(
-                styledPlayerListReference,
+                STYLED_PLAYER_LIST_REFERENCE,
                 packet.payload.toHexString(),
             )
         }

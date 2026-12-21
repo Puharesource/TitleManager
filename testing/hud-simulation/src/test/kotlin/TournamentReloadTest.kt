@@ -164,7 +164,8 @@ class TournamentReloadTest {
                 start: automatic
                 onComplete: {chat: [Finish], delay: 6t}
         """.trimIndent()
-        withViewerFiles(files + ("countdowns.yml" to countdown)) { folder ->
+        val settings = files + ("countdowns.yml" to countdown)
+        withViewerFiles(settings) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true)
                 advanceTo(5)
