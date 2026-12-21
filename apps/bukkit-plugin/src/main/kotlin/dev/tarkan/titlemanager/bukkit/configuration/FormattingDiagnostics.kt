@@ -53,7 +53,7 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
             if (row.value != null || !(row.showScore ?: layout.showScores)) continue
             if (layout.style(row)?.shadowColor() == null) continue
             val field = if (row.scoreStyle == null) "scoreStyle" else "rows[$index].scoreStyle"
-            shadowSources += "scoreboard.yml: $path$field"
+            shadowSources += "$sidebarFile: $path$field"
         }
     }
     inspectScores(scoreboardConfiguration, "")
@@ -61,7 +61,7 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
 
     val overrides = featureFormats()
     val sources = FormattingSources(files, placeholderConfiguration)
-    allBossBarDisplays.forEach { it.validateFrames(sources.byName, sources.parser) }
+    allBossBarDisplays.forEach { it.validateFrames(sources.byName, sources.parser, inputs[it.file]) }
     // Record only tags resolved by MiniMessage, including aliases and animation frames.
     var sourcePath = ""
     val lint = createLint(namedStyles.validationTags) { span ->
@@ -91,7 +91,7 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
         }
         val mode = displayFormat(overrides, file, setting)
         if (mode == TextFormat.LEGACY) continue
-        if (file == ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME && " title " in setting) {
+        if (file == announcementsFile && " title " in setting) {
             text.splitTypedLineBreak(2).forEach { inspect("$file: $setting", it) }
         } else {
             inspect("$file: $setting", text)
@@ -141,9 +141,9 @@ internal fun ConfigurationManager.featureFormats() = mapOf(
     ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME to bossBarsConfiguration.textFormat,
     ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME to welcomeActionbarConfiguration.textFormat,
     ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME to playerListConfiguration.textFormat,
-    ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME to scoreboardConfiguration.textFormat,
+    sidebarFile to scoreboardConfiguration.textFormat,
     ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME to countdownsConfiguration.textFormat,
-    ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME to announcerConfiguration.textFormat,
+    announcementsFile to announcerConfiguration.textFormat,
 )
 
 /** Follow the same animation and alias references for diagnostics and conversion. */

@@ -22,9 +22,11 @@ class LegacyConfigurationMigrator(
     private val resourceProvider: ConfigurationResourceProvider,
     private val dataFolder: Path,
 ) {
-    fun migrateIfNeeded(): LegacyConfigurationMigrationResult {
+    fun migrateIfNeeded(): LegacyConfigurationMigrationResult = migrateIfNeeded(ConfigurationInputs(dataFolder))
+
+    internal fun migrateIfNeeded(inputs: ConfigurationInputs): LegacyConfigurationMigrationResult {
         try {
-            return migrate()
+            return migrate(inputs)
         } catch (exception: ConfigurationException) {
             throw exception
         } catch (exception: Exception) {
@@ -32,7 +34,7 @@ class LegacyConfigurationMigrator(
         }
     }
 
-    private fun migrate(): LegacyConfigurationMigrationResult {
+    private fun migrate(inputs: ConfigurationInputs): LegacyConfigurationMigrationResult {
         val legacyConfigFile = dataFolder.resolve(ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME)
 
         if (!legacyConfigFile.exists() || legacyConfigFile.fileSize() == 0L) {
@@ -47,9 +49,7 @@ class LegacyConfigurationMigrator(
             ) {
                 return@filter false
             }
-            val targetFile = dataFolder.resolve(fileName)
-
-            !targetFile.exists() || targetFile.fileSize() == 0L
+            inputs[fileName] !in inputs.supplied
         }
 
         if (missingSplitConfigFiles.isEmpty()) {
@@ -66,7 +66,9 @@ class LegacyConfigurationMigrator(
         validateMigratedFiles(migratedFiles)
 
         for ((fileName, contents) in migratedFiles) {
-            writeAtomically(dataFolder.resolve(fileName), contents)
+            val target = dataFolder.resolve(fileName)
+            val comments = if (target.exists() && target.fileSize() > 0) target.readText() + "\n" else ""
+            writeAtomically(target, comments + contents)
         }
 
         return LegacyConfigurationMigrationResult.Migrated(backupFile)

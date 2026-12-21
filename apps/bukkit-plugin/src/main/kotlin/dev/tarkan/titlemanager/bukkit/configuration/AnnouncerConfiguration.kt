@@ -180,6 +180,7 @@ internal class AnnouncementCatalog(
     private val file: AnnouncerConfiguration,
     private val bars: BossBarsConfiguration,
     private val actionbars: ActionbarConfiguration,
+    private val fileName: String,
 ) {
     val messages = file.messages.mapValues { (id, fields) ->
         val path = "messages.$id"
@@ -234,7 +235,7 @@ internal class AnnouncementCatalog(
                 val index = entries.indexOfFirst { it.id == null }
                 if (index >= 0) {
                     add(
-                        "announcer.yml: schedules.$id.messages[$index] has no id. " +
+                        "$fileName: schedules.$id.messages[$index] has no id. " +
                             "Give each inline entry a unique id before reordering to preserve saved selection history.",
                     )
                 }
@@ -243,7 +244,7 @@ internal class AnnouncementCatalog(
                 entries.size == 2 && entries[0].weight != entries[1].weight
             ) {
                 add(
-                    "announcer.yml: schedules.$id: ${SelectionWarning.INEFFECTIVE_WEIGHTS.message} " +
+                    "$fileName: schedules.$id: ${SelectionWarning.INEFFECTIVE_WEIGHTS.message} " +
                         "Set avoidRepeats: false for proportional selection.",
                 )
             }

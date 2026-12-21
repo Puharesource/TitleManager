@@ -10,7 +10,7 @@ import org.snakeyaml.engine.v2.nodes.SequenceNode
 import org.snakeyaml.engine.v2.nodes.Tag
 
 @Serializable
-data class AnnouncementConversion(val proposed: String, val applied: Boolean)
+data class AnnouncementConversion(val proposed: String, val applied: Boolean, val fileName: String)
 
 internal fun convertAnnouncements(source: String, config: AnnouncerConfiguration): String {
     val root = parseMapping(source)

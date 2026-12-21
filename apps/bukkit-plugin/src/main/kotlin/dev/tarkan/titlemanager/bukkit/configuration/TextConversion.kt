@@ -41,13 +41,13 @@ internal fun convertText(
             val fields = root.value.filter { it.valueNode.tag != Tag.NULL }.map { (it.keyNode as ScalarNode).value }
             var mixed = when (name) {
                 "player-list.yml" -> !fields.containsAll(listOf("header", "footer")) || config.playerListConfiguration.worlds.isNotEmpty()
-                "scoreboard.yml" -> "title" !in fields || ("rows" !in fields && ("content" !in fields || config.scoreboardConfiguration.worlds.isNotEmpty()))
+                config.sidebarFile -> "title" !in fields || ("rows" !in fields && ("content" !in fields || config.scoreboardConfiguration.worlds.isNotEmpty()))
                 else -> false
             }
             val separateBar = unified && "actionbarTextFormat" in fields
             root.editFields { path, key, value ->
                 if (key == "scoreStyle") mixed = true
-                if (key !in displayFields && !(name == "scoreboard.yml" && key == "value")) return@editFields value
+                if (key !in displayFields && !(name == config.sidebarFile && key == "value")) return@editFields value
                 val actionbar = separateBar && (key == "actionbar" || path.endsWith("actionbar.text"))
                 val mode = if (actionbar) bar else format
                 if (mode == TextFormat.MINIMESSAGE) return@editFields value

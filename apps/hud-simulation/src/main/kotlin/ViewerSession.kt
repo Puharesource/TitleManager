@@ -78,7 +78,7 @@ class ViewerSession(
     } catch (error: Exception) {
         if (strict) throw error
         warning = "Using defaults. ${error.message}"
-        load(emptyMap())
+        load(emptyMap(), initialize = false)
     }
 
     fun submit(input: JsonObject): JsonObject {
@@ -214,10 +214,10 @@ class ViewerSession(
         position = next
     }
 
-    private fun load(configuration: Map<String, String>): Timeline = withViewerFiles(configuration) { folder ->
+    private fun load(configuration: Map<String, String>, initialize: Boolean = true): Timeline = withViewerFiles(configuration) { folder ->
         val initial = run(initialVersion, inputs, folder)
         val defaults = ViewerFiles(folder).read()
-        files.initialize(defaults)
+        if (initialize) files.initialize(defaults)
         initialFiles = defaults
         initial
     }

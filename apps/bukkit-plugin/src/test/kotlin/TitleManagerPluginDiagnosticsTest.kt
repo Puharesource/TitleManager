@@ -381,25 +381,27 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
 
     @Test
     fun `diagnostics command reports disabled CombatLogX hook status`() {
-        val server = MockBukkit.mock()
+        for (file in listOf("hooks.yml", "integrations.yml")) {
+            val server = MockBukkit.mock()
 
-        try {
-            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
-            plugin.dataFolder.toPath().resolve("hooks.yml").writeText(
-                """
-                    combatLogX: false
-                """.trimIndent(),
-            )
+            try {
+                val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+                plugin.dataFolder.toPath().resolve(file).writeText(
+                    """
+                        combatLogX: false
+                    """.trimIndent(),
+                )
 
-            server.pluginManager.enablePlugin(plugin)
+                server.pluginManager.enablePlugin(plugin)
 
-            server.executeConsole("titlemanager", "diagnostics").apply {
-                assertTrue(hasSucceeded())
-                val messages = generateSequence { sender.nextMessage() }.toList()
-                assertTrue(messages.any { it.contains("CombatLogX=inactive (disabled in hooks.yml)") }, "messages=$messages")
+                server.executeConsole("titlemanager", "diagnostics").apply {
+                    assertTrue(hasSucceeded())
+                    val messages = generateSequence { sender.nextMessage() }.toList()
+                    assertTrue(messages.any { it.contains("CombatLogX=inactive (disabled in $file)") }, "messages=$messages")
+                }
+            } finally {
+                MockBukkit.unmock()
             }
-        } finally {
-            MockBukkit.unmock()
         }
     }
 

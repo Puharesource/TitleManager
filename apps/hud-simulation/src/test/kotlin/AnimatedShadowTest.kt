@@ -60,7 +60,7 @@ class AnimatedShadowTest {
                             file.writeText((file.readLines().last() + "\n").repeat(6))
                         }
                     } else {
-                        folder.resolve("scoreboard.yml").writeText(
+                        folder.resolve("sidebar.yml").writeText(
                             """
                         textFormat: minimessage
                         title: '<gold>Server alerts</gold>'

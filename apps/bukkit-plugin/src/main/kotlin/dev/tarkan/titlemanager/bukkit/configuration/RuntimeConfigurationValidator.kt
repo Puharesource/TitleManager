@@ -93,7 +93,7 @@ class RuntimeConfigurationValidator(
         requireCapability(
             RuntimeCapability.SIDEBAR,
             isScoreboardConfigured(configurationManager.scoreboardConfiguration),
-            "scoreboard.yml: Configuration for scoreboards",
+            "${configurationManager.sidebarFile}: Configuration for scoreboards",
         )
         requireCapability(
             RuntimeCapability.TITLES,
@@ -103,7 +103,7 @@ class RuntimeConfigurationValidator(
                         schedule.enabled && schedule.messages.any { it.message.title != null || it.message.subtitle != null }
                     }
                     ),
-            "announcer.yml: Configuration for announcer titles",
+            "${configurationManager.announcementsFile}: Configuration for announcer titles",
         )
         requireCapability(
             RuntimeCapability.ACTIONBAR,
@@ -113,7 +113,7 @@ class RuntimeConfigurationValidator(
                         schedule.enabled && schedule.messages.any { it.message.actionbar != null }
                     }
                     ),
-            "announcer.yml: Configuration for announcer actionbars",
+            "${configurationManager.announcementsFile}: Configuration for announcer actionbars",
         )
 
         for ((id, countdown) in configurationManager.countdownMessages) {
@@ -211,7 +211,7 @@ class RuntimeConfigurationValidator(
 
         fun addScoreboard(label: String, configuration: ScoreboardConfigurationPart) {
             if (configuration.enabled) {
-                val file = ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME
+                val file = configurationManager.sidebarFile
                 values += ConfiguredText(file, "$label title", configuration.title)
                 configuration.rows?.forEachIndexed { index, row ->
                     val setting = "$label row ${index + 1}"
@@ -298,7 +298,10 @@ class RuntimeConfigurationValidator(
             }
         }
 
-        return values
+        return values.map { text ->
+            val file = configurationManager.inputs[text.file]
+            if (file == text.file) text else text.copy(file = file)
+        }
     }
 
     private fun MutableList<String>.addScoreboardLineLimitErrors(configurationManager: ConfigurationManager) {
@@ -309,7 +312,7 @@ class RuntimeConfigurationValidator(
 
             val lines = configuration.rows?.size ?: configuration.content.lines().size
             if (lines > MAX_SCOREBOARD_LINES) {
-                add("scoreboard.yml: Configured $label has $lines lines, but Bukkit sidebars support at most $MAX_SCOREBOARD_LINES lines.")
+                add("${configurationManager.sidebarFile}: Configured $label has $lines lines, but Bukkit sidebars support at most $MAX_SCOREBOARD_LINES lines.")
             }
         }
 

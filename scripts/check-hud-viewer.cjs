@@ -994,7 +994,7 @@ variants:
     [block, inline, red, blue, title, other],
     [welcome, welcome, code, code, mini, mini],
   );
-  await page.selectOption("#filename", "scoreboard.yml");
+  await page.selectOption("#filename", "sidebar.yml");
   await input.fill("title: Stats");
   await page.selectOption("#filename", "animations/rank.txt");
   const [literal, legacy, tag] = await editorColours(page, "Rank", "&a", "bold");
@@ -1028,8 +1028,8 @@ variants:
     atlas,
     plain,
   ]);
-  await page.selectOption("#filename", "scoreboard.yml");
-  await input.fill(mining("scoreboard.yml"));
+  await page.selectOption("#filename", "sidebar.yml");
+  await input.fill(mining("sidebar.yml"));
   assert.deepEqual(
     await editorColours(
       page,
@@ -1268,7 +1268,7 @@ worlds: {lobby: {header: "<head:%{name}:false>"}}`);
   assert.equal(new Set([yamlKey, text, blockTag, blockArg, person, code, effect, comment]).size, 8);
   // The feature references the file through another animation. Comments are never callers.
   await input.fill('textFormat: minimessage\nheader: "${rank}"');
-  await page.selectOption("#filename", "scoreboard.yml");
+  await page.selectOption("#filename", "sidebar.yml");
   await input.fill("title: Stats # ${status}");
   await page.selectOption("#filename", "animations/rank.txt");
   await input.fill("[3]${status}");
@@ -1533,7 +1533,7 @@ async function verify(page) {
   await page.click("#downloadZip");
   const zip = await (await download).path();
   assert.match(
-    execFileSync("unzip", ["-p", zip, "scoreboard.yml"], { encoding: "utf8" }),
+    execFileSync("unzip", ["-p", zip, "sidebar.yml"], { encoding: "utf8" }),
     /Ravnborg/,
   );
 

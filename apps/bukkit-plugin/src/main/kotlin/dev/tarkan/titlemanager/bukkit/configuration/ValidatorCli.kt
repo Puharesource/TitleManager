@@ -50,15 +50,15 @@ private fun ValidationReport.printReadable(args: Array<String>) {
     if (assumptions.isNotEmpty()) println("Server and Vault assumptions: ${assumptions.entries.joinToString()}")
     val printed = mutableSetOf<String>()
     sidebarConversion?.let {
-        printed += ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME
-        println(if (it.applied) "Applied scoreboard.yml" else "Proposed scoreboard.yml (preview only)")
+        printed += it.fileName
+        println(if (it.applied) "Applied ${it.fileName}" else "Proposed ${it.fileName} (preview only)")
         it.comparisons.forEach(::println)
         println(it.proposed)
     }
     if (exitCode == 0 && args.any { it.startsWith("--sidebar-rows=") } && sidebarConversion == null) println("No multiline Sidebar to convert.")
     announcementConversion?.let {
-        printed += ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME
-        println(if (it.applied) "Applied announcer.yml" else "Proposed announcer.yml (preview only)")
+        printed += it.fileName
+        println(if (it.applied) "Applied ${it.fileName}" else "Proposed ${it.fileName} (preview only)")
         println(it.proposed)
     }
     if (exitCode == 0 && args.any { it.startsWith("--announcements=") } && announcementConversion == null) {

@@ -124,9 +124,9 @@ class LiveTest(unittest.TestCase):
                 ROOT / "modules/bukkit/defaults/src/main/resources/DefaultConfigs"
             )
             sidebar = (
-                (defaults / "scoreboard.yml").read_text().replace("%{name}", "TM0001")
+                (defaults / "sidebar.yml").read_text().replace("%{name}", "TM0001")
             )
-            Path(config, "scoreboard.yml").write_text(sidebar)
+            Path(config, "sidebar.yml").write_text(sidebar)
             status, log = self.launch(options=[f"-PloadTestConfig={config}"])
         self.assertNotEqual(status, 0)
         self.assertRegex(self.output, r"TM(000[2-9]|0010).*Sidebar.*TM0001")
