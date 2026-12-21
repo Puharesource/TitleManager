@@ -1,16 +1,17 @@
 val feature = project.name
 
 tasks.register("verifyPortableDependencies") {
-    val libraries = when (feature) {
-        "animation" -> listOf(feature, "text")
-        "presentation" -> listOf("animation", "color", "text")
-        else -> listOf(feature)
+    val artifacts = when (feature) {
+        "animation", "placeholder" -> listOf("engine-$feature", "engine-text")
+        "platform" -> listOf("minecraft-platform", "engine-text")
+        "presentation" -> listOf("engine-animation", "engine-color", "engine-text")
+        else -> listOf("engine-$feature")
     }
     val native = feature == "presentation" && providers.gradleProperty("verifyMacosArm64").isPresent
     val suffixes = mutableListOf("", "-jvm", "-js")
     if (native) suffixes.add("-macosArm64")
-    val allowed = libraries.flatMap { library ->
-        suffixes.map { suffix -> "dev.tarkan.titlemanager:engine-$library$suffix" }
+    val allowed = artifacts.flatMap { artifact ->
+        suffixes.map { suffix -> "dev.tarkan.titlemanager:$artifact$suffix" }
     } + setOf(
         "org.jetbrains.kotlin:kotlin-stdlib",
         "org.jetbrains.kotlin:kotlin-stdlib-js",

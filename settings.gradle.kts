@@ -18,6 +18,8 @@ rootProject.name = "TitleManager"
 include("engine:animation")
 include("engine:color")
 include("engine:text")
+include("engine:placeholder")
+include("minecraft:platform")
 include("modules:core")
 include("modules:bukkit:api")
 include("modules:bukkit:defaults")
