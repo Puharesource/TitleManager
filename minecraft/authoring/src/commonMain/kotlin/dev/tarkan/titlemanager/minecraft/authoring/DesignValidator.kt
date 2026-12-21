@@ -142,7 +142,7 @@ class DesignValidator(private val engine: AnimationEngine?) {
                 add(error("expression.malformed", at(part.offset + offset), field.location.path, message, "Use %{name} or \${animation}"))
             } else if (value is AnimationCall) {
                 val id = value.id.lowercase()
-                if (id in animations || id in effects) continue
+                if (id in animations || id in effects || engine?.effect(id) != null) continue
                 val correction = "Include animations/${value.id}.txt"
                 add(error("animation.missing", at(part.offset), value.id, "Missing animation '${value.id}'. $correction", correction))
             }

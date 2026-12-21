@@ -60,6 +60,16 @@ Run the [offline validator](https://github.com/Puharesource/TitleManager#validat
 on the whole folder to check references between files, durations and placeholder expressions.
 Confirm live providers and resource pack availability on the server.
 
+### Extension settings
+
+A design can keep provider settings in a top-level `extensions` mapping. Use the full
+identifier, for example `shop:wave`. The release schema checks the name. An editor with
+the provider registered can also suggest and check individual settings.
+
+When a provider is missing, the validator reports `extension.unavailable`. TitleManager
+keeps those settings and skips evaluation. Reopen with the provider to check the values.
+Core keys remain strict, including keys alongside `extensions`.
+
 ## Choose a text format
 
 Set `textFormat` in `advanced.yml`. To switch one feature at a time, put the same key at the top of
