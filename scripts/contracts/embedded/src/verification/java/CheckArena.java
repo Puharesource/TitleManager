@@ -37,6 +37,7 @@ public final class CheckArena {
             var scheduler = server.getScheduler();
             assert pending(arena) == 1;
             server.getPluginManager().disablePlugin(arena);
+            assert !arena.getDataFolder().exists() || arena.getDataFolder().list().length == 0;
             assert pending(arena) == 0;
             assert "".equals(active.nextTitle()) : "Disable must clear an active Title";
             scheduler.performTicks(20);

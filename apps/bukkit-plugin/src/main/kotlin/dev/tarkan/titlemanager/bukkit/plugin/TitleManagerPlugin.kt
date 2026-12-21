@@ -78,16 +78,20 @@ import dev.tarkan.titlemanager.bukkit.listeners.PlayerContextListener
 import dev.tarkan.titlemanager.bukkit.listeners.UpdateNotificationListener
 import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.PaperComponents
+import dev.tarkan.titlemanager.bukkit.storage.CachedPlayerStorage
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
-import dev.tarkan.titlemanager.bukkit.storage.SqlitePlayerStorage
+import dev.tarkan.titlemanager.bukkit.storage.SqlitePlayerStore
+import dev.tarkan.titlemanager.bukkit.storage.schema.PlayerInfo
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
 import dev.tarkan.titlemanager.bukkit.update.GitHubReleaseUpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
+import dev.tarkan.titlemanager.minecraft.storage.PlayerPersistence
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
+import dev.tarkan.titlemanager.selection.SelectionHistory
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -147,6 +151,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     private lateinit var koin: KoinApplication
     private var installedServices: AutoCloseable? = null
     private var koinStarted = false
+    private var activeStorage: PlayerStorage? = null
     private var reloading: PlayerContextManager? = null
     private var reloadingAnnouncer: AnnouncerService? = null
     private var activeCountdowns: CountdownService? = null
@@ -180,13 +185,23 @@ open class TitleManagerPlugin : JavaPlugin() {
         server.pluginManager.registerEvents(registry, this)
         try {
             enablePlugin()
-        } catch (exception: ConfigurationException) {
-            enterSafeMode(exception)
+        } catch (failure: Throwable) {
+            if (activeStorage != null) runCatching { stopRuntime() }.onFailure(failure::addSuppressed)
+            if (failure !is ConfigurationException) throw failure
+            enterSafeMode(failure)
         }
     }
 
     val pluginVersion: String
         get() = pluginMetaVersion() ?: pluginDescriptionVersion()
+
+    internal open fun openPersistence(): PlayerPersistence<PlayerInfo, SelectionHistory> {
+        val file = dataFolder.resolve("playerinfo.sqlite")
+        val log = logger
+        return PlayerPersistence.owned({ SqlitePlayerStore(file, log) }) { error ->
+            log.warning("Cannot save player data: ${error.message}")
+        }
+    }
 
     private fun enablePlugin() {
         configurationFailureRuntimeCapabilities = null
@@ -222,8 +237,6 @@ open class TitleManagerPlugin : JavaPlugin() {
             .listDirectoryEntries("*.txt")
             .filter { !it.isDirectory() }
 
-        Class.forName("org.sqlite.JDBC")
-
         val configuredBars = configurationManager.bossBarsConfiguration
         val showBars = configuredBars.enabled && configurationManager.advancedConfiguration.usingConfig &&
             runtimeCapabilities.isAvailable(RuntimeCapability.BOSS_BAR)
@@ -233,6 +246,8 @@ open class TitleManagerPlugin : JavaPlugin() {
 
         if (reloading != null && formatter.isInitialized()) hudFormatting.resetWarnings()
         playerRuntime = lazy { PlayerContext.Runtime() }
+        val playerStorage = CachedPlayerStorage(openPersistence())
+        activeStorage = playerStorage
         koin = startKoin {
             modules(
                 module {
@@ -253,7 +268,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     single<AnnouncerConfiguration>(createdAtStart = true) { configurationManager.announcerConfiguration }
                     single<HooksConfiguration>(createdAtStart = true) { configurationManager.hooksConfiguration }
 
-                    single<PlayerStorage>(createdAtStart = true) { SqlitePlayerStorage(this@TitleManagerPlugin) }
+                    single<PlayerStorage> { playerStorage }
 
                     single { CoroutineScopeManager(this@TitleManagerPlugin, createAsyncDispatcher(), coroutineExceptionHandler()) }
                     singleOf(::PlayerContextManager)
@@ -344,6 +359,8 @@ open class TitleManagerPlugin : JavaPlugin() {
             )
         }
 
+        koinStarted = true
+
         val advancedConfiguration = koin.koin.get<AdvancedConfiguration>()
         if (advancedConfiguration.debug) {
             logger.info(
@@ -370,7 +387,6 @@ open class TitleManagerPlugin : JavaPlugin() {
         koin.koin.get<MetricsService>()
         server.pluginManager.registerEvents(koin.koin.get<UpdateNotificationListener>(), this)
 
-        val playerStorage = koin.koin.get<PlayerStorage>()
         val playerContextManager = koin.koin.get<PlayerContextManager>()
 
         bossBars.configure(configuredBars.takeIf { showBars }, playerContextManager, activeCountdowns)
@@ -403,7 +419,6 @@ open class TitleManagerPlugin : JavaPlugin() {
         if (installedServices == null) installedServices = TitleManagerProvider.install(this, koin.koin.get())
         configurationFailure = null
         configurationFailureRuntimeCapabilities = null
-        koinStarted = true
     }
 
     private fun enterSafeMode(exception: ConfigurationException) {
@@ -435,11 +450,14 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     override fun onDisable() {
         try {
-            installedServices?.close()
-            installedServices = null
-            ownedCountdowns.shutdown()
-            bossBars.shutdown()
-            stopRuntime()
+            try {
+                installedServices?.close()
+                installedServices = null
+                ownedCountdowns.shutdown()
+                bossBars.shutdown()
+            } finally {
+                stopRuntime()
+            }
         } finally {
             transformations?.let {
                 it.close()
@@ -451,16 +469,16 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     private fun stopRuntime() {
         transformations?.let { HandlerList.unregisterAll(it) }
-        if (!koinStarted) {
-            return
-        }
-
-        try {
-            server.servicesManager.unregister(TitleManagerApi::class.java, koin.koin.get<TitleManagerApi>())
-            closeRuntimeResources()
-        } finally {
-            stopKoin()
-            koinStarted = false
+        activeStorage.use {
+            activeStorage = null
+            if (!koinStarted) return
+            try {
+                server.servicesManager.unregister(TitleManagerApi::class.java, koin.koin.get<TitleManagerApi>())
+                closeRuntimeResources()
+            } finally {
+                koinStarted = false
+                stopKoin()
+            }
         }
     }
 
@@ -606,6 +624,5 @@ open class TitleManagerPlugin : JavaPlugin() {
         koin.koin.get<BuiltInPlaceholders>().close()
         koin.koin.get<RuntimeVersionModule>().close()
         koin.koin.get<CoroutineScopeManager>().close()
-        koin.koin.get<PlayerStorage>().close()
     }
 }

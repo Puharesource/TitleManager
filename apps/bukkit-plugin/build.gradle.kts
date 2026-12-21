@@ -405,6 +405,7 @@ repositories {
 dependencies {
     implementation("io.papermc.paper:paper-api:$minecraftVersion")
     implementation(project(":modules:core"))
+    implementation(project(":minecraft:storage"))
     implementation(project(":modules:bukkit:api"))
     implementation(project(":modules:bukkit:defaults"))
     implementation(project(":modules:bukkit:runtime-contracts"))
