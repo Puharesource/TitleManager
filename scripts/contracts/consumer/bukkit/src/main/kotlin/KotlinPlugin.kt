@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.bukkit.api.TitleManager
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
+import dev.tarkan.titlemanager.bukkit.api.bossBar
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles
 import dev.tarkan.titlemanager.engine.placeholder.ExpressionParser
 import dev.tarkan.titlemanager.engine.placeholder.Variable
@@ -63,7 +64,10 @@ fun checkInstalled(owner: Plugin, player: PlayerMock, expected: TitleManager) {
         var completed = false
         timer.onComplete { completed = it.owner === owner && it.playerUniqueId == player.uniqueId }
         timer.start()
+        val bar = manager.bossBars.show(player, "route", bossBar("Travel {seconds}", mandatory = true), timer)
+        check(bar.isVisible(player))
         timer.subtract(second)
+        check(!bar.isActive)
         check(completed)
     }
     manager.transformations.register("arena", {}) { value, _ -> "[$value]" }
