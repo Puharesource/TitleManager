@@ -50,6 +50,11 @@ fun interface Provider<C : Any> {
     fun provide(recipient: C, argument: String?): Any?
 }
 
+/** Control execution of a provider after resolving aliases. Missing requests have no provider. */
+fun interface Lookup<C : Any> {
+    fun resolve(request: Request, provider: Provider<C>?): Any?
+}
+
 /**
  * Configure one registry per host, then share it read-only. Complete registration before evaluating.
  * Aliases take precedence over direct inputs, which in turn take precedence over providers.
@@ -75,6 +80,11 @@ class Placeholders<C : Any> {
         return Evaluation(aliases) {
             direct[it.name] ?: providers[it.name]?.provide(recipient, it.argument)
         }
+    }
+
+    /** Supply per-request execution or caching while retaining normal expression and alias semantics. */
+    fun evaluateWith(lookup: Lookup<C>): Evaluation = Evaluation(aliases) {
+        lookup.resolve(it, providers[it.name])
     }
 }
 

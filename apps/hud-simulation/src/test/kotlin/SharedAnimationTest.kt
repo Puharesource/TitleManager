@@ -1,10 +1,46 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.engine.animation.typewriter
+import dev.tarkan.titlemanager.engine.placeholder.Placeholders
+import dev.tarkan.titlemanager.engine.playback.Content
+import dev.tarkan.titlemanager.engine.playback.Playback
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 class SharedAnimationTest {
+    @Test
+    fun `one host sample updates both Player lists after skipping several frames`() {
+        val reveal = typewriter("Quest", 50)
+        val samples = mutableListOf<Long>()
+        val heading = Content { elapsed, _ ->
+            samples.add(elapsed)
+            reveal.frameAt(elapsed)
+        }
+        val trace = scenario("1.20.4") {
+            val live = Playback(Placeholders<String>())
+            val names = listOf("Alice", "Bob")
+            for (name in names) {
+                val player = join(name)
+                live.watch(name, heading) { api.setPlayerListHeaderAndFooter(player, "#${it.plainText()}", "") }
+            }
+            fun headers() = names.map { client(it).apply { playerListOpen = true }.playerList!!.header }
+            advanceTo(4)
+            assertEquals(listOf("#", "#"), headers())
+            live.advanceTo(200)
+            advanceTo(5)
+            assertEquals(listOf("#Ques", "#Ques"), headers())
+            live.advanceTo(250)
+            advanceTo(8)
+            assertEquals(listOf("#Quest", "#Quest"), headers())
+            assertEquals(null, live.nextWakeMillis)
+            advanceTo(200)
+        }
+        assertEquals(listOf(0L, 200L, 250L), samples)
+        assertEquals(6, trace.work().packets)
+        assertEquals(HudWork(), trace.work(9L..200))
+    }
+
     @Test
     fun `one set of frames serves every synchronized Player list and Sidebar`() {
         val inputs = mapOf("animations/pulse.txt" to "[4]Blue\n[4]Gold\n")
