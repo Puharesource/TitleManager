@@ -89,7 +89,7 @@ private const val NUMBER = """[+-]?(?:[0-9]*\.)?[0-9]+(?:[Ee][+-]?[0-9]+)?"""
 private const val SPACE = """[ \t\r\n\f]"""
 private val oklch = Regex(
     """oklch\($SPACE*($NUMBER)(%?)$SPACE+($NUMBER)(%?)$SPACE+($NUMBER)(deg|grad|rad|turn)?$SPACE*\)""",
-    RegexOption.IGNORE_CASE
+    RegexOption.IGNORE_CASE,
 )
 
 private fun cube(x: Double) = x * x * x
@@ -121,7 +121,7 @@ private fun chromaIntervals(lightness: Double, l: Double, m: Double, s: Double, 
 private fun linearRgb(l: Double, m: Double, s: Double) = doubleArrayOf(
     4.07674163607596 * l - 3.307711539258063 * m + 0.23096990318210486 * s,
     -1.2684379732850315 * l + 2.609757349287688 * m - 0.34131937600265727 * s,
-    -0.004196076138675495 * l - 0.7034186179359363 * m + 1.7076146940746117 * s
+    -0.004196076138675495 * l - 0.7034186179359363 * m + 1.7076146940746117 * s,
 )
 
 // Allow roundoff when a primary is converted from sRGB and back.
