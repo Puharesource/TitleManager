@@ -47,6 +47,10 @@ The [release comparison](#compare-the-bukkit-distribution) measured 23,640,122 b
 - The nine remaining relocated Commons Logging classes come from `org.slf4j:jcl-over-slf4j:1.7.36`. All six service descriptors and every retained class match the parent byte for byte. The Imaging notice disappeared. The surviving `META-INF/LICENSE.txt` matches SLF4J 2.0.20, and both SQLite licenses are unchanged.
 - MockBukkit loaded the release JAR with the optional APIs absent and with PlaceholderAPI and Vault APIs, mock plugins and a Vault economy provider present. Diagnostics reported the expected integration states, including the unsupported CombatLogX hook when present. Both runs discovered all 15 adapter factories, registered the API and opened the packaged SQLite database.
 
+### Standalone plugin after [#810](https://github.com/Puharesource/TitleManager/issues/810)
+
+Explicit construction per plugin instance removed Koin from the download. The release shrank from 23,961,574 to 23,433,771 bytes. See the [startup, reload, retention, CPU and Paper results](performance/composition.md), including the higher allocation observed during the live animated phase.
+
 ### Compare the Bukkit distribution
 
 [Distribution CI](../.github/workflows/distribution.yml) builds the PR's target SHA and proposed merge with the same collector, including targets that predate the collector. The job summary reports the final release JAR, compressed package groups, ZIP overhead and changes to resolved dependencies. Download the `bukkit-distribution` artifact for both inventories with revisions and the Markdown comparison. A missing build or inventory fails the job.
