@@ -64,6 +64,7 @@ def check_consumer(gradle, work):
     subprocess.run(
         [
             *command, f"-Prepository={repository}", ":compileKotlinJs", ":jvmRun",
+            ":animation:compileKotlinJs", ":animation:jvmRun", ":animation:verifyPortableDependencies",
             ":color:compileKotlinJs", ":color:jvmRun", ":color:verifyPortableDependencies",
             ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
             ":bukkit:runPackaged",
@@ -104,11 +105,13 @@ def main():
     subprocess.run(
         [
             *gradle, "checkArchitecture", "checkKotlinAbi", "syncPublicMavenRepository",
+            ":engine:animation:jsNodeProductionLibraryDistribution",
             "preparePluginReleaseJar", ":engine:color:jsNodeProductionLibraryDistribution",
             ":engine:text:jsNodeProductionLibraryDistribution", ":modules:core:verifyJsPackageMetadata",
         ],
         cwd=ROOT, check=True,
     )
+    check_package("animation", "Animation")
     check_package("color", "Gradient")
     check_package("text", "RichText")
     with tempfile.TemporaryDirectory() as work:
