@@ -35,9 +35,8 @@ val legacyNmsModules = listOf(
     "v1_16_R1" to project(":modules:nms:legacy:v1-16-r1")
 )
 val exactNmsModules = legacyNmsModules + paperweightNmsModules
-fun String.toFactoryClassName(): String = split('_').joinToString("_") { segment ->
-    if (segment.firstOrNull()?.isDigit() == true) segment else segment.replaceFirstChar(Char::uppercaseChar)
-}
+fun String.toFactoryClassName(): String = replace("_R", "R").replace('_', 'P').replaceFirstChar(Char::uppercaseChar)
+fun String.adapterPackage(): String = toFactoryClassName().lowercase()
 fun String.toLegacyFactoryClassName(): String = "Legacy" + toFactoryClassName()
 
 
@@ -192,19 +191,19 @@ tasks {
 
             val containsPaperweightNmsModuleClasses = paperweightNmsModules.associate { (nmsVersion, _) ->
                 nmsVersion to zipTree(archive)
-                    .matching { include("dev/tarkan/titlemanager/nms/direct/$nmsVersion/${nmsVersion.toFactoryClassName()}RuntimeVersionModuleFactory.class") }
+                    .matching { include("dev/tarkan/titlemanager/nms/direct/${nmsVersion.adapterPackage()}/${nmsVersion.toFactoryClassName()}RuntimeVersionModuleFactory.class") }
                     .files
                     .isNotEmpty()
             }
             val containsPaperweightDirectNmsRuntimeClasses = paperweightNmsModules.associate { (nmsVersion, _) ->
                 nmsVersion to zipTree(archive)
-                    .matching { include("dev/tarkan/titlemanager/nms/direct/$nmsVersion/${nmsVersion.toFactoryClassName()}RuntimeVersionModule.class") }
+                    .matching { include("dev/tarkan/titlemanager/nms/direct/${nmsVersion.adapterPackage()}/${nmsVersion.toFactoryClassName()}RuntimeVersionModule.class") }
                     .files
                     .isNotEmpty()
             }
             val containsLegacyNmsModuleClasses = legacyNmsModules.associate { (nmsVersion, _) ->
                 nmsVersion to zipTree(archive)
-                    .matching { include("dev/tarkan/titlemanager/nms/legacy/${nmsVersion}/${nmsVersion.toLegacyFactoryClassName()}RuntimeVersionModulePacketSink.class") }
+                    .matching { include("dev/tarkan/titlemanager/nms/legacy/${nmsVersion.adapterPackage()}/${nmsVersion.toLegacyFactoryClassName()}RuntimeVersionModulePacketSink.class") }
                     .files
                     .isNotEmpty()
             }
@@ -217,7 +216,7 @@ tasks {
                 .files
                 .isNotEmpty()
             val containsLegacyNmsFactoryClass = zipTree(archive)
-                .matching { include("dev/tarkan/titlemanager/nms/legacy/LegacyV1_8_R3RuntimeVersionModuleFactory.class") }
+                .matching { include("dev/tarkan/titlemanager/nms/legacy/LegacyV1P8R3RuntimeVersionModuleFactory.class") }
                 .files
                 .isNotEmpty()
             val runtimeServiceFile = zipTree(archive)
@@ -227,7 +226,7 @@ tasks {
                 ?.readText()
                 .orEmpty()
             val containsPaperweightRuntimeServiceProviders = paperweightNmsModules.associate { (nmsVersion, _) ->
-                nmsVersion to runtimeServiceFile.contains("dev.tarkan.titlemanager.nms.direct.$nmsVersion.${nmsVersion.toFactoryClassName()}RuntimeVersionModuleFactory")
+                nmsVersion to runtimeServiceFile.contains("dev.tarkan.titlemanager.nms.direct.${nmsVersion.adapterPackage()}.${nmsVersion.toFactoryClassName()}RuntimeVersionModuleFactory")
             }
             val containsLegacyRuntimeServiceProviders = legacyNmsModules.associate { (nmsVersion, _) ->
                 nmsVersion to runtimeServiceFile.contains("dev.tarkan.titlemanager.nms.legacy.${nmsVersion.toLegacyFactoryClassName()}RuntimeVersionModuleFactory")
