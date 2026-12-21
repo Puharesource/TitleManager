@@ -140,10 +140,15 @@ private fun SerialDescriptor.schema(field: String = "", example: Any? = null): J
 
         PrimitiveKind.DOUBLE -> put("type", "number")
 
-        PrimitiveKind.INT, PrimitiveKind.LONG -> put("type", "integer")
+        PrimitiveKind.INT, PrimitiveKind.LONG -> integerSchema(field)
 
         else -> error("Unsupported schema type $serialName")
     }
+}
+
+private fun JsonObjectBuilder.integerSchema(field: String) {
+    put("type", "integer")
+    if (field == "schemaVersion") put("const", 1)
 }
 
 private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject = buildJsonObject {

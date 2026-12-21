@@ -66,7 +66,7 @@ Each item below requires implementation evidence. Prove native compilation and t
 - [x] Run a [standalone quest panel](../engine/animation/README.md#run-the-standalone-game) that uses the engine to animate its own display without Minecraft dependencies.
 - [ ] Verify supported Minecraft formatting against Adventure on every supported Minecraft target.
 - [x] [Compare playback on macOS ARM64, JVM and Chromium](contracts.md#compare-playback-on-macos-arm64-jvm-and-chromium) using the same inputs and supplied times.
-- [ ] Run the platform compatibility suite against an independent in-memory implementation without Bukkit or NMS. Retain separate [packet verification](adr/0002-verify-packet-generation-independently-of-titlemanager.md) for server adapters.
+- [x] Run the [platform compatibility suite](../testing/platform-conformance/README.md) against an independent in-memory implementation without Bukkit or NMS. Retain separate [packet verification](adr/0002-verify-packet-generation-independently-of-titlemanager.md) for server adapters.
 - [x] Run an [embedded Bukkit integration](../scripts/contracts/embedded/README.md) without the TitleManager plugin installed. Verify that disabled services stay inactive and shutdown leaves borrowed resources usable.
 - [x] Build an [external animation](../engine/animation/README.md#register-and-test-extensions) using only published extension contracts. Register it, play it and remove it without changing existing name resolution.
 - [ ] Run previously compiled Java and Kotlin consumers and extensions against the packaged candidate, then recompile their source. Establish the stable baseline for future 3.x comparisons.

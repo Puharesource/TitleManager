@@ -67,6 +67,7 @@ def check_consumer(gradle, work):
             *command, f"-Prepository={repository}", ":compileKotlinJs", ":jvmRun",
             ":animation:compileKotlinJs", ":animation:jvmRun", ":animation:verifyPortableDependencies",
             ":color:compileKotlinJs", ":color:jvmRun", ":color:verifyPortableDependencies",
+            ":conformance:compileKotlinJs", ":conformance:jvmRun", ":conformance:verifyPortableDependencies",
             ":expressions:compileKotlinJs", ":expressions:jvmRun", ":expressions:verifyPortableDependencies",
             ":formatting:compileKotlinJs", ":formatting:jvmRun", ":formatting:verifyPortableDependencies",
             ":placeholder:compileKotlinJs", ":placeholder:jvmRun", ":placeholder:verifyPortableDependencies",
@@ -74,6 +75,7 @@ def check_consumer(gradle, work):
             ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
             ":platform:compileKotlinJs", ":platform:jvmRun", ":platform:verifyPortableDependencies",
             ":sidebar:compileKotlinJs", ":sidebar:jvmRun", ":sidebar:verifyPortableDependencies",
+            ":yaml:compileKotlinJs", ":yaml:jvmRun",
         ],
         cwd=ROOT, check=True,
     )
@@ -136,6 +138,7 @@ def main():
             ":engine:placeholder:jsNodeProductionLibraryDistribution",
             ":engine:playback:jsNodeProductionLibraryDistribution",
             ":minecraft:sidebar:allTests", ":minecraft:sidebar:jsNodeProductionLibraryDistribution",
+            ":minecraft:yaml:allTests",
             ":minecraft:formatting:allTests", ":minecraft:formatting:jsNodeProductionLibraryDistribution",
             ":engine:text:jsNodeProductionLibraryDistribution", ":modules:core:verifyJsPackageMetadata",
         ],

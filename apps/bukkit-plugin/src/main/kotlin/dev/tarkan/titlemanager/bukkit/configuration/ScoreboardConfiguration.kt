@@ -118,9 +118,15 @@ internal abstract class SidebarSettings(
 
 @Serializable
 internal class ScoreboardFile(
+    val schemaVersion: Int = 1,
+    val configVersion: Int = 0,
     val textFormat: TextFormat? = null,
     val worlds: Map<String, WorldSidebarSettings>? = null,
-) : SidebarSettings()
+) : SidebarSettings() {
+    init {
+        require(schemaVersion == 1) { "Unsupported Sidebar schemaVersion $schemaVersion. Expected 1." }
+    }
+}
 
 @Serializable
 internal class WorldSidebarSettings(val inheritScoreStyle: Boolean = true) : SidebarSettings()
