@@ -15,6 +15,14 @@ class CountdownConfigurationTest {
     @TempDir lateinit var folder: Path
 
     @Test
+    fun `a mismatched Milestone retains its source and clock diagnosis`() {
+        folder.resolve("countdowns.yml").writeText("countdowns:\n  race: {duration: 40t, milestones: {1s: end}}")
+        val problem = validateOffline(folder).diagnostics.single { it.code == "countdown.clock" }
+        assertEquals("countdowns.race.milestones.1s", problem.location.path)
+        assertEquals(2, problem.location.line)
+    }
+
+    @Test
     fun `Countdown messages require available HUD displays independently of schedules`() {
         folder.resolve("countdowns.yml").writeText(
             """

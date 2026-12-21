@@ -9,6 +9,25 @@ import kotlin.test.assertEquals
 
 class BossBarValidationTest {
     @Test
+    fun `offline link errors point to the world that changed the Countdown`(@TempDir folder: Path) {
+        folder.resolve("countdowns.yml").writeText("countdowns: {race: {duration: 40t}}")
+        folder.resolve("boss-bars.yml").writeText(
+            """
+            enabled: true
+            bars:
+              clock:
+                text: Race
+                progress: {countdown: race}
+                worlds:
+                  arena: {progress: {countdown: missing}}
+            """.trimIndent(),
+        )
+        val problem = validateOffline(folder).diagnostics.single { it.code == "countdown.missing" }
+        assertEquals("bars.clock.worlds.arena.progress.countdown", problem.location.path)
+        assertEquals(7, problem.location.line)
+    }
+
+    @Test
     fun `only a controlled bar can delegate its lifetime to one named Countdown`(@TempDir folder: Path) {
         folder.resolve("countdowns.yml").writeText("countdowns: {event: {duration: 20t}}")
         val file = folder.resolve("boss-bars.yml")

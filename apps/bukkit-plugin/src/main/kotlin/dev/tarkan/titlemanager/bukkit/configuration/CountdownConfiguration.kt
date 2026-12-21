@@ -1,61 +1,59 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import com.charleskorn.kaml.YamlList
+import com.charleskorn.kaml.YamlMap
 import com.charleskorn.kaml.YamlNode
+import com.charleskorn.kaml.YamlNull
+import com.charleskorn.kaml.YamlPath
+import com.charleskorn.kaml.YamlScalar
+import dev.tarkan.titlemanager.minecraft.authoring.CountdownSource
+import dev.tarkan.titlemanager.minecraft.authoring.SourceException
+import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
 import dev.tarkan.titlemanager.time.CountdownMilestones
-import dev.tarkan.titlemanager.time.CountdownSnapshot
-import dev.tarkan.titlemanager.time.CountdownState
-import dev.tarkan.titlemanager.time.CountdownTiming
-import dev.tarkan.titlemanager.time.DisconnectPolicy
-import dev.tarkan.titlemanager.time.DurationFormatter
 import dev.tarkan.titlemanager.time.TitleManagerDuration
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
+import java.time.DateTimeException
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalQueries
 
-internal fun validCountdownId(id: String) = id.isNotBlank() && id.none { it.isWhitespace() || it in ":|{}" }
+typealias CountdownScope = dev.tarkan.titlemanager.minecraft.authoring.CountdownScope
 
-@Serializable
-class CountdownConfiguration(
-    private val countdowns: Map<String, CountdownSettings> = emptyMap(),
-    @TimeUnit("ticks or elapsed") val adHocRetention: String = "5m",
-    val textFormat: TextFormat? = null,
-) {
-    @Transient
-    val retention = try {
-        TitleManagerDuration.parse(adHocRetention)
-    } catch (error: IllegalArgumentException) {
-        throw IllegalArgumentException("adHocRetention: ${error.message}", error)
-    }
+internal fun validCountdownId(id: String) = dev.tarkan.titlemanager.minecraft.authoring.validCountdownId(id)
 
-    @Transient
-    val definitions = countdowns.mapValues { (id, settings) ->
-        require(validCountdownId(id)) {
-            "countdowns.$id needs a name without whitespace or placeholder delimiters"
+class CountdownConfiguration internal constructor(source: CountdownSource) {
+    val textFormat = source.textFormat?.let { TextFormat.valueOf(it.name) }
+    internal val design = source.resolve { timestamp, zone ->
+        val id = try {
+            zone?.value?.let(ZoneId::of)
+        } catch (failure: DateTimeException) {
+            throw SourceException(checkNotNull(zone).location, failure.message.orEmpty(), failure)
         }
-        settings.resolve("countdowns.$id")
+        countdownInstant(timestamp, id)
     }
+    val retention = design.retention
+    val definitions = design.definitions
 
-    internal fun resolveMessages(catalog: AnnouncementCatalog) = countdowns.mapValues { (id, settings) ->
-        val path = "countdowns.$id"
-        val timing = definitions.getValue(id).timing
-        val clock = (timing as? CountdownTiming.Relative)?.duration?.clock ?: TitleManagerDuration.Clock.ELAPSED
+    internal fun resolveMessages(catalog: AnnouncementCatalog) = definitions.mapValues { (_, settings) ->
+        fun resolve(input: SourceValue): AnnouncementEntry = try {
+            catalog.resolve(input.messageNode(), input.location.path)
+        } catch (failure: IllegalArgumentException) {
+            throw SourceException(input.location, failure.message.orEmpty(), failure)
+        }
         CountdownMessages(
-            buildMap {
-                for ((key, node) in settings.milestones) {
-                    val location = "$path.milestones.$key"
-                    val threshold = key.durationAt(location, positive = true)
-                    require(threshold.clock == clock) { "$location must use the Countdown's $clock clock" }
-                    require(threshold !in this) { "$location duplicates another Milestone" }
-                    put(threshold, catalog.resolve(node, location))
-                }
-            },
-            settings.onComplete?.let { catalog.resolve(it, "$path.onComplete") },
-            settings.onCancel?.let { catalog.resolve(it, "$path.onCancel") },
+            settings.milestones.mapValues { resolve(it.value) },
+            settings.onComplete?.let(::resolve),
+            settings.onCancel?.let(::resolve),
         )
     }
+}
+
+// AnnouncementCatalog still consumes YAML until its shared reader is installed.
+private fun SourceValue.messageNode(): YamlNode = when (this) {
+    is SourceValue.Mapping -> YamlMap(entries.entries.associate { (key, node) -> YamlScalar(key, YamlPath.root) to node.messageNode() }, YamlPath.root)
+    is SourceValue.Sequence -> YamlList(items.map { it.messageNode() }, YamlPath.root)
+    is SourceValue.Scalar -> YamlScalar(value, YamlPath.root)
+    is SourceValue.Null -> YamlNull(YamlPath.root)
 }
 
 internal class CountdownMessages(
@@ -64,92 +62,6 @@ internal class CountdownMessages(
     val onCancel: AnnouncementEntry?,
 ) {
     val thresholds = CountdownMilestones(milestones.keys)
-}
-
-@Serializable
-class CountdownSettings(
-    @TimeUnit("ticks or elapsed") val duration: String? = null,
-    val deadline: String? = null,
-    val startsAt: String? = null,
-    val timezone: String? = null,
-    val start: String? = null,
-    val scope: String = "global",
-    val onDisconnect: String? = null,
-    val persistent: Boolean = false,
-    val format: String = "mm:ss",
-    val inactiveText: String = "",
-    val completedText: String? = null,
-    val milestones: Map<String, YamlNode> = emptyMap(),
-    val onComplete: YamlNode? = null,
-    val onCancel: YamlNode? = null,
-) {
-    fun resolve(path: String): CountdownDefinition {
-        require((deadline == null) != (duration == null)) { "Supply exactly one of $path.duration or $path.deadline" }
-        val timing = if (deadline == null) {
-            require(timezone == null) { "$path.timezone requires a deadline" }
-            require(startsAt == null) { "$path.startsAt requires a deadline" }
-            val span = setting("$path.duration") { TitleManagerDuration.parse(requireNotNull(duration)) }
-            require(span.quantity > 0) { "$path.duration must be positive" }
-            CountdownTiming.Relative(span)
-        } else {
-            val zone = timezone?.let { setting("$path.timezone") { ZoneId.of(it) } }
-            val end = setting("$path.deadline") { countdownInstant(deadline, zone) }
-            val origin = startsAt?.let {
-                setting("$path.startsAt") {
-                    val time = countdownInstant(it, zone)
-                    require(time < end) { "Use an origin before the deadline" }
-                    Math.subtractExact(end, time)
-                    time
-                }
-            }
-            CountdownTiming.Absolute(end, origin)
-        }
-        val automatic = when (start) {
-            null -> deadline != null
-            "automatic" -> true
-            "manual" -> false
-            else -> throw IllegalArgumentException("$path.start must be automatic or manual")
-        }
-        val audience = when (scope) {
-            "global" -> CountdownScope.GLOBAL
-            "player" -> CountdownScope.PLAYER
-            else -> throw IllegalArgumentException("$path.scope must be global or player")
-        }
-        require(onDisconnect == null || audience == CountdownScope.PLAYER) { "$path.onDisconnect requires player scope" }
-        val disconnect = when (onDisconnect) {
-            null, "continue" -> DisconnectPolicy.CONTINUE
-
-            "pause" -> {
-                require(deadline == null) { "$path.onDisconnect cannot pause an absolute Countdown" }
-                DisconnectPolicy.PAUSE
-            }
-
-            "cancel" -> DisconnectPolicy.CANCEL
-
-            else -> throw IllegalArgumentException("$path.onDisconnect must be continue, pause or cancel")
-        }
-        val formatter = when (format) {
-            "compact" -> DurationFormatter.COMPACT
-            "verbose" -> DurationFormatter.VERBOSE
-            else -> setting("$path.format") { DurationFormatter.pattern(format) }
-        }
-        return CountdownDefinition(
-            timing,
-            automatic,
-            audience,
-            disconnect,
-            persistent || deadline != null,
-            formatter,
-            inactiveText,
-            completedText,
-        )
-    }
-
-    private inline fun <T> setting(path: String, read: () -> T): T = try {
-        read()
-    } catch (error: RuntimeException) {
-        throw IllegalArgumentException("$path: ${error.message}", error)
-    }
 }
 
 internal fun countdownInstant(timestamp: String, zone: ZoneId?): Long {
@@ -167,23 +79,4 @@ internal fun countdownInstant(timestamp: String, zone: ZoneId?): Long {
     require(valid.isNotEmpty()) { "$local does not exist in $zone" }
     require(valid.size == 1) { "$local is ambiguous in $zone. Supply an explicit offset" }
     return local.toInstant(valid.single()).toEpochMilli()
-}
-
-enum class CountdownScope { GLOBAL, PLAYER }
-
-class CountdownDefinition(
-    val timing: CountdownTiming,
-    val automatic: Boolean,
-    val scope: CountdownScope,
-    val onDisconnect: DisconnectPolicy,
-    val persistent: Boolean,
-    val formatter: DurationFormatter,
-    val inactiveText: String,
-    val completedText: String?,
-) {
-    fun remainingText(reading: CountdownSnapshot): String = when (reading.state) {
-        CountdownState.IDLE, CountdownState.CANCELLED -> inactiveText
-        CountdownState.COMPLETED -> completedText ?: formatter.formatRemaining(reading.remaining)
-        CountdownState.RUNNING, CountdownState.PAUSED -> formatter.formatRemaining(reading.remaining)
-    }
 }

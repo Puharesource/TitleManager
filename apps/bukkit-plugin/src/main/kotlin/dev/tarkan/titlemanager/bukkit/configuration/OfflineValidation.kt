@@ -295,9 +295,11 @@ private fun ValidationReport.checkPlatform(config: ConfigurationManager) {
                 } else {
                     ""
                 }
-                platform("boss-bar", SupportLevel.DEGRADED, "boss-bars.yml: Minecraft $version skips Boss bars. Native Boss bars require Minecraft 1.9+.$welcome", "boss-bars.yml")
+                val reason = "boss-bars.yml: Minecraft $version skips Boss bars. Native Boss bars require Minecraft 1.9+.$welcome"
+                config.bossBarsConfiguration.design.delivery(Support(SupportLevel.UNAVAILABLE, reason))?.let { record(it) }
             } else {
-                platform("boss-bar", SupportLevel.UNKNOWN, "boss-bars.yml: Check for boss-bar=available in /tm diagnostics.", "boss-bars.yml")
+                val support = Support(SupportLevel.UNKNOWN, "boss-bars.yml: Check for boss-bar=available in /tm diagnostics.")
+                config.bossBarsConfiguration.design.delivery(support)?.let { record(it) }
             }
         }
         when {

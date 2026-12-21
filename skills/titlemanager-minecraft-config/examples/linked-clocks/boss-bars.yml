@@ -1,0 +1,10 @@
+enabled: true
+bars:
+  wall:
+    type: controlled
+    text: 'Real %{countdown:real}'
+    progress: {countdown: real, follow: true}
+  game:
+    type: controlled
+    text: 'Game %{countdown:game}'
+    progress: {countdown: game, follow: true}

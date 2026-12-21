@@ -34,7 +34,6 @@ import dev.tarkan.titlemanager.bukkit.configuration.sidebarField
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfigurationPart
 import dev.tarkan.titlemanager.bukkit.configuration.prepare
-import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.diagnostics.BossBarSupport
 import dev.tarkan.titlemanager.bukkit.diagnostics.ExternalLookupCosts
 import dev.tarkan.titlemanager.bukkit.diagnostics.LimitedSidebar
@@ -115,6 +114,7 @@ import org.bukkit.scheduler.BukkitRunnable
 import org.koin.java.KoinJavaComponent.inject
 import java.io.Closeable
 import java.lang.ref.WeakReference
+import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.EmptyCoroutineContext
@@ -133,17 +133,18 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
     // A connection can span several configuration reloads. Bind lazy dependencies
     // to the current runtime without replacing session handles or their clocks.
-    internal class Runtime {
+    internal class Runtime(animationFiles: List<Path> = emptyList()) {
         val sharedFrames: SharedAnimationFrames by inject(SharedAnimationFrames::class.java)
         val builtIns: BuiltInPlaceholders by inject(BuiltInPlaceholders::class.java)
         val staticHudText: StaticHudText by inject(StaticHudText::class.java)
         val diagnostics: RuntimeDiagnosticsService by inject(RuntimeDiagnosticsService::class.java)
         val placeholders: PlaceholderConfiguration by inject(PlaceholderConfiguration::class.java)
         val variables: VariablePlaceholderRegistry<PlayerContext> by inject(VariablePlaceholderRegistry::class.java)
-        val countdowns: CountdownService by inject(CountdownService::class.java)
         val coroutineScopeManager: CoroutineScopeManager by inject(CoroutineScopeManager::class.java)
         val intermediaryParser: IntermediaryParser by inject(IntermediaryParser::class.java)
-        val bossBarAnimations: BossBarAnimations by inject(BossBarAnimations::class.java)
+        val bossBarAnimations by lazy {
+            BossBarAnimations(variables, placeholders, configuration.gradientsConfiguration, animationFiles, intermediaryParser, miniMessageAnimations)
+        }
         val miniMessageAnimations: MiniMessageAnimations by inject(MiniMessageAnimations::class.java)
         val animationParser: AnimationParser<PlayerContext> by inject(AnimationParser::class.java)
         val configuration: ConfigurationManager by inject(ConfigurationManager::class.java)
@@ -170,7 +171,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     private val animationParser get() = runtime.animationParser
     internal fun icons() = miniMessageAnimations.icons(this)
     internal val namedStyles get() = miniMessageAnimations.namedStyles
-    internal val countdowns get() = if (advancedConfiguration.usingConfig) runtime.countdowns else null
+    internal val countdowns get() = if (advancedConfiguration.usingConfig) plugin.countdowns else null
     internal val actionbarConfiguration get() = runtime.configuration.actionbarConfiguration
     private val advancedConfiguration get() = runtime.advancedConfiguration
     private val scoreboardConfiguration get() = runtime.configuration.scoreboardConfiguration

@@ -68,10 +68,10 @@ class ResolvedActionbarMessage internal constructor(source: SourceValue) {
 
 private fun SourceValue.mode() = ActionbarMode.entries.find { it.name.lowercase() == text() } ?: fail("Unknown animationMode '${text()}'. Use loop or hold")
 
-private fun SourceValue.duration(): TitleManagerDuration {
+internal fun SourceValue.duration(positive: Boolean = true): TitleManagerDuration {
     val raw = if (this is SourceValue.Scalar && kind == SourceValue.Scalar.Kind.NUMBER) value else text()
     return try {
-        TitleManagerDuration.parse(raw).also { require(it.quantity > 0) { "Use a positive lifetime" } }
+        TitleManagerDuration.parse(raw).also { require(!positive || it.quantity > 0) { "Use a positive lifetime" } }
     } catch (failure: IllegalArgumentException) {
         fail("duration.invalid", "Invalid duration '$raw'. ${failure.message}", "Use a positive duration such as 20t or 1s")
     }
