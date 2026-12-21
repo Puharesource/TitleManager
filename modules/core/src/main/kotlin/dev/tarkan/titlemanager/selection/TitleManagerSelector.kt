@@ -24,11 +24,11 @@ data class SelectionHistory @JvmOverloads constructor(
     val previousId: String?,
     val sequenceAfterId: String?,
     val visitedIds: Set<String>,
-    val seededDraws: Long = 0
+    val seededDraws: Long = 0,
 )
 
 enum class SelectionWarning(val message: String) {
-    INEFFECTIVE_WEIGHTS("Avoiding repeats forces the two eligible entries to alternate regardless of their weights.")
+    INEFFECTIVE_WEIGHTS("Avoiding repeats forces the two eligible entries to alternate regardless of their weights."),
 }
 
 /** Call [commit] to count this choice in the selector's history. Check [warning] for conflicting rules. */
@@ -36,7 +36,7 @@ class SelectionChoice<T> internal constructor(
     val id: String,
     val value: T,
     val warning: SelectionWarning?,
-    private var confirm: (() -> Unit)?
+    private var confirm: (() -> Unit)?,
 ) {
     /** Count the choice once, immediately for a schedule or on first delivery for a Welcome. */
     fun commit() {
@@ -59,7 +59,7 @@ class SelectionChoice<T> internal constructor(
 class TitleManagerSelector<T> @JvmOverloads constructor(
     private val strategy: SelectionStrategy,
     private val avoidRepeats: Boolean = false,
-    private val random: Random = Random.Default
+    private val random: Random = Random.Default,
 ) {
     /**
      * Supply [seed] before the first selection to replay the same ordered inputs and operations.
@@ -117,7 +117,7 @@ class TitleManagerSelector<T> @JvmOverloads constructor(
     @JvmOverloads
     fun select(
         entries: List<SelectionEntry<T>>,
-        eligible: (SelectionEntry<T>) -> Boolean = { true }
+        eligible: (SelectionEntry<T>) -> Boolean = { true },
     ): SelectionChoice<T>? {
         val shuffleIds = identifiers(entries).takeIf { strategy == SelectionStrategy.SHUFFLE }
 
@@ -126,6 +126,7 @@ class TitleManagerSelector<T> @JvmOverloads constructor(
         var seededDraw = false
         val selected = when (strategy) {
             SelectionStrategy.SEQUENTIAL -> sequential(entries, eligible) ?: return null
+
             SelectionStrategy.RANDOM, SelectionStrategy.SHUFFLE, SelectionStrategy.WEIGHTED -> {
                 val pool = entries.filterTo(mutableListOf(), eligible)
                 if (pool.isEmpty()) return null
@@ -139,7 +140,9 @@ class TitleManagerSelector<T> @JvmOverloads constructor(
                     if (!newCycle) pool.removeAll { it.id in visited }
                 }
                 if (avoidRepeats && pool.size > 1) pool.removeAll { it.id == previousId }
-                if (pool.size == 1) pool.first() else {
+                if (pool.size == 1) {
+                    pool.first()
+                } else {
                     // Space consecutive draw seeds by the golden ratio so nearby seeds don't
                     // replay one another's sequence shifted by a single turn.
                     val source = seed?.let {
@@ -163,7 +166,7 @@ class TitleManagerSelector<T> @JvmOverloads constructor(
 
     private fun sequential(
         entries: List<SelectionEntry<T>>,
-        eligible: (SelectionEntry<T>) -> Boolean
+        eligible: (SelectionEntry<T>) -> Boolean,
     ): SelectionEntry<T>? {
         val next = entries.indexOfFirst { it.id == sequenceAfterId } + 1
         val order = entries.asSequence().drop(next) + entries.asSequence().take(next)

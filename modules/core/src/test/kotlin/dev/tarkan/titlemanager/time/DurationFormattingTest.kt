@@ -23,7 +23,7 @@ class DurationFormattingTest {
             "mm:ss" to "65:09",
             "ss" to "3909",
             "H'h' m'm' s's'" to "1h 5m 9s",
-            "'It''s 's's'" to "It's 3909s"
+            "'It''s 's's'" to "It's 3909s",
         )) {
             assertEquals(expected, DurationFormatter.pattern(pattern).formatElapsed(duration), pattern)
         }

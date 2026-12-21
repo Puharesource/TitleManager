@@ -52,8 +52,7 @@ interface Animation<TContext, TItem> {
      * @param isInfinite If `true`, the animation will loop within a single iteration; otherwise, it runs once.
      * @return A [Flow] of animated items for a single iteration.
      */
-    fun singleIterationFlow(context: TContext, isInfinite: Boolean = false) =
-        singleIterationFlowWithTimings(context, isInfinite).map { it.item }
+    fun singleIterationFlow(context: TContext, isInfinite: Boolean = false) = singleIterationFlowWithTimings(context, isInfinite).map { it.item }
 
     /**
      * Creates a single iteration flow of animated items, including timing information.

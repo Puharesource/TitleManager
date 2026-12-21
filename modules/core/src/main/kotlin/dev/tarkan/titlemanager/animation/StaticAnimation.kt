@@ -28,14 +28,13 @@ class StaticAnimation<TContext, TItem>(internal val items: List<TimedItem<TItem>
      * @param isInfinite If `true`, the animation will loop infinitely.
      * @return A flow of [TimedItem]s representing each item in the animation.
      */
-    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<TItem>> =
-        items.map { timedItem ->
-            val timing = if (isInfinite) {
-                Timing.never
-            } else {
-                timedItem.timing
-            }
-
-            TimedItem(timing, timedItem.item)
+    override fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean): List<TimedItem<TItem>> = items.map { timedItem ->
+        val timing = if (isInfinite) {
+            Timing.never
+        } else {
+            timedItem.timing
         }
+
+        TimedItem(timing, timedItem.item)
+    }
 }

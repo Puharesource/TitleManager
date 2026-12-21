@@ -1,24 +1,23 @@
 package dev.tarkan.titlemanager.parser.placeholder.animation
 
-import dev.tarkan.titlemanager.animation.Motion
-import dev.tarkan.titlemanager.animation.MotionSpec
-import dev.tarkan.titlemanager.animation.MotionAnimation
 import dev.tarkan.titlemanager.animation.CountdownAnimation
 import dev.tarkan.titlemanager.animation.MarqueeAnimation
+import dev.tarkan.titlemanager.animation.Motion
+import dev.tarkan.titlemanager.animation.MotionAnimation
+import dev.tarkan.titlemanager.animation.MotionSpec
 import dev.tarkan.titlemanager.animation.ShineAnimation
 import dev.tarkan.titlemanager.animation.TextDeleteAnimation
 import dev.tarkan.titlemanager.animation.TextWriteAnimation
 import dev.tarkan.titlemanager.parser.animation.serialization.IntAnimationDataSerializer
 import dev.tarkan.titlemanager.parser.animation.serialization.StringAnimationDataSerializer
 
-fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addCoreAnimationPlaceholders() =
-    addCoreAnimationPlaceholders { it }
+fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addCoreAnimationPlaceholders() = addCoreAnimationPlaceholders { it }
 
-fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addCoreAnimationPlaceholders(shineColor: (String) -> String) =
-    addCoreAnimationPlaceholders(shineColor, emptySet())
+fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addCoreAnimationPlaceholders(shineColor: (String) -> String) = addCoreAnimationPlaceholders(shineColor, emptySet())
 
 fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addCoreAnimationPlaceholders(
-    shineColor: (String) -> String, excluded: Set<String>
+    shineColor: (String) -> String,
+    excluded: Set<String>,
 ): AnimationPlaceholderRegistry.Builder<TContext> {
     addSimple("countdown", dataSerializer = IntAnimationDataSerializer) { n ->
         CountdownAnimation(n ?: 0)
@@ -47,7 +46,7 @@ fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addCoreAnimationPl
             shineColor(dataOrDefault.secondaryColor),
             dataOrDefault.intermediaryTiming,
             dataOrDefault.startTiming,
-            dataOrDefault.endTiming
+            dataOrDefault.endTiming,
         )
     }
 
@@ -55,7 +54,7 @@ fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addCoreAnimationPl
 }
 
 fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addMotionPlaceholders(
-    excluded: Set<String> = emptySet()
+    excluded: Set<String> = emptySet(),
 ): AnimationPlaceholderRegistry.Builder<TContext> {
     for (motion in Motion.entries) {
         if (motion.id in excluded) continue

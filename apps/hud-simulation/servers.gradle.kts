@@ -61,11 +61,14 @@ val legacyPackets = tasks.register<Jar>("legacyPackets") {
             include("org/bukkit/craftbukkit/$revision/boss/**", "org/bukkit/craftbukkit/$revision/util/CraftChatMessage*.class")
             if (version == "1.8") include("org/bukkit/craftbukkit/libs/com/google/gson/**")
             if (version == "1.8.8") include("com/mojang/authlib/**")
-            if (version == "1.16.1") include(
-                "org/bukkit/craftbukkit/libs/it/unimi/dsi/fastutil/**",
-                "org/bukkit/craftbukkit/libs/org/apache/commons/lang3/**",
-                "com/mojang/datafixers/**", "com/mojang/serialization/**"
-            )
+            if (version == "1.16.1") {
+                include(
+                    "org/bukkit/craftbukkit/libs/it/unimi/dsi/fastutil/**",
+                    "org/bukkit/craftbukkit/libs/org/apache/commons/lang3/**",
+                    "com/mojang/datafixers/**",
+                    "com/mojang/serialization/**",
+                )
+            }
             exclude("**/EntityPlayer.class", "**/PlayerConnection.class")
         }
     }

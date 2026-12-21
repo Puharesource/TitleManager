@@ -19,7 +19,7 @@ class Announcement @JvmOverloads constructor(
     val delay: TitleManagerDuration? = null,
     val actionbarDelay: TitleManagerDuration? = null,
     val bossBarDelay: TitleManagerDuration? = null,
-    val reference: String? = null
+    val reference: String? = null,
 ) {
     val chat = chat?.toList()
 
@@ -31,7 +31,9 @@ class Announcement @JvmOverloads constructor(
 /** One delivery, including delayed parts. Cancellation never recalls chat or clears newer displays. */
 fun interface AnnouncementActivation : AutoCloseable {
     fun cancel(): Boolean
-    override fun close() { cancel() }
+    override fun close() {
+        cancel()
+    }
 }
 
 /** One complete message is chosen for every start with online players. */
@@ -41,7 +43,7 @@ class AnnouncementScheduleOptions @JvmOverloads constructor(
     val initialDelay: TitleManagerDuration = interval,
     val selection: SelectionStrategy = SelectionStrategy.SEQUENTIAL,
     val avoidRepeats: Boolean = false,
-    val seed: Long? = null
+    val seed: Long? = null,
 )
 
 /** Closing removes this registration and discards all pending parts. */
@@ -54,6 +56,7 @@ interface AnnouncementScheduleHandle : AutoCloseable {
 
     fun pause(): Boolean
     fun resume(): Boolean
+
     /** Deliver the next choice immediately and restart the interval, preserving pause state. */
     fun next()
 }
@@ -62,6 +65,7 @@ interface AnnouncementScheduleHandle : AutoCloseable {
 interface Announcements {
     /** A snapshot containing just this plugin's registrations. */
     val schedules: Map<String, AnnouncementScheduleHandle>
+
     /** Replace the owner's previous schedule with this identifier, if any. */
     fun register(id: String, options: AnnouncementScheduleOptions): AnnouncementScheduleHandle
 

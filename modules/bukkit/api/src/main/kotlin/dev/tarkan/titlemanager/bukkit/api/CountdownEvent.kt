@@ -12,75 +12,75 @@ sealed class CountdownEvent(
     val owner: Plugin,
     val id: String,
     val playerUniqueId: UUID?,
-    val snapshot: CountdownSnapshot
+    val snapshot: CountdownSnapshot,
 ) : Event()
 
-class CountdownStartEvent(owner: Plugin, id: String, playerUniqueId: UUID?, snapshot: CountdownSnapshot) :
-    CountdownEvent(owner, id, playerUniqueId, snapshot) {
+class CountdownStartEvent(owner: Plugin, id: String, playerUniqueId: UUID?, snapshot: CountdownSnapshot) : CountdownEvent(owner, id, playerUniqueId, snapshot) {
     override fun getHandlers() = handlerList
 
     companion object {
         private val handlerList = HandlerList()
+
         @JvmStatic fun getHandlerList() = handlerList
     }
 }
 
-class CountdownPauseEvent(owner: Plugin, id: String, playerUniqueId: UUID?, snapshot: CountdownSnapshot) :
-    CountdownEvent(owner, id, playerUniqueId, snapshot) {
+class CountdownPauseEvent(owner: Plugin, id: String, playerUniqueId: UUID?, snapshot: CountdownSnapshot) : CountdownEvent(owner, id, playerUniqueId, snapshot) {
     override fun getHandlers() = handlerList
 
     companion object {
         private val handlerList = HandlerList()
+
         @JvmStatic fun getHandlerList() = handlerList
     }
 }
 
-class CountdownResumeEvent(owner: Plugin, id: String, playerUniqueId: UUID?, snapshot: CountdownSnapshot) :
-    CountdownEvent(owner, id, playerUniqueId, snapshot) {
+class CountdownResumeEvent(owner: Plugin, id: String, playerUniqueId: UUID?, snapshot: CountdownSnapshot) : CountdownEvent(owner, id, playerUniqueId, snapshot) {
     override fun getHandlers() = handlerList
 
     companion object {
         private val handlerList = HandlerList()
+
         @JvmStatic fun getHandlerList() = handlerList
     }
 }
 
-class CountdownAdjustEvent(owner: Plugin, id: String, playerUniqueId: UUID?, snapshot: CountdownSnapshot) :
-    CountdownEvent(owner, id, playerUniqueId, snapshot) {
+class CountdownAdjustEvent(owner: Plugin, id: String, playerUniqueId: UUID?, snapshot: CountdownSnapshot) : CountdownEvent(owner, id, playerUniqueId, snapshot) {
     override fun getHandlers() = handlerList
 
     companion object {
         private val handlerList = HandlerList()
+
         @JvmStatic fun getHandlerList() = handlerList
     }
 }
 
-class CountdownResetEvent(owner: Plugin, id: String, playerUniqueId: UUID?, snapshot: CountdownSnapshot) :
-    CountdownEvent(owner, id, playerUniqueId, snapshot) {
+class CountdownResetEvent(owner: Plugin, id: String, playerUniqueId: UUID?, snapshot: CountdownSnapshot) : CountdownEvent(owner, id, playerUniqueId, snapshot) {
     override fun getHandlers() = handlerList
 
     companion object {
         private val handlerList = HandlerList()
+
         @JvmStatic fun getHandlerList() = handlerList
     }
 }
 
-class CountdownCancelEvent(owner: Plugin, id: String, playerUniqueId: UUID?, snapshot: CountdownSnapshot) :
-    CountdownEvent(owner, id, playerUniqueId, snapshot) {
+class CountdownCancelEvent(owner: Plugin, id: String, playerUniqueId: UUID?, snapshot: CountdownSnapshot) : CountdownEvent(owner, id, playerUniqueId, snapshot) {
     override fun getHandlers() = handlerList
 
     companion object {
         private val handlerList = HandlerList()
+
         @JvmStatic fun getHandlerList() = handlerList
     }
 }
 
-class CountdownCompleteEvent(owner: Plugin, id: String, playerUniqueId: UUID?, snapshot: CountdownSnapshot) :
-    CountdownEvent(owner, id, playerUniqueId, snapshot) {
+class CountdownCompleteEvent(owner: Plugin, id: String, playerUniqueId: UUID?, snapshot: CountdownSnapshot) : CountdownEvent(owner, id, playerUniqueId, snapshot) {
     override fun getHandlers() = handlerList
 
     companion object {
         private val handlerList = HandlerList()
+
         @JvmStatic fun getHandlerList() = handlerList
     }
 }
@@ -92,12 +92,13 @@ class CountdownMilestoneEvent(
     playerUniqueId: UUID?,
     snapshot: CountdownSnapshot,
     val threshold: TitleManagerDuration,
-    val missed: Boolean
+    val missed: Boolean,
 ) : CountdownEvent(owner, id, playerUniqueId, snapshot) {
     override fun getHandlers() = handlerList
 
     companion object {
         private val handlerList = HandlerList()
+
         @JvmStatic fun getHandlerList() = handlerList
     }
 }

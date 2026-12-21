@@ -12,7 +12,7 @@ class TitleManagerSelectorTest {
     private val entries = listOf(
         SelectionEntry("a", "Hello"),
         SelectionEntry("b", "Hello"),
-        SelectionEntry("c", "Welcome")
+        SelectionEntry("c", "Welcome"),
     )
 
     @Test
@@ -30,7 +30,9 @@ class TitleManagerSelectorTest {
     @Test
     fun `random gives each eligible identifier one equal share and removes the last before drawing`() {
         val selector = TitleManagerSelector<String>(
-            SelectionStrategy.RANDOM, avoidRepeats = true, random = Draws(0.1, 0.6, 0.4)
+            SelectionStrategy.RANDOM,
+            avoidRepeats = true,
+            random = Draws(0.1, 0.6, 0.4),
         )
         assertEquals("a", selector.choose().id)
         assertEquals("c", selector.choose().id)
@@ -48,7 +50,9 @@ class TitleManagerSelectorTest {
     @Test
     fun `shuffle visits each entry once and avoids a repeat across cycles`() {
         val selector = TitleManagerSelector<String>(
-            SelectionStrategy.SHUFFLE, avoidRepeats = true, random = Draws(0.4, 0.9, 0.0, 0.0)
+            SelectionStrategy.SHUFFLE,
+            avoidRepeats = true,
+            random = Draws(0.4, 0.9, 0.0, 0.0),
         )
         assertEquals(listOf("b", "c", "a", "b", "a", "c"), List(6) { selector.choose().id })
     }
@@ -71,12 +75,14 @@ class TitleManagerSelectorTest {
     @Test
     fun `weighted uses relative decimal weights after excluding the previous identifier`() {
         val selector = TitleManagerSelector<String>(
-            SelectionStrategy.WEIGHTED, avoidRepeats = true, random = Draws(0.25, 0.95, 0.92, 0.30)
+            SelectionStrategy.WEIGHTED,
+            avoidRepeats = true,
+            random = Draws(0.25, 0.95, 0.92, 0.30),
         )
         val weighted = listOf(
             SelectionEntry("a", "Hello"),
             SelectionEntry("b", "Hello", weight = 2.5),
-            SelectionEntry("c", "Welcome", weight = 0.1)
+            SelectionEntry("c", "Welcome", weight = 0.1),
         )
         val draws = List(4) { assertNotNull(selector.select(weighted)).also { it.commit() }.id }
         assertEquals(listOf("a", "b", "c", "b"), draws)
@@ -103,7 +109,9 @@ class TitleManagerSelectorTest {
     fun `unequal weights warn that two eligible entries must alternate when avoiding repeats`() {
         val pair = listOf(SelectionEntry("a", "Hello", 90.0), SelectionEntry("b", "Hello", 10.0))
         val strict = TitleManagerSelector<String>(
-            SelectionStrategy.WEIGHTED, avoidRepeats = true, random = Draws(0.8)
+            SelectionStrategy.WEIGHTED,
+            avoidRepeats = true,
+            random = Draws(0.8),
         )
         val draws = List(4) {
             val choice = assertNotNull(strict.select(pair))
@@ -144,7 +152,8 @@ class TitleManagerSelectorTest {
     @Test
     fun `uniform draws divide the range equally among eligible entries`() {
         val selector = TitleManagerSelector<String>(
-            SelectionStrategy.RANDOM, random = Draws(0.0, 0.499, 0.5, 0.999)
+            SelectionStrategy.RANDOM,
+            random = Draws(0.0, 0.499, 0.5, 0.999),
         )
         assertEquals(listOf("a", "a", "c", "c"), List(4) { selector.choose { it.id != "b" }.id })
     }
@@ -257,6 +266,5 @@ class TitleManagerSelectorTest {
         assertEquals("c", selector.choose().id)
     }
 
-    private fun TitleManagerSelector<String>.choose(eligible: (SelectionEntry<String>) -> Boolean = { true }) =
-        assertNotNull(select(entries, eligible)).also { it.commit() }
+    private fun TitleManagerSelector<String>.choose(eligible: (SelectionEntry<String>) -> Boolean = { true }) = assertNotNull(select(entries, eligible)).also { it.commit() }
 }

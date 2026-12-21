@@ -64,7 +64,7 @@ class AnimationPlaceholderRegistry<TContext> private constructor(private val ani
             id: String,
             vararg aliases: String,
             dataSerializer: AnimationDataSerializer<TData>,
-            crossinline body: (data: TData?) -> Animation<TContext, String>
+            crossinline body: (data: TData?) -> Animation<TContext, String>,
         ) {
             val placeholder = object : AnimationPlaceholder<TContext, TData>(id.lowercase(), dataSerializer) {
                 override fun createAnimationInstance(data: TData?): Animation<TContext, String> = body(data)

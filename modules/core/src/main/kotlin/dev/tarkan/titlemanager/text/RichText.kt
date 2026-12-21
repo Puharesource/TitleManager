@@ -22,12 +22,17 @@ data class RichStyle(
     val underlined: Boolean? = null,
     val strikethrough: Boolean? = null,
     val obfuscated: Boolean? = null,
-    val shadow: TextShadow? = null
+    val shadow: TextShadow? = null,
 ) {
     // Keep the constructor used by existing Java and Kotlin plugins.
     constructor(
-        color: String? = null, font: String? = null, bold: Boolean? = null, italic: Boolean? = null,
-        underlined: Boolean? = null, strikethrough: Boolean? = null, obfuscated: Boolean? = null
+        color: String? = null,
+        font: String? = null,
+        bold: Boolean? = null,
+        italic: Boolean? = null,
+        underlined: Boolean? = null,
+        strikethrough: Boolean? = null,
+        obfuscated: Boolean? = null,
     ) : this(color, font, bold, italic, underlined, strikethrough, obfuscated, null)
 
     init {
@@ -38,9 +43,13 @@ data class RichStyle(
 
     // Retain the original copy and copy$default signatures for compiled plugins.
     fun copy(
-        color: String? = this.color, font: String? = this.font, bold: Boolean? = this.bold,
-        italic: Boolean? = this.italic, underlined: Boolean? = this.underlined,
-        strikethrough: Boolean? = this.strikethrough, obfuscated: Boolean? = this.obfuscated
+        color: String? = this.color,
+        font: String? = this.font,
+        bold: Boolean? = this.bold,
+        italic: Boolean? = this.italic,
+        underlined: Boolean? = this.underlined,
+        strikethrough: Boolean? = this.strikethrough,
+        obfuscated: Boolean? = this.obfuscated,
     ) = RichStyle(color, font, bold, italic, underlined, strikethrough, obfuscated, shadow)
 
     internal fun inherit(parent: RichStyle) = RichStyle(
@@ -51,7 +60,7 @@ data class RichStyle(
         underlined = underlined ?: parent.underlined,
         strikethrough = strikethrough ?: parent.strikethrough,
         obfuscated = obfuscated ?: parent.obfuscated,
-        shadow = shadow ?: parent.shadow
+        shadow = shadow ?: parent.shadow,
     )
 }
 
@@ -69,7 +78,7 @@ fun richText(
     underlined: Boolean? = null,
     strikethrough: Boolean? = null,
     obfuscated: Boolean? = null,
-    children: List<RichText> = emptyList()
+    children: List<RichText> = emptyList(),
 ) = richText(text, color, font, bold, italic, underlined, strikethrough, obfuscated, children, null)
 
 /** Sets a shadow on this span and its children. Pass null to inherit. */
@@ -83,7 +92,7 @@ fun richText(
     strikethrough: Boolean? = null,
     obfuscated: Boolean? = null,
     children: List<RichText> = emptyList(),
-    shadow: TextShadow?
+    shadow: TextShadow?,
 ) = RichText(text, RichStyle(color, font, bold, italic, underlined, strikethrough, obfuscated, shadow), children.toList())
 
 /** One object in a rich text span. Sources may still contain placeholder expressions. */
@@ -97,12 +106,16 @@ sealed interface InlineObject {
     }
 
     data class PlayerHead @JvmOverloads constructor(
-        val source: String, val hat: Boolean = true, override val fallback: String? = null
+        val source: String,
+        val hat: Boolean = true,
+        override val fallback: String? = null,
     ) : InlineObject
 
     /** A null atlas means the author left atlas selection to the target. */
     data class Sprite @JvmOverloads constructor(
-        val source: String, val atlas: String? = null, override val fallback: String? = null
+        val source: String,
+        val atlas: String? = null,
+        override val fallback: String? = null,
     ) : InlineObject
 }
 
@@ -111,7 +124,7 @@ data class RichText(
     val text: String,
     val style: RichStyle = RichStyle(),
     val children: List<RichText> = emptyList(),
-    val inlineObject: InlineObject?
+    val inlineObject: InlineObject?,
 ) {
     constructor(text: String, style: RichStyle = RichStyle(), children: List<RichText> = emptyList()) :
         this(text, style, children, null)

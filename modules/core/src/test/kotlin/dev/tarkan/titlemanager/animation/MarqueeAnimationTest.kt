@@ -3,8 +3,8 @@ package dev.tarkan.titlemanager.animation
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
-import kotlin.test.assertEquals
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class MarqueeAnimationTest {
     @Test

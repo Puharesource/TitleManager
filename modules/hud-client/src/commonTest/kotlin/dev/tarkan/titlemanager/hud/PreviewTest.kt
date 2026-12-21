@@ -12,7 +12,9 @@ class PreviewTest {
     private val json = byteArrayOf(greeting.length.toByte()) + greeting.encodeToByteArray()
     private val heading = RichStyle("gold", "hud:heading")
     private val runs = listOf(
-        RichText("Hi", heading), RichText("A", RichStyle("#12AB34", "hud:badge")), RichText("!", heading)
+        RichText("Hi", heading),
+        RichText("A", RichStyle("#12AB34", "hud:badge")),
+        RichText("!", heading),
     )
 
     @Test
@@ -21,12 +23,15 @@ class PreviewTest {
             val client = Client(version)
             val combined = version == "1.16.5"
             fun message(action: Int, id: Int) = client.receive(
-                if (combined) Packet(0, "A", 0x4f, byteArrayOf(action.toByte()) + json) else Packet(0, "A", id, json)
+                if (combined) Packet(0, "A", 0x4f, byteArrayOf(action.toByte()) + json) else Packet(0, "A", id, json),
             )
             message(0, if (version == "1.17.1") 0x59 else 0x61)
             message(1, if (version == "1.17.1") 0x57 else 0x5f)
-            if (version == "1.17.1") client.receive(Packet(0, "A", 0x0f, json + 2 + ByteArray(16)))
-            else message(2, 0x48)
+            if (version == "1.17.1") {
+                client.receive(Packet(0, "A", 0x0f, json + 2 + ByteArray(16)))
+            } else {
+                message(2, 0x48)
+            }
             assertEquals(runs, client.richTitle?.runs())
             assertEquals(runs, client.richSubtitle?.runs())
             assertEquals(runs, client.richActionbar?.runs())
@@ -46,7 +51,8 @@ class PreviewTest {
     @Test
     fun reopeningThePlayerListShowsOnlyTheLatestStyledHeaderAndFooter() {
         for ((version, id, payload) in listOf(
-            Triple("1.20.2", 0x68, json), Triple("1.20.4", 0x6a, nbt)
+            Triple("1.20.2", 0x68, json),
+            Triple("1.20.4", 0x6a, nbt),
         )) {
             val client = Client(version)
             val empty = if (version == "1.20.2") "022222".hexToByteArray() else "080000".hexToByteArray()

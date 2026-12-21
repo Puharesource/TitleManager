@@ -1,7 +1,7 @@
 package dev.tarkan.titlemanager.parser
 
-import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.animation.ShineAnimation
+import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.test.utils.TestFixtures
 import dev.tarkan.titlemanager.time.Timing
 import kotlin.test.Test
@@ -41,7 +41,7 @@ class OldTitleManagerCompatibilityTest {
         val serializedShineData = "[0;2;0][0;25;0][0;25;0][&3;&b]My Server"
         val line = IntermediaryParsedAnimationLine(
             Timing.instant,
-            "${'$'}{shine:$serializedShineData}"
+            "${'$'}{shine:$serializedShineData}",
         )
 
         val nodes = line.parse()
@@ -63,7 +63,7 @@ class OldTitleManagerCompatibilityTest {
     fun `parse old default player list line with animations and variables`() {
         val line = IntermediaryParsedAnimationLine(
             Timing.instant,
-            "${'$'}{right-to-left} &b%{online}&7/&b%{max} &7Online Players ${'$'}{left-to-right}"
+            "${'$'}{right-to-left} &b%{online}&7/&b%{max} &7Online Players ${'$'}{left-to-right}",
         )
 
         val nodes = line.parse()

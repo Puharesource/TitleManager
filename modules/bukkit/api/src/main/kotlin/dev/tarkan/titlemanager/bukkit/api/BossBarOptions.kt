@@ -16,7 +16,7 @@ data class BossBarOptions @JvmOverloads constructor(
     val playMusic: Boolean = false,
     val fog: Boolean = false,
     val mandatory: Boolean = false,
-    val order: Int = 0
+    val order: Int = 0,
 ) {
     init {
         require(duration == null || duration.quantity > 0) { "Use a positive Boss bar duration" }

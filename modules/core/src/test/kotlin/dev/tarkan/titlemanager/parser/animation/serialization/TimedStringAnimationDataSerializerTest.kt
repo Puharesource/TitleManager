@@ -34,7 +34,7 @@ class TimedStringAnimationDataSerializerTest {
     fun `deserializes text without timing`() {
         assertEquals(
             TimedStringAnimationDataSerializer.Data(timing = null, text = "Hello"),
-            TimedStringAnimationDataSerializer.deserialize("Hello")
+            TimedStringAnimationDataSerializer.deserialize("Hello"),
         )
     }
 
@@ -42,7 +42,7 @@ class TimedStringAnimationDataSerializerTest {
     fun `deserializes timing prefix and text`() {
         assertEquals(
             TimedStringAnimationDataSerializer.Data(timing = Timing(1u, 2u, 3u), text = "Hello"),
-            TimedStringAnimationDataSerializer.deserialize("[1;2;3]Hello")
+            TimedStringAnimationDataSerializer.deserialize("[1;2;3]Hello"),
         )
     }
 }

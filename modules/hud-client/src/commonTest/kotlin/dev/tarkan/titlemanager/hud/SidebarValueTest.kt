@@ -25,13 +25,17 @@ internal fun verifySidebarValues(replay: (String) -> (String) -> Sidebar?) {
     fun update(hex: String, first: SidebarRow) {
         assertEquals(Sidebar("Hello", listOf(first, second)), receive(hex))
     }
-    update("5f0161036f626a020108000450696e6701020a080005636f6c6f720005677265656e08000474657874000432346d7300",
-        SidebarRow("Ping", 2, "§a24ms"))
+    update(
+        "5f0161036f626a020108000450696e6701020a080005636f6c6f720005677265656e08000474657874000432346d7300",
+        SidebarRow("Ping", 2, "§a24ms"),
+    )
     update("5f0161036f626a020108000450696e67010208000436316d73", SidebarRow("Ping", 2, "61ms"))
     update("5f0161036f626a020108000450696e670102080000", SidebarRow("Ping", 2, ""))
     update("5f0161036f626a020108000450696e670100", SidebarRow("Ping", null))
-    update("5f0161036f626a020108000450696e6701010a0100066974616c696301010004626f6c6400080005636f6c6f7200072331324142454600",
-        SidebarRow("Ping", 2, "§x§1§2§a§b§e§f§o2"))
+    update(
+        "5f0161036f626a020108000450696e6701010a0100066974616c696301010004626f6c6400080005636f6c6f7200072331324142454600",
+        SidebarRow("Ping", 2, "§x§1§2§a§b§e§f§o2"),
+    )
     val styled = SidebarRow("Ping", 2, "§6§l2")
     update("5f0161036f626a020108000450696e6701010a010004626f6c6401080005636f6c6f720004676f6c6400", styled)
 
@@ -41,8 +45,10 @@ internal fun verifySidebarValues(replay: (String) -> (String) -> Sidebar?) {
     }
     objective("5c036f626a0208000548656c6c6f000100", SidebarRow("Ping", null))
     objective("5c036f626a0208000548656c6c6f0001020800026d73", SidebarRow("Ping", 1, "ms"))
-    objective("5c036f626a0208000548656c6c6f0001010a010004626f6c6401080005636f6c6f720004676f6c6400",
-        SidebarRow("Ping", 1, "§6§l1"))
+    objective(
+        "5c036f626a0208000548656c6c6f0001010a010004626f6c6401080005636f6c6f720004676f6c6400",
+        SidebarRow("Ping", 1, "§6§l1"),
+    )
     objective("5c036f626a0208000548656c6c6f0000", second)
 
     update("5f0161036f626a020108000450696e6700", SidebarRow("Ping", 2, "§c2"))

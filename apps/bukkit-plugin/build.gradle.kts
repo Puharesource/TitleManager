@@ -17,7 +17,7 @@ val minecraftVersion = providers.gradleProperty("titleManagerPaperApiVersion").g
 val supportedMinecraftVersions = providers.gradleProperty("titleManagerSupportedMinecraftVersions")
 val paperweightNmsModules = listOf(
     "v1_20_R2" to project(":modules:nms:direct:v1-20-r2"),
-    "v1_20_R3" to project(":modules:nms:direct:v1-20-r3")
+    "v1_20_R3" to project(":modules:nms:direct:v1-20-r3"),
 )
 val legacyNmsModules = listOf(
     "v1_8_R1" to project(":modules:nms:legacy:v1-8-r1"),
@@ -32,14 +32,13 @@ val legacyNmsModules = listOf(
     "v1_13_R2" to project(":modules:nms:legacy:v1-13-r2"),
     "v1_14_R1" to project(":modules:nms:legacy:v1-14-r1"),
     "v1_15_R1" to project(":modules:nms:legacy:v1-15-r1"),
-    "v1_16_R1" to project(":modules:nms:legacy:v1-16-r1")
+    "v1_16_R1" to project(":modules:nms:legacy:v1-16-r1"),
 )
 val exactNmsModules = legacyNmsModules + paperweightNmsModules
 fun String.toFactoryClassName(): String = split('_').joinToString("_") { segment ->
     if (segment.firstOrNull()?.isDigit() == true) segment else segment.replaceFirstChar(Char::uppercaseChar)
 }
 fun String.toLegacyFactoryClassName(): String = "Legacy" + toFactoryClassName()
-
 
 i18n4k {
     sourceCodeLocales = listOf("en", "da")
@@ -185,7 +184,7 @@ tasks {
                         "org/koin/",
                         "org/slf4j/",
                         "org/snakeyaml/",
-                        "net/kyori/"
+                        "net/kyori/",
                     ).any(entry::startsWith)
                 }
                 .sorted()
@@ -204,7 +203,7 @@ tasks {
             }
             val containsLegacyNmsModuleClasses = legacyNmsModules.associate { (nmsVersion, _) ->
                 nmsVersion to zipTree(archive)
-                    .matching { include("dev/tarkan/titlemanager/nms/legacy/${nmsVersion}/${nmsVersion.toLegacyFactoryClassName()}RuntimeVersionModulePacketSink.class") }
+                    .matching { include("dev/tarkan/titlemanager/nms/legacy/$nmsVersion/${nmsVersion.toLegacyFactoryClassName()}RuntimeVersionModulePacketSink.class") }
                     .files
                     .isNotEmpty()
             }
@@ -343,7 +342,6 @@ tasks {
         dependsOn("shadowJar")
     }
 }
-
 
 hangarPublish {
     publications.register("plugin") {

@@ -12,8 +12,7 @@ import dev.tarkan.titlemanager.time.Timing
  * @property text The text to be gradually written.
  * @property delay The delay (in milliseconds) between each character being written. Defaults to [DEFAULT_DELAY].
  */
-class TextWriteAnimation<TContext>(private val text: String, private val delay: Long = DEFAULT_DELAY) :
-    TextEffect<TContext> {
+class TextWriteAnimation<TContext>(private val text: String, private val delay: Long = DEFAULT_DELAY) : TextEffect<TContext> {
     private companion object {
         /**
          * Default delay time between writing each character, measured in milliseconds.

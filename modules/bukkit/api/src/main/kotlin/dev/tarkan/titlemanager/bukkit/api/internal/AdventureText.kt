@@ -23,8 +23,12 @@ import net.kyori.adventure.text.minimessage.tag.standard.StandardTags
 private val shadowTags = TagResolver.builder()
     .tag("shadow") { args, context ->
         val color = args.popOr("Missing shadow color").value()
-        val opacity = if (args.hasNext()) args.pop().value().toDoubleOrNull()
-            ?: throw context.newException("Use a decimal shadow opacity from 0 to 1.") else null
+        val opacity = if (args.hasNext()) {
+            args.pop().value().toDoubleOrNull()
+                ?: throw context.newException("Use a decimal shadow opacity from 0 to 1.")
+        } else {
+            null
+        }
         if (args.hasNext()) throw context.newException("Use <shadow:color> or <shadow:color:opacity>.")
         val shadow = try {
             if (opacity == null) HudText.shadow(color) else HudText.shadow(color, opacity)
@@ -41,12 +45,20 @@ private val shadowTags = TagResolver.builder()
 
 // Shared by the parser and the plugin's lint and delivery paths. Keep shaded Adventure
 // signatures out of the public documentation and Java completion suggestions.
+
 /** @suppress */
 @get:JvmSynthetic
 val visualTags = TagResolver.resolver(
-    StandardTags.color(), StandardTags.decorations(), StandardTags.font(),
-    shadowTags, StandardTags.gradient(), StandardTags.rainbow(), StandardTags.reset(), inlineTags
+    StandardTags.color(),
+    StandardTags.decorations(),
+    StandardTags.font(),
+    shadowTags,
+    StandardTags.gradient(),
+    StandardTags.rainbow(),
+    StandardTags.reset(),
+    inlineTags,
 )
+
 /** @suppress */
 @get:JvmSynthetic
 val miniMessage = MiniMessage.builder().tags(visualTags).build()
@@ -68,11 +80,13 @@ fun Component.toRichText(authored: Boolean = true): RichText {
         underlined = state(TextDecoration.UNDERLINED),
         strikethrough = state(TextDecoration.STRIKETHROUGH),
         obfuscated = state(TextDecoration.OBFUSCATED),
-        shadow = shadowColor()?.let { TextShadow(it.value()) }
+        shadow = shadowColor()?.let { TextShadow(it.value()) },
     )
     return RichText(
-        (this as? TextComponent)?.content().orEmpty(), style,
-        children().map { it.toRichText(authored) }, (this as? TranslatableComponent)?.inlineObject()
+        (this as? TextComponent)?.content().orEmpty(),
+        style,
+        children().map { it.toRichText(authored) },
+        (this as? TranslatableComponent)?.inlineObject(),
     )
 }
 
@@ -86,17 +100,19 @@ fun RichText.toComponent(
     color: (String) -> TextColor,
     spriteAtlas: (Key, Key?) -> Key?,
     keepFallback: Boolean = false,
-    resolve: ((InlineObject) -> RichText?)? = null
+    resolve: ((InlineObject) -> RichText?)? = null,
 ): Component {
     val content = inlineObject?.let { resolve?.invoke(it) } ?: this
     val image = content.inlineObject?.contents(spriteAtlas)
     val fallback = content.inlineObject?.fallback
     val builder = when {
         image == null -> Component.text().content(content.text)
+
         // ObjectComponent has no alternative. Carry both values until HudFormatting
         // selects one for the surface. The server-independent JSON export skips this wrapper.
         keepFallback && fallback != null -> Component.translatable().key("titlemanager.icon")
             .fallback(fallback).arguments(Component.`object`(image))
+
         else -> Component.`object`().contents(image)
     }
     style.color?.let { builder.color(color(it)) }

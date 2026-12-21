@@ -15,8 +15,7 @@ import kotlin.jvm.JvmStatic
  * mixed clocks, or results outside the whole numbers from zero through [Long.MAX_VALUE].
  */
 @ConsistentCopyVisibility
-data class TitleManagerDuration private constructor(val clock: Clock, val quantity: Long) :
-    Comparable<TitleManagerDuration> {
+data class TitleManagerDuration private constructor(val clock: Clock, val quantity: Long) : Comparable<TitleManagerDuration> {
     enum class Clock { TICKS, ELAPSED }
 
     init {

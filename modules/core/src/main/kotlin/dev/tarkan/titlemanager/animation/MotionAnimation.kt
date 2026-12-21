@@ -23,9 +23,12 @@ private fun tokenize(source: String): List<String> = buildList {
 /** Legacy and Kotlin/JS use the same positions and colours as the component renderer. */
 class MotionAnimation<C>(private val spec: MotionSpec) : TextEffect<C> {
     private val source = tokenize(spec.source)
-    private val plan = MotionPlan(spec, source.mapIndexed { i, value ->
-        MotionGlyph(value.replace(formatting, ""), i)
-    })
+    private val plan = MotionPlan(
+        spec,
+        source.mapIndexed { i, value ->
+            MotionGlyph(value.replace(formatting, ""), i)
+        },
+    )
     private val items by lazy {
         plan.frames { line ->
             buildString {

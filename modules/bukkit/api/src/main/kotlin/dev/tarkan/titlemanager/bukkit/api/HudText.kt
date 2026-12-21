@@ -9,13 +9,13 @@ import dev.tarkan.titlemanager.bukkit.api.internal.validSpriteKey
 import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.text.TextShadow
-import java.util.UUID
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.ShadowColor
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.minimessage.tag.Tag
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
+import java.util.UUID
 
 /** Server-independent conversions for literal HUD content. */
 object HudText {
@@ -90,7 +90,9 @@ object HudText {
 
     /** Exports Adventure JSON without linking the caller to TitleManager's private Adventure classes. */
     @JvmStatic
-    fun toAdventureJson(text: RichText): String = GsonComponentSerializer.gson().serialize(text.toComponent { color ->
-        NamedTextColor.NAMES.value(color) ?: requireNotNull(TextColor.fromHexString(color)) { "Unknown color $color" }
-    })
+    fun toAdventureJson(text: RichText): String = GsonComponentSerializer.gson().serialize(
+        text.toComponent { color ->
+            NamedTextColor.NAMES.value(color) ?: requireNotNull(TextColor.fromHexString(color)) { "Unknown color $color" }
+        },
+    )
 }

@@ -29,11 +29,9 @@ interface TitleManagerCountdown : AutoCloseable {
     /** Register a positive threshold on the same clock, including crossings missed during lag. */
     fun onMilestone(threshold: TitleManagerDuration, listener: Consumer<CountdownMilestoneEvent>): AutoCloseable
 
-    fun onComplete(listener: Consumer<CountdownCompleteEvent>): AutoCloseable =
-        observe { if (it is CountdownCompleteEvent) listener.accept(it) }
+    fun onComplete(listener: Consumer<CountdownCompleteEvent>): AutoCloseable = observe { if (it is CountdownCompleteEvent) listener.accept(it) }
 
-    fun onCancel(listener: Consumer<CountdownCancelEvent>): AutoCloseable =
-        observe { if (it is CountdownCancelEvent) listener.accept(it) }
+    fun onCancel(listener: Consumer<CountdownCancelEvent>): AutoCloseable = observe { if (it is CountdownCancelEvent) listener.accept(it) }
 
     fun start()
     fun restart()

@@ -9,12 +9,12 @@ import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
-import kotlin.time.DurationUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.DurationUnit
 
 class AnimationTimelineTest {
     @Test
@@ -22,8 +22,8 @@ class AnimationTimelineTest {
         val timeline = StaticAnimation<Unit, String>(
             listOf(
                 TimedItem(Timing.createStatic(100u), "first"),
-                TimedItem(Timing.createStatic(200u), "second")
-            )
+                TimedItem(Timing.createStatic(200u), "second"),
+            ),
         ).singleIterationTimeline(Unit)
 
         assertFalse(timeline.isInfinite)
@@ -42,8 +42,8 @@ class AnimationTimelineTest {
         val timeline = StaticAnimation<Unit, String>(
             listOf(
                 TimedItem(Timing.createStatic(100u), "first"),
-                TimedItem(Timing.createStatic(100u), "second")
-            )
+                TimedItem(Timing.createStatic(100u), "second"),
+            ),
         ).singleIterationTimeline(Unit, isInfinite = true)
 
         assertTrue(timeline.isInfinite)
@@ -98,8 +98,8 @@ class AnimationTimelineTest {
         val sequence = SequenceAnimation(
             listOf(
                 StaticAnimation<Unit, String>(TimedItem(Timing.createStatic(100u), "first")),
-                TextWriteAnimation("ab", delay = 50L)
-            )
+                TextWriteAnimation("ab", delay = 50L),
+            ),
         )
 
         val timeline = sequence.singleIterationTimeline(Unit)
@@ -114,8 +114,8 @@ class AnimationTimelineTest {
         val sequence = SequenceAnimation(
             listOf(
                 StaticAnimation<Unit, String>(TimedItem(Timing.never, "hold")),
-                StaticAnimation(TimedItem(Timing.createStatic(100u), "unreachable"))
-            )
+                StaticAnimation(TimedItem(Timing.createStatic(100u), "unreachable")),
+            ),
         )
 
         val timeline = sequence.singleIterationTimeline(Unit)
@@ -132,11 +132,11 @@ class AnimationTimelineTest {
                 StaticAnimation<Unit, String>(
                     listOf(
                         TimedItem(Timing.createStatic(100u), "A"),
-                        TimedItem(Timing.createStatic(100u), "B")
-                    )
+                        TimedItem(Timing.createStatic(100u), "B"),
+                    ),
                 ),
-                StaticAnimation(TimedItem(Timing.createStatic(150u), "X"))
-            )
+                StaticAnimation(TimedItem(Timing.createStatic(150u), "X")),
+            ),
         )
 
         val timeline = combined.singleIterationTimeline(Unit)
