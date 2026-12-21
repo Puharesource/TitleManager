@@ -247,12 +247,13 @@ open class TitleManagerPlugin : JavaPlugin() {
         val isVaultEconomyAvailable = isServicePresent(VAULT_ECONOMY_CLASS)
         val isVaultPermissionGroupsAvailable = hasVaultPermissionGroupSupport()
 
-        RuntimeConfigurationValidator(
+        val validator = RuntimeConfigurationValidator(
             vaultEconomyAvailable = isVaultEconomyAvailable,
             vaultPermissionGroupsAvailable = isVaultPermissionGroupsAvailable,
-        ).validate(configurationManager, runtimeCapabilities)
+        )
+        validator.validate(configurationManager, runtimeCapabilities)
 
-        val animationFiles = loadAnimations(configurationManager)
+        val animationFiles = loadAnimations(configurationManager, validator)
         val changes = ConfigurationChanges(previous?.configuration, configurationManager)
         val advancedConfiguration = configurationManager.advancedConfiguration
         val parser = IntermediaryParser(50u)
@@ -307,7 +308,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         configurationFailureRuntimeCapabilities = null
     }
 
-    private fun loadAnimations(configurationManager: ConfigurationManager): Map<String, String> {
+    private fun loadAnimations(configurationManager: ConfigurationManager, validator: RuntimeConfigurationValidator): Map<String, String> {
         val animationsFolder = DefaultAnimationFiles.copyMissingTo(
             dataFolder.toPath(),
             ::getResource,
@@ -318,8 +319,8 @@ open class TitleManagerPlugin : JavaPlugin() {
             .listDirectoryEntries("*.txt")
             .filter { !it.isDirectory() }
 
-        configurationManager.validateReferences(paths)
         val animationFiles = configurationManager.sources.assets(paths)
+        configurationManager.validateReferences(animationFiles, validator)
         configurationManager.validatePlayback(animationFiles)
         return animationFiles
     }

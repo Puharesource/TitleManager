@@ -1,4 +1,5 @@
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
@@ -8,10 +9,39 @@ import org.mockbukkit.mockbukkit.MockBukkit
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 class TransactionalTitleManagerReloaderTest : TitleManagerPluginMockBukkitTestSupport() {
+    @Test
+    fun `startup and reload require providers only in reachable animation frames`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            val folder = plugin.dataFolder
+            folder.resolve("animations").mkdirs()
+            folder.resolve("animations/banner.txt").writeText("[10]%{server-name}")
+            folder.resolve("advanced.yml").writeText("usingBungeeCord: false")
+            val list = folder.resolve("player-list.yml")
+            val active = "header: '\${banner}'"
+            list.writeText(active)
+            server.pluginManager.enablePlugin(plugin)
+            assertNull(server.servicesManager.load(TitleManagerApi::class.java))
+            list.writeText("header: 'Welcome'")
+            plugin.reload()
+            val api = assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            list.writeText(active)
+            val failure = assertFailsWith<ConfigurationException> { plugin.reload() }
+            assertContains(failure.message.orEmpty(), "banner.txt")
+            assertContains(failure.message.orEmpty(), "usingBungeeCord")
+            assertSame(api, server.servicesManager.load(TitleManagerApi::class.java))
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
     @Test
     fun `missing gradients in legacy Player list animations block startup before a player joins`() {
         val server = MockBukkit.mock()
