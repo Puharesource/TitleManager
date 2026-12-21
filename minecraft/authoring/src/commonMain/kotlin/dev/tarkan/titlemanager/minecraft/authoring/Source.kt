@@ -10,7 +10,12 @@ class SourceLocation(val name: String, val path: String, val line: Int?, val col
     }
 }
 
-class SourceException(val location: SourceLocation, val problem: String, cause: Throwable?) : IllegalArgumentException("$location: $problem", cause) {
+class SourceException(val diagnostic: Diagnostic, cause: Throwable?) : IllegalArgumentException("${diagnostic.location}: ${diagnostic.message}", cause) {
+    val location get() = diagnostic.location
+    val problem get() = diagnostic.message
+
+    constructor(location: SourceLocation, problem: String, cause: Throwable?) :
+        this(Diagnostic("source.invalid", Stage.STRUCTURAL, Severity.ERROR, location, location.path, problem, null), cause)
     constructor(location: SourceLocation, problem: String) : this(location, problem, null)
 }
 
@@ -21,6 +26,8 @@ sealed class SourceValue(val location: SourceLocation) {
     class Null(location: SourceLocation) : SourceValue(location)
 
     fun fail(problem: String): Nothing = throw SourceException(location, problem)
+    fun fail(code: String, problem: String, correction: String?): Nothing = throw SourceException(Diagnostic(code, Stage.STRUCTURAL, Severity.ERROR, location, location.path, problem, correction), null)
+
     fun mapping() = (this as? Mapping)?.entries ?: fail("Expected a mapping")
     fun mapping(allowed: Set<String>) = mapping().also { fields ->
         for ((key, value) in fields) {

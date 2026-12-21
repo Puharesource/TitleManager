@@ -10,6 +10,14 @@ import dev.tarkan.titlemanager.bukkit.plugin.CountdownPlaceholder
 import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderPipeline
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
+import dev.tarkan.titlemanager.minecraft.authoring.Diagnostic
+import dev.tarkan.titlemanager.minecraft.authoring.Severity
+import dev.tarkan.titlemanager.minecraft.authoring.SourceLocation
+import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
+import dev.tarkan.titlemanager.minecraft.authoring.Stage
+import dev.tarkan.titlemanager.minecraft.authoring.requirement
+import dev.tarkan.titlemanager.minecraft.platform.Support
+import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.time.Timing
@@ -20,6 +28,8 @@ internal data class ConfiguredText(
     val value: String,
     val usage: Usage = Usage.DISPLAY,
 ) {
+    fun source() = SourceValue.Scalar(SourceLocation(file, setting, null, null), value)
+
     enum class Usage { DISPLAY, CHAT, CLICK_VALUE }
 }
 
@@ -36,11 +46,14 @@ class RuntimeConfigurationValidator(
     }
 
     fun validate(configurationManager: ConfigurationManager, runtimeCapabilities: RuntimeCapabilities?) {
-        val errors = inspect(configurationManager) { name ->
+        val platform = inspect(configurationManager) { name ->
             runtimeCapabilities?.let {
                 it.status(name) ?: DiagnosticsStatus(name, RuntimeCapabilityStatus.UNAVAILABLE, "missing")
             }
         }
+        val values = if (configurationManager.advancedConfiguration.usingConfig) configuredTextValues(configurationManager) else emptyList()
+        val errors = (platform + inspectPlaceholders(configurationManager, values.map { it.source() }))
+            .filter { it.severity == Severity.ERROR }.map { it.message }
         if (errors.isNotEmpty()) {
             throw ConfigurationException(
                 "Runtime capabilities do not support enabled configuration:\n${errors.joinToString("\n")}",
@@ -50,51 +63,62 @@ class RuntimeConfigurationValidator(
 
     internal fun inspect(
         configurationManager: ConfigurationManager,
-        onUnchecked: (String) -> Unit = {},
         capabilityStatus: (String) -> DiagnosticsStatus?,
-    ): List<String> = buildList {
+    ): List<Diagnostic> = buildList {
         if (!configurationManager.advancedConfiguration.usingConfig) return@buildList
 
-        fun requireCapability(capability: String, enabled: Boolean, featureName: String) {
+        fun requireCapability(capability: String, enabled: Boolean, file: String, featureName: String) {
             if (!enabled) return
             val status = capabilityStatus(capability)
-            val requirement = "$featureName requires capability '$capability'"
-            when {
-                status == null -> onUnchecked("$requirement. Check /tm diagnostics on the server.")
-                status.status != RuntimeCapabilityStatus.AVAILABLE -> add("$requirement, but it is ${status.status} (${status.detail}).")
+            val message = "$file: $featureName requires capability '$capability'"
+            val support = when {
+                status == null -> Support(SupportLevel.UNKNOWN, "$message. Check /tm diagnostics on the server.")
+                status.status != RuntimeCapabilityStatus.AVAILABLE -> Support(SupportLevel.UNAVAILABLE, "$message, but it is ${status.status} (${status.detail}).")
+                else -> return
             }
+            requirement(Stage.PLATFORM, "minecraft:$capability", support, SourceLocation(file, featureName, null, null))?.let { add(it) }
         }
 
         requireCapability(
             RuntimeCapability.TITLES,
             isWelcomeTitleConfigured(configurationManager.welcomeTitleConfiguration),
-            "welcome-title.yml: Configuration for welcome titles",
+            "welcome-title.yml",
+            "Configuration for welcome titles",
         )
         requireCapability(
             RuntimeCapability.ACTIONBAR,
             isWelcomeActionbarConfigured(configurationManager.welcomeActionbarConfiguration),
-            "welcome-actionbar.yml: Configuration for welcome actionbars",
+            "welcome-actionbar.yml",
+            "Configuration for welcome actionbars",
         )
         val welcomes = configurationManager.welcomes?.enabledMessages.orEmpty()
-        requireCapability(RuntimeCapability.TITLES, welcomes.any { it.title != null || it.subtitle != null }, "welcome.yml: Configuration for welcome titles")
-        requireCapability(RuntimeCapability.ACTIONBAR, welcomes.any { it.actionbar != null }, "welcome.yml: Configuration for welcome actionbars")
+        requireCapability(RuntimeCapability.TITLES, welcomes.any { it.title != null || it.subtitle != null }, "welcome.yml", "Configuration for welcome titles")
+        requireCapability(RuntimeCapability.ACTIONBAR, welcomes.any { it.actionbar != null }, "welcome.yml", "Configuration for welcome actionbars")
         val actionbar = configurationManager.actionbarConfiguration
         requireCapability(
             RuntimeCapability.ACTIONBAR,
             actionbar.background != null || actionbar.worldBackgrounds.values.any { it != null },
-            "actionbar.yml: Background Actionbar",
+            "actionbar.yml",
+            "Background Actionbar",
         )
-        requireCapability(RuntimeCapability.ACTIONBAR, actionbar.messages.isNotEmpty(), "actionbar.yml: Named Actionbar messages")
+        requireCapability(RuntimeCapability.ACTIONBAR, actionbar.messages.isNotEmpty(), "actionbar.yml", "Named Actionbar messages")
         requireCapability(
             RuntimeCapability.PLAYER_LIST,
             isPlayerListConfigured(configurationManager.playerListConfiguration),
-            "player-list.yml: Configuration for player-list headers and footers",
+            "player-list.yml",
+            "Configuration for player-list headers and footers",
         )
         requireCapability(
             RuntimeCapability.SIDEBAR,
             isScoreboardConfigured(configurationManager.scoreboardConfiguration),
-            "${configurationManager.sidebarFile}: Configuration for scoreboards",
+            configurationManager.sidebarFile,
+            "Configuration for scoreboards",
         )
+        checkScheduledDisplays(configurationManager, ::requireCapability)
+        addScoreboardLineLimitErrors(configurationManager)
+    }
+
+    private fun checkScheduledDisplays(configurationManager: ConfigurationManager, requireCapability: (String, Boolean, String, String) -> Unit) {
         requireCapability(
             RuntimeCapability.TITLES,
             isAnnouncerTitleConfigured(configurationManager.announcerConfiguration) ||
@@ -103,7 +127,8 @@ class RuntimeConfigurationValidator(
                         schedule.enabled && schedule.messages.any { it.message.title != null || it.message.subtitle != null }
                     }
                     ),
-            "${configurationManager.announcementsFile}: Configuration for announcer titles",
+            configurationManager.announcementsFile,
+            "Configuration for announcer titles",
         )
         requireCapability(
             RuntimeCapability.ACTIONBAR,
@@ -113,75 +138,92 @@ class RuntimeConfigurationValidator(
                         schedule.enabled && schedule.messages.any { it.message.actionbar != null }
                     }
                     ),
-            "${configurationManager.announcementsFile}: Configuration for announcer actionbars",
+            configurationManager.announcementsFile,
+            "Configuration for announcer actionbars",
         )
 
         for ((id, countdown) in configurationManager.countdownMessages) {
             val entries = countdown.milestones.values + listOfNotNull(countdown.onComplete, countdown.onCancel)
-            val source = "countdowns.yml: countdowns.$id"
-            requireCapability(RuntimeCapability.TITLES, entries.any { it.message.title != null || it.message.subtitle != null }, source)
-            requireCapability(RuntimeCapability.ACTIONBAR, entries.any { it.message.actionbar != null }, source)
+            val source = "countdowns.$id"
+            requireCapability(RuntimeCapability.TITLES, entries.any { it.message.title != null || it.message.subtitle != null }, "countdowns.yml", source)
+            requireCapability(RuntimeCapability.ACTIONBAR, entries.any { it.message.actionbar != null }, "countdowns.yml", source)
         }
-
-        addAll(inspectPlaceholders(configurationManager, configuredTextValues(configurationManager), onUnchecked))
-        addScoreboardLineLimitErrors(configurationManager)
     }
 
     internal fun inspectPlaceholders(
         configurationManager: ConfigurationManager,
-        values: List<ConfiguredText>,
-        onUnchecked: (String) -> Unit,
-    ): List<String> = buildList {
+        values: List<SourceValue.Scalar>,
+    ): List<Diagnostic> = buildList {
+        if (values.isEmpty()) return@buildList
         val variables = variablePlaceholders(configurationManager)
-        for ((file, label, text) in values) {
-            val names = mutableSetOf<String>()
-            val visited = mutableSetOf<Pair<ComputedAlias, Boolean>>()
-            fun inspect(pipeline: PlaceholderPipeline, name: String, hasDefault: Boolean = false) {
-                val optional = hasDefault || pipeline.fallback != null
-                val alias = pipeline.variable as? ComputedAlias
-                if (alias != null) {
-                    // A surrounding default applies to a single value. Templates handle each part separately.
-                    val inherited = optional && alias.singleExpression != null
-                    if (!visited.add(alias to inherited)) return
-                    for (reference in alias.references) inspect(reference, reference.variable.id, inherited)
-                    return
-                }
-                val timer = pipeline.variable as? CountdownPlaceholder
-                if (timer != null && timer.name !in configurationManager.countdownsConfiguration.definitions) {
-                    onUnchecked("$file: $label uses Countdown '${timer.name}' without a definition in countdowns.yml. Check the name or start it ad hoc.")
-                }
-                pipeline.externalRequest?.let {
-                    onUnchecked("$file: Configured $label uses '%$it%'. Verify PlaceholderAPI and its expansion on the server.")
-                }
-                if (!optional) names += name
-            }
-            for (node in IntermediaryParsedAnimationLine(Timing.default, text).parse().filterIsInstance<IntermediaryVariablePlaceholderNode>()) {
+        for (value in values) {
+            val file = value.location.name
+            val label = value.location.path
+            val usage = PlaceholderUsage(configurationManager, value.location, this)
+            for (node in IntermediaryParsedAnimationLine(Timing.default, value.value).parse().filterIsInstance<IntermediaryVariablePlaceholderNode>()) {
                 try {
                     val pipeline = variables.compilePipeline(node, configurationManager.placeholderConfiguration)
-                    if (pipeline != null) inspect(pipeline, node.id.substringBefore('|').lowercase())
+                    if (pipeline != null) usage.inspect(pipeline, node.id.substringBefore('|').lowercase())
                 } catch (failure: IllegalArgumentException) {
-                    add("$file: $label: ${failure.message}")
+                    add(Diagnostic("placeholder.invalid", Stage.SEMANTIC, Severity.ERROR, value.location, node.id, "$file: $label: ${failure.message}", null))
                 }
             }
-            for (name in names) {
-                val (available, requirement) = when (name) {
-                    in VAULT_ECONOMY_PLACEHOLDERS -> vaultEconomyAvailable to "a Vault economy provider"
+            for (name in usage.names) usage.checkProvider(name)
+        }
+    }
 
-                    in VAULT_PERMISSION_PLACEHOLDERS -> vaultPermissionGroupsAvailable to "a Vault permission provider with group support"
+    private inner class PlaceholderUsage(
+        private val configurationManager: ConfigurationManager,
+        private val location: SourceLocation,
+        private val findings: MutableList<Diagnostic>,
+    ) {
+        private val file = location.name
+        private val label = location.path
+        val names = mutableSetOf<String>()
+        private val visited = mutableSetOf<Pair<ComputedAlias, Boolean>>()
 
-                    in BUNGEE_CORD_PLACEHOLDERS -> if (configurationManager.advancedConfiguration.usingBungeeCord) {
-                        null to "a working BungeeCord connection"
-                    } else {
-                        false to "usingBungeeCord in advanced.yml"
-                    }
+        private fun provider(key: String, message: String, level: SupportLevel = SupportLevel.UNKNOWN) {
+            requirement(Stage.LIVE, key, Support(level, message), location)?.let { findings.add(it) }
+        }
 
-                    else -> continue
+        fun inspect(pipeline: PlaceholderPipeline, name: String, hasDefault: Boolean = false) {
+            val optional = hasDefault || pipeline.fallback != null
+            val alias = pipeline.variable as? ComputedAlias
+            if (alias != null) {
+                // A surrounding default applies to a single value. Templates handle each part separately.
+                val inherited = optional && alias.singleExpression != null
+                if (!visited.add(alias to inherited)) return
+                for (reference in alias.references) inspect(reference, reference.variable.id, inherited)
+                return
+            }
+            val timer = pipeline.variable as? CountdownPlaceholder
+            if (timer != null && timer.name !in configurationManager.countdownsConfiguration.definitions) {
+                provider("countdown", "$file: $label uses Countdown '${timer.name}' without a definition in countdowns.yml. Check the name or start it ad hoc.")
+            }
+            pipeline.externalRequest?.let {
+                provider("placeholderapi", "$file: Configured $label uses '%$it%'. Verify PlaceholderAPI and its expansion on the server.")
+            }
+            if (!optional) names += name
+        }
+
+        fun checkProvider(name: String) {
+            val (key, available, requirement) = when (name) {
+                in VAULT_ECONOMY_PLACEHOLDERS -> Triple("vault-economy", vaultEconomyAvailable, "a Vault economy provider")
+
+                in VAULT_PERMISSION_PLACEHOLDERS -> Triple("vault-groups", vaultPermissionGroupsAvailable, "a Vault permission provider with group support")
+
+                in BUNGEE_CORD_PLACEHOLDERS -> if (configurationManager.advancedConfiguration.usingBungeeCord) {
+                    Triple("bungeecord", null, "a working BungeeCord connection")
+                } else {
+                    Triple("bungeecord", false, "usingBungeeCord in advanced.yml")
                 }
-                when (available) {
-                    null -> onUnchecked("$file: Configured $label uses '%{$name}'. Verify $requirement.")
-                    false -> add("$file: Configured $label uses unsupported legacy placeholder '%{$name}'. It requires $requirement. Remove or replace it if unavailable.")
-                    true -> Unit
-                }
+
+                else -> return
+            }
+            when (available) {
+                null -> provider(key, "$file: Configured $label uses '%{$name}'. Verify $requirement.")
+                false -> provider(key, "$file: Configured $label uses unsupported legacy placeholder '%{$name}'. It requires $requirement. Remove or replace it if unavailable.", SupportLevel.UNAVAILABLE)
+                true -> Unit
             }
         }
     }
@@ -304,7 +346,7 @@ class RuntimeConfigurationValidator(
         }
     }
 
-    private fun MutableList<String>.addScoreboardLineLimitErrors(configurationManager: ConfigurationManager) {
+    private fun MutableList<Diagnostic>.addScoreboardLineLimitErrors(configurationManager: ConfigurationManager) {
         fun addScoreboard(label: String, configuration: ScoreboardConfigurationPart) {
             if (!configuration.enabled) {
                 return
@@ -312,7 +354,9 @@ class RuntimeConfigurationValidator(
 
             val lines = configuration.rows?.size ?: configuration.content.lines().size
             if (lines > MAX_SCOREBOARD_LINES) {
-                add("${configurationManager.sidebarFile}: Configured $label has $lines lines, but Bukkit sidebars support at most $MAX_SCOREBOARD_LINES lines.")
+                val location = SourceLocation(configurationManager.sidebarFile, label, null, null)
+                val message = "${configurationManager.sidebarFile}: Configured $label has $lines lines, but Bukkit sidebars support at most $MAX_SCOREBOARD_LINES lines."
+                add(Diagnostic("sidebar.limit", Stage.SEMANTIC, Severity.ERROR, location, label, message, null))
             }
         }
 

@@ -2,6 +2,36 @@ public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/Cont
 	public abstract fun compile (Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;)Ldev/tarkan/titlemanager/engine/playback/Content;
 }
 
+public final class dev/tarkan/titlemanager/minecraft/authoring/DesignValidator {
+	public fun <init> ()V
+	public final fun animation (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
+	public final fun effect (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
+	public final fun expressions (Ljava/util/List;)Ljava/util/List;
+	public final fun grammar (Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
+	public final fun providers (Ldev/tarkan/titlemanager/minecraft/authoring/ProviderChecks;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
+	public final fun sidebar (Ldev/tarkan/titlemanager/minecraft/authoring/SidebarReader;)Ljava/util/List;
+	public final fun support (Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/platform/Support;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/Diagnostic {
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/authoring/Stage;Ldev/tarkan/titlemanager/minecraft/authoring/Severity;Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getContext ()Ljava/lang/String;
+	public final fun getCorrection ()Ljava/lang/String;
+	public final fun getLocation ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getSeverity ()Ldev/tarkan/titlemanager/minecraft/authoring/Severity;
+	public final fun getStage ()Ldev/tarkan/titlemanager/minecraft/authoring/Stage;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/DiagnosticKt {
+	public static final fun requirement (Ldev/tarkan/titlemanager/minecraft/authoring/Stage;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/platform/Support;Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;)Ldev/tarkan/titlemanager/minecraft/authoring/Diagnostic;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/ProviderChecks {
+	public abstract fun check (Ljava/util/List;)Ljava/util/List;
+}
+
 public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebar {
 	public final fun getDefinition ()Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;
 	public final fun getEnabled ()Z
@@ -16,6 +46,19 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebar {
 public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars {
 	public final fun getMain ()Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebar;
 	public final fun getWorlds ()Ljava/util/Map;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/Severity : java/lang/Enum {
+	public static final field ERROR Ldev/tarkan/titlemanager/minecraft/authoring/Severity;
+	public static final field UNCHECKED Ldev/tarkan/titlemanager/minecraft/authoring/Severity;
+	public static final field WARNING Ldev/tarkan/titlemanager/minecraft/authoring/Severity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/Severity;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/Severity;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/SidebarReader {
+	public abstract fun read ()Ldev/tarkan/titlemanager/minecraft/authoring/SidebarSource;
 }
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/SidebarRowSource {
@@ -51,8 +94,10 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/SidebarSource {
 }
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/SourceException : java/lang/IllegalArgumentException {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/Diagnostic;Ljava/lang/Throwable;)V
 	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/lang/String;)V
 	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/lang/String;Ljava/lang/Throwable;)V
+	public final fun getDiagnostic ()Ldev/tarkan/titlemanager/minecraft/authoring/Diagnostic;
 	public final fun getLocation ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;
 	public final fun getProblem ()Ljava/lang/String;
 }
@@ -70,6 +115,7 @@ public abstract class dev/tarkan/titlemanager/minecraft/authoring/SourceValue {
 	public synthetic fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun boolean ()Z
 	public final fun fail (Ljava/lang/String;)Ljava/lang/Void;
+	public final fun fail (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Void;
 	public final fun getLocation ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;
 	public final fun integer ()I
 	public final fun long ()J
@@ -96,5 +142,15 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scala
 public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Sequence : dev/tarkan/titlemanager/minecraft/authoring/SourceValue {
 	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/util/List;)V
 	public final fun getItems ()Ljava/util/List;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/Stage : java/lang/Enum {
+	public static final field LIVE Ldev/tarkan/titlemanager/minecraft/authoring/Stage;
+	public static final field PLATFORM Ldev/tarkan/titlemanager/minecraft/authoring/Stage;
+	public static final field SEMANTIC Ldev/tarkan/titlemanager/minecraft/authoring/Stage;
+	public static final field STRUCTURAL Ldev/tarkan/titlemanager/minecraft/authoring/Stage;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/Stage;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/Stage;
 }
 

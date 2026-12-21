@@ -13,8 +13,18 @@ final enum class dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar 
     final val entries // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar.entries|#static{}entries[0]
         final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar> // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar.entries.<get-entries>|<get-entries>#static(){}[0]
 
+    final fun located(kotlin/String): kotlin.collections/List<dev.tarkan.titlemanager.minecraft.expressions/LocatedExpression> // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar.located|located(kotlin.String){}[0]
     final fun parse(kotlin/String): kotlin.collections/List<dev.tarkan.titlemanager.engine.placeholder/Expression> // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar.parse|parse(kotlin.String){}[0]
     final fun parseVariables(kotlin/String): kotlin.collections/List<dev.tarkan.titlemanager.engine.placeholder/Expression> // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar.parseVariables|parseVariables(kotlin.String){}[0]
     final fun valueOf(kotlin/String): dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar> // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar.values|values#static(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.expressions/LocatedExpression { // dev.tarkan.titlemanager.minecraft.expressions/LocatedExpression|null[0]
+    constructor <init>(kotlin/Int, dev.tarkan.titlemanager.engine.placeholder/Expression) // dev.tarkan.titlemanager.minecraft.expressions/LocatedExpression.<init>|<init>(kotlin.Int;dev.tarkan.titlemanager.engine.placeholder.Expression){}[0]
+
+    final val expression // dev.tarkan.titlemanager.minecraft.expressions/LocatedExpression.expression|{}expression[0]
+        final fun <get-expression>(): dev.tarkan.titlemanager.engine.placeholder/Expression // dev.tarkan.titlemanager.minecraft.expressions/LocatedExpression.expression.<get-expression>|<get-expression>(){}[0]
+    final val offset // dev.tarkan.titlemanager.minecraft.expressions/LocatedExpression.offset|{}offset[0]
+        final fun <get-offset>(): kotlin/Int // dev.tarkan.titlemanager.minecraft.expressions/LocatedExpression.offset.<get-offset>|<get-offset>(){}[0]
 }
