@@ -27,7 +27,14 @@ repositories {
     mavenCentral()
 }
 
-val publicModules = setOf(":engine:color", ":engine:text", ":minecraft:platform", ":modules:core", ":modules:bukkit:api")
+val publicModules = setOf(
+    ":engine:animation",
+    ":engine:color",
+    ":engine:text",
+    ":minecraft:platform",
+    ":modules:core",
+    ":modules:bukkit:api",
+)
 
 subprojects {
     pluginManager.withPlugin("maven-publish") {
@@ -231,6 +238,7 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Generate and copy JavaDoc and Dokka Kotlin API reference docs into the Docusaurus static directory."
     dependsOn(
+        ":engine:animation:dokkaGeneratePublicationHtml",
         ":engine:color:dokkaGeneratePublicationHtml",
         ":engine:text:dokkaGeneratePublicationHtml",
         ":minecraft:platform:dokkaGeneratePublicationHtml",
@@ -242,6 +250,9 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
     into(layout.projectDirectory.dir("docs/site/static/api"))
     into("kotlin") {
         from(layout.projectDirectory.dir("modules/bukkit/api/build/dokka/html"))
+    }
+    into("kotlin/engine-animation") {
+        from(layout.projectDirectory.dir("engine/animation/build/dokka/html"))
     }
     into("kotlin/engine-text") {
         from(layout.projectDirectory.dir("engine/text/build/dokka/html"))
