@@ -8,7 +8,9 @@ try {
     const { pathname } = new URL(route.request().url())
     if (pathname === "/")
       return route.fulfill({ contentType: "text/html", body: "<!doctype html>" })
-    if (pathname === "/modules/bukkit/defaults/src/main/resources/DefaultAnimations/left-to-right.txt")
+    if (
+      pathname === "/modules/bukkit/defaults/src/main/resources/DefaultAnimations/left-to-right.txt"
+    )
       return route.fulfill({ path: ".." + pathname, contentType: "text/plain" })
     if (!pathname.endsWith(".mjs")) return route.abort()
     return route.fulfill({ path: ".." + pathname, contentType: "text/javascript" })

@@ -1349,3 +1349,75 @@ test.describe("frame inspection", () => {
     }
   })
 })
+
+test("Sidebar score support changes the preview while preserving the edited YAML", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await page.goto("/playground/?feature=sidebar")
+  await page.getByLabel("Row 2 label").fill("Coins")
+  await page.getByLabel("Row 2 value").fill("35")
+  const board = page.locator("#scene .mc-sidebar")
+  await expect(board.locator(".score")).toHaveText(["Steve", "35", "world", "10"])
+  const yaml = await page.locator("#yaml").textContent()
+  expect(yaml).toContain("Coins")
+  expect(yaml).toContain("35")
+  await choose(page, "scores", "basic")
+  await expect(board.locator(":scope > div + div > span:first-child")).toHaveText([
+    "Player Steve",
+    "Coins 35",
+    "World world",
+    "Online 10",
+  ])
+  await expect(board.locator(".score")).toHaveText(["3", "2", "1", "0"])
+  await page.getByRole("button", { name: "Copy YAML" }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(yaml)
+})
+
+test("published TypeScript Shop matches the JVM Sidebar frames and can seek backwards", async ({
+  page,
+}) => {
+  await page.goto("/developers/sidebar/")
+  const example = page.locator("#shop")
+  expect((await example.locator("#shop-code").textContent())?.trim()).toBe(
+    readFileSync("src/lib/shop.ts", "utf8").trim(),
+  )
+  if (process.env.TITLEMANAGER_SITE_BUILD === "1") {
+    const download = example.getByRole("link", { name: "browser ZIP" })
+    await expect(download).toHaveAttribute("href", /\/builds\/.*\/titlemanager-browser-.*\.zip/)
+    const archive = await page.request.get((await download.getAttribute("href"))!)
+    const files = unzipSync(await archive.body())
+    for (const file of [
+      "TitleManager-minecraft-sidebar.d.mts",
+      "TitleManager-minecraft-sidebar.mjs",
+    ]) {
+      const path = "@titlemanager/sidebar/" + file
+      expect(readFileSync("node_modules/" + path).equals(files[path])).toBe(true)
+    }
+  }
+  const board = example.locator(".mc-sidebar")
+  const [alice, bob] = readFileSync("../scripts/contracts/sidebar.txt", "utf8").split("\n")
+  async function check(line: string) {
+    const [, title, , ...rows] = line.split("|")
+    await expect(board.locator(":scope > div:first-child")).toHaveText(title)
+    await expect(board.locator(":scope > div + div")).toHaveText(
+      rows.map((row) => {
+        const [, text, value] = row.split(":")
+        return text + (value === "-" ? "" : value)
+      }),
+    )
+    await expect(example.locator("output")).toContainText("175 ms")
+  }
+  await check(alice)
+  await choose(page, "viewer", "Bob")
+  await check(bob)
+  const play = page.getByLabel("Play preview of Shop")
+  await play.press("ArrowLeft")
+  await expect(board.locator(":scope > div:first-child")).toHaveText("Sh")
+  await play.press("ArrowRight")
+  await check(bob)
+  await play.click()
+  await page.getByLabel("Pause preview of Shop").click()
+  await expect(play).toBeVisible()
+})

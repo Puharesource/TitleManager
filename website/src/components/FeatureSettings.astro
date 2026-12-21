@@ -54,6 +54,18 @@ const colors = ["pink", "blue", "red", "green", "yellow", "purple", "white"].map
     </ui-button>
     <output id="rowCount" class="text-sm"></output>
   </div>
+  <Choice
+    id="scores"
+    label="Score support in preview"
+    options={[
+      { value: "custom", label: "Custom values" },
+      { value: "basic", label: "Native numbers only" },
+    ]}
+  />
+  <p>
+    Player details and counts are samples. Check live placeholders and score support on your server.
+    Without custom values, labels and values share a line beside the ordering number.
+  </p>
 </template>
 <template id="sidebarRow">
   <div data-row class="grid items-center gap-2">

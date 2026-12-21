@@ -502,6 +502,7 @@ export function render(d: Draft & { layout?: string }) {
   const key = d.id as keyof typeof configs
   return {
     ...animation,
+    customValues: feature?.scores !== "basic",
     main: feature && d.motion !== "Still" ? main : "${first-light}",
     rotation,
     playback: tracks.location?.items ?? (!animated && rotation ? rotation.items : animation.items),

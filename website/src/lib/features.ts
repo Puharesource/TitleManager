@@ -47,6 +47,7 @@ export function featureSettings() {
     returningSubtitle: "Welcome back, %{name}!",
     decoration: "none",
     stay: 80,
+    scores: "custom",
     rows: [
       { text: "Player", value: "%{name}" },
       { text: "Level", value: "&e%{level}" },

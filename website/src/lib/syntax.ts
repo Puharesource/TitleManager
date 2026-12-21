@@ -70,7 +70,14 @@ export const highlighter = createHighlighterCoreSync({
   ],
 })
 
-export type Language = LiveLanguage | "java" | "kotlin" | "groovy" | "xml" | "shellscript"
+export type Language =
+  | LiveLanguage
+  | "java"
+  | "kotlin"
+  | "typescript"
+  | "groovy"
+  | "xml"
+  | "shellscript"
 export type LiveLanguage = "yaml" | "titlemanager"
 
 // Keep real line breaks and trailing newlines for selection and clipboard copies.
