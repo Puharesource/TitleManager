@@ -17,8 +17,7 @@ internal class RecipientPortrait(private val player: Player) {
         }
     }
 
-    fun label(head: PlayerHeadObjectContents): String? =
-        head.name() ?: if (head.id() == player.uniqueId) player.name else null
+    fun label(head: PlayerHeadObjectContents): String? = head.name() ?: if (head.id() == player.uniqueId) player.name else null
 
     fun resolve(head: PlayerHeadObjectContents): PlayerHeadObjectContents? {
         if (head.profileProperties().isNotEmpty()) return null

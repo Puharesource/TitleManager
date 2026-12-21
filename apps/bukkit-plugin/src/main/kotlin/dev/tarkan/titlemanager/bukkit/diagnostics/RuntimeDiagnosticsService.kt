@@ -1,11 +1,11 @@
 package dev.tarkan.titlemanager.bukkit.diagnostics
 
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.HooksConfiguration
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import org.bukkit.Server
@@ -19,7 +19,7 @@ class RuntimeDiagnosticsService(
     private val runtimeCapabilityRegistry: RuntimeCapabilityRegistry,
     private val runtimeAnimationDiagnostics: RuntimeAnimationDiagnostics,
     private val updateService: UpdateService,
-    private val metricsService: MetricsService
+    private val metricsService: MetricsService,
 ) {
     internal val externalCosts = ExternalLookupCosts()
     val hudWarning get() = plugin.hudFormatting.warning
@@ -47,7 +47,7 @@ class RuntimeDiagnosticsService(
             updateCheckerEnabled = updateService.enabled,
             latestVersion = updateService.latestVersion,
             updateAvailable = updateService.isUpdateAvailable,
-            metricsEnabled = metricsService.enabled
+            metricsEnabled = metricsService.enabled,
         ).copy(hudWarning = hudWarning, externalLookups = externalCosts.slowest())
     }
 
@@ -68,7 +68,7 @@ class RuntimeDiagnosticsService(
             updateCheckerEnabled: Boolean = false,
             latestVersion: String? = null,
             updateAvailable: Boolean = false,
-            metricsEnabled: Boolean = false
+            metricsEnabled: Boolean = false,
         ) = DiagnosticsSnapshot(
             mode = DiagnosticsMode.NORMAL,
             pluginVersion = pluginVersion,
@@ -88,13 +88,13 @@ class RuntimeDiagnosticsService(
                 DiagnosticsStatus(
                     "BungeeCord",
                     if (bungeeCordEnabled) "active" else "inactive",
-                    "plugin messaging"
+                    "plugin messaging",
                 ),
                 server.combatLogXStatus(combatLogXHookEnabled),
                 DiagnosticsStatus(
                     "Announcer",
                     if (announcerEnabled && activeAnnouncements > 0) "active" else "inactive",
-                    "$activeAnnouncements active / $configuredAnnouncements configured"
+                    "$activeAnnouncements active / $configuredAnnouncements configured",
                 ),
                 DiagnosticsStatus(
                     "Updates",
@@ -103,28 +103,28 @@ class RuntimeDiagnosticsService(
                     } else {
                         "inactive"
                     },
-                    latestVersion?.let { "latest=$it" } ?: "latest=unknown"
+                    latestVersion?.let { "latest=$it" } ?: "latest=unknown",
                 ),
                 DiagnosticsStatus("Metrics", if (metricsEnabled) "active" else "inactive", "bStats"),
                 DiagnosticsStatus(
                     "PlaceholderAPI",
                     if (server.pluginManager.isPluginEnabled("PlaceholderAPI")) "active" else "inactive",
-                    "plugin lookup"
+                    "plugin lookup",
                 ),
                 DiagnosticsStatus(
                     "Vault",
                     if (server.hasService(VAULT_ECONOMY_CLASS) || server.hasService(VAULT_PERMISSION_CLASS)) "active" else "inactive",
-                    "economy=${server.serviceStatus(VAULT_ECONOMY_CLASS)}, permissions=${server.permissionStatus()}"
-                )
+                    "economy=${server.serviceStatus(VAULT_ECONOMY_CLASS)}, permissions=${server.permissionStatus()}",
+                ),
             ),
-            validationErrors = emptyList()
+            validationErrors = emptyList(),
         )
 
         fun safeModeSnapshot(
             pluginVersion: String,
             server: Server,
             validationError: String,
-            runtimeCapabilities: RuntimeCapabilities = RuntimeCapabilityRegistry().safeModeRuntime()
+            runtimeCapabilities: RuntimeCapabilities = RuntimeCapabilityRegistry().safeModeRuntime(),
         ) = DiagnosticsSnapshot(
             mode = DiagnosticsMode.SAFE_MODE,
             pluginVersion = pluginVersion,
@@ -144,29 +144,25 @@ class RuntimeDiagnosticsService(
                 DiagnosticsStatus(
                     "PlaceholderAPI",
                     if (server.pluginManager.isPluginEnabled("PlaceholderAPI")) "active" else "inactive",
-                    "plugin lookup"
+                    "plugin lookup",
                 ),
                 DiagnosticsStatus(
                     "Vault",
                     if (server.hasService(VAULT_ECONOMY_CLASS) || server.hasService(VAULT_PERMISSION_CLASS)) "active" else "inactive",
-                    "economy=${server.serviceStatus(VAULT_ECONOMY_CLASS)}, permissions=${server.permissionStatus()}"
-                )
+                    "economy=${server.serviceStatus(VAULT_ECONOMY_CLASS)}, permissions=${server.permissionStatus()}",
+                ),
             ),
-            validationErrors = listOf(validationError)
+            validationErrors = listOf(validationError),
         )
 
-        private fun Server.serviceStatus(className: String): String {
-            return if (hasService(className)) "active" else "inactive"
-        }
+        private fun Server.serviceStatus(className: String): String = if (hasService(className)) "active" else "inactive"
 
-        private fun Server.hasService(className: String): Boolean {
-            return try {
-                @Suppress("UNCHECKED_CAST")
-                val serviceClass = Class.forName(className) as Class<Any>
-                servicesManager.getRegistration(serviceClass) != null
-            } catch (_: ClassNotFoundException) {
-                false
-            }
+        private fun Server.hasService(className: String): Boolean = try {
+            @Suppress("UNCHECKED_CAST")
+            val serviceClass = Class.forName(className) as Class<Any>
+            servicesManager.getRegistration(serviceClass) != null
+        } catch (_: ClassNotFoundException) {
+            false
         }
 
         private fun Server.permissionStatus(): String {
@@ -186,12 +182,10 @@ class RuntimeDiagnosticsService(
             }
         }
 
-        private fun Server.combatLogXStatus(hookEnabled: Boolean): DiagnosticsStatus {
-            return when {
-                !hookEnabled -> DiagnosticsStatus("CombatLogX", "inactive", "disabled in hooks.yml")
-                !pluginManager.isPluginEnabled("CombatLogX") -> DiagnosticsStatus("CombatLogX", "inactive", "plugin not installed")
-                else -> DiagnosticsStatus("CombatLogX", "unsupported", "scoreboard combat suppression pending direct hook")
-            }
+        private fun Server.combatLogXStatus(hookEnabled: Boolean): DiagnosticsStatus = when {
+            !hookEnabled -> DiagnosticsStatus("CombatLogX", "inactive", "disabled in hooks.yml")
+            !pluginManager.isPluginEnabled("CombatLogX") -> DiagnosticsStatus("CombatLogX", "inactive", "plugin not installed")
+            else -> DiagnosticsStatus("CombatLogX", "unsupported", "scoreboard combat suppression pending direct hook")
         }
 
         private const val VAULT_ECONOMY_CLASS = "net.milkbowl.vault.economy.Economy"

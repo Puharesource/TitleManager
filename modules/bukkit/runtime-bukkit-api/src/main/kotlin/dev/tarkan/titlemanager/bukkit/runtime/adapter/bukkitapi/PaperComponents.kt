@@ -53,7 +53,12 @@ class PaperComponents private constructor(private val player: Class<*>) {
             val compact = value.compact().withoutRootResets()
             val plain = if (compact.requiresComponent()) null else compact.toLegacyText()
             if (plain != null && plain.length <= 64 && '\n' !in plain && '\r' !in plain && '.' !in plain &&
-                hudTextSerializer.deserialize(plain).compact() == compact) plain else component(value)
+                hudTextSerializer.deserialize(plain).compact() == compact
+            ) {
+                plain
+            } else {
+                component(value)
+            }
         }
     }
 

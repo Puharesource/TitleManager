@@ -34,25 +34,35 @@ internal data class HudFrame private constructor(private val parts: List<Part>) 
     // Provider results stay separate from authored markup, including inside animation files.
     fun resolveRequests(window: ExternalRefresh.Window, legacy: Boolean = false): HudFrame {
         if (!hasRequests) return this
-        if (legacy) return HudFrame(ExternalRefresh.token.replace(source) { token ->
-            window.resolve(token.value).replace('%', LITERAL_PERCENT)
-        })
-        return HudFrame(buildList {
-            for (part in parts) when (part) {
-                is Nested -> add(Nested(part.frame.resolveRequests(window)))
-                is Value -> add(part)
-                is Source -> {
-                    var offset = 0
-                    for (token in ExternalRefresh.token.findAll(part.text)) {
-                        if (offset < token.range.first) add(Source(part.text.substring(offset, token.range.first), part.liveIcon))
-                        val text = window.resolve(token.value)
-                        add(Value(ComponentSerializer.deserialize(text), text != token.value))
-                        offset = token.range.last + 1
+        if (legacy) {
+            return HudFrame(
+                ExternalRefresh.token.replace(source) { token ->
+                    window.resolve(token.value).replace('%', LITERAL_PERCENT)
+                },
+            )
+        }
+        return HudFrame(
+            buildList {
+                for (part in parts) {
+                    when (part) {
+                        is Nested -> add(Nested(part.frame.resolveRequests(window)))
+
+                        is Value -> add(part)
+
+                        is Source -> {
+                            var offset = 0
+                            for (token in ExternalRefresh.token.findAll(part.text)) {
+                                if (offset < token.range.first) add(Source(part.text.substring(offset, token.range.first), part.liveIcon))
+                                val text = window.resolve(token.value)
+                                add(Value(ComponentSerializer.deserialize(text), text != token.value))
+                                offset = token.range.last + 1
+                            }
+                            if (offset < part.text.length) add(Source(part.text.substring(offset), part.liveIcon))
+                        }
                     }
-                    if (offset < part.text.length) add(Source(part.text.substring(offset), part.liveIcon))
                 }
-            }
-        })
+            },
+        )
     }
 
     fun render(format: TextFormat, context: PlayerContext): Component {
@@ -67,16 +77,32 @@ internal data class HudFrame private constructor(private val parts: List<Part>) 
             return "<tm_${values.lastIndex}>"
         }
         val markup = buildString {
-            for (part in parts) append(when (part) {
-                is Source -> if ('%' !in part.text) part.text else externalTokens.replace(part.text) {
-                    val expanded = context.expandExternal(it.value)
-                    insert(ComponentSerializer.deserialize(expanded), expanded != it.value)
-                }
-                is Value -> insert(part.component, part.available)
-                is Nested -> insert(part.frame.render(format, context))
-            })
+            for (part in parts) {
+                append(
+                    when (part) {
+                        is Source -> if ('%' !in part.text) {
+                            part.text
+                        } else {
+                            externalTokens.replace(part.text) {
+                                val expanded = context.expandExternal(it.value)
+                                insert(ComponentSerializer.deserialize(expanded), expanded != it.value)
+                            }
+                        }
+
+                        is Value -> insert(part.component, part.available)
+
+                        is Nested -> insert(part.frame.render(format, context))
+                    },
+                )
+            }
         }
-        return format.compose(markup, values, context.namedStyles, unavailable.orEmpty(), context.plugin.hudFormatting,
-            if (markup.contains("<icon:", ignoreCase = true)) context.icons() else null)
+        return format.compose(
+            markup,
+            values,
+            context.namedStyles,
+            unavailable.orEmpty(),
+            context.plugin.hudFormatting,
+            if (markup.contains("<icon:", ignoreCase = true)) context.icons() else null,
+        )
     }
 }

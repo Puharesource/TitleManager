@@ -8,7 +8,9 @@ internal class ExternalLookupCosts {
     companion object {
         fun providerName(token: String) = when (token) {
             "%{balance}" -> "Vault balance"
+
             "%{group}" -> "Vault group"
+
             else -> "PlaceholderAPI " + token.substring(1, token.indexOf('_').coerceAtMost(41))
                 .filter { it.isLetterOrDigit() || it == '-' || it == '.' }
         }

@@ -5,9 +5,9 @@ import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
 import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.bukkit.api.Sidebar
-import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.bukkit.text.checkSpans
 import dev.tarkan.titlemanager.bukkit.text.parseComponent
+import dev.tarkan.titlemanager.text.RichText
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import net.kyori.adventure.text.Component
@@ -35,7 +35,7 @@ internal class SidebarLayout(
     namedStyles: NamedStyles,
     scoreStyle: String? = null,
     val literals: Map<Sidebar.Literal, Component> = emptyMap(),
-    path: String = ""
+    path: String = "",
 ) {
     private val defaultStyle = scoreStyle?.let { textFormat.parseScoreStyle(it, path, namedStyles) }
     private val styles = buildMap<String, Style> {
@@ -59,6 +59,7 @@ internal fun Sidebar.prepare(config: ScoreboardConfiguration, literal: (RichText
             } catch (error: IllegalArgumentException) {
                 throw IllegalArgumentException("Sidebar $field: ${error.message}", error)
             }
+
             is Sidebar.Formatted -> if (textFormat != TextFormat.LEGACY) {
                 try {
                     checkSpans(input.source, "Sidebar $field", warn, config.namedStyles.validation)
@@ -84,7 +85,7 @@ data class SidebarRow(
     val value: String? = null,
     val showScore: Boolean? = null,
     val scoreStyle: String? = null,
-    val fallback: String? = null
+    val fallback: String? = null,
 )
 
 // Resolve defaults only after decoding the whole layout. An omitted setting
@@ -97,7 +98,7 @@ internal abstract class SidebarSettings(
     val content: String? = null,
     val rows: List<YamlNode>? = null,
     val showScores: Boolean? = null,
-    val scoreStyle: String? = null
+    val scoreStyle: String? = null,
 ) {
     init {
         require(content == null || rows == null) { "Choose either content or rows in each Sidebar layout" }
@@ -118,7 +119,7 @@ internal abstract class SidebarSettings(
 @Serializable
 internal class ScoreboardFile(
     val textFormat: TextFormat? = null,
-    val worlds: Map<String, WorldSidebarSettings>? = null
+    val worlds: Map<String, WorldSidebarSettings>? = null,
 ) : SidebarSettings()
 
 @Serializable
@@ -129,7 +130,7 @@ open class ScoreboardConfigurationPart internal constructor(
     val textFormat: TextFormat,
     internal val namedStyles: NamedStyles,
     parent: ScoreboardConfigurationPart? = null,
-    path: String = ""
+    path: String = "",
 ) {
     val enabled: Boolean = settings.enabled ?: parent?.enabled ?: true
     val updateIntervalMilliseconds: Long = settings.updateIntervalMilliseconds ?: parent?.updateIntervalMilliseconds ?: 50L
@@ -157,15 +158,23 @@ open class ScoreboardConfigurationPart internal constructor(
     internal val layout = SidebarLayout(
         Sidebar.Formatted(title),
         rows?.asReversed()?.map {
-            Sidebar.Row(Sidebar.Formatted(it.text.orEmpty()), it.value?.let(Sidebar::Formatted),
-                it.showScore, it.scoreStyle, it.fallback?.let(Sidebar::Formatted))
+            Sidebar.Row(
+                Sidebar.Formatted(it.text.orEmpty()),
+                it.value?.let(Sidebar::Formatted),
+                it.showScore,
+                it.scoreStyle,
+                it.fallback?.let(Sidebar::Formatted),
+            )
         } ?: content.lines().map { Sidebar.Row(Sidebar.Formatted(it)) },
-        textFormat, showScores, namedStyles, scoreStyle, path = path
+        textFormat,
+        showScores,
+        namedStyles,
+        scoreStyle,
+        path = path,
     )
 }
 
-class ScoreboardConfiguration internal constructor(file: ScoreboardFile, global: TextFormat, styles: NamedStyles) :
-    ScoreboardConfigurationPart(file, file.textFormat ?: global, styles) {
+class ScoreboardConfiguration internal constructor(file: ScoreboardFile, global: TextFormat, styles: NamedStyles) : ScoreboardConfigurationPart(file, file.textFormat ?: global, styles) {
     private val inherited = if (rows != null) this else null
     val worlds = file.worlds?.mapValues { (world, settings) ->
         ScoreboardConfigurationPart(settings, textFormat, styles, inherited, "worlds.$world.")

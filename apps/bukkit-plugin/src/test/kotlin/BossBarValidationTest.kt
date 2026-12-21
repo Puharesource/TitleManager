@@ -1,11 +1,11 @@
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
+import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import kotlin.io.path.writeText
 import kotlin.io.path.createDirectory
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import org.junit.jupiter.api.io.TempDir
 
 class BossBarValidationTest {
     @Test
@@ -22,7 +22,7 @@ class BossBarValidationTest {
             "type: controlled, progress: {value: 50, follow: true}",
             "type: controlled, progress: {countdown: event, value: 50}",
             valid.replace("event", "missing"),
-            "$valid, worlds: {arena: {progress: {countdown: event, follow: false}}}"
+            "$valid, worlds: {arena: {progress: {countdown: event, follow: false}}}",
         )) {
             file.writeText("bars: {time: {text: Hi, $fields}}")
             val error = validateOffline(folder).errors.single()
@@ -54,7 +54,7 @@ class BossBarValidationTest {
             "type: automatic" to "type",
             "type: timed" to "duration",
             "type: timed, duration: 0t" to "duration",
-            "duration: 5s" to "duration"
+            "duration: 5s" to "duration",
         )) {
             folder.resolve("boss-bars.yml").writeText("bars:\n  info: {text: Hi, $entry}")
             val result = validateOffline(folder)
@@ -95,7 +95,7 @@ class BossBarValidationTest {
         for ((field, frames) in mapOf(
             "color" to "[2]green\n[2]orange",
             "style" to "[2]solid\n[2]segmented-8",
-            "progress" to "[2]%{online}\n[2]101"
+            "progress" to "[2]%{online}\n[2]101",
         )) {
             folder.resolve("boss-bars.yml").writeText("enabled: true\nbars: {info: {text: Hi, $field: '\${event}'}}")
             file.writeText(frames)

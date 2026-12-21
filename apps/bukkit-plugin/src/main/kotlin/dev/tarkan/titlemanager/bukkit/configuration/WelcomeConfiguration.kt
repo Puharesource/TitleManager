@@ -8,20 +8,20 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal open class WelcomeVariantFields(
     val enabled: Boolean? = null,
-    val weight: Double? = null
+    val weight: Double? = null,
 ) : MessageFields()
 
 @Serializable
 internal open class WelcomeFields(
     val selection: String? = null,
     val avoidRepeats: Boolean? = null,
-    val variants: Map<String, WelcomeVariantFields>? = null
+    val variants: Map<String, WelcomeVariantFields>? = null,
 ) : WelcomeVariantFields()
 
 @Serializable
 internal class WelcomeWorldFields(
     val onJoin: WelcomeFields? = null,
-    val onEnter: WelcomeFields? = null
+    val onEnter: WelcomeFields? = null,
 ) : WelcomeFields()
 
 @Serializable
@@ -29,7 +29,7 @@ internal class WelcomeConfiguration(
     val textFormat: TextFormat? = null,
     val actionbarTextFormat: TextFormat? = null,
     val firstJoin: WelcomeFields? = null,
-    val worlds: Map<String, WelcomeWorldFields> = emptyMap()
+    val worlds: Map<String, WelcomeWorldFields> = emptyMap(),
 ) : WelcomeFields()
 
 internal class WorldWelcomes(val onJoin: WelcomeContext, val onEnter: WelcomeContext)
@@ -42,24 +42,27 @@ internal class WelcomeContext(
     val weight: Double,
     val defaults: DisplayMessage,
     val variants: Map<String, WelcomeVariantFields>?,
-    val entries: List<SelectionEntry<DisplayMessage>>
+    val entries: List<SelectionEntry<DisplayMessage>>,
 ) {
     // Keep unavailable identifiers in the selector's history across temporary disablement.
     fun isEnabled(entry: SelectionEntry<DisplayMessage>) = variants?.get(entry.id)?.enabled != false
     val enabledEntries = entries.filter(::isEnabled)
 
-    fun warning(warning: SelectionWarning) =
-        "welcome.yml: $path: ${warning.message} Set avoidRepeats: false for proportional selection."
+    fun warning(warning: SelectionWarning) = "welcome.yml: $path: ${warning.message} Set avoidRepeats: false for proportional selection."
 
     val weightWarning = if (selection == SelectionStrategy.WEIGHTED && avoidRepeats &&
         enabledEntries.size == 2 && enabledEntries[0].weight != enabledEntries[1].weight
-    ) warning(SelectionWarning.INEFFECTIVE_WEIGHTS) else null
+    ) {
+        warning(SelectionWarning.INEFFECTIVE_WEIGHTS)
+    } else {
+        null
+    }
 }
 
 internal class WelcomeCatalog(
     file: WelcomeConfiguration,
     private val bars: BossBarsConfiguration,
-    private val actionbars: ActionbarConfiguration
+    private val actionbars: ActionbarConfiguration,
 ) {
     val text = mutableListOf<ConfiguredText>()
     val bossBars = mutableListOf<BossBarPresentation>()
@@ -73,7 +76,7 @@ internal class WelcomeCatalog(
         val shared = resolve(path, settings, default)
         WorldWelcomes(
             settings.onJoin?.let { resolve("$path.onJoin", it, shared) } ?: shared,
-            settings.onEnter?.let { resolve("$path.onEnter", it, shared) } ?: shared
+            settings.onEnter?.let { resolve("$path.onEnter", it, shared) } ?: shared,
         )
     }
 
@@ -111,8 +114,10 @@ internal class WelcomeCatalog(
                 val source = "$path.variants.$id"
                 require(id.isNotBlank()) { "$source needs a non-blank variant identifier" }
                 val message = variant.resolve(source, bars, actionbars, defaults, allowEmptyActionbar = true)
-                require(message.title != null || message.subtitle != null ||
-                    message.actionbar != null || message.bossBar != null) {
+                require(
+                    message.title != null || message.subtitle != null ||
+                        message.actionbar != null || message.bossBar != null,
+                ) {
                     "$source needs a Title, subtitle, Actionbar or Boss bar"
                 }
                 if (fields.variants != null) record(source, variant, message)

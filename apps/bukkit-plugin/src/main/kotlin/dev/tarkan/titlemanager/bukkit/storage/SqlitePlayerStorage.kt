@@ -70,9 +70,7 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
 
     override fun get(player: Player) = get(player.uniqueId)
 
-    override fun get(uuid: UUID): PlayerInfo {
-        return cache[uuid] ?: throw IllegalArgumentException("UUID '$uuid' doesn't exist in cache")
-    }
+    override fun get(uuid: UUID): PlayerInfo = cache[uuid] ?: throw IllegalArgumentException("UUID '$uuid' doesn't exist in cache")
 
     override suspend fun load(uuid: UUID): PlayerInfo {
         val playerInfo = getOrCreatePlayerInfo(uuid)
@@ -110,8 +108,9 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
             val (uuid, context) = visit
             try {
                 connectionLock.withLock {
-                    connection.prepareStatement("INSERT OR REPLACE INTO welcome_history " +
-                        "(uuid, context, strategy, previous_id, sequence_after_id, visited, draws) VALUES (?, ?, ?, ?, ?, ?, ?)"
+                    connection.prepareStatement(
+                        "INSERT OR REPLACE INTO welcome_history " +
+                            "(uuid, context, strategy, previous_id, sequence_after_id, visited, draws) VALUES (?, ?, ?, ?, ?, ?, ?)",
                     ).use { statement ->
                         statement.setString(1, uuid.toString())
                         statement.setString(2, context)
@@ -139,8 +138,10 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
                     try {
                         history[context] = SelectionHistory(
                             SelectionStrategy.valueOf(rows.getString("strategy")),
-                            rows.getString("previous_id"), rows.getString("sequence_after_id"),
-                            Json.decodeFromString<Set<String>>(rows.getString("visited")), rows.getLong("draws")
+                            rows.getString("previous_id"),
+                            rows.getString("sequence_after_id"),
+                            Json.decodeFromString<Set<String>>(rows.getString("visited")),
+                            rows.getLong("draws"),
                         )
                     } catch (error: IllegalArgumentException) {
                         plugin.logger.warning("Skipping invalid Welcome history for $uuid at $context: ${error.message}")
@@ -178,7 +179,6 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
                 statement.executeUpdate()
             }
         }
-
     }
 
     override suspend fun setPlayerListEnabled(uuid: UUID, enabled: Boolean) {
@@ -258,7 +258,7 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
         return connection.prepareStatement("SELECT * FROM playerinfo WHERE uuid = ?;").use { statement ->
             statement.setString(1, uuid.toString())
 
-            statement.executeQuery().use ResultSet@ { resultSet ->
+            statement.executeQuery().use ResultSet@{ resultSet ->
                 if (!resultSet.next()) {
                     return@ResultSet null
                 }
@@ -270,7 +270,7 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
                     isWelcomeTitleEnabled = resultSet.getBoolean("is_welcome_title_enabled"),
                     isWelcomeActionbarEnabled = resultSet.getBoolean("is_welcome_actionbar_enabled"),
                     isBackgroundActionbarEnabled = resultSet.getBoolean("is_background_actionbar_enabled"),
-                    isBossBarEnabled = resultSet.getBoolean("is_boss_bar_enabled")
+                    isBossBarEnabled = resultSet.getBoolean("is_boss_bar_enabled"),
                 )
             }
         }
@@ -330,13 +330,15 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
         connectionLock.withLock {
             connection.createStatement().use { statement ->
                 statement.executeUpdate(createStatement)
-                statement.executeUpdate("""
+                statement.executeUpdate(
+                    """
                     CREATE TABLE IF NOT EXISTS welcome_history (
                         uuid TEXT NOT NULL, context TEXT NOT NULL, strategy TEXT NOT NULL,
                         previous_id TEXT, sequence_after_id TEXT, visited TEXT NOT NULL,
                         draws INTEGER NOT NULL, PRIMARY KEY (uuid, context)
                     )
-                """.trimIndent())
+                    """.trimIndent(),
+                )
             }
 
             val columns = playerInfoColumns()
@@ -360,13 +362,11 @@ class SqlitePlayerStorage(private val plugin: TitleManagerPlugin) : PlayerStorag
         }
     }
 
-    private fun playerInfoColumns(): Set<String> {
-        return connection.createStatement().use { statement ->
-            statement.executeQuery("PRAGMA table_info(playerinfo);").use { resultSet ->
-                buildSet {
-                    while (resultSet.next()) {
-                        add(resultSet.getString("name"))
-                    }
+    private fun playerInfoColumns(): Set<String> = connection.createStatement().use { statement ->
+        statement.executeQuery("PRAGMA table_info(playerinfo);").use { resultSet ->
+            buildSet {
+                while (resultSet.next()) {
+                    add(resultSet.getString("name"))
                 }
             }
         }

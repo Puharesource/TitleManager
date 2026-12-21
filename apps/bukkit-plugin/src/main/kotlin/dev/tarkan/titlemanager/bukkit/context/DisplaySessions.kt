@@ -9,7 +9,7 @@ import net.kyori.adventure.text.Component
 /** Delivery state belongs to this application, including when a resource pack changes. */
 internal class PlayerListSession(
     private val adapt: (Component, String) -> Component,
-    private val send: (Component, Component) -> Unit
+    private val send: (Component, Component) -> Unit,
 ) {
     private var authored: Pair<Component, Component>? = null
     private var effective: Pair<Component, Component>? = null

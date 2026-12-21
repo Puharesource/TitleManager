@@ -8,7 +8,7 @@ class TransactionalTitleManagerReloader(
     private val isRuntimeStarted: () -> Boolean,
     private val validateConfiguration: () -> Unit,
     private val disableRuntime: () -> Unit,
-    private val enableRuntime: () -> Unit
+    private val enableRuntime: () -> Unit,
 ) : TitleManagerReloader {
     override fun reload() {
         if (isRuntimeStarted()) {

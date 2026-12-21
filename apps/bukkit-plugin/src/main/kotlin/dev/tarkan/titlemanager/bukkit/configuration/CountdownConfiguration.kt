@@ -2,9 +2,9 @@ package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.YamlNode
 import dev.tarkan.titlemanager.time.CountdownMilestones
-import dev.tarkan.titlemanager.time.CountdownTiming
 import dev.tarkan.titlemanager.time.CountdownSnapshot
 import dev.tarkan.titlemanager.time.CountdownState
+import dev.tarkan.titlemanager.time.CountdownTiming
 import dev.tarkan.titlemanager.time.DisconnectPolicy
 import dev.tarkan.titlemanager.time.DurationFormatter
 import dev.tarkan.titlemanager.time.TitleManagerDuration
@@ -21,7 +21,7 @@ internal fun validCountdownId(id: String) = id.isNotBlank() && id.none { it.isWh
 class CountdownConfiguration(
     private val countdowns: Map<String, CountdownSettings> = emptyMap(),
     @TimeUnit("ticks or elapsed") val adHocRetention: String = "5m",
-    val textFormat: TextFormat? = null
+    val textFormat: TextFormat? = null,
 ) {
     @Transient
     val retention = try {
@@ -53,7 +53,7 @@ class CountdownConfiguration(
                 }
             },
             settings.onComplete?.let { catalog.resolve(it, "$path.onComplete") },
-            settings.onCancel?.let { catalog.resolve(it, "$path.onCancel") }
+            settings.onCancel?.let { catalog.resolve(it, "$path.onCancel") },
         )
     }
 }
@@ -61,7 +61,7 @@ class CountdownConfiguration(
 internal class CountdownMessages(
     val milestones: Map<TitleManagerDuration, AnnouncementEntry>,
     val onComplete: AnnouncementEntry?,
-    val onCancel: AnnouncementEntry?
+    val onCancel: AnnouncementEntry?,
 ) {
     val thresholds = CountdownMilestones(milestones.keys)
 }
@@ -81,7 +81,7 @@ class CountdownSettings(
     val completedText: String? = null,
     val milestones: Map<String, YamlNode> = emptyMap(),
     val onComplete: YamlNode? = null,
-    val onCancel: YamlNode? = null
+    val onCancel: YamlNode? = null,
 ) {
     fun resolve(path: String): CountdownDefinition {
         require((deadline == null) != (duration == null)) { "Supply exactly one of $path.duration or $path.deadline" }
@@ -118,11 +118,14 @@ class CountdownSettings(
         require(onDisconnect == null || audience == CountdownScope.PLAYER) { "$path.onDisconnect requires player scope" }
         val disconnect = when (onDisconnect) {
             null, "continue" -> DisconnectPolicy.CONTINUE
+
             "pause" -> {
                 require(deadline == null) { "$path.onDisconnect cannot pause an absolute Countdown" }
                 DisconnectPolicy.PAUSE
             }
+
             "cancel" -> DisconnectPolicy.CANCEL
+
             else -> throw IllegalArgumentException("$path.onDisconnect must be continue, pause or cancel")
         }
         val formatter = when (format) {
@@ -131,7 +134,14 @@ class CountdownSettings(
             else -> setting("$path.format") { DurationFormatter.pattern(format) }
         }
         return CountdownDefinition(
-            timing, automatic, audience, disconnect, persistent || deadline != null, formatter, inactiveText, completedText
+            timing,
+            automatic,
+            audience,
+            disconnect,
+            persistent || deadline != null,
+            formatter,
+            inactiveText,
+            completedText,
         )
     }
 
@@ -169,7 +179,7 @@ class CountdownDefinition(
     val persistent: Boolean,
     val formatter: DurationFormatter,
     val inactiveText: String,
-    val completedText: String?
+    val completedText: String?,
 ) {
     fun remainingText(reading: CountdownSnapshot): String = when (reading.state) {
         CountdownState.IDLE, CountdownState.CANCELLED -> inactiveText

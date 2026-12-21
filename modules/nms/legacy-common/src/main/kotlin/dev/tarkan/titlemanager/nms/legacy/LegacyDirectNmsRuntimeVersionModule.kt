@@ -6,8 +6,8 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.ExactNmsRuntimeVersionModuleFactory
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimePlayerList
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
@@ -16,9 +16,9 @@ import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.BukkitApiRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
-import net.kyori.adventure.text.Component
-import dev.tarkan.titlemanager.bukkit.runtime.hudTextSerializer
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.requiresComponent
+import dev.tarkan.titlemanager.bukkit.runtime.hudTextSerializer
+import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import net.kyori.adventure.title.Title
 import org.bukkit.Server
@@ -34,18 +34,16 @@ import java.util.concurrent.ConcurrentHashMap
 
 abstract class LegacyDirectNmsRuntimeVersionModuleFactory(
     private val nmsVersion: String,
-    private val versionIndex: Int
+    private val versionIndex: Int,
 ) : ExactNmsRuntimeVersionModuleFactory("legacy-direct-nms-$nmsVersion", nmsVersion) {
     override val priority: Int = 100
 
-    override fun create(server: Server, serverVersion: RuntimeServerVersion): RuntimeVersionModule {
-        return LegacyDirectNmsRuntimeVersionModule(
-            server = server,
-            serverVersion = serverVersion,
-            metadata = LegacyNmsVersion(nmsVersion = nmsVersion, versionIndex = versionIndex),
-            packetSink = createPacketSink()
-        )
-    }
+    override fun create(server: Server, serverVersion: RuntimeServerVersion): RuntimeVersionModule = LegacyDirectNmsRuntimeVersionModule(
+        server = server,
+        serverVersion = serverVersion,
+        metadata = LegacyNmsVersion(nmsVersion = nmsVersion, versionIndex = versionIndex),
+        packetSink = createPacketSink(),
+    )
 
     protected abstract fun createPacketSink(): LegacyDirectNmsPacketSink
 }
@@ -54,7 +52,7 @@ class LegacyDirectNmsRuntimeVersionModule(
     private val server: Server,
     private val serverVersion: RuntimeServerVersion,
     private val metadata: LegacyNmsVersion,
-    private val packetSink: LegacyDirectNmsPacketSink
+    private val packetSink: LegacyDirectNmsPacketSink,
 ) : RuntimeVersionModule {
     private val delegate = createApiDelegate()
 
@@ -69,8 +67,8 @@ class LegacyDirectNmsRuntimeVersionModule(
         DiagnosticsStatus(
             RuntimeCapability.DIRECT_NMS,
             RuntimeCapabilityStatus.AVAILABLE,
-            "direct=[${directSurfaces().joinToString()}]; api=[${apiSurfaces().joinToString()}]"
-        )
+            "direct=[${directSurfaces().joinToString()}]; api=[${apiSurfaces().joinToString()}]",
+        ),
     )
 
     override fun sendTitleTimes(player: Player, times: Title.Times) {
@@ -101,8 +99,11 @@ class LegacyDirectNmsRuntimeVersionModule(
     }
 
     override fun clearTitleAndSubtitle(player: Player) {
-        if (usesApiTitle()) delegate?.clearTitleAndSubtitle(player)
-        else super.clearTitleAndSubtitle(player)
+        if (usesApiTitle()) {
+            delegate?.clearTitleAndSubtitle(player)
+        } else {
+            super.clearTitleAndSubtitle(player)
+        }
     }
 
     override fun showTitle(player: Player, title: Title) {
@@ -128,8 +129,7 @@ class LegacyDirectNmsRuntimeVersionModule(
 
     override fun supportsPlayerListFonts(player: Player) = packetSink is JsonPlayerListSink
 
-    override fun createPlayerList(parse: (String) -> Component) =
-        RuntimePlayerList.json(parse, packetSink::sendPlayerListJson)
+    override fun createPlayerList(parse: (String) -> Component) = RuntimePlayerList.json(parse, packetSink::sendPlayerListJson)
 
     private fun playerListJson(component: Component) = legacyComponentJson(hudTextSerializer.serialize(component))
 
@@ -142,9 +142,7 @@ class LegacyDirectNmsRuntimeVersionModule(
         packetSink.sendPlayerListJson(player, playerListJson(header), playerListJson(footer))
     }
 
-    override fun createSidebar(player: Player): RuntimeSidebar {
-        return delegate?.createSidebar(player) ?: LegacyDirectNmsRuntimeSidebar(server, player, LegacyDirectNmsScoreboardHandler(server.scoreboardManager.newScoreboard))
-    }
+    override fun createSidebar(player: Player): RuntimeSidebar = delegate?.createSidebar(player) ?: LegacyDirectNmsRuntimeSidebar(server, player, LegacyDirectNmsScoreboardHandler(server.scoreboardManager.newScoreboard))
 
     override fun release(player: Player) {
         delegate?.release(player)
@@ -210,20 +208,20 @@ class LegacyDirectNmsRuntimeVersionModule(
         private val DEFAULT_TITLE_TIMES = Title.Times.times(
             Duration.ofMillis(500),
             Duration.ofMillis(3500),
-            Duration.ofMillis(1000)
+            Duration.ofMillis(1000),
         )
     }
 }
 
 data class LegacyNmsVersion(
     val nmsVersion: String,
-    val versionIndex: Int
+    val versionIndex: Int,
 )
 
 data class LegacyTitleTicks(
     val fadeIn: Int,
     val stay: Int,
-    val fadeOut: Int
+    val fadeOut: Int,
 )
 
 interface JsonPlayerListSink {
@@ -244,22 +242,18 @@ interface LegacyDirectNmsPacketSink {
 
 fun legacyComponentJson(text: String): String = GsonComponentSerializer.gson().serialize(hudTextSerializer.deserialize(text))
 
-private fun Title.Times.toLegacyTitleTicks(): LegacyTitleTicks {
-    return LegacyTitleTicks(
-        fadeIn = fadeIn().toTicks(),
-        stay = stay().toTicks(),
-        fadeOut = fadeOut().toTicks()
-    )
-}
+private fun Title.Times.toLegacyTitleTicks(): LegacyTitleTicks = LegacyTitleTicks(
+    fadeIn = fadeIn().toTicks(),
+    stay = stay().toTicks(),
+    fadeOut = fadeOut().toTicks(),
+)
 
-private fun Duration.toTicks(): Int {
-    return (toMillis() / 50).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
-}
+private fun Duration.toTicks(): Int = (toMillis() / 50).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
 
 private class LegacyDirectNmsRuntimeSidebar(
     private val server: Server,
     private val player: Player,
-    private val scoreboardHandler: LegacyDirectNmsScoreboardHandler
+    private val scoreboardHandler: LegacyDirectNmsScoreboardHandler,
 ) : RuntimeSidebar {
     init {
         player.scoreboard = scoreboardHandler.scoreboard
@@ -292,7 +286,7 @@ private class LegacyDirectNmsRuntimeSidebar(
 private class LegacyDirectNmsScoreboardHandler(
     val scoreboard: Scoreboard,
     title: String = RuntimeTextConstants.SCOREBOARD_DEFAULT_TITLE,
-    private val lines: MutableMap<Int, String> = ConcurrentHashMap()
+    private val lines: MutableMap<Int, String> = ConcurrentHashMap(),
 ) {
     private val objectiveName = "tm-${BigInteger(32, Random()).toString(32)}".take(RuntimeTextConstants.LEGACY_SCOREBOARD_TEAM_TEXT_LIMIT)
     private val objective: Objective = scoreboard.registerNewObjective(objectiveName, RuntimeTextConstants.SCOREBOARD_OBJECTIVE_CRITERIA, title.take(RuntimeTextConstants.LEGACY_SCOREBOARD_TITLE_LIMIT)).also {
@@ -343,8 +337,5 @@ private class LegacyDirectNmsScoreboardHandler(
         return scoreboard.getTeam(teamName) ?: scoreboard.registerNewTeam(teamName)
     }
 
-    private fun entry(index: Int): String {
-        return RuntimeTextConstants.legacyScoreboardEntry(index)
-    }
+    private fun entry(index: Int): String = RuntimeTextConstants.legacyScoreboardEntry(index)
 }
-

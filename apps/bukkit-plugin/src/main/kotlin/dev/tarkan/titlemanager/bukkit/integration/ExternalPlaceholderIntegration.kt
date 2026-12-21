@@ -11,7 +11,7 @@ internal val externalTokens = Regex("%[^% ]+%")
 
 class ExternalPlaceholderIntegration @JvmOverloads constructor(
     private val plugin: JavaPlugin,
-    private val expand: (Player, String) -> String = { player, text -> PlaceholderAPI.setPlaceholders(player, text) }
+    private val expand: (Player, String) -> String = { player, text -> PlaceholderAPI.setPlaceholders(player, text) },
 ) {
     private companion object {
         private const val PLACEHOLDER_API_PLUGIN = "PlaceholderAPI"
@@ -28,12 +28,10 @@ class ExternalPlaceholderIntegration @JvmOverloads constructor(
         return expand(player, text)
     }
 
-    private fun isClassPresent(className: String): Boolean {
-        return try {
-            Class.forName(className, false, plugin.javaClass.classLoader)
-            true
-        } catch (_: ClassNotFoundException) {
-            false
-        }
+    private fun isClassPresent(className: String): Boolean = try {
+        Class.forName(className, false, plugin.javaClass.classLoader)
+        true
+    } catch (_: ClassNotFoundException) {
+        false
     }
 }

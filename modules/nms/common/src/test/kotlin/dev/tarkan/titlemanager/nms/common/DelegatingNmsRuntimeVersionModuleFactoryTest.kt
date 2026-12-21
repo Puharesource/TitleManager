@@ -17,7 +17,7 @@ class DelegatingNmsRuntimeVersionModuleFactoryTest {
                 bukkitVersion = "git-Paper-test (MC: 1.20.4)",
                 minecraftVersion = "1.20.4",
                 craftBukkitPackage = "org.bukkit.craftbukkit.v1_20_R3",
-                nmsVersion = "v1_20_R3"
+                nmsVersion = "v1_20_R3",
             )
             val module = TestFactory.create(server, serverVersion)
 
@@ -34,6 +34,6 @@ class DelegatingNmsRuntimeVersionModuleFactoryTest {
     private object TestFactory : DelegatingNmsRuntimeVersionModuleFactory(
         id = "nms-test",
         supportedNmsVersion = "v1_20_R3",
-        directPacketStatusDetail = "test direct packets pending"
+        directPacketStatusDetail = "test direct packets pending",
     )
 }

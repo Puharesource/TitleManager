@@ -26,8 +26,9 @@ class CountdownService(
     manager: ConfigurationManager,
     announcer: AnnouncerService,
     wallClock: Clock,
-    previous: CountdownService? = null
-) : Listener, AutoCloseable {
+    previous: CountdownService? = null,
+) : Listener,
+    AutoCloseable {
     internal class ServerClock(plugin: TitleManagerPlugin, private val wallClock: Clock) : CountdownClock {
         private val enabled = plugin.elapsedTimeSource.markNow()
         override val elapsedMillis get() = enabled.elapsedNow().inWholeMilliseconds
@@ -37,6 +38,7 @@ class CountdownService(
 
     private val configuration = manager.countdownsConfiguration
     private val messages = manager.countdownMessages
+
     // One clock sample per visible timeline and tick, even across many viewers and fields.
     private val readings = mutableMapOf<Countdown, CountdownSnapshot>()
     private val running = mutableSetOf<Countdown>()
@@ -58,8 +60,11 @@ class CountdownService(
         adHoc.keys.removeAll { it.id in configuration.definitions }
         if (previous == null) {
             store.load(configuration, clock) { id, player, timer ->
-                if (player == null) globals[id] = timer
-                else players.getOrPut(player) { mutableMapOf() }[id] = timer
+                if (player == null) {
+                    globals[id] = timer
+                } else {
+                    players.getOrPut(player) { mutableMapOf() }[id] = timer
+                }
             }
         }
         for ((id, definition) in configuration.definitions) {
@@ -154,24 +159,29 @@ class CountdownService(
 
     private fun startTicking() {
         if (task != null) return
-        task = server.scheduler.runTaskTimer(plugin, Runnable {
-            clock.serverTicks++
-            readings.clear()
-            delivery.update()
-            val batch = ticking ?: running.toTypedArray().also { ticking = it }
-            for (timer in batch) readings[timer] = timer.snapshot()
-            onTick?.invoke()
-            if (adHoc.isEmpty()) return@Runnable
-            // A completion listener can create a timer or replace this one as it ends.
-            val checks = retentionBatch ?: adHoc.toMap().also { retentionBatch = it }
-            for ((key, timer) in checks) {
-                if (timer.hasEndedFor(configuration.retention) && adHoc.remove(key, timer)) retentionBatch = null
-            }
-            if (!needsTicks && adHoc.isEmpty()) {
-                task?.cancel()
-                task = null
-            }
-        }, 1L, 1L)
+        task = server.scheduler.runTaskTimer(
+            plugin,
+            Runnable {
+                clock.serverTicks++
+                readings.clear()
+                delivery.update()
+                val batch = ticking ?: running.toTypedArray().also { ticking = it }
+                for (timer in batch) readings[timer] = timer.snapshot()
+                onTick?.invoke()
+                if (adHoc.isEmpty()) return@Runnable
+                // A completion listener can create a timer or replace this one as it ends.
+                val checks = retentionBatch ?: adHoc.toMap().also { retentionBatch = it }
+                for ((key, timer) in checks) {
+                    if (timer.hasEndedFor(configuration.retention) && adHoc.remove(key, timer)) retentionBatch = null
+                }
+                if (!needsTicks && adHoc.isEmpty()) {
+                    task?.cancel()
+                    task = null
+                }
+            },
+            1L,
+            1L,
+        )
     }
 
     fun startAdHoc(id: String, duration: TitleManagerDuration, playerId: UUID? = null): Countdown {

@@ -19,7 +19,7 @@ internal class ConfiguredDisplaysListener(
     scopes: CoroutineScopeManager,
     settings: ConfigurationManager,
     private val contexts: PlayerContextManager,
-    private val storage: PlayerStorage
+    private val storage: PlayerStorage,
 ) : TitleManagerListener(plugin, scopes) {
     private val titles = settings.welcomeTitleConfiguration
     private val actionbars = settings.welcomeActionbarConfiguration
@@ -59,8 +59,13 @@ internal class ConfiguredDisplaysListener(
         }
         if (title?.enabled == true && storage.get(player).isWelcomeTitleEnabled) {
             val timing = Timing((title.fadeIn * 50).toUInt(), (title.stay * 50).toUInt(), (title.fadeOut * 50).toUInt())
-            context.sendTitleAndSubtitle(title.title, title.subtitle, timing,
-                delay = title.delayMilliseconds, format = titles.textFormat)
+            context.sendTitleAndSubtitle(
+                title.title,
+                title.subtitle,
+                timing,
+                delay = title.delayMilliseconds,
+                format = titles.textFormat,
+            )
         }
 
         context.setConfigActionbar()

@@ -85,7 +85,6 @@ class ReloadSubCommandTest {
             messages += ComponentSerializer.deserialize(firstArg<String>())
         }
 
-
         return sender
     }
 

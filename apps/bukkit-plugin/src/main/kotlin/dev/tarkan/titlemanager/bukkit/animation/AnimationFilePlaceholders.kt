@@ -13,7 +13,7 @@ import kotlin.io.path.readText
 fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addAnimationFilePlaceholders(
     animationFiles: Iterable<Path>,
     intermediaryParser: IntermediaryParser,
-    animationParser: () -> AnimationParser<TContext>
+    animationParser: () -> AnimationParser<TContext>,
 ): AnimationPlaceholderRegistry.Builder<TContext> {
     for (animationFile in animationFiles) {
         addSimple(animationFile.nameWithoutExtension, dataSerializer = StringAnimationDataSerializer) {
@@ -31,7 +31,7 @@ internal fun <TContext> animationPlaceholders(
     animationFiles: Iterable<Path>,
     intermediaryParser: IntermediaryParser,
     shineColor: (String) -> String = { it },
-    animationParser: () -> AnimationParser<TContext>
+    animationParser: () -> AnimationParser<TContext>,
 ) = AnimationPlaceholderRegistry.build<TContext> {
     // Existing server files keep their names when a new effect ships.
     addBuiltinAnimations(gradients, shineColor, animationFiles.map { it.nameWithoutExtension.lowercase() }.toSet())
@@ -41,7 +41,7 @@ internal fun <TContext> animationPlaceholders(
 internal fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addBuiltinAnimations(
     gradients: GradientsConfiguration,
     shineColor: (String) -> String,
-    existing: Set<String> = emptySet()
+    existing: Set<String> = emptySet(),
 ) {
     addCoreAnimationPlaceholders(shineColor, existing)
     addSimple("cycle", dataSerializer = ColorCycleAnimation.DataSerializer(gradients)) {

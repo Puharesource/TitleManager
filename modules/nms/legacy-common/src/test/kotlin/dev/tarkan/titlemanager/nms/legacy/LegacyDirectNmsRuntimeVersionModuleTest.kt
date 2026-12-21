@@ -45,18 +45,16 @@ class LegacyDirectNmsRuntimeVersionModuleTest {
         }
     }
 
-    private fun runtimeVersion(nmsVersion: String, minecraftVersion: String): RuntimeServerVersion {
-        return RuntimeServerVersion(
-            bukkitVersion = "git-Spigot-test (MC: $minecraftVersion)",
-            minecraftVersion = minecraftVersion,
-            craftBukkitPackage = "org.bukkit.craftbukkit.$nmsVersion",
-            nmsVersion = nmsVersion
-        )
-    }
+    private fun runtimeVersion(nmsVersion: String, minecraftVersion: String): RuntimeServerVersion = RuntimeServerVersion(
+        bukkitVersion = "git-Spigot-test (MC: $minecraftVersion)",
+        minecraftVersion = minecraftVersion,
+        craftBukkitPackage = "org.bukkit.craftbukkit.$nmsVersion",
+        nmsVersion = nmsVersion,
+    )
 
     private class FakeLegacyFactory(
         nmsVersion: String,
-        versionIndex: Int
+        versionIndex: Int,
     ) : LegacyDirectNmsRuntimeVersionModuleFactory(nmsVersion, versionIndex) {
         override fun createPacketSink(): LegacyDirectNmsPacketSink = FakePacketSink
     }

@@ -28,7 +28,7 @@ internal class BossBarAnimations(
     private val gradients: GradientsConfiguration,
     private val files: List<Path>,
     private val lines: IntermediaryParser,
-    private val rich: MiniMessageAnimations
+    private val rich: MiniMessageAnimations,
 ) {
     private val parsers = mutableMapOf<Boolean, AnimationParser<PlayerContext>>()
 
@@ -41,7 +41,8 @@ internal class BossBarAnimations(
                 return@AnimationParser VariablePlaceholderAnimation(missing, timing, node.data)
             }
             if (!numeric && pipeline.direct && node.data == null &&
-                (pipeline.variable.id == "balance" || pipeline.variable.id == "group")) {
+                (pipeline.variable.id == "balance" || pipeline.variable.id == "group")
+            ) {
                 return@AnimationParser StaticAnimation(TimedItem(timing, "%{${pipeline.variable.id}}"))
             }
             VariablePlaceholderAnimation(pipeline.variable, timing) { context ->
@@ -55,18 +56,23 @@ internal class BossBarAnimations(
     fun fixed(source: String): Boolean = lines.parseLine(source).parse().all { node ->
         when (node) {
             is IntermediaryTextNode -> !ExternalRefresh.token.containsMatchIn(node.text) && !rich.hasLiveIcon(node.text)
+
             is IntermediaryVariablePlaceholderNode -> {
                 val variable = variables[node.id]
                 variable != null && (!variable.usesContext || variable.id == "name")
             }
+
             else -> false
         }
     }
 
     fun timeline(context: PlayerContext, source: String, format: TextFormat, numeric: Boolean): AnimationTimeline<() -> HudFrame> {
         val line = lines.parseLine(source)
-        val animation = if (!numeric && format != TextFormat.LEGACY) rich.parse(line, format, requireAvailable = true, persistent = true)
-            else parser(numeric).parseAnimation(line).mapFrames(::HudFrame)
+        val animation = if (!numeric && format != TextFormat.LEGACY) {
+            rich.parse(line, format, requireAvailable = true, persistent = true)
+        } else {
+            parser(numeric).parseAnimation(line).mapFrames(::HudFrame)
+        }
         return AnimationTimeline.fromTimedItems(animation.singleIterationRenderers(context, true))
     }
 }

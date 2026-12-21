@@ -9,5 +9,4 @@ fun String.splitTypedLineBreak(limit: Int = 0) = TitleManagerCoreApi.splitTypedL
 
 fun String.color(): String = TitleManagerCoreApi.translateLegacyColorCodes(this)
 
-fun Iterable<String>.joinToComponent(separator: String, color: TextColor = MessageColors.SECONDARY, separatorColor: TextColor = MessageColors.PRIMARY) =
-    Component.join(JoinConfiguration.separator(Component.text(separator).color(separatorColor)), this.map { Component.text(it).color(color) })
+fun Iterable<String>.joinToComponent(separator: String, color: TextColor = MessageColors.SECONDARY, separatorColor: TextColor = MessageColors.PRIMARY) = Component.join(JoinConfiguration.separator(Component.text(separator).color(separatorColor)), this.map { Component.text(it).color(color) })

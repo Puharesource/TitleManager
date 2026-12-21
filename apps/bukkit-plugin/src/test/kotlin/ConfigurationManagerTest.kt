@@ -2,8 +2,8 @@ import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.bukkit.animation.ColorCycleAnimation
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.addAnimationFilePlaceholders
-import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationMigrationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
 import dev.tarkan.titlemanager.bukkit.configuration.UnsupportedLegacyFeatureException
@@ -76,7 +76,7 @@ class ConfigurationManagerTest {
         val tempDirectory = Files.createTempDirectory("titlemanager-config")
         try {
             tempDirectory.resolve("advanced.yml").writeText(
-                "threadPoolSize: unused\npreventDuplicatePackets: false\nusingConfigTypo: false\n"
+                "threadPoolSize: unused\npreventDuplicatePackets: false\nusingConfigTypo: false\n",
             )
 
             val error = assertFailsWith<ConfigurationLoadException> {
@@ -147,7 +147,7 @@ class ConfigurationManagerTest {
             fun assertNoMissingAnimationPlaceholder(text: String) {
                 assertFalse(
                     renderedFrames(text).any { it.contains("Unknown-Animation-Placeholder") },
-                    "Default player-list text should not render missing animation placeholders"
+                    "Default player-list text should not render missing animation placeholders",
                 )
             }
 
@@ -175,7 +175,7 @@ class ConfigurationManagerTest {
                       format: "#,###.##"
                     dateFormat: "HH:mm:ss"
                     aliases: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
 
             val configurationManager = ConfigurationManager(classpathResourceProvider(), tempDirectory)
@@ -204,7 +204,7 @@ class ConfigurationManagerTest {
                     firstJoin:
                       enabled: false
                     worlds: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
 
             val exception = assertFailsWith<ConfigurationLoadException> {
@@ -236,7 +236,7 @@ class ConfigurationManagerTest {
                         titles:
                           - "Bad timing"
                         actionbar: []
-                """.trimIndent()
+                """.trimIndent(),
             )
 
             val exception = assertFailsWith<ConfigurationLoadException> {
@@ -264,7 +264,7 @@ class ConfigurationManagerTest {
                         colors:
                           - '#000000'
                           - '#ffffff'
-                """.trimIndent()
+                """.trimIndent(),
             )
 
             val exception = assertFailsWith<ConfigurationLoadException> {
@@ -291,7 +291,7 @@ class ConfigurationManagerTest {
                       format: "0.00E"
                     dateFormat: "EEE, dd MMM yyyy HH:mm:ss z"
                     aliases: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
 
             val exception = assertFailsWith<ConfigurationLoadException> {
@@ -350,7 +350,7 @@ class ConfigurationManagerTest {
 
     @Test
     fun `installing new display files leaves legacy migration and existing settings untouched`(
-        @TempDir folder: Path
+        @TempDir folder: Path,
     ) {
         folder.resolve("config.yml").writeText(LEGACY_CONFIG)
         ConfigurationManager(classpathResourceProvider(), folder)
@@ -415,7 +415,7 @@ class ConfigurationManagerTest {
                     (1..16).forEach { lineNumber ->
                         appendLine("  - \"Line $lineNumber\"")
                     }
-                }
+                },
             )
 
             val configurationManager = ConfigurationManager(classpathResourceProvider(), tempDirectory)
@@ -445,7 +445,7 @@ class ConfigurationManagerTest {
                       format: "#"
                     dateFormat: "yyyy"
                     aliases: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
 
             val configurationManager = ConfigurationManager(classpathResourceProvider(), tempDirectory)
@@ -489,7 +489,7 @@ class ConfigurationManagerTest {
                       format: "#"
                     dateFormat: "yyyy"
                     aliases: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
 
             val exception = assertFailsWith<ConfigurationLoadException> {
@@ -546,7 +546,7 @@ class ConfigurationManagerTest {
                           - "Legacy title\nLegacy subtitle"
                           actionbar:
                           - "Legacy actionbar"
-                """.trimIndent()
+                """.trimIndent(),
             )
 
             val configurationManager = ConfigurationManager(classpathResourceProvider(), tempDirectory)
@@ -576,7 +576,7 @@ class ConfigurationManagerTest {
                     legacy-client-support: true
                     announcer:
                       enabled: false
-                """.trimIndent()
+                """.trimIndent(),
             )
 
             val exception = assertFailsWith<ConfigurationMigrationException> {
@@ -636,7 +636,7 @@ class ConfigurationManagerTest {
             "gradients.yml",
             "announcer.yml",
             "countdowns.yml",
-            "hooks.yml"
+            "hooks.yml",
         )
 
         const val LEGACY_CONFIG = """

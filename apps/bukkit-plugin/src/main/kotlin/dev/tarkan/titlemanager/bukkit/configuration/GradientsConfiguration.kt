@@ -9,7 +9,7 @@ import java.util.*
 
 @Serializable
 data class GradientsConfiguration(
-    val gradients: Map<String, GradientConfiguration>
+    val gradients: Map<String, GradientConfiguration>,
 ) {
     @Transient
     private val caseInsensitiveGradients = TreeMap<String, GradientConfiguration>(String.CASE_INSENSITIVE_ORDER)
@@ -21,9 +21,7 @@ data class GradientsConfiguration(
         }
     }
 
-    fun findGradient(name: String): GradientConfiguration? {
-        return caseInsensitiveGradients[name]
-    }
+    fun findGradient(name: String): GradientConfiguration? = caseInsensitiveGradients[name]
 }
 
 @SerialName("GradientConfigurationConfiguration")
@@ -31,7 +29,7 @@ data class GradientsConfiguration(
 data class GradientConfiguration(
     val colorSpace: String,
     val precision: Int,
-    val colors: List<String>
+    val colors: List<String>,
 ) {
     internal val animation by lazy { NamedGradient(colors.toTypedArray(), colorSpace) }
 
@@ -53,9 +51,7 @@ data class GradientConfiguration(
     internal val textColors by lazy { textColors(false, precision) }
     internal val radialTextColors by lazy { textColors(true, precision) }
 
-    internal fun textColors(isRadial: Boolean, precision: Int): List<TextColor> =
-        animation.sampleRgbColors(precision, isRadial).map { TextColor.color(it) }
+    internal fun textColors(isRadial: Boolean, precision: Int): List<TextColor> = animation.sampleRgbColors(precision, isRadial).map { TextColor.color(it) }
 
-    fun getColors(isRadial: Boolean, precision: Int = this.precision): List<String> =
-        animation.sampleColors(precision, isRadial).asList()
+    fun getColors(isRadial: Boolean, precision: Int = this.precision): List<String> = animation.sampleColors(precision, isRadial).asList()
 }

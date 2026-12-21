@@ -12,7 +12,7 @@ class TransactionalTitleManagerReloaderTest {
             isRuntimeStarted = { true },
             validateConfiguration = { events += "validate" },
             disableRuntime = { events += "disable" },
-            enableRuntime = { events += "enable" }
+            enableRuntime = { events += "enable" },
         )
 
         reloader.reload()
@@ -30,7 +30,7 @@ class TransactionalTitleManagerReloaderTest {
                 throw ConfigurationException("Invalid config")
             },
             disableRuntime = { events += "disable" },
-            enableRuntime = { events += "enable" }
+            enableRuntime = { events += "enable" },
         )
 
         assertFailsWith<ConfigurationException> {
@@ -47,7 +47,7 @@ class TransactionalTitleManagerReloaderTest {
             isRuntimeStarted = { false },
             validateConfiguration = { events += "validate" },
             disableRuntime = { events += "disable" },
-            enableRuntime = { events += "enable" }
+            enableRuntime = { events += "enable" },
         )
 
         reloader.reload()

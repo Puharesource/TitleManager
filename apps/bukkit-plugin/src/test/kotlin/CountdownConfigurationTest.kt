@@ -1,9 +1,9 @@
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
+import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.time.CountdownSnapshot
 import dev.tarkan.titlemanager.time.CountdownState
 import dev.tarkan.titlemanager.time.TitleManagerDuration
-import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.writeText
@@ -16,14 +16,16 @@ class CountdownConfigurationTest {
 
     @Test
     fun `Countdown messages require available HUD displays independently of schedules`() {
-        folder.resolve("countdowns.yml").writeText("""
+        folder.resolve("countdowns.yml").writeText(
+            """
             countdowns:
               home:
                 duration: 10t
                 milestones: {5t: {actionbar: Soon}}
                 onComplete: {title: Done}
                 onCancel: {subtitle: Cancelled}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val errors = validateOffline(folder, mapOf("titles" to "unavailable", "actionbar" to "unavailable")).errors
         for (capability in listOf("titles", "actionbar")) {
             assertEquals(true, errors.any { "countdowns.yml" in it && capability in it }, errors.joinToString())
@@ -76,11 +78,13 @@ class CountdownConfigurationTest {
         val error = validateOffline(folder).errors.single()
         for (key in listOf("countdowns.yml", "quest", "persistent")) assertContains(error, key)
         folder.resolve("countdown-state.json").writeText("private runtime data")
-        file.writeText("""
+        file.writeText(
+            """
             adHocRetention: 30s
             countdowns:
               quest: { duration: 1h, persistent: true, scope: player }
-        """.trimIndent())
+            """.trimIndent(),
+        )
         assertEquals(emptyList(), validateOffline(folder).errors)
     }
 
@@ -113,29 +117,32 @@ class CountdownConfigurationTest {
         reject("duration: 5s, onDisconnect: cancel", "onDisconnect")
         reject("duration: 5s, scope: player, onDisconnect: reset", "onDisconnect")
         reject("deadline: '2027-12-24T18:00:00Z', scope: player, onDisconnect: pause", "onDisconnect")
-        folder.resolve("countdowns.yml").writeText("""
+        folder.resolve("countdowns.yml").writeText(
+            """
             countdowns:
               teleport: { duration: 5s, scope: player, onDisconnect: pause }
               run: { duration: 5s, scope: player, onDisconnect: continue }
               bonus: { deadline: '2027-12-24T18:00:00Z', scope: player, onDisconnect: cancel }
-        """.trimIndent())
+            """.trimIndent(),
+        )
         assertEquals(emptyList(), validateOffline(folder).errors)
     }
 
     @Test
     fun `Countdown formats use the shared duration patterns and optional fallback text`() {
         reject("duration: 5s, format: 'hh:mm:ss'", "format")
-        folder.resolve("countdowns.yml").writeText("""
+        folder.resolve("countdowns.yml").writeText(
+            """
             countdowns:
               restart: { duration: 10m, inactiveText: 'No restart', completedText: 'Restarting' }
               event: { duration: 10m, format: compact }
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val resources = ConfigurationResourceProvider { javaClass.classLoader.getResourceAsStream(it) }
         val definitions = ConfigurationManager(resources, folder).countdownsConfiguration.definitions
         val restart = definitions.getValue("restart")
         val event = definitions.getValue("event")
-        fun reading(state: CountdownState, seconds: Long) =
-            CountdownSnapshot(state, TitleManagerDuration.minutes(10), TitleManagerDuration.seconds(seconds))
+        fun reading(state: CountdownState, seconds: Long) = CountdownSnapshot(state, TitleManagerDuration.minutes(10), TitleManagerDuration.seconds(seconds))
         assertEquals("No restart", restart.remainingText(reading(CountdownState.IDLE, 600)))
         assertEquals("04:32", restart.remainingText(reading(CountdownState.RUNNING, 272)))
         assertEquals("Restarting", restart.remainingText(reading(CountdownState.COMPLETED, 0)))
@@ -147,11 +154,13 @@ class CountdownConfigurationTest {
     @Test
     fun `Countdown identifiers are unique and addressable in commands and placeholders`() {
         val file = folder.resolve("countdowns.yml")
-        file.writeText("""
+        file.writeText(
+            """
             countdowns:
               restart: { duration: 10m }
               restart: { duration: 1h }
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val duplicate = validateOffline(folder).errors.single()
         assertContains(duplicate, "countdowns.yml")
         assertContains(duplicate, "restart")

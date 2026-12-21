@@ -4,5 +4,5 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class HooksConfiguration(
-    val combatLogX: Boolean = true
+    val combatLogX: Boolean = true,
 )

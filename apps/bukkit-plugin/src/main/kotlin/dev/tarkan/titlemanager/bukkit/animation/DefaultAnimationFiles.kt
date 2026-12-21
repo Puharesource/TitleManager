@@ -13,7 +13,7 @@ internal object DefaultAnimationFiles {
 
     val FILE_NAMES = listOf(
         "left-to-right.txt",
-        "right-to-left.txt"
+        "right-to-left.txt",
     )
 
     fun copyMissingTo(dataFolder: Path, openResource: (String) -> InputStream?, legacy: Boolean = false): Path {

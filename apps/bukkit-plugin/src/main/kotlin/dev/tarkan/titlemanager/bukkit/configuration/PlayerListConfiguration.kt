@@ -17,7 +17,7 @@ abstract class PlayerListConfigurationPart(
         &7Server time: &b%{server-time}
         
         ${"\${right-to-left}"} &b%{online}&7/&b%{max} &7Online Players ${"\${left-to-right}"}
-    """.trimIndent()
+    """.trimIndent(),
 ) {
     init {
         require(updateIntervalMilliseconds > 0) { "Player-list update interval must be greater than zero milliseconds" }
@@ -27,7 +27,7 @@ abstract class PlayerListConfigurationPart(
 @Serializable
 class PlayerListConfiguration(
     val textFormat: TextFormat? = null,
-    val worlds: Map<String, WorldPlayerListConfiguration> = mapOf("world_nether" to WorldPlayerListConfiguration())
+    val worlds: Map<String, WorldPlayerListConfiguration> = mapOf("world_nether" to WorldPlayerListConfiguration()),
 ) : PlayerListConfigurationPart()
 
 @Serializable

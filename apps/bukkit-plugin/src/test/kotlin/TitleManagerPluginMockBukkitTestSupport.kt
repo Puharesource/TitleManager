@@ -1,9 +1,8 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
@@ -13,46 +12,46 @@ import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
 import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
 import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
+import dev.tarkan.titlemanager.time.Timing
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.runBlocking
-import org.mockbukkit.mockbukkit.MockBukkit
-import org.mockbukkit.mockbukkit.entity.PlayerMock
-import org.koin.core.context.GlobalContext
-import org.bukkit.Location
-import org.bukkit.Bukkit
-import org.bukkit.configuration.file.YamlConfiguration
-import org.bukkit.Server
-import org.bukkit.entity.Player
-import org.bukkit.event.player.PlayerChangedWorldEvent
-import org.bukkit.event.player.PlayerJoinEvent
-import org.bukkit.plugin.ServicePriority
+import me.clip.placeholderapi.PlaceholderAPI
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.kyori.adventure.title.Title
 import net.kyori.adventure.title.TitlePart
-
-import me.clip.placeholderapi.PlaceholderAPI
 import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.permission.Permission
-import dev.tarkan.titlemanager.time.Timing
+import org.bukkit.Bukkit
+import org.bukkit.Location
+import org.bukkit.Server
+import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.entity.Player
+import org.bukkit.event.player.PlayerChangedWorldEvent
+import org.bukkit.event.player.PlayerJoinEvent
+import org.bukkit.plugin.ServicePriority
+import org.koin.core.context.GlobalContext
+import org.mockbukkit.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.InputStreamReader
@@ -60,8 +59,8 @@ import java.net.InetAddress
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.SQLException
-import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
@@ -89,12 +88,11 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
                 usingBungeeCord: false
                 checkForUpdates: false
                 databaseConnectionString: ""
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 
-    protected fun announcerConfig(title: String, actionbar: String): String {
-        return """
+    protected fun announcerConfig(title: String, actionbar: String): String = """
             enabled: true
             announcements:
               test:
@@ -107,8 +105,7 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
                   - "$title"
                 actionbar:
                   - "$actionbar"
-        """.trimIndent()
-    }
+    """.trimIndent()
 
     protected fun awaitNextTitle(player: CapturingPlayerMock, expectedTitle: String? = null, expectedSubtitle: String? = null): CapturedTitle {
         var title: CapturedTitle? = null
@@ -128,7 +125,7 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
     protected fun awaitNextPlayerList(
         player: CapturingPlayerMock,
         expectedHeader: String? = null,
-        expectedFooter: String? = null
+        expectedFooter: String? = null,
     ): CapturedPlayerList {
         var playerList: CapturedPlayerList? = null
 
@@ -190,7 +187,7 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
         player: CapturingPlayerMock,
         timeoutMilliseconds: Long = 250,
         unexpectedHeader: String? = null,
-        unexpectedFooter: String? = null
+        unexpectedFooter: String? = null,
     ) {
         Thread.sleep(timeoutMilliseconds)
 
@@ -231,20 +228,18 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
         MockBukkit.getMock()?.scheduler?.performOneTick()
     }
 
-    protected fun pluginMessage(vararg values: Any): ByteArray {
-        return ByteArrayOutputStream().use { byteStream ->
-            DataOutputStream(byteStream).use { output ->
-                values.forEach { value ->
-                    when (value) {
-                        is String -> output.writeUTF(value)
-                        is Int -> output.writeInt(value)
-                        else -> error("Unsupported plugin message value: $value")
-                    }
+    protected fun pluginMessage(vararg values: Any): ByteArray = ByteArrayOutputStream().use { byteStream ->
+        DataOutputStream(byteStream).use { output ->
+            values.forEach { value ->
+                when (value) {
+                    is String -> output.writeUTF(value)
+                    is Int -> output.writeInt(value)
+                    else -> error("Unsupported plugin message value: $value")
                 }
             }
-
-            byteStream.toByteArray()
         }
+
+        byteStream.toByteArray()
     }
 
     protected data class CapturedTitle(val title: String, val subtitle: String) {
@@ -255,7 +250,7 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
         val header: String,
         val footer: String,
         val legacyHeader: String = header,
-        val legacyFooter: String = footer
+        val legacyFooter: String = footer,
     )
 
     protected class CapturingPlayerMock(server: org.mockbukkit.mockbukkit.ServerMock, name: String, uuid: UUID = UUID.randomUUID()) : PlayerMock(server, name, uuid) {
@@ -266,17 +261,18 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
         private val legacySerializer = LegacyComponentSerializer.legacy('§')
 
         override fun showTitle(title: Title) {
-            titles.add(CapturedTitle(
-                title = serializer.serialize(title.title()),
-                subtitle = serializer.serialize(title.subtitle())
-            ).apply { times = title.times() })
-
+            titles.add(
+                CapturedTitle(
+                    title = serializer.serialize(title.title()),
+                    subtitle = serializer.serialize(title.subtitle()),
+                ).apply { times = title.times() },
+            )
         }
         override fun sendTitle(title: String?, subtitle: String?, fadeIn: Int, stay: Int, fadeOut: Int) {
             val timing = Title.Times.times(
                 java.time.Duration.ofMillis(fadeIn * 50L),
                 java.time.Duration.ofMillis(stay * 50L),
-                java.time.Duration.ofMillis(fadeOut * 50L)
+                java.time.Duration.ofMillis(fadeOut * 50L),
             )
             titles.add(CapturedTitle(title.orEmpty().legacyToPlainText(), subtitle.orEmpty().legacyToPlainText()).apply { times = timing })
             super.sendTitle(title, subtitle, fadeIn, stay, fadeOut)
@@ -286,7 +282,6 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
             titles.add(CapturedTitle(title = title.orEmpty().legacyToPlainText(), subtitle = subtitle.orEmpty().legacyToPlainText()))
             super.sendTitle(title, subtitle)
         }
-
 
         override fun <T : Any> sendTitlePart(part: TitlePart<T>, value: T) {
             when (part) {
@@ -299,26 +294,29 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
         }
 
         override fun sendPlayerListHeaderAndFooter(header: Component, footer: Component) {
-            playerLists.add(CapturedPlayerList(
-                header = serializer.serialize(header),
-                footer = serializer.serialize(footer),
-                legacyHeader = legacySerializer.serialize(header),
-                legacyFooter = legacySerializer.serialize(footer)
-            ))
+            playerLists.add(
+                CapturedPlayerList(
+                    header = serializer.serialize(header),
+                    footer = serializer.serialize(footer),
+                    legacyHeader = legacySerializer.serialize(header),
+                    legacyFooter = legacySerializer.serialize(footer),
+                ),
+            )
 
             super.sendPlayerListHeaderAndFooter(header, footer)
         }
         override fun setPlayerListHeaderFooter(header: String?, footer: String?) {
-            playerLists.add(CapturedPlayerList(
-                header = header.orEmpty().legacyToPlainText(),
-                footer = footer.orEmpty().legacyToPlainText(),
-                legacyHeader = header.orEmpty(),
-                legacyFooter = footer.orEmpty()
-            ))
+            playerLists.add(
+                CapturedPlayerList(
+                    header = header.orEmpty().legacyToPlainText(),
+                    footer = footer.orEmpty().legacyToPlainText(),
+                    legacyHeader = header.orEmpty(),
+                    legacyFooter = footer.orEmpty(),
+                ),
+            )
 
             super.setPlayerListHeaderFooter(header, footer)
         }
-
 
         override fun sendActionBar(message: Component) {
             actionBars.add(serializer.serialize(message))
@@ -354,7 +352,7 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
             DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.AVAILABLE, "test module"),
             DiagnosticsStatus(RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.AVAILABLE, "test module"),
             DiagnosticsStatus(RuntimeCapability.PLAYER_LIST, RuntimeCapabilityStatus.AVAILABLE, "test module"),
-            DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.UNAVAILABLE, "test module")
+            DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.UNAVAILABLE, "test module"),
         )
 
         override fun sendTitleTimes(player: Player, times: Title.Times) = Unit
@@ -373,7 +371,7 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
     }
 
     protected class ThreadRecordingRuntimeModuleFactory(
-        private val module: ThreadRecordingRuntimeModule
+        private val module: ThreadRecordingRuntimeModule,
     ) : RuntimeVersionModuleFactory {
         override val id = "thread-recording-test"
 
@@ -384,7 +382,7 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
 
     protected class FixedRuntimeModuleFactory(
         override val id: String,
-        private val createModule: (Server) -> RuntimeVersionModule
+        private val createModule: (Server) -> RuntimeVersionModule,
     ) : RuntimeVersionModuleFactory {
         override fun isCompatible(serverVersion: RuntimeServerVersion): Boolean = true
 
@@ -409,7 +407,7 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
     protected class ThreadRecordingRuntimeModule(
         override val threadingPolicy: RuntimeThreadingPolicy = RuntimeThreadingPolicy.mainThreadOnly(),
         override val displayName: String = "thread-recording-test",
-        override val capabilities: List<DiagnosticsStatus> = runtimeCapabilities()
+        override val capabilities: List<DiagnosticsStatus> = runtimeCapabilities(),
     ) : RuntimeVersionModule {
         val operations: ConcurrentLinkedQueue<String> = ConcurrentLinkedQueue()
         val offMainThreadOperations: ConcurrentLinkedQueue<String> = ConcurrentLinkedQueue()
@@ -463,14 +461,14 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
                 actionbar: DiagnosticsStatus = DiagnosticsStatus(RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.AVAILABLE, "test module"),
                 playerList: DiagnosticsStatus = DiagnosticsStatus(RuntimeCapability.PLAYER_LIST, RuntimeCapabilityStatus.AVAILABLE, "test module"),
                 sidebar: DiagnosticsStatus = DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.AVAILABLE, "test module"),
-                directNms: DiagnosticsStatus = DiagnosticsStatus(RuntimeCapability.DIRECT_NMS, RuntimeCapabilityStatus.UNAVAILABLE, "test module")
+                directNms: DiagnosticsStatus = DiagnosticsStatus(RuntimeCapability.DIRECT_NMS, RuntimeCapabilityStatus.UNAVAILABLE, "test module"),
             ): List<DiagnosticsStatus> = listOf(titles, actionbar, playerList, sidebar, directNms)
         }
     }
 
     protected class ThreadRecordingRuntimeSidebar(
         private val module: ThreadRecordingRuntimeModule,
-        private val player: Player
+        private val player: Player,
     ) : RuntimeSidebar {
         private val lines = mutableMapOf<Int, String>()
 
@@ -513,14 +511,12 @@ abstract class TitleManagerPluginMockBukkitTestSupport {
         override fun close() = Unit
     }
 
-    protected fun runtimeVersion(minecraftVersion: String, nmsVersion: String): RuntimeServerVersion {
-        return RuntimeServerVersion(
-            bukkitVersion = "git-Spigot-test (MC: $minecraftVersion)",
-            minecraftVersion = minecraftVersion,
-            craftBukkitPackage = "org.bukkit.craftbukkit.$nmsVersion",
-            nmsVersion = nmsVersion
-        )
-    }
+    protected fun runtimeVersion(minecraftVersion: String, nmsVersion: String): RuntimeServerVersion = RuntimeServerVersion(
+        bukkitVersion = "git-Spigot-test (MC: $minecraftVersion)",
+        minecraftVersion = minecraftVersion,
+        craftBukkitPackage = "org.bukkit.craftbukkit.$nmsVersion",
+        nmsVersion = nmsVersion,
+    )
 
     companion object {
         const val LEGACY_CONFIG = """

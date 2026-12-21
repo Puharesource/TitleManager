@@ -1,5 +1,5 @@
-import dev.tarkan.titlemanager.bukkit.command.SafeModeTitleManagerCommand
 import dev.tarkan.titlemanager.bukkit.command.SafeModeReloadResult
+import dev.tarkan.titlemanager.bukkit.command.SafeModeTitleManagerCommand
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsMode
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsSnapshot
@@ -75,7 +75,7 @@ class SafeModeTitleManagerCommandTest {
         val reload = mockk<() -> SafeModeReloadResult>()
         every { reload.invoke() } returns SafeModeReloadResult(
             recovered = false,
-            failureMessage = "Still broken"
+            failureMessage = "Still broken",
         )
         val command = safeModeCommand(reload = reload)
 
@@ -92,7 +92,7 @@ class SafeModeTitleManagerCommandTest {
     private fun safeModeCommand(
         version: String = "test",
         failure: ConfigurationException = ConfigurationException("Broken config"),
-        reload: () -> SafeModeReloadResult = { SafeModeReloadResult(recovered = true) }
+        reload: () -> SafeModeReloadResult = { SafeModeReloadResult(recovered = true) },
     ) = SafeModeTitleManagerCommand(version, failure, reload) {
         DiagnosticsSnapshot(
             mode = DiagnosticsMode.SAFE_MODE,
@@ -107,7 +107,7 @@ class SafeModeTitleManagerCommandTest {
             registeredAnimationPlaceholders = 0,
             capabilities = listOf(DiagnosticsStatus("runtime-features", "unavailable", "configuration failed before runtime startup")),
             integrations = emptyList(),
-            validationErrors = listOf(failure.message ?: "Unknown configuration error.")
+            validationErrors = listOf(failure.message ?: "Unknown configuration error."),
         )
     }
 

@@ -1,10 +1,10 @@
 package dev.tarkan.titlemanager.bukkit.command
 
-import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
 import de.comahe.i18n4k.messages.MessageBundleLocalizedString
 import dev.tarkan.titlemanager.bukkit.concurrency.ConcurrencyType
-import dev.tarkan.titlemanager.bukkit.extensions.toErrorComponent
+import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
 import dev.tarkan.titlemanager.bukkit.extensions.toComponent
+import dev.tarkan.titlemanager.bukkit.extensions.toErrorComponent
 import dev.tarkan.titlemanager.bukkit.localization.GlobalCommandMessages
 import net.kyori.adventure.text.Component
 import org.bukkit.Server
@@ -17,19 +17,15 @@ abstract class TitleManagerSubCommand(
     val description: MessageBundleLocalizedString,
     val concurrencyType: ConcurrencyType = ConcurrencyType.UNDEFINED,
     val permission: String? = null,
-    val playerOnly: Boolean = false
+    val playerOnly: Boolean = false,
 ) {
     open val acceptsDuration = false
 
     abstract suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext)
 
-    open fun tabComplete(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<String> {
-        return emptyList()
-    }
+    open fun tabComplete(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<String> = emptyList()
 
-    open fun suggest(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<CommandSuggestion> {
-        return tabComplete(sender, args, parameters, context).map(CommandSuggestion::text)
-    }
+    open fun suggest(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<CommandSuggestion> = tabComplete(sender, args, parameters, context).map(CommandSuggestion::text)
 
     fun canExecute(sender: CommandSender, context: CommandContext): Boolean {
         if (permission != null && !sender.hasPermission(permission)) {
@@ -55,9 +51,7 @@ abstract class TitleManagerSubCommand(
         }
     }
 
-    protected fun Array<out String>.joinedMessage(startIndex: Int = 0): String {
-        return drop(startIndex).joinToString(separator = " ")
-    }
+    protected fun Array<out String>.joinedMessage(startIndex: Int = 0): String = drop(startIndex).joinToString(separator = " ")
 
     protected fun Server.completePlayerNames(args: Array<out String>): List<String> {
         if (args.size > 1) {
@@ -72,7 +66,5 @@ abstract class TitleManagerSubCommand(
             .sorted()
     }
 
-    fun isVisibleTo(sender: CommandSender): Boolean {
-        return permission == null || sender.hasPermission(permission)
-    }
+    fun isVisibleTo(sender: CommandSender): Boolean = permission == null || sender.hasPermission(permission)
 }

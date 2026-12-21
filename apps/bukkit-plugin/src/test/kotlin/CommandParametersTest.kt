@@ -12,10 +12,13 @@ class CommandParametersTest {
     @Test
     fun `invalid lifetimes name the flag and explain the correction`() {
         for ((flag, reason) in mapOf(
-            "-duration" to "20t", "-duration=" to "20t",
-            "-duration=0" to "positive", "-duration=0ms" to "positive",
-            "-duration=1s10t" to "ticks or elapsed", "-duration=1month" to "w, d, h, m, s or ms",
-            "-duration=9223372036854775808" to "64-bit"
+            "-duration" to "20t",
+            "-duration=" to "20t",
+            "-duration=0" to "positive",
+            "-duration=0ms" to "positive",
+            "-duration=1s10t" to "ticks or elapsed",
+            "-duration=1month" to "w, d, h, m, s or ms",
+            "-duration=9223372036854775808" to "64-bit",
         )) {
             val error = assertFailsWith<CommandError>(flag) {
                 CommandParameters.fromArguments(listOf(flag), acceptsDuration = true).duration
@@ -31,7 +34,7 @@ class CommandParametersTest {
             "20" to TitleManagerDuration.ticks(20),
             "20t" to TitleManagerDuration.ticks(20),
             "1s" to TitleManagerDuration.seconds(1),
-            "1h30m" to TitleManagerDuration.minutes(90)
+            "1h30m" to TitleManagerDuration.minutes(90),
         )) {
             val args = listOf("-silent", "-duration=$input", "Alice", "-duration=invalid")
             val parameters = CommandParameters.fromArguments(args, acceptsDuration = true)
@@ -98,7 +101,7 @@ class CommandParametersTest {
     @Test
     fun `uses invalid value fallbacks when legacy title timing ticks would overflow milliseconds`() {
         val timing = CommandParameters.fromArguments(
-            listOf("-fadein=${UInt.MAX_VALUE}", "-stay=${UInt.MAX_VALUE}", "-fadeout=${UInt.MAX_VALUE}")
+            listOf("-fadein=${UInt.MAX_VALUE}", "-stay=${UInt.MAX_VALUE}", "-fadeout=${UInt.MAX_VALUE}"),
         ).toLegacyTitleTiming()
 
         assertEquals(500u, timing.fadeInMilliseconds)
@@ -110,11 +113,11 @@ class CommandParametersTest {
     fun `suggests legacy command parameters by prefix`() {
         assertContentEquals(
             listOf("-fadein", "-fadeout"),
-            CommandParameters.completeParameter("-f")
+            CommandParameters.completeParameter("-f"),
         )
         assertContentEquals(
             listOf("-silent", "-world", "-fadein", "-stay", "-fadeout", "-radius"),
-            CommandParameters.completeParameter("-")
+            CommandParameters.completeParameter("-"),
         )
         assertTrue(CommandParameters.completeParameter("f").isEmpty())
     }

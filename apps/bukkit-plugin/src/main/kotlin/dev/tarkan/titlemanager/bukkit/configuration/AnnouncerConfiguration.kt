@@ -7,10 +7,10 @@ import dev.tarkan.titlemanager.bukkit.api.Announcement
 import dev.tarkan.titlemanager.selection.SelectionStrategy
 import dev.tarkan.titlemanager.selection.SelectionWarning
 import dev.tarkan.titlemanager.time.TitleManagerDuration
-import java.net.URI
-import java.net.URISyntaxException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.net.URI
+import java.net.URISyntaxException
 
 @Serializable
 data class AnnouncerConfiguration(
@@ -18,7 +18,7 @@ data class AnnouncerConfiguration(
     val enabled: Boolean = false,
     val announcements: Map<String, AnnouncerEntryConfiguration> = emptyMap(),
     val messages: Map<String, AnnouncementMessage> = emptyMap(),
-    val schedules: Map<String, AnnouncementSchedule> = emptyMap()
+    val schedules: Map<String, AnnouncementSchedule> = emptyMap(),
 )
 
 @Serializable
@@ -26,7 +26,7 @@ data class AnnouncerEntryConfiguration(
     @TimeUnit("seconds") val interval: Long = 60,
     val timings: AnnouncerTimingConfiguration = AnnouncerTimingConfiguration(),
     val titles: List<String> = emptyList(),
-    val actionbar: List<String> = emptyList()
+    val actionbar: List<String> = emptyList(),
 ) {
     init {
         require(interval > 0) { "Announcer interval must be greater than zero seconds" }
@@ -37,7 +37,7 @@ data class AnnouncerEntryConfiguration(
 data class AnnouncerTimingConfiguration(
     @TimeUnit("ticks") val fadeIn: Int = 20,
     @TimeUnit("ticks") val stay: Int = 40,
-    @TimeUnit("ticks") val fadeOut: Int = 20
+    @TimeUnit("ticks") val fadeOut: Int = 20,
 ) {
     init {
         require(fadeIn >= 0) { "Announcer fade-in must not be negative" }
@@ -49,8 +49,11 @@ data class AnnouncerTimingConfiguration(
 @Serializable
 open class AnnouncementMessage(val chat: List<YamlNode>? = null) : MessageFields() {
     internal fun chatLines(path: String) = chat?.mapIndexed { index, node ->
-        if (node is YamlScalar) AnnouncementChatLine(node.content)
-        else node.decodeAt<AnnouncementChatLine>("$path.chat[$index]")
+        if (node is YamlScalar) {
+            AnnouncementChatLine(node.content)
+        } else {
+            node.decodeAt<AnnouncementChatLine>("$path.chat[$index]")
+        }
     }
 }
 
@@ -77,9 +80,14 @@ internal class ChatClick(val action: Action, val value: String) {
 
     @Serializable
     enum class Action {
-        @SerialName("open_url") OPEN_URL,
-        @SerialName("suggest_command") SUGGEST_COMMAND,
-        @SerialName("copy_to_clipboard") COPY_TO_CLIPBOARD
+        @SerialName("open_url")
+        OPEN_URL,
+
+        @SerialName("suggest_command")
+        SUGGEST_COMMAND,
+
+        @SerialName("copy_to_clipboard")
+        COPY_TO_CLIPBOARD,
     }
 }
 
@@ -98,7 +106,7 @@ class AnnouncementSchedule(
     val avoidRepeats: Boolean = false,
     val persistSelection: Boolean = false,
     val defaults: MessageFields = MessageFields(),
-    val messages: List<YamlNode>
+    val messages: List<YamlNode>,
 )
 
 internal class AnnouncementEntry(
@@ -108,13 +116,15 @@ internal class AnnouncementEntry(
     path: String,
     fields: AnnouncementMessage? = null,
     rotationSlot: Boolean = false,
-    val weight: Double = 1.0
+    val weight: Double = 1.0,
 ) {
     init {
         // Blank Title slots consume their position without replacing the current Title.
-        require((rotationSlot && (fields?.title != null || fields?.subtitle != null)) ||
-            !message.title.isNullOrBlank() || !message.subtitle.isNullOrBlank() ||
-            message.actionbar != null || message.bossBar != null || chat.any { it.text.isNotBlank() }) {
+        require(
+            (rotationSlot && (fields?.title != null || fields?.subtitle != null)) ||
+                !message.title.isNullOrBlank() || !message.subtitle.isNullOrBlank() ||
+                message.actionbar != null || message.bossBar != null || chat.any { it.text.isNotBlank() },
+        ) {
             "$path needs a Title, subtitle, Actionbar, Boss bar or chat"
         }
     }
@@ -126,7 +136,9 @@ internal class AnnouncementEntry(
 
 // Diagnose text at the source, even if a definition is referenced by many schedules.
 internal fun MessageFields.configuredText(
-    path: String, message: DisplayMessage, chat: List<AnnouncementChatLine> = emptyList()
+    path: String,
+    message: DisplayMessage,
+    chat: List<AnnouncementChatLine> = emptyList(),
 ) = buildList {
     val file = when {
         path.startsWith("welcome") -> ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME
@@ -160,14 +172,14 @@ internal class ResolvedSchedule(
     val persistSelection: Boolean,
     val defaultText: List<ConfiguredText>,
     val defaultBossBar: MessageBossBar?,
-    val messages: List<AnnouncementEntry>
+    val messages: List<AnnouncementEntry>,
 )
 
 /** Load definitions and previewable entries independently of automatic scheduling. */
 internal class AnnouncementCatalog(
     private val file: AnnouncerConfiguration,
     private val bars: BossBarsConfiguration,
-    private val actionbars: ActionbarConfiguration
+    private val actionbars: ActionbarConfiguration,
 ) {
     val messages = file.messages.mapValues { (id, fields) ->
         val path = "messages.$id"
@@ -211,7 +223,7 @@ internal class AnnouncementCatalog(
             schedule.persistSelection,
             schedule.defaults.configuredText("$path.defaults", defaults),
             defaults.bossBar,
-            entries
+            entries,
         )
     }
 
@@ -220,14 +232,20 @@ internal class AnnouncementCatalog(
             val entries = schedule.messages
             if (schedule.persistSelection) {
                 val index = entries.indexOfFirst { it.id == null }
-                if (index >= 0) add("announcer.yml: schedules.$id.messages[$index] has no id. " +
-                    "Give each inline entry a unique id before reordering to preserve saved selection history.")
+                if (index >= 0) {
+                    add(
+                        "announcer.yml: schedules.$id.messages[$index] has no id. " +
+                            "Give each inline entry a unique id before reordering to preserve saved selection history.",
+                    )
+                }
             }
             if (schedule.selection == SelectionStrategy.WEIGHTED && schedule.avoidRepeats &&
                 entries.size == 2 && entries[0].weight != entries[1].weight
             ) {
-                add("announcer.yml: schedules.$id: ${SelectionWarning.INEFFECTIVE_WEIGHTS.message} " +
-                    "Set avoidRepeats: false for proportional selection.")
+                add(
+                    "announcer.yml: schedules.$id: ${SelectionWarning.INEFFECTIVE_WEIGHTS.message} " +
+                        "Set avoidRepeats: false for proportional selection.",
+                )
             }
         }
     }
@@ -244,8 +262,12 @@ internal class AnnouncementCatalog(
             BarFields(reference = it).resolve("Announcement.bossBar", bars, base.bossBar)
         } ?: base.bossBar
         val message = DisplayMessage(
-            input.title ?: base.title, input.subtitle ?: base.subtitle, base.timings, input.delay ?: base.delay,
-            action, boss?.let { MessageBossBar(it.id, it.definition, it.displays, input.bossBarDelay ?: it.delay, it.reference, it.localText) }
+            input.title ?: base.title,
+            input.subtitle ?: base.subtitle,
+            base.timings,
+            input.delay ?: base.delay,
+            action,
+            boss?.let { MessageBossBar(it.id, it.definition, it.displays, input.bossBarDelay ?: it.delay, it.reference, it.localText) },
         )
         return AnnouncementEntry(input.reference, message, input.chat?.map(::AnnouncementChatLine) ?: source?.chat.orEmpty(), "Announcement")
     }
@@ -265,8 +287,13 @@ internal class AnnouncementCatalog(
         val base = source?.resolve("messages.${fields.reference}", bars, actionbars, defaults) ?: defaults
         val message = fields.resolve(path, bars, actionbars, base, rotationSlot)
         return AnnouncementEntry(
-            fields.id ?: fields.reference, message, fields.chatLines(path) ?: messages[fields.reference]?.chat.orEmpty(),
-            path, fields, rotationSlot, weight
+            fields.id ?: fields.reference,
+            message,
+            fields.chatLines(path) ?: messages[fields.reference]?.chat.orEmpty(),
+            path,
+            fields,
+            rotationSlot,
+            weight,
         )
     }
 

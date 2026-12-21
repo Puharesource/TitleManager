@@ -8,31 +8,37 @@ import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.format.Style
 
 internal val textArity = mapOf(
-    "default" to 1, "upper" to 0, "lower" to 0, "title" to 0, "capitalize" to 0, "replace" to 2, "truncate" to 1, "trim" to 0, "strip" to 0
+    "default" to 1, "upper" to 0, "lower" to 0, "title" to 0, "capitalize" to 0, "replace" to 2, "truncate" to 1, "trim" to 0, "strip" to 0,
 )
 
-internal fun textOperation(name: String, parts: List<String>): Transformation =
-    when (name) {
-        "default" -> Transformation(name, parts[1]) { if (VisibleText(it).plain.isEmpty()) PlaceholderValue(parts[1]) else it }
-        "title", "capitalize" -> editText(name) { capitalize(firstOnly = name == "capitalize") }
-        "upper" -> editText(name) { mapRuns { text, _ -> text.uppercase() } }
-        "lower" -> editText(name) { mapRuns { text, _ -> text.lowercase() } }
-        "strip" -> editText(name) { strip() }
-        "trim" -> editText(name) { trim() }
-        "truncate" -> {
-            val count = parts[1].toIntOrNull()
-            require(count != null && count >= 0) { "'truncate' expects a nonnegative character count, got '${parts[1]}'." }
-            editText(name) { truncate(count) }
-        }
-        "replace" -> {
-            require(parts[1].isNotEmpty()) { "'replace' expects nonempty search text." }
-            editText(name) { replace(parts[1], parts[2]) }
-        }
-        else -> error("Missing transformation '$name'")
+internal fun textOperation(name: String, parts: List<String>): Transformation = when (name) {
+    "default" -> Transformation(name, parts[1]) { if (VisibleText(it).plain.isEmpty()) PlaceholderValue(parts[1]) else it }
+
+    "title", "capitalize" -> editText(name) { capitalize(firstOnly = name == "capitalize") }
+
+    "upper" -> editText(name) { mapRuns { text, _ -> text.uppercase() } }
+
+    "lower" -> editText(name) { mapRuns { text, _ -> text.lowercase() } }
+
+    "strip" -> editText(name) { strip() }
+
+    "trim" -> editText(name) { trim() }
+
+    "truncate" -> {
+        val count = parts[1].toIntOrNull()
+        require(count != null && count >= 0) { "'truncate' expects a nonnegative character count, got '${parts[1]}'." }
+        editText(name) { truncate(count) }
     }
 
-private fun editText(name: String, edit: VisibleText.() -> PlaceholderValue) =
-    Transformation(name) { value -> VisibleText(value).edit() }
+    "replace" -> {
+        require(parts[1].isNotEmpty()) { "'replace' expects nonempty search text." }
+        editText(name) { replace(parts[1], parts[2]) }
+    }
+
+    else -> error("Missing transformation '$name'")
+}
+
+private fun editText(name: String, edit: VisibleText.() -> PlaceholderValue) = Transformation(name) { value -> VisibleText(value).edit() }
 
 private val grapheme = Regex("""\X""")
 private val word = Regex("""\p{L}[\p{L}\p{M}]*""")
@@ -41,12 +47,16 @@ private val word = Regex("""\p{L}[\p{L}\p{M}]*""")
 private class VisibleText(private val value: PlaceholderValue) {
     private val component = value.component ?: value.display.takeIf { '§' in it }?.let(ComponentSerializer::deserialize)
     private fun Component.visibleText() = (this as? TextComponent)?.content() ?: OBJECT_CHARACTER
-    val plain get() = if (component == null) value.display else buildString {
-        fun visit(span: Component) {
-            append(span.visibleText())
-            span.children().forEach(::visit)
+    val plain get() = if (component == null) {
+        value.display
+    } else {
+        buildString {
+            fun visit(span: Component) {
+                append(span.visibleText())
+                span.children().forEach(::visit)
+            }
+            visit(component)
         }
-        visit(component)
     }
 
     fun strip(): PlaceholderValue {
@@ -127,8 +137,11 @@ private class VisibleText(private val value: PlaceholderValue) {
                     val prefix = text.substring(cursor, index)
                     append(if (firstOnly) prefix else prefix.lowercase())
                     val initial = text.codePointAt(index)
-                    if (Character.isSupplementaryCodePoint(initial)) appendCodePoint(Character.toTitleCase(initial))
-                    else append(initial.toChar().titlecase())
+                    if (Character.isSupplementaryCodePoint(initial)) {
+                        appendCodePoint(Character.toTitleCase(initial))
+                    } else {
+                        append(initial.toChar().titlecase())
+                    }
                     cursor = index + Character.charCount(initial)
                     start = if (firstOnly) Int.MAX_VALUE else words.nextStart()
                 }

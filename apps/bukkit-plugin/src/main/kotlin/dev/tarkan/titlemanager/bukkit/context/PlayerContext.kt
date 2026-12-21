@@ -67,11 +67,6 @@ import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRe
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.Timing
 import dev.tarkan.titlemanager.time.TitleManagerDuration
-import java.io.Closeable
-import java.time.Duration
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.time.TimeMark
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -105,9 +100,17 @@ import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import org.bukkit.scheduler.BukkitRunnable
 import org.koin.java.KoinJavaComponent.inject
+import java.io.Closeable
+import java.time.Duration
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.time.TimeMark
 
 @OptIn(FlowPreview::class)
-data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : Closeable, PlaybackClock, VariableReader {
+data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
+    Closeable,
+    PlaybackClock,
+    VariableReader {
     override suspend fun <T> readVariables(read: () -> T): T = callRuntime(RuntimeThreadingMode.MAIN_THREAD, read)
 
     override fun elapsedMilliseconds() = plugin.elapsedMilliseconds()
@@ -144,9 +147,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val diagnostics get() = runtime.diagnostics
     private val placeholders get() = runtime.placeholders
     private val variables get() = runtime.variables
+
     @Volatile private var closed = false
-    private fun session(capability: String) =
-        plugin.hudObserver?.session(player.name, capability) ?: EmptyCoroutineContext
+    private fun session(capability: String) = plugin.hudObserver?.session(player.name, capability) ?: EmptyCoroutineContext
 
     private val coroutineScopeManager get() = runtime.coroutineScopeManager
     private val intermediaryParser get() = runtime.intermediaryParser
@@ -163,8 +166,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private val runtimeVersionModule get() = runtime.runtimeVersionModule
     private val externalPlaceholderIntegration get() = runtime.externalPlaceholderIntegration
 
-    internal fun expandExternal(text: String): String =
-        if ('%' in text) externalPlaceholderIntegration.replace(player, text) else text
+    internal fun expandExternal(text: String): String = if ('%' in text) externalPlaceholderIntegration.replace(player, text) else text
 
     internal val uuid by lazy { player.uniqueId.toString() }
     private var snapshot: PlayerSnapshot? = null
@@ -194,9 +196,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private var foreground: ActionbarDisplay? = null
     private var visibleActionbar: ActionbarDisplay? = null
 
-    fun hasScoreboard(): Boolean {
-        return sidebar?.isAppliedTo(player) ?: false
-    }
+    fun hasScoreboard(): Boolean = sidebar?.isAppliedTo(player) ?: false
 
     fun requireSidebarCapability() {
         requireRuntimeCapability(RuntimeCapability.SIDEBAR)
@@ -230,9 +230,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         if (sidebar === activeSidebar) sidebar = null
     }
 
-    fun getScoreboardTitle(): String? {
-        return sidebar?.title
-    }
+    fun getScoreboardTitle(): String? = sidebar?.title
 
     fun setScoreboardTitle(title: String) {
         requireSidebarCapability()
@@ -300,7 +298,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         cancelTitleJob()
         titleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES), start) {
-
             if (titleAnimation.refreshWhileVisible) {
                 playLiveTitle(titleAnimation, null, timing, delay, exactTiming, format)
                 return@launch
@@ -327,7 +324,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         cancelSubtitleJob()
         subtitleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES), start) {
-
             if (subtitleAnimation.refreshWhileVisible) {
                 playLiveTitle(null, subtitleAnimation, timing, delay, exactTiming, format)
                 return@launch
@@ -345,12 +341,17 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return sessionId
     }
 
-    fun sendTitleAndSubtitle(title: String, subtitle: String, timing: Timing, delay: Long = 0, exactTiming: Boolean = false, format: TextFormat? = TextFormat.LEGACY): Long =
-        sendTitleAndSubtitle(title, subtitle, timing, delay, exactTiming, format, null)
+    fun sendTitleAndSubtitle(title: String, subtitle: String, timing: Timing, delay: Long = 0, exactTiming: Boolean = false, format: TextFormat? = TextFormat.LEGACY): Long = sendTitleAndSubtitle(title, subtitle, timing, delay, exactTiming, format, null)
 
     internal fun sendTitleAndSubtitle(
-        title: String, subtitle: String, timing: Timing, delay: Long = 0, exactTiming: Boolean,
-        format: TextFormat?, delivered: (() -> Unit)?, subtitleFormat: TextFormat? = format
+        title: String,
+        subtitle: String,
+        timing: Timing,
+        delay: Long = 0,
+        exactTiming: Boolean,
+        format: TextFormat?,
+        delivered: (() -> Unit)?,
+        subtitleFormat: TextFormat? = format,
     ): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
 
@@ -379,10 +380,14 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 .timedFrames(delay)
                 .collectFrames("\${" in title || "\${" in subtitle) { (title, subtitle) ->
                     deliver(title.item.hasRequests || subtitle.item.hasRequests) {
-                        showTitle(Title.title(
-                            title.item.component(format),
-                            subtitle.item.component(subtitleFormat),
-                            maxOf(title.timing, subtitle.timing).toTitleTimes(timing.takeIf { exactTiming })), delivered)
+                        showTitle(
+                            Title.title(
+                                title.item.component(format),
+                                subtitle.item.component(subtitleFormat),
+                                maxOf(title.timing, subtitle.timing).toTitleTimes(timing.takeIf { exactTiming }),
+                            ),
+                            delivered,
+                        )
                     }
                 }
         }
@@ -396,51 +401,56 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     // Scope the binding to that callback, including nested dispatch and cancellation.
     private var sampling: BuiltInPlaceholders.Inputs? = null
 
-    internal fun currentInput(id: String, data: String?): String? =
-        if (Bukkit.isPrimaryThread()) sampling?.current(id, data) else null
+    internal fun currentInput(id: String, data: String?): String? = if (Bukkit.isPrimaryThread()) sampling?.current(id, data) else null
 
     // Read live timelines only on the server thread. A job owns its task through replacement and reload.
-    private suspend fun onDisplayTicks(interval: Long = 0, immediate: Boolean = false, update: (Long) -> Boolean) =
-        suspendCancellableCoroutine<Unit> { continuation ->
-            val first = if (immediate) plugin.elapsedTimeSource.markNow() else null
-            if (immediate && !update(0L)) {
-                continuation.resumeWith(Result.success(Unit))
-                return@suspendCancellableCoroutine
-            }
-            val timer = object : BukkitRunnable() {
-                private var start: TimeMark? = first
-                private var last = -interval
-
-                override fun run() {
-                    if (!continuation.isActive) return
-                    val origin = start ?: plugin.elapsedTimeSource.markNow().also { start = it }
-                    val elapsed = origin.elapsedNow().inWholeMilliseconds
-                    if (elapsed - last < interval) return
-                    last = elapsed
-                    val previous = sampling
-                    sampling = continuation.context[VariableUpdates] as? BuiltInPlaceholders.Inputs
-                    try {
-                        val observer = plugin.hudObserver
-                        if (observer == null) {
-                            if (update(elapsed)) return
-                        } else if (observer.inSession(continuation.context) { update(elapsed) }) return
-                        cancel()
-                        continuation.resumeWith(Result.success(Unit))
-                    } catch (failure: Throwable) {
-                        cancel()
-                        continuation.resumeWith(Result.failure(failure))
-                    } finally {
-                        sampling = previous
-                    }
-                }
-            }.runTaskTimer(plugin, 1L, 1L)
-            continuation.invokeOnCancellation { timer.cancel() }
+    private suspend fun onDisplayTicks(interval: Long = 0, immediate: Boolean = false, update: (Long) -> Boolean) = suspendCancellableCoroutine<Unit> { continuation ->
+        val first = if (immediate) plugin.elapsedTimeSource.markNow() else null
+        if (immediate && !update(0L)) {
+            continuation.resumeWith(Result.success(Unit))
+            return@suspendCancellableCoroutine
         }
+        val timer = object : BukkitRunnable() {
+            private var start: TimeMark? = first
+            private var last = -interval
+
+            override fun run() {
+                if (!continuation.isActive) return
+                val origin = start ?: plugin.elapsedTimeSource.markNow().also { start = it }
+                val elapsed = origin.elapsedNow().inWholeMilliseconds
+                if (elapsed - last < interval) return
+                last = elapsed
+                val previous = sampling
+                sampling = continuation.context[VariableUpdates] as? BuiltInPlaceholders.Inputs
+                try {
+                    val observer = plugin.hudObserver
+                    if (observer == null) {
+                        if (update(elapsed)) return
+                    } else if (observer.inSession(continuation.context) { update(elapsed) }) {
+                        return
+                    }
+                    cancel()
+                    continuation.resumeWith(Result.success(Unit))
+                } catch (failure: Throwable) {
+                    cancel()
+                    continuation.resumeWith(Result.failure(failure))
+                } finally {
+                    sampling = previous
+                }
+            }
+        }.runTaskTimer(plugin, 1L, 1L)
+        continuation.invokeOnCancellation { timer.cancel() }
+    }
 
     private suspend fun playLiveTitle(
-        title: TimelineAnimation<PlayerContext, HudFrame>?, subtitle: TimelineAnimation<PlayerContext, HudFrame>?,
-        timing: Timing, wait: Long, exactTiming: Boolean, format: TextFormat?, delivered: (() -> Unit)? = null,
-        subtitleFormat: TextFormat? = format
+        title: TimelineAnimation<PlayerContext, HudFrame>?,
+        subtitle: TimelineAnimation<PlayerContext, HudFrame>?,
+        timing: Timing,
+        wait: Long,
+        exactTiming: Boolean,
+        format: TextFormat?,
+        delivered: (() -> Unit)? = null,
+        subtitleFormat: TextFormat? = format,
     ) {
         delay(wait)
         val top = title?.let { DisplayPlayback(it, format, loop = false) }
@@ -464,7 +474,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 val remaining = Title.Times.times(
                     Duration.ofMillis((fadeIn - elapsed).coerceAtLeast(0)),
                     Duration.ofMillis((stayEnd - maxOf(elapsed, fadeIn)).coerceAtLeast(0)),
-                    Duration.ofMillis((end - maxOf(elapsed, stayEnd)).coerceAtLeast(0))
+                    Duration.ofMillis((end - maxOf(elapsed, stayEnd)).coerceAtLeast(0)),
                 )
                 // Bukkit always writes both lines. Send the pair together even if only one changed.
                 if (current != null && caption != null) {
@@ -489,17 +499,25 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         format: TextFormat? = TextFormat.LEGACY,
         lifetime: ActionbarLifetime = ActionbarLifetime.Native,
         animationMode: ActionbarAnimationMode = ActionbarAnimationMode.LOOP,
-        messageId: String? = null
+        messageId: String? = null,
     ): Long = sendActionbar(message, delay, format, lifetime, animationMode, messageId, null)
 
     private fun sendActionbar(
-        message: String, delay: Long, format: TextFormat?, lifetime: ActionbarLifetime,
-        animationMode: ActionbarAnimationMode, messageId: String?, delivered: (() -> Unit)?
+        message: String,
+        delay: Long,
+        format: TextFormat?,
+        lifetime: ActionbarLifetime,
+        animationMode: ActionbarAnimationMode,
+        messageId: String?,
+        delivered: (() -> Unit)?,
     ): Long {
         requireRuntimeCapability(RuntimeCapability.ACTIONBAR)
 
-        val start = if (lifetime == ActionbarLifetime.Native && delivered == null) messageStart(delay, message)
-            else CoroutineStart.DEFAULT
+        val start = if (lifetime == ActionbarLifetime.Native && delivered == null) {
+            messageStart(delay, message)
+        } else {
+            CoroutineStart.DEFAULT
+        }
         val animation = createAnimation(message, format, start = start)
         stopActionbar()
         val display = ActionbarDisplay(lifetime, source = message, messageId = messageId, format = format, mode = animationMode, delivered = delivered)
@@ -512,9 +530,15 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private fun ActionbarDisplay.start(animation: TimelineAnimation<PlayerContext, HudFrame>, delay: Long) {
         job?.cancel()
         val native = lifetime == ActionbarLifetime.Native
-        val updated = if (native && !animation.refreshWhileVisible && delivered == null) null else {
-            DisplayPlayback(animation, format, !native && mode == ActionbarAnimationMode.LOOP,
-                actionbarConfiguration.updateIntervalMilliseconds)
+        val updated = if (native && !animation.refreshWhileVisible && delivered == null) {
+            null
+        } else {
+            DisplayPlayback(
+                animation,
+                format,
+                !native && mode == ActionbarAnimationMode.LOOP,
+                actionbarConfiguration.updateIntervalMilliseconds,
+            )
         }
         playback = updated
         // An edit to a running timeline needs no second first-frame job.
@@ -526,7 +550,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         // Delayed and animated sends may still have frames due after a configuration reload.
         val manager = if (updated != null || delay > 0 || source?.contains("\${") == true) {
             plugin.actionbarJobs
-        } else coroutineScopeManager
+        } else {
+            coroutineScopeManager
+        }
         job = manager.scope.launch(session(RuntimeCapability.ACTIONBAR), start) {
             if (updated != null) {
                 delay(delay)
@@ -547,7 +573,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     // pending value on Bukkit's thread, after any delay in its task queue.
     private suspend fun <T : Any> Flow<T>.collectFrames(
         streaming: Boolean,
-        action: suspend (T) -> Unit
+        action: suspend (T) -> Unit,
     ) {
         if (!streaming) return collect(action)
         coroutineScope {
@@ -583,19 +609,19 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
-    private fun messageStart(delay: Long, first: String, second: String = "") =
-        if (delay == 0L && ("%{" in first || "%{" in second) && Bukkit.isPrimaryThread()) {
-            CoroutineStart.UNDISPATCHED
-        } else CoroutineStart.DEFAULT
+    private fun messageStart(delay: Long, first: String, second: String = "") = if (delay == 0L && ("%{" in first || "%{" in second) && Bukkit.isPrimaryThread()) {
+        CoroutineStart.UNDISPATCHED
+    } else {
+        CoroutineStart.DEFAULT
+    }
 
-    private fun Animation<PlayerContext, String>.prepare(start: CoroutineStart) =
-        if (start == CoroutineStart.UNDISPATCHED) snapshotVariables(this@PlayerContext) else this
+    private fun Animation<PlayerContext, String>.prepare(start: CoroutineStart) = if (start == CoroutineStart.UNDISPATCHED) snapshotVariables(this@PlayerContext) else this
 
     // Keep formatting and packet preparation off the server thread. A mixed
     // animation can change as we wait for Bukkit, so keep its newest input.
     private suspend fun <T : Any> Flow<T>.collectPersistent(
         streaming: Boolean,
-        action: suspend (T, ReceiveChannel<T>?) -> Unit
+        action: suspend (T, ReceiveChannel<T>?) -> Unit,
     ) {
         if (!streaming) return collect { action(it, null) }
         coroutineScope {
@@ -609,20 +635,26 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     internal fun externalWindow() = externalRefresh().Window { lookup(it) }
 
     private fun externalRefresh() = ExternalRefresh(
-        placeholders.refreshIntervalsMilliseconds, plugin::elapsedMilliseconds, coroutineScopeManager.deadlines,
-        polls ?: ExternalPolls(coroutineScopeManager, ::lookup).also { polls = it }
+        placeholders.refreshIntervalsMilliseconds,
+        plugin::elapsedMilliseconds,
+        coroutineScopeManager.deadlines,
+        polls ?: ExternalPolls(coroutineScopeManager, ::lookup).also { polls = it },
     )
 
     // Persistent fields have no expiration. A completed flow leaves its last
     // value available to combine without keeping a timer or a collector alive.
     private inner class PersistentField(
-        source: String, owner: Job, inputs: BuiltInPlaceholders.Inputs?, external: ExternalRefresh
+        source: String,
+        owner: Job,
+        inputs: BuiltInPlaceholders.Inputs?,
+        external: ExternalRefresh,
     ) {
         private val cycle: SharedAnimationFrames.Cycle?
         val animated get() = streaming || playback != null
         val streaming: Boolean
         private val playback: SharedAnimationFrames.Cycle.Playback?
         private val fixed: String?
+
         // The roster is already coalesced once per tick. A second trailing
         // debounce can leave counts stale indefinitely on a busy server.
         val settled: Boolean
@@ -655,8 +687,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
 
         suspend fun duringHandoff(action: suspend () -> Unit) {
-            if (playback == null) action()
-            else playback.deliver(action)
+            if (playback == null) {
+                action()
+            } else {
+                playback.deliver(action)
+            }
         }
 
         fun current(prepared: String, pending: Frame?): String = when {
@@ -688,7 +723,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private fun <T> Flow<T>.displayFrames(
         interval: Long,
         animated: Boolean,
-        mustFlush: (T) -> Boolean
+        mustFlush: (T) -> Boolean,
     ): Flow<T> {
         var first = true
         var pendingSince = Long.MIN_VALUE
@@ -698,7 +733,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     first = false
                     0L
                 }
+
                 !animated -> interval
+
                 else -> {
                     val now = plugin.elapsedMilliseconds()
                     if (pendingSince == Long.MIN_VALUE) pendingSince = now
@@ -726,7 +763,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         configured: Boolean,
         header: String,
         footer: String,
-        updateIntervalMilliseconds: Long = playerListConfiguration.updateIntervalMilliseconds
+        updateIntervalMilliseconds: Long = playerListConfiguration.updateIntervalMilliseconds,
     ): Long {
         requirePlayerListCapability()
 
@@ -736,14 +773,18 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         playerListSession = null
         val inputs = if ("%{" in header || "%{" in footer) {
             callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, listOf(header, footer), configured) }
-        } else null
+        } else {
+            null
+        }
         playerListJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.PLAYER_LIST) + (inputs ?: EmptyCoroutineContext)) {
             val delivery = runtimeVersionModule.createPlayerList { text ->
                 val parsed = component(text)
                 // Adjacent spans can repeat the same RGB color with distinct color objects.
                 if (parsed.children().isNotEmpty() && (text.contains("§x", ignoreCase = true) || text.contains("§#"))) {
                     parsed.compact()
-                } else parsed
+                } else {
+                    parsed
+                }
             }
             val clockDue = clockDeadline(updateIntervalMilliseconds, header, footer)
             val external = externalRefresh()
@@ -787,7 +828,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private suspend fun PersistentField.collectSidebar(
         interval: Long,
         clockDue: (() -> Boolean)?,
-        send: (String) -> Unit
+        send: (String) -> Unit,
     ) {
         var delivered: String? = null
         frames.displayFrames(interval, animated) {
@@ -815,7 +856,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         title: String,
         content: List<Sidebar.Row>,
         showScores: Boolean,
-        updateIntervalMilliseconds: Long
+        updateIntervalMilliseconds: Long,
     ): Long {
         requireSidebarCapability()
         require(content.size <= MAX_SCOREBOARD_LINES) {
@@ -831,7 +872,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val lines = content.map { (it.text as Sidebar.Formatted).source }
         val inputs = if ("%{" in title || lines.any { "%{" in it }) {
             callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, lines + title) }
-        } else null
+        } else {
+            null
+        }
         scoreboardJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.SIDEBAR) + (inputs ?: EmptyCoroutineContext)) {
             val external = externalRefresh()
             for ((index, line) in lines.withIndex()) {
@@ -866,6 +909,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     plugin.hudObserver?.lookup()
                     variables[token.substring(2, token.lastIndex)]!!.compile(null).replace(this)
                 }
+
                 else -> externalPlaceholderIntegration.replace(player, token)
             }
         } finally {
@@ -877,7 +921,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private suspend inline fun deliver(needsLookup: Boolean, crossinline action: suspend () -> Unit) {
         if (needsLookup) {
             coroutineScopeManager.onMain { action() }
-        } else action()
+        } else {
+            action()
+        }
     }
 
     private fun component(text: String): Component {
@@ -889,31 +935,40 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         header: String,
         footer: String,
         updateIntervalMilliseconds: Long = playerListConfiguration.updateIntervalMilliseconds,
-        format: TextFormat? = TextFormat.LEGACY
+        format: TextFormat? = TextFormat.LEGACY,
     ): Long = startPlayerList(header, footer, updateIntervalMilliseconds, format, configured = false)
 
     private fun launchDisplay(
-        capability: String, fields: List<String>, start: suspend kotlinx.coroutines.CoroutineScope.() -> Unit
+        capability: String,
+        fields: List<String>,
+        start: suspend kotlinx.coroutines.CoroutineScope.() -> Unit,
     ): Job {
         val inputs = if (fields.any { "%{" in it }) {
             callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, fields) }
-        } else null
+        } else {
+            null
+        }
         return coroutineScopeManager.scope.launch(session(capability) + (inputs ?: EmptyCoroutineContext), block = start)
             .also { job -> if (inputs != null) job.invokeOnCompletion { inputs.close() } }
     }
 
     private fun startPlayerList(
-        header: String, footer: String, updateIntervalMilliseconds: Long, format: TextFormat?, configured: Boolean
+        header: String,
+        footer: String,
+        updateIntervalMilliseconds: Long,
+        format: TextFormat?,
+        configured: Boolean,
     ): Long {
         if ((format ?: advancedConfiguration.textFormat) == TextFormat.LEGACY &&
-            !requiresLivePlayback(header) && !requiresLivePlayback(footer)) {
+            !requiresLivePlayback(header) && !requiresLivePlayback(footer)
+        ) {
             return startLegacyPlayerList(configured, header, footer, updateIntervalMilliseconds)
         }
         playerListJob?.cancel()
         requirePlayerListCapability()
         val output = PlayerListSession(
             { text, field -> delivery(text, field, runtimeVersionModule.supportsPlayerListFonts(player)) },
-            { top, bottom -> runtimeVersionModule.sendPlayerListHeaderAndFooter(player, top, bottom) }
+            { top, bottom -> runtimeVersionModule.sendPlayerListHeaderAndFooter(player, top, bottom) },
         )
         playerListSession = output
 
@@ -923,7 +978,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             val headerAnimation = createAnimation(header, format, persistent = true)
             val footerAnimation = createAnimation(footer, format, persistent = true)
             if (headerAnimation.refreshWhileVisible || footerAnimation.refreshWhileVisible ||
-                "\${" in header || "\${" in footer) {
+                "\${" in header || "\${" in footer
+            ) {
                 val requests by lazy { externalWindow() }
                 val top by lazy { DisplayPlayback(headerAnimation, format, loop = true, requests = requests, source = header) }
                 val bottom by lazy { DisplayPlayback(footerAnimation, format, loop = true, requests = requests, source = footer) }
@@ -962,10 +1018,15 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     fun setScoreboard(
         title: String,
         content: List<String>,
-        updateIntervalMilliseconds: Long = scoreboardConfiguration.updateIntervalMilliseconds
+        updateIntervalMilliseconds: Long = scoreboardConfiguration.updateIntervalMilliseconds,
     ): Long {
-        val layout = SidebarLayout(Sidebar.Formatted(title), content.map { Sidebar.Row(Sidebar.Formatted(it)) },
-            TextFormat.LEGACY, showScores = true, namedStyles = scoreboardConfiguration.namedStyles)
+        val layout = SidebarLayout(
+            Sidebar.Formatted(title),
+            content.map { Sidebar.Row(Sidebar.Formatted(it)) },
+            TextFormat.LEGACY,
+            showScores = true,
+            namedStyles = scoreboardConfiguration.namedStyles,
+        )
         return startSidebar(layout, updateIntervalMilliseconds)
     }
 
@@ -985,7 +1046,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 val label = row.text
                 label is Sidebar.Formatted && row.value == null &&
                     config.style(row) == null && !requiresLivePlayback(label.source)
-            }) {
+            }
+        ) {
             return startLegacySidebar(title.source, content, config.showScores, updateIntervalMilliseconds)
         }
         requireSidebarCapability()
@@ -1009,22 +1071,26 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 val rows = sidebarRows(line, config)
                 if (rows.live) {
                     updates += { output.row(index + 1, rows.current()) }
-                } else launch {
-                    // A continuously changing column may never leave a quiet interval.
-                    // Keep the latest frame while the previous update is on screen.
-                    rows.frames.conflate().collect { row ->
-                        callRuntime(runtimeVersionModule.threadingPolicy.sidebar) { output.row(index + 1, row) }
-                        delay(updateIntervalMilliseconds)
+                } else {
+                    launch {
+                        // A continuously changing column may never leave a quiet interval.
+                        // Keep the latest frame while the previous update is on screen.
+                        rows.frames.conflate().collect { row ->
+                            callRuntime(runtimeVersionModule.threadingPolicy.sidebar) { output.row(index + 1, row) }
+                            delay(updateIntervalMilliseconds)
+                        }
                     }
                 }
             }
 
             val heading = sidebarText(config.title, config, "Sidebar heading")
             if (heading.live) updates += { output.heading(heading.current()) }
-            if (updates.isNotEmpty()) launch {
-                onDisplayTicks(updateIntervalMilliseconds) {
-                    updates.forEach { it() }
-                    true
+            if (updates.isNotEmpty()) {
+                launch {
+                    onDisplayTicks(updateIntervalMilliseconds) {
+                        updates.forEach { it() }
+                        true
+                    }
                 }
             }
             if (heading.live) return@launchDisplay
@@ -1071,10 +1137,13 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val style = config.style(line)
         val score = when {
             !(line.showScore ?: config.showScores) -> SidebarScore.Blank
+
             style == null -> SidebarScore.Native
+
             custom -> SidebarScore.Styled(
-                delivery(Component.text("0", style), "Sidebar score", sidebar?.supportsFonts == true).style()
+                delivery(Component.text("0", style), "Sidebar score", sidebar?.supportsFonts == true).style(),
             )
+
             else -> {
                 plugin.hudFormatting.nativeScores()
                 SidebarScore.Native
@@ -1112,8 +1181,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         if (player.isOnline) {
             callRuntimeBlocking(runtimeVersionModule.threadingPolicy.title) {
-                if (shared) runtimeVersionModule.clearTitleAndSubtitle(player)
-                else runtimeVersionModule.sendTitle(player, Component.empty())
+                if (shared) {
+                    runtimeVersionModule.clearTitleAndSubtitle(player)
+                } else {
+                    runtimeVersionModule.sendTitle(player, Component.empty())
+                }
             }
         }
         if (titleJob === job) titleJob = null
@@ -1141,10 +1213,15 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) {
             if (closed) return@callRuntimeBlocking
             when (type) {
-                TitleManagerSessionType.BOSS_BAR -> Unit // Managed by BossBarSession.
+                TitleManagerSessionType.BOSS_BAR -> Unit
+
+                // Managed by BossBarSession.
                 TitleManagerSessionType.TITLE -> cancelTitleSession(sessionId)
+
                 TitleManagerSessionType.ACTIONBAR -> cancelActionbarSession(sessionId)
+
                 TitleManagerSessionType.PLAYER_LIST -> if (playerListSessionId == sessionId) cancelPlayerListJob()
+
                 TitleManagerSessionType.SIDEBAR -> if (scoreboardSessionId == sessionId) cancelScoreboardJob()
             }
         }
@@ -1237,13 +1314,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     internal fun richText(format: TextFormat?) = (format ?: advancedConfiguration.textFormat) != TextFormat.LEGACY
 
-    internal fun liveIcon(source: String, format: TextFormat?) =
-        (format ?: advancedConfiguration.textFormat) != TextFormat.LEGACY && miniMessageAnimations.hasLiveIcon(source)
+    internal fun liveIcon(source: String, format: TextFormat?) = (format ?: advancedConfiguration.textFormat) != TextFormat.LEGACY && miniMessageAnimations.hasLiveIcon(source)
 
     internal fun fixedBarField(source: String) = runtime.bossBarAnimations.fixed(source)
 
-    internal fun bossBarAnimation(source: String, format: TextFormat?, numeric: Boolean) =
-        runtime.bossBarAnimations.timeline(this, source, format ?: advancedConfiguration.textFormat, numeric)
+    internal fun bossBarAnimation(source: String, format: TextFormat?, numeric: Boolean) = runtime.bossBarAnimations.timeline(this, source, format ?: advancedConfiguration.textFormat, numeric)
 
     // A named Boss bar and its Welcome or Announcement replacement share the same native bar.
     // Choose a transport that can carry either label before showing the first one.
@@ -1303,12 +1378,18 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
-    private fun delivery(text: Component, surface: String, fonts: Boolean) =
-        plugin.hudFormatting.delivery(text, surface, fonts, advancedConfiguration.fontFallbacks, loadedPacks.value,
-            portrait, objectLimitation, shadowLimitation)
+    private fun delivery(text: Component, surface: String, fonts: Boolean) = plugin.hudFormatting.delivery(
+        text,
+        surface,
+        fonts,
+        advancedConfiguration.fontFallbacks,
+        loadedPacks.value,
+        portrait,
+        objectLimitation,
+        shadowLimitation,
+    )
 
-    internal fun bossBarText(frame: HudFrame, format: TextFormat?) =
-        delivery(frame.component(format), "Boss bar", plugin.paperComponents != null)
+    internal fun bossBarText(frame: HudFrame, format: TextFormat?) = delivery(frame.component(format), "Boss bar", plugin.paperComponents != null)
 
     internal var optionalBossBarsVisible = true
     private val bossBars = mutableSetOf<BossBarSession>()
@@ -1371,7 +1452,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             format = if (bar.reference == null) format else bar.namedFormat,
             lifetime = bar.definition.lifetime,
             animationMode = bar.definition.animationMode ?: ActionbarAnimationMode.LOOP,
-            messageId = bar.reference
+            messageId = bar.reference,
         )
     }
 
@@ -1419,11 +1500,17 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     internal fun refreshBackgroundActionbar() {
         val background = if (advancedConfiguration.usingConfig && playerStorage.get(player).isBackgroundActionbarEnabled) {
             actionbarConfiguration.worldBackgrounds.getOrDefault(player.world.name, actionbarConfiguration.background)
-        } else null
+        } else {
+            null
+        }
         backgroundPlayback = background?.let {
             val format = actionbarConfiguration.textFormat
-            DisplayPlayback(createAnimation(it.text, format), format, it.animationMode == ActionbarAnimationMode.LOOP,
-                it.updateIntervalMilliseconds)
+            DisplayPlayback(
+                createAnimation(it.text, format),
+                format,
+                it.animationMode == ActionbarAnimationMode.LOOP,
+                it.updateIntervalMilliseconds,
+            )
         }
         if (foreground != null && foreground === visibleActionbar) return
         val wasVisible = visibleActionbar != null
@@ -1461,19 +1548,21 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     fun renderChatFrame(source: String, format: TextFormat? = null): RichText {
         val frame = createAnimation(source, format).firstFrame(this) ?: return RichText("")
         val mode = format ?: advancedConfiguration.textFormat
-        return if (mode == TextFormat.LEGACY) ComponentSerializer.deserialize(frame.source.expandLegacy()).toRichText()
-        else frame.render(mode, this).toRichText()
+        return if (mode == TextFormat.LEGACY) {
+            ComponentSerializer.deserialize(frame.source.expandLegacy()).toRichText()
+        } else {
+            frame.render(mode, this).toRichText()
+        }
     }
 
-    fun sendChatFrame(source: String, format: TextFormat? = null) =
-        sendChatFrame(AnnouncementChatLine(source), format ?: advancedConfiguration.textFormat)
+    fun sendChatFrame(source: String, format: TextFormat? = null) = sendChatFrame(AnnouncementChatLine(source), format ?: advancedConfiguration.textFormat)
 
     internal fun sendChatFrame(line: AnnouncementChatLine, format: TextFormat) {
         val formatting = plugin.hudFormatting
         fun render(source: String) = delivery(
             renderChatFrame(source, format).toComponent(formatting),
             "Announcement chat",
-            plugin.paperComponents != null || formatting.modernColors
+            plugin.paperComponents != null || formatting.modernColors,
         )
         var message = render(line.text)
         line.hover?.let { message = message.hoverEvent(render(it)) }
@@ -1487,7 +1576,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                     formatting.invalidChatLink()
                     message
                 }
+
                 ChatClick.Action.SUGGEST_COMMAND -> message.clickEvent(ClickEvent.suggestCommand(value))
+
                 ChatClick.Action.COPY_TO_CLIPBOARD -> formatting.copyChatValue(message, value)
             }
         }
@@ -1521,13 +1612,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
     private class SidebarFrames<T>(val frames: Flow<T>, val live: Boolean, val current: () -> T) {
         constructor(literal: T) : this(flowOf(literal), false, { literal })
 
-        fun <R> map(transform: (T) -> R) =
-            SidebarFrames(frames.map { transform(it) }, live) { transform(current()) }
+        fun <R> map(transform: (T) -> R) = SidebarFrames(frames.map { transform(it) }, live) { transform(current()) }
 
-        fun <U, R> combine(other: SidebarFrames<U>, transform: (T, U) -> R) =
-            SidebarFrames(frames.combine(other.frames) { left, right -> transform(left, right) }, live || other.live) {
-                transform(current(), other.current())
-            }
+        fun <U, R> combine(other: SidebarFrames<U>, transform: (T, U) -> R) = SidebarFrames(frames.combine(other.frames) { left, right -> transform(left, right) }, live || other.live) {
+            transform(current(), other.current())
+        }
     }
 
     private fun sidebarText(input: Sidebar.Content, config: SidebarLayout, field: String = "Sidebar row"): SidebarFrames<SidebarText> {
@@ -1536,27 +1625,38 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         // Static columns keep their last frame so a late pack report can change the font.
         val frames = if (!source.live && fonts && advancedConfiguration.fontFallbacks.values.any { it.packId != null }) {
             SidebarFrames(source.frames.combine(loadedPacks) { text, _ -> text }, false, source.current)
-        } else source
+        } else {
+            source
+        }
         return frames.map { text ->
-            if (text is SidebarText.Legacy) text
-            else SidebarText.Styled(delivery(text.component, field, fonts))
+            if (text is SidebarText.Legacy) {
+                text
+            } else {
+                SidebarText.Styled(delivery(text.component, field, fonts))
+            }
         }
     }
 
     private fun sidebarFrames(input: Sidebar.Content, config: SidebarLayout): SidebarFrames<SidebarText> = when (input) {
         is Sidebar.Literal -> SidebarFrames(SidebarText.Styled(config.literals.getValue(input)))
+
         is Sidebar.Formatted -> {
             val format = config.textFormat
             val animation = createAnimation(input.source, format, persistent = true)
             val playback by lazy { DisplayPlayback(animation, format, loop = true, requests = externalWindow(), source = input.source) }
-            fun render(text: HudFrame): SidebarText = if (format == TextFormat.LEGACY) SidebarText.Legacy(text.source.hudText())
-                else SidebarText.Styled(text.persistentComponent(input.source, format))
+            fun render(text: HudFrame): SidebarText = if (format == TextFormat.LEGACY) {
+                SidebarText.Legacy(text.source.hudText())
+            } else {
+                SidebarText.Styled(text.persistentComponent(input.source, format))
+            }
             val frames = animation.flow(this, isInfinite = true).map {
                 if (it.hasRequests) coroutineScopeManager.onMain { render(it) } else render(it)
             }
             val filtered = frames.distinctUntilChanged()
-            val external = format == TextFormat.LEGACY && (ExternalRefresh.token.containsMatchIn(input.source) ||
-                "%{money}" in input.source || "%{group-name}" in input.source)
+            val external = format == TextFormat.LEGACY && (
+                ExternalRefresh.token.containsMatchIn(input.source) ||
+                    "%{money}" in input.source || "%{group-name}" in input.source
+                )
             SidebarFrames(filtered, external || animation.refreshWhileVisible || "\${" in input.source) {
                 if (format == TextFormat.LEGACY) render(playback.currentText()) else SidebarText.Styled(playback.current())
             }
@@ -1565,8 +1665,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private fun HudFrame.persistentComponent(field: String, override: TextFormat?): Component {
         val format = override ?: advancedConfiguration.textFormat
-        return if (format == TextFormat.LEGACY) component(format)
-        else staticHudText.component(field, format, this) { component(format) }
+        return if (format == TextFormat.LEGACY) {
+            component(format)
+        } else {
+            staticHudText.component(field, format, this) { component(format) }
+        }
     }
 
     private fun HudFrame.component(override: TextFormat?): Component {
@@ -1585,8 +1688,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
     private fun String.expandLegacy(): String = expandPlaceholders().color()
 
-    private fun String.expandPlaceholders(): String =
-        ExternalRefresh.token.replace(this) { lookup(it.value) }.replace(LITERAL_PERCENT, '%')
+    private fun String.expandPlaceholders(): String = ExternalRefresh.token.replace(this) { lookup(it.value) }.replace(LITERAL_PERCENT, '%')
 
     private fun Timing.toTitleTimes(commandTiming: Timing?): Title.Times {
         // Keep the existing one-second overlap for static animation frames.
@@ -1594,7 +1696,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         return Title.Times.times(
             Duration.ofMillis(fadeInMilliseconds.toLong()),
             Duration.ofMillis(stayMilliseconds.toLong() + overlap),
-            Duration.ofMillis(fadeOutMilliseconds.toLong())
+            Duration.ofMillis(fadeOutMilliseconds.toLong()),
         )
     }
 
@@ -1616,13 +1718,17 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         }
     }
 
-    private fun Component.titleLine(surface: String) =
-        delivery(this, surface, runtimeVersionModule.supportsTitleFonts(player))
+    private fun Component.titleLine(surface: String) = delivery(this, surface, runtimeVersionModule.supportsTitleFonts(player))
 
     private fun deliverTitle(title: Title) {
-        runtimeVersionModule.showTitle(player, Title.title(
-            title.title().titleLine("Title"), title.subtitle().titleLine("subtitle"), title.times()
-        ))
+        runtimeVersionModule.showTitle(
+            player,
+            Title.title(
+                title.title().titleLine("Title"),
+                title.subtitle().titleLine("subtitle"),
+                title.times(),
+            ),
+        )
     }
 
     private suspend fun showTitle(title: Title, delivered: (() -> Unit)?) {
@@ -1638,12 +1744,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         private val loop: Boolean,
         val interval: Long = 0,
         private val requests: ExternalRefresh.Window? = null,
-        private val source: String? = null
+        private val source: String? = null,
     ) {
         private var start: TimeMark = plugin.elapsedTimeSource.markNow()
         private val timeline by lazy {
             AnimationTimeline.fromTimedItems(
-                animation.singleIterationRenderers(this@PlayerContext, loop)
+                animation.singleIterationRenderers(this@PlayerContext, loop),
             )
         }
         val hasMoreFrames get() = timeline.frames.size > 1
@@ -1664,10 +1770,13 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             val position = if (loop && period != null && period > 0) elapsed % period else elapsed
             val selected = timeline.latestFrameAtOrBefore(position) ?: return HudFrame("")
             val frameStart = elapsed - position + selected.startMilliseconds
-            val frame = if (frameDriven && sampledAt == frameStart) checkNotNull(sampled)
-            else selected.item().also {
-                sampledAt = frameStart
-                sampled = it
+            val frame = if (frameDriven && sampledAt == frameStart) {
+                checkNotNull(sampled)
+            } else {
+                selected.item().also {
+                    sampledAt = frameStart
+                    sampled = it
+                }
             }
             return if (requests != null && !richText(format)) frame.resolveRequests(requests, legacy = true) else frame
         }
@@ -1690,7 +1799,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val lifetime: ActionbarLifetime?,
         val remaining: TitleManagerDuration?,
         val backgroundVisible: Boolean,
-        val suspended: Boolean
+        val suspended: Boolean,
     )
 
     internal fun actionbarStatus(): ActionbarStatus {
@@ -1699,8 +1808,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val visible = visibleActionbar
         val frame = if (actionbarSuspended) current?.source?.let { Component.text(it) } else timer?.lastSent
         return ActionbarStatus(
-            current?.messageId, frame, current?.lifetime, timer?.remaining(),
-            !actionbarSuspended && visible !== current && visible?.timer != null, actionbarSuspended
+            current?.messageId,
+            frame,
+            current?.lifetime,
+            timer?.remaining(),
+            !actionbarSuspended && visible !== current && visible?.timer != null,
+            actionbarSuspended,
         )
     }
 
@@ -1711,10 +1824,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
         val messageId: String? = null,
         val format: TextFormat? = null,
         val mode: ActionbarAnimationMode = ActionbarAnimationMode.LOOP,
-        var delivered: (() -> Unit)? = null
+        var delivered: (() -> Unit)? = null,
     ) {
         val sessionId = nextActionbarSessionId()
         var job: Job? = null
+
         @Volatile var timer: ActionbarTimer? = null
 
         fun stop() {
@@ -1754,13 +1868,16 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         fun remaining(): TitleManagerDuration? = when (val lifetime = display.lifetime) {
             ActionbarLifetime.Native -> TitleManagerDuration.milliseconds(
-                (nativeEnd - start.elapsedNow().inWholeMilliseconds).coerceAtLeast(0)
+                (nativeEnd - start.elapsedNow().inWholeMilliseconds).coerceAtLeast(0),
             )
+
             ActionbarLifetime.Persistent -> null
+
             is ActionbarLifetime.Timed -> when (lifetime.duration.clock) {
                 TitleManagerDuration.Clock.TICKS -> TitleManagerDuration.ticks((lifetime.duration.quantity - ticks).coerceAtLeast(0))
+
                 TitleManagerDuration.Clock.ELAPSED -> TitleManagerDuration.milliseconds(
-                    (lifetime.duration.quantity - start.elapsedNow().inWholeMilliseconds).coerceAtLeast(0)
+                    (lifetime.duration.quantity - start.elapsedNow().inWholeMilliseconds).coerceAtLeast(0),
                 )
             }
         }
@@ -1793,7 +1910,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                         lastSample = elapsed
                         val frame = live.current()
                         if (resuming || frame != lastSent) present(frame)
-                    } else if (resuming) lastSent?.let(::present)
+                    } else if (resuming) {
+                        lastSent?.let(::present)
+                    }
                     return
                 }
                 if (live != null) {
@@ -1808,6 +1927,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
             } else if (lifetime is ActionbarLifetime.Timed && expired(lifetime.duration, elapsed)) {
                 when (lifetime.expiration) {
                     ActionbarLifetime.Expiration.CLEAR -> finishForeground(clear = !resuming)
+
                     ActionbarLifetime.Expiration.FADE -> {
                         // Allow an explicit clear during the client's 60-tick lifetime.
                         if (lastSent == null || elapsed - lastUpdate >= 3000) finishForeground(clear = false)
@@ -1818,7 +1938,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
                 val current = if (resuming || elapsed - lastSample >= playback.interval) {
                     lastSample = elapsed
                     playback.current()
-                } else lastSent ?: return
+                } else {
+                    lastSent ?: return
+                }
                 if (resuming || current != lastSent || elapsed - lastUpdate >= 1000) present(current)
             }
         }
@@ -1843,7 +1965,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) : C
 
         val statusDescription = status?.let { "${it.status} (${it.detail})" } ?: "missing"
         throw UnsupportedOperationException(
-            "Runtime module '${runtimeVersionModule.displayName}' does not support capability '$capability': $statusDescription"
+            "Runtime module '${runtimeVersionModule.displayName}' does not support capability '$capability': $statusDescription",
         )
     }
 

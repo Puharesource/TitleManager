@@ -3,9 +3,6 @@ package dev.tarkan.titlemanager.simulation
 import com.mojang.authlib.GameProfile
 import io.netty.buffer.ByteBufUtil
 import io.papermc.paper.adventure.PaperAdventure
-import java.util.EnumSet
-import java.util.UUID
-import java.util.function.BiConsumer
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.minecraft.SharedConstants
 import net.minecraft.network.ConnectionProtocol
@@ -21,6 +18,9 @@ import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket
 import net.minecraft.network.protocol.game.ClientboundTabListPacket
 import net.minecraft.server.Bootstrap
 import net.minecraft.world.level.GameType
+import java.util.EnumSet
+import java.util.UUID
+import java.util.function.BiConsumer
 
 object Paper {
     init {
@@ -70,10 +70,13 @@ object Paper {
 
     @JvmStatic
     fun richList(header: String, footer: String, deliver: BiConsumer<Int, ByteArray>) {
-        send(ClientboundTabListPacket(null, null).apply {
-            `adventure$header` = adventure(header)
-            `adventure$footer` = adventure(footer)
-        }, deliver)
+        send(
+            ClientboundTabListPacket(null, null).apply {
+                `adventure$header` = adventure(header)
+                `adventure$footer` = adventure(footer)
+            },
+            deliver,
+        )
     }
 
     @JvmStatic

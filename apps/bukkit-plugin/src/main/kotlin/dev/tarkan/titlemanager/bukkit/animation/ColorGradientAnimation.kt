@@ -5,8 +5,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.parser.animation.serialization.AnimationDataSerializer
 import dev.tarkan.titlemanager.time.Timing
 
-class ColorGradientAnimation<TContext>(timing: Timing?, private val gradient: GradientConfiguration, separator: String, text: String) :
-    GradientAnimation<TContext>(timing, separator, text) {
+class ColorGradientAnimation<TContext>(timing: Timing?, private val gradient: GradientConfiguration, separator: String, text: String) : GradientAnimation<TContext>(timing, separator, text) {
     override fun colors(radial: Boolean) = if (radial) gradient.cachedRadialColors else gradient.cachedColors
 
     data class Data(val timing: Timing? = null, val gradientName: String, val gradient: GradientConfiguration, val separator: String, val text: String)
@@ -38,18 +37,17 @@ class ColorGradientAnimation<TContext>(timing: Timing?, private val gradient: Gr
             val separator = match.groups["separator"]?.value ?: ""
             val text = match.groups["text"]?.value ?: "Invalid-Data"
 
-            val gradient = config.findGradient(gradientName) ?: throw IllegalArgumentException("No gradient with name '${gradientName}' found")
+            val gradient = config.findGradient(gradientName) ?: throw IllegalArgumentException("No gradient with name '$gradientName' found")
 
             return Data(
                 timing = timingSplit.first,
                 gradientName = gradientName,
                 separator = separator,
                 gradient = gradient,
-                text = text
+                text = text,
             )
         }
 
         private fun Timing.toSerializedString() = "[$fadeInMilliseconds;$stayMilliseconds;$fadeOutMilliseconds]"
     }
-
 }

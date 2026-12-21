@@ -12,25 +12,23 @@ import org.bukkit.Server
 abstract class DelegatingNmsRuntimeVersionModuleFactory(
     id: String,
     supportedNmsVersion: String,
-    private val directPacketStatusDetail: String
+    private val directPacketStatusDetail: String,
 ) : ExactNmsRuntimeVersionModuleFactory(id, supportedNmsVersion) {
     override val priority: Int = 100
 
-    override fun create(server: Server, serverVersion: RuntimeServerVersion): RuntimeVersionModule {
-        return DelegatingNmsRuntimeVersionModule(
-            id = id,
-            delegate = BukkitApiRuntimeAdapter(server, serverVersion),
-            serverVersion = serverVersion,
-            directPacketStatusDetail = directPacketStatusDetail
-        )
-    }
+    override fun create(server: Server, serverVersion: RuntimeServerVersion): RuntimeVersionModule = DelegatingNmsRuntimeVersionModule(
+        id = id,
+        delegate = BukkitApiRuntimeAdapter(server, serverVersion),
+        serverVersion = serverVersion,
+        directPacketStatusDetail = directPacketStatusDetail,
+    )
 }
 
 private class DelegatingNmsRuntimeVersionModule(
     override val id: String,
     private val delegate: RuntimeVersionModule,
     serverVersion: RuntimeServerVersion,
-    directPacketStatusDetail: String
+    directPacketStatusDetail: String,
 ) : RuntimeVersionModule by delegate {
     override val displayName = "$id delegating to ${delegate.id} (${serverVersion.displayVersion})"
     override val capabilities = delegate.capabilities.map { capability ->
@@ -38,7 +36,7 @@ private class DelegatingNmsRuntimeVersionModule(
             DiagnosticsStatus(
                 RuntimeCapability.DIRECT_NMS,
                 RuntimeCapabilityStatus.UNAVAILABLE,
-                directPacketStatusDetail
+                directPacketStatusDetail,
             )
         } else {
             capability

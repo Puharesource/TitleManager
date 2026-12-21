@@ -19,18 +19,16 @@ interface RuntimeVersionModuleFactory {
 
 abstract class ExactNmsRuntimeVersionModuleFactory(
     override val id: String,
-    private val supportedNmsVersion: String
+    private val supportedNmsVersion: String,
 ) : RuntimeVersionModuleFactory {
-    override fun isCompatible(serverVersion: RuntimeServerVersion): Boolean {
-        return serverVersion.matchesNmsVersion(supportedNmsVersion)
-    }
+    override fun isCompatible(serverVersion: RuntimeServerVersion): Boolean = serverVersion.matchesNmsVersion(supportedNmsVersion)
 }
 
 data class RuntimeServerVersion(
     val bukkitVersion: String,
     val minecraftVersion: String?,
     val craftBukkitPackage: String?,
-    val nmsVersion: String?
+    val nmsVersion: String?,
 ) {
     val displayVersion: String = listOfNotNull(minecraftVersion, nmsVersion).distinct().joinToString(" / ")
         .ifEmpty { bukkitVersion }
@@ -48,15 +46,13 @@ data class RuntimeServerVersion(
                 bukkitVersion = server.bukkitVersion,
                 minecraftVersion = parseMinecraftVersion(server.bukkitVersion),
                 craftBukkitPackage = packageName,
-                nmsVersion = nmsVersion
+                nmsVersion = nmsVersion,
             )
         }
 
-        fun parseMinecraftVersion(bukkitVersion: String): String? {
-            return Regex("""\b\d+\.\d+(?:\.\d+)?\b""")
-                .find(bukkitVersion)
-                ?.value
-        }
+        fun parseMinecraftVersion(bukkitVersion: String): String? = Regex("""\b\d+\.\d+(?:\.\d+)?\b""")
+            .find(bukkitVersion)
+            ?.value
     }
 }
 
@@ -91,8 +87,7 @@ interface RuntimeVersionModule {
     fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component)
 
     /** Created once per session. Only send() may touch the player or server. */
-    fun createPlayerList(parse: (String) -> Component): RuntimePlayerList<*> =
-        RuntimePlayerList(parse, ::sendPlayerListHeaderAndFooter)
+    fun createPlayerList(parse: (String) -> Component): RuntimePlayerList<*> = RuntimePlayerList(parse, ::sendPlayerListHeaderAndFooter)
 
     fun createSidebar(player: Player): RuntimeSidebar
 
@@ -104,7 +99,7 @@ interface RuntimeVersionModule {
 
 class UnsupportedRuntimeVersionModule(
     serverVersion: RuntimeServerVersion,
-    private val reason: String
+    private val reason: String,
 ) : RuntimeVersionModule {
     override val id = "unsupported"
     override val displayName = "$id (${serverVersion.displayVersion})"
@@ -113,59 +108,41 @@ class UnsupportedRuntimeVersionModule(
         DiagnosticsStatus(RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.UNAVAILABLE, reason),
         DiagnosticsStatus(RuntimeCapability.PLAYER_LIST, RuntimeCapabilityStatus.UNAVAILABLE, reason),
         DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.UNAVAILABLE, reason),
-        DiagnosticsStatus(RuntimeCapability.DIRECT_NMS, RuntimeCapabilityStatus.UNAVAILABLE, reason)
+        DiagnosticsStatus(RuntimeCapability.DIRECT_NMS, RuntimeCapabilityStatus.UNAVAILABLE, reason),
     )
     override val threadingPolicy = RuntimeThreadingPolicy.mainThreadOnly()
 
-    override fun sendTitleTimes(player: Player, times: Title.Times) {
-        throw unsupported()
-    }
+    override fun sendTitleTimes(player: Player, times: Title.Times): Unit = throw unsupported()
 
-    override fun sendTitle(player: Player, title: Component) {
-        throw unsupported()
-    }
+    override fun sendTitle(player: Player, title: Component): Unit = throw unsupported()
 
-    override fun sendSubtitle(player: Player, subtitle: Component) {
-        throw unsupported()
-    }
+    override fun sendSubtitle(player: Player, subtitle: Component): Unit = throw unsupported()
 
-    override fun showTitle(player: Player, title: Title) {
-        throw unsupported()
-    }
+    override fun showTitle(player: Player, title: Title): Unit = throw unsupported()
 
-    override fun sendActionBar(player: Player, actionBar: Component) {
-        throw unsupported()
-    }
+    override fun sendActionBar(player: Player, actionBar: Component): Unit = throw unsupported()
 
-    override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component) {
-        throw unsupported()
-    }
+    override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component): Unit = throw unsupported()
 
-    override fun createSidebar(player: Player): RuntimeSidebar {
-        throw unsupported()
-    }
+    override fun createSidebar(player: Player): RuntimeSidebar = throw unsupported()
 
-    private fun unsupported(): UnsupportedOperationException {
-        return UnsupportedOperationException("Runtime version module is unavailable: $reason")
-    }
+    private fun unsupported(): UnsupportedOperationException = UnsupportedOperationException("Runtime version module is unavailable: $reason")
 }
 
 data class RuntimeThreadingPolicy(
     val title: String,
     val actionbar: String,
     val playerList: String,
-    val sidebar: String
+    val sidebar: String,
 ) {
-    fun render(): String {
-        return "title=$title, actionbar=$actionbar, player-list=$playerList, sidebar=$sidebar"
-    }
+    fun render(): String = "title=$title, actionbar=$actionbar, player-list=$playerList, sidebar=$sidebar"
 
     companion object {
         fun mainThreadOnly(): RuntimeThreadingPolicy = RuntimeThreadingPolicy(
             title = RuntimeThreadingMode.MAIN_THREAD,
             actionbar = RuntimeThreadingMode.MAIN_THREAD,
             playerList = RuntimeThreadingMode.MAIN_THREAD,
-            sidebar = RuntimeThreadingMode.MAIN_THREAD
+            sidebar = RuntimeThreadingMode.MAIN_THREAD,
         )
     }
 }
@@ -202,7 +179,9 @@ sealed interface SidebarText {
 
 interface RuntimeSidebar {
     val supportsFonts: Boolean get() = false
-    fun heading(text: SidebarText) { title = text.legacy }
+    fun heading(text: SidebarText) {
+        title = text.legacy
+    }
     fun set(index: Int, text: SidebarText, score: SidebarScore) = set(index, text.legacy, score)
 
     val supportsCustomScores: Boolean get() = false
@@ -215,8 +194,7 @@ interface RuntimeSidebar {
 
     fun set(index: Int, value: String)
 
-    fun set(index: Int, text: String, score: SidebarScore): Boolean =
-        set(index, text, score != SidebarScore.Blank)
+    fun set(index: Int, text: String, score: SidebarScore): Boolean = set(index, text, score != SidebarScore.Blank)
 
     /** Returns false if the score must remain visible. */
     fun set(index: Int, value: String, showScore: Boolean): Boolean {
@@ -232,7 +210,7 @@ interface RuntimeSidebar {
 data class DiagnosticsStatus(
     val name: String,
     val status: String,
-    val detail: String
+    val detail: String,
 ) {
     fun render() = "$name=$status ($detail)"
 }

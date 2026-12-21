@@ -5,21 +5,21 @@ package dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimePlayerList
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeCapabilityDetail
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
 import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
-import net.kyori.adventure.text.Component
 import dev.tarkan.titlemanager.bukkit.runtime.hudTextSerializer
-import net.kyori.adventure.title.Title
+import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
-import net.md_5.bungee.chat.ComponentSerializer
+import net.kyori.adventure.title.Title
 import net.md_5.bungee.api.ChatMessageType
 import net.md_5.bungee.api.chat.TextComponent
+import net.md_5.bungee.chat.ComponentSerializer
 import org.bukkit.Server
 import org.bukkit.entity.Player
 import org.bukkit.scoreboard.DisplaySlot
@@ -31,11 +31,12 @@ import java.util.concurrent.ConcurrentHashMap
 
 class LegacySpigotRuntimeAdapter(
     private val server: Server,
-    private val serverVersion: RuntimeServerVersion
+    private val serverVersion: RuntimeServerVersion,
 ) : RuntimeVersionModule {
     override val id = "legacy-spigot-api"
     override val displayName = "$id (${serverVersion.displayVersion})"
     override val threadingPolicy = RuntimeThreadingPolicy.mainThreadOnly()
+
     // Keep the existing mixed routes through v1_16_R1. The two remaining
     // revisions have no packaged module and expose the complete Spigot API.
     private val playerListApi = serverVersion.nmsVersion in setOf("v1_16_R2", "v1_16_R3")
@@ -45,14 +46,14 @@ class LegacySpigotRuntimeAdapter(
         DiagnosticsStatus(
             RuntimeCapability.PLAYER_LIST,
             if (playerListApi) RuntimeCapabilityStatus.AVAILABLE else RuntimeCapabilityStatus.UNAVAILABLE,
-            if (playerListApi) "Spigot Player.setPlayerListHeaderFooter" else RuntimeCapabilityDetail.LEGACY_PLAYER_LIST_REQUIRES_NMS
+            if (playerListApi) "Spigot Player.setPlayerListHeaderFooter" else RuntimeCapabilityDetail.LEGACY_PLAYER_LIST_REQUIRES_NMS,
         ),
         DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.BUKKIT_SCOREBOARD_STRING_API),
         DiagnosticsStatus(
             RuntimeCapability.DIRECT_NMS,
             RuntimeCapabilityStatus.UNAVAILABLE,
-            "legacy Spigot API fallback selected; direct NMS module not available for ${serverVersion.displayVersion}"
-        )
+            "legacy Spigot API fallback selected; direct NMS module not available for ${serverVersion.displayVersion}",
+        ),
     )
 
     private val titleTimes = ConcurrentHashMap<UUID, LegacyTitleTicks>()
@@ -87,9 +88,11 @@ class LegacySpigotRuntimeAdapter(
         }
     }
 
-    override fun createPlayerList(parse: (String) -> Component): RuntimePlayerList<*> =
-        if (!playerListApi) super.createPlayerList(parse)
-        else RuntimePlayerList({ parse(it).toLegacyText() }, Player::setPlayerListHeaderFooter)
+    override fun createPlayerList(parse: (String) -> Component): RuntimePlayerList<*> = if (!playerListApi) {
+        super.createPlayerList(parse)
+    } else {
+        RuntimePlayerList({ parse(it).toLegacyText() }, Player::setPlayerListHeaderFooter)
+    }
 
     override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component) {
         if (!playerListApi) {
@@ -114,9 +117,7 @@ class LegacySpigotRuntimeAdapter(
         titleTimes.clear()
     }
 
-    private fun ConcurrentHashMap<UUID, LegacyTitleTicks>.current(player: Player): LegacyTitleTicks {
-        return get(player.uniqueId) ?: DEFAULT_TITLE_TICKS
-    }
+    private fun ConcurrentHashMap<UUID, LegacyTitleTicks>.current(player: Player): LegacyTitleTicks = get(player.uniqueId) ?: DEFAULT_TITLE_TICKS
 
     companion object {
         fun isCompatible(serverVersion: RuntimeServerVersion): Boolean {
@@ -132,7 +133,7 @@ class LegacySpigotRuntimeAdapter(
         private val DEFAULT_TITLE_TIMES = Title.Times.times(
             Duration.ofMillis(500),
             Duration.ofMillis(3500),
-            Duration.ofMillis(1000)
+            Duration.ofMillis(1000),
         )
     }
 }
@@ -153,13 +154,11 @@ fun Player.sendLegacySpigotChat(message: Component) {
     spigot().sendMessage(*ComponentSerializer.parse(json))
 }
 
-internal fun Component.toLegacyText(): String {
-    return hudTextSerializer.serialize(this)
-}
+internal fun Component.toLegacyText(): String = hudTextSerializer.serialize(this)
 
 class LegacySpigotTitleOnlyRuntimeAdapter(
     private val server: Server,
-    private val serverVersion: RuntimeServerVersion
+    private val serverVersion: RuntimeServerVersion,
 ) : RuntimeVersionModule {
     override val id = "legacy-spigot-title-api"
     override val displayName = "$id (${serverVersion.displayVersion})"
@@ -169,19 +168,19 @@ class LegacySpigotTitleOnlyRuntimeAdapter(
         DiagnosticsStatus(
             RuntimeCapability.ACTIONBAR,
             RuntimeCapabilityStatus.UNAVAILABLE,
-            RuntimeCapabilityDetail.LEGACY_ACTIONBAR_REQUIRES_NMS
+            RuntimeCapabilityDetail.LEGACY_ACTIONBAR_REQUIRES_NMS,
         ),
         DiagnosticsStatus(
             RuntimeCapability.PLAYER_LIST,
             RuntimeCapabilityStatus.UNAVAILABLE,
-            RuntimeCapabilityDetail.LEGACY_PLAYER_LIST_REQUIRES_NMS
+            RuntimeCapabilityDetail.LEGACY_PLAYER_LIST_REQUIRES_NMS,
         ),
         DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.AVAILABLE, RuntimeCapabilityDetail.BUKKIT_SCOREBOARD_STRING_API),
         DiagnosticsStatus(
             RuntimeCapability.DIRECT_NMS,
             RuntimeCapabilityStatus.UNAVAILABLE,
-            "legacy Spigot title fallback selected; direct NMS module not available for ${serverVersion.displayVersion}"
-        )
+            "legacy Spigot title fallback selected; direct NMS module not available for ${serverVersion.displayVersion}",
+        ),
     )
 
     override fun sendTitleTimes(player: Player, times: Title.Times) {
@@ -202,13 +201,9 @@ class LegacySpigotTitleOnlyRuntimeAdapter(
         player.sendTitle(title.title().toLegacyText(), title.subtitle().toLegacyText())
     }
 
-    override fun sendActionBar(player: Player, actionBar: Component) {
-        throw UnsupportedOperationException("${RuntimeCapability.ACTIONBAR} is unavailable in the title-only legacy Spigot API runtime")
-    }
+    override fun sendActionBar(player: Player, actionBar: Component): Unit = throw UnsupportedOperationException("${RuntimeCapability.ACTIONBAR} is unavailable in the title-only legacy Spigot API runtime")
 
-    override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component) {
-        throw UnsupportedOperationException("${RuntimeCapability.PLAYER_LIST} is unavailable in the title-only legacy Spigot API runtime")
-    }
+    override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component): Unit = throw UnsupportedOperationException("${RuntimeCapability.PLAYER_LIST} is unavailable in the title-only legacy Spigot API runtime")
 
     override fun createSidebar(player: Player): RuntimeSidebar {
         val scoreboard = server.scoreboardManager.newScoreboard
@@ -230,10 +225,9 @@ class LegacySpigotTitleOnlyRuntimeAdapter(
     }
 }
 
-
 private class LegacySpigotScoreboardHandler(
     override val scoreboard: Scoreboard,
-    version: RuntimeServerVersion
+    version: RuntimeServerVersion,
 ) : ScoreboardRuntimeSidebarHandler() {
     private val minor = version.minecraftVersion?.split('.')?.getOrNull(1)?.toIntOrNull()
     private val extended = minor in 13..16
@@ -259,23 +253,19 @@ private class LegacySpigotScoreboardHandler(
 private data class LegacyTitleTicks(
     val fadeIn: Int,
     val stay: Int,
-    val fadeOut: Int
+    val fadeOut: Int,
 ) {
     companion object {
-        fun from(times: Title.Times): LegacyTitleTicks {
-            return LegacyTitleTicks(
-                fadeIn = times.fadeIn().toTicks(),
-                stay = times.stay().toTicks(),
-                fadeOut = times.fadeOut().toTicks()
-            )
-        }
+        fun from(times: Title.Times): LegacyTitleTicks = LegacyTitleTicks(
+            fadeIn = times.fadeIn().toTicks(),
+            stay = times.stay().toTicks(),
+            fadeOut = times.fadeOut().toTicks(),
+        )
 
-        private fun Duration.toTicks(): Int {
-            return toMillis()
-                .coerceAtLeast(0)
-                .div(50)
-                .coerceAtMost(Int.MAX_VALUE.toLong())
-                .toInt()
-        }
+        private fun Duration.toTicks(): Int = toMillis()
+            .coerceAtLeast(0)
+            .div(50)
+            .coerceAtMost(Int.MAX_VALUE.toLong())
+            .toInt()
     }
 }

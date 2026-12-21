@@ -1,25 +1,28 @@
 package dev.tarkan.titlemanager.bukkit.command
 
-import dev.tarkan.titlemanager.bukkit.configuration.configString
 import de.comahe.i18n4k.messages.MessageBundleLocalizedString
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
+import dev.tarkan.titlemanager.bukkit.configuration.configString
 import dev.tarkan.titlemanager.bukkit.configuration.countdownInstant
 import dev.tarkan.titlemanager.bukkit.configuration.durationAt
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.extensions.toComponent
-import dev.tarkan.titlemanager.bukkit.localization.CountdownCommandMessages as Messages
 import dev.tarkan.titlemanager.time.Countdown
 import org.bukkit.Server
 import org.bukkit.command.CommandSender
 import java.util.UUID
+import dev.tarkan.titlemanager.bukkit.localization.CountdownCommandMessages as Messages
 
 class CountdownSubCommand internal constructor(
-    scopes: CoroutineScopeManager, service: () -> CountdownService?, onSuccess: () -> Unit
+    scopes: CoroutineScopeManager,
+    service: () -> CountdownService?,
+    onSuccess: () -> Unit,
 ) : RootSubCommand(
-    "countdown", "cd",
+    "countdown",
+    "cd",
     description = Messages.description,
     runCommand = { type, body -> scopes.run(type, body) },
-    subCommands = Operation.entries.map { CountdownOperation(it, service, onSuccess) }
+    subCommands = Operation.entries.map { CountdownOperation(it, service, onSuccess) },
 ) {
     constructor(scopes: CoroutineScopeManager, service: CountdownService?, onSuccess: () -> Unit = {}) :
         this(scopes, { service }, onSuccess)
@@ -28,7 +31,7 @@ class CountdownSubCommand internal constructor(
 private enum class Operation(
     val description: MessageBundleLocalizedString,
     val syntax: String = "<id>",
-    val arity: IntRange = 1..1
+    val arity: IntRange = 1..1,
 ) {
     START(Messages.start, "<id> [duration]", 1..2),
     RESTART(Messages.restart),
@@ -40,16 +43,18 @@ private enum class Operation(
     RESET(Messages.reset),
     CANCEL(Messages.cancel),
     STATUS(Messages.status),
-    LIST(Messages.list, "", 0..0)
+    LIST(Messages.list, "", 0..0),
 }
 
 private class CountdownOperation(
-    private val operation: Operation, private val service: () -> CountdownService?, private val onSuccess: () -> Unit
-) :
-    TitleManagerSubCommand(
-        operation.name.lowercase(), description = operation.description,
-        permission = "titlemanager.command.countdown.${operation.name.lowercase()}"
-    ) {
+    private val operation: Operation,
+    private val service: () -> CountdownService?,
+    private val onSuccess: () -> Unit,
+) : TitleManagerSubCommand(
+    operation.name.lowercase(),
+    description = operation.description,
+    permission = "titlemanager.command.countdown.${operation.name.lowercase()}",
+) {
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
         val timers = service() ?: throw CommandError("Enable usingConfig in advanced.yml to manage Countdowns.")
         val (flags, rest) = parse(parameters, args.toList())
@@ -88,8 +93,11 @@ private class CountdownOperation(
             val options = when {
                 prefix.startsWith("-player=", true) && playerId == null ->
                     sender.server.completePlayerNames(arrayOf(prefix.substringAfter('='))).map { "-player=$it" }
+
                 prefix.startsWith('-') -> listOf("-player", "-silent").filter { it.drop(1) !in flags }
+
                 operation == Operation.LIST -> emptyList()
+
                 else -> timers.names(playerId)
             }
             options.filter { it.startsWith(prefix, true) }
