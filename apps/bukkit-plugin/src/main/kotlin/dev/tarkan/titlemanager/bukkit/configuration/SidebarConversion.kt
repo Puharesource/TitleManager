@@ -6,6 +6,7 @@ import kotlinx.serialization.decodeFromString
 import org.snakeyaml.engine.v2.common.FlowStyle
 import org.snakeyaml.engine.v2.common.ScalarStyle
 import org.snakeyaml.engine.v2.nodes.MappingNode
+import org.snakeyaml.engine.v2.nodes.NodeTuple
 import org.snakeyaml.engine.v2.nodes.ScalarNode
 import org.snakeyaml.engine.v2.nodes.SequenceNode
 import org.snakeyaml.engine.v2.nodes.Tag
@@ -70,13 +71,26 @@ private fun convertLayouts(source: String, sidebar: ScoreboardConfiguration): St
 
 private fun MappingNode.convertRows(layout: ScoreboardConfigurationPart, label: String) {
     if (layout.rows != null) return
-    value.removeAll { (it.keyNode as ScalarNode).value == "content" }
     val lines = layout.content.lines()
     require(lines.size <= MAX_SCOREBOARD_LINES) {
         "$label has ${lines.size} lines. Reduce it to $MAX_SCOREBOARD_LINES rows before conversion."
     }
     put("showScores", bool(layout.showScores))
-    put("rows", SequenceNode(Tag.SEQ, lines.asReversed().map(::quotedText), FlowStyle.BLOCK))
+    val rows = SequenceNode(Tag.SEQ, lines.asReversed().map(::quotedText), FlowStyle.BLOCK)
+    val index = value.indexOfFirst { (it.keyNode as ScalarNode).value == "content" }
+    if (index < 0) {
+        put("rows", rows)
+        return
+    }
+
+    // Keep the new key in the author's position. Block headers attach inline comments to
+    // the key, while quoted and plain scalars can carry the comment on the value.
+    val old = value[index]
+    val key = ScalarNode(Tag.STR, "rows", ScalarStyle.PLAIN)
+    key.blockComments = old.keyNode.blockComments.orEmpty() + old.valueNode.blockComments.orEmpty()
+    key.inLineComments = old.keyNode.inLineComments.orEmpty() + old.valueNode.inLineComments.orEmpty()
+    rows.endComments = old.valueNode.endComments
+    value[index] = NodeTuple(key, rows)
 }
 
 private fun bool(value: Boolean) = ScalarNode(Tag.BOOL, value.toString(), ScalarStyle.PLAIN)

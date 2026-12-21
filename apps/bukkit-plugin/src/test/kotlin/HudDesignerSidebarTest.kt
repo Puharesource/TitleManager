@@ -8,6 +8,9 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
+import dev.tarkan.titlemanager.engine.placeholder.Placeholders
+import dev.tarkan.titlemanager.minecraft.authoring.ResolvedSidebar
+import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.copyTo
@@ -126,7 +129,15 @@ class HudDesignerSidebarTest {
             val report = convertSidebarOffline(folder)
             assertEquals(0, report.exitCode, report.errors.toString())
             assertEquals(yaml, file.readText())
-            file.writeText(assertNotNull(report.sidebarConversion).proposed)
+            val proposed = assertNotNull(report.sidebarConversion).proposed
+            val beforePreview = YamlReader.sidebar("original", yaml).resolve()
+            val afterPreview = YamlReader.sidebar("proposal", proposed).resolve()
+            assertSameDesign(beforePreview.main, afterPreview.main)
+            assertEquals(beforePreview.worlds.keys, afterPreview.worlds.keys)
+            for ((world, layout) in beforePreview.worlds) {
+                assertSameDesign(layout, afterPreview.worlds.getValue(world))
+            }
+            file.writeText(proposed)
             val new = ConfigurationManager(resources, folder).scoreboardConfiguration
             assertFalse(new.enabled)
             assertFalse(new.showScores)
@@ -146,6 +157,21 @@ class HudDesignerSidebarTest {
                     assertEquals(before.content.lines(), after.rows?.map { it.text }?.reversed(), world)
                 }
             }
+        }
+    }
+
+    private fun assertSameDesign(before: ResolvedSidebar, after: ResolvedSidebar) {
+        assertEquals(before.enabled, after.enabled)
+        assertEquals(before.updateIntervalMilliseconds, after.updateIntervalMilliseconds)
+        val inputs = Placeholders<String>().evaluate("Alex")
+        for (custom in listOf(false, true)) {
+            val original = before.definition.frameAt(0, inputs, custom)
+            val converted = after.definition.frameAt(0, inputs, custom)
+            assertEquals(original.heading, converted.heading)
+            assertEquals(
+                original.rows.map { Triple(it.text, it.score, it.value) },
+                converted.rows.map { Triple(it.text, it.score, it.value) },
+            )
         }
     }
 

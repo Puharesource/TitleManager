@@ -37,6 +37,8 @@ val publicModules = setOf(
     ":minecraft:formatting",
     ":minecraft:platform",
     ":minecraft:sidebar",
+    ":minecraft:authoring",
+    ":minecraft:yaml",
     ":modules:core",
     ":modules:bukkit:api",
     ":platforms:bukkit:titles",

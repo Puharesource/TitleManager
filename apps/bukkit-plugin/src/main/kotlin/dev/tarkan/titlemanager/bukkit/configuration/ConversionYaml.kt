@@ -13,7 +13,9 @@ import org.snakeyaml.engine.v2.nodes.NodeTuple
 import org.snakeyaml.engine.v2.nodes.ScalarNode
 import org.snakeyaml.engine.v2.nodes.Tag
 import java.io.StringWriter
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.COPY_ATTRIBUTES
@@ -51,13 +53,30 @@ internal fun MappingNode.put(name: String, node: Node): Node {
     return node
 }
 
-internal fun Path.replaceValidated(source: String, proposed: String) {
+private fun Path.backUp() {
+    var index = 0
+    while (true) {
+        val suffix = if (index == 0) "" else "-$index"
+        try {
+            Files.copy(this, resolveSibling("$name.backup$suffix"), NOFOLLOW_LINKS, COPY_ATTRIBUTES)
+            return
+        } catch (_: FileAlreadyExistsException) {
+            index++
+        }
+    }
+}
+
+internal fun Path.replaceValidated(source: String, proposed: String, backup: Boolean = false) {
     val file = this
     val staged = Files.createTempFile(file.parent, ".${file.name}-", ".tmp")
     try {
         Files.copy(file, staged, REPLACE_EXISTING, COPY_ATTRIBUTES)
         staged.writeText(proposed)
         require(!file.isSymbolicLink() && file.readText() == source) { "File changed during validation. Preview again." }
+        if (backup) {
+            file.backUp()
+            require(!file.isSymbolicLink() && file.readText() == source) { "File changed during backup. Preview again." }
+        }
         Files.move(staged, file, ATOMIC_MOVE, REPLACE_EXISTING)
     } finally {
         staged.deleteIfExists()

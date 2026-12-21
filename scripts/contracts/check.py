@@ -74,6 +74,7 @@ def check_consumer(gradle, work):
             ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
             ":platform:compileKotlinJs", ":platform:jvmRun", ":platform:verifyPortableDependencies",
             ":sidebar:compileKotlinJs", ":sidebar:jvmRun", ":sidebar:verifyPortableDependencies",
+            ":yaml:compileKotlinJs", ":yaml:jvmRun",
         ],
         cwd=ROOT, check=True,
     )
@@ -136,6 +137,7 @@ def main():
             ":engine:placeholder:jsNodeProductionLibraryDistribution",
             ":engine:playback:jsNodeProductionLibraryDistribution",
             ":minecraft:sidebar:allTests", ":minecraft:sidebar:jsNodeProductionLibraryDistribution",
+            ":minecraft:yaml:allTests",
             ":minecraft:formatting:allTests", ":minecraft:formatting:jsNodeProductionLibraryDistribution",
             ":engine:text:jsNodeProductionLibraryDistribution", ":modules:core:verifyJsPackageMetadata",
         ],

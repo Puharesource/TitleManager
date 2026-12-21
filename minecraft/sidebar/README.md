@@ -2,6 +2,8 @@
 
 Add `dev.tarkan.titlemanager:minecraft-sidebar` to a Kotlin Multiplatform project, or `minecraft-sidebar-jvm` from Maven. The library uses [Playback](../../engine/playback/README.md) and [Minecraft Platform](../platform/README.md) on JVM and JS. It starts no jobs and depends on no Bukkit or simulation classes.
 
+Load an existing design with the optional [YAML adapter](../yaml/README.md).
+
 ## Preview a Definition
 
 ```kotlin

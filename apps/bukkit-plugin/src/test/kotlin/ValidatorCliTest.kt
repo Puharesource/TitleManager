@@ -809,9 +809,10 @@ class ValidatorCliTest {
     fun `applying the preview changes only the Sidebar once and reports each effective world`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val file = candidate.resolve("scoreboard.yml")
-        val original = "# Keep heading\ntitle: Old\ncontent: |-\n  Bottom\n  Top\n"
+        val original = "# Keep heading\nschemaVersion: 1\nconfigVersion: 7\ntitle: Old\n# Keep layout\ncontent: |- # Keep lines\n  Bottom\n  Top\n"
         file.writeText(original)
         candidate.resolve("advanced.yml").writeText("textFormat: legacy")
+        candidate.resolve("scoreboard.yml.backup").writeText("Older design")
         val preview = report(candidate, 0, "--sidebar-rows=preview").getValue("sidebarConversion").jsonObject
         val expected = preview.getValue("proposed").jsonPrimitive.content
         val before = contents(candidate)!!
@@ -820,10 +821,16 @@ class ValidatorCliTest {
         assertContains(result, "world_nether")
         assertContains(result, "10 rows")
         assertContains(result, "2 rows")
+        assertContains(expected, "schemaVersion: 1")
+        assertContains(expected, "configVersion: 7")
         assertContains(expected, "# Keep heading")
-        assertEquals(before + (Path("scoreboard.yml") to expected), contents(candidate))
+        assertContains(expected, "# Keep layout")
+        assertContains(expected, "# Keep lines")
+        val applied = before + mapOf(Path("scoreboard.yml") to expected, Path("scoreboard.yml.backup-1") to original)
+        assertEquals(applied, contents(candidate))
         val modified = file.getLastModifiedTime()
         assertContains(validate(candidate, 0, "--sidebar-rows=apply"), "No multiline")
+        assertEquals(applied, contents(candidate))
         assertEquals(modified, file.getLastModifiedTime())
     }
 
