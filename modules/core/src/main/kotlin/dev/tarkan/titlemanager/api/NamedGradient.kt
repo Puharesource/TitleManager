@@ -2,6 +2,8 @@
 
 package dev.tarkan.titlemanager.api
 
+import dev.tarkan.titlemanager.engine.color.Gradient
+import dev.tarkan.titlemanager.text.legacyRgb
 import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
 
@@ -27,14 +29,14 @@ class NamedGradient(colors: Array<String>, colorSpace: String) {
         "Gradient color space must be HSL, HSL Long, OKLCH or OKLCH Long. Found '$colorSpace'."
     }
     private val stops = colors.toList()
-    private val gradient = TitleManagerCoreApi.createGradient(colors, colorSpace)
+    private val gradient = Gradient(colors, colorSpace)
     private val radialGradient by lazy {
         val mirrored = stops + stops.dropLast(1).asReversed()
-        TitleManagerCoreApi.createGradient(mirrored.toTypedArray(), colorSpace)
+        Gradient(mirrored.toTypedArray(), colorSpace)
     }
 
     /** Legacy color codes for one pass, omitting the end position where a loop restarts. */
-    fun sampleColors(precision: Int, mirrored: Boolean): Array<String> = sampleRgbColors(precision, mirrored).map(TitleManagerCoreApi::legacyRgbIntColorCode).toTypedArray()
+    fun sampleColors(precision: Int, mirrored: Boolean): Array<String> = sampleRgbColors(precision, mirrored).map(::legacyRgb).toTypedArray()
 
     @JsExport.Ignore
     fun sampleRgbColors(precision: Int, mirrored: Boolean): IntArray {

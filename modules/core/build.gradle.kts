@@ -1,5 +1,3 @@
-import org.gradle.api.publish.maven.MavenPublication
-import org.gradle.jvm.tasks.Jar
 import org.jetbrains.kotlin.gradle.dsl.JsModuleKind
 
 plugins {
@@ -9,6 +7,7 @@ plugins {
 }
 
 group = "dev.tarkan.titlemanager"
+description = "Portable TitleManager animation parser and timeline engine for Minecraft plugins and web previews."
 version = providers.gradleProperty("titleManagerCoreVersion").get()
 
 base {
@@ -32,7 +31,7 @@ kotlin {
 
         compilations["main"].packageJson {
             name = "@titlemanager/core"
-            customField("description", "Portable TitleManager animation parser and timeline engine for Minecraft plugins and web previews.")
+            customField("description", requireNotNull(project.description))
             customField("license", "Apache-2.0")
             customField("sideEffects", false)
             customField("type", "module")
@@ -52,6 +51,7 @@ kotlin {
             kotlin.srcDir("src/main/kotlin")
 
             dependencies {
+                api(project(":engine:color"))
                 api(libs.kotlinx.coroutines.core)
             }
         }
@@ -84,52 +84,7 @@ kotlin.sourceSets.named("jsTest") {
     kotlin.srcDir(recordSelectionReplays)
 }
 
-val dokkaHtmlJar = tasks.register<Jar>("dokkaHtmlJar") {
-    dependsOn(tasks.named("dokkaGeneratePublicationHtml"))
-    archiveClassifier.set("javadoc")
-    from(layout.buildDirectory.dir("dokka/html"))
-}
-
-publishing {
-    repositories {
-        maven {
-            name = "titleManagerLocal"
-            url = layout.buildDirectory.dir("titlemanager-local-maven").get().asFile.toURI()
-        }
-    }
-
-    publications.withType<MavenPublication>().configureEach {
-        artifact(dokkaHtmlJar)
-
-        artifactId = when (name) {
-            "kotlinMultiplatform" -> "titlemanager-core"
-            else -> "titlemanager-core-$name"
-        }
-
-        pom {
-            name.set("TitleManager Core")
-            description.set("Portable TitleManager animation parser and timeline engine for Minecraft plugins and web previews.")
-            url.set("https://titlemanager.tarkan.dev")
-            licenses {
-                license {
-                    name.set("Apache License, Version 2.0")
-                    url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
-                }
-            }
-            developers {
-                developer {
-                    id.set("Puharesource")
-                    name.set("Puharesource")
-                }
-            }
-            scm {
-                connection.set("scm:git:https://github.com/Puharesource/TitleManager.git")
-                developerConnection.set("scm:git:ssh://git@github.com/Puharesource/TitleManager.git")
-                url.set("https://github.com/Puharesource/TitleManager")
-            }
-        }
-    }
-}
+apply(from = rootProject.file("gradle/publish-multiplatform.gradle.kts"))
 
 tasks.register("test") {
     dependsOn(tasks.named("allTests"))
