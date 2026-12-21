@@ -43,6 +43,8 @@ The installed service selects Title capabilities separately from the other displ
 
 ## Bind a connection in a separate host
 
+See [Arena](../../../scripts/contracts/embedded/README.md) for a complete Java plugin with private packaging, disconnect cleanup, rollback and opt-in Paper verification.
+
 Use `dev.tarkan.titlemanager:bukkit-titles` with a server-provided Bukkit API. This small JVM artifact depends on Minecraft Platform, Text and Kotlin. It starts no jobs and registers no services. Use one binding per connection on its execution owner. Import `dev.tarkan.titlemanager.bukkit.titles.BukkitTitles`.
 
 ```kotlin

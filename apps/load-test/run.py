@@ -58,7 +58,8 @@ def prepare(run, plugin, config=None):
     shutil.copyfile(download(name, url, sha), run / "cache" / name)
     shutil.copyfile(paper, run / "paper.jar")
     (run / "plugins").mkdir()
-    shutil.copyfile(plugin, run / "plugins/TitleManager.jar")
+    if plugin is not None:
+        shutil.copyfile(plugin, run / "plugins/TitleManager.jar")
     if config:
         shutil.copytree(config, run / "plugins/TitleManager")
     for path in ["AppHost.java", "aspire.config.json"]:

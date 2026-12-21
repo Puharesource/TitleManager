@@ -80,7 +80,7 @@ private class Connection(socket: Socket) {
         }
     }
 
-    fun play(hud: QuickHud) {
+    fun play(joined: () -> Unit, receive: (Int, DataInputStream) -> Boolean) {
         while (true) {
             val (packet, data) = read()
             when (packet) {
@@ -91,7 +91,7 @@ private class Connection(socket: Socket) {
 
                 0x2b -> send(0x1b) { writeLong(data.readLong()) }
 
-                0x30 -> hud.joined()
+                0x30 -> joined()
 
                 0x3b -> send(0x2c) { writeInt(data.readInt()) }
 
@@ -100,19 +100,26 @@ private class Connection(socket: Socket) {
                     send(0x2b) // Player loaded
                 }
 
-                else -> hud.receive(packet, data)
+                else -> if (receive(packet, data)) return
             }
         }
     }
 }
 
 fun connect(name: String, port: Int, hud: QuickHud) {
+    connect(name, port, hud::joined) { packet, data ->
+        hud.receive(packet, data)
+        false
+    }
+}
+
+internal fun connect(name: String, port: Int, joined: () -> Unit, receive: (Int, DataInputStream) -> Boolean) {
     Socket().use { socket ->
         socket.connect(InetSocketAddress("127.0.0.1", port), 5000)
         socket.tcpNoDelay = true
         Connection(socket).apply {
             login(name, port)
-            play(hud)
+            play(joined, receive)
         }
     }
 }
