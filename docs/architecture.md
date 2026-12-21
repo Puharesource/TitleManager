@@ -23,7 +23,7 @@ The [repository layout](adr/0020-organize-titlemanager-by-dependency-direction.m
 
 ## Engineering workflow
 
-Establish the [TitleManager Doctor workflow](adr/0028-run-titlemanager-doctor-before-pull-requests.md) before restructuring the modules. Clean up all maintained sources once. After that, automatic cleanup runs just before opening a PR and touches only files changed in that PR. Squashed commits are reviewed together. Verification can cover dependent modules without rewriting their sources.
+The [initial cleanup](cleanup/README.md) is complete. [TitleManager Doctor](adr/0028-run-titlemanager-doctor-before-pull-requests.md) runs automatic cleanup just before opening a PR and touches only files changed in that PR. Squashed commits are reviewed together. Verification can cover dependent modules without rewriting their sources.
 
 Use the [shipped dependency policy](adr/0027-measure-the-cost-of-shipped-dependencies.md) to decide which libraries each distribution needs. The [tooling review](tooling-review.md) records the starting measurements and scanner trials.
 
@@ -72,4 +72,4 @@ Each item below requires implementation evidence. Prove native compilation and t
 - [ ] Meet the [performance requirements](agents/performance.md), including exact Scenario counts, CPU and memory comparisons and the 100-player Standard Paper profile for runtime changes.
 - [ ] Demonstrate that CI enforces dependency direction, package ownership, stable API checks and resolution of published artifacts from outside the repository.
 - [ ] Show the JAR size and dependency changes against the PR target. Verify that optional dependencies stay out of consumers that do not request them.
-- [ ] Verify that Doctor leaves an ordinary commit alone and cleans only the PR's changed files across multiple commits. Confirm that read-only verification leaves the worktree unchanged.
+- [x] [Verify](../scripts/doctor/test_doctor.py) that Doctor leaves an ordinary commit alone and cleans only the PR's changed files across multiple commits. Confirm that read-only verification leaves the worktree unchanged.

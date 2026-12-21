@@ -139,13 +139,21 @@ def preview(target, selected):
         raise ValueError("Run Doctor from the repository root")
     head = git("rev-parse", "--verify", "HEAD").strip()
     try:
-        tip = git(
-            "rev-parse", "--verify", "--end-of-options", f"{target}^{{commit}}"
-        ).strip()
+        # rev-parse can succeed with a warning and pick a tag over a branch.
+        (tip,) = git(
+            "-c",
+            "core.warnAmbiguousRefs=true",
+            "rev-parse",
+            "--verify",
+            "--end-of-options",
+            f"{target}^{{commit}}",
+            stderr=subprocess.STDOUT,
+        ).splitlines()
         (base,) = git("merge-base", "--all", tip, head).splitlines()
     except (subprocess.CalledProcessError, ValueError) as error:
         raise ValueError(
-            f"Cannot establish a unique merge base with {target!r}"
+            f"Cannot establish a unique merge base with {target!r}. "
+            "Fetch the target and use its full ref or commit ID."
         ) from error
     pending = unselected(selected)
     changes = list(net_changes(proposed_diff(base, head, selected)))

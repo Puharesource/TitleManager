@@ -19,7 +19,8 @@ The scanner checks the versions it uses, including ShellCheck for workflow
 steps. The tests create disposable good and broken files, assert file and
 line diagnostics, and exercise a malformed Astro template.
 
-Pass exact repository paths after `--` or use `--all` for tracked files.
+Pass exact repository paths after `--`. The `--all` option checks tracked files
+and cannot be combined with `--fix`.
 Include deletions and both sides of renames for project checks. The
 `website` and `apps/web-viewer` directory names can also select those
 projects when a shared dependency changes.

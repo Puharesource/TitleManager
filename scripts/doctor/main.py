@@ -59,23 +59,6 @@ def fix(base, head, selected, kotlin, web):
         )
 
 
-def initial_cleanup(args):
-    paths = set(args.files_from.read_text().split("\0")) - {""}
-    tracked = set(scope.git("ls-tree", "-r", "--name-only", "-z", "HEAD").split("\0"))
-    unsafe = (paths - tracked) | (paths & scope.unselected(set(args.include)))
-    if not paths or unsafe:
-        raise ValueError(
-            f"Expected clean tracked paths in manifest, rejected {sorted(unsafe)}"
-        )
-    fix(
-        "HEAD",
-        "HEAD",
-        set(args.include) & paths,
-        scope.kotlin(paths),
-        scope.web_sources(paths),
-    )
-
-
 def inspect_kotlin(plan, selected):
     command = [sys.executable, HERE.parent / "detekt.py", "--base", plan["merge_base"]]
     if not selected:
@@ -149,9 +132,6 @@ def verify(plan, selected, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
-    initial = modes.add_parser("initial-cleanup")
-    initial.add_argument("--files-from", type=Path, required=True)
-    initial.add_argument("--include", action="append", default=[])
     for mode in ("fix", "check", "deep"):
         normal = modes.add_parser(mode)
         normal.add_argument("--target", required=True)
@@ -168,10 +148,6 @@ def main():
         metavar=("TARGET", "CANDIDATE"),
     )
     args = parser.parse_args()
-    if scope.git("rev-parse", "--show-prefix") != "\n":
-        raise ValueError("Run Doctor from the repository root")
-    if args.mode == "initial-cleanup":
-        return initial_cleanup(args)
     selected = set(getattr(args, "include", []))
     plan = scope.preview(args.target, selected)
     if plan["protected"]:
