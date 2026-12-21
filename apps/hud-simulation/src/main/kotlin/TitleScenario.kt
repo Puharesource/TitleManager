@@ -1,7 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
-import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
@@ -226,7 +225,7 @@ class Scenario internal constructor(
             plugin.welcomeWarnings
         ).joinToString("\n").ifEmpty { null }
     val bossBars get() = plugin.bossBars
-    val countdowns get() = GlobalContext.get().get<CountdownService>()
+    val countdowns get() = plugin.countdowns
     val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
 
     private val actionbarOwner by lazy { MockBukkit.createMockPlugin("Viewer") }

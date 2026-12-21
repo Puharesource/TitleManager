@@ -111,7 +111,7 @@ internal fun configurationHelp(model: String, key: String, unit: String?): Strin
 
         "countdown" -> "Name the Countdown that supplies progress."
 
-        "follow" -> "Link a controlled bar to the Countdown's lifetime."
+        "follow" -> "Start and stop a controlled bar with the named Countdown. Omit duration and keep the same link in every world."
 
         "current" -> "Current amount to compare with max."
 
@@ -173,7 +173,7 @@ internal fun configurationHelp(model: String, key: String, unit: String?): Strin
 
         "completedText" -> "Text to show after the timer finishes."
 
-        "milestones" -> "Messages keyed by time remaining."
+        "milestones" -> "Messages keyed by positive time remaining. Use ticks for a tick timer and elapsed units for elapsed timers or deadlines."
 
         "onComplete" -> "Announcement when the timer reaches zero."
 
