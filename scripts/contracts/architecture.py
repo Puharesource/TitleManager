@@ -7,6 +7,7 @@ import sys
 from collections import defaultdict
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
+from zipfile import ZipFile
 
 
 def area(module):
@@ -108,8 +109,13 @@ def main():
                 sys.exit(f"Forbidden dependency {module} -> {target}")
             if module in public and target not in public:
                 sys.exit(f"Unpublished dependency {target} of {module}")
-    for artifact in public.values():
-        check_signatures(artifact)
+    for module, artifact in public.items():
+        if module == ":engine":
+            with ZipFile(artifact) as archive:
+                if any(name.endswith(".class") for name in archive.namelist()):
+                    sys.exit(f"Aggregate must not contain JVM classes in {artifact}")
+        else:
+            check_signatures(artifact)
 
 
 if __name__ == "__main__":

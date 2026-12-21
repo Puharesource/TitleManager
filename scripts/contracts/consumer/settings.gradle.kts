@@ -1,10 +1,19 @@
 rootProject.name = "external-consumer"
-include("animation", "bukkit", "color", "conformance", "expressions", "formatting", "placeholder", "platform", "playback", "presentation", "sidebar", "text", "yaml")
+include("animation", "bom", "bukkit", "color", "conformance", "engine", "expressions", "formatting", "placeholder", "platform", "playback", "presentation", "sidebar", "text", "yaml")
 
 dependencyResolutionManagement {
     repositories {
         exclusiveContent {
-            forRepository { maven(providers.gradleProperty("repository").get()) }
+            forRepository {
+                maven(providers.gradleProperty("repository").get()) {
+                    if (providers.gradleProperty("mavenOnly").isPresent) {
+                        metadataSources {
+                            mavenPom()
+                            ignoreGradleMetadataRedirection()
+                        }
+                    }
+                }
+            }
             filter { includeGroup("dev.tarkan.titlemanager") }
         }
         mavenCentral()
