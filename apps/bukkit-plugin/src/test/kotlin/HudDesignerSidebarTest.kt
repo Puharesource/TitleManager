@@ -32,7 +32,7 @@ class HudDesignerSidebarTest {
             }
             assertContains(reference, "`$prefix.showScore` | Boolean")
         }
-        val example = examples.resolve("columns/scoreboard.yml")
+        val example = examples.resolve("columns/sidebar.yml")
         val file = example.copyTo(folder.resolve("scoreboard.yml"))
         val report = validateOffline(folder, mapOf("vault-economy" to "unavailable", "vault-groups" to "unavailable"))
         assertEquals(0, report.exitCode, report.errors.toString())
@@ -201,7 +201,7 @@ class HudDesignerSidebarTest {
     @Test
     fun `balance requires Vault economy while the alternate Sidebar loads without providers`(@TempDir folder: Path) {
         val file = folder.resolve("scoreboard.yml")
-        examples.resolve("ravenhold-vault/scoreboard.yml").copyTo(file)
+        examples.resolve("ravenhold-vault/sidebar.yml").copyTo(file)
         val withBalance = ConfigurationManager(resources, folder)
         RuntimeConfigurationValidator(vaultEconomyAvailable = true).validate(withBalance, capabilities)
         val failure = assertFailsWith<ConfigurationException> {
@@ -209,7 +209,7 @@ class HudDesignerSidebarTest {
         }
         assertContains(failure.message.orEmpty(), "%{balance}")
 
-        examples.resolve("ravenhold/scoreboard.yml").copyTo(file, overwrite = true)
+        examples.resolve("ravenhold/sidebar.yml").copyTo(file, overwrite = true)
         val fallback = ConfigurationManager(resources, folder)
         RuntimeConfigurationValidator().validate(fallback, capabilities)
         assertContains(fallback.scoreboardConfiguration.content, "%{online}")
@@ -217,7 +217,7 @@ class HudDesignerSidebarTest {
 
     @Test
     fun `reference counts the blank row and prevents installing a sixteenth line`(@TempDir folder: Path) {
-        val example = examples.resolve("ravenhold/scoreboard.yml").readText()
+        val example = examples.resolve("ravenhold/sidebar.yml").readText()
         fun load(extra: Int) {
             val rows = "  Extra\n".repeat(extra)
             folder.resolve("scoreboard.yml").writeText(example.replace("worlds:", rows + "worlds:"))

@@ -59,7 +59,7 @@ class IntegrationScenarioTest {
             example.copyRecursively(root)
             root.resolve("advanced.yml").writeText("usingConfig: true")
             if (!graphics) {
-                root.resolve("scoreboard.yml").writeText(
+                root.resolve("sidebar.yml").writeText(
                     """
                     textFormat: minimessage
                     title: 'Mining targets'

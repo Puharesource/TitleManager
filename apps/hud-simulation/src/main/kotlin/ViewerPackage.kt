@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
+import dev.tarkan.titlemanager.bukkit.configuration.isRenamedConfigurationFile
 import dev.tarkan.titlemanager.bukkit.configuration.isSplitConfigurationFile
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import kotlinx.serialization.json.Json
@@ -169,7 +170,7 @@ private fun checkPath(path: String) {
 }
 
 private fun checkText(path: String, text: String): String {
-    require(text.isNotBlank() && '\u0000' !in text) { "$path is empty or contains binary data." }
+    require((text.isNotBlank() || isRenamedConfigurationFile(path)) && '\u0000' !in text) { "$path is empty or contains binary data." }
     return text
 }
 

@@ -4,6 +4,9 @@ import tailwindcss from "@tailwindcss/vite"
 export default defineConfig({
   build: { inlineStylesheets: "auto" },
   redirects: {
+    "/reference/scoreboard": "/reference/sidebar/",
+    "/reference/announcer": "/reference/announcements/",
+    "/reference/hooks": "/reference/integrations/",
     "/learn/welcome": "/playground/?feature=welcome",
     "/learn/return": "/playground/?example=return",
     "/learn/animate": "/playground/?example=animate",

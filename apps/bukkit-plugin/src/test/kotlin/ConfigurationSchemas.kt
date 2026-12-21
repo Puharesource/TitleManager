@@ -47,7 +47,7 @@ fun main(args: Array<String>) {
     generateConfigurationSchemas(args[0], output)
     val settings = buildJsonObject {
         putJsonObject("yaml.schemas") {
-            for (file in configurationModels.keys) {
+            for (file in ConfigurationFiles.acceptedNames) {
                 put("./${args[2]}/${schemaName(file)}", "**/plugins/TitleManager/$file")
             }
         }
@@ -60,8 +60,11 @@ private fun schemaName(file: String) = file.removeSuffix(".yml") + ".schema.json
 fun generateConfigurationSchemas(version: String, output: Path) {
     output.createDirectories()
     val yaml = Load(LoadSettings.builder().build())
-    for ((file, model) in configurationModels) {
-        val path = ConfigurationFiles.defaultResourcePath(file)
+    val aliases = ConfigurationFiles.historicalNames.entries.associate { (current, historical) -> historical to current }
+    for (file in ConfigurationFiles.acceptedNames) {
+        val current = aliases[file] ?: file
+        val model = configurationModels.getValue(current)
+        val path = ConfigurationFiles.defaultResourcePath(current)
         val example = ConfigurationFiles::class.java.classLoader.getResourceAsStream(path)?.use(yaml::loadFromInputStream)
         val schema = buildJsonObject {
             put("\$schema", "http://json-schema.org/draft-07/schema#")

@@ -84,7 +84,7 @@ export function designFiles(index: number, name: string) {
   const welcome = get("welcome-title")
   const greeting = get("welcome-actionbar")
   const list = get("player-list")
-  const board = get("scoreboard")
+  const board = get("sidebar")
   let subtitle: string, action: string
   const badge = (icon: string, text: string) => icon + "  " + text + "  " + icon
   const tab = (heading: string, line: string, footer: string, updates: string[] | string) => {
@@ -343,7 +343,7 @@ export function designFiles(index: number, name: string) {
   put("welcome-actionbar", greeting)
   put("welcome-title", welcome)
   put("actionbar", { ...common, text: shadow(action) })
-  put("scoreboard", { ...board, ...common })
+  put("sidebar", { ...board, ...common })
   put("player-list", { ...list, ...common })
   return files
 }

@@ -325,7 +325,7 @@ class HudDesignerMigrationTest {
               title: "Old heading"
             """.trimIndent(),
         )
-        examples.resolve("ravenhold/scoreboard.yml").copyTo(folder.resolve("scoreboard.yml"))
+        examples.resolve("ravenhold/sidebar.yml").copyTo(folder.resolve("scoreboard.yml"))
         val playerList = folder.resolve("player-list.yml").createFile()
         val startingFiles = contents(folder)
         val backup = temp.resolve("backup")

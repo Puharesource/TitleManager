@@ -165,7 +165,7 @@ against the original start time.
 Use the [environment scenarios](src/test/kotlin/EnvironmentTest.kt) to try
 the production welcome listener with a temporary configuration directory.
 To show just the welcome title, set `usingConfig: true` in `advanced.yml`
-and `enabled: false` in `player-list.yml`, `scoreboard.yml` and
+and `enabled: false` in `player-list.yml`, `sidebar.yml` and
 `welcome-actionbar.yml`. Also disable `firstJoin.enabled` in
 `welcome-actionbar.yml` as [shown here](SIDEBAR.md#inspect-a-configured-sidebar).
 Save this as `welcome-title.yml`.

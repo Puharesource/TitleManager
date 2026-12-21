@@ -134,7 +134,7 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
 
             assertTrue(plugin.isEnabled)
             assertTrue(dataFolder.resolve("config.yml.legacy-backup").toFile().isFile)
-            assertTrue(dataFolder.resolve("announcer.yml").toFile().isFile)
+            assertTrue(dataFolder.resolve("announcements.yml").toFile().isFile)
             assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
             assertTrue(GlobalContext.get().get<AnnouncerConfiguration>().enabled)
 

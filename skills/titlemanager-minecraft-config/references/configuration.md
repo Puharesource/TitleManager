@@ -1,6 +1,15 @@
 # TitleManager 3.0.0-SNAPSHOT configuration
 
 Use these split files under `plugins/TitleManager/`. Each YAML block is the shipped file.
+Keep existing filenames when editing an installation. Fresh installs use the first name in each pair.
+- `sidebar.yml` or `scoreboard.yml`
+- `announcements.yml` or `announcer.yml`
+- `integrations.yml` or `hooks.yml`
+
+Use just one populated file per pair. If both contain settings, validation reports both names.
+If neither contains settings, TitleManager checks for 2.x migration before creating defaults.
+Renaming alone preserves row order, timing and integration settings.
+
 A star represents a map key such as a world name. Int and Long are whole numbers.
 Fresh installs use `textFormat: minimessage` in `advanced.yml`. Omit the key on upgrades to keep `legacy`.
 Override `textFormat` in an individual feature file. Use `mixed` while moving from ampersand codes to paired tags.
@@ -16,7 +25,7 @@ Keep ambiguous features intact and review the reported paths. Convert one featur
 Check shared animation frames and aliases before moving a mixed feature to minimessage. YAML highlighting cannot validate tags.
 
 Replay the example as a fresh ZIP with [settings](../examples/rich-text/advanced.yml), [Welcome](../examples/rich-text/welcome.yml),
-[Player list](../examples/rich-text/player-list.yml), [Sidebar](../examples/rich-text/scoreboard.yml), [Boss bars](../examples/rich-text/boss-bars.yml)
+[Player list](../examples/rich-text/player-list.yml), [Sidebar](../examples/rich-text/sidebar.yml), [Boss bars](../examples/rich-text/boss-bars.yml)
 and [styles](../examples/rich-text/styles.yml). Include [status](../examples/rich-text/animations/status.txt),
 [rank](../examples/rich-text/animations/rank.txt) and [event](../examples/rich-text/animations/event.txt) under `animations/`.
 Compare Alice and Bob before and after conversion. At tick 22, each sees their name in white and a gold exclamation mark on the Actionbar.
@@ -73,7 +82,7 @@ Named colours and #RRGGBB default to 0.25 opacity. Use 0 to 1 or specify #RRGGBB
 In styles.yml use `shadow: {color: '#663300', opacity: 0.8}`, `shadow: false` or omit the property to inherit.
 
 Try a pulsing Sidebar with [settings](../examples/shadows/advanced.yml), [styles](../examples/shadows/styles.yml),
-[rows](../examples/shadows/scoreboard.yml) and two files under `animations/`, [warning](../examples/shadows/animations/warning.txt)
+[rows](../examples/shadows/sidebar.yml) and two files under `animations/`, [warning](../examples/shadows/animations/warning.txt)
 and [recipient](../examples/shadows/animations/recipient.txt). Import the ZIP as Fresh in the Viewer.
 On 1.21.4 the red shadows pulse every ten ticks while the gradient and dot stay fixed. At tick 44 the
 warning and name lose their shadows. At tick 54 the warning inherits black and the name returns to the client default.
@@ -84,7 +93,7 @@ Omit the shadow on the child span to inherit the parent setting.
 
 ### Animated icons
 
-Replay [the Sidebar](../examples/mining/scoreboard.yml), [icons](../examples/mining/icons.yml) and
+Replay [the Sidebar](../examples/mining/sidebar.yml), [icons](../examples/mining/icons.yml) and
 [target](../examples/mining/animations/target.txt) together. Use MiniMessage or mixed mode.
 Use `<head:%{player}>` for the receiving player or `<head:%{player}:false>` to hide the outer layer.
 Give each icon one sprite or head. Use readable fallback text, or `fallback: ''` beside a visible name.
@@ -96,7 +105,7 @@ live placeholder values and resource pack contents in game.
 ### Named styles
 
 Optionally add `styles.yml` beside `advanced.yml`. In MiniMessage or mixed mode use the same style in several displays.
-For example, set `title: '<style:heading>Online</style>'` in scoreboard.yml and `header: '<style:heading>Hi <green>%{name}</green>!</style>'` in player-list.yml.
+For example, set `title: '<style:heading>Online</style>'` in sidebar.yml and `header: '<style:heading>Hi <green>%{name}</green>!</style>'` in player-list.yml.
 Change the heading color and run `/tm reload` to update both displays. Legacy fields stay unchanged.
 Use case-sensitive names with letters, digits, dots, underscores or hyphens. Omitted properties inherit.
 Set `bold`, `italic`, `underlined`, `strikethrough` or `obfuscated` to false to disable a decoration.
@@ -556,7 +565,7 @@ Send one with `/tm actionbar show Alice reward` or override its duration once wi
 Use `/tm actionbar list`, `active Alice`, `clear Alice` or `clearall` to inspect and clear foreground messages.
 
 Try the [background and reward](../examples/actionbar/actionbar.yml) with its [animation](../examples/actionbar/animations/status.txt),
-[delayed Welcome](../examples/actionbar/welcome-actionbar.yml) and [schedule](../examples/actionbar/announcer.yml).
+[delayed Welcome](../examples/actionbar/welcome-actionbar.yml) and [schedule](../examples/actionbar/announcements.yml).
 In the Viewer, set Bob’s ping to 33 at tick 30. At tick 46 the reward switches directly to `world · 33 ms`.
 Try **Environment → Suspend Actionbar output**. Deadlines still advance while output is suspended.
 
@@ -649,7 +658,7 @@ Boss bars start disabled. Set `enabled: true` to show enabled persistent definit
 Start the animated capacity meter with `/tm bb bc -bar=server-capacity` and the ten-minute event with `/tm bb bc -bar=double-xp`.
 Use `/tm bb remove server-capacity` to end the meter. Verify live counts in game after offline validation.
 For a Viewer replay, zip the [settings](../examples/boss-bars/advanced.yml), [bars](../examples/boss-bars/boss-bars.yml),
-[schedule](../examples/boss-bars/announcer.yml) and [Welcome](../examples/boss-bars/welcome-title.yml).
+[schedule](../examples/boss-bars/announcements.yml) and [Welcome](../examples/boss-bars/welcome-title.yml).
 Import as Fresh on 1.20.4. At tick 22 Race has 75% left. Choose **Environment → Show plugin Boss bar**.
 Quest stays at 50% when Race and fog disappear at tick 82. The Viewer indicates active music without playing audio.
 Use `type: persistent` (default), plain or formatted text and a percentage from 0 to 100. Only timed bars take a positive duration.
@@ -735,7 +744,7 @@ Set `duration` separately at the root, under `firstJoin` or in a world. Omit it 
 With `delayMilliseconds: 2000` and `duration: 5s`, the current Actionbar stays visible for two seconds before the five-second Welcome. The current background then returns.
 Players can toggle Welcomes with `/tm actionbar toggle welcome` or `/tm actionbar toggle` and the background with `/tm actionbar toggle persistent`.
 
-## `scoreboard.yml`
+## `sidebar.yml`
 
 | Key | Type | Unit | Required |
 | --- | --- | --- | --- |
@@ -883,7 +892,7 @@ gradients:
       - 'oklch(80% .3 160)'
 ```
 
-## `announcer.yml`
+## `announcements.yml`
 
 | Key | Type | Unit | Required |
 | --- | --- | --- | --- |
@@ -984,11 +993,11 @@ The validator also checks Countdown milestone, completion and cancellation messa
 Reload keeps the next activation and applies new text then. A changed interval starts over. A new schedule uses its initial delay.
 Removing a schedule drops pending sends and lets visible displays finish. Legacy rotations restart at the first pair after a full interval.
 
-Replay Quest in the Viewer with the [schedule](../examples/announcements/announcer.yml),
+Replay Quest in the Viewer with the [schedule](../examples/announcements/announcements.yml),
 [personal Countdown](../examples/announcements/countdowns.yml), [background](../examples/announcements/actionbar.yml),
 [Boss bar](../examples/announcements/boss-bars.yml) and [settings](../examples/announcements/advanced.yml).
 Include the disabled [Welcome Title](../examples/announcements/welcome-title.yml), [Welcome Actionbar](../examples/announcements/welcome-actionbar.yml),
-[Player list](../examples/announcements/player-list.yml) and [Sidebar](../examples/announcements/scoreboard.yml).
+[Player list](../examples/announcements/player-list.yml) and [Sidebar](../examples/announcements/sidebar.yml).
 At tick 16 run `/tm cd start -player=Alice challenge`. At tick 23 use `/tm ann cancel quests`.
 Alice keeps her personal message while Bob returns to Lobby. Use `/tm ann pause quests` to hold future activations.
 
@@ -1011,7 +1020,7 @@ titles: []
 actionbar: []
 ```
 
-## `hooks.yml`
+## `integrations.yml`
 
 | Key | Type | Unit | Required |
 | --- | --- | --- | --- |
@@ -1055,7 +1064,7 @@ countdowns: {}
 
 Use one positive `duration` or one `deadline` per Countdown. Bare durations count server ticks.
 Set `milestones` to positive, distinct durations on the same clock, each with a message such as `5s: {actionbar: Soon}`.
-For a reusable Announcement, define `messages: {warning: {title: Soon}}` in `announcer.yml` and use `milestones: {5s: warning}` in a Countdown.
+For a reusable Announcement, define `messages: {warning: {title: Soon}}` in `announcements.yml` and use `milestones: {5s: warning}` in a Countdown.
 Use `onComplete: {reference: warning, title: Done}` or `onCancel: {title: Stopped}`. Overrides apply only to that delivery. Schedules can stay disabled.
 Personal messages go only to the timer's player. Delays start at the crossing. Reload updates future messages on active timers.
 Only the latest crossed warning appears. Extending above its threshold arms it again. Restoring a timer skips offline warnings and completions.

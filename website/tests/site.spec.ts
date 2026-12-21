@@ -87,8 +87,8 @@ test("retired lesson bookmarks open the corresponding Playground controls", asyn
     ["welcome", "feature=welcome", "welcome.yml"],
     ["return", "example=return", "welcome.yml"],
     ["animate", "example=animate", "welcome.yml"],
-    ["sidebar", "feature=sidebar", "scoreboard.yml"],
-    ["announce", "feature=announcements", "announcer.yml"],
+    ["sidebar", "feature=sidebar", "sidebar.yml"],
+    ["announce", "feature=announcements", "announcements.yml"],
     ["countdown", "feature=countdown", "countdowns.yml"],
   ]) {
     await page.goto("/learn/" + lesson + "/")
@@ -356,8 +356,8 @@ test("keyboard search, settings, copy and performance", async ({ page, context }
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await page.goto("/reference/")
   await page.locator("#filter").fill("sidebar")
-  await page.locator("#files").getByRole("link", { name: "scoreboard.yml" }).click()
-  await expect(page).toHaveURL("/reference/scoreboard/")
+  await page.locator("#files").getByRole("link", { name: "sidebar.yml" }).click()
+  await expect(page).toHaveURL("/reference/sidebar/")
   await expect(page.locator("#file-8")).toBeVisible()
   await expect(page.locator("#file-8 .mc-sidebar .score")).toHaveText([
     "28 ms",

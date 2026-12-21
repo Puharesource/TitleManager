@@ -138,7 +138,7 @@ export function supportLink(id: Capability) {
 
 const fileFeatures: Record<string, Capability[]> = {
   "welcome.yml": ["title"],
-  "scoreboard.yml": ["sidebar"],
+  "sidebar.yml": ["sidebar"],
   "player-list.yml": ["playerList"],
   "actionbar.yml": ["actionbar"],
   "welcome-actionbar.yml": ["actionbar"],
@@ -166,12 +166,12 @@ export function fieldSupport(file: string, path: string): Capability[] {
   const key = path.split(".").at(-1)!
   if (key === "actionbar" || key === "bossBar") return [key]
   if (file === "boss-bars.yml" && (key === "playMusic" || key === "fog")) return ["effects"]
-  if (file === "scoreboard.yml") {
+  if (file === "sidebar.yml") {
     if (key === "title" || key === "content") return ["lengths"]
     if (["value", "showScore", "showScores", "scoreStyle", "inheritScoreStyle"].includes(key))
       return ["scores"]
   }
-  if (file === "announcer.yml" && key === "chat") return ["clipboard"]
+  if (file === "announcements.yml" && key === "chat") return ["clipboard"]
   if (file === "advanced.yml" && path === "fontFallbacks") return ["fonts"]
   if (file === "icons.yml") {
     if (key === "atlas") return ["atlas"]

@@ -2,6 +2,7 @@ import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.bukkit.animation.ColorCycleAnimation
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.addAnimationFilePlaceholders
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationMigrationException
@@ -27,6 +28,69 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ConfigurationManagerTest {
+    @Test
+    fun `empty documents defer to legacy settings or fresh defaults`(@TempDir root: Path) {
+        for (migrate in listOf(false, true)) {
+            val folder = root.resolve("legacy-$migrate").createDirectories()
+            if (migrate) folder.resolve("config.yml").writeText(LEGACY_CONFIG)
+            folder.resolve("scoreboard.yml").writeText("")
+            folder.resolve("sidebar.yml").writeText("# My Sidebar\n")
+            folder.resolve("announcer.yml").writeText("  \n")
+            folder.resolve("integrations.yml").writeText("")
+
+            val config = ConfigurationManager(classpathResourceProvider(), folder)
+            assertEquals(migrate, config.scoreboardConfiguration.title == "Legacy Board")
+            assertEquals(!migrate, config.hooksConfiguration.combatLogX)
+            assertEquals(!migrate, folder.resolve("welcome.yml").exists())
+            assertTrue(folder.resolve("sidebar.yml").readText().startsWith("# My Sidebar"))
+            assertTrue(folder.resolve("announcements.yml").fileSize() > 0)
+            assertEquals("", folder.resolve("scoreboard.yml").readText())
+            assertEquals("  \n", folder.resolve("announcer.yml").readText())
+        }
+    }
+
+    @Test
+    fun `conflicts identify both names before writing defaults or migration backups`(@TempDir root: Path) {
+        for ((old, current) in listOf(
+            "scoreboard.yml" to "sidebar.yml",
+            "announcer.yml" to "announcements.yml",
+            "hooks.yml" to "integrations.yml",
+        )) {
+            val folder = root.resolve(old).createDirectories()
+            val settings = if (old == "hooks.yml") "combatLogX: false" else "enabled: false"
+            val sources = mapOf(old to settings, current to settings, "config.yml" to LEGACY_CONFIG)
+            for ((file, text) in sources) folder.resolve(file).writeText(text)
+            val failure = assertFailsWith<ConfigurationException> { ConfigurationManager(classpathResourceProvider(), folder) }
+            assertTrue(old in failure.message.orEmpty() && current in failure.message.orEmpty())
+            assertEquals(sources, folder.toFile().listFiles()!!.associate { it.name to it.readText() })
+        }
+    }
+
+    @Test
+    fun `existing settings win over missing or empty counterparts even during 2x migration`(@TempDir root: Path) {
+        for (migrate in listOf(false, true)) {
+            val folder = root.resolve("legacy-$migrate").createDirectories()
+            if (migrate) folder.resolve("config.yml").writeText(LEGACY_CONFIG)
+            folder.resolve("scoreboard.yml").writeText("enabled: false")
+            folder.resolve("announcer.yml").writeText("enabled: true")
+            folder.resolve("announcements.yml").writeText("")
+            folder.resolve("integrations.yml").writeText("combatLogX: true")
+            folder.resolve("hooks.yml").writeText("")
+
+            repeat(2) {
+                val config = ConfigurationManager(classpathResourceProvider(), folder)
+                assertFalse(config.scoreboardConfiguration.enabled)
+                assertTrue(config.announcerConfiguration.enabled)
+                assertTrue(config.hooksConfiguration.combatLogX)
+                assertFalse(folder.resolve("sidebar.yml").exists())
+                assertEquals("", folder.resolve("announcements.yml").readText())
+                assertEquals("", folder.resolve("hooks.yml").readText())
+                assertFalse(folder.resolve("welcome.yml").exists())
+                assertFalse(folder.resolve("config.yml.legacy-backup-1").exists())
+            }
+        }
+    }
+
     @Test
     fun `copies and decodes bundled default configs without a running Bukkit plugin`() {
         val tempDirectory = Files.createTempDirectory("titlemanager-config")
@@ -632,11 +696,11 @@ class ConfigurationManagerTest {
             "placeholder.yml",
             "welcome-title.yml",
             "welcome-actionbar.yml",
-            "scoreboard.yml",
+            "sidebar.yml",
             "gradients.yml",
-            "announcer.yml",
+            "announcements.yml",
             "countdowns.yml",
-            "hooks.yml",
+            "integrations.yml",
         )
 
         const val LEGACY_CONFIG = """

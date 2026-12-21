@@ -1,8 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.diagnostics
 
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.HooksConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
@@ -12,9 +11,7 @@ import org.bukkit.Server
 
 class RuntimeDiagnosticsService(
     private val plugin: TitleManagerPlugin,
-    private val advancedConfiguration: AdvancedConfiguration,
-    private val announcerConfiguration: AnnouncerConfiguration,
-    private val hooksConfiguration: HooksConfiguration,
+    private val configuration: ConfigurationManager,
     private val animationPlaceholderRegistry: AnimationPlaceholderRegistry<PlayerContext>,
     private val runtimeCapabilityRegistry: RuntimeCapabilityRegistry,
     private val runtimeAnimationDiagnostics: RuntimeAnimationDiagnostics,
@@ -25,6 +22,8 @@ class RuntimeDiagnosticsService(
     val hudWarning get() = plugin.hudFormatting.warning
 
     fun snapshot(): DiagnosticsSnapshot {
+        val advancedConfiguration = configuration.advancedConfiguration
+        val announcerConfiguration = configuration.announcerConfiguration
         val announcerEnabled = advancedConfiguration.usingConfig && announcerConfiguration.enabled
 
         return normalSnapshot(
@@ -36,7 +35,8 @@ class RuntimeDiagnosticsService(
             debugEnabled = advancedConfiguration.debug,
             configEnabled = advancedConfiguration.usingConfig,
             bungeeCordEnabled = advancedConfiguration.usingBungeeCord,
-            combatLogXHookEnabled = hooksConfiguration.combatLogX,
+            combatLogXHookEnabled = configuration.hooksConfiguration.combatLogX,
+            integrationsFile = configuration.integrationsFile,
             announcerEnabled = announcerEnabled,
             configuredAnnouncements = announcerConfiguration.announcements.size,
             activeAnnouncements = if (announcerEnabled) {
@@ -69,6 +69,7 @@ class RuntimeDiagnosticsService(
             latestVersion: String? = null,
             updateAvailable: Boolean = false,
             metricsEnabled: Boolean = false,
+            integrationsFile: String = ConfigurationFiles.HOOKS_CONFIGURATION_FILE_NAME,
         ) = DiagnosticsSnapshot(
             mode = DiagnosticsMode.NORMAL,
             pluginVersion = pluginVersion,
@@ -90,7 +91,7 @@ class RuntimeDiagnosticsService(
                     if (bungeeCordEnabled) "active" else "inactive",
                     "plugin messaging",
                 ),
-                server.combatLogXStatus(combatLogXHookEnabled),
+                server.combatLogXStatus(combatLogXHookEnabled, integrationsFile),
                 DiagnosticsStatus(
                     "Announcer",
                     if (announcerEnabled && activeAnnouncements > 0) "active" else "inactive",
@@ -182,8 +183,8 @@ class RuntimeDiagnosticsService(
             }
         }
 
-        private fun Server.combatLogXStatus(hookEnabled: Boolean): DiagnosticsStatus = when {
-            !hookEnabled -> DiagnosticsStatus("CombatLogX", "inactive", "disabled in hooks.yml")
+        private fun Server.combatLogXStatus(hookEnabled: Boolean, integrationsFile: String): DiagnosticsStatus = when {
+            !hookEnabled -> DiagnosticsStatus("CombatLogX", "inactive", "disabled in $integrationsFile")
             !pluginManager.isPluginEnabled("CombatLogX") -> DiagnosticsStatus("CombatLogX", "inactive", "plugin not installed")
             else -> DiagnosticsStatus("CombatLogX", "unsupported", "scoreboard combat suppression pending direct hook")
         }

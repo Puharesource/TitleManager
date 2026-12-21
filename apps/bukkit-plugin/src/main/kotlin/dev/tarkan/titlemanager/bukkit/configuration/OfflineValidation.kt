@@ -33,7 +33,6 @@ import kotlin.io.path.createDirectory
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.exists
-import kotlin.io.path.fileSize
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.listDirectoryEntries
@@ -72,7 +71,7 @@ internal fun invocationError(error: String) = ValidationReport(exitCode = 2, err
 /** Runs the same offline checks for the packaged CLI and Viewer, leaving the candidate untouched. */
 fun validateOffline(candidate: Path, evidence: Map<String, String> = emptyMap()): ValidationReport = runOffline(candidate, evidence, emptySet())
 
-/** Preview by default. Only an explicit apply may replace an existing scoreboard.yml. */
+/** Preview by default. Only an explicit apply may replace the selected Sidebar file. */
 fun convertSidebarOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport = runOffline(candidate, evidence, setOf(Conversion.SIDEBAR), apply)
 
 fun convertAnnouncementsOffline(candidate: Path, evidence: Map<String, String> = emptyMap(), apply: Boolean = false): ValidationReport = runOffline(candidate, evidence, setOf(Conversion.ANNOUNCEMENTS), apply)
@@ -123,13 +122,7 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
     val cleanup = Thread { copy.toFile().deleteRecursively() }
     Runtime.getRuntime().addShutdownHook(cleanup)
     try {
-        val optional = listOf(
-            ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME,
-            ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME,
-            ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME,
-            ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME,
-        )
-        for (name in ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES + optional) {
+        for (name in ConfigurationFiles.acceptedNames + ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME) {
             val file = candidate.resolve(name)
             if (file.notExists(NOFOLLOW_LINKS)) continue
             copyInput(file, copy)
@@ -144,23 +137,23 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
         }
         // Only convert a user-supplied 3.x file, never defaults or a staged 2.x migration.
         val welcomeFile = ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME
-        val boardFile = ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME
-        val newsFile = ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME
         val supplied = if (conversions.isEmpty()) {
             emptySet()
         } else {
             copy.listDirectoryEntries("*.yml")
-                .filter { it.fileSize() > 0 }.map { it.name }.toSet()
+                .filter { !it.isEmptyConfiguration() }.map { it.name }.toSet()
         }
         val split = if (Conversion.WELCOME in conversions && welcomeFile !in supplied) splitWelcomeSources(copy) else null
         val resources = ConfigurationResourceProvider { ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }
         var config = ConfigurationManager(resources, copy)
+        val boardFile = config.sidebarFile
+        val newsFile = config.announcementsFile
         val inputs = if (Conversion.TEXT in conversions) config.featureFormats().keys else setOf(boardFile, newsFile)
         val originals = inputs.intersect(supplied).associateWith { copy.resolve(it).readText() }
         val structural = mutableMapOf<String, String>()
         val sidebar = if (Conversion.SIDEBAR in conversions) {
             originals[boardFile]?.let {
-                convertSidebar(it, config.scoreboardConfiguration)
+                convertSidebar(it, config.scoreboardConfiguration, boardFile)
             }
         } else {
             null
@@ -179,7 +172,7 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
             } catch (failure: Exception) {
                 throw ConfigurationLoadException(newsFile, failure)
             }
-            report.warnings += "announcer.yml: At 20 TPS both interval: 60 and interval: 60s take one minute. " +
+            report.warnings += "$newsFile: At 20 TPS both interval: 60 and interval: 60s take one minute. " +
                 "At 10 TPS the legacy interval takes 120 seconds. The converted interval takes 60 seconds, " +
                 "subject to the next server update. Title phases still count ticks."
         }
@@ -262,7 +255,7 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
         }
         if (split != null) report.welcomeConversion = WelcomeConversion(changes.getValue(welcomeFile), apply)
         if (sidebar != null) report.sidebarConversion = sidebar.copy(proposed = changes.getValue(boardFile), applied = apply)
-        if (newsFile in structural) report.announcementConversion = AnnouncementConversion(changes.getValue(newsFile), apply)
+        if (newsFile in structural) report.announcementConversion = AnnouncementConversion(changes.getValue(newsFile), apply, newsFile)
         if (text.isNotEmpty()) report.textConversion = TextConversion(text, apply)
     } finally {
         copy.toFile().deleteRecursively()

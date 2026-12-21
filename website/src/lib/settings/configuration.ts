@@ -145,7 +145,7 @@ export const configuration: Record<string, Settings> = {
       ),
     ],
   },
-  "hooks.yml": {
+  "integrations.yml": {
     guide: "configuration",
     descriptions: {
       combatLogX:

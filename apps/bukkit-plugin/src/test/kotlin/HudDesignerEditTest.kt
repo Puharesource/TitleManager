@@ -27,7 +27,7 @@ class HudDesignerEditTest {
         examples.resolve("welcome-title.yml").copyTo(welcome)
         ConfigurationManager(resources, folder)
         folder.resolve("animations").createDirectory()
-        for (path in listOf("scoreboard.yml", "player-list.yml", "animations/ravenhold.txt")) {
+        for (path in listOf("sidebar.yml", "player-list.yml", "animations/ravenhold.txt")) {
             examples.resolve("ravenhold/$path").copyTo(folder.resolve(path), overwrite = true)
         }
         val original = contents(folder)

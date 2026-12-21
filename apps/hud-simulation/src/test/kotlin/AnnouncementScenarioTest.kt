@@ -449,6 +449,8 @@ class AnnouncementScenarioTest {
         }
         expectFirstActivation(20, 1200)
         expectFirstActivation(10, 1200)
+        folder.resolve("announcer.yml").toPath().let { java.nio.file.Files.move(it, it.resolveSibling("announcements.yml")) }
+        expectFirstActivation(10, 1200)
         val report = convertAnnouncementsOffline(folder.toPath(), apply = true)
         assertEquals(0, report.exitCode, report.errors.joinToString())
         expectFirstActivation(20, 1200)

@@ -7,7 +7,7 @@ import java.io.File
 
 private val sampleFiles = mapOf(
     "advanced.yml" to "usingConfig: true\nusingBungeeCord: true",
-    "announcer.yml" to "enabled: false",
+    "announcements.yml" to "enabled: false",
     "welcome-title.yml" to """
         delayMilliseconds: 0
         title: '&6Ravenhold'
@@ -28,7 +28,7 @@ private val sampleFiles = mapOf(
         header: '&6&lRavenhold'
         footer: '&7Lobby &f%{online:lobby}'
     """.trimIndent(),
-    "scoreboard.yml" to """
+    "sidebar.yml" to """
         title: '&6Kingdom'
         content: |-
           &7%{world}

@@ -33,6 +33,20 @@ import kotlin.test.assertNull
 
 class ViewerPackageTest {
     @Test
+    fun `a historical Sidebar wins over a blank default in a Viewer package`() {
+        val board = "content: |-\n  Bottom\n  Top"
+        val preview = previewPackage(request(archive("scoreboard.yml" to board, "sidebar.yml" to "")))
+        assertEquals(listOf("Top", "Bottom"), preview.client("Alice").visibleRows())
+        val renamed = previewPackage(request(archive("sidebar.yml" to board)))
+        assertEquals(preview.client("Alice").sidebar, renamed.client("Alice").sidebar)
+        val conflict = assertFailsWith<IllegalArgumentException> {
+            previewPackage(request(archive("scoreboard.yml" to board, "sidebar.yml" to "enabled: false")))
+        }
+        assertContains(conflict.message.orEmpty(), "scoreboard.yml")
+        assertContains(conflict.message.orEmpty(), "sidebar.yml")
+    }
+
+    @Test
     fun `the seeded Welcome design keeps its first visit return and world entry on a legacy server`() {
         val folder = File(System.getProperty("hudExamples"), "welcome/variants")
         val zip = archive(
@@ -455,8 +469,8 @@ class ViewerPackageTest {
         val entries = unzip(download)
         assertEquals(
             setOf(
-                "actionbar.yml", "advanced.yml", "announcer.yml", "boss-bars.yml", "countdowns.yml", "gradients.yml", "hooks.yml", "placeholder.yml", "player-list.yml",
-                "scoreboard.yml", "welcome-title.yml", "welcome-actionbar.yml",
+                "actionbar.yml", "advanced.yml", "announcements.yml", "boss-bars.yml", "countdowns.yml", "gradients.yml", "integrations.yml", "placeholder.yml", "player-list.yml",
+                "sidebar.yml", "welcome-title.yml", "welcome-actionbar.yml",
                 "animations/left-to-right.txt", "animations/right-to-left.txt",
             ),
             entries.keys,

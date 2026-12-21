@@ -81,7 +81,7 @@ test("SDK snapshots name each interface, including Playground and reference cont
     "/docs/server/": ["Minecraft version", "Preview a display"],
     "/docs/troubleshooting/": ["No welcome after joining"],
     "/reference/": ["Filter settings and examples"],
-    "/reference/scoreboard/": ["Filter scoreboard.yml", "Play preview of scoreboard.yml"],
+    "/reference/sidebar/": ["Filter sidebar.yml", "Play preview of sidebar.yml"],
     "/playground/": [
       "Feature",
       "Title",

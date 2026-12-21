@@ -62,7 +62,7 @@ def exercise(run, console, count, phase, retain):
         )
 
     def replace(name, source):
-        for file in ("player-list.yml", "scoreboard.yml"):
+        for file in ("player-list.yml", "sidebar.yml"):
             shutil.copyfile(source / file, config / file)
         verify(name, "tm reload")
 
