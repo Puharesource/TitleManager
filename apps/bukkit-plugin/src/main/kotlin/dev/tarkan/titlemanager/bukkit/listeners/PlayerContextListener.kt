@@ -86,6 +86,7 @@ internal class PlayerContextListener(
         registerEventExecutor<PlayerQuitEvent> { event ->
             inputs.value.rosterChanged()
             plugin.ownedCountdowns.connectionChanged(event.player.uniqueId, online = false)
+            if (playerContextManager.current(event.player)?.awaitingPreferences == true) playerStorage.unload(event.player.uniqueId)
             playerContextManager.removeContext(event.player)
         }
     }

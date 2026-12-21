@@ -81,8 +81,10 @@ import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholder
 import dev.tarkan.titlemanager.selection.SelectionHistory
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import org.bukkit.entity.Player
 import org.bukkit.event.HandlerList
 import org.bukkit.plugin.ServicePriority
@@ -420,12 +422,40 @@ open class TitleManagerPlugin : JavaPlugin() {
         if (changes.bossBars) configureBossBars(configurationManager, runtimeCapabilities, playerContextManager)
         for (player in server.onlinePlayers) {
             val context = playerContextManager.getContext(player)
-            if (starting) context.optionalBossBarsVisible = runBlocking { playerStorage.load(player.uniqueId) }.isBossBarEnabled
-            context.reload(changes)
-            if (changes.bossBars) bossBars.join(context)
+            if (starting) {
+                loadOnlinePlayer(context, changes)
+            } else {
+                context.reload(changes)
+                if (changes.bossBars && !context.awaitingPreferences) bossBars.join(context)
+            }
         }
         if (advancedConfiguration.usingConfig) {
             if (changes.announcements) announcer.start() else announcer.restartLegacy()
+        }
+    }
+
+    private fun loadOnlinePlayer(context: PlayerContext, changes: ConfigurationChanges) {
+        val services = runtime
+        val player = context.player
+        val id = player.uniqueId
+        context.awaitingPreferences = true
+        // Enqueue the read before a quit can retire this visit. Only the storage worker touches the store.
+        services.workers.scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val result = runCatching { services.storage.load(id) }
+            // Even a synchronously failed read must wait until enable has finished before disabling.
+            yield()
+            services.workers.onMain {
+                if (active !== services || services.contexts.current(player) !== context || server.getPlayer(id) !== player) return@onMain
+                result.exceptionOrNull()?.let { failure ->
+                    logger.severe("Cannot load player preferences for $id: ${failure.message}")
+                    server.pluginManager.disablePlugin(this@TitleManagerPlugin)
+                    return@onMain
+                }
+                context.awaitingPreferences = false
+                context.optionalBossBarsVisible = services.storage.get(id).isBossBarEnabled
+                context.reload(changes)
+                bossBars.join(context)
+            }
         }
     }
 

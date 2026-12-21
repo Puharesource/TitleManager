@@ -1510,6 +1510,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
     internal fun bossBarText(frame: HudFrame, format: TextFormat?) = delivery(frame.component(format), "Boss bar", plugin.paperComponents != null)
 
+    internal var awaitingPreferences = false
     internal var optionalBossBarsVisible = true
     private val bossBars = mutableSetOf<BossBarSession>()
     private fun onMainThread(action: () -> Unit) = callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD, action)
@@ -1525,6 +1526,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         runtime = plugin.runtime.settings
         if (changes.rendering) snapshot = null
         if (changes.changedFonts.isNotEmpty()) installedSidebar?.refreshFonts(changes.changedFonts)
+        if (awaitingPreferences) return
         // An unseen unified Welcome is withdrawn. Split-file messages already
         // accepted on this connection keep their original delay and lifetime.
         discardUnseenWelcomeActionbar()

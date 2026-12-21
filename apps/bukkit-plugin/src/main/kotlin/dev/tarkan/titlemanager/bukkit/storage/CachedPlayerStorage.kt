@@ -17,7 +17,11 @@ internal class CachedPlayerStorage(private val persistence: PlayerPersistence<Pl
     override fun get(player: Player) = get(player.uniqueId)
 
     @Synchronized
-    override fun get(uuid: UUID): PlayerInfo = requireNotNull(cache[uuid]) { "UUID '$uuid' doesn't exist in cache" }.info
+    override fun get(uuid: UUID): PlayerInfo {
+        val state = cache[uuid]
+        if (state == null && uuid in pending) throw UnsupportedOperationException("Player preferences are loading. Please try again.")
+        return requireNotNull(state) { "UUID '$uuid' doesn't exist in cache" }.info
+    }
 
     override suspend fun load(uuid: UUID): PlayerInfo {
         val visit = Any()

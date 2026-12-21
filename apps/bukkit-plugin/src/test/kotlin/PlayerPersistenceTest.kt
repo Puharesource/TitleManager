@@ -17,7 +17,7 @@ import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class PlayerPersistenceTest {
+class PlayerPersistenceTest : TitleManagerPluginMockBukkitTestSupport() {
     class Store : PlayerStore<PlayerInfo, SelectionHistory> {
         val players = mutableMapOf<String, PlayerInfo>()
         val reading = CountDownLatch(1)
@@ -51,6 +51,36 @@ class PlayerPersistenceTest {
             PlayerPersistence.owned({ store }) { throw it }
         } else {
             PlayerPersistence.borrowed(store) { throw it }
+        }
+    }
+
+    @Test
+    fun `an existing player can keep ticking and reload while startup storage is blocked`() {
+        val server = MockBukkit.mock()
+        val host = server.pluginManager.loadPlugin(Host::class.java, emptyArray()) as Host
+        host.store.release = CountDownLatch(1)
+        try {
+            val alice = CapturingPlayerMock(server, "Alice")
+            server.addPlayer(alice)
+            val bob = server.addPlayer("Bob")
+            host.dataFolder.mkdirs()
+            val list = host.dataFolder.resolve("player-list.yml")
+            list.writeText("header: Old")
+            server.pluginManager.enablePlugin(host)
+            assertTrue(host.store.reading.await(5, TimeUnit.SECONDS))
+            performMockBukkitTick()
+            assertTrue(bob.disconnect())
+            list.writeText("header: Current")
+            host.reload()
+            assertTrue(alice.playerLists.isEmpty())
+            host.store.release.countDown()
+            assertEquals("Current", awaitNextPlayerList(alice).header)
+            val storage = host.runtime.storage
+            runBlocking { storage.load(UUID.randomUUID()) }
+            assertFails { storage.get(bob) }
+        } finally {
+            host.store.release.countDown()
+            MockBukkit.unmock()
         }
     }
 
@@ -122,8 +152,8 @@ class PlayerPersistenceTest {
                 val host = server.pluginManager.loadPlugin(Host::class.java, emptyArray()) as Host
                 host.owns = owns
                 host.store.fail = true
-                val failure = assertFails { server.pluginManager.enablePlugin(host) }
-                assertTrue(generateSequence(failure) { it.cause }.any { it.message == "Unavailable player store" }, failure.toString())
+                server.pluginManager.enablePlugin(host)
+                assertEventually { assertFalse(host.isEnabled) }
                 assertEquals(if (owns) 1 else 0, host.store.closes)
                 server.pluginManager.disablePlugin(host)
                 assertEquals(if (owns) 1 else 0, host.store.closes)
