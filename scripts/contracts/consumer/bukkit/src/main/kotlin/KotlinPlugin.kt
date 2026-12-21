@@ -2,6 +2,8 @@ package consumer
 
 import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.bukkit.api.HudText
+import dev.tarkan.titlemanager.engine.placeholder.ExpressionParser
+import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.minecraft.formatting.MinecraftText
 import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.richText
@@ -21,4 +23,10 @@ fun checkIcon() {
 fun checkGradient() {
     val gradient = TitleManagerCoreApi.createGradient(arrayOf("#000000", "#ffffff"), "OKLCH Long")
     check(gradient.sampleRgb(.5) == 0x636363)
+}
+
+fun checkExpressions() {
+    val braces = ExpressionParser { listOf(Variable(it.removeSurrounding("{{", "}}").trim(), null)) }
+    val node = TitleManagerCoreApi.parseQualifiedAnimationText("%{bank::coins}", 1).lines.single().nodes.single()
+    check(braces.parse("{{ bank:coins }}").single() == Variable(node.id, node.data))
 }

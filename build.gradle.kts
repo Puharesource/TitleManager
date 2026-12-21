@@ -32,6 +32,7 @@ val publicModules = setOf(
     ":engine:color",
     ":engine:placeholder",
     ":engine:text",
+    ":minecraft:expressions",
     ":minecraft:formatting",
     ":minecraft:platform",
     ":modules:core",
@@ -245,6 +246,7 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
         ":minecraft:formatting:dokkaGeneratePublicationHtml",
         ":engine:text:dokkaGeneratePublicationHtml",
         ":engine:placeholder:dokkaGeneratePublicationHtml",
+        ":minecraft:expressions:dokkaGeneratePublicationHtml",
         ":minecraft:platform:dokkaGeneratePublicationHtml",
         ":modules:core:dokkaGeneratePublicationHtml",
         ":modules:bukkit:api:dokkaGeneratePublicationHtml",
@@ -269,6 +271,9 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
     }
     into("kotlin/engine-color") {
         from(layout.projectDirectory.dir("engine/color/build/dokka/html"))
+    }
+    into("kotlin/minecraft-expressions") {
+        from(layout.projectDirectory.dir("minecraft/expressions/build/dokka/html"))
     }
     into("kotlin/minecraft-platform") {
         from(layout.projectDirectory.dir("minecraft/platform/build/dokka/html"))

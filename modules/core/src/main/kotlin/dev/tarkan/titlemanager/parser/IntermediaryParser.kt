@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.parser
 
+import dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar
 import dev.tarkan.titlemanager.time.Timing
 
 /**
@@ -7,7 +8,10 @@ import dev.tarkan.titlemanager.time.Timing
  *
  * @property timingScale A scaling factor applied to all parsed timings. Defaults to `1u`.
  */
-class IntermediaryParser(private val timingScale: UInt = 1u) {
+class IntermediaryParser(
+    private val timingScale: UInt = 1u,
+    private val grammar: MinecraftGrammar = MinecraftGrammar.LEGACY,
+) {
     private companion object {
         /**
          * Regex for parsing lines with fade-in, stay, and fade-out timings.
@@ -77,7 +81,7 @@ class IntermediaryParser(private val timingScale: UInt = 1u) {
             return parseSimpleLineRegex(matchResult)
         }
 
-        return IntermediaryParsedAnimationLine(previousTiming, line)
+        return IntermediaryParsedAnimationLine(previousTiming, line, grammar)
     }
 
     /**
@@ -94,7 +98,7 @@ class IntermediaryParser(private val timingScale: UInt = 1u) {
 
         val timing = Timing(fadeIn, stay, fadeOut) * timingScale
 
-        return IntermediaryParsedAnimationLine(timing, text)
+        return IntermediaryParsedAnimationLine(timing, text, grammar)
     }
 
     /**
@@ -109,6 +113,6 @@ class IntermediaryParser(private val timingScale: UInt = 1u) {
 
         val timing = Timing.createStatic(stay, timingScale)
 
-        return IntermediaryParsedAnimationLine(timing, text)
+        return IntermediaryParsedAnimationLine(timing, text, grammar)
     }
 }
