@@ -24,6 +24,8 @@ internal fun configurationHelp(model: String, key: String, unit: String?): Strin
 
         "enabled" -> "Turn this feature or entry on or off."
 
+        "schemaVersion" -> "Sidebar format version. Use 1 or omit it to keep existing behaviour."
+
         "configVersion" -> "Configuration version used for upgrades."
 
         "refreshIntervalsMilliseconds" -> "Refresh each external placeholder every 100 to 86400000 milliseconds. The default is 1000."

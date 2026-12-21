@@ -122,6 +122,8 @@ class ConfigurationSchemaTest {
         assertAgreement(
             "scoreboard.yml",
             "rows: ['Top', {text: Bottom, showScore: false}]\nworlds: {hub: {content: Legacy}}" to true,
+            "schemaVersion: 1\nconfigVersion: 7\ncontent: Legacy" to true,
+            "schemaVersion: 2\nrows: []" to false,
             "content: Legacy\nrows: [New]" to false,
             "worlds: {hub: {rows: [{showScore: [true]}]}}" to false,
             "rows: [${List(16) { "Row" }.joinToString()}]" to false,

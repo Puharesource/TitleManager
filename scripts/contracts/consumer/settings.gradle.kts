@@ -1,5 +1,5 @@
 rootProject.name = "external-consumer"
-include("animation", "bukkit", "color", "expressions", "formatting", "placeholder", "platform", "playback", "presentation", "sidebar", "text")
+include("animation", "bukkit", "color", "expressions", "formatting", "placeholder", "platform", "playback", "presentation", "sidebar", "text", "yaml")
 
 dependencyResolutionManagement {
     repositories {

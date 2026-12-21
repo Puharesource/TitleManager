@@ -1,0 +1,99 @@
+public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/ContentCompiler {
+	public abstract fun compile (Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;)Ldev/tarkan/titlemanager/engine/playback/Content;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebar {
+	public final fun getDefinition ()Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;
+	public final fun getEnabled ()Z
+	public final fun getMode ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
+	public final fun getRows ()Ljava/util/List;
+	public final fun getScoreStyle ()Ldev/tarkan/titlemanager/engine/text/RichStyle;
+	public final fun getShowScores ()Z
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getUpdateIntervalMilliseconds ()J
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars {
+	public final fun getMain ()Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebar;
+	public final fun getWorlds ()Ljava/util/Map;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SidebarRowSource {
+	public final fun getFallback ()Ljava/lang/String;
+	public final fun getScoreStyle ()Ljava/lang/String;
+	public final fun getShowScore ()Ljava/lang/Boolean;
+	public final fun getText ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SidebarSettings {
+	public final fun getContent ()Ljava/lang/String;
+	public final fun getEnabled ()Ljava/lang/Boolean;
+	public final fun getInheritScoreStyle ()Ljava/lang/Boolean;
+	public final fun getRows ()Ljava/util/List;
+	public final fun getScoreStyle ()Ljava/lang/String;
+	public final fun getShowScores ()Ljava/lang/Boolean;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getUpdateIntervalMilliseconds ()Ljava/lang/Long;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SidebarSource {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)V
+	public final fun getConfigVersion ()Ljava/lang/Integer;
+	public final fun getMain ()Ldev/tarkan/titlemanager/minecraft/authoring/SidebarSettings;
+	public final fun getSchemaVersion ()Ljava/lang/Integer;
+	public final fun getSource ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
+	public final fun getTextFormat ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
+	public final fun getWorlds ()Ljava/util/Map;
+	public final fun resolve ()Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Ldev/tarkan/titlemanager/minecraft/authoring/ContentCompiler;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SourceException : java/lang/IllegalArgumentException {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/lang/String;)V
+	public final fun getLocation ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;
+	public final fun getProblem ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SourceLocation {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public final fun getColumn ()Ljava/lang/Integer;
+	public final fun getLine ()Ljava/lang/Integer;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class dev/tarkan/titlemanager/minecraft/authoring/SourceValue {
+	public synthetic fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun boolean ()Z
+	public final fun fail (Ljava/lang/String;)Ljava/lang/Void;
+	public final fun getLocation ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;
+	public final fun integer ()I
+	public final fun long ()J
+	public final fun mapping ()Ljava/util/Map;
+	public final fun mapping (Ljava/util/Set;)Ljava/util/Map;
+	public final fun sequence ()Ljava/util/List;
+	public final fun text ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Mapping : dev/tarkan/titlemanager/minecraft/authoring/SourceValue {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/util/Map;)V
+	public final fun getEntries ()Ljava/util/Map;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Null : dev/tarkan/titlemanager/minecraft/authoring/SourceValue {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;)V
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar : dev/tarkan/titlemanager/minecraft/authoring/SourceValue {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/lang/String;)V
+	public final fun getValue ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Sequence : dev/tarkan/titlemanager/minecraft/authoring/SourceValue {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/util/List;)V
+	public final fun getItems ()Ljava/util/List;
+}
+

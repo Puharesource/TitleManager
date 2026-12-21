@@ -209,6 +209,7 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Set `showScore` on a row to override `showScores`. Worlds inherit settings and replace whole row lists.")
     appendLine("Legacy `content` starts at the bottom, shows scores by default and replaces the whole layout per world.")
     appendLine("Omitting `worlds` keeps the legacy Nether override for `content` only.")
+    appendLine("Applying a conversion saves the original as `sidebar.yml.backup` or `scoreboard.yml.backup`, adding a number if needed.")
     appendLine("Preview with `--sidebar-rows=preview` before using `--sidebar-rows=apply`. A world can set `inheritScoreStyle: false` to keep native numbers under a styled main layout.")
     section(files.GRADIENTS_CONFIGURATION_FILE_NAME, resources)
     section(files.ANNOUNCER_CONFIGURATION_FILE_NAME, resources)

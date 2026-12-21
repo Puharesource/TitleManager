@@ -246,7 +246,7 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
                     writeWelcome(candidate, split, value)
                 } else {
                     try {
-                        candidate.resolve(name).replaceValidated(originals.getValue(name), value)
+                        candidate.resolve(name).replaceValidated(originals.getValue(name), value, backup = name == boardFile)
                     } catch (failure: Exception) {
                         throw ConfigurationLoadException(name, failure)
                     }

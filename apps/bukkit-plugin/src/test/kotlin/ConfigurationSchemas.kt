@@ -165,6 +165,8 @@ private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject =
             put("minimum", 0)
         }
 
+        key == "schemaVersion" -> put("const", 1)
+
         key == "selection" -> choices(SelectionStrategy.entries.map { it.name.lowercase() })
 
         key == "colorSpace" -> choices(listOf("HSL", "HSL Long", "OKLCH", "OKLCH Long"))

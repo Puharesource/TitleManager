@@ -1,0 +1,153 @@
+// Klib ABI Dump
+// Targets: [js]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.tarkan.titlemanager:authoring>
+abstract fun interface dev.tarkan.titlemanager.minecraft.authoring/ContentCompiler { // dev.tarkan.titlemanager.minecraft.authoring/ContentCompiler|null[0]
+    abstract fun compile(kotlin/String, dev.tarkan.titlemanager.minecraft.formatting/TextMode, dev.tarkan.titlemanager.minecraft.authoring/SourceLocation?): dev.tarkan.titlemanager.engine.playback/Content // dev.tarkan.titlemanager.minecraft.authoring/ContentCompiler.compile|compile(kotlin.String;dev.tarkan.titlemanager.minecraft.formatting.TextMode;dev.tarkan.titlemanager.minecraft.authoring.SourceLocation?){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar { // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar|null[0]
+    final val definition // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.definition|{}definition[0]
+        final fun <get-definition>(): dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDefinition // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.definition.<get-definition>|<get-definition>(){}[0]
+    final val enabled // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.enabled|{}enabled[0]
+        final fun <get-enabled>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val mode // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.mode|{}mode[0]
+        final fun <get-mode>(): dev.tarkan.titlemanager.minecraft.formatting/TextMode // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.mode.<get-mode>|<get-mode>(){}[0]
+    final val rows // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.rows|{}rows[0]
+        final fun <get-rows>(): kotlin.collections/List<dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource>? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.rows.<get-rows>|<get-rows>(){}[0]
+    final val scoreStyle // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.scoreStyle|{}scoreStyle[0]
+        final fun <get-scoreStyle>(): dev.tarkan.titlemanager.engine.text/RichStyle? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.scoreStyle.<get-scoreStyle>|<get-scoreStyle>(){}[0]
+    final val showScores // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.showScores|{}showScores[0]
+        final fun <get-showScores>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.showScores.<get-showScores>|<get-showScores>(){}[0]
+    final val title // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.title|{}title[0]
+        final fun <get-title>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.title.<get-title>|<get-title>(){}[0]
+    final val updateIntervalMilliseconds // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.updateIntervalMilliseconds|{}updateIntervalMilliseconds[0]
+        final fun <get-updateIntervalMilliseconds>(): kotlin/Long // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.updateIntervalMilliseconds.<get-updateIntervalMilliseconds>|<get-updateIntervalMilliseconds>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars { // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars|null[0]
+    final val main // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars.main|{}main[0]
+        final fun <get-main>(): dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars.main.<get-main>|<get-main>(){}[0]
+    final val worlds // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars.worlds|{}worlds[0]
+        final fun <get-worlds>(): kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar> // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars.worlds.<get-worlds>|<get-worlds>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource { // dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource|null[0]
+    final val fallback // dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource.fallback|{}fallback[0]
+        final fun <get-fallback>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource.fallback.<get-fallback>|<get-fallback>(){}[0]
+    final val scoreStyle // dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource.scoreStyle|{}scoreStyle[0]
+        final fun <get-scoreStyle>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource.scoreStyle.<get-scoreStyle>|<get-scoreStyle>(){}[0]
+    final val showScore // dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource.showScore|{}showScore[0]
+        final fun <get-showScore>(): kotlin/Boolean? // dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource.showScore.<get-showScore>|<get-showScore>(){}[0]
+    final val text // dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource.text|{}text[0]
+        final fun <get-text>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource.text.<get-text>|<get-text>(){}[0]
+    final val value // dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource.value|{}value[0]
+        final fun <get-value>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource.value.<get-value>|<get-value>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings { // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings|null[0]
+    final val content // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.content|{}content[0]
+        final fun <get-content>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.content.<get-content>|<get-content>(){}[0]
+    final val enabled // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.enabled|{}enabled[0]
+        final fun <get-enabled>(): kotlin/Boolean? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val inheritScoreStyle // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.inheritScoreStyle|{}inheritScoreStyle[0]
+        final fun <get-inheritScoreStyle>(): kotlin/Boolean? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.inheritScoreStyle.<get-inheritScoreStyle>|<get-inheritScoreStyle>(){}[0]
+    final val rows // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.rows|{}rows[0]
+        final fun <get-rows>(): kotlin.collections/List<dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource>? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.rows.<get-rows>|<get-rows>(){}[0]
+    final val scoreStyle // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.scoreStyle|{}scoreStyle[0]
+        final fun <get-scoreStyle>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.scoreStyle.<get-scoreStyle>|<get-scoreStyle>(){}[0]
+    final val showScores // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.showScores|{}showScores[0]
+        final fun <get-showScores>(): kotlin/Boolean? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.showScores.<get-showScores>|<get-showScores>(){}[0]
+    final val title // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.title|{}title[0]
+        final fun <get-title>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.title.<get-title>|<get-title>(){}[0]
+    final val updateIntervalMilliseconds // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.updateIntervalMilliseconds|{}updateIntervalMilliseconds[0]
+        final fun <get-updateIntervalMilliseconds>(): kotlin/Long? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.updateIntervalMilliseconds.<get-updateIntervalMilliseconds>|<get-updateIntervalMilliseconds>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/SidebarSource { // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource|null[0]
+    constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/SourceValue) // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.SourceValue){}[0]
+
+    final val configVersion // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.configVersion|{}configVersion[0]
+        final fun <get-configVersion>(): kotlin/Int? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.configVersion.<get-configVersion>|<get-configVersion>(){}[0]
+    final val main // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.main|{}main[0]
+        final fun <get-main>(): dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.main.<get-main>|<get-main>(){}[0]
+    final val schemaVersion // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.schemaVersion|{}schemaVersion[0]
+        final fun <get-schemaVersion>(): kotlin/Int? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.schemaVersion.<get-schemaVersion>|<get-schemaVersion>(){}[0]
+    final val source // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.source|{}source[0]
+        final fun <get-source>(): dev.tarkan.titlemanager.minecraft.authoring/SourceValue // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.source.<get-source>|<get-source>(){}[0]
+    final val textFormat // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.textFormat|{}textFormat[0]
+        final fun <get-textFormat>(): dev.tarkan.titlemanager.minecraft.formatting/TextMode? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.textFormat.<get-textFormat>|<get-textFormat>(){}[0]
+    final val worlds // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.worlds|{}worlds[0]
+        final fun <get-worlds>(): kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings>? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.worlds.<get-worlds>|<get-worlds>(){}[0]
+
+    final fun resolve(): dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.resolve|resolve(){}[0]
+    final fun resolve(dev.tarkan.titlemanager.minecraft.formatting/TextMode): dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.resolve|resolve(dev.tarkan.titlemanager.minecraft.formatting.TextMode){}[0]
+    final fun resolve(dev.tarkan.titlemanager.minecraft.formatting/TextMode, dev.tarkan.titlemanager.minecraft.authoring/ContentCompiler): dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars // dev.tarkan.titlemanager.minecraft.authoring/SidebarSource.resolve|resolve(dev.tarkan.titlemanager.minecraft.formatting.TextMode;dev.tarkan.titlemanager.minecraft.authoring.ContentCompiler){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/SourceException : kotlin/IllegalArgumentException { // dev.tarkan.titlemanager.minecraft.authoring/SourceException|null[0]
+    constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/SourceLocation, kotlin/String) // dev.tarkan.titlemanager.minecraft.authoring/SourceException.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.SourceLocation;kotlin.String){}[0]
+
+    final val location // dev.tarkan.titlemanager.minecraft.authoring/SourceException.location|{}location[0]
+        final fun <get-location>(): dev.tarkan.titlemanager.minecraft.authoring/SourceLocation // dev.tarkan.titlemanager.minecraft.authoring/SourceException.location.<get-location>|<get-location>(){}[0]
+    final val problem // dev.tarkan.titlemanager.minecraft.authoring/SourceException.problem|{}problem[0]
+        final fun <get-problem>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/SourceException.problem.<get-problem>|<get-problem>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/SourceLocation { // dev.tarkan.titlemanager.minecraft.authoring/SourceLocation|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Int?, kotlin/Int?) // dev.tarkan.titlemanager.minecraft.authoring/SourceLocation.<init>|<init>(kotlin.String;kotlin.String;kotlin.Int?;kotlin.Int?){}[0]
+
+    final val column // dev.tarkan.titlemanager.minecraft.authoring/SourceLocation.column|{}column[0]
+        final fun <get-column>(): kotlin/Int? // dev.tarkan.titlemanager.minecraft.authoring/SourceLocation.column.<get-column>|<get-column>(){}[0]
+    final val line // dev.tarkan.titlemanager.minecraft.authoring/SourceLocation.line|{}line[0]
+        final fun <get-line>(): kotlin/Int? // dev.tarkan.titlemanager.minecraft.authoring/SourceLocation.line.<get-line>|<get-line>(){}[0]
+    final val name // dev.tarkan.titlemanager.minecraft.authoring/SourceLocation.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/SourceLocation.name.<get-name>|<get-name>(){}[0]
+    final val path // dev.tarkan.titlemanager.minecraft.authoring/SourceLocation.path|{}path[0]
+        final fun <get-path>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/SourceLocation.path.<get-path>|<get-path>(){}[0]
+
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/SourceLocation.toString|toString(){}[0]
+}
+
+sealed class dev.tarkan.titlemanager.minecraft.authoring/SourceValue { // dev.tarkan.titlemanager.minecraft.authoring/SourceValue|null[0]
+    final val location // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.location|{}location[0]
+        final fun <get-location>(): dev.tarkan.titlemanager.minecraft.authoring/SourceLocation // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.location.<get-location>|<get-location>(){}[0]
+
+    final fun boolean(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.boolean|boolean(){}[0]
+    final fun fail(kotlin/String): kotlin/Nothing // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.fail|fail(kotlin.String){}[0]
+    final fun integer(): kotlin/Int // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.integer|integer(){}[0]
+    final fun long(): kotlin/Long // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.long|long(){}[0]
+    final fun mapping(): kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/SourceValue> // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.mapping|mapping(){}[0]
+    final fun mapping(kotlin.collections/Set<kotlin/String>): kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/SourceValue> // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.mapping|mapping(kotlin.collections.Set<kotlin.String>){}[0]
+    final fun sequence(): kotlin.collections/List<dev.tarkan.titlemanager.minecraft.authoring/SourceValue> // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.sequence|sequence(){}[0]
+    final fun text(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.text|text(){}[0]
+
+    final class Mapping : dev.tarkan.titlemanager.minecraft.authoring/SourceValue { // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Mapping|null[0]
+        constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/SourceLocation, kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/SourceValue>) // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Mapping.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.SourceLocation;kotlin.collections.Map<kotlin.String,dev.tarkan.titlemanager.minecraft.authoring.SourceValue>){}[0]
+
+        final val entries // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Mapping.entries|{}entries[0]
+            final fun <get-entries>(): kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/SourceValue> // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Mapping.entries.<get-entries>|<get-entries>(){}[0]
+    }
+
+    final class Null : dev.tarkan.titlemanager.minecraft.authoring/SourceValue { // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Null|null[0]
+        constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/SourceLocation) // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Null.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.SourceLocation){}[0]
+    }
+
+    final class Scalar : dev.tarkan.titlemanager.minecraft.authoring/SourceValue { // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar|null[0]
+        constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/SourceLocation, kotlin/String) // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.SourceLocation;kotlin.String){}[0]
+
+        final val value // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.value|{}value[0]
+            final fun <get-value>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.value.<get-value>|<get-value>(){}[0]
+    }
+
+    final class Sequence : dev.tarkan.titlemanager.minecraft.authoring/SourceValue { // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Sequence|null[0]
+        constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/SourceLocation, kotlin.collections/List<dev.tarkan.titlemanager.minecraft.authoring/SourceValue>) // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Sequence.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.SourceLocation;kotlin.collections.List<dev.tarkan.titlemanager.minecraft.authoring.SourceValue>){}[0]
+
+        final val items // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Sequence.items|{}items[0]
+            final fun <get-items>(): kotlin.collections/List<dev.tarkan.titlemanager.minecraft.authoring/SourceValue> // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Sequence.items.<get-items>|<get-items>(){}[0]
+    }
+}
