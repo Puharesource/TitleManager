@@ -29,6 +29,27 @@ import kotlin.test.assertTrue
 
 class InstalledSidebarTest {
     @Test
+    fun `a failed timed row leaves the heading on its original timeline`() {
+        val heading = typewriter("Shop", 100)
+        val broken = Content { time, _ ->
+            check(time == 0L) { "Balance unavailable" }
+            AnimationFrame(RichText("Coins"), 100)
+        }
+        val design = SidebarDefinition.builder().heading(Content { time, _ -> heading.frameAt(time) }).row(SidebarLine(broken)).build()
+        val trace = scenario("1.20.4") {
+            val alice = join("Alice")
+            TitleManagerServices.requireFor(MockBukkit.createMockPlugin()).sidebars.show(alice, design)
+            advanceTo(2)
+            assertEquals("S", client("Alice").sidebar!!.title)
+            advanceTo(8)
+            assertEquals(Sidebar("Shop", listOf(SidebarRow("Coins", null))), client("Alice").sidebar)
+            advanceTo(60)
+        }
+        assertEquals(4, trace.work(2L..8).conversions)
+        assertEquals(HudWork(), trace.work(9L..60))
+    }
+
+    @Test
     fun `a shared Shop has independent owners and no recurring work`() {
         val design = SidebarDefinition.builder().heading("Shop").row("Coins", "10").row("").row("Home").build()
         val shop = Sidebar("Shop", listOf(SidebarRow("Coins", 2, "10"), SidebarRow("", null), SidebarRow("Home", null)))

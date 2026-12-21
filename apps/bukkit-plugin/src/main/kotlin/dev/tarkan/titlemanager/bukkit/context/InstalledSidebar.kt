@@ -21,6 +21,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
+import java.util.logging.Level
 
 private val emptyText = RichText()
 internal val nativeScoreStyle = RichStyle()
@@ -81,13 +82,19 @@ internal class InstalledSidebar(
 
     private fun refresh(live: Live, request: Request?) = observe {
         if (live !== current || !player.isOnline || player.server.getPlayer(player.uniqueId) !== player) return@observe
-        live.playback.advanceTo(plugin.elapsedMilliseconds() - live.start)
-        if (request != null) live.playback.changed(player, request)
-        if (live.dirty && live === current) {
-            live.dirty = false
-            display(live.instance.current)
+        try {
+            live.playback.advanceTo(plugin.elapsedMilliseconds() - live.start)
+            if (request != null) live.playback.changed(player, request)
+        } finally {
+            // Playback retires failing fields after advancing their healthy siblings.
+            if (live === current) {
+                schedule(live)
+                if (live.dirty) {
+                    live.dirty = false
+                    display(live.instance.current)
+                }
+            }
         }
-        if (live === current) schedule(live)
     }
 
     private fun schedule(live: Live) {
@@ -100,7 +107,11 @@ internal class InstalledSidebar(
             scheduler.onMain {
                 if (current === live) {
                     wake = null
-                    refresh(live, null)
+                    try {
+                        refresh(live, null)
+                    } catch (failure: Exception) {
+                        plugin.logger.log(Level.WARNING, "Cannot refresh Sidebar for ${player.name}", failure)
+                    }
                 }
             }
         }
