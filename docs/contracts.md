@@ -18,6 +18,8 @@ The first command runs the checks included in `./gradlew check`. The second runs
 - [Packaged ES modules](../scripts/contracts/color.mjs) exercise Color, the Core forwards, inline endpoints and a named animation in Node. The docs job repeats the colour imports in Chromium. A [Text ES module consumer](../scripts/contracts/text.mjs) checks the same visible result as the JVM example in Node. To rerun after the contract check, run `bun install --frozen-lockfile`, `bunx playwright install chromium` and `bun verify-gradients.ts` from `website/`.
 - [Failing fixtures](../scripts/contracts/test_architecture.py) exercise each architecture rule. The complete check also compares the real API against a disposable reference containing a removed type and deletes Core's JVM artifact from a copy of the repository. Each failure must report the expected cause.
 
+The [Titles-only server](../minecraft/platform/README.md) consumes the published Minecraft platform SPI. The external build runs it on the JVM, compiles it for JavaScript and checks both dependency graphs for server or unrelated dependencies. Run `./gradlew :minecraft:platform:allTests` for the shared JVM and Node checks.
+
 ## Calls from an installed plugin
 
 The Bukkit plugin relocates Kotlin classes inside its JAR. Consumers compile against unshaded signatures. A signature that names a relocated class can compile successfully and then throw `NoSuchMethodError` on first use.

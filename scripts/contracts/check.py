@@ -66,6 +66,7 @@ def check_consumer(gradle, work):
             *command, f"-Prepository={repository}", ":compileKotlinJs", ":jvmRun",
             ":color:compileKotlinJs", ":color:jvmRun", ":color:verifyPortableDependencies",
             ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
+            ":platform:compileKotlinJs", ":platform:jvmRun", ":platform:verifyPortableDependencies",
             ":bukkit:runPackaged",
         ],
         cwd=ROOT, check=True,
