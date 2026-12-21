@@ -850,7 +850,7 @@ public final class dev/tarkan/titlemanager/selection/TitleManagerSelector {
 	public final fun snapshot ()Ldev/tarkan/titlemanager/selection/SelectionHistory;
 }
 
-public abstract interface class dev/tarkan/titlemanager/text/InlineObject {
+public abstract interface class dev/tarkan/titlemanager/text/InlineObject : dev/tarkan/titlemanager/engine/text/InlineElement {
 	public abstract fun getFallback ()Ljava/lang/String;
 }
 
@@ -900,6 +900,11 @@ public final class dev/tarkan/titlemanager/text/InlineObject$Sprite : dev/tarkan
 	public final fun getSource ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/text/PortableTextKt {
+	public static final fun toMinecraft (Ldev/tarkan/titlemanager/engine/text/RichText;)Ldev/tarkan/titlemanager/text/RichText;
+	public static final fun toPortable (Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/engine/text/RichText;
 }
 
 public final class dev/tarkan/titlemanager/text/RichStyle {

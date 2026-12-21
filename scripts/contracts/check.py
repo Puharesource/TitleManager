@@ -65,6 +65,7 @@ def check_consumer(gradle, work):
         [
             *command, f"-Prepository={repository}", ":compileKotlinJs", ":jvmRun",
             ":color:compileKotlinJs", ":color:jvmRun", ":color:verifyPortableDependencies",
+            ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
             ":bukkit:runPackaged",
         ],
         cwd=ROOT, check=True,
@@ -79,17 +80,17 @@ def check_consumer(gradle, work):
     )
 
 
-def check_color_package():
-    package = ROOT / "engine/color/build/dist/js/productionLibrary"
+def check_package(feature, exported_class):
+    package = ROOT / f"engine/{feature}/build/dist/js/productionLibrary"
     metadata = json.loads((package / "package.json").read_text())
-    if metadata["name"] != "@titlemanager/color" or metadata["main"] != "TitleManager-engine-color.mjs":
-        sys.exit("Unexpected color package entry point")
-    if "export declare class Gradient {" not in (package / metadata["types"]).read_text():
-        sys.exit("Missing TypeScript declarations for Gradient")
+    if metadata["name"] != f"@titlemanager/{feature}" or metadata["main"] != f"TitleManager-engine-{feature}.mjs":
+        sys.exit(f"Unexpected {feature} package entry point")
+    if f"export declare class {exported_class} {{" not in (package / metadata["types"]).read_text():
+        sys.exit(f"Missing TypeScript declarations for {exported_class}")
     for key in ("dependencies", "peerDependencies", "optionalDependencies", "bundledDependencies"):
         if metadata.get(key):
-            sys.exit(f"Unexpected color {key}: {metadata[key]}")
-    subprocess.run(["node", HERE / "color.mjs"], cwd=ROOT, check=True)
+            sys.exit(f"Unexpected {feature} {key}: {metadata[key]}")
+    subprocess.run(["node", HERE / f"{feature}.mjs"], cwd=ROOT, check=True)
 
 
 def main():
@@ -104,11 +105,12 @@ def main():
         [
             *gradle, "checkArchitecture", "checkKotlinAbi", "syncPublicMavenRepository",
             "preparePluginReleaseJar", ":engine:color:jsNodeProductionLibraryDistribution",
-            ":modules:core:verifyJsPackageMetadata",
+            ":engine:text:jsNodeProductionLibraryDistribution", ":modules:core:verifyJsPackageMetadata",
         ],
         cwd=ROOT, check=True,
     )
-    check_color_package()
+    check_package("color", "Gradient")
+    check_package("text", "RichText")
     with tempfile.TemporaryDirectory() as work:
         check_abi_failure(gradle, Path(work))
         check_consumer(gradle, Path(work))

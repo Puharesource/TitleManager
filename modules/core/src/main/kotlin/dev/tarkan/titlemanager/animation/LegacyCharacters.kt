@@ -1,8 +1,5 @@
 package dev.tarkan.titlemanager.animation
 
-/** Exclusive UTF-16 offsets of complete, visible characters, including combining sequences. */
-expect fun graphemeEnds(text: String): List<Int>
-
 private val codes = Regex("""[&§]x(?:[&§][0-9a-f]){6}|[&§][0-9a-fklmnor]""", RegexOption.IGNORE_CASE)
 
 /** Segment visible text across formatting changes, retaining offsets into the original source. */

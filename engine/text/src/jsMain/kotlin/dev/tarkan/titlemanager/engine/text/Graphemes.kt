@@ -1,4 +1,4 @@
-package dev.tarkan.titlemanager.animation
+package dev.tarkan.titlemanager.engine.text
 
 private val graphemes = js("new Intl.Segmenter(undefined, {granularity: 'grapheme'})")
 
