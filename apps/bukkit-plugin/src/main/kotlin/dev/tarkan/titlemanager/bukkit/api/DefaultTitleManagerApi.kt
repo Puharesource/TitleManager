@@ -112,13 +112,13 @@ class DefaultTitleManagerApi internal constructor(
     }
 
     override fun sendActionbar(player: Player, message: String): TitleManagerSession {
-        val context = playerContextManager.getContext(player)
+        val context = connectedContext(player)
         val sessionId = context.sendActionbar(message)
 
         return DefaultTitleManagerSession(context, TitleManagerSessionType.ACTIONBAR, sessionId)
     }
 
-    override fun suspendActionbar(owner: Plugin, player: Player): ActionbarSuspension = playerContextManager.getContext(player).suspendActionbar(owner)
+    override fun suspendActionbar(owner: Plugin, player: Player): ActionbarSuspension = connectedContext(player).suspendActionbar(owner)
 
     override fun showPersistentActionbar(player: Player, message: String): ActionbarSession = managedActionbar(player, message, ActionbarLifetime.Persistent)
 
@@ -128,7 +128,7 @@ class DefaultTitleManagerApi internal constructor(
     }
 
     override fun showActionbar(player: Player, id: String): ActionbarSession {
-        val config = playerContextManager.getContext(player).actionbarConfiguration
+        val config = connectedContext(player).actionbarConfiguration
         val definition = requireNotNull(config.messages[id]) { "Unknown Actionbar message '$id'." }
         return managedActionbar(
             player,
@@ -148,7 +148,7 @@ class DefaultTitleManagerApi internal constructor(
         mode: ActionbarAnimationMode = ActionbarAnimationMode.LOOP,
         id: String? = null,
     ): ActionbarSession {
-        val context = playerContextManager.getContext(player)
+        val context = connectedContext(player)
         val sessionId = context.sendActionbar(message, format = format, lifetime = lifetime, animationMode = mode, messageId = id)
         return object : DefaultTitleManagerSession(context, TitleManagerSessionType.ACTIONBAR, sessionId), ActionbarSession {
             override var text = message
@@ -186,7 +186,7 @@ class DefaultTitleManagerApi internal constructor(
     }
 
     override fun clearActionbar(player: Player) {
-        playerContextManager.getContext(player).cancelActionbarJob()
+        playerContextManager.current(player)?.cancelActionbarJob()
     }
 
     override fun clearPlayerListHeaderAndFooter(player: Player) {

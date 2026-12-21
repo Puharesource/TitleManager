@@ -29,7 +29,6 @@ import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
-import dev.tarkan.titlemanager.bukkit.storage.SqlitePlayerStorage
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import dev.tarkan.titlemanager.selection.SelectionHistory
@@ -951,7 +950,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 """.trimIndent(),
             )
 
-            val failure = assertFailsWith<SQLException> { SqlitePlayerStorage(plugin).close() }
+            val failure = assertFailsWith<SQLException> { plugin.openPersistence().close() }
             assertTrue("copy interrupted" in failure.message.orEmpty())
             plugin.prepareSQLite("DROP TRIGGER block_copy")
             server.pluginManager.enablePlugin(plugin)

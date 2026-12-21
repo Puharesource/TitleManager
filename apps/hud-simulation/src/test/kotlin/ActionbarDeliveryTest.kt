@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.hud.ActionbarPacket
 import dev.tarkan.titlemanager.hud.Packet
@@ -12,9 +13,120 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 class ActionbarDeliveryTest {
+    @Test
+    fun `installed timed playback skips a suspended stall and keeps the original tick deadline`(@TempDir folder: File) {
+        folder.configureBackground(
+            """
+            enabled: true
+            text: Hello
+            messages:
+              reward: {text: '${'$'}{reward}', duration: 25t, animationMode: hold}
+            """,
+        )
+        folder.resolve("animations").mkdir()
+        folder.resolve("animations/reward.txt").writeText("[0;20;0]Hello\n[0;20;0]Skip\n[0;20;0]&a&lHello")
+        for ((version, adapter, _, hello, styled) in references) {
+            val trace = scenario(version, folder, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
+                val alice = join("Alice")
+                val bars = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Quest")).actionbars
+                bars.show(alice, "reward")
+                advanceTo(1)
+                val suspended = bars.suspendFor(alice)
+                timing(lagMillis = 3200)
+                advanceTo(2)
+                timing(lagMillis = 0)
+                assertEquals(null, client("Alice").actionbar)
+                suspended.close()
+                assertEquals("§a§lHello", client("Alice").actionbar)
+                advanceTo(25)
+                assertEquals("§a§lHello", client("Alice").actionbar)
+                advanceTo(26)
+                assertEquals("Hello", client("Alice").actionbar)
+            }
+            val frames = listOf(packet(1, hello), packet(2, styled), packet(22, styled), packet(26, hello))
+            trace.assertMatches(Trace(version, adapter, frames, 26, tickDurations = mapOf(1L to 3250L, 2L to 50L)))
+            assertEquals(HudWork(scheduled = 23, packets = 1, bytes = styled.length / 2L), trace.work(3L..25, "Alice", Display.ACTIONBAR))
+        }
+    }
+
+    @Test
+    fun `installed disable restores only the background when its own named message was suspended`(@TempDir folder: File) {
+        folder.configureBackground("enabled: true\ntext: Lobby\nmessages: {reward: {text: Bonus, persistent: true}}")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            val guide = MockBukkit.createMockPlugin("Guide")
+            val bars = TitleManagerServices.requireFor(guide).actionbars
+            val suspended = bars.suspendFor(alice)
+            val message = bars.show(alice, "reward")
+            advanceTo(10)
+            assertEquals(emptyList(), packets("Alice"))
+            alice.server.pluginManager.disablePlugin(guide)
+            suspended.close()
+            assertTrue(message.isClosed)
+            assertEquals("Lobby", client("Alice").actionbar)
+            assertEquals(listOf(10L), packets("Alice").map { it.tick })
+            assertFailsWith<IllegalStateException> { bars.show(alice, "reward") }
+        }
+    }
+
+    @Test
+    fun `installed suspension cannot renew a native foreground when returning control`(@TempDir folder: File) {
+        folder.configureBackground("enabled: true\ntext: '&a&lHello'")
+        for ((version, adapter, _, hello, styled) in references) {
+            val trace = scenario(version, folder, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
+                val alice = join("Alice")
+                val guide = MockBukkit.createMockPlugin("Guide")
+                val bars = TitleManagerServices.requireFor(guide).actionbars
+                bars.send(alice, "Hello")
+                advanceTo(1)
+                val suspended = bars.suspendFor(alice)
+                advanceTo(31)
+                suspended.close()
+                advanceTo(60)
+                assertEquals("Hello", client("Alice").actionbar)
+                advanceTo(61)
+                assertEquals("§a§lHello", client("Alice").actionbar)
+            }
+            trace.assertMatches(Trace(version, adapter, listOf(packet(1, hello), packet(31, hello), packet(61, styled))))
+        }
+    }
+
+    @Test
+    fun `installed owners replace immediately and restore the current background on disable`(@TempDir folder: File) {
+        folder.configureBackground("enabled: true\ntext: Lobby\nworlds: {arena: {text: Arena}}")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            val quest = MockBukkit.createMockPlugin("Quest")
+            val combat = MockBukkit.createMockPlugin("Combat")
+            val first = TitleManagerServices.requireFor(quest).actionbars
+            val second = TitleManagerServices.requireFor(combat).actionbars
+            val old = first.send(alice, "Quest", TitleManagerDuration.ticks(5))
+            advanceTo(1)
+            assertEquals("Quest", client("Alice").actionbar)
+            val warning = second.showPersistent(alice, "Combat")
+            advanceTo(2)
+            assertTrue(old.isClosed)
+            old.text = "Too late"
+            old.close()
+            alice.server.pluginManager.disablePlugin(quest)
+            changeWorld("Alice", "arena")
+            advanceTo(6)
+            assertEquals("Combat", client("Alice").actionbar)
+            warning.text = "Danger"
+            advanceTo(7)
+            assertEquals("Danger", client("Alice").actionbar)
+            alice.server.pluginManager.disablePlugin(combat)
+            advanceTo(8)
+            assertTrue(warning.isClosed)
+            assertEquals("Arena", client("Alice").actionbar)
+            assertEquals(listOf(1L, 2L, 6L, 7L), packets("Alice").map { it.tick })
+        }
+    }
+
     @Test
     fun `Countdown fallbacks use the display format and send only changed frames before keepalive`(@TempDir folder: File) {
         folder.configureBackground(

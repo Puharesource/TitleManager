@@ -63,6 +63,7 @@ import dev.tarkan.titlemanager.bukkit.text.RecipientPortrait
 import dev.tarkan.titlemanager.bukkit.text.toComponent
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitleRoute
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles
+import dev.tarkan.titlemanager.minecraft.hud.actionbar.ActionbarTimeline
 import dev.tarkan.titlemanager.minecraft.hud.title.ActiveTitle
 import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
@@ -109,6 +110,7 @@ import org.bukkit.plugin.Plugin
 import org.bukkit.scheduler.BukkitRunnable
 import org.koin.java.KoinJavaComponent.inject
 import java.io.Closeable
+import java.lang.ref.WeakReference
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.EmptyCoroutineContext
@@ -1302,8 +1304,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         require(owner.isEnabled) { "Actionbar suspension requires an enabled plugin" }
         val request = Any()
         actionbarSuspensions[request] = owner
+        // A caller can retain its handle past disconnect.
+        val connection = WeakReference(this)
         return ActionbarSuspension {
-            if (actionbarSuspensions.remove(request) != null) resumeActionbarIfReady()
+            val current = connection.get() ?: return@ActionbarSuspension
+            if (current.actionbarSuspensions.remove(request) != null) current.resumeActionbarIfReady()
         }
     }
 
@@ -1933,7 +1938,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
                 // Native animations supply their own frames. Other timelines can be sampled on release.
                 if (restart) playback?.restart()
                 if (actionbarSuspended && playback != null) return@callRuntime
-                current.present(nativeFrame ?: checkNotNull(playback).current())
+                current.present(nativeFrame ?: checkNotNull(playback).current(), nativeFrame != null)
             }
         }
     }
@@ -1943,16 +1948,22 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         var lastSent: Component? = null
         private var lastSample = 0L
         private val start = plugin.elapsedTimeSource.markNow()
-        private var lastUpdate = 0L
+        private val timeline = ActionbarTimeline()
+        // The native frame producer already runs in an observed session. Managed playback
+        // samples and refreshes on Bukkit callbacks outside its initial coroutine.
+        private val playbackSession = if (display.playback != null) session(RuntimeCapability.ACTIONBAR) else null
         private var ticks = 0L
         val task = plugin.server.scheduler.runTaskTimer(plugin, this, 1L, 1L)
 
         // Updating a live value does not buy another three seconds of native visibility.
-        private val nativeEnd get() = (display.playback?.lastFrameStart ?: lastUpdate) + 3000
+        private fun nativeRemaining(elapsed: Long): Long {
+            display.playback?.let { timeline.nativeFrame(it.lastFrameStart) }
+            return timeline.nativeRemaining(elapsed)
+        }
 
         fun remaining(): TitleManagerDuration? = when (val lifetime = display.lifetime) {
             ActionbarLifetime.Native -> TitleManagerDuration.milliseconds(
-                (nativeEnd - start.elapsedNow().inWholeMilliseconds).coerceAtLeast(0),
+                nativeRemaining(start.elapsedNow().inWholeMilliseconds),
             )
 
             ActionbarLifetime.Persistent -> null
@@ -1968,19 +1979,26 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
         fun resume() = update(resuming = true)
 
-        fun present(frame: Component) {
+        fun present(frame: Component, nativeFrame: Boolean = false) {
+            val elapsed = start.elapsedNow().inWholeMilliseconds
+            if (nativeFrame) timeline.nativeFrame(elapsed)
             if (!actionbarSuspended) {
                 runtimeVersionModule.sendActionBar(player, delivery(frame, "Actionbar", plugin.hudFormatting.modernColors))
+                timeline.delivered(elapsed)
                 display.delivered?.invoke()
                 display.delivered = null
             }
             lastSent = frame
-            lastUpdate = start.elapsedNow().inWholeMilliseconds
         }
 
         override fun run() {
             ticks++
-            update(resuming = false)
+            val observer = plugin.hudObserver
+            if (observer != null && playbackSession != null) {
+                observer.inSession(playbackSession) { update(resuming = false) }
+            } else {
+                update(resuming = false)
+            }
         }
 
         private fun update(resuming: Boolean) {
@@ -1989,7 +2007,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
             val elapsed = start.elapsedNow().inWholeMilliseconds
             if (lifetime == ActionbarLifetime.Native) {
                 val live = display.playback
-                if (elapsed < nativeEnd) {
+                if (nativeRemaining(elapsed) > 0) {
                     if (live != null && !actionbarSuspended && (resuming || elapsed - lastSample >= live.interval)) {
                         lastSample = elapsed
                         val frame = live.current()
@@ -2000,21 +2018,21 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
                     return
                 }
                 if (live != null) {
-                    finishForeground(clear = elapsed - lastUpdate < 3000)
+                    finishForeground(clear = timeline.visible(elapsed))
                     return
                 }
                 task.cancel()
                 display.timer = null
                 visibleActionbar = null
                 if (display.job?.isCompleted == true) foreground = null
-                if (player.isOnline) showBackground(restore = true)
+                if (player.isOnline && !showBackground(restore = true) && timeline.visible(elapsed)) clearActionbar()
             } else if (lifetime is ActionbarLifetime.Timed && expired(lifetime.duration, elapsed)) {
                 when (lifetime.expiration) {
                     ActionbarLifetime.Expiration.CLEAR -> finishForeground(clear = !resuming)
 
                     ActionbarLifetime.Expiration.FADE -> {
                         // Allow an explicit clear during the client's 60-tick lifetime.
-                        if (lastSent == null || elapsed - lastUpdate >= 3000) finishForeground(clear = false)
+                        if (!timeline.visible(elapsed)) finishForeground(clear = false)
                     }
                 }
             } else if (!actionbarSuspended) {
@@ -2025,7 +2043,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
                 } else {
                     lastSent ?: return
                 }
-                if (resuming || current != lastSent || elapsed - lastUpdate >= 1000) present(current)
+                if (resuming || current != lastSent || timeline.refreshDue(elapsed)) present(current)
             }
         }
 

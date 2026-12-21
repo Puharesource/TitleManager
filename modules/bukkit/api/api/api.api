@@ -7,6 +7,14 @@ public abstract interface class dev/tarkan/titlemanager/bukkit/api/ActionbarSusp
 	public abstract fun close ()V
 }
 
+public final class dev/tarkan/titlemanager/bukkit/api/Actionbars {
+	public final fun send (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+	public final fun send (Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
+	public final fun show (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
+	public final fun showPersistent (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
+	public final fun suspendFor (Lorg/bukkit/entity/Player;)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSuspension;
+}
+
 public final class dev/tarkan/titlemanager/bukkit/api/Announcement {
 	public static final field Companion Ldev/tarkan/titlemanager/bukkit/api/Announcement$Companion;
 	public fun <init> ()V
@@ -420,6 +428,7 @@ public final class dev/tarkan/titlemanager/bukkit/api/SidebarKt {
 
 public final class dev/tarkan/titlemanager/bukkit/api/TitleManager {
 	public final fun after (JLjava/lang/Runnable;)Ljava/lang/AutoCloseable;
+	public final fun getActionbars ()Ldev/tarkan/titlemanager/bukkit/api/Actionbars;
 	public final fun getBossBars ()Ldev/tarkan/titlemanager/bukkit/api/BossBars;
 	public final fun getCountdowns ()Ldev/tarkan/titlemanager/bukkit/api/Countdowns;
 	public final fun getTitles ()Ldev/tarkan/titlemanager/bukkit/api/Titles;
