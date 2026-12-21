@@ -145,7 +145,7 @@ the opacity. The equivalent MiniMessage is
 
 The examples use the [community definition](./configuration#interactive-announcement-chat) in `announcements.yml`.
 
-Use `api.announcements(owner)` on the Bukkit main thread with your enabled plugin as `owner`. Named messages come from `announcements.yml`. Direct sends and plugin schedules work even when automatic scheduling in that file is disabled. Pass a player or collection to `send`, or use `broadcast` for the whole server. Delayed parts keep the original audience. A server-wide Boss bar also shows late joiners its remaining duration.
+Acquire the service once for your enabled plugin and use it on the Bukkit main thread. The active server handles delivery with or without a proxy. Named messages come from `announcements.yml`. Direct sends and plugin schedules work even when automatic scheduling in that file is disabled. Pass a player or collection to `send`, or use `broadcast` for the whole server. Delayed Titles, Actionbars and chat stay with the original connections. A server-wide Boss bar also shows late joiners its remaining duration.
 
 <Tabs>
 <TabItem value="java" label="Java">
@@ -153,11 +153,12 @@ Use `api.announcements(owner)` on the Bukkit main thread with your enabled plugi
 ```java
 import dev.tarkan.titlemanager.bukkit.api.Announcement;
 import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions;
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices;
 import dev.tarkan.titlemanager.selection.SelectionEntry;
 import dev.tarkan.titlemanager.time.TitleManagerDuration;
 import java.util.List;
 
-var notices = api.announcements(owner);
+var notices = TitleManagerServices.requireFor(owner).getAnnouncements();
 var delivery = notices.send(player, "community");
 var sale = new Announcement("Sale", "Today", "Use /shop", null, List.of("Welcome %{name}"));
 var offers = notices.register("offers", new AnnouncementScheduleOptions(
@@ -172,24 +173,28 @@ var offers = notices.register("offers", new AnnouncementScheduleOptions(
 
 ```kotlin
 import dev.tarkan.titlemanager.bukkit.api.Announcement
-import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
+import dev.tarkan.titlemanager.bukkit.api.announcement
+import dev.tarkan.titlemanager.bukkit.api.announcementSchedule
 import dev.tarkan.titlemanager.selection.SelectionEntry
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 
-val notices = api.announcements(owner)
+val notices = TitleManagerServices.requireFor(owner).announcements
 val delivery = notices.send(player, "community")
-val sale = Announcement(title = "Sale", subtitle = "Today", actionbar = "Use /shop", chat = listOf("Welcome %{name}"))
-val offers = notices.register("offers", AnnouncementScheduleOptions(
+val sale = announcement(title = "Sale", subtitle = "Today", actionbar = "Use /shop", chat = listOf("Welcome %{name}"))
+val offers = notices.register("offers", announcementSchedule(
     interval = TitleManagerDuration.minutes(5),
     messages = listOf(
-        SelectionEntry("shop", sale),
-        SelectionEntry("news", Announcement.named("community"))
+        SelectionEntry("shop", sale, 1.0),
+        SelectionEntry("news", Announcement.named("community"), 1.0)
     )
 ))
 ```
 
 </TabItem>
 </Tabs>
+
+Kotlin callers should use the factories and supply each weight explicitly for compatibility with the shaded plugin. The earlier `api.announcements(owner)` entry point shares the same schedules.
 
 Use `delivery.cancel()` to stop pending parts and clear displays that still belong to that activation. Repeated cancellation is safe. Delivered chat stays visible. Supply a named `reference` to override individual message fields. The `bossBar` field names a configured Boss bar. Delays count from activation.
 

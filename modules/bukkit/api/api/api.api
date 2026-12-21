@@ -349,6 +349,24 @@ public final class dev/tarkan/titlemanager/bukkit/api/HudText {
 	public static final fun toAdventureJson (Ldev/tarkan/titlemanager/text/RichText;)Ljava/lang/String;
 }
 
+public final class dev/tarkan/titlemanager/bukkit/api/InstalledAnnouncements : dev/tarkan/titlemanager/bukkit/api/Announcements {
+	public fun broadcast (Ldev/tarkan/titlemanager/bukkit/api/Announcement;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public fun broadcast (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public fun getSchedules ()Ljava/util/Map;
+	public fun register (Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/AnnouncementScheduleOptions;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementScheduleHandle;
+	public fun send (Ljava/util/Collection;Ldev/tarkan/titlemanager/bukkit/api/Announcement;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public fun send (Ljava/util/Collection;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public fun send (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/bukkit/api/Announcement;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public fun send (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/InstalledAnnouncementsKt {
+	public static final fun announcement (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/Announcement;
+	public static synthetic fun announcement$default (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/bukkit/api/Announcement;
+	public static final fun announcementSchedule (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/selection/SelectionStrategy;ZLjava/lang/Long;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementScheduleOptions;
+	public static synthetic fun announcementSchedule$default (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/selection/SelectionStrategy;ZLjava/lang/Long;ILjava/lang/Object;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementScheduleOptions;
+}
+
 public abstract interface class dev/tarkan/titlemanager/bukkit/api/PlaceholderTransformationRegistry {
 	public abstract fun register (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ljava/util/function/Consumer;Ljava/util/function/BiFunction;)Ljava/lang/AutoCloseable;
 }
@@ -444,6 +462,7 @@ public final class dev/tarkan/titlemanager/bukkit/api/Sidebars {
 public final class dev/tarkan/titlemanager/bukkit/api/TitleManager {
 	public final fun after (JLjava/lang/Runnable;)Ljava/lang/AutoCloseable;
 	public final fun getActionbars ()Ldev/tarkan/titlemanager/bukkit/api/Actionbars;
+	public final fun getAnnouncements ()Ldev/tarkan/titlemanager/bukkit/api/InstalledAnnouncements;
 	public final fun getBossBars ()Ldev/tarkan/titlemanager/bukkit/api/BossBars;
 	public final fun getCountdowns ()Ldev/tarkan/titlemanager/bukkit/api/Countdowns;
 	public final fun getPlayerLists ()Ldev/tarkan/titlemanager/bukkit/api/PlayerLists;

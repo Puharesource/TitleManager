@@ -50,3 +50,5 @@ Run `/tm diagnostics` after delivery. Supported Paper servers use the Bukkit ada
 The installed runtime uses [ActionbarTimeline](../../../minecraft/platform/src/commonMain/kotlin/dev/tarkan/titlemanager/minecraft/hud/actionbar/ActionbarTimeline.kt) from Minecraft Platform. Start one per display when its first frame is due. Supply elapsed milliseconds from that point. A native frame advances the logical deadline. Recording a successful delivery updates the client's visibility and refresh deadline separately.
 
 For Welcomes, keep the first successful delivery callback on the current connection. For Announcements, claim the foreground when its part is due and close by session ID. Both use the same player context as the installed service. A design reader can replace a hidden background without restarting the foreground. Preserve the selected world, update interval, animation mode and duration clock.
+
+See [Announcements](ANNOUNCEMENTS.md) for owner schedules and delayed deliveries.
