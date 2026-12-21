@@ -776,6 +776,31 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `Announcement conversion keeps unrelated flow settings and document comments`() {
+        val legacy = "announcements: {hello: {titles: [Hi]}}"
+        val manual = """messages:  {info: {chat: [Tip]}}, extensions: {"shop:theme": {color:   orange}}"""
+        val schedule = "schedules: {news: {interval: 1h, messages: [info]}}"
+        for ((index, source) in listOf(
+            "{$legacy, $manual} # hi",
+            "{$schedule, $manual, $legacy} # hi",
+            "{messages: {info: {title: '🙂'}}, $legacy, $schedule} # hi",
+            "---\nannouncements:\n  hello:\n    titles: [Hi]\n... # end\n",
+            "  $legacy\n  messages:  {info: {chat: [Tip]}} # hi",
+        ).withIndex()) {
+            val candidate = workspace.resolve("candidate-$index").createDirectory()
+            val file = candidate.resolve("announcements.yml")
+            file.writeText(source)
+            invokeCli(candidate, 0, "--announcements=apply")
+            val converted = file.readText()
+            assertContains(converted, if ("# hi" in source) "# hi" else "... # end")
+            if (manual in source) assertContains(converted, manual)
+            if (source.startsWith("  ")) assertContains(converted, "  messages:  {info: {chat: [Tip]}}")
+            assertContains(converted, "interval: 60s")
+            assertEquals(source, candidate.resolve("announcements.yml.backup").readText())
+        }
+    }
+
+    @Test
     fun `Announcement preview preserves declared units and apply replaces only the selected legacy lists once`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val file = candidate.resolve("announcer.yml")
