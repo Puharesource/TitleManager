@@ -6,11 +6,29 @@ import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
 import org.mockbukkit.mockbukkit.MockBukkit
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class TransactionalTitleManagerReloaderTest : TitleManagerPluginMockBukkitTestSupport() {
+    @Test
+    fun `missing gradients in legacy Player list animations block startup before a player joins`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.mkdirs()
+            plugin.dataFolder.resolve("config.yml").writeText("player-list:\n  header: '\${cycle:absent}'")
+            server.pluginManager.enablePlugin(plugin)
+            assertNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val messages = server.executeConsole("titlemanager").sender
+            messages.nextMessage()
+            assertContains(messages.nextMessage().orEmpty(), "No gradient with name 'absent' found")
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
     @Test
     fun `each failed preparation releases its adapter and successful recovery keeps its own until disable`() {
         val server = MockBukkit.mock()

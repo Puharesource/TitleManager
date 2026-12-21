@@ -252,7 +252,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             vaultPermissionGroupsAvailable = isVaultPermissionGroupsAvailable,
         ).validate(configurationManager, runtimeCapabilities)
 
-        val animationFiles = loadAnimations(configurationManager, starting)
+        val animationFiles = loadAnimations(configurationManager)
         val changes = ConfigurationChanges(previous?.configuration, configurationManager)
         val advancedConfiguration = configurationManager.advancedConfiguration
         val parser = IntermediaryParser(50u)
@@ -307,7 +307,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         configurationFailureRuntimeCapabilities = null
     }
 
-    private fun loadAnimations(configurationManager: ConfigurationManager, starting: Boolean): Map<String, String> {
+    private fun loadAnimations(configurationManager: ConfigurationManager): Map<String, String> {
         val animationsFolder = DefaultAnimationFiles.copyMissingTo(
             dataFolder.toPath(),
             ::getResource,
@@ -320,7 +320,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
         configurationManager.validateReferences(paths)
         val animationFiles = configurationManager.sources.assets(paths)
-        if (!starting) configurationManager.validatePlayback(animationFiles)
+        configurationManager.validatePlayback(animationFiles)
         return animationFiles
     }
 
