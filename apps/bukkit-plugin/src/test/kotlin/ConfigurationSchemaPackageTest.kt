@@ -19,7 +19,9 @@ class ConfigurationSchemaPackageTest {
     fun `the release archive has the current schema for every split configuration`() {
         val files = with(ConfigurationFiles) {
             SPLIT_CONFIGURATION_FILE_NAMES + listOf(
-                ICONS_CONFIGURATION_FILE_NAME, STYLES_CONFIGURATION_FILE_NAME, WELCOME_CONFIGURATION_FILE_NAME
+                ICONS_CONFIGURATION_FILE_NAME,
+                STYLES_CONFIGURATION_FILE_NAME,
+                WELCOME_CONFIGURATION_FILE_NAME,
             )
         }
         val names = files.map { it.removeSuffix(".yml") + ".schema.json" }

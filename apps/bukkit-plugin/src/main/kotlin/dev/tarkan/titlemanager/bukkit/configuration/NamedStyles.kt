@@ -51,7 +51,7 @@ internal class NamedStyle(
     val strikethrough: Boolean? = null,
     val obfuscated: Boolean? = null,
     val shadow: YamlNode? = null,
-    val fallback: FontFallback? = null
+    val fallback: FontFallback? = null,
 ) {
     fun tag(): Tag {
         val style = richText("", color, font, bold, italic, underlined, strikethrough, obfuscated, shadow = shadow?.toShadow()).toComponent { value ->
@@ -77,7 +77,7 @@ internal class NamedStyle(
         }
         rules[font] = fallback.copy(
             text = merge("text", existing?.text, fallback.text),
-            packId = merge("packId", existing?.packId, fallback.packId)
+            packId = merge("packId", existing?.packId, fallback.packId),
         )
     }
 }
@@ -93,8 +93,12 @@ internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration) {
     init {
         val file = folder.resolve(ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME)
         try {
-            val styles = if (file.notExists()) emptyMap() else file.inputStream().use {
-                Yaml.default.decodeFromStream<StylesConfiguration>(it).styles
+            val styles = if (file.notExists()) {
+                emptyMap()
+            } else {
+                file.inputStream().use {
+                    Yaml.default.decodeFromStream<StylesConfiguration>(it).styles
+                }
             }
             val rules = advanced.fontFallbacks.toMutableMap()
             val tags = styles.mapValues { (name, style) ->

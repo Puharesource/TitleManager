@@ -4,29 +4,27 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimePlayerList
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarScore
 import dev.tarkan.titlemanager.bukkit.diagnostics.SidebarText
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
 import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.BukkitApiRuntimeAdapter
-import net.kyori.adventure.text.Component as AdventureComponent
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import net.kyori.adventure.title.Title
-import net.minecraft.network.chat.Component as VanillaComponent
 import net.minecraft.network.chat.numbers.BlankFormat
 import net.minecraft.network.chat.numbers.FixedFormat
 import net.minecraft.network.chat.numbers.StyledFormat
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientboundResetScorePacket
-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket
 import net.minecraft.network.protocol.game.ClientboundSetObjectivePacket
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket
 import net.minecraft.network.protocol.game.ClientboundSetScorePacket
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket
 import net.minecraft.network.protocol.game.ClientboundTabListPacket
@@ -42,14 +40,16 @@ import org.bukkit.craftbukkit.v1_20_R3.util.CraftChatMessage
 import org.bukkit.entity.Player
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
+import net.kyori.adventure.text.Component as AdventureComponent
+import net.minecraft.network.chat.Component as VanillaComponent
 
 class V1P20R3RuntimeVersionModule(
     private val delegate: RuntimeVersionModule,
-    serverVersion: RuntimeServerVersion
+    serverVersion: RuntimeServerVersion,
 ) : RuntimeVersionModule by delegate {
     constructor(server: Server, serverVersion: RuntimeServerVersion) : this(
         BukkitApiRuntimeAdapter(server, serverVersion),
-        serverVersion
+        serverVersion,
     )
 
     override val id = "nms-v1_20_R3"
@@ -59,34 +59,38 @@ class V1P20R3RuntimeVersionModule(
             RuntimeCapability.TITLES -> DiagnosticsStatus(
                 RuntimeCapability.TITLES,
                 RuntimeCapabilityStatus.AVAILABLE,
-                "direct v1_20_R3 title, subtitle, and timing packets"
+                "direct v1_20_R3 title, subtitle, and timing packets",
             )
+
             RuntimeCapability.ACTIONBAR -> DiagnosticsStatus(
                 RuntimeCapability.ACTIONBAR,
                 RuntimeCapabilityStatus.AVAILABLE,
-                "direct v1_20_R3 ClientboundSetActionBarTextPacket"
+                "direct v1_20_R3 ClientboundSetActionBarTextPacket",
             )
+
             RuntimeCapability.PLAYER_LIST -> DiagnosticsStatus(
                 RuntimeCapability.PLAYER_LIST,
                 RuntimeCapabilityStatus.AVAILABLE,
-                "direct v1_20_R3 ClientboundTabListPacket"
+                "direct v1_20_R3 ClientboundTabListPacket",
             )
+
             RuntimeCapability.SIDEBAR -> DiagnosticsStatus(
                 RuntimeCapability.SIDEBAR,
                 RuntimeCapabilityStatus.AVAILABLE,
-                "direct v1_20_R3 scoreboard packets"
+                "direct v1_20_R3 scoreboard packets",
             )
+
             RuntimeCapability.DIRECT_NMS -> DiagnosticsStatus(
                 RuntimeCapability.DIRECT_NMS,
                 RuntimeCapabilityStatus.AVAILABLE,
-                "direct=[titles, actionbar, player-list, sidebar]"
+                "direct=[titles, actionbar, player-list, sidebar]",
             )
+
             else -> capability
         }
     }
 
-    override fun supportsTitleFonts(player: Player) =
-        player.connectionOrNull() != null || delegate.supportsTitleFonts(player)
+    override fun supportsTitleFonts(player: Player) = player.connectionOrNull() != null || delegate.supportsTitleFonts(player)
 
     override fun sendTitleTimes(player: Player, times: Title.Times) {
         val packetSink = player.packetSinkOrNull()
@@ -144,24 +148,21 @@ class V1P20R3RuntimeVersionModule(
         packetSink.sendActionBar(actionBar)
     }
 
-    override fun supportsPlayerListFonts(player: Player) =
-        player.connectionOrNull() != null || delegate.supportsPlayerListFonts(player)
-    override fun createPlayerList(parse: (String) -> AdventureComponent): RuntimePlayerList<String> {
-        return RuntimePlayerList.json(parse) { player, header, footer ->
-            val sink = player.packetSinkOrNull()
-            if (sink != null) {
-                sink.sendPlayerListJson(header, footer)
-            } else {
-                val serializer = GsonComponentSerializer.gson()
-                delegate.sendPlayerListHeaderAndFooter(player, serializer.deserialize(header), serializer.deserialize(footer))
-            }
+    override fun supportsPlayerListFonts(player: Player) = player.connectionOrNull() != null || delegate.supportsPlayerListFonts(player)
+    override fun createPlayerList(parse: (String) -> AdventureComponent): RuntimePlayerList<String> = RuntimePlayerList.json(parse) { player, header, footer ->
+        val sink = player.packetSinkOrNull()
+        if (sink != null) {
+            sink.sendPlayerListJson(header, footer)
+        } else {
+            val serializer = GsonComponentSerializer.gson()
+            delegate.sendPlayerListHeaderAndFooter(player, serializer.deserialize(header), serializer.deserialize(footer))
         }
     }
 
     override fun sendPlayerListHeaderAndFooter(
         player: Player,
         header: AdventureComponent,
-        footer: AdventureComponent
+        footer: AdventureComponent,
     ) {
         val packetSink = player.packetSinkOrNull()
         if (packetSink == null) {
@@ -178,27 +179,26 @@ class V1P20R3RuntimeVersionModule(
         return V1P20R3RuntimeSidebar(player, sendPacket = { packet -> connection.send(packet) })
     }
 
-    private fun Player.connectionOrNull(): ServerGamePacketListenerImpl? {
-        return (this as? CraftPlayer)?.handle?.connection
-    }
+    private fun Player.connectionOrNull(): ServerGamePacketListenerImpl? = (this as? CraftPlayer)?.handle?.connection
 
     private fun Player.packetSinkOrNull(): V1P20R3RuntimePacketSink? {
         val connection = connectionOrNull() ?: return null
 
         return V1P20R3RuntimePacketSink { packet -> connection.send(packet) }
     }
-
 }
 
 internal class V1P20R3RuntimePacketSink(
-    private val sendPacket: (Packet<*>) -> Unit
+    private val sendPacket: (Packet<*>) -> Unit,
 ) {
     fun sendTitleTimes(times: Title.Times) {
-        sendPacket(ClientboundSetTitlesAnimationPacket(
-            times.fadeIn().toTitleTicks(),
-            times.stay().toTitleTicks(),
-            times.fadeOut().toTitleTicks()
-        ))
+        sendPacket(
+            ClientboundSetTitlesAnimationPacket(
+                times.fadeIn().toTitleTicks(),
+                times.stay().toTitleTicks(),
+                times.fadeOut().toTitleTicks(),
+            ),
+        )
     }
 
     fun sendTitle(title: AdventureComponent) {
@@ -227,27 +227,22 @@ internal class V1P20R3RuntimePacketSink(
         sendPacket(ClientboundTabListPacket(fromJson(header), fromJson(footer)))
     }
 
-    private fun fromJson(json: String): VanillaComponent {
-        return VanillaComponent.Serializer.fromJson(json)
-            ?: VanillaComponent.empty()
-    }
+    private fun fromJson(json: String): VanillaComponent = VanillaComponent.Serializer.fromJson(json)
+        ?: VanillaComponent.empty()
 
-    private fun Duration.toTitleTicks(): Int {
-        return toMillis()
-            .coerceAtLeast(0)
-            .div(50)
-            .coerceAtMost(Int.MAX_VALUE.toLong())
-            .toInt()
-    }
+    private fun Duration.toTitleTicks(): Int = toMillis()
+        .coerceAtLeast(0)
+        .div(50)
+        .coerceAtMost(Int.MAX_VALUE.toLong())
+        .toInt()
 }
 
-private fun AdventureComponent.toVanillaComponent(): VanillaComponent =
-    VanillaComponent.Serializer.fromJson(GsonComponentSerializer.gson().serialize(this)) ?: VanillaComponent.empty()
+private fun AdventureComponent.toVanillaComponent(): VanillaComponent = VanillaComponent.Serializer.fromJson(GsonComponentSerializer.gson().serialize(this)) ?: VanillaComponent.empty()
 
 internal class V1P20R3RuntimeSidebar(
     private val player: Player,
     private val sendPacket: (Packet<*>) -> Unit,
-    initialTitle: String = "TitleManager"
+    initialTitle: String = "TitleManager",
 ) : RuntimeSidebar {
     override val supportsCustomScores = true
     private val scoreboard = Scoreboard()
@@ -258,7 +253,7 @@ internal class V1P20R3RuntimeSidebar(
         initialTitle.toVanillaLegacyComponent(),
         ObjectiveCriteria.RenderType.INTEGER,
         false,
-        null
+        null,
     )
     private val lines: MutableMap<Int, SidebarLine> = ConcurrentHashMap()
     private var closed = false
@@ -288,9 +283,7 @@ internal class V1P20R3RuntimeSidebar(
         sendPacket(ClientboundSetDisplayObjectivePacket(DisplaySlot.SIDEBAR, objective))
     }
 
-    override fun isAppliedTo(player: Player): Boolean {
-        return !closed && player == this.player
-    }
+    override fun isAppliedTo(player: Player): Boolean = !closed && player == this.player
 
     override fun get(index: Int): String? = lines[index]?.value?.legacy
 
@@ -298,8 +291,7 @@ internal class V1P20R3RuntimeSidebar(
         set(index, value, SidebarScore.Native)
     }
 
-    override fun set(index: Int, value: String, showScore: Boolean) =
-        set(index, value, if (showScore) SidebarScore.Native else SidebarScore.Blank)
+    override fun set(index: Int, value: String, showScore: Boolean) = set(index, value, if (showScore) SidebarScore.Native else SidebarScore.Blank)
 
     override fun set(index: Int, text: String, score: SidebarScore) = set(index, SidebarText.Legacy(text), score)
 
@@ -359,20 +351,18 @@ internal class V1P20R3RuntimeSidebar(
         val entryName: String,
         val team: PlayerTeam,
         var value: SidebarText,
-        var score: SidebarScore
+        var score: SidebarScore,
     )
 
     private companion object {
         private val entries = listOf(
             "§0", "§1", "§2", "§3", "§4",
             "§5", "§6", "§7", "§8", "§9",
-            "§a", "§b", "§c", "§d", "§e"
+            "§a", "§b", "§c", "§d", "§e",
         )
 
         private fun entryName(index: Int): String = entries[index - 1]
 
-        private fun String.toVanillaLegacyComponent(): VanillaComponent {
-            return CraftChatMessage.fromStringOrNull(this) ?: VanillaComponent.empty()
-        }
+        private fun String.toVanillaLegacyComponent(): VanillaComponent = CraftChatMessage.fromStringOrNull(this) ?: VanillaComponent.empty()
     }
 }

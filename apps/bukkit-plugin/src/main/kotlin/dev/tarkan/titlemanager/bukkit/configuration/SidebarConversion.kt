@@ -33,9 +33,11 @@ internal fun convertSidebar(source: String, sidebar: ScoreboardConfiguration): S
 
 private fun compareLayout(label: String, before: ScoreboardConfigurationPart, after: ScoreboardConfigurationPart): String {
     val rows = before.rows ?: before.content.lines().asReversed().map { SidebarRow(it) }
-    require(rows == after.rows && before.title == after.title && before.enabled == after.enabled &&
-        before.updateIntervalMilliseconds == after.updateIntervalMilliseconds && before.showScores == after.showScores &&
-        before.scoreStyle == after.scoreStyle && before.textFormat == after.textFormat) {
+    require(
+        rows == after.rows && before.title == after.title && before.enabled == after.enabled &&
+            before.updateIntervalMilliseconds == after.updateIntervalMilliseconds && before.showScores == after.showScores &&
+            before.scoreStyle == after.scoreStyle && before.textFormat == after.textFormat,
+    ) {
         "$label would change during Sidebar conversion. Check the original settings."
     }
     val status = if (before.enabled) "enabled" else "disabled"

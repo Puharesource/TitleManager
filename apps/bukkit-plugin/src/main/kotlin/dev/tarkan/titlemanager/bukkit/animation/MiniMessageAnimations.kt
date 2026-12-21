@@ -1,8 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
 import dev.tarkan.titlemanager.animation.Animation
-import dev.tarkan.titlemanager.animation.mapFrames
-import dev.tarkan.titlemanager.animation.firstFrame
 import dev.tarkan.titlemanager.animation.FrameSequence
 import dev.tarkan.titlemanager.animation.MarqueeAnimation
 import dev.tarkan.titlemanager.animation.Motion
@@ -16,6 +14,8 @@ import dev.tarkan.titlemanager.animation.StaticAnimation
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.animation.VariableAnimation
 import dev.tarkan.titlemanager.animation.VariableUpdates
+import dev.tarkan.titlemanager.animation.firstFrame
+import dev.tarkan.titlemanager.animation.mapFrames
 import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.NamedIcon
@@ -43,9 +43,6 @@ import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
-import java.nio.file.Path
-import kotlin.io.path.nameWithoutExtension
-import kotlin.io.path.readText
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.emitAll
@@ -54,6 +51,9 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.format.TextDecoration
+import java.nio.file.Path
+import kotlin.io.path.nameWithoutExtension
+import kotlin.io.path.readText
 
 internal class MiniMessageAnimations(
     private val variables: VariablePlaceholderRegistry<PlayerContext>,
@@ -61,14 +61,13 @@ internal class MiniMessageAnimations(
     private val gradients: GradientsConfiguration,
     files: List<Path>,
     private val lines: IntermediaryParser,
-    val namedStyles: NamedStyles
+    val namedStyles: NamedStyles,
 ) {
     private val liveIcons = namedStyles.icons.filterValues { icon ->
         listOfNotNull(icon.sprite, icon.head, icon.fallback).any { '%' in it }
     }.keys
     private val iconReference = Regex("""(?<!\\)<icon:['"]?([^:'">]+)['"]?>""", RegexOption.IGNORE_CASE)
-    fun hasLiveIcon(source: String) =
-        liveIcons.isNotEmpty() && iconReference.findAll(source).any { it.groupValues[1] in liveIcons }
+    fun hasLiveIcon(source: String) = liveIcons.isNotEmpty() && iconReference.findAll(source).any { it.groupValues[1] in liveIcons }
 
     private val icons = namedStyles.icons.mapValues { (name, icon) -> icon.compile(name, variables, placeholders) }
     fun icons(context: PlayerContext) = iconTag { name -> icons[name]?.invoke(context) }
@@ -80,10 +79,12 @@ internal class MiniMessageAnimations(
                 val definition = requireNotNull(icons[image.name]) { "Unknown icon '${image.name}'. Check icons.yml." }
                 return definition(context).toRichText()
             }
+
             is InlineObject.PlayerHead -> {
                 if ('%' !in image.source && '%' !in image.fallback.orEmpty()) return null
                 NamedIcon(head = image.source, fallback = image.fallback)
             }
+
             is InlineObject.Sprite -> {
                 if ('%' !in image.source && '%' !in image.fallback.orEmpty()) return null
                 NamedIcon(sprite = image.source, atlas = image.atlas, fallback = image.fallback)
@@ -105,7 +106,7 @@ internal class MiniMessageAnimations(
         format: TextFormat,
         requireAvailable: Boolean = false,
         nodes: List<IntermediaryLineNode> = line.parse(),
-        persistent: Boolean = false
+        persistent: Boolean = false,
     ): TimelineAnimation<PlayerContext, HudFrame> {
         fun literal(text: String): TimelineAnimation<PlayerContext, HudFrame> {
             // A named icon can be the only source of live values on an otherwise static line.
@@ -119,6 +120,7 @@ internal class MiniMessageAnimations(
         val parts: List<TimelineAnimation<PlayerContext, HudFrame>> = nodes.map { node ->
             when (node) {
                 is IntermediaryTextNode -> literal(node.text)
+
                 is IntermediaryVariablePlaceholderNode -> {
                     val pipeline = variables.compilePipeline(node, placeholders, recoverInvalidSteps = !requireAvailable)
                     if (pipeline == null) {
@@ -129,7 +131,8 @@ internal class MiniMessageAnimations(
                         return@map literal("").mapFrames { error("Unknown placeholder '${node.id}'") }
                     }
                     if (persistent && pipeline.direct && node.data == null &&
-                        (pipeline.variable.id == "balance" || pipeline.variable.id == "group")) {
+                        (pipeline.variable.id == "balance" || pipeline.variable.id == "group")
+                    ) {
                         return@map literal("%{${pipeline.variable.id}}")
                     }
                     fun resolve(context: PlayerContext): HudFrame {
@@ -151,23 +154,30 @@ internal class MiniMessageAnimations(
                                 awaitCancellation()
                             }
                             val bound = if (pipeline.direct) inputs?.updates(pipeline.variable.id, node.data) else null
-                            if (bound == null) emitAll(super.flowWithTimings(context, isInfinite))
-                            else bound.collect {
-                                val value = PlaceholderValue(it.replace(LITERAL_PERCENT, '%'))
-                                emit(TimedItem(Timing.never, pipeline.frame(value)))
+                            if (bound == null) {
+                                emitAll(super.flowWithTimings(context, isInfinite))
+                            } else {
+                                bound.collect {
+                                    val value = PlaceholderValue(it.replace(LITERAL_PERCENT, '%'))
+                                    emit(TimedItem(Timing.never, pipeline.frame(value)))
+                                }
                             }
                         }
                     }
                 }
+
                 is IntermediaryAnimationPlaceholderNode -> {
                     val source = sources[node.id.lowercase()]
                     if (source != null) {
                         FrameSequence(source.value.map { parse(it, format, requireAvailable, persistent = persistent) })
                             .mapFrames(HudFrame::nested)
-                    } else characterAnimation(node, format, requireAvailable, persistent, line.timing) ?: animations[node.id]?.compile(node.data)?.mapFrames {
-                        if (node.id.equals("cycle", true)) HudFrame(it) else HudFrame(format.parseComponent(it, namedStyles))
-                    } ?: literal("Unknown-Animation-Placeholder")
+                    } else {
+                        characterAnimation(node, format, requireAvailable, persistent, line.timing) ?: animations[node.id]?.compile(node.data)?.mapFrames {
+                            if (node.id.equals("cycle", true)) HudFrame(it) else HudFrame(format.parseComponent(it, namedStyles))
+                        } ?: literal("Unknown-Animation-Placeholder")
+                    }
                 }
+
                 else -> error("Unknown animation node")
             }
         }
@@ -179,13 +189,13 @@ internal class MiniMessageAnimations(
         format: TextFormat,
         requireAvailable: Boolean,
         persistent: Boolean,
-        timing: Timing
+        timing: Timing,
     ): TimelineAnimation<PlayerContext, HudFrame>? {
         // Resolve insertions as components before measuring the text. A variable can
         // change its length between iterations, so each pass takes its own snapshot.
         fun animate(
             source: String,
-            frames: (List<Component>, Boolean) -> List<TimedItem<() -> HudFrame>>
+            frames: (List<Component>, Boolean) -> List<TimedItem<() -> HudFrame>>,
         ): CharacterAnimation {
             if ('%' !in source && !iconReference.containsMatchIn(source)) {
                 val text = format.parseComponent(source, namedStyles).characters()
@@ -207,8 +217,11 @@ internal class MiniMessageAnimations(
                 for (glyph in frame) {
                     val original = text.getOrNull(glyph.source) ?: Component.text(glyph.text)
                     val color = glyph.rgb
-                    var styled = if (color == null || original !is TextComponent) original
-                        else original.colorIfAbsent(TextColor.color(color))
+                    var styled = if (color == null || original !is TextComponent) {
+                        original
+                    } else {
+                        original.colorIfAbsent(TextColor.color(color))
+                    }
                     if ('l' in spec.style) styled = styled.decorate(TextDecoration.BOLD)
                     if ('o' in spec.style) styled = styled.decorate(TextDecoration.ITALIC)
                     if ('n' in spec.style) styled = styled.decorate(TextDecoration.UNDERLINED)
@@ -227,10 +240,13 @@ internal class MiniMessageAnimations(
                 val line = IntermediaryParsedAnimationLine(Timing.default, spec.source)
                 val entries = mutableListOf(mutableListOf<IntermediaryLineNode>())
                 for (part in line.parseVariables()) {
-                    if (part !is IntermediaryTextNode) entries.last().add(part)
-                    else part.text.split(';').forEachIndexed { index, text ->
-                        if (index > 0) entries.add(mutableListOf())
-                        entries.last().add(IntermediaryTextNode(text))
+                    if (part !is IntermediaryTextNode) {
+                        entries.last().add(part)
+                    } else {
+                        part.text.split(';').forEachIndexed { index, text ->
+                            if (index > 0) entries.add(mutableListOf())
+                            entries.last().add(IntermediaryTextNode(text))
+                        }
                     }
                 }
                 if (entries.size > 1) {
@@ -247,9 +263,12 @@ internal class MiniMessageAnimations(
                                 if (last != choice.item || now >= expires) {
                                     val value = checkNotNull(templates[choice.item].firstFrame(context))
                                     val text = value.render(format, context).characters()
-                                    cached = styledFrame(text, text.indices.map { i ->
-                                        MotionGlyph("", i, spec.color(i.toDouble() / maxOf(1, text.lastIndex)))
-                                    })
+                                    cached = styledFrame(
+                                        text,
+                                        text.indices.map { i ->
+                                            MotionGlyph("", i, spec.color(i.toDouble() / maxOf(1, text.lastIndex)))
+                                        },
+                                    )
                                     last = choice.item
                                     expires = now + choice.timing.totalMilliseconds.toLong()
                                 }
@@ -264,8 +283,13 @@ internal class MiniMessageAnimations(
             val line = IntermediaryParsedAnimationLine(Timing.default, spec.source)
             val nodes = line.parseVariables()
             val variable = nodes.firstOrNull() as? IntermediaryVariablePlaceholderNode ?: return base
-            if (nodes.size > 1 && (motion != Motion.PROGRESS || nodes.size != 2 ||
-                (nodes[1] as? IntermediaryTextNode)?.text?.matches(Regex(";[0-9]+")) != true)) return base
+            if (nodes.size > 1 && (
+                    motion != Motion.PROGRESS || nodes.size != 2 ||
+                        (nodes[1] as? IntermediaryTextNode)?.text?.matches(Regex(";[0-9]+")) != true
+                    )
+            ) {
+                return base
+            }
             val pipeline = variables.compilePipeline(variable, placeholders, recoverInvalidSteps = !requireAvailable) ?: return base
             val bound = pipeline.takeIf { it.direct }?.variable?.id
             fun number(context: PlayerContext): Int? {
@@ -283,6 +307,7 @@ internal class MiniMessageAnimations(
                 val counts = if (node.id.equals("text_write", true)) 0..text.size else text.size downTo 0
                 counts.map { count -> TimedItem(Timing.createStatic(1000u)) { HudFrame(text.window(0, count)) } }
             }
+
             "marquee" -> {
                 val data = MarqueeAnimation.DataSerializer.deserialize(node.data) { 0 }
                 animate(data.text) { text, _ ->
@@ -292,8 +317,10 @@ internal class MiniMessageAnimations(
                     }
                 }
             }
+
             "shine" -> {
                 val data = ShineAnimation.DataSerializer.deserialize(node.data)
+
                 // Legacy codes attach to the next visible character.
                 fun style(prefix: String) = format.parseComponent(prefix.color() + "x", namedStyles).compact().style()
                 val primary = style(data.primaryColor)
@@ -317,6 +344,7 @@ internal class MiniMessageAnimations(
                     }
                 }
             }
+
             "gradient", "cgradient" -> {
                 val data = ColorGradientAnimation.DataSerializer(gradients).deserialize(node.data)
                 val clamped = node.id.equals("cgradient", true)
@@ -327,8 +355,12 @@ internal class MiniMessageAnimations(
                         loop -> data.gradient.radialTextColors
                         else -> data.gradient.textColors
                     }
-                    val values = if (data.separator.isEmpty()) text else text.map {
-                        format.compose(data.separator + "<tm_0>", listOf(it), namedStyles)
+                    val values = if (data.separator.isEmpty()) {
+                        text
+                    } else {
+                        text.map {
+                            format.compose(data.separator + "<tm_0>", listOf(it), namedStyles)
+                        }
                     }
                     colors.indices.map { index ->
                         TimedItem(timing) {
@@ -341,6 +373,7 @@ internal class MiniMessageAnimations(
                     }
                 }
             }
+
             else -> null
         }
     }

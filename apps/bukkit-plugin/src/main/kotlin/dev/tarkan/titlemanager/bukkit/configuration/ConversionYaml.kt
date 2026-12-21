@@ -20,13 +20,12 @@ import java.nio.file.StandardCopyOption.COPY_ATTRIBUTES
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import kotlin.io.path.createTempFile
 import kotlin.io.path.deleteIfExists
-import kotlin.io.path.name
 import kotlin.io.path.isSymbolicLink
+import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
-internal fun parseMapping(source: String) =
-    Compose(LoadSettings.builder().setParseComments(true).build()).composeString(source).get() as MappingNode
+internal fun parseMapping(source: String) = Compose(LoadSettings.builder().setParseComments(true).build()).composeString(source).get() as MappingNode
 
 internal fun MappingNode.renderYaml(): String {
     val settings = DumpSettings.builder().setDumpComments(true).setSplitLines(false)
@@ -40,8 +39,7 @@ internal fun MappingNode.renderYaml(): String {
 
 internal fun quotedText(value: String) = ScalarNode(Tag.STR, value, ScalarStyle.DOUBLE_QUOTED)
 
-internal fun MappingNode.mapping(name: String) =
-    put(name, MappingNode(Tag.MAP, mutableListOf(), FlowStyle.BLOCK)) as MappingNode
+internal fun MappingNode.mapping(name: String) = put(name, MappingNode(Tag.MAP, mutableListOf(), FlowStyle.BLOCK)) as MappingNode
 
 internal fun MappingNode.put(name: String, node: Node): Node {
     val existing = value.firstOrNull { (it.keyNode as ScalarNode).value == name }

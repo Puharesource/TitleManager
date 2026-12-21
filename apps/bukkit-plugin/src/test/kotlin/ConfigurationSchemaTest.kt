@@ -34,9 +34,7 @@ class ConfigurationSchemaTest {
         folder.resolve("schemas").also { generateConfigurationSchemas(System.getProperty("titleManagerVersion"), it) }
     }
 
-    private fun schema(file: String): JsonNode {
-        return mapper.readTree(output.resolve(file.removeSuffix(".yml") + ".schema.json").readText())
-    }
+    private fun schema(file: String): JsonNode = mapper.readTree(output.resolve(file.removeSuffix(".yml") + ".schema.json").readText())
 
     @Test
     fun `text format completion and nested settings match the plugin`() {
@@ -45,27 +43,29 @@ class ConfigurationSchemaTest {
         val format = document.path("properties").path("textFormat")
         assertEquals(setOf("legacy", "minimessage", "mixed"), format.path("enum").map { it.asText() }.toSet())
         assertContains(format.path("description").asText(), "format")
-        assertAgreement(file,
+        assertAgreement(
+            file,
             "textFormat: mixed" to true,
             "fontFallbacks: {'my:font': {text: Hi}}" to true,
             "textFormat: html" to false,
             "threadPoolSize: [4]" to true,
             "preventDuplicatePackets: false" to true,
             "threadPoolSizeTypo: 4" to false,
-            "fontFallbacks: {'my:font': {txt: Hi}}" to false
+            "fontFallbacks: {'my:font': {txt: Hi}}" to false,
         )
     }
 
     @Test
     fun `custom icons have one source and only sprites may choose an atlas`() {
-        assertAgreement("icons.yml",
+        assertAgreement(
+            "icons.yml",
             "icons: {my-gem: {sprite: item/diamond, atlas: items, fallback: ''}}" to true,
             "icons: {my.face: {head: '%{player}'}}" to true,
             "icons: {badge: {head: Alex, sprite: item/diamond}}" to false,
             "icons: {badge: {head: Alex, atlas: items}}" to false,
             "icons: {badge: {fallback: ''}}" to false,
             "icons: {badge: {sprite: item/diamond, fallback: []}}" to false,
-            "{}" to false
+            "{}" to false,
         )
     }
 
@@ -75,8 +75,11 @@ class ConfigurationSchemaTest {
             assertEquals(valid, validator.validate(mapper.valueToTree<JsonNode>(yaml.loadFromString(value))).isEmpty(), value)
             val root = folder.resolve("plugin-$file").createDirectories()
             root.resolve(file).writeText(value)
-            if (valid) ConfigurationManager(resources, root)
-            else assertFailsWith<ConfigurationException>(value) { ConfigurationManager(resources, root) }
+            if (valid) {
+                ConfigurationManager(resources, root)
+            } else {
+                assertFailsWith<ConfigurationException>(value) { ConfigurationManager(resources, root) }
+            }
         }
     }
 
@@ -85,7 +88,7 @@ class ConfigurationSchemaTest {
         val folders = listOf(
             "../../modules/bukkit/defaults/src/main/resources/DefaultConfigs",
             "../../modules/bukkit/defaults/src/main/resources/LegacyConfigs",
-            "../../skills/titlemanager-minecraft-config/examples"
+            "../../skills/titlemanager-minecraft-config/examples",
         )
         val files = folders.flatMap { Path.of(it).toFile().walk().filter { it.extension == "yml" }.toList() }
         for ((name, examples) in files.groupBy { it.name }) {
@@ -105,60 +108,66 @@ class ConfigurationSchemaTest {
         val announcer = schema("announcer.yml").path("properties")
         assertContains(announcer.at("/announcements/additionalProperties/properties/interval/description").asText(), "seconds")
         assertContains(announcer.at("/schedules/additionalProperties/properties/interval/description").asText(), "ticks")
-        assertAgreement("welcome-actionbar.yml",
+        assertAgreement(
+            "welcome-actionbar.yml",
             "duration: 20" to true,
             "firstJoin: {duration: 1h30m}" to true,
             "worlds: {custom: {duration: 1.5}}" to false,
-            "duration: [5s]" to false
+            "duration: [5s]" to false,
         )
     }
 
     @Test
     fun `legacy and structured Sidebar layouts can coexist in separate worlds`() {
-        assertAgreement("scoreboard.yml",
+        assertAgreement(
+            "scoreboard.yml",
             "rows: ['Top', {text: Bottom, showScore: false}]\nworlds: {hub: {content: Legacy}}" to true,
             "content: Legacy\nrows: [New]" to false,
             "worlds: {hub: {rows: [{showScore: [true]}]}}" to false,
-            "rows: [${List(16) { "Row" }.joinToString()}]" to false
+            "rows: [${List(16) { "Row" }.joinToString()}]" to false,
         )
     }
 
     @Test
     fun `Boss bars offer static choices and allow dynamic sources`() {
-        assertAgreement("boss-bars.yml",
+        assertAgreement(
+            "boss-bars.yml",
             "bars: {event: {text: XP, style: SEGMENTED_10, progress: {current: 4, max: 10}}}" to true,
             "bars: {event: {text: XP, color: '%{rank}', progress: {value: 40}}}" to true,
             "bars: {event: {text: XP, color: orange}}" to false,
             "bars: {event: {text: XP, style: dashed}}" to false,
             "bars: {event: {text: XP, type: flashing}}" to false,
-            "bars: {event: {text: XP, progress: {current: 10}}}" to false
+            "bars: {event: {text: XP, progress: {current: 10}}}" to false,
         )
     }
 
     @Test
     fun `Countdown scope and source follow the released parser`() {
-        assertAgreement("countdowns.yml",
+        assertAgreement(
+            "countdowns.yml",
             "countdowns: {round: {duration: 20, scope: player, onDisconnect: pause}}" to true,
             "countdowns: {round: {deadline: '2027-01-01T00:00:00Z', start: automatic}}" to true,
             "countdowns: {round: {duration: 1h, scope: world}}" to false,
             "countdowns: {round: {duration: 1h, start: now}}" to false,
             "countdowns: {round: {duration: 1h, scope: player, onDisconnect: stop}}" to false,
             "countdowns: {round: {duration: 1h, deadline: '2027-01-01T00:00:00Z'}}" to false,
-            "countdowns: {round: {}}" to false
+            "countdowns: {round: {}}" to false,
         )
     }
 
     @Test
     fun `named maps keep their own choices and list item types`() {
-        assertAgreement("welcome.yml",
+        assertAgreement(
+            "welcome.yml",
             "selection: SHUFFLE\nvariants: {intro: {title: Hello}}" to true,
-            "selection: first\nvariants: {intro: {title: Hello}}" to false
+            "selection: first\nvariants: {intro: {title: Hello}}" to false,
         )
-        assertAgreement("gradients.yml",
+        assertAgreement(
+            "gradients.yml",
             "gradients: {sky: {colorSpace: OKLCH Long, precision: 64, colors: ['oklch(80% 0.1 40)', '#ffffff']}}" to true,
             "gradients: {sky: {colorSpace: hSl, precision: 64, colors: ['#000000', '#ffffff']}}" to true,
             "gradients: {sky: {colorSpace: RGB, precision: 64, colors: ['#000000', '#ffffff']}}" to false,
-            "gradients: {sky: {colorSpace: HSL, precision: 64, colors: ['#000000']}}" to false
+            "gradients: {sky: {colorSpace: HSL, precision: 64, colors: ['#000000']}}" to false,
         )
     }
 

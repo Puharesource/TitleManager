@@ -1,15 +1,16 @@
 package dev.tarkan.titlemanager.nms.direct.v1p20r2
 
+import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
-import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.title.Title
+import net.minecraft.SharedConstants
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket
@@ -20,7 +21,6 @@ import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket
 import net.minecraft.network.protocol.game.ClientboundTabListPacket
-import net.minecraft.SharedConstants
 import net.minecraft.server.Bootstrap
 import org.bukkit.Server
 import org.bukkit.entity.Player
@@ -40,7 +40,7 @@ class V1P20R2RuntimeVersionModuleFactoryTest {
         assertTrue(factories.isNotEmpty())
         assertEquals(
             listOf("nms-v1_20_R2"),
-            factories.map { it.id }
+            factories.map { it.id },
         )
     }
 
@@ -80,27 +80,27 @@ class V1P20R2RuntimeVersionModuleFactoryTest {
         assertEquals(RuntimeCapabilityStatus.AVAILABLE, module.capabilities.single { it.name == RuntimeCapability.TITLES }.status)
         assertEquals(
             "direct v1_20_R2 title, subtitle, and timing packets",
-            module.capabilities.single { it.name == RuntimeCapability.TITLES }.detail
+            module.capabilities.single { it.name == RuntimeCapability.TITLES }.detail,
         )
         assertEquals(RuntimeCapabilityStatus.AVAILABLE, module.capabilities.single { it.name == RuntimeCapability.ACTIONBAR }.status)
         assertEquals(
             "direct v1_20_R2 ClientboundSetActionBarTextPacket",
-            module.capabilities.single { it.name == RuntimeCapability.ACTIONBAR }.detail
+            module.capabilities.single { it.name == RuntimeCapability.ACTIONBAR }.detail,
         )
         assertEquals(RuntimeCapabilityStatus.AVAILABLE, module.capabilities.single { it.name == RuntimeCapability.PLAYER_LIST }.status)
         assertEquals(
             "direct v1_20_R2 ClientboundTabListPacket",
-            module.capabilities.single { it.name == RuntimeCapability.PLAYER_LIST }.detail
+            module.capabilities.single { it.name == RuntimeCapability.PLAYER_LIST }.detail,
         )
         assertEquals(RuntimeCapabilityStatus.AVAILABLE, module.capabilities.single { it.name == RuntimeCapability.SIDEBAR }.status)
         assertEquals(
             "direct v1_20_R2 scoreboard packets",
-            module.capabilities.single { it.name == RuntimeCapability.SIDEBAR }.detail
+            module.capabilities.single { it.name == RuntimeCapability.SIDEBAR }.detail,
         )
         assertEquals(RuntimeCapabilityStatus.AVAILABLE, module.capabilities.single { it.name == RuntimeCapability.DIRECT_NMS }.status)
         assertEquals(
             "direct=[titles, actionbar, player-list, sidebar]",
-            module.capabilities.single { it.name == RuntimeCapability.DIRECT_NMS }.detail
+            module.capabilities.single { it.name == RuntimeCapability.DIRECT_NMS }.detail,
         )
     }
 
@@ -122,7 +122,7 @@ class V1P20R2RuntimeVersionModuleFactoryTest {
 
         assertEquals(
             listOf("times", "title", "subtitle", "show-title", "actionbar", "player-list", "sidebar"),
-            delegate.calls
+            delegate.calls,
         )
     }
 
@@ -135,7 +135,7 @@ class V1P20R2RuntimeVersionModuleFactoryTest {
         val times = Title.Times.times(
             Duration.ofMillis(50),
             Duration.ofMillis(100),
-            Duration.ofMillis(150)
+            Duration.ofMillis(150),
         )
 
         packetSink.sendTitleTimes(times)
@@ -154,14 +154,14 @@ class V1P20R2RuntimeVersionModuleFactoryTest {
                 ClientboundSetTitleTextPacket::class,
                 ClientboundSetSubtitleTextPacket::class,
                 ClientboundSetActionBarTextPacket::class,
-                ClientboundTabListPacket::class
+                ClientboundTabListPacket::class,
             ),
-            packets.map { it::class }
+            packets.map { it::class },
         )
         assertEquals(
             listOf(Triple(1, 2, 3), Triple(1, 2, 3)),
             packets.filterIsInstance<ClientboundSetTitlesAnimationPacket>()
-                .map { Triple(it.fadeIn, it.stay, it.fadeOut) }
+                .map { Triple(it.fadeIn, it.stay, it.fadeOut) },
         )
     }
 
@@ -176,7 +176,7 @@ class V1P20R2RuntimeVersionModuleFactoryTest {
         assertEquals(true, sidebar.isAppliedTo(player))
         assertEquals(
             listOf(ClientboundSetObjectivePacket::class, ClientboundSetDisplayObjectivePacket::class),
-            packets.map { it::class }
+            packets.map { it::class },
         )
 
         sidebar.title = "Updated"
@@ -207,48 +207,42 @@ class V1P20R2RuntimeVersionModuleFactoryTest {
                 ClientboundSetPlayerTeamPacket::class,
                 ClientboundSetScorePacket::class,
                 ClientboundSetPlayerTeamPacket::class,
-                ClientboundSetObjectivePacket::class
+                ClientboundSetObjectivePacket::class,
             ),
-            packets.map { it::class }
+            packets.map { it::class },
         )
     }
 
-    private fun runtimeVersion(minecraftVersion: String, nmsVersion: String): RuntimeServerVersion {
-        return RuntimeServerVersion(
-            bukkitVersion = "git-Paper-test (MC: $minecraftVersion)",
-            minecraftVersion = minecraftVersion,
-            craftBukkitPackage = "org.bukkit.craftbukkit.$nmsVersion",
-            nmsVersion = nmsVersion
-        )
-    }
+    private fun runtimeVersion(minecraftVersion: String, nmsVersion: String): RuntimeServerVersion = RuntimeServerVersion(
+        bukkitVersion = "git-Paper-test (MC: $minecraftVersion)",
+        minecraftVersion = minecraftVersion,
+        craftBukkitPackage = "org.bukkit.craftbukkit.$nmsVersion",
+        nmsVersion = nmsVersion,
+    )
 
-    private fun fakeServer(): Server {
-        return Proxy.newProxyInstance(
-            Server::class.java.classLoader,
-            arrayOf(Server::class.java)
-        ) { _, method, _ ->
-            when (method.name) {
-                "toString" -> "FakeServer"
-                "hashCode" -> 0
-                "equals" -> false
-                else -> error("Unexpected server call during module construction: ${method.name}")
-            }
-        } as Server
-    }
+    private fun fakeServer(): Server = Proxy.newProxyInstance(
+        Server::class.java.classLoader,
+        arrayOf(Server::class.java),
+    ) { _, method, _ ->
+        when (method.name) {
+            "toString" -> "FakeServer"
+            "hashCode" -> 0
+            "equals" -> false
+            else -> error("Unexpected server call during module construction: ${method.name}")
+        }
+    } as Server
 
-    private fun fakePlayer(): Player {
-        return Proxy.newProxyInstance(
-            Player::class.java.classLoader,
-            arrayOf(Player::class.java)
-        ) { proxy, method, args ->
-            when (method.name) {
-                "toString" -> "FakePlayer"
-                "hashCode" -> 0
-                "equals" -> proxy === args?.singleOrNull()
-                else -> error("Unexpected player call during direct NMS fallback test: ${method.name}")
-            }
-        } as Player
-    }
+    private fun fakePlayer(): Player = Proxy.newProxyInstance(
+        Player::class.java.classLoader,
+        arrayOf(Player::class.java),
+    ) { proxy, method, args ->
+        when (method.name) {
+            "toString" -> "FakePlayer"
+            "hashCode" -> 0
+            "equals" -> proxy === args?.singleOrNull()
+            else -> error("Unexpected player call during direct NMS fallback test: ${method.name}")
+        }
+    } as Player
 
     private class RecordingRuntimeVersionModule : RuntimeVersionModule {
         val calls = mutableListOf<String>()
@@ -259,7 +253,7 @@ class V1P20R2RuntimeVersionModuleFactoryTest {
             DiagnosticsStatus(RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.AVAILABLE, "recording"),
             DiagnosticsStatus(RuntimeCapability.PLAYER_LIST, RuntimeCapabilityStatus.AVAILABLE, "recording"),
             DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.AVAILABLE, "recording"),
-            DiagnosticsStatus(RuntimeCapability.DIRECT_NMS, RuntimeCapabilityStatus.UNAVAILABLE, "recording")
+            DiagnosticsStatus(RuntimeCapability.DIRECT_NMS, RuntimeCapabilityStatus.UNAVAILABLE, "recording"),
         )
         override val threadingPolicy = RuntimeThreadingPolicy.mainThreadOnly()
 

@@ -22,7 +22,7 @@ internal fun convertText(
     sources: Map<String, String>,
     config: ConfigurationManager,
     files: List<Path>,
-    warn: (String) -> Unit
+    warn: (String) -> Unit,
 ): Map<String, String> = buildMap {
     val global = config.advancedConfiguration.textFormat
     for ((name, override) in config.featureFormats()) {
@@ -77,11 +77,13 @@ internal fun convertText(
 // Sidebar rows and legacy Title parts are rendered independently.
 private fun convertField(key: String, value: String): String = when (key) {
     "content" -> value.lines().joinToString("\n", transform = ::convertLegacy)
+
     "titles" -> {
         val parts = value.splitTypedLineBreak(2)
         val marker = if (parts.size == 1) "" else value.substring(parts.first().length, value.length - parts.last().length)
         parts.joinToString(marker, transform = ::convertLegacy)
     }
+
     else -> convertLegacy(value)
 }
 
@@ -95,12 +97,17 @@ private fun hasMarkup(text: String) = tag.findAll(text).any {
 private fun MappingNode.setFormat(name: String, format: String) {
     val node = ScalarNode(Tag.STR, format, ScalarStyle.PLAIN)
     val existing = value.indexOfFirst { (it.keyNode as ScalarNode).value == name }
-    if (existing < 0) put(name, node)
-    else value[existing] = NodeTuple(value[existing].keyNode, node)
+    if (existing < 0) {
+        put(name, node)
+    } else {
+        value[existing] = NodeTuple(value[existing].keyNode, node)
+    }
 }
 
-private val displayFields = setOf("title", "subtitle", "header", "footer", "text", "content", "rows", "fallback",
-    "titles", "actionbar", "chat", "hover")
+private val displayFields = setOf(
+    "title", "subtitle", "header", "footer", "text", "content", "rows", "fallback",
+    "titles", "actionbar", "chat", "hover",
+)
 
 private fun Node.editFields(path: String = "", key: String = "", edit: (String, String, String) -> String): Node {
     when (this) {
@@ -109,15 +116,19 @@ private fun Node.editFields(path: String = "", key: String = "", edit: (String, 
             val location = if (path.isEmpty()) field else "$path.$field"
             NodeTuple(tuple.keyNode, tuple.valueNode.editFields(location, field, edit))
         }
+
         is SequenceNode -> for (index in value.indices) {
             value[index] = value[index].editFields("$path[$index]", key, edit)
         }
+
         is ScalarNode -> if (tag != Tag.NULL) {
             val text = edit(path, key, value)
-            if (text != value) return quotedText(text).also {
-                it.inLineComments = inLineComments
-                it.blockComments = blockComments
-                it.endComments = endComments
+            if (text != value) {
+                return quotedText(text).also {
+                    it.inLineComments = inLineComments
+                    it.blockComments = blockComments
+                    it.endComments = endComments
+                }
             }
         }
     }

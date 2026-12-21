@@ -107,38 +107,38 @@ private class GenericLocalizedStringFactory {
         this.parameters = (0..<parameterCount).map { PARAMETERS[it] }
     }
 
-    constructor(handle: LocalizedString, locale: Locale)
-            : this(handle.toString(locale), 0)
+    constructor(handle: LocalizedString, locale: Locale) :
+        this(handle.toString(locale), 0)
 
-    constructor(handle: LocalizedStringFactory1, locale: Locale)
-            : this(handle.createString(PARAMETERS[0], locale), 1)
+    constructor(handle: LocalizedStringFactory1, locale: Locale) :
+        this(handle.createString(PARAMETERS[0], locale), 1)
 
-    constructor(handle: LocalizedStringFactory2, locale: Locale)
-            : this(handle.createString(PARAMETERS[0], PARAMETERS[1], locale), 2)
+    constructor(handle: LocalizedStringFactory2, locale: Locale) :
+        this(handle.createString(PARAMETERS[0], PARAMETERS[1], locale), 2)
 
-    constructor(handle: LocalizedStringFactory3, locale: Locale)
-            : this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], locale), 3)
+    constructor(handle: LocalizedStringFactory3, locale: Locale) :
+        this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], locale), 3)
 
-    constructor(handle: LocalizedStringFactory4, locale: Locale)
-            : this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], PARAMETERS[3], locale), 4)
+    constructor(handle: LocalizedStringFactory4, locale: Locale) :
+        this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], PARAMETERS[3], locale), 4)
 
-    constructor(handle: LocalizedStringFactory5, locale: Locale)
-            : this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], PARAMETERS[3], PARAMETERS[4], locale), 5)
+    constructor(handle: LocalizedStringFactory5, locale: Locale) :
+        this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], PARAMETERS[3], PARAMETERS[4], locale), 5)
 
-    constructor(handle: LocalizedStringFactory6, locale: Locale)
-            : this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], PARAMETERS[3], PARAMETERS[4], PARAMETERS[5], locale), 6)
+    constructor(handle: LocalizedStringFactory6, locale: Locale) :
+        this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], PARAMETERS[3], PARAMETERS[4], PARAMETERS[5], locale), 6)
 
-    constructor(handle: LocalizedStringFactory7, locale: Locale)
-            : this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], PARAMETERS[3], PARAMETERS[4], PARAMETERS[5], PARAMETERS[6], locale), 7)
+    constructor(handle: LocalizedStringFactory7, locale: Locale) :
+        this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], PARAMETERS[3], PARAMETERS[4], PARAMETERS[5], PARAMETERS[6], locale), 7)
 
-    constructor(handle: LocalizedStringFactory8, locale: Locale)
-            : this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], PARAMETERS[3], PARAMETERS[4], PARAMETERS[5], PARAMETERS[6], PARAMETERS[7], locale), 8)
+    constructor(handle: LocalizedStringFactory8, locale: Locale) :
+        this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], PARAMETERS[3], PARAMETERS[4], PARAMETERS[5], PARAMETERS[6], PARAMETERS[7], locale), 8)
 
-    constructor(handle: LocalizedStringFactory9, locale: Locale)
-            : this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], PARAMETERS[3], PARAMETERS[4], PARAMETERS[5], PARAMETERS[6], PARAMETERS[7], PARAMETERS[8], locale), 9)
+    constructor(handle: LocalizedStringFactory9, locale: Locale) :
+        this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], PARAMETERS[3], PARAMETERS[4], PARAMETERS[5], PARAMETERS[6], PARAMETERS[7], PARAMETERS[8], locale), 9)
 
-    constructor(handle: LocalizedStringFactory10, locale: Locale)
-            : this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], PARAMETERS[3], PARAMETERS[4], PARAMETERS[5], PARAMETERS[6], PARAMETERS[7], PARAMETERS[8], PARAMETERS[9], locale), 10)
+    constructor(handle: LocalizedStringFactory10, locale: Locale) :
+        this(handle.createString(PARAMETERS[0], PARAMETERS[1], PARAMETERS[2], PARAMETERS[3], PARAMETERS[4], PARAMETERS[5], PARAMETERS[6], PARAMETERS[7], PARAMETERS[8], PARAMETERS[9], locale), 10)
 
     fun toComponent(vararg parameters: Any, primaryColor: TextColor, secondaryColor: TextColor): Component {
         var component = Component.empty()

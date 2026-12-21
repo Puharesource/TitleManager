@@ -10,7 +10,7 @@ abstract class RootSubCommand(
     vararg aliases: String,
     description: MessageBundleLocalizedString,
     private val runCommand: (ConcurrencyType, suspend CoroutineScope.() -> Unit) -> Unit,
-    val subCommands: List<TitleManagerSubCommand>
+    val subCommands: List<TitleManagerSubCommand>,
 ) : TitleManagerSubCommand(name, *aliases, description = description) {
 
     final override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
@@ -44,9 +44,7 @@ abstract class RootSubCommand(
         }
     }
 
-    final override fun tabComplete(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<String> {
-        return suggest(sender, args, parameters, context).map { it.text }
-    }
+    final override fun tabComplete(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<String> = suggest(sender, args, parameters, context).map { it.text }
 
     final override fun suggest(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<CommandSuggestion> {
         val argument = args.firstOrNull()

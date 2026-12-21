@@ -18,7 +18,7 @@ internal data class ConfiguredText(
     val file: String,
     val setting: String,
     val value: String,
-    val usage: Usage = Usage.DISPLAY
+    val usage: Usage = Usage.DISPLAY,
 ) {
     enum class Usage { DISPLAY, CHAT, CLICK_VALUE }
 }
@@ -27,7 +27,7 @@ internal const val MAX_SCOREBOARD_LINES = Sidebar.MAX_ROWS
 
 class RuntimeConfigurationValidator(
     private val vaultEconomyAvailable: Boolean? = false,
-    private val vaultPermissionGroupsAvailable: Boolean? = false
+    private val vaultPermissionGroupsAvailable: Boolean? = false,
 ) {
     private companion object {
         private val VAULT_ECONOMY_PLACEHOLDERS = setOf("balance", "money")
@@ -43,7 +43,7 @@ class RuntimeConfigurationValidator(
         }
         if (errors.isNotEmpty()) {
             throw ConfigurationException(
-                "Runtime capabilities do not support enabled configuration:\n${errors.joinToString("\n")}"
+                "Runtime capabilities do not support enabled configuration:\n${errors.joinToString("\n")}",
             )
         }
     }
@@ -51,7 +51,7 @@ class RuntimeConfigurationValidator(
     internal fun inspect(
         configurationManager: ConfigurationManager,
         onUnchecked: (String) -> Unit = {},
-        capabilityStatus: (String) -> DiagnosticsStatus?
+        capabilityStatus: (String) -> DiagnosticsStatus?,
     ): List<String> = buildList {
         if (!configurationManager.advancedConfiguration.usingConfig) return@buildList
 
@@ -68,12 +68,12 @@ class RuntimeConfigurationValidator(
         requireCapability(
             RuntimeCapability.TITLES,
             isWelcomeTitleConfigured(configurationManager.welcomeTitleConfiguration),
-            "welcome-title.yml: Configuration for welcome titles"
+            "welcome-title.yml: Configuration for welcome titles",
         )
         requireCapability(
             RuntimeCapability.ACTIONBAR,
             isWelcomeActionbarConfigured(configurationManager.welcomeActionbarConfiguration),
-            "welcome-actionbar.yml: Configuration for welcome actionbars"
+            "welcome-actionbar.yml: Configuration for welcome actionbars",
         )
         val welcomes = configurationManager.welcomes?.enabledMessages.orEmpty()
         requireCapability(RuntimeCapability.TITLES, welcomes.any { it.title != null || it.subtitle != null }, "welcome.yml: Configuration for welcome titles")
@@ -82,34 +82,38 @@ class RuntimeConfigurationValidator(
         requireCapability(
             RuntimeCapability.ACTIONBAR,
             actionbar.background != null || actionbar.worldBackgrounds.values.any { it != null },
-            "actionbar.yml: Background Actionbar"
+            "actionbar.yml: Background Actionbar",
         )
         requireCapability(RuntimeCapability.ACTIONBAR, actionbar.messages.isNotEmpty(), "actionbar.yml: Named Actionbar messages")
         requireCapability(
             RuntimeCapability.PLAYER_LIST,
             isPlayerListConfigured(configurationManager.playerListConfiguration),
-            "player-list.yml: Configuration for player-list headers and footers"
+            "player-list.yml: Configuration for player-list headers and footers",
         )
         requireCapability(
             RuntimeCapability.SIDEBAR,
             isScoreboardConfigured(configurationManager.scoreboardConfiguration),
-            "scoreboard.yml: Configuration for scoreboards"
+            "scoreboard.yml: Configuration for scoreboards",
         )
         requireCapability(
             RuntimeCapability.TITLES,
             isAnnouncerTitleConfigured(configurationManager.announcerConfiguration) ||
-                (configurationManager.announcerConfiguration.enabled && configurationManager.announcements.schedules.values.any { schedule ->
-                    schedule.enabled && schedule.messages.any { it.message.title != null || it.message.subtitle != null }
-                }),
-            "announcer.yml: Configuration for announcer titles"
+                (
+                    configurationManager.announcerConfiguration.enabled && configurationManager.announcements.schedules.values.any { schedule ->
+                        schedule.enabled && schedule.messages.any { it.message.title != null || it.message.subtitle != null }
+                    }
+                    ),
+            "announcer.yml: Configuration for announcer titles",
         )
         requireCapability(
             RuntimeCapability.ACTIONBAR,
             isAnnouncerActionbarConfigured(configurationManager.announcerConfiguration) ||
-                (configurationManager.announcerConfiguration.enabled && configurationManager.announcements.schedules.values.any { schedule ->
-                    schedule.enabled && schedule.messages.any { it.message.actionbar != null }
-                }),
-            "announcer.yml: Configuration for announcer actionbars"
+                (
+                    configurationManager.announcerConfiguration.enabled && configurationManager.announcements.schedules.values.any { schedule ->
+                        schedule.enabled && schedule.messages.any { it.message.actionbar != null }
+                    }
+                    ),
+            "announcer.yml: Configuration for announcer actionbars",
         )
 
         for ((id, countdown) in configurationManager.countdownMessages) {
@@ -126,7 +130,7 @@ class RuntimeConfigurationValidator(
     internal fun inspectPlaceholders(
         configurationManager: ConfigurationManager,
         values: List<ConfiguredText>,
-        onUnchecked: (String) -> Unit
+        onUnchecked: (String) -> Unit,
     ): List<String> = buildList {
         val variables = variablePlaceholders(configurationManager)
         for ((file, label, text) in values) {
@@ -162,12 +166,15 @@ class RuntimeConfigurationValidator(
             for (name in names) {
                 val (available, requirement) = when (name) {
                     in VAULT_ECONOMY_PLACEHOLDERS -> vaultEconomyAvailable to "a Vault economy provider"
+
                     in VAULT_PERMISSION_PLACEHOLDERS -> vaultPermissionGroupsAvailable to "a Vault permission provider with group support"
+
                     in BUNGEE_CORD_PLACEHOLDERS -> if (configurationManager.advancedConfiguration.usingBungeeCord) {
                         null to "a working BungeeCord connection"
                     } else {
                         false to "usingBungeeCord in advanced.yml"
                     }
+
                     else -> continue
                 }
                 when (available) {
@@ -313,27 +320,15 @@ class RuntimeConfigurationValidator(
         }
     }
 
-    private fun isWelcomeTitleConfigured(configuration: WelcomeTitleConfiguration): Boolean {
-        return configuration.enabled || configuration.firstJoin.enabled || configuration.worlds.values.any { it.enabled }
-    }
+    private fun isWelcomeTitleConfigured(configuration: WelcomeTitleConfiguration): Boolean = configuration.enabled || configuration.firstJoin.enabled || configuration.worlds.values.any { it.enabled }
 
-    private fun isWelcomeActionbarConfigured(configuration: WelcomeActionbarConfiguration): Boolean {
-        return configuration.enabled || configuration.firstJoin.enabled || configuration.worlds.values.any { it.enabled }
-    }
+    private fun isWelcomeActionbarConfigured(configuration: WelcomeActionbarConfiguration): Boolean = configuration.enabled || configuration.firstJoin.enabled || configuration.worlds.values.any { it.enabled }
 
-    private fun isPlayerListConfigured(configuration: PlayerListConfiguration): Boolean {
-        return configuration.enabled || configuration.worlds.values.any { it.enabled }
-    }
+    private fun isPlayerListConfigured(configuration: PlayerListConfiguration): Boolean = configuration.enabled || configuration.worlds.values.any { it.enabled }
 
-    private fun isScoreboardConfigured(configuration: ScoreboardConfiguration): Boolean {
-        return configuration.enabled || configuration.worlds.values.any { it.enabled }
-    }
+    private fun isScoreboardConfigured(configuration: ScoreboardConfiguration): Boolean = configuration.enabled || configuration.worlds.values.any { it.enabled }
 
-    private fun isAnnouncerTitleConfigured(configuration: AnnouncerConfiguration): Boolean {
-        return configuration.enabled && configuration.announcements.values.any { it.titles.isNotEmpty() }
-    }
+    private fun isAnnouncerTitleConfigured(configuration: AnnouncerConfiguration): Boolean = configuration.enabled && configuration.announcements.values.any { it.titles.isNotEmpty() }
 
-    private fun isAnnouncerActionbarConfigured(configuration: AnnouncerConfiguration): Boolean {
-        return configuration.enabled && configuration.announcements.values.any { it.actionbar.isNotEmpty() }
-    }
+    private fun isAnnouncerActionbarConfigured(configuration: AnnouncerConfiguration): Boolean = configuration.enabled && configuration.announcements.values.any { it.actionbar.isNotEmpty() }
 }

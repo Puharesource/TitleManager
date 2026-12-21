@@ -1,25 +1,23 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
-import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
-import dev.tarkan.titlemanager.bukkit.announcer.BukkitAnnouncementDisplays
-import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
-import dev.tarkan.titlemanager.bukkit.countdown.OwnedCountdowns
-import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.BossBarAnimations
+import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
+import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
+import dev.tarkan.titlemanager.bukkit.announcer.BukkitAnnouncementDisplays
 import dev.tarkan.titlemanager.bukkit.api.DefaultTitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.bukkit.command.CountdownSubCommand
 import dev.tarkan.titlemanager.bukkit.command.SafeModeReloadResult
 import dev.tarkan.titlemanager.bukkit.command.SafeModeTitleManagerCommand
-import dev.tarkan.titlemanager.bukkit.command.CountdownSubCommand
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarBroadcastSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarMessageSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarSubCommand
-import dev.tarkan.titlemanager.bukkit.command.bossbar.BossBarSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.WelcomeActionbarToggleSubCommand
+import dev.tarkan.titlemanager.bukkit.command.bossbar.BossBarSubCommand
 import dev.tarkan.titlemanager.bukkit.command.playerlist.PlayerListSubCommand
 import dev.tarkan.titlemanager.bukkit.command.playerlist.PlayerListToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.command.sidebar.SidebarSubCommand
@@ -52,17 +50,20 @@ import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfiguratio
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeTitleConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.validatePlayback
 import dev.tarkan.titlemanager.bukkit.context.BossBarActivations
+import dev.tarkan.titlemanager.bukkit.context.BuiltInPlaceholders
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
-import dev.tarkan.titlemanager.bukkit.context.BuiltInPlaceholders
 import dev.tarkan.titlemanager.bukkit.context.ServerTime
-import dev.tarkan.titlemanager.bukkit.context.StaticHudText
 import dev.tarkan.titlemanager.bukkit.context.SharedAnimationFrames
+import dev.tarkan.titlemanager.bukkit.context.StaticHudText
+import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
+import dev.tarkan.titlemanager.bukkit.countdown.OwnedCountdowns
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeAnimationDiagnostics
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityRegistry
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeDiagnosticsService
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
@@ -75,11 +76,10 @@ import dev.tarkan.titlemanager.bukkit.listeners.ConfiguredDisplaysListener
 import dev.tarkan.titlemanager.bukkit.listeners.PlayerContextListener
 import dev.tarkan.titlemanager.bukkit.listeners.UpdateNotificationListener
 import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
+import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.PaperComponents
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.storage.SqlitePlayerStorage
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
-import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.PaperComponents
 import dev.tarkan.titlemanager.bukkit.update.GitHubReleaseUpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
@@ -92,8 +92,8 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import org.bukkit.event.HandlerList
-import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.plugin.ServicePriority
+import org.bukkit.plugin.java.JavaPlugin
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -133,7 +133,6 @@ open class TitleManagerPlugin : JavaPlugin() {
         private const val VAULT_ECONOMY_CLASS = "net.milkbowl.vault.economy.Economy"
         private const val VAULT_PERMISSION_CLASS = "net.milkbowl.vault.permission.Permission"
     }
-
 
     internal val ownedCountdowns by lazy { OwnedCountdowns(this, serverClock()) }
     val bossBars = BossBarActivations(this)
@@ -208,11 +207,14 @@ open class TitleManagerPlugin : JavaPlugin() {
 
         RuntimeConfigurationValidator(
             vaultEconomyAvailable = isVaultEconomyAvailable,
-            vaultPermissionGroupsAvailable = isVaultPermissionGroupsAvailable
+            vaultPermissionGroupsAvailable = isVaultPermissionGroupsAvailable,
         ).validate(configurationManager, runtimeCapabilities)
 
-        val animationsFolder = DefaultAnimationFiles.copyMissingTo(dataFolder.toPath(), ::getResource,
-            configurationManager.advancedConfiguration.textFormat == TextFormat.LEGACY)
+        val animationsFolder = DefaultAnimationFiles.copyMissingTo(
+            dataFolder.toPath(),
+            ::getResource,
+            configurationManager.advancedConfiguration.textFormat == TextFormat.LEGACY,
+        )
 
         val animationFiles = animationsFolder
             .listDirectoryEntries("*.txt")
@@ -260,14 +262,20 @@ open class TitleManagerPlugin : JavaPlugin() {
 
                     single<VariablePlaceholderRegistry<PlayerContext>>(createdAtStart = true) {
                         variablePlaceholders(
-                            configurationManager, serverTime, { hudFormatting }, isVaultEconomyAvailable, isVaultPermissionGroupsAvailable,
-                            onWarning = this@TitleManagerPlugin.logger::warning
+                            configurationManager,
+                            serverTime,
+                            { hudFormatting },
+                            isVaultEconomyAvailable,
+                            isVaultPermissionGroupsAvailable,
+                            onWarning = this@TitleManagerPlugin.logger::warning,
                         ) { this@TitleManagerPlugin.koin.koin }
                     }
 
                     single<AnimationPlaceholderRegistry<PlayerContext>>(createdAtStart = true) {
                         animationPlaceholders(
-                            configurationManager.gradientsConfiguration, animationFiles, koin.get<IntermediaryParser>()
+                            configurationManager.gradientsConfiguration,
+                            animationFiles,
+                            koin.get<IntermediaryParser>(),
                         ) { koin.get<AnimationParser<PlayerContext>>() }
                     }
 
@@ -330,7 +338,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     singleOf(::ConfiguredDisplaysListener)
                     if (showBars) singleOf(::BossBarFeatureListener)
                     singleOf(::UpdateNotificationListener)
-                }
+                },
             )
         }
 
@@ -339,7 +347,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             logger.info(
                 "Debug mode enabled: runtimeModule=${runtimeVersionModule.id}, " +
                     "usingConfig=${advancedConfiguration.usingConfig}, " +
-                    "usingBungeeCord=${advancedConfiguration.usingBungeeCord}"
+                    "usingBungeeCord=${advancedConfiguration.usingBungeeCord}",
             )
         }
 
@@ -407,7 +415,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                     reload()
                     SafeModeReloadResult(
                         recovered = koinStarted,
-                        failureMessage = configurationFailure?.message
+                        failureMessage = configurationFailure?.message,
                     )
                 },
                 diagnosticsSnapshot = {
@@ -415,10 +423,10 @@ open class TitleManagerPlugin : JavaPlugin() {
                         pluginVersion = pluginVersion,
                         server = server,
                         validationError = configurationFailure?.message ?: exception.message ?: "Unknown configuration error.",
-                        runtimeCapabilities = configurationFailureRuntimeCapabilities ?: RuntimeCapabilityRegistry().safeModeRuntime()
+                        runtimeCapabilities = configurationFailureRuntimeCapabilities ?: RuntimeCapabilityRegistry().safeModeRuntime(),
                     )
-                }
-            )
+                },
+            ),
         )
     }
 
@@ -487,8 +495,12 @@ open class TitleManagerPlugin : JavaPlugin() {
     protected open fun createAsyncDispatcher(): CoroutineDispatcher {
         val workers = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 2)
         return ThreadPoolExecutor(
-            workers, workers, 30, TimeUnit.SECONDS, ArrayBlockingQueue(4096),
-            Thread.ofPlatform().daemon().name("TitleManager HUD ", 1).factory()
+            workers,
+            workers,
+            30,
+            TimeUnit.SECONDS,
+            ArrayBlockingQueue(4096),
+            Thread.ofPlatform().daemon().name("TitleManager HUD ", 1).factory(),
         ) { turn, pool ->
             // Rejection cancels a coroutine. While live, run the turn without
             // waiting for capacity, including when a worker submits child work.
@@ -508,13 +520,11 @@ open class TitleManagerPlugin : JavaPlugin() {
     private fun pluginDescriptionVersion(): String = description.version
 
     @Suppress("UNCHECKED_CAST")
-    private fun isServicePresent(className: String): Boolean {
-        return try {
-            val serviceClass = Class.forName(className, false, javaClass.classLoader) as Class<Any>
-            server.servicesManager.getRegistration(serviceClass) != null
-        } catch (_: ClassNotFoundException) {
-            false
-        }
+    private fun isServicePresent(className: String): Boolean = try {
+        val serviceClass = Class.forName(className, false, javaClass.classLoader) as Class<Any>
+        server.servicesManager.getRegistration(serviceClass) != null
+    } catch (_: ClassNotFoundException) {
+        false
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -539,7 +549,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             candidate.validatePlayback(dataFolder.toPath())
             RuntimeConfigurationValidator(
                 vaultEconomyAvailable = isServicePresent(VAULT_ECONOMY_CLASS),
-                vaultPermissionGroupsAvailable = hasVaultPermissionGroupSupport()
+                vaultPermissionGroupsAvailable = hasVaultPermissionGroupSupport(),
             ).validate(candidate, koin.koin.get<RuntimeCapabilityRegistry>().normalRuntime(server))
         },
         disableRuntime = {
@@ -560,7 +570,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                 reloadingCountdowns = null
                 reloadingAnnouncer = null
             }
-        }
+        },
     )
 
     private fun closeRuntimeResources() {

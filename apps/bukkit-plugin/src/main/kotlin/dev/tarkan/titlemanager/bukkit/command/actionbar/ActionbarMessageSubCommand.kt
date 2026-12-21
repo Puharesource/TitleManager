@@ -1,27 +1,27 @@
 package dev.tarkan.titlemanager.bukkit.command.actionbar
 
-import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerSubCommand
 import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
+import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
 import dev.tarkan.titlemanager.bukkit.extensions.toComponent
 import dev.tarkan.titlemanager.bukkit.extensions.toErrorComponent
 import dev.tarkan.titlemanager.bukkit.localization.ActionbarMessageCommandMessages
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import org.bukkit.command.CommandSender
 
 class ActionbarMessageSubCommand(
     private val plugin: TitleManagerPlugin,
     private val playerContextManager: PlayerContextManager,
     private val config: ActionbarConfiguration,
-    private val show: Boolean = false
+    private val show: Boolean = false,
 ) : TitleManagerSubCommand(
     if (show) "show" else "msg",
     aliases = if (show) emptyArray() else arrayOf("message"),
     description = if (show) ActionbarMessageCommandMessages.show else ActionbarMessageCommandMessages.description,
-    permission = "titlemanager.command.actionbar.message"
+    permission = "titlemanager.command.actionbar.message",
 ) {
 
     override val acceptsDuration = true
@@ -44,8 +44,11 @@ class ActionbarMessageSubCommand(
             return
         }
 
-        val message = if (show) parameters.resolveActionbar(config, "", args[1])
-            else parameters.resolveActionbar(config, args.joinedMessage(startIndex = 1))
+        val message = if (show) {
+            parameters.resolveActionbar(config, "", args[1])
+        } else {
+            parameters.resolveActionbar(config, args.joinedMessage(startIndex = 1))
+        }
         message.sendTo(playerContextManager.getContext(player))
         sender.sendIfNotSilent(parameters, ActionbarMessageCommandMessages.sent.toComponent(message.text, player.name, context.locale))
     }

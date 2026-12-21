@@ -5,15 +5,6 @@ import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.BukkitApiRuntime
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.PaperComponents
-import java.lang.reflect.Proxy
-import java.time.Duration
-import java.util.UUID
-import java.util.concurrent.ConcurrentLinkedQueue
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNotSame
-import kotlin.test.assertSame
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
@@ -24,6 +15,15 @@ import net.kyori.adventure.title.TitlePart
 import org.bukkit.scoreboard.Team
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
+import java.lang.reflect.Proxy
+import java.time.Duration
+import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
 
 class BukkitApiRuntimeAdapterTest {
     @Test
@@ -98,11 +98,11 @@ class BukkitApiRuntimeAdapterTest {
             assertEquals(true, BukkitApiRuntimeAdapter.isCompatible(serverVersion))
             assertEquals(
                 false,
-                BukkitApiRuntimeAdapter.isCompatible(RuntimeServerVersion("git-Spigot-test (MC: 1.8.8)", "1.8.8", "org.bukkit.craftbukkit.v1_8_R3", "v1_8_R3"))
+                BukkitApiRuntimeAdapter.isCompatible(RuntimeServerVersion("git-Spigot-test (MC: 1.8.8)", "1.8.8", "org.bukkit.craftbukkit.v1_8_R3", "v1_8_R3")),
             )
             assertEquals(
                 "title=main-thread, actionbar=main-thread, player-list=main-thread, sidebar=main-thread",
-                module.threadingPolicy.render()
+                module.threadingPolicy.render(),
             )
         } finally {
             MockBukkit.unmock()
@@ -134,9 +134,9 @@ class BukkitApiRuntimeAdapterTest {
                 listOf(
                     CapturedLegacyTitle("Title", "", 0, 20, 0),
                     CapturedLegacyTitle("", "Subtitle", 0, 20, 0),
-                    CapturedLegacyTitle("Title", "Subtitle", 0, 20, 0)
+                    CapturedLegacyTitle("Title", "Subtitle", 0, 20, 0),
                 ),
-                player.legacyTitles.toList()
+                player.legacyTitles.toList(),
             )
             assertEquals("Actionbar", player.actionBars.single())
             assertEquals(CapturedPlayerList("Title", "Footer"), player.playerLists.single())
@@ -191,7 +191,7 @@ class BukkitApiRuntimeAdapterTest {
                 bukkitVersion = "git-Spigot-test (MC: 1.12.2)",
                 minecraftVersion = "1.12.2",
                 craftBukkitPackage = "org.bukkit.craftbukkit.v1_12_R1",
-                nmsVersion = "v1_12_R1"
+                nmsVersion = "v1_12_R1",
             )
             val module = LegacySpigotRuntimeAdapter(server, runtimeVersion)
 
@@ -218,7 +218,7 @@ class BukkitApiRuntimeAdapterTest {
                 bukkitVersion = "git-Spigot-test (MC: 1.12.2)",
                 minecraftVersion = "1.12.2",
                 craftBukkitPackage = "org.bukkit.craftbukkit.v1_12_R1",
-                nmsVersion = "v1_12_R1"
+                nmsVersion = "v1_12_R1",
             )
             val module = LegacySpigotRuntimeAdapter(server, runtimeVersion)
             val player = CapturingPlayer(server, "Target")
@@ -233,9 +233,9 @@ class BukkitApiRuntimeAdapterTest {
                 listOf(
                     CapturedLegacyTitle("Legacy Title", "", 2, 20, 4),
                     CapturedLegacyTitle("", "Legacy Subtitle", 2, 20, 4),
-                    CapturedLegacyTitle("Full Title", "Full Subtitle", 2, 20, 4)
+                    CapturedLegacyTitle("Full Title", "Full Subtitle", 2, 20, 4),
                 ),
-                player.legacyTitles.toList()
+                player.legacyTitles.toList(),
             )
             assertFailsWith<UnsupportedOperationException> {
                 module.sendPlayerListHeaderAndFooter(player, Component.text("Header"), Component.text("Footer"))
@@ -276,7 +276,7 @@ class BukkitApiRuntimeAdapterTest {
                 bukkitVersion = "git-Spigot-test (MC: 1.8.8)",
                 minecraftVersion = "1.8.8",
                 craftBukkitPackage = "org.bukkit.craftbukkit.v1_8_R3",
-                nmsVersion = "v1_8_R3"
+                nmsVersion = "v1_8_R3",
             )
             val module = LegacySpigotTitleOnlyRuntimeAdapter(server, runtimeVersion)
 
@@ -301,7 +301,7 @@ class BukkitApiRuntimeAdapterTest {
                 bukkitVersion = "git-Spigot-test (MC: 1.8.8)",
                 minecraftVersion = "1.8.8",
                 craftBukkitPackage = "org.bukkit.craftbukkit.v1_8_R3",
-                nmsVersion = "v1_8_R3"
+                nmsVersion = "v1_8_R3",
             )
             val module = LegacySpigotTitleOnlyRuntimeAdapter(server, runtimeVersion)
             val player = CapturingPlayer(server, "Target")
@@ -314,9 +314,9 @@ class BukkitApiRuntimeAdapterTest {
                 listOf(
                     CapturedLegacyTitle("Old Title", "", null, null, null),
                     CapturedLegacyTitle("", "Old Subtitle", null, null, null),
-                    CapturedLegacyTitle("Full Old Title", "Full Old Subtitle", null, null, null)
+                    CapturedLegacyTitle("Full Old Title", "Full Old Subtitle", null, null, null),
                 ),
-                player.legacyTitles.toList()
+                player.legacyTitles.toList(),
             )
             assertFailsWith<UnsupportedOperationException> {
                 module.sendActionBar(player, Component.text("Actionbar"))
@@ -355,7 +355,7 @@ class BukkitApiRuntimeAdapterTest {
         val subtitle: String,
         val fadeIn: Int?,
         val stay: Int?,
-        val fadeOut: Int?
+        val fadeOut: Int?,
     )
 
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
@@ -379,10 +379,12 @@ class BukkitApiRuntimeAdapterTest {
         }
 
         override fun showTitle(title: Title) {
-            titles.add(CapturedTitle(
-                title = serializer.serialize(title.title()),
-                subtitle = serializer.serialize(title.subtitle())
-            ))
+            titles.add(
+                CapturedTitle(
+                    title = serializer.serialize(title.title()),
+                    subtitle = serializer.serialize(title.subtitle()),
+                ),
+            )
         }
 
         override fun sendTitle(title: String?, subtitle: String?, fadeIn: Int, stay: Int, fadeOut: Int) {
@@ -394,16 +396,17 @@ class BukkitApiRuntimeAdapterTest {
         }
 
         override fun sendPlayerListHeaderAndFooter(header: Component, footer: Component) {
-            playerLists.add(CapturedPlayerList(
-                header = serializer.serialize(header),
-                footer = serializer.serialize(footer)
-            ))
+            playerLists.add(
+                CapturedPlayerList(
+                    header = serializer.serialize(header),
+                    footer = serializer.serialize(footer),
+                ),
+            )
         }
 
         override fun setPlayerListHeaderFooter(header: String?, footer: String?) {
             playerLists.add(CapturedPlayerList(header.orEmpty(), footer.orEmpty()))
         }
-
 
         override fun sendActionBar(message: Component) {
             actionBars.add(serializer.serialize(message))

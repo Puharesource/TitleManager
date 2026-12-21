@@ -3,14 +3,14 @@ package dev.tarkan.titlemanager.nms.legacy.v1p13r2
 import dev.tarkan.titlemanager.nms.legacy.LegacyDirectNmsPacketSink
 import dev.tarkan.titlemanager.nms.legacy.LegacyTitleTicks
 import dev.tarkan.titlemanager.nms.legacy.legacyComponentJson
-import net.minecraft.server.v1_13_R2.IChatBaseComponent
 import net.minecraft.server.v1_13_R2.ChatMessageType
+import net.minecraft.server.v1_13_R2.IChatBaseComponent
 import net.minecraft.server.v1_13_R2.Packet
 import net.minecraft.server.v1_13_R2.PacketPlayOutChat
 import net.minecraft.server.v1_13_R2.PacketPlayOutPlayerListHeaderFooter
 import net.minecraft.server.v1_13_R2.PacketPlayOutTitle
-import org.bukkit.entity.Player
 import org.bukkit.craftbukkit.v1_13_R2.entity.CraftPlayer
+import org.bukkit.entity.Player
 import java.lang.reflect.Field
 
 object LegacyV1P13R2RuntimeVersionModulePacketSink : LegacyDirectNmsPacketSink {
@@ -46,15 +46,11 @@ object LegacyV1P13R2RuntimeVersionModulePacketSink : LegacyDirectNmsPacketSink {
         private val headerField = packetField("header")
         private val footerField = packetField("footer")
 
-        fun packet(header: IChatBaseComponent, footer: IChatBaseComponent): PacketPlayOutPlayerListHeaderFooter {
-            return PacketPlayOutPlayerListHeaderFooter().also { packet ->
-                headerField.set(packet, header)
-                footerField.set(packet, footer)
-            }
+        fun packet(header: IChatBaseComponent, footer: IChatBaseComponent): PacketPlayOutPlayerListHeaderFooter = PacketPlayOutPlayerListHeaderFooter().also { packet ->
+            headerField.set(packet, header)
+            footerField.set(packet, footer)
         }
 
-        private fun packetField(name: String): Field {
-            return PacketPlayOutPlayerListHeaderFooter::class.java.getDeclaredField(name).apply { isAccessible = true }
-        }
+        private fun packetField(name: String): Field = PacketPlayOutPlayerListHeaderFooter::class.java.getDeclaredField(name).apply { isAccessible = true }
     }
 }

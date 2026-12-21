@@ -26,7 +26,7 @@ open class ConfigurationException(message: String, cause: Throwable? = null) : I
 
 class ConfigurationLoadException(
     val fileName: String,
-    cause: Throwable
+    cause: Throwable,
 ) : ConfigurationException("Failed to load configuration file '$fileName': ${cause.message}", cause)
 
 class UnsupportedLegacyFeatureException(message: String) : ConfigurationException(message)
@@ -42,7 +42,7 @@ class PluginConfigurationResourceProvider(private val plugin: TitleManagerPlugin
 class ConfigurationManager private constructor(
     private val resourceProvider: ConfigurationResourceProvider,
     private val dataFolder: Path,
-    transformations: CustomTransformations?
+    transformations: CustomTransformations?,
 ) {
     constructor(resourceProvider: ConfigurationResourceProvider, dataFolder: Path) : this(resourceProvider, dataFolder, null)
     constructor(plugin: TitleManagerPlugin, dataFolder: Path) :
@@ -194,10 +194,9 @@ class ConfigurationManager private constructor(
         }
     }
 
-    private inline fun <reified T> readConfiguration(path: String, legacy: Boolean = false): T =
-        readConfiguration(path, legacy) { file ->
-            file.inputStream().use { stream -> Yaml.default.decodeFromStream<T>(stream) }
-        }
+    private inline fun <reified T> readConfiguration(path: String, legacy: Boolean = false): T = readConfiguration(path, legacy) { file ->
+        file.inputStream().use { stream -> Yaml.default.decodeFromStream<T>(stream) }
+    }
 
     private inline fun <T> readConfiguration(path: String, legacy: Boolean, decode: (Path) -> T): T {
         try {
