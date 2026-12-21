@@ -1,3 +1,5 @@
+@file:OptIn(kotlin.js.ExperimentalJsExport::class)
+
 package dev.tarkan.titlemanager.text
 
 import dev.tarkan.titlemanager.engine.text.InlineElement
@@ -97,6 +99,7 @@ fun richText(
 ) = RichText(text, RichStyle(color, font, bold, italic, underlined, strikethrough, obfuscated, shadow), children.toList())
 
 /** One object in a rich text span. Sources may still contain placeholder expressions. */
+@kotlin.js.JsExport
 sealed interface InlineObject : InlineElement {
     /** Null selects an automatic alternative. An empty string hides a decorative image. */
     override val fallback: String?

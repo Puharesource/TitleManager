@@ -4,7 +4,7 @@ tasks.register("verifyPortableDependencies") {
     val artifacts = when (feature) {
         "animation", "placeholder" -> listOf("engine-$feature", "engine-text")
         "expressions" -> listOf("minecraft-expressions", "engine-placeholder", "engine-text")
-        "platform" -> listOf("minecraft-platform", "engine-text")
+        "formatting", "platform" -> listOf("minecraft-$feature", "engine-text")
         "presentation" -> listOf("engine-animation", "engine-color", "engine-text")
         else -> listOf("engine-$feature")
     }

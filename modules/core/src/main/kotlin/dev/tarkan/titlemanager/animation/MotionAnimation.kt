@@ -1,6 +1,6 @@
 package dev.tarkan.titlemanager.animation
 
-import dev.tarkan.titlemanager.text.legacyRgb
+import dev.tarkan.titlemanager.legacy.legacyRgb
 import dev.tarkan.titlemanager.time.TimedItem
 
 private val inlineObject = Regex("<(?:sprite|head|icon):[^<>]+>")

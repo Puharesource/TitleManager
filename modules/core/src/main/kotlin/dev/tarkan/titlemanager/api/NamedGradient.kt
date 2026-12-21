@@ -3,7 +3,7 @@
 package dev.tarkan.titlemanager.api
 
 import dev.tarkan.titlemanager.engine.color.Gradient
-import dev.tarkan.titlemanager.text.legacyRgb
+import dev.tarkan.titlemanager.legacy.legacyRgb
 import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
 

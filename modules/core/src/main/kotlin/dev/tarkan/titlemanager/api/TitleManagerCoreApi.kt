@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.color.GradientSampler
 import dev.tarkan.titlemanager.color.OklchColor
 import dev.tarkan.titlemanager.engine.color.Gradient
 import dev.tarkan.titlemanager.engine.color.parseHexColorRgb
+import dev.tarkan.titlemanager.legacy.legacyRgb
 import dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
@@ -18,7 +19,6 @@ import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.animation.addCoreAnimationPlaceholders
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
-import dev.tarkan.titlemanager.text.legacyRgb
 import dev.tarkan.titlemanager.time.Timing
 import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
