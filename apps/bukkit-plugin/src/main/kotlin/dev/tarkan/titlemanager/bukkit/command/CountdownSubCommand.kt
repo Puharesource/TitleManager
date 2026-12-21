@@ -72,9 +72,9 @@ private class CountdownOperation(
         val timer = try {
             applyOperation(timers, id, playerId, rest.getOrNull(1))
         } catch (failure: IllegalArgumentException) {
-            throw CommandError(failure.message.orEmpty())
+            throw CommandError(failure.message.orEmpty(), failure)
         } catch (failure: IllegalStateException) {
-            throw CommandError(failure.message.orEmpty())
+            throw CommandError(failure.message.orEmpty(), failure)
         }
         val reading = timer.snapshot()
         val remaining = reading.remaining
@@ -159,6 +159,6 @@ private class CountdownOperation(
     private fun parseDeadline(value: String) = try {
         countdownInstant(value, zone = null)
     } catch (failure: RuntimeException) {
-        throw CommandError("Use an ISO timestamp with an explicit offset, e.g. 2027-12-24T18:00:00+01:00. ${failure.message}")
+        throw CommandError("Use an ISO timestamp with an explicit offset, e.g. 2027-12-24T18:00:00+01:00. ${failure.message}", failure)
     }
 }

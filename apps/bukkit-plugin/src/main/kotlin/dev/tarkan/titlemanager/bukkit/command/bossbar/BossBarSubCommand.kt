@@ -159,7 +159,7 @@ private class SendBar(
         try {
             plugin.bossBars.activate(Key(id, plugin, audience), definition, reference)
         } catch (failure: IllegalArgumentException) {
-            throw CommandError(failure.message.orEmpty())
+            throw CommandError(failure.message.orEmpty(), failure)
         }
         sender.sendIfNotSilent(flags, Messages.started.toComponent(id, context.locale))
     }

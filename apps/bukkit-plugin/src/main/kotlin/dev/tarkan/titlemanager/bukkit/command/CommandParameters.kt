@@ -126,7 +126,7 @@ class CommandParameters(
             return try {
                 parseActionbarDuration(input)
             } catch (failure: IllegalArgumentException) {
-                throw CommandError("Invalid -duration=$input. ${failure.message}")
+                throw CommandError("Invalid -duration=$input. ${failure.message}", failure)
             }
         }
 

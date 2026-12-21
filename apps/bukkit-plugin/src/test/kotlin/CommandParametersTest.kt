@@ -25,6 +25,7 @@ class CommandParametersTest {
             }
             assertContains(error.message.orEmpty(), flag)
             assertContains(error.message.orEmpty(), reason)
+            assertTrue(error.cause is IllegalArgumentException, flag)
         }
     }
 
