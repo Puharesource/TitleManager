@@ -4,7 +4,6 @@ import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
 import dev.tarkan.titlemanager.minecraft.authoring.LegacyAnnouncement
 import kotlinx.serialization.Serializable
 import org.snakeyaml.engine.v2.common.FlowStyle
-import org.snakeyaml.engine.v2.common.ScalarStyle
 import org.snakeyaml.engine.v2.nodes.MappingNode
 import org.snakeyaml.engine.v2.nodes.NodeTuple
 import org.snakeyaml.engine.v2.nodes.ScalarNode
@@ -26,10 +25,7 @@ internal fun convertAnnouncements(source: String, config: AnnouncerConfiguration
         val schedule = schedules.mapping(id)
         // The file declares seconds even though the old scheduler internally counted ticks.
         schedule.put("interval", duration("${legacy.interval}s"))
-        val timings = schedule.mapping("defaults").mapping("timings")
-        timings.put("fadeIn", duration("${legacy.timings.fadeIn}t"))
-        timings.put("stay", duration("${legacy.timings.stay}t"))
-        timings.put("fadeOut", duration("${legacy.timings.fadeOut}t"))
+        schedule.mapping("defaults").titleTimings(legacy.timings.fadeIn, legacy.timings.stay, legacy.timings.fadeOut)
         val entries = legacy.messages()
         schedule.put("messages", SequenceNode(Tag.SEQ, entries, FlowStyle.BLOCK))
     }
@@ -90,5 +86,3 @@ private fun String.nextNonWhitespace(start: Int): Int {
     while (position < length && this[position].isWhitespace()) position++
     return position
 }
-
-private fun duration(value: String) = ScalarNode(Tag.STR, value, ScalarStyle.PLAIN)
