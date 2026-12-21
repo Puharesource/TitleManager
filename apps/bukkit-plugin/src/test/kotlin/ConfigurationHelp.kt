@@ -3,7 +3,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardFile
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 
-internal const val extensionHelp = "Use namespace:name under extensions. Missing providers produce an extension.unavailable warning. Their settings are preserved without evaluation."
+internal const val EXTENSION_HELP = "Use namespace:name under extensions. Missing providers produce an extension.unavailable warning. Their settings are preserved without evaluation."
 internal val sidebarVersion = ScoreboardFile().schemaVersion
 
 private fun sidebarDefaults(source: String) = YamlReader.sidebar(ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME, source).resolve().main

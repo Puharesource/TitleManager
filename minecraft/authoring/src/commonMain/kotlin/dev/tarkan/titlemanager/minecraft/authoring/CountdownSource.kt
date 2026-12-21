@@ -99,7 +99,9 @@ private fun SourceValue.milestones(timing: CountdownTiming): Map<TitleManagerDur
 
 private fun SourceValue.formatter() = when (val format = text()) {
     "compact" -> DurationFormatter.COMPACT
+
     "verbose" -> DurationFormatter.VERBOSE
+
     else -> try {
         DurationFormatter.pattern(format)
     } catch (failure: IllegalArgumentException) {
@@ -136,8 +138,7 @@ private fun SourceValue.timing(fields: Map<String, SourceValue>, dates: Countdow
     return CountdownTiming.Absolute(end, start)
 }
 
-internal fun SourceValue.conflict(code: String, message: String): Nothing =
-    throw SourceException(Diagnostic(code, Stage.SEMANTIC, Severity.ERROR, location, location.path, message, null), null)
+internal fun SourceValue.conflict(code: String, message: String): Nothing = throw SourceException(Diagnostic(code, Stage.SEMANTIC, Severity.ERROR, location, location.path, message, null), null)
 
 enum class CountdownScope { GLOBAL, PLAYER }
 

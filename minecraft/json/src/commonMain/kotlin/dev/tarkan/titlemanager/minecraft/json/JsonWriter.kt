@@ -56,9 +56,13 @@ object JsonWriter {
         for (char in text) {
             when (char) {
                 '\\', '"' -> append('\\').append(char)
+
                 '\n' -> append("\\n")
+
                 '\r' -> append("\\r")
+
                 '\t' -> append("\\t")
+
                 else -> if (char < ' ' || char.isSurrogate()) {
                     append("\\u").append(char.code.toString(16).padStart(4, '0'))
                 } else {

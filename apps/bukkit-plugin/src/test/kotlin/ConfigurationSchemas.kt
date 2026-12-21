@@ -120,7 +120,7 @@ private fun JsonObjectBuilder.objectSchema(model: SerialDescriptor, example: Any
     putJsonObject("properties") {
         if (root) {
             putJsonObject("extensions") {
-                put("description", extensionHelp)
+                put("description", EXTENSION_HELP)
                 put("type", "object")
                 put("additionalProperties", false)
                 putJsonObject("patternProperties") {

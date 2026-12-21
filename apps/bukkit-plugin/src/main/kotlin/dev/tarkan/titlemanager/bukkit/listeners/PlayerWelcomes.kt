@@ -103,7 +103,8 @@ internal class PlayerWelcomes(
         private val path: String,
         private val visit: WelcomeVisit<DisplayMessage>,
         private val start: TimeMark,
-    ) : Runnable, WelcomeDelivery<DisplayMessage> {
+    ) : Runnable,
+        WelcomeDelivery<DisplayMessage> {
         val connection = WeakReference(player)
         private val uuid = player.uniqueId
         private val world = player.world.uid
