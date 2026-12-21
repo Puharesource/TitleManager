@@ -36,6 +36,14 @@ platform.titles.clear(player)
 - `TitleDelivery.show` replaces **both** lines. A null subtitle removes a previous subtitle. Use `ActiveTitle.at(tick)` and `opacityAt(tick)` on the same clock as the supplied start tick. Expiry is exclusive. Sampling any tick takes constant work, starts no timer and causes no delivery. An explicit repeat starts a fresh presentation.
 - Other independent keys cover player names, permissions, player commands, scheduling and disconnect events. Close a scheduled task to cancel it and an event registration to unsubscribe. See the [common tests](src/commonTest/kotlin/dev/tarkan/titlemanager/minecraft/platform/CapabilityTest.kt) for combinations. A new library can publish its own `Capability<T>` and use `platform.request` without changing existing providers. The example uses a Sidebar clear to demonstrate rejection.
 
+## Actionbar timing
+
+A host can use `dev.tarkan.titlemanager.minecraft.hud.actionbar.ActionbarTimeline` without registering a transport. Use elapsed milliseconds from the first due frame. The [installed Bukkit Actionbars service](../../modules/bukkit/api/README.md) shares these timing rules.
+
+- Call `nativeFrame` for a new native frame, including a frame due while suspended. `nativeRemaining` measures time until the foreground ends.
+- Call `delivered` only after a successful write. `visible` tracks the client's three seconds of visibility. Resuming a suspended native message updates visibility while preserving the original foreground deadline.
+- While a persistent or timed display is active, send the current frame when it changes or `refreshDue` returns true. A stall needs just one current frame. The host checks suspension and timed expiry before sending.
+
 ## Queue work for a player
 
 Direct platform calls run in the caller's context. To cross execution contexts, give each connection a single `PlayerQueue` shared by all display owners in the runtime. Keep `playerId` stable across visits and supply a fresh `connectionId` per visit. Both are opaque strings. The adapter owns the mapping to native players.
