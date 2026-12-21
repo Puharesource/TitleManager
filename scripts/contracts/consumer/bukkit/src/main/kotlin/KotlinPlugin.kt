@@ -6,10 +6,16 @@ import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.bukkit.api.TitleManager
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles
+import dev.tarkan.titlemanager.engine.animation.AnimationFrame
 import dev.tarkan.titlemanager.engine.placeholder.ExpressionParser
+import dev.tarkan.titlemanager.engine.placeholder.Placeholders
+import dev.tarkan.titlemanager.engine.placeholder.Request
 import dev.tarkan.titlemanager.engine.placeholder.Variable
+import dev.tarkan.titlemanager.engine.placeholder.placeholder
+import dev.tarkan.titlemanager.engine.playback.Content
 import dev.tarkan.titlemanager.minecraft.formatting.MinecraftText
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
+import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import dev.tarkan.titlemanager.text.InlineObject
@@ -18,6 +24,7 @@ import dev.tarkan.titlemanager.text.toMinecraft
 import dev.tarkan.titlemanager.text.toPortable
 import dev.tarkan.titlemanager.time.DisconnectPolicy
 import dev.tarkan.titlemanager.time.TitleManagerDuration
+import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import dev.tarkan.titlemanager.engine.text.richText as portableText
@@ -58,6 +65,15 @@ fun checkExpressions() {
 fun checkInstalled(owner: Plugin, player: PlayerMock, expected: TitleManager) {
     val manager = checkNotNull(TitleManagerServices.findFor(owner))
     check(manager === expected)
+    var balance = 10
+    val inputs = Placeholders<Player>().provider("coins") { _, _ -> balance }
+    val coins = placeholder("coins", null)
+    val heading = Content { _, values -> AnimationFrame(checkNotNull(values.display(coins)), null) }
+    manager.sidebars.show(player, SidebarDefinition.builder().heading(heading).build(), inputs).use { session ->
+        balance = 35
+        session.changed(Request("coins"))
+        check(player.scoreboard.objectives.single().displayName == "35")
+    }
     val second = TitleManagerDuration.seconds(1)
     manager.countdowns.personal(player, "travel", second, DisconnectPolicy.PAUSE).use { timer ->
         var completed = false

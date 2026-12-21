@@ -1,5 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.api
 
+import dev.tarkan.titlemanager.engine.placeholder.Placeholders
+import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.CountdownTiming
@@ -95,6 +97,10 @@ interface TitleManagerApi {
      * @throws IllegalArgumentException for invalid formatting or literal text in a score style.
      */
     fun setSidebar(player: Player, sidebar: Sidebar): TitleManagerSession
+
+    /** Deliver a shared Minecraft Definition to one connection on the server thread. */
+    fun setSidebar(player: Player, definition: SidebarDefinition, inputs: Placeholders<Player>): SidebarSession =
+        throw UnsupportedOperationException("This provider cannot display a Sidebar Definition.")
 
     fun clearTitle(player: Player)
 

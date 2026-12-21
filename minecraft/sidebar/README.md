@@ -41,9 +41,43 @@ Register a `SidebarDelivery` under `Sidebars.delivery`. If it can replace, style
 - For live updates, call `design.watch` with a shared Playback, a connection key and the result of the value probe. Read `instance.current` for initial delivery. The listener marks a viewer dirty once between reads. After a Playback operation returns, send `instance.current` for each dirty viewer. Keep all calls serialized and listeners nonthrowing. Close the Instance on replacement or disconnect, and disconnect the Playback recipient when its connection ends.
 - The two prepared layouts belong to the immutable Definition. Only selected fields subscribe. A change samples the affected fields and a read visits at most 15 rows, reusing unchanged rows. Static fields need no timer. After a stall advance directly to the host time. Inspect `playback.nextWakeMillis` after changes and cleanup.
 
+## Show a Definition through the installed Bukkit plugin
+
+Compile against `dev.tarkan.titlemanager:titlemanager-bukkit-api`. It includes the Sidebar API transitively. Declare TitleManager as a plugin dependency and acquire the service once for your enabled plugin. Call it on the Bukkit main thread.
+
+```java
+var sidebars = TitleManagerServices.requireFor(owner).getSidebars();
+var shop = SidebarDefinition.builder().heading("Shop").row("Coins", "10").build();
+var session = sidebars.show(player, shop);
+owner.getLogger().info(session.getSupport().getReason());
+session.update(SidebarDefinition.builder().heading("Closed").build());
+session.close();
+```
+
+Share a Definition with another owner or connection. The plugin gives each application its own clock, input subscriptions and objective. Supply a read-only registry of fast, synchronous providers for changing values.
+
+```kotlin
+val sidebars = TitleManagerServices.requireFor(owner).sidebars
+val coins = placeholder("coins", null)
+val amount = Content { _, input -> AnimationFrame(checkNotNull(input.display(coins)), null) }
+val shop = SidebarDefinition.builder().heading("Shop")
+    .row(SidebarLine(literal("Coins"), amount)).build()
+val inputs = Placeholders<Player>().provider("coins") { viewer, _ -> balances[viewer.uniqueId] ?: 0 }
+val session = sidebars.show(player, shop, inputs)
+balances[player.uniqueId] = 35
+session.changed(Request("coins"))
+```
+
+Import `TitleManagerServices` from `dev.tarkan.titlemanager.bukkit.api` and the layout types from `dev.tarkan.titlemanager.minecraft.hud.sidebar`. See the [Java](../../scripts/contracts/consumer/bukkit/src/main/java/JavaPlugin.java) and [Kotlin](../../scripts/contracts/consumer/bukkit/src/main/kotlin/KotlinPlugin.kt) packaged consumers for complete imports.
+
+- Call `changed` after changing the value for a provider name and optional argument. The session rereads subscribed inputs and keeps the original animation timeline. Timed fields supply the delay to their next frame. The plugin samples once at the current elapsed time after a stall. Static content schedules nothing.
+- Call `update` with a complete Definition to start its timeline at zero on the same objective. It reuses unchanged converted fields and removes obsolete scores. Call `show` again to claim a fresh objective even for identical content. Close the handle to end the session early. Replacement, disconnect, owner disable and configuration reload invalidate old handles. Acquire a new session after reload.
+- Check `support.level` and `support.reason` after applying a Definition. A degraded result reports fallback or truncation encountered during that call. Later frame warnings also appear in HUD diagnostics. An unavailable route throws `UnsupportedOperationException` before providers run.
+- Existing `TitleManagerApi.setSidebar(player, title, lines)` and `setSidebar(player, sidebar)` keep their formatted strings and configured refresh policy. Use the first for legacy bottom-first lines and the second for structured top-first rows. Definition strings are literal.
+
 ## Integration points
 
-- **Bukkit (#791)**. Keep one [PlayerQueue](../platform/README.md#queue-work-for-a-player) slot under `Sidebars.delivery`. Submit required updates and removals in order. Recheck the exact connection and session on its owner. Compare after target-specific conversion and truncation. Test packet counts and client state with independent Scenarios. This library alone cannot establish packet behaviour.
+- **Installed configuration (#805)**. Resolve world inheritance and formatting before delivery. [InstalledSidebar](../../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/context/InstalledSidebar.kt) consumes a complete top-first state on the main thread. The adapter index is the ordering score plus one. Reuse this mapping, capability selection and conversion for configured Definitions. Keep placeholder refresh, resource-pack invalidation and configuration validation in the host. Compare the [installed Scenarios](../../apps/hud-simulation/src/test/kotlin/InstalledSidebarTest.kt) with the Viewer and the converted YAML layouts.
 - **Conformance (#799)**. Reuse the two capability keys and test each probe per connection, including absent delivery and missing value support. Inspect both the diagnostic and the state received by the adapter.
 - **YAML (#801)**. Resolve world inheritance, text modes and omitted settings before building. Keep authored order for the selected builder. Reverse legacy rows exactly once when explicitly converting to structured rows. Preserve effective score visibility.
 - **Website (#813)**. Build `./gradlew :minecraft:sidebar:jsNodeProductionLibraryDistribution` and install `minecraft/sidebar/build/dist/js/productionLibrary` as `@titlemanager/sidebar`. Import the re-exported Content, placeholders, animation and Rich text from this same module. Use the sample providers, label their values as examples and let visitors seek without waiting for a server.
