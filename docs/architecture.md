@@ -27,6 +27,8 @@ The [initial cleanup](cleanup/README.md) is complete. [TitleManager Doctor](adr/
 
 Use the [shipped dependency policy](adr/0027-measure-the-cost-of-shipped-dependencies.md) to decide which libraries each distribution needs. The [tooling review](tooling-review.md) records the starting measurements and scanner trials.
 
+Run the [public contract checks](contracts.md) when changing module dependencies, publications or public signatures. The current ABI snapshots cover pre-release APIs.
+
 ## Follow a Sidebar from author to player
 
 1. An author writes YAML, supplies JSON or uses a language API. The Minecraft library resolves the same immutable Sidebar Definition from equivalent inputs. Validation reports missing references separately from checks that require a live server.

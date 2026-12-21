@@ -1,0 +1,1510 @@
+// Klib ABI Dump
+// Targets: [js]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.tarkan.titlemanager:core>
+final enum class dev.tarkan.titlemanager.animation/Motion : kotlin/Enum<dev.tarkan.titlemanager.animation/Motion> { // dev.tarkan.titlemanager.animation/Motion|null[0]
+    enum entry AURORA // dev.tarkan.titlemanager.animation/Motion.AURORA|null[0]
+    enum entry BOUNCE // dev.tarkan.titlemanager.animation/Motion.BOUNCE|null[0]
+    enum entry COMET // dev.tarkan.titlemanager.animation/Motion.COMET|null[0]
+    enum entry COUNTER // dev.tarkan.titlemanager.animation/Motion.COUNTER|null[0]
+    enum entry DECODE // dev.tarkan.titlemanager.animation/Motion.DECODE|null[0]
+    enum entry DISSOLVE // dev.tarkan.titlemanager.animation/Motion.DISSOLVE|null[0]
+    enum entry EMBERS // dev.tarkan.titlemanager.animation/Motion.EMBERS|null[0]
+    enum entry ENCHANTING // dev.tarkan.titlemanager.animation/Motion.ENCHANTING|null[0]
+    enum entry EQUALIZER // dev.tarkan.titlemanager.animation/Motion.EQUALIZER|null[0]
+    enum entry FLARE // dev.tarkan.titlemanager.animation/Motion.FLARE|null[0]
+    enum entry FLIPBOARD // dev.tarkan.titlemanager.animation/Motion.FLIPBOARD|null[0]
+    enum entry GLITCH // dev.tarkan.titlemanager.animation/Motion.GLITCH|null[0]
+    enum entry HEARTBEAT // dev.tarkan.titlemanager.animation/Motion.HEARTBEAT|null[0]
+    enum entry LIGHTNING // dev.tarkan.titlemanager.animation/Motion.LIGHTNING|null[0]
+    enum entry LOOT // dev.tarkan.titlemanager.animation/Motion.LOOT|null[0]
+    enum entry MINING // dev.tarkan.titlemanager.animation/Motion.MINING|null[0]
+    enum entry MORPH // dev.tarkan.titlemanager.animation/Motion.MORPH|null[0]
+    enum entry MOTION // dev.tarkan.titlemanager.animation/Motion.MOTION|null[0]
+    enum entry ODOMETER // dev.tarkan.titlemanager.animation/Motion.ODOMETER|null[0]
+    enum entry PROGRESS // dev.tarkan.titlemanager.animation/Motion.PROGRESS|null[0]
+    enum entry PROJECTILE // dev.tarkan.titlemanager.animation/Motion.PROJECTILE|null[0]
+    enum entry PULSE // dev.tarkan.titlemanager.animation/Motion.PULSE|null[0]
+    enum entry RADAR // dev.tarkan.titlemanager.animation/Motion.RADAR|null[0]
+    enum entry REGEN // dev.tarkan.titlemanager.animation/Motion.REGEN|null[0]
+    enum entry RIPPLE // dev.tarkan.titlemanager.animation/Motion.RIPPLE|null[0]
+    enum entry ROULETTE // dev.tarkan.titlemanager.animation/Motion.ROULETTE|null[0]
+    enum entry SCRAMBLE // dev.tarkan.titlemanager.animation/Motion.SCRAMBLE|null[0]
+    enum entry SHUFFLE // dev.tarkan.titlemanager.animation/Motion.SHUFFLE|null[0]
+    enum entry SPARKLE // dev.tarkan.titlemanager.animation/Motion.SPARKLE|null[0]
+    enum entry SPINNER // dev.tarkan.titlemanager.animation/Motion.SPINNER|null[0]
+    enum entry SPLIT // dev.tarkan.titlemanager.animation/Motion.SPLIT|null[0]
+    enum entry TICKER // dev.tarkan.titlemanager.animation/Motion.TICKER|null[0]
+    enum entry TIMER // dev.tarkan.titlemanager.animation/Motion.TIMER|null[0]
+    enum entry TRANSFER // dev.tarkan.titlemanager.animation/Motion.TRANSFER|null[0]
+    enum entry TYPEWRITER // dev.tarkan.titlemanager.animation/Motion.TYPEWRITER|null[0]
+    enum entry WAVE // dev.tarkan.titlemanager.animation/Motion.WAVE|null[0]
+    enum entry WORDS // dev.tarkan.titlemanager.animation/Motion.WORDS|null[0]
+
+    final val description // dev.tarkan.titlemanager.animation/Motion.description|{}description[0]
+        final fun <get-description>(): kotlin/String // dev.tarkan.titlemanager.animation/Motion.description.<get-description>|<get-description>(){}[0]
+    final val entries // dev.tarkan.titlemanager.animation/Motion.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.animation/Motion> // dev.tarkan.titlemanager.animation/Motion.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val example // dev.tarkan.titlemanager.animation/Motion.example|{}example[0]
+        final fun <get-example>(): kotlin/String // dev.tarkan.titlemanager.animation/Motion.example.<get-example>|<get-example>(){}[0]
+    final val id // dev.tarkan.titlemanager.animation/Motion.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.tarkan.titlemanager.animation/Motion.id.<get-id>|<get-id>(){}[0]
+
+    final fun valueOf(kotlin/String): dev.tarkan.titlemanager.animation/Motion // dev.tarkan.titlemanager.animation/Motion.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.tarkan.titlemanager.animation/Motion> // dev.tarkan.titlemanager.animation/Motion.values|values#static(){}[0]
+
+    final object Companion { // dev.tarkan.titlemanager.animation/Motion.Companion|null[0]
+        final val byId // dev.tarkan.titlemanager.animation/Motion.Companion.byId|{}byId[0]
+            final fun <get-byId>(): kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.animation/Motion> // dev.tarkan.titlemanager.animation/Motion.Companion.byId.<get-byId>|<get-byId>(){}[0]
+        final val lighting // dev.tarkan.titlemanager.animation/Motion.Companion.lighting|{}lighting[0]
+            final fun <get-lighting>(): kotlin.collections/Set<kotlin/String> // dev.tarkan.titlemanager.animation/Motion.Companion.lighting.<get-lighting>|<get-lighting>(){}[0]
+    }
+}
+
+final enum class dev.tarkan.titlemanager.selection/SelectionStrategy : kotlin/Enum<dev.tarkan.titlemanager.selection/SelectionStrategy> { // dev.tarkan.titlemanager.selection/SelectionStrategy|null[0]
+    enum entry RANDOM // dev.tarkan.titlemanager.selection/SelectionStrategy.RANDOM|null[0]
+    enum entry SEQUENTIAL // dev.tarkan.titlemanager.selection/SelectionStrategy.SEQUENTIAL|null[0]
+    enum entry SHUFFLE // dev.tarkan.titlemanager.selection/SelectionStrategy.SHUFFLE|null[0]
+    enum entry WEIGHTED // dev.tarkan.titlemanager.selection/SelectionStrategy.WEIGHTED|null[0]
+
+    final val entries // dev.tarkan.titlemanager.selection/SelectionStrategy.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.selection/SelectionStrategy> // dev.tarkan.titlemanager.selection/SelectionStrategy.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.tarkan.titlemanager.selection/SelectionStrategy // dev.tarkan.titlemanager.selection/SelectionStrategy.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.tarkan.titlemanager.selection/SelectionStrategy> // dev.tarkan.titlemanager.selection/SelectionStrategy.values|values#static(){}[0]
+}
+
+final enum class dev.tarkan.titlemanager.selection/SelectionWarning : kotlin/Enum<dev.tarkan.titlemanager.selection/SelectionWarning> { // dev.tarkan.titlemanager.selection/SelectionWarning|null[0]
+    enum entry INEFFECTIVE_WEIGHTS // dev.tarkan.titlemanager.selection/SelectionWarning.INEFFECTIVE_WEIGHTS|null[0]
+
+    final val entries // dev.tarkan.titlemanager.selection/SelectionWarning.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.selection/SelectionWarning> // dev.tarkan.titlemanager.selection/SelectionWarning.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val message // dev.tarkan.titlemanager.selection/SelectionWarning.message|{}message[0]
+        final fun <get-message>(): kotlin/String // dev.tarkan.titlemanager.selection/SelectionWarning.message.<get-message>|<get-message>(){}[0]
+
+    final fun valueOf(kotlin/String): dev.tarkan.titlemanager.selection/SelectionWarning // dev.tarkan.titlemanager.selection/SelectionWarning.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.tarkan.titlemanager.selection/SelectionWarning> // dev.tarkan.titlemanager.selection/SelectionWarning.values|values#static(){}[0]
+}
+
+final enum class dev.tarkan.titlemanager.time/CountdownState : kotlin/Enum<dev.tarkan.titlemanager.time/CountdownState> { // dev.tarkan.titlemanager.time/CountdownState|null[0]
+    enum entry CANCELLED // dev.tarkan.titlemanager.time/CountdownState.CANCELLED|null[0]
+    enum entry COMPLETED // dev.tarkan.titlemanager.time/CountdownState.COMPLETED|null[0]
+    enum entry IDLE // dev.tarkan.titlemanager.time/CountdownState.IDLE|null[0]
+    enum entry PAUSED // dev.tarkan.titlemanager.time/CountdownState.PAUSED|null[0]
+    enum entry RUNNING // dev.tarkan.titlemanager.time/CountdownState.RUNNING|null[0]
+
+    final val entries // dev.tarkan.titlemanager.time/CountdownState.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.time/CountdownState> // dev.tarkan.titlemanager.time/CountdownState.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.tarkan.titlemanager.time/CountdownState // dev.tarkan.titlemanager.time/CountdownState.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.tarkan.titlemanager.time/CountdownState> // dev.tarkan.titlemanager.time/CountdownState.values|values#static(){}[0]
+}
+
+final enum class dev.tarkan.titlemanager.time/DisconnectPolicy : kotlin/Enum<dev.tarkan.titlemanager.time/DisconnectPolicy> { // dev.tarkan.titlemanager.time/DisconnectPolicy|null[0]
+    enum entry CANCEL // dev.tarkan.titlemanager.time/DisconnectPolicy.CANCEL|null[0]
+    enum entry CONTINUE // dev.tarkan.titlemanager.time/DisconnectPolicy.CONTINUE|null[0]
+    enum entry PAUSE // dev.tarkan.titlemanager.time/DisconnectPolicy.PAUSE|null[0]
+
+    final val entries // dev.tarkan.titlemanager.time/DisconnectPolicy.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.time/DisconnectPolicy> // dev.tarkan.titlemanager.time/DisconnectPolicy.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.tarkan.titlemanager.time/DisconnectPolicy // dev.tarkan.titlemanager.time/DisconnectPolicy.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.tarkan.titlemanager.time/DisconnectPolicy> // dev.tarkan.titlemanager.time/DisconnectPolicy.values|values#static(){}[0]
+}
+
+abstract fun interface dev.tarkan.titlemanager.animation/PlaybackClock { // dev.tarkan.titlemanager.animation/PlaybackClock|null[0]
+    abstract fun elapsedMilliseconds(): kotlin/Long // dev.tarkan.titlemanager.animation/PlaybackClock.elapsedMilliseconds|elapsedMilliseconds(){}[0]
+}
+
+abstract interface <#A: kotlin/Any?, #B: kotlin/Any?> dev.tarkan.titlemanager.animation/Animation { // dev.tarkan.titlemanager.animation/Animation|null[0]
+    open val refreshWhileVisible // dev.tarkan.titlemanager.animation/Animation.refreshWhileVisible|{}refreshWhileVisible[0]
+        open fun <get-refreshWhileVisible>(): kotlin/Boolean // dev.tarkan.titlemanager.animation/Animation.refreshWhileVisible.<get-refreshWhileVisible>|<get-refreshWhileVisible>(){}[0]
+
+    abstract fun singleIterationFlowWithTimings(#A, kotlin/Boolean = ...): kotlinx.coroutines.flow/Flow<dev.tarkan.titlemanager.time/TimedItem<#B>> // dev.tarkan.titlemanager.animation/Animation.singleIterationFlowWithTimings|singleIterationFlowWithTimings(1:0;kotlin.Boolean){}[0]
+    open fun flow(#A, kotlin/Boolean = ...): kotlinx.coroutines.flow/Flow<#B> // dev.tarkan.titlemanager.animation/Animation.flow|flow(1:0;kotlin.Boolean){}[0]
+    open fun flowWithTimings(#A, kotlin/Boolean = ...): kotlinx.coroutines.flow/Flow<dev.tarkan.titlemanager.time/TimedItem<#B>> // dev.tarkan.titlemanager.animation/Animation.flowWithTimings|flowWithTimings(1:0;kotlin.Boolean){}[0]
+    open fun singleIterationFlow(#A, kotlin/Boolean = ...): kotlinx.coroutines.flow/Flow<#B> // dev.tarkan.titlemanager.animation/Animation.singleIterationFlow|singleIterationFlow(1:0;kotlin.Boolean){}[0]
+}
+
+abstract interface <#A: kotlin/Any?, #B: kotlin/Any?> dev.tarkan.titlemanager.animation/TimelineAnimation : dev.tarkan.titlemanager.animation/Animation<#A, #B> { // dev.tarkan.titlemanager.animation/TimelineAnimation|null[0]
+    abstract fun singleIterationFramesWithTimings(#A, kotlin/Boolean = ...): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<#B>> // dev.tarkan.titlemanager.animation/TimelineAnimation.singleIterationFramesWithTimings|singleIterationFramesWithTimings(1:0;kotlin.Boolean){}[0]
+    open fun singleIterationFlowWithTimings(#A, kotlin/Boolean): kotlinx.coroutines.flow/Flow<dev.tarkan.titlemanager.time/TimedItem<#B>> // dev.tarkan.titlemanager.animation/TimelineAnimation.singleIterationFlowWithTimings|singleIterationFlowWithTimings(1:0;kotlin.Boolean){}[0]
+    open fun singleIterationRenderers(#A, kotlin/Boolean): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/Function0<#B>>> // dev.tarkan.titlemanager.animation/TimelineAnimation.singleIterationRenderers|singleIterationRenderers(1:0;kotlin.Boolean){}[0]
+    open fun singleIterationTimeline(#A, kotlin/Boolean = ...): dev.tarkan.titlemanager.animation/AnimationTimeline<#B> // dev.tarkan.titlemanager.animation/TimelineAnimation.singleIterationTimeline|singleIterationTimeline(1:0;kotlin.Boolean){}[0]
+}
+
+abstract interface <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/TextEffect : dev.tarkan.titlemanager.animation/RepeatingFrames, dev.tarkan.titlemanager.animation/TimelineAnimation<#A, kotlin/String> { // dev.tarkan.titlemanager.animation/TextEffect|null[0]
+    abstract fun cycle(): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/TextEffect.cycle|cycle(){}[0]
+    open fun flowWithTimings(#A, kotlin/Boolean): kotlinx.coroutines.flow/Flow<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/TextEffect.flowWithTimings|flowWithTimings(1:0;kotlin.Boolean){}[0]
+    open fun singleIterationFramesWithTimings(#A, kotlin/Boolean): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/TextEffect.singleIterationFramesWithTimings|singleIterationFramesWithTimings(1:0;kotlin.Boolean){}[0]
+}
+
+abstract interface <#A: kotlin/Any?> dev.tarkan.titlemanager.parser.animation.serialization/AnimationDataSerializer { // dev.tarkan.titlemanager.parser.animation.serialization/AnimationDataSerializer|null[0]
+    abstract fun deserialize(kotlin/String?): #A? // dev.tarkan.titlemanager.parser.animation.serialization/AnimationDataSerializer.deserialize|deserialize(kotlin.String?){}[0]
+    abstract fun serialize(#A?): kotlin/String? // dev.tarkan.titlemanager.parser.animation.serialization/AnimationDataSerializer.serialize|serialize(1:0?){}[0]
+}
+
+abstract interface dev.tarkan.titlemanager.animation/RepeatingFrames { // dev.tarkan.titlemanager.animation/RepeatingFrames|null[0]
+    abstract fun cycle(): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>>? // dev.tarkan.titlemanager.animation/RepeatingFrames.cycle|cycle(){}[0]
+}
+
+abstract interface dev.tarkan.titlemanager.animation/VariableReader { // dev.tarkan.titlemanager.animation/VariableReader|null[0]
+    abstract suspend fun <#A1: kotlin/Any?> readVariables(kotlin/Function0<#A1>): #A1 // dev.tarkan.titlemanager.animation/VariableReader.readVariables|readVariables(kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+}
+
+abstract interface dev.tarkan.titlemanager.parser/IntermediaryLineNode // dev.tarkan.titlemanager.parser/IntermediaryLineNode|null[0]
+
+abstract interface dev.tarkan.titlemanager.time.tickconverter/TickConverter { // dev.tarkan.titlemanager.time.tickconverter/TickConverter|null[0]
+    abstract fun convertToMilliseconds(kotlin/UInt): kotlin/UInt // dev.tarkan.titlemanager.time.tickconverter/TickConverter.convertToMilliseconds|convertToMilliseconds(kotlin.UInt){}[0]
+    abstract fun convertToTicks(kotlin/UInt): kotlin/UInt // dev.tarkan.titlemanager.time.tickconverter/TickConverter.convertToTicks|convertToTicks(kotlin.UInt){}[0]
+}
+
+abstract interface dev.tarkan.titlemanager.time/CountdownClock { // dev.tarkan.titlemanager.time/CountdownClock|null[0]
+    abstract val elapsedMillis // dev.tarkan.titlemanager.time/CountdownClock.elapsedMillis|{}elapsedMillis[0]
+        abstract fun <get-elapsedMillis>(): kotlin/Long // dev.tarkan.titlemanager.time/CountdownClock.elapsedMillis.<get-elapsedMillis>|<get-elapsedMillis>(){}[0]
+    abstract val epochMillis // dev.tarkan.titlemanager.time/CountdownClock.epochMillis|{}epochMillis[0]
+        abstract fun <get-epochMillis>(): kotlin/Long // dev.tarkan.titlemanager.time/CountdownClock.epochMillis.<get-epochMillis>|<get-epochMillis>(){}[0]
+    abstract val serverTicks // dev.tarkan.titlemanager.time/CountdownClock.serverTicks|{}serverTicks[0]
+        abstract fun <get-serverTicks>(): kotlin/Long // dev.tarkan.titlemanager.time/CountdownClock.serverTicks.<get-serverTicks>|<get-serverTicks>(){}[0]
+}
+
+sealed interface dev.tarkan.titlemanager.text/InlineObject { // dev.tarkan.titlemanager.text/InlineObject|null[0]
+    abstract val fallback // dev.tarkan.titlemanager.text/InlineObject.fallback|{}fallback[0]
+        abstract fun <get-fallback>(): kotlin/String? // dev.tarkan.titlemanager.text/InlineObject.fallback.<get-fallback>|<get-fallback>(){}[0]
+
+    final class NamedIcon : dev.tarkan.titlemanager.text/InlineObject { // dev.tarkan.titlemanager.text/InlineObject.NamedIcon|null[0]
+        constructor <init>(kotlin/String) // dev.tarkan.titlemanager.text/InlineObject.NamedIcon.<init>|<init>(kotlin.String){}[0]
+
+        final val fallback // dev.tarkan.titlemanager.text/InlineObject.NamedIcon.fallback|{}fallback[0]
+            final fun <get-fallback>(): kotlin/String? // dev.tarkan.titlemanager.text/InlineObject.NamedIcon.fallback.<get-fallback>|<get-fallback>(){}[0]
+        final val name // dev.tarkan.titlemanager.text/InlineObject.NamedIcon.name|{}name[0]
+            final fun <get-name>(): kotlin/String // dev.tarkan.titlemanager.text/InlineObject.NamedIcon.name.<get-name>|<get-name>(){}[0]
+
+        final fun component1(): kotlin/String // dev.tarkan.titlemanager.text/InlineObject.NamedIcon.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): dev.tarkan.titlemanager.text/InlineObject.NamedIcon // dev.tarkan.titlemanager.text/InlineObject.NamedIcon.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.text/InlineObject.NamedIcon.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.text/InlineObject.NamedIcon.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.text/InlineObject.NamedIcon.toString|toString(){}[0]
+    }
+
+    final class PlayerHead : dev.tarkan.titlemanager.text/InlineObject { // dev.tarkan.titlemanager.text/InlineObject.PlayerHead|null[0]
+        constructor <init>(kotlin/String, kotlin/Boolean = ..., kotlin/String? = ...) // dev.tarkan.titlemanager.text/InlineObject.PlayerHead.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.String?){}[0]
+
+        final val fallback // dev.tarkan.titlemanager.text/InlineObject.PlayerHead.fallback|{}fallback[0]
+            final fun <get-fallback>(): kotlin/String? // dev.tarkan.titlemanager.text/InlineObject.PlayerHead.fallback.<get-fallback>|<get-fallback>(){}[0]
+        final val hat // dev.tarkan.titlemanager.text/InlineObject.PlayerHead.hat|{}hat[0]
+            final fun <get-hat>(): kotlin/Boolean // dev.tarkan.titlemanager.text/InlineObject.PlayerHead.hat.<get-hat>|<get-hat>(){}[0]
+        final val source // dev.tarkan.titlemanager.text/InlineObject.PlayerHead.source|{}source[0]
+            final fun <get-source>(): kotlin/String // dev.tarkan.titlemanager.text/InlineObject.PlayerHead.source.<get-source>|<get-source>(){}[0]
+
+        final fun component1(): kotlin/String // dev.tarkan.titlemanager.text/InlineObject.PlayerHead.component1|component1(){}[0]
+        final fun component2(): kotlin/Boolean // dev.tarkan.titlemanager.text/InlineObject.PlayerHead.component2|component2(){}[0]
+        final fun component3(): kotlin/String? // dev.tarkan.titlemanager.text/InlineObject.PlayerHead.component3|component3(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Boolean = ..., kotlin/String? = ...): dev.tarkan.titlemanager.text/InlineObject.PlayerHead // dev.tarkan.titlemanager.text/InlineObject.PlayerHead.copy|copy(kotlin.String;kotlin.Boolean;kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.text/InlineObject.PlayerHead.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.text/InlineObject.PlayerHead.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.text/InlineObject.PlayerHead.toString|toString(){}[0]
+    }
+
+    final class Sprite : dev.tarkan.titlemanager.text/InlineObject { // dev.tarkan.titlemanager.text/InlineObject.Sprite|null[0]
+        constructor <init>(kotlin/String, kotlin/String? = ..., kotlin/String? = ...) // dev.tarkan.titlemanager.text/InlineObject.Sprite.<init>|<init>(kotlin.String;kotlin.String?;kotlin.String?){}[0]
+
+        final val atlas // dev.tarkan.titlemanager.text/InlineObject.Sprite.atlas|{}atlas[0]
+            final fun <get-atlas>(): kotlin/String? // dev.tarkan.titlemanager.text/InlineObject.Sprite.atlas.<get-atlas>|<get-atlas>(){}[0]
+        final val fallback // dev.tarkan.titlemanager.text/InlineObject.Sprite.fallback|{}fallback[0]
+            final fun <get-fallback>(): kotlin/String? // dev.tarkan.titlemanager.text/InlineObject.Sprite.fallback.<get-fallback>|<get-fallback>(){}[0]
+        final val source // dev.tarkan.titlemanager.text/InlineObject.Sprite.source|{}source[0]
+            final fun <get-source>(): kotlin/String // dev.tarkan.titlemanager.text/InlineObject.Sprite.source.<get-source>|<get-source>(){}[0]
+
+        final fun component1(): kotlin/String // dev.tarkan.titlemanager.text/InlineObject.Sprite.component1|component1(){}[0]
+        final fun component2(): kotlin/String? // dev.tarkan.titlemanager.text/InlineObject.Sprite.component2|component2(){}[0]
+        final fun component3(): kotlin/String? // dev.tarkan.titlemanager.text/InlineObject.Sprite.component3|component3(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ...): dev.tarkan.titlemanager.text/InlineObject.Sprite // dev.tarkan.titlemanager.text/InlineObject.Sprite.copy|copy(kotlin.String;kotlin.String?;kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.text/InlineObject.Sprite.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.text/InlineObject.Sprite.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.text/InlineObject.Sprite.toString|toString(){}[0]
+    }
+}
+
+sealed interface dev.tarkan.titlemanager.time/CountdownNotification : dev.tarkan.titlemanager.time/CountdownTransition { // dev.tarkan.titlemanager.time/CountdownNotification|null[0]
+    final class Milestone : dev.tarkan.titlemanager.time/CountdownNotification { // dev.tarkan.titlemanager.time/CountdownNotification.Milestone|null[0]
+        constructor <init>(dev.tarkan.titlemanager.time/TitleManagerDuration, kotlin/Boolean) // dev.tarkan.titlemanager.time/CountdownNotification.Milestone.<init>|<init>(dev.tarkan.titlemanager.time.TitleManagerDuration;kotlin.Boolean){}[0]
+
+        final val missed // dev.tarkan.titlemanager.time/CountdownNotification.Milestone.missed|{}missed[0]
+            final fun <get-missed>(): kotlin/Boolean // dev.tarkan.titlemanager.time/CountdownNotification.Milestone.missed.<get-missed>|<get-missed>(){}[0]
+        final val threshold // dev.tarkan.titlemanager.time/CountdownNotification.Milestone.threshold|{}threshold[0]
+            final fun <get-threshold>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/CountdownNotification.Milestone.threshold.<get-threshold>|<get-threshold>(){}[0]
+
+        final fun component1(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/CountdownNotification.Milestone.component1|component1(){}[0]
+        final fun component2(): kotlin/Boolean // dev.tarkan.titlemanager.time/CountdownNotification.Milestone.component2|component2(){}[0]
+        final fun copy(dev.tarkan.titlemanager.time/TitleManagerDuration = ..., kotlin/Boolean = ...): dev.tarkan.titlemanager.time/CountdownNotification.Milestone // dev.tarkan.titlemanager.time/CountdownNotification.Milestone.copy|copy(dev.tarkan.titlemanager.time.TitleManagerDuration;kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.time/CountdownNotification.Milestone.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.time/CountdownNotification.Milestone.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.time/CountdownNotification.Milestone.toString|toString(){}[0]
+    }
+
+    final object Cancel : dev.tarkan.titlemanager.time/CountdownNotification { // dev.tarkan.titlemanager.time/CountdownNotification.Cancel|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.time/CountdownNotification.Cancel.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.time/CountdownNotification.Cancel.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.time/CountdownNotification.Cancel.toString|toString(){}[0]
+    }
+
+    final object Complete : dev.tarkan.titlemanager.time/CountdownNotification { // dev.tarkan.titlemanager.time/CountdownNotification.Complete|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.time/CountdownNotification.Complete.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.time/CountdownNotification.Complete.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.time/CountdownNotification.Complete.toString|toString(){}[0]
+    }
+}
+
+sealed interface dev.tarkan.titlemanager.time/CountdownTiming { // dev.tarkan.titlemanager.time/CountdownTiming|null[0]
+    abstract fun create(dev.tarkan.titlemanager.time/CountdownClock): dev.tarkan.titlemanager.time/Countdown // dev.tarkan.titlemanager.time/CountdownTiming.create|create(dev.tarkan.titlemanager.time.CountdownClock){}[0]
+
+    final class Absolute : dev.tarkan.titlemanager.time/CountdownTiming { // dev.tarkan.titlemanager.time/CountdownTiming.Absolute|null[0]
+        constructor <init>(kotlin/Long, kotlin/Long?) // dev.tarkan.titlemanager.time/CountdownTiming.Absolute.<init>|<init>(kotlin.Long;kotlin.Long?){}[0]
+
+        final val deadlineMillis // dev.tarkan.titlemanager.time/CountdownTiming.Absolute.deadlineMillis|{}deadlineMillis[0]
+            final fun <get-deadlineMillis>(): kotlin/Long // dev.tarkan.titlemanager.time/CountdownTiming.Absolute.deadlineMillis.<get-deadlineMillis>|<get-deadlineMillis>(){}[0]
+        final val startsAtMillis // dev.tarkan.titlemanager.time/CountdownTiming.Absolute.startsAtMillis|{}startsAtMillis[0]
+            final fun <get-startsAtMillis>(): kotlin/Long? // dev.tarkan.titlemanager.time/CountdownTiming.Absolute.startsAtMillis.<get-startsAtMillis>|<get-startsAtMillis>(){}[0]
+
+        final fun create(dev.tarkan.titlemanager.time/CountdownClock): dev.tarkan.titlemanager.time/Countdown // dev.tarkan.titlemanager.time/CountdownTiming.Absolute.create|create(dev.tarkan.titlemanager.time.CountdownClock){}[0]
+    }
+
+    final class Relative : dev.tarkan.titlemanager.time/CountdownTiming { // dev.tarkan.titlemanager.time/CountdownTiming.Relative|null[0]
+        constructor <init>(dev.tarkan.titlemanager.time/TitleManagerDuration) // dev.tarkan.titlemanager.time/CountdownTiming.Relative.<init>|<init>(dev.tarkan.titlemanager.time.TitleManagerDuration){}[0]
+
+        final val duration // dev.tarkan.titlemanager.time/CountdownTiming.Relative.duration|{}duration[0]
+            final fun <get-duration>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/CountdownTiming.Relative.duration.<get-duration>|<get-duration>(){}[0]
+
+        final fun create(dev.tarkan.titlemanager.time/CountdownClock): dev.tarkan.titlemanager.time/Countdown // dev.tarkan.titlemanager.time/CountdownTiming.Relative.create|create(dev.tarkan.titlemanager.time.CountdownClock){}[0]
+    }
+}
+
+sealed interface dev.tarkan.titlemanager.time/CountdownTransition { // dev.tarkan.titlemanager.time/CountdownTransition|null[0]
+    final object Adjust : dev.tarkan.titlemanager.time/CountdownTransition { // dev.tarkan.titlemanager.time/CountdownTransition.Adjust|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.time/CountdownTransition.Adjust.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.time/CountdownTransition.Adjust.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.time/CountdownTransition.Adjust.toString|toString(){}[0]
+    }
+
+    final object Pause : dev.tarkan.titlemanager.time/CountdownTransition { // dev.tarkan.titlemanager.time/CountdownTransition.Pause|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.time/CountdownTransition.Pause.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.time/CountdownTransition.Pause.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.time/CountdownTransition.Pause.toString|toString(){}[0]
+    }
+
+    final object Reset : dev.tarkan.titlemanager.time/CountdownTransition { // dev.tarkan.titlemanager.time/CountdownTransition.Reset|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.time/CountdownTransition.Reset.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.time/CountdownTransition.Reset.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.time/CountdownTransition.Reset.toString|toString(){}[0]
+    }
+
+    final object Resume : dev.tarkan.titlemanager.time/CountdownTransition { // dev.tarkan.titlemanager.time/CountdownTransition.Resume|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.time/CountdownTransition.Resume.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.time/CountdownTransition.Resume.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.time/CountdownTransition.Resume.toString|toString(){}[0]
+    }
+
+    final object Start : dev.tarkan.titlemanager.time/CountdownTransition { // dev.tarkan.titlemanager.time/CountdownTransition.Start|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.time/CountdownTransition.Start.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.time/CountdownTransition.Start.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.time/CountdownTransition.Start.toString|toString(){}[0]
+    }
+}
+
+abstract class <#A: kotlin/Any?, #B: kotlin/Any?> dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholder { // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholder|null[0]
+    constructor <init>(kotlin/String, dev.tarkan.titlemanager.parser.animation.serialization/AnimationDataSerializer<#B>) // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholder.<init>|<init>(kotlin.String;dev.tarkan.titlemanager.parser.animation.serialization.AnimationDataSerializer<1:1>){}[0]
+
+    final val id // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholder.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholder.id.<get-id>|<get-id>(){}[0]
+
+    abstract fun createAnimationInstance(#B?): dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String> // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholder.createAnimationInstance|createAnimationInstance(1:1?){}[0]
+    final fun compile(kotlin/String?): dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String> // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholder.compile|compile(kotlin.String?){}[0]
+}
+
+abstract class <#A: kotlin/Any?, #B: kotlin/Any?> dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder { // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder|null[0]
+    constructor <init>(kotlin/String, kotlin/UInt = ..., kotlin.time/DurationUnit = ...) // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder.<init>|<init>(kotlin.String;kotlin.UInt;kotlin.time.DurationUnit){}[0]
+
+    final val cacheTime // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder.cacheTime|{}cacheTime[0]
+        final fun <get-cacheTime>(): kotlin/UInt // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder.cacheTime.<get-cacheTime>|<get-cacheTime>(){}[0]
+    final val durationUnit // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder.durationUnit|{}durationUnit[0]
+        final fun <get-durationUnit>(): kotlin.time/DurationUnit // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder.durationUnit.<get-durationUnit>|<get-durationUnit>(){}[0]
+    final val id // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder.id.<get-id>|<get-id>(){}[0]
+    open val refreshWhileVisible // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder.refreshWhileVisible|{}refreshWhileVisible[0]
+        open fun <get-refreshWhileVisible>(): kotlin/Boolean // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder.refreshWhileVisible.<get-refreshWhileVisible>|<get-refreshWhileVisible>(){}[0]
+    open val usesContext // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder.usesContext|{}usesContext[0]
+        open fun <get-usesContext>(): kotlin/Boolean // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder.usesContext.<get-usesContext>|<get-usesContext>(){}[0]
+
+    abstract fun processData(kotlin/String?): #B? // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder.processData|processData(kotlin.String?){}[0]
+    abstract fun processReplace(#B?, #A): kotlin/String // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder.processReplace|processReplace(1:1?;1:0){}[0]
+    final fun compile(kotlin/String?): dev.tarkan.titlemanager.parser.placeholder.variable/CompiledVariablePlaceholder<#A, #B> // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder.compile|compile(kotlin.String?){}[0]
+}
+
+abstract class <#A: kotlin/Any?> dev.tarkan.titlemanager.color/ColorGradient { // dev.tarkan.titlemanager.color/ColorGradient|null[0]
+    constructor <init>(kotlin.collections/List<#A>) // dev.tarkan.titlemanager.color/ColorGradient.<init>|<init>(kotlin.collections.List<1:0>){}[0]
+
+    final val colors // dev.tarkan.titlemanager.color/ColorGradient.colors|{}colors[0]
+        final fun <get-colors>(): kotlin.collections/List<#A> // dev.tarkan.titlemanager.color/ColorGradient.colors.<get-colors>|<get-colors>(){}[0]
+
+    abstract fun interpolate(kotlin/Float): #A // dev.tarkan.titlemanager.color/ColorGradient.interpolate|interpolate(kotlin.Float){}[0]
+    final fun adjust(kotlin/Float): dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition<#A> // dev.tarkan.titlemanager.color/ColorGradient.adjust|adjust(kotlin.Float){}[0]
+    final fun lerp(kotlin/Double, kotlin/Double, kotlin/Float): kotlin/Double // dev.tarkan.titlemanager.color/ColorGradient.lerp|lerp(kotlin.Double;kotlin.Double;kotlin.Float){}[0]
+
+    final class <#A1: kotlin/Any?> AdjustedColorsAndPosition { // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition|null[0]
+        constructor <init>(#A1, #A1, kotlin/Float) // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.<init>|<init>(1:0;1:0;kotlin.Float){}[0]
+
+        final val end // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.end|{}end[0]
+            final fun <get-end>(): #A1 // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.end.<get-end>|<get-end>(){}[0]
+        final val position // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.position|{}position[0]
+            final fun <get-position>(): kotlin/Float // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.position.<get-position>|<get-position>(){}[0]
+        final val start // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.start|{}start[0]
+            final fun <get-start>(): #A1 // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): #A1 // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.component1|component1(){}[0]
+        final fun component2(): #A1 // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.component2|component2(){}[0]
+        final fun component3(): kotlin/Float // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.component3|component3(){}[0]
+        final fun copy(#A1 = ..., #A1 = ..., kotlin/Float = ...): dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition<#A1> // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.copy|copy(1:0;1:0;kotlin.Float){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.toString|toString(){}[0]
+    }
+
+    final object Companion { // dev.tarkan.titlemanager.color/ColorGradient.Companion|null[0]
+        final fun hsl(kotlin/Array<out dev.tarkan.titlemanager.color/HslColor>...): dev.tarkan.titlemanager.color/HslColorGradient // dev.tarkan.titlemanager.color/ColorGradient.Companion.hsl|hsl(kotlin.Array<out|dev.tarkan.titlemanager.color.HslColor>...){}[0]
+        final fun longHsl(kotlin/Array<out dev.tarkan.titlemanager.color/HslColor>...): dev.tarkan.titlemanager.color/LongHslColorGradient // dev.tarkan.titlemanager.color/ColorGradient.Companion.longHsl|longHsl(kotlin.Array<out|dev.tarkan.titlemanager.color.HslColor>...){}[0]
+    }
+}
+
+abstract class <#A: kotlin/Any?> dev.tarkan.titlemanager.parser.placeholder.variable/StringDataVariablePlaceholder : dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder<#A, kotlin/String> { // dev.tarkan.titlemanager.parser.placeholder.variable/StringDataVariablePlaceholder|null[0]
+    constructor <init>(kotlin/String, kotlin/UInt = ..., kotlin.time/DurationUnit = ...) // dev.tarkan.titlemanager.parser.placeholder.variable/StringDataVariablePlaceholder.<init>|<init>(kotlin.String;kotlin.UInt;kotlin.time.DurationUnit){}[0]
+
+    open fun processData(kotlin/String?): kotlin/String? // dev.tarkan.titlemanager.parser.placeholder.variable/StringDataVariablePlaceholder.processData|processData(kotlin.String?){}[0]
+}
+
+abstract class dev.tarkan.titlemanager.animation/VariableUpdates : kotlin.coroutines/AbstractCoroutineContextElement { // dev.tarkan.titlemanager.animation/VariableUpdates|null[0]
+    constructor <init>() // dev.tarkan.titlemanager.animation/VariableUpdates.<init>|<init>(){}[0]
+
+    abstract fun updates(kotlin/String, kotlin/String?): kotlinx.coroutines.flow/Flow<kotlin/String>? // dev.tarkan.titlemanager.animation/VariableUpdates.updates|updates(kotlin.String;kotlin.String?){}[0]
+
+    final object Key : kotlin.coroutines/CoroutineContext.Key<dev.tarkan.titlemanager.animation/VariableUpdates> // dev.tarkan.titlemanager.animation/VariableUpdates.Key|null[0]
+}
+
+final class <#A: kotlin/Any?, #B: kotlin/Any?> dev.tarkan.titlemanager.animation/ParallelAnimation : dev.tarkan.titlemanager.animation/TimelineAnimation<#A, #B> { // dev.tarkan.titlemanager.animation/ParallelAnimation|null[0]
+    constructor <init>(kotlin.collections/List<dev.tarkan.titlemanager.animation/Animation<#A, #B>>, kotlin/Function2<#B, #B, #B>) // dev.tarkan.titlemanager.animation/ParallelAnimation.<init>|<init>(kotlin.collections.List<dev.tarkan.titlemanager.animation.Animation<1:0,1:1>>;kotlin.Function2<1:1,1:1,1:1>){}[0]
+
+    final val refreshWhileVisible // dev.tarkan.titlemanager.animation/ParallelAnimation.refreshWhileVisible|{}refreshWhileVisible[0]
+        final fun <get-refreshWhileVisible>(): kotlin/Boolean // dev.tarkan.titlemanager.animation/ParallelAnimation.refreshWhileVisible.<get-refreshWhileVisible>|<get-refreshWhileVisible>(){}[0]
+
+    final fun singleIterationFlowWithTimings(#A, kotlin/Boolean): kotlinx.coroutines.flow/Flow<dev.tarkan.titlemanager.time/TimedItem<#B>> // dev.tarkan.titlemanager.animation/ParallelAnimation.singleIterationFlowWithTimings|singleIterationFlowWithTimings(1:0;kotlin.Boolean){}[0]
+    final fun singleIterationFramesWithTimings(#A, kotlin/Boolean): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<#B>> // dev.tarkan.titlemanager.animation/ParallelAnimation.singleIterationFramesWithTimings|singleIterationFramesWithTimings(1:0;kotlin.Boolean){}[0]
+    final fun singleIterationRenderers(#A, kotlin/Boolean): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/Function0<#B>>> // dev.tarkan.titlemanager.animation/ParallelAnimation.singleIterationRenderers|singleIterationRenderers(1:0;kotlin.Boolean){}[0]
+}
+
+final class <#A: kotlin/Any?, #B: kotlin/Any?> dev.tarkan.titlemanager.animation/StaticAnimation : dev.tarkan.titlemanager.animation/TimelineAnimation<#A, #B> { // dev.tarkan.titlemanager.animation/StaticAnimation|null[0]
+    constructor <init>(dev.tarkan.titlemanager.time/TimedItem<#B>) // dev.tarkan.titlemanager.animation/StaticAnimation.<init>|<init>(dev.tarkan.titlemanager.time.TimedItem<1:1>){}[0]
+    constructor <init>(kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<#B>>) // dev.tarkan.titlemanager.animation/StaticAnimation.<init>|<init>(kotlin.collections.List<dev.tarkan.titlemanager.time.TimedItem<1:1>>){}[0]
+
+    final fun singleIterationFramesWithTimings(#A, kotlin/Boolean): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<#B>> // dev.tarkan.titlemanager.animation/StaticAnimation.singleIterationFramesWithTimings|singleIterationFramesWithTimings(1:0;kotlin.Boolean){}[0]
+}
+
+final class <#A: kotlin/Any?, #B: kotlin/Any?> dev.tarkan.titlemanager.parser.placeholder.variable/CompiledVariablePlaceholder { // dev.tarkan.titlemanager.parser.placeholder.variable/CompiledVariablePlaceholder|null[0]
+    constructor <init>(dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder<#A, #B>, #B?) // dev.tarkan.titlemanager.parser.placeholder.variable/CompiledVariablePlaceholder.<init>|<init>(dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholder<1:0,1:1>;1:1?){}[0]
+
+    final fun replace(#A): kotlin/String // dev.tarkan.titlemanager.parser.placeholder.variable/CompiledVariablePlaceholder.replace|replace(1:0){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/AnimationTimeline { // dev.tarkan.titlemanager.animation/AnimationTimeline|null[0]
+    final val frames // dev.tarkan.titlemanager.animation/AnimationTimeline.frames|{}frames[0]
+        final fun <get-frames>(): kotlin.collections/List<dev.tarkan.titlemanager.animation/TimelineFrame<#A>> // dev.tarkan.titlemanager.animation/AnimationTimeline.frames.<get-frames>|<get-frames>(){}[0]
+    final val isInfinite // dev.tarkan.titlemanager.animation/AnimationTimeline.isInfinite|{}isInfinite[0]
+        final fun <get-isInfinite>(): kotlin/Boolean // dev.tarkan.titlemanager.animation/AnimationTimeline.isInfinite.<get-isInfinite>|<get-isInfinite>(){}[0]
+    final val totalMilliseconds // dev.tarkan.titlemanager.animation/AnimationTimeline.totalMilliseconds|{}totalMilliseconds[0]
+        final fun <get-totalMilliseconds>(): kotlin/Long? // dev.tarkan.titlemanager.animation/AnimationTimeline.totalMilliseconds.<get-totalMilliseconds>|<get-totalMilliseconds>(){}[0]
+
+    final fun frameAt(kotlin/Long): dev.tarkan.titlemanager.animation/TimelineFrame<#A>? // dev.tarkan.titlemanager.animation/AnimationTimeline.frameAt|frameAt(kotlin.Long){}[0]
+    final fun itemAt(kotlin/Long): #A? // dev.tarkan.titlemanager.animation/AnimationTimeline.itemAt|itemAt(kotlin.Long){}[0]
+    final fun latestFrameAtOrBefore(kotlin/Long): dev.tarkan.titlemanager.animation/TimelineFrame<#A>? // dev.tarkan.titlemanager.animation/AnimationTimeline.latestFrameAtOrBefore|latestFrameAtOrBefore(kotlin.Long){}[0]
+    final fun toTimedItems(): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<#A>> // dev.tarkan.titlemanager.animation/AnimationTimeline.toTimedItems|toTimedItems(){}[0]
+
+    final object Companion { // dev.tarkan.titlemanager.animation/AnimationTimeline.Companion|null[0]
+        final fun <#A2: kotlin/Any?> fromTimedItems(kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<#A2>>, kotlin/Boolean = ...): dev.tarkan.titlemanager.animation/AnimationTimeline<#A2> // dev.tarkan.titlemanager.animation/AnimationTimeline.Companion.fromTimedItems|fromTimedItems(kotlin.collections.List<dev.tarkan.titlemanager.time.TimedItem<0:0>>;kotlin.Boolean){0§<kotlin.Any?>}[0]
+    }
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/CombinedAnimation : dev.tarkan.titlemanager.animation/TimelineAnimation<#A, kotlin/String> { // dev.tarkan.titlemanager.animation/CombinedAnimation|null[0]
+    constructor <init>(kotlin.collections/List<dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String>>) // dev.tarkan.titlemanager.animation/CombinedAnimation.<init>|<init>(kotlin.collections.List<dev.tarkan.titlemanager.animation.Animation<1:0,kotlin.String>>){}[0]
+
+    final val refreshWhileVisible // dev.tarkan.titlemanager.animation/CombinedAnimation.refreshWhileVisible|{}refreshWhileVisible[0]
+        final fun <get-refreshWhileVisible>(): kotlin/Boolean // dev.tarkan.titlemanager.animation/CombinedAnimation.refreshWhileVisible.<get-refreshWhileVisible>|<get-refreshWhileVisible>(){}[0]
+
+    final fun flow(#A, kotlin/Boolean): kotlinx.coroutines.flow/Flow<kotlin/String> // dev.tarkan.titlemanager.animation/CombinedAnimation.flow|flow(1:0;kotlin.Boolean){}[0]
+    final fun flowWithTimings(#A, kotlin/Boolean): kotlinx.coroutines.flow/Flow<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/CombinedAnimation.flowWithTimings|flowWithTimings(1:0;kotlin.Boolean){}[0]
+    final fun singleIterationFlow(#A, kotlin/Boolean): kotlinx.coroutines.flow/Flow<kotlin/String> // dev.tarkan.titlemanager.animation/CombinedAnimation.singleIterationFlow|singleIterationFlow(1:0;kotlin.Boolean){}[0]
+    final fun singleIterationFlowWithTimings(#A, kotlin/Boolean): kotlinx.coroutines.flow/Flow<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/CombinedAnimation.singleIterationFlowWithTimings|singleIterationFlowWithTimings(1:0;kotlin.Boolean){}[0]
+    final fun singleIterationFramesWithTimings(#A, kotlin/Boolean): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/CombinedAnimation.singleIterationFramesWithTimings|singleIterationFramesWithTimings(1:0;kotlin.Boolean){}[0]
+    final fun singleIterationRenderers(#A, kotlin/Boolean): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/Function0<kotlin/String>>> // dev.tarkan.titlemanager.animation/CombinedAnimation.singleIterationRenderers|singleIterationRenderers(1:0;kotlin.Boolean){}[0]
+    final fun singleIterationTimeline(#A, kotlin/Boolean): dev.tarkan.titlemanager.animation/AnimationTimeline<kotlin/String> // dev.tarkan.titlemanager.animation/CombinedAnimation.singleIterationTimeline|singleIterationTimeline(1:0;kotlin.Boolean){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/CountAnimation : dev.tarkan.titlemanager.animation/TextEffect<#A> { // dev.tarkan.titlemanager.animation/CountAnimation|null[0]
+    constructor <init>(kotlin.ranges/IntRange, kotlin/Long = ...) // dev.tarkan.titlemanager.animation/CountAnimation.<init>|<init>(kotlin.ranges.IntRange;kotlin.Long){}[0]
+    constructor <init>(kotlin/Int, kotlin/Long = ...) // dev.tarkan.titlemanager.animation/CountAnimation.<init>|<init>(kotlin.Int;kotlin.Long){}[0]
+
+    final fun cycle(): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/CountAnimation.cycle|cycle(){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/CountdownAnimation : dev.tarkan.titlemanager.animation/TextEffect<#A> { // dev.tarkan.titlemanager.animation/CountdownAnimation|null[0]
+    constructor <init>(kotlin.ranges/IntRange, kotlin/Long = ...) // dev.tarkan.titlemanager.animation/CountdownAnimation.<init>|<init>(kotlin.ranges.IntRange;kotlin.Long){}[0]
+    constructor <init>(kotlin/Int, kotlin/Long = ...) // dev.tarkan.titlemanager.animation/CountdownAnimation.<init>|<init>(kotlin.Int;kotlin.Long){}[0]
+
+    final fun cycle(): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/CountdownAnimation.cycle|cycle(){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/FrameSchedule { // dev.tarkan.titlemanager.animation/FrameSchedule|null[0]
+    constructor <init>(kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<#A>>) // dev.tarkan.titlemanager.animation/FrameSchedule.<init>|<init>(kotlin.collections.List<dev.tarkan.titlemanager.time.TimedItem<1:0>>){}[0]
+
+    final fun current(kotlin/Long): dev.tarkan.titlemanager.time/TimedItem<#A> // dev.tarkan.titlemanager.animation/FrameSchedule.current|current(kotlin.Long){}[0]
+    final fun nextDeadline(kotlin/Long): kotlin/Long // dev.tarkan.titlemanager.animation/FrameSchedule.nextDeadline|nextDeadline(kotlin.Long){}[0]
+    final fun play(dev.tarkan.titlemanager.animation/PlaybackClock, kotlin/Boolean, kotlin/Long? = ...): kotlinx.coroutines.flow/Flow<dev.tarkan.titlemanager.time/TimedItem<#A>> // dev.tarkan.titlemanager.animation/FrameSchedule.play|play(dev.tarkan.titlemanager.animation.PlaybackClock;kotlin.Boolean;kotlin.Long?){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/MarqueeAnimation : dev.tarkan.titlemanager.animation/TextEffect<#A> { // dev.tarkan.titlemanager.animation/MarqueeAnimation|null[0]
+    constructor <init>(kotlin/String, dev.tarkan.titlemanager.time/Timing, kotlin/Int = ...) // dev.tarkan.titlemanager.animation/MarqueeAnimation.<init>|<init>(kotlin.String;dev.tarkan.titlemanager.time.Timing;kotlin.Int){}[0]
+
+    final fun cycle(): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/MarqueeAnimation.cycle|cycle(){}[0]
+
+    final class Data { // dev.tarkan.titlemanager.animation/MarqueeAnimation.Data|null[0]
+        constructor <init>(dev.tarkan.titlemanager.time/Timing = ..., kotlin/String = ..., kotlin/Int = ...) // dev.tarkan.titlemanager.animation/MarqueeAnimation.Data.<init>|<init>(dev.tarkan.titlemanager.time.Timing;kotlin.String;kotlin.Int){}[0]
+
+        final val text // dev.tarkan.titlemanager.animation/MarqueeAnimation.Data.text|{}text[0]
+            final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.animation/MarqueeAnimation.Data.text.<get-text>|<get-text>(){}[0]
+        final val timing // dev.tarkan.titlemanager.animation/MarqueeAnimation.Data.timing|{}timing[0]
+            final fun <get-timing>(): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.animation/MarqueeAnimation.Data.timing.<get-timing>|<get-timing>(){}[0]
+        final val width // dev.tarkan.titlemanager.animation/MarqueeAnimation.Data.width|{}width[0]
+            final fun <get-width>(): kotlin/Int // dev.tarkan.titlemanager.animation/MarqueeAnimation.Data.width.<get-width>|<get-width>(){}[0]
+
+        final fun component1(): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.animation/MarqueeAnimation.Data.component1|component1(){}[0]
+        final fun component2(): kotlin/String // dev.tarkan.titlemanager.animation/MarqueeAnimation.Data.component2|component2(){}[0]
+        final fun component3(): kotlin/Int // dev.tarkan.titlemanager.animation/MarqueeAnimation.Data.component3|component3(){}[0]
+        final fun copy(dev.tarkan.titlemanager.time/Timing = ..., kotlin/String = ..., kotlin/Int = ...): dev.tarkan.titlemanager.animation/MarqueeAnimation.Data // dev.tarkan.titlemanager.animation/MarqueeAnimation.Data.copy|copy(dev.tarkan.titlemanager.time.Timing;kotlin.String;kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.animation/MarqueeAnimation.Data.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.animation/MarqueeAnimation.Data.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.animation/MarqueeAnimation.Data.toString|toString(){}[0]
+    }
+
+    final object DataSerializer : dev.tarkan.titlemanager.parser.animation.serialization/AnimationDataSerializer<dev.tarkan.titlemanager.animation/MarqueeAnimation.Data> { // dev.tarkan.titlemanager.animation/MarqueeAnimation.DataSerializer|null[0]
+        final fun deserialize(kotlin/String?): dev.tarkan.titlemanager.animation/MarqueeAnimation.Data // dev.tarkan.titlemanager.animation/MarqueeAnimation.DataSerializer.deserialize|deserialize(kotlin.String?){}[0]
+        final fun deserialize(kotlin/String?, kotlin/Function1<kotlin/String, kotlin/Int>): dev.tarkan.titlemanager.animation/MarqueeAnimation.Data // dev.tarkan.titlemanager.animation/MarqueeAnimation.DataSerializer.deserialize|deserialize(kotlin.String?;kotlin.Function1<kotlin.String,kotlin.Int>){}[0]
+        final fun serialize(dev.tarkan.titlemanager.animation/MarqueeAnimation.Data?): kotlin/String // dev.tarkan.titlemanager.animation/MarqueeAnimation.DataSerializer.serialize|serialize(dev.tarkan.titlemanager.animation.MarqueeAnimation.Data?){}[0]
+    }
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/MotionAnimation : dev.tarkan.titlemanager.animation/TextEffect<#A> { // dev.tarkan.titlemanager.animation/MotionAnimation|null[0]
+    constructor <init>(dev.tarkan.titlemanager.animation/MotionSpec) // dev.tarkan.titlemanager.animation/MotionAnimation.<init>|<init>(dev.tarkan.titlemanager.animation.MotionSpec){}[0]
+
+    final fun cycle(): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/MotionAnimation.cycle|cycle(){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/PersistentAnimation { // dev.tarkan.titlemanager.animation/PersistentAnimation|null[0]
+    constructor <init>(dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String>, kotlin/Function1<kotlin/Int, kotlin/Unit>? = ...) // dev.tarkan.titlemanager.animation/PersistentAnimation.<init>|<init>(dev.tarkan.titlemanager.animation.Animation<1:0,kotlin.String>;kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+
+    final val cycle // dev.tarkan.titlemanager.animation/PersistentAnimation.cycle|{}cycle[0]
+        final fun <get-cycle>(): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>>? // dev.tarkan.titlemanager.animation/PersistentAnimation.cycle.<get-cycle>|<get-cycle>(){}[0]
+    final val playback // dev.tarkan.titlemanager.animation/PersistentAnimation.playback|{}playback[0]
+        final fun <get-playback>(): dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String> // dev.tarkan.titlemanager.animation/PersistentAnimation.playback.<get-playback>|<get-playback>(){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/SequenceAnimation : dev.tarkan.titlemanager.animation/FrameSequence<#A, kotlin/String> { // dev.tarkan.titlemanager.animation/SequenceAnimation|null[0]
+    constructor <init>(kotlin.collections/List<dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String>>) // dev.tarkan.titlemanager.animation/SequenceAnimation.<init>|<init>(kotlin.collections.List<dev.tarkan.titlemanager.animation.Animation<1:0,kotlin.String>>){}[0]
+
+    final fun flowWithTimings(#A, kotlin/Boolean): kotlinx.coroutines.flow/Flow<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/SequenceAnimation.flowWithTimings|flowWithTimings(1:0;kotlin.Boolean){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/ShineAnimation : dev.tarkan.titlemanager.animation/TextEffect<#A> { // dev.tarkan.titlemanager.animation/ShineAnimation|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, dev.tarkan.titlemanager.time/Timing, dev.tarkan.titlemanager.time/Timing? = ..., dev.tarkan.titlemanager.time/Timing? = ...) // dev.tarkan.titlemanager.animation/ShineAnimation.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;dev.tarkan.titlemanager.time.Timing;dev.tarkan.titlemanager.time.Timing?;dev.tarkan.titlemanager.time.Timing?){}[0]
+
+    final fun cycle(): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/ShineAnimation.cycle|cycle(){}[0]
+
+    final class Data { // dev.tarkan.titlemanager.animation/ShineAnimation.Data|null[0]
+        constructor <init>(dev.tarkan.titlemanager.time/Timing = ..., dev.tarkan.titlemanager.time/Timing? = ..., dev.tarkan.titlemanager.time/Timing? = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ...) // dev.tarkan.titlemanager.animation/ShineAnimation.Data.<init>|<init>(dev.tarkan.titlemanager.time.Timing;dev.tarkan.titlemanager.time.Timing?;dev.tarkan.titlemanager.time.Timing?;kotlin.String;kotlin.String;kotlin.String){}[0]
+
+        final val endTiming // dev.tarkan.titlemanager.animation/ShineAnimation.Data.endTiming|{}endTiming[0]
+            final fun <get-endTiming>(): dev.tarkan.titlemanager.time/Timing? // dev.tarkan.titlemanager.animation/ShineAnimation.Data.endTiming.<get-endTiming>|<get-endTiming>(){}[0]
+        final val intermediaryTiming // dev.tarkan.titlemanager.animation/ShineAnimation.Data.intermediaryTiming|{}intermediaryTiming[0]
+            final fun <get-intermediaryTiming>(): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.animation/ShineAnimation.Data.intermediaryTiming.<get-intermediaryTiming>|<get-intermediaryTiming>(){}[0]
+        final val primaryColor // dev.tarkan.titlemanager.animation/ShineAnimation.Data.primaryColor|{}primaryColor[0]
+            final fun <get-primaryColor>(): kotlin/String // dev.tarkan.titlemanager.animation/ShineAnimation.Data.primaryColor.<get-primaryColor>|<get-primaryColor>(){}[0]
+        final val secondaryColor // dev.tarkan.titlemanager.animation/ShineAnimation.Data.secondaryColor|{}secondaryColor[0]
+            final fun <get-secondaryColor>(): kotlin/String // dev.tarkan.titlemanager.animation/ShineAnimation.Data.secondaryColor.<get-secondaryColor>|<get-secondaryColor>(){}[0]
+        final val startTiming // dev.tarkan.titlemanager.animation/ShineAnimation.Data.startTiming|{}startTiming[0]
+            final fun <get-startTiming>(): dev.tarkan.titlemanager.time/Timing? // dev.tarkan.titlemanager.animation/ShineAnimation.Data.startTiming.<get-startTiming>|<get-startTiming>(){}[0]
+        final val text // dev.tarkan.titlemanager.animation/ShineAnimation.Data.text|{}text[0]
+            final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.animation/ShineAnimation.Data.text.<get-text>|<get-text>(){}[0]
+
+        final fun component1(): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.animation/ShineAnimation.Data.component1|component1(){}[0]
+        final fun component2(): dev.tarkan.titlemanager.time/Timing? // dev.tarkan.titlemanager.animation/ShineAnimation.Data.component2|component2(){}[0]
+        final fun component3(): dev.tarkan.titlemanager.time/Timing? // dev.tarkan.titlemanager.animation/ShineAnimation.Data.component3|component3(){}[0]
+        final fun component4(): kotlin/String // dev.tarkan.titlemanager.animation/ShineAnimation.Data.component4|component4(){}[0]
+        final fun component5(): kotlin/String // dev.tarkan.titlemanager.animation/ShineAnimation.Data.component5|component5(){}[0]
+        final fun component6(): kotlin/String // dev.tarkan.titlemanager.animation/ShineAnimation.Data.component6|component6(){}[0]
+        final fun copy(dev.tarkan.titlemanager.time/Timing = ..., dev.tarkan.titlemanager.time/Timing? = ..., dev.tarkan.titlemanager.time/Timing? = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ...): dev.tarkan.titlemanager.animation/ShineAnimation.Data // dev.tarkan.titlemanager.animation/ShineAnimation.Data.copy|copy(dev.tarkan.titlemanager.time.Timing;dev.tarkan.titlemanager.time.Timing?;dev.tarkan.titlemanager.time.Timing?;kotlin.String;kotlin.String;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.animation/ShineAnimation.Data.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.animation/ShineAnimation.Data.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.animation/ShineAnimation.Data.toString|toString(){}[0]
+    }
+
+    final object DataSerializer : dev.tarkan.titlemanager.parser.animation.serialization/AnimationDataSerializer<dev.tarkan.titlemanager.animation/ShineAnimation.Data> { // dev.tarkan.titlemanager.animation/ShineAnimation.DataSerializer|null[0]
+        final fun deserialize(kotlin/String?): dev.tarkan.titlemanager.animation/ShineAnimation.Data // dev.tarkan.titlemanager.animation/ShineAnimation.DataSerializer.deserialize|deserialize(kotlin.String?){}[0]
+        final fun serialize(dev.tarkan.titlemanager.animation/ShineAnimation.Data?): kotlin/String // dev.tarkan.titlemanager.animation/ShineAnimation.DataSerializer.serialize|serialize(dev.tarkan.titlemanager.animation.ShineAnimation.Data?){}[0]
+    }
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/TextDeleteAnimation : dev.tarkan.titlemanager.animation/TextEffect<#A> { // dev.tarkan.titlemanager.animation/TextDeleteAnimation|null[0]
+    constructor <init>(kotlin/String, kotlin/Long = ...) // dev.tarkan.titlemanager.animation/TextDeleteAnimation.<init>|<init>(kotlin.String;kotlin.Long){}[0]
+
+    final fun cycle(): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/TextDeleteAnimation.cycle|cycle(){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/TextWriteAnimation : dev.tarkan.titlemanager.animation/TextEffect<#A> { // dev.tarkan.titlemanager.animation/TextWriteAnimation|null[0]
+    constructor <init>(kotlin/String, kotlin/Long = ...) // dev.tarkan.titlemanager.animation/TextWriteAnimation.<init>|<init>(kotlin.String;kotlin.Long){}[0]
+
+    final fun cycle(): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/TextWriteAnimation.cycle|cycle(){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/TimelineFrame { // dev.tarkan.titlemanager.animation/TimelineFrame|null[0]
+    constructor <init>(kotlin/Long, dev.tarkan.titlemanager.time/Timing, #A) // dev.tarkan.titlemanager.animation/TimelineFrame.<init>|<init>(kotlin.Long;dev.tarkan.titlemanager.time.Timing;1:0){}[0]
+
+    final val endMilliseconds // dev.tarkan.titlemanager.animation/TimelineFrame.endMilliseconds|{}endMilliseconds[0]
+        final fun <get-endMilliseconds>(): kotlin/Long? // dev.tarkan.titlemanager.animation/TimelineFrame.endMilliseconds.<get-endMilliseconds>|<get-endMilliseconds>(){}[0]
+    final val item // dev.tarkan.titlemanager.animation/TimelineFrame.item|{}item[0]
+        final fun <get-item>(): #A // dev.tarkan.titlemanager.animation/TimelineFrame.item.<get-item>|<get-item>(){}[0]
+    final val startMilliseconds // dev.tarkan.titlemanager.animation/TimelineFrame.startMilliseconds|{}startMilliseconds[0]
+        final fun <get-startMilliseconds>(): kotlin/Long // dev.tarkan.titlemanager.animation/TimelineFrame.startMilliseconds.<get-startMilliseconds>|<get-startMilliseconds>(){}[0]
+    final val timing // dev.tarkan.titlemanager.animation/TimelineFrame.timing|{}timing[0]
+        final fun <get-timing>(): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.animation/TimelineFrame.timing.<get-timing>|<get-timing>(){}[0]
+
+    final fun component1(): kotlin/Long // dev.tarkan.titlemanager.animation/TimelineFrame.component1|component1(){}[0]
+    final fun component2(): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.animation/TimelineFrame.component2|component2(){}[0]
+    final fun component3(): #A // dev.tarkan.titlemanager.animation/TimelineFrame.component3|component3(){}[0]
+    final fun contains(kotlin/Long): kotlin/Boolean // dev.tarkan.titlemanager.animation/TimelineFrame.contains|contains(kotlin.Long){}[0]
+    final fun copy(kotlin/Long = ..., dev.tarkan.titlemanager.time/Timing = ..., #A = ...): dev.tarkan.titlemanager.animation/TimelineFrame<#A> // dev.tarkan.titlemanager.animation/TimelineFrame.copy|copy(kotlin.Long;dev.tarkan.titlemanager.time.Timing;1:0){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.animation/TimelineFrame.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.animation/TimelineFrame.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.animation/TimelineFrame.toString|toString(){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/VariablePlaceholderAnimation : dev.tarkan.titlemanager.animation/VariableAnimation<#A, kotlin/String> { // dev.tarkan.titlemanager.animation/VariablePlaceholderAnimation|null[0]
+    constructor <init>(dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder<#A, kotlin/String>, dev.tarkan.titlemanager.time/Timing, kotlin/Function1<#A, kotlin/String>) // dev.tarkan.titlemanager.animation/VariablePlaceholderAnimation.<init>|<init>(dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholder<1:0,kotlin.String>;dev.tarkan.titlemanager.time.Timing;kotlin.Function1<1:0,kotlin.String>){}[0]
+    constructor <init>(dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder<#A, kotlin/String>, dev.tarkan.titlemanager.time/Timing, kotlin/String?) // dev.tarkan.titlemanager.animation/VariablePlaceholderAnimation.<init>|<init>(dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholder<1:0,kotlin.String>;dev.tarkan.titlemanager.time.Timing;kotlin.String?){}[0]
+    constructor <init>(dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder<#A, kotlin/String>, dev.tarkan.titlemanager.time/Timing, kotlin/String?, kotlin/Boolean, kotlin/Function1<#A, kotlin/String>) // dev.tarkan.titlemanager.animation/VariablePlaceholderAnimation.<init>|<init>(dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholder<1:0,kotlin.String>;dev.tarkan.titlemanager.time.Timing;kotlin.String?;kotlin.Boolean;kotlin.Function1<1:0,kotlin.String>){}[0]
+
+    final fun flowWithTimings(#A, kotlin/Boolean): kotlinx.coroutines.flow/Flow<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/VariablePlaceholderAnimation.flowWithTimings|flowWithTimings(1:0;kotlin.Boolean){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.parser.animation/AnimationParser { // dev.tarkan.titlemanager.parser.animation/AnimationParser|null[0]
+    constructor <init>(dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry<#A>, kotlin/Function2<dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode, dev.tarkan.titlemanager.time/Timing, dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String>?>) // dev.tarkan.titlemanager.parser.animation/AnimationParser.<init>|<init>(dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry<1:0>;kotlin.Function2<dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode,dev.tarkan.titlemanager.time.Timing,dev.tarkan.titlemanager.animation.Animation<1:0,kotlin.String>?>){}[0]
+    constructor <init>(dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry<#A>, dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry<#A>) // dev.tarkan.titlemanager.parser.animation/AnimationParser.<init>|<init>(dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry<1:0>;dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry<1:0>){}[0]
+
+    final fun parseAnimation(dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine): dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String> // dev.tarkan.titlemanager.parser.animation/AnimationParser.parseAnimation|parseAnimation(dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine){}[0]
+    final fun parseAnimation(kotlin.collections/List<dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine>): dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String> // dev.tarkan.titlemanager.parser.animation/AnimationParser.parseAnimation|parseAnimation(kotlin.collections.List<dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine>){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry { // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry|null[0]
+    final val keys // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.keys|{}keys[0]
+        final fun <get-keys>(): kotlin.collections/Set<kotlin/String> // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.keys.<get-keys>|<get-keys>(){}[0]
+
+    final fun get(kotlin/String): dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholder<#A, *>? // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.get|get(kotlin.String){}[0]
+
+    final class <#A1: kotlin/Any?> Builder { // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Builder|null[0]
+        final fun add(kotlin/String, kotlin/Array<out kotlin/String>..., dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholder<#A1, *>): dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Builder<#A1> // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Builder.add|add(kotlin.String;kotlin.Array<out|kotlin.String>...;dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholder<1:0,*>){}[0]
+        final fun build(): dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry<#A1> // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Builder.build|build(){}[0]
+        final inline fun <#A2: kotlin/Any?> addSimple(kotlin/String, kotlin/Array<out kotlin/String>..., dev.tarkan.titlemanager.parser.animation.serialization/AnimationDataSerializer<#A2>, crossinline kotlin/Function1<#A2?, dev.tarkan.titlemanager.animation/Animation<#A1, kotlin/String>>) // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Builder.addSimple|addSimple(kotlin.String;kotlin.Array<out|kotlin.String>...;dev.tarkan.titlemanager.parser.animation.serialization.AnimationDataSerializer<0:0>;kotlin.Function1<0:0?,dev.tarkan.titlemanager.animation.Animation<1:0,kotlin.String>>){0§<kotlin.Any?>}[0]
+    }
+
+    final object Companion { // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Companion|null[0]
+        final fun <#A2: kotlin/Any?> build(kotlin/Function1<dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Builder<#A2>, kotlin/Unit>): dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry<#A2> // dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Companion.build|build(kotlin.Function1<dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry.Builder<0:0>,kotlin.Unit>){0§<kotlin.Any?>}[0]
+    }
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry { // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry|null[0]
+    final val keys // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry.keys|{}keys[0]
+        final fun <get-keys>(): kotlin.collections/Set<kotlin/String> // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry.keys.<get-keys>|<get-keys>(){}[0]
+
+    final fun get(kotlin/String): dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder<#A, kotlin/String>? // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry.get|get(kotlin.String){}[0]
+    final fun observingReplacements(kotlin/Function0<kotlin/Unit>): dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry<#A> // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry.observingReplacements|observingReplacements(kotlin.Function0<kotlin.Unit>){}[0]
+
+    final class <#A1: kotlin/Any?> Builder { // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry.Builder|null[0]
+        final fun add(kotlin/String, kotlin/Array<out kotlin/String>..., dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder<#A1, kotlin/String>): dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry.Builder<#A1> // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry.Builder.add|add(kotlin.String;kotlin.Array<out|kotlin.String>...;dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholder<1:0,kotlin.String>){}[0]
+        final fun build(): dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry<#A1> // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry.Builder.build|build(){}[0]
+        final inline fun addSimple(kotlin/String, kotlin/Array<out kotlin/String>..., crossinline kotlin/Function1<kotlin/String?, kotlin/String>) // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry.Builder.addSimple|addSimple(kotlin.String;kotlin.Array<out|kotlin.String>...;kotlin.Function1<kotlin.String?,kotlin.String>){}[0]
+        final inline fun addWithContext(kotlin/String, kotlin/Array<out kotlin/String>..., kotlin/UInt = ..., kotlin.time/DurationUnit = ..., crossinline kotlin/Function2<kotlin/String?, #A1, kotlin/String>) // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry.Builder.addWithContext|addWithContext(kotlin.String;kotlin.Array<out|kotlin.String>...;kotlin.UInt;kotlin.time.DurationUnit;kotlin.Function2<kotlin.String?,1:0,kotlin.String>){}[0]
+        final inline fun addWithContextNoData(kotlin/String, kotlin/Array<out kotlin/String>..., kotlin/UInt = ..., kotlin.time/DurationUnit = ..., crossinline kotlin/Function1<#A1, kotlin/String>) // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry.Builder.addWithContextNoData|addWithContextNoData(kotlin.String;kotlin.Array<out|kotlin.String>...;kotlin.UInt;kotlin.time.DurationUnit;kotlin.Function1<1:0,kotlin.String>){}[0]
+    }
+
+    final object Companion { // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry.Companion|null[0]
+        final fun <#A2: kotlin/Any?> build(kotlin/Function1<dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry.Builder<#A2>, kotlin/Unit>): dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry<#A2> // dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholderRegistry.Companion.build|build(kotlin.Function1<dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry.Builder<0:0>,kotlin.Unit>){0§<kotlin.Any?>}[0]
+    }
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.selection/SelectionChoice { // dev.tarkan.titlemanager.selection/SelectionChoice|null[0]
+    final val id // dev.tarkan.titlemanager.selection/SelectionChoice.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.tarkan.titlemanager.selection/SelectionChoice.id.<get-id>|<get-id>(){}[0]
+    final val value // dev.tarkan.titlemanager.selection/SelectionChoice.value|{}value[0]
+        final fun <get-value>(): #A // dev.tarkan.titlemanager.selection/SelectionChoice.value.<get-value>|<get-value>(){}[0]
+    final val warning // dev.tarkan.titlemanager.selection/SelectionChoice.warning|{}warning[0]
+        final fun <get-warning>(): dev.tarkan.titlemanager.selection/SelectionWarning? // dev.tarkan.titlemanager.selection/SelectionChoice.warning.<get-warning>|<get-warning>(){}[0]
+
+    final fun commit() // dev.tarkan.titlemanager.selection/SelectionChoice.commit|commit(){}[0]
+    final fun discard() // dev.tarkan.titlemanager.selection/SelectionChoice.discard|discard(){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.selection/SelectionEntry { // dev.tarkan.titlemanager.selection/SelectionEntry|null[0]
+    constructor <init>(kotlin/String, #A, kotlin/Double = ...) // dev.tarkan.titlemanager.selection/SelectionEntry.<init>|<init>(kotlin.String;1:0;kotlin.Double){}[0]
+
+    final val id // dev.tarkan.titlemanager.selection/SelectionEntry.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.tarkan.titlemanager.selection/SelectionEntry.id.<get-id>|<get-id>(){}[0]
+    final val value // dev.tarkan.titlemanager.selection/SelectionEntry.value|{}value[0]
+        final fun <get-value>(): #A // dev.tarkan.titlemanager.selection/SelectionEntry.value.<get-value>|<get-value>(){}[0]
+    final val weight // dev.tarkan.titlemanager.selection/SelectionEntry.weight|{}weight[0]
+        final fun <get-weight>(): kotlin/Double // dev.tarkan.titlemanager.selection/SelectionEntry.weight.<get-weight>|<get-weight>(){}[0]
+
+    final fun component1(): kotlin/String // dev.tarkan.titlemanager.selection/SelectionEntry.component1|component1(){}[0]
+    final fun component2(): #A // dev.tarkan.titlemanager.selection/SelectionEntry.component2|component2(){}[0]
+    final fun component3(): kotlin/Double // dev.tarkan.titlemanager.selection/SelectionEntry.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., #A = ..., kotlin/Double = ...): dev.tarkan.titlemanager.selection/SelectionEntry<#A> // dev.tarkan.titlemanager.selection/SelectionEntry.copy|copy(kotlin.String;1:0;kotlin.Double){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.selection/SelectionEntry.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.selection/SelectionEntry.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.selection/SelectionEntry.toString|toString(){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.selection/TitleManagerSelector { // dev.tarkan.titlemanager.selection/TitleManagerSelector|null[0]
+    constructor <init>(dev.tarkan.titlemanager.selection/SelectionStrategy, kotlin/Boolean = ..., kotlin.random/Random = ...) // dev.tarkan.titlemanager.selection/TitleManagerSelector.<init>|<init>(dev.tarkan.titlemanager.selection.SelectionStrategy;kotlin.Boolean;kotlin.random.Random){}[0]
+    constructor <init>(dev.tarkan.titlemanager.selection/SelectionStrategy, kotlin/Boolean = ..., kotlin/Long) // dev.tarkan.titlemanager.selection/TitleManagerSelector.<init>|<init>(dev.tarkan.titlemanager.selection.SelectionStrategy;kotlin.Boolean;kotlin.Long){}[0]
+
+    final fun restore(dev.tarkan.titlemanager.selection/SelectionHistory, kotlin.collections/List<dev.tarkan.titlemanager.selection/SelectionEntry<#A>>) // dev.tarkan.titlemanager.selection/TitleManagerSelector.restore|restore(dev.tarkan.titlemanager.selection.SelectionHistory;kotlin.collections.List<dev.tarkan.titlemanager.selection.SelectionEntry<1:0>>){}[0]
+    final fun select(kotlin.collections/List<dev.tarkan.titlemanager.selection/SelectionEntry<#A>>, kotlin/Function1<dev.tarkan.titlemanager.selection/SelectionEntry<#A>, kotlin/Boolean> = ...): dev.tarkan.titlemanager.selection/SelectionChoice<#A>? // dev.tarkan.titlemanager.selection/TitleManagerSelector.select|select(kotlin.collections.List<dev.tarkan.titlemanager.selection.SelectionEntry<1:0>>;kotlin.Function1<dev.tarkan.titlemanager.selection.SelectionEntry<1:0>,kotlin.Boolean>){}[0]
+    final fun snapshot(): dev.tarkan.titlemanager.selection/SelectionHistory // dev.tarkan.titlemanager.selection/TitleManagerSelector.snapshot|snapshot(){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.time/TimedItem { // dev.tarkan.titlemanager.time/TimedItem|null[0]
+    constructor <init>(dev.tarkan.titlemanager.time/Timing, #A) // dev.tarkan.titlemanager.time/TimedItem.<init>|<init>(dev.tarkan.titlemanager.time.Timing;1:0){}[0]
+
+    final val item // dev.tarkan.titlemanager.time/TimedItem.item|{}item[0]
+        final fun <get-item>(): #A // dev.tarkan.titlemanager.time/TimedItem.item.<get-item>|<get-item>(){}[0]
+    final val timing // dev.tarkan.titlemanager.time/TimedItem.timing|{}timing[0]
+        final fun <get-timing>(): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.time/TimedItem.timing.<get-timing>|<get-timing>(){}[0]
+
+    final fun component1(): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.time/TimedItem.component1|component1(){}[0]
+    final fun component2(): #A // dev.tarkan.titlemanager.time/TimedItem.component2|component2(){}[0]
+    final fun copy(dev.tarkan.titlemanager.time/Timing = ..., #A = ...): dev.tarkan.titlemanager.time/TimedItem<#A> // dev.tarkan.titlemanager.time/TimedItem.copy|copy(dev.tarkan.titlemanager.time.Timing;1:0){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.time/TimedItem.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.time/TimedItem.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.time/TimedItem.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.animation/LegacyCharacters { // dev.tarkan.titlemanager.animation/LegacyCharacters|null[0]
+    constructor <init>(kotlin/String) // dev.tarkan.titlemanager.animation/LegacyCharacters.<init>|<init>(kotlin.String){}[0]
+
+    final val size // dev.tarkan.titlemanager.animation/LegacyCharacters.size|{}size[0]
+        final fun <get-size>(): kotlin/Int // dev.tarkan.titlemanager.animation/LegacyCharacters.size.<get-size>|<get-size>(){}[0]
+
+    final fun prefix(kotlin/Int): kotlin/String // dev.tarkan.titlemanager.animation/LegacyCharacters.prefix|prefix(kotlin.Int){}[0]
+    final fun window(kotlin/Int, kotlin/Int): kotlin/String // dev.tarkan.titlemanager.animation/LegacyCharacters.window|window(kotlin.Int;kotlin.Int){}[0]
+}
+
+final class dev.tarkan.titlemanager.animation/MotionGlyph { // dev.tarkan.titlemanager.animation/MotionGlyph|null[0]
+    constructor <init>(kotlin/String, kotlin/Int = ..., kotlin/Int? = ...) // dev.tarkan.titlemanager.animation/MotionGlyph.<init>|<init>(kotlin.String;kotlin.Int;kotlin.Int?){}[0]
+
+    final val rgb // dev.tarkan.titlemanager.animation/MotionGlyph.rgb|{}rgb[0]
+        final fun <get-rgb>(): kotlin/Int? // dev.tarkan.titlemanager.animation/MotionGlyph.rgb.<get-rgb>|<get-rgb>(){}[0]
+    final val source // dev.tarkan.titlemanager.animation/MotionGlyph.source|{}source[0]
+        final fun <get-source>(): kotlin/Int // dev.tarkan.titlemanager.animation/MotionGlyph.source.<get-source>|<get-source>(){}[0]
+    final val text // dev.tarkan.titlemanager.animation/MotionGlyph.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.animation/MotionGlyph.text.<get-text>|<get-text>(){}[0]
+
+    final fun component1(): kotlin/String // dev.tarkan.titlemanager.animation/MotionGlyph.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // dev.tarkan.titlemanager.animation/MotionGlyph.component2|component2(){}[0]
+    final fun component3(): kotlin/Int? // dev.tarkan.titlemanager.animation/MotionGlyph.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Int = ..., kotlin/Int? = ...): dev.tarkan.titlemanager.animation/MotionGlyph // dev.tarkan.titlemanager.animation/MotionGlyph.copy|copy(kotlin.String;kotlin.Int;kotlin.Int?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.animation/MotionGlyph.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.animation/MotionGlyph.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.animation/MotionGlyph.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.animation/MotionPlan { // dev.tarkan.titlemanager.animation/MotionPlan|null[0]
+    constructor <init>(dev.tarkan.titlemanager.animation/MotionSpec, kotlin.collections/List<dev.tarkan.titlemanager.animation/MotionGlyph>, kotlin/Int? = ...) // dev.tarkan.titlemanager.animation/MotionPlan.<init>|<init>(dev.tarkan.titlemanager.animation.MotionSpec;kotlin.collections.List<dev.tarkan.titlemanager.animation.MotionGlyph>;kotlin.Int?){}[0]
+
+    final fun <#A1: kotlin/Any?> frames(kotlin/Function1<kotlin.collections/List<dev.tarkan.titlemanager.animation/MotionGlyph>, #A1>): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/Function0<#A1>>> // dev.tarkan.titlemanager.animation/MotionPlan.frames|frames(kotlin.Function1<kotlin.collections.List<dev.tarkan.titlemanager.animation.MotionGlyph>,0:0>){0§<kotlin.Any?>}[0]
+
+    final object Companion // dev.tarkan.titlemanager.animation/MotionPlan.Companion|null[0]
+}
+
+final class dev.tarkan.titlemanager.animation/MotionSpec { // dev.tarkan.titlemanager.animation/MotionSpec|null[0]
+    constructor <init>(kotlin/String, kotlin/String) // dev.tarkan.titlemanager.animation/MotionSpec.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val cursor // dev.tarkan.titlemanager.animation/MotionSpec.cursor|{}cursor[0]
+        final fun <get-cursor>(): kotlin/Boolean // dev.tarkan.titlemanager.animation/MotionSpec.cursor.<get-cursor>|<get-cursor>(){}[0]
+    final val delay // dev.tarkan.titlemanager.animation/MotionSpec.delay|{}delay[0]
+        final fun <get-delay>(): kotlin/Int // dev.tarkan.titlemanager.animation/MotionSpec.delay.<get-delay>|<get-delay>(){}[0]
+    final val easing // dev.tarkan.titlemanager.animation/MotionSpec.easing|{}easing[0]
+        final fun <get-easing>(): kotlin/String // dev.tarkan.titlemanager.animation/MotionSpec.easing.<get-easing>|<get-easing>(){}[0]
+    final val hold // dev.tarkan.titlemanager.animation/MotionSpec.hold|{}hold[0]
+        final fun <get-hold>(): kotlin/Int // dev.tarkan.titlemanager.animation/MotionSpec.hold.<get-hold>|<get-hold>(){}[0]
+    final val intensity // dev.tarkan.titlemanager.animation/MotionSpec.intensity|{}intensity[0]
+        final fun <get-intensity>(): kotlin/Double // dev.tarkan.titlemanager.animation/MotionSpec.intensity.<get-intensity>|<get-intensity>(){}[0]
+    final val phases // dev.tarkan.titlemanager.animation/MotionSpec.phases|{}phases[0]
+        final fun <get-phases>(): kotlin.collections/List<kotlin.collections/List<kotlin/String>> // dev.tarkan.titlemanager.animation/MotionSpec.phases.<get-phases>|<get-phases>(){}[0]
+    final val repeats // dev.tarkan.titlemanager.animation/MotionSpec.repeats|{}repeats[0]
+        final fun <get-repeats>(): kotlin/Int // dev.tarkan.titlemanager.animation/MotionSpec.repeats.<get-repeats>|<get-repeats>(){}[0]
+    final val reverse // dev.tarkan.titlemanager.animation/MotionSpec.reverse|{}reverse[0]
+        final fun <get-reverse>(): kotlin/Boolean // dev.tarkan.titlemanager.animation/MotionSpec.reverse.<get-reverse>|<get-reverse>(){}[0]
+    final val source // dev.tarkan.titlemanager.animation/MotionSpec.source|{}source[0]
+        final fun <get-source>(): kotlin/String // dev.tarkan.titlemanager.animation/MotionSpec.source.<get-source>|<get-source>(){}[0]
+    final val style // dev.tarkan.titlemanager.animation/MotionSpec.style|{}style[0]
+        final fun <get-style>(): kotlin/String // dev.tarkan.titlemanager.animation/MotionSpec.style.<get-style>|<get-style>(){}[0]
+    final val symbols // dev.tarkan.titlemanager.animation/MotionSpec.symbols|{}symbols[0]
+        final fun <get-symbols>(): kotlin/String // dev.tarkan.titlemanager.animation/MotionSpec.symbols.<get-symbols>|<get-symbols>(){}[0]
+    final val ticks // dev.tarkan.titlemanager.animation/MotionSpec.ticks|{}ticks[0]
+        final fun <get-ticks>(): kotlin/Int // dev.tarkan.titlemanager.animation/MotionSpec.ticks.<get-ticks>|<get-ticks>(){}[0]
+    final val width // dev.tarkan.titlemanager.animation/MotionSpec.width|{}width[0]
+        final fun <get-width>(): kotlin/Int // dev.tarkan.titlemanager.animation/MotionSpec.width.<get-width>|<get-width>(){}[0]
+
+    final fun color(kotlin/Double): kotlin/Int // dev.tarkan.titlemanager.animation/MotionSpec.color|color(kotlin.Double){}[0]
+}
+
+final class dev.tarkan.titlemanager.api/InlineGradient { // dev.tarkan.titlemanager.api/InlineGradient|null[0]
+    constructor <init>(kotlin/String?) // dev.tarkan.titlemanager.api/InlineGradient.<init>|<init>(kotlin.String?){}[0]
+
+    final val body // dev.tarkan.titlemanager.api/InlineGradient.body|{}body[0]
+        final fun <get-body>(): kotlin/String? // dev.tarkan.titlemanager.api/InlineGradient.body.<get-body>|<get-body>(){}[0]
+    final val options // dev.tarkan.titlemanager.api/InlineGradient.options|{}options[0]
+        final fun <get-options>(): kotlin/String? // dev.tarkan.titlemanager.api/InlineGradient.options.<get-options>|<get-options>(){}[0]
+
+    final fun format(): kotlin/String // dev.tarkan.titlemanager.api/InlineGradient.format|format(){}[0]
+}
+
+final class dev.tarkan.titlemanager.api/NamedGradient { // dev.tarkan.titlemanager.api/NamedGradient|null[0]
+    constructor <init>(kotlin/Array<kotlin/String>, kotlin/String) // dev.tarkan.titlemanager.api/NamedGradient.<init>|<init>(kotlin.Array<kotlin.String>;kotlin.String){}[0]
+
+    final fun clampedPrecision(kotlin/String): kotlin/Int // dev.tarkan.titlemanager.api/NamedGradient.clampedPrecision|clampedPrecision(kotlin.String){}[0]
+    final fun renderFrame(kotlin/String, kotlin/String, kotlin.collections/List<kotlin/String>, kotlin/Int): kotlin/String // dev.tarkan.titlemanager.api/NamedGradient.renderFrame|renderFrame(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.Int){}[0]
+    final fun renderFrame(kotlin/String, kotlin/String, kotlin/Array<kotlin/String>, kotlin/Int): kotlin/String // dev.tarkan.titlemanager.api/NamedGradient.renderFrame|renderFrame(kotlin.String;kotlin.String;kotlin.Array<kotlin.String>;kotlin.Int){}[0]
+    final fun sampleColors(kotlin/Int, kotlin/Boolean): kotlin/Array<kotlin/String> // dev.tarkan.titlemanager.api/NamedGradient.sampleColors|sampleColors(kotlin.Int;kotlin.Boolean){}[0]
+    final fun sampleRgbColors(kotlin/Int, kotlin/Boolean): kotlin/IntArray // dev.tarkan.titlemanager.api/NamedGradient.sampleRgbColors|sampleRgbColors(kotlin.Int;kotlin.Boolean){}[0]
+}
+
+final class dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment { // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin/Boolean, kotlin/Boolean, kotlin/Boolean, kotlin/Boolean, kotlin/Boolean) // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment.<init>|<init>(kotlin.String;kotlin.String?;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val bold // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment.bold|{}bold[0]
+        final fun <get-bold>(): kotlin/Boolean // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment.bold.<get-bold>|<get-bold>(){}[0]
+    final val color // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment.color|{}color[0]
+        final fun <get-color>(): kotlin/String? // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment.color.<get-color>|<get-color>(){}[0]
+    final val italic // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment.italic|{}italic[0]
+        final fun <get-italic>(): kotlin/Boolean // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment.italic.<get-italic>|<get-italic>(){}[0]
+    final val obfuscated // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment.obfuscated|{}obfuscated[0]
+        final fun <get-obfuscated>(): kotlin/Boolean // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment.obfuscated.<get-obfuscated>|<get-obfuscated>(){}[0]
+    final val strikethrough // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment.strikethrough|{}strikethrough[0]
+        final fun <get-strikethrough>(): kotlin/Boolean // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment.strikethrough.<get-strikethrough>|<get-strikethrough>(){}[0]
+    final val text // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment.text.<get-text>|<get-text>(){}[0]
+    final val underlined // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment.underlined|{}underlined[0]
+        final fun <get-underlined>(): kotlin/Boolean // dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment.underlined.<get-underlined>|<get-underlined>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.api/TitleManagerParseError { // dev.tarkan.titlemanager.api/TitleManagerParseError|null[0]
+    constructor <init>(kotlin/Int, kotlin/String, kotlin/String) // dev.tarkan.titlemanager.api/TitleManagerParseError.<init>|<init>(kotlin.Int;kotlin.String;kotlin.String){}[0]
+
+    final val line // dev.tarkan.titlemanager.api/TitleManagerParseError.line|{}line[0]
+        final fun <get-line>(): kotlin/String // dev.tarkan.titlemanager.api/TitleManagerParseError.line.<get-line>|<get-line>(){}[0]
+    final val lineNumber // dev.tarkan.titlemanager.api/TitleManagerParseError.lineNumber|{}lineNumber[0]
+        final fun <get-lineNumber>(): kotlin/Int // dev.tarkan.titlemanager.api/TitleManagerParseError.lineNumber.<get-lineNumber>|<get-lineNumber>(){}[0]
+    final val message // dev.tarkan.titlemanager.api/TitleManagerParseError.message|{}message[0]
+        final fun <get-message>(): kotlin/String // dev.tarkan.titlemanager.api/TitleManagerParseError.message.<get-message>|<get-message>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.api/TitleManagerParseResult { // dev.tarkan.titlemanager.api/TitleManagerParseResult|null[0]
+    constructor <init>(kotlin/Array<dev.tarkan.titlemanager.api/TitleManagerParsedLine>, kotlin/Array<dev.tarkan.titlemanager.api/TitleManagerParseError>) // dev.tarkan.titlemanager.api/TitleManagerParseResult.<init>|<init>(kotlin.Array<dev.tarkan.titlemanager.api.TitleManagerParsedLine>;kotlin.Array<dev.tarkan.titlemanager.api.TitleManagerParseError>){}[0]
+
+    final val errors // dev.tarkan.titlemanager.api/TitleManagerParseResult.errors|{}errors[0]
+        final fun <get-errors>(): kotlin/Array<dev.tarkan.titlemanager.api/TitleManagerParseError> // dev.tarkan.titlemanager.api/TitleManagerParseResult.errors.<get-errors>|<get-errors>(){}[0]
+    final val isSuccess // dev.tarkan.titlemanager.api/TitleManagerParseResult.isSuccess|{}isSuccess[0]
+        final fun <get-isSuccess>(): kotlin/Boolean // dev.tarkan.titlemanager.api/TitleManagerParseResult.isSuccess.<get-isSuccess>|<get-isSuccess>(){}[0]
+    final val lines // dev.tarkan.titlemanager.api/TitleManagerParseResult.lines|{}lines[0]
+        final fun <get-lines>(): kotlin/Array<dev.tarkan.titlemanager.api/TitleManagerParsedLine> // dev.tarkan.titlemanager.api/TitleManagerParseResult.lines.<get-lines>|<get-lines>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.api/TitleManagerParsedLine { // dev.tarkan.titlemanager.api/TitleManagerParsedLine|null[0]
+    constructor <init>(kotlin/Int, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/String, kotlin/Array<dev.tarkan.titlemanager.api/TitleManagerParsedNode>) // dev.tarkan.titlemanager.api/TitleManagerParsedLine.<init>|<init>(kotlin.Int;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.String;kotlin.Array<dev.tarkan.titlemanager.api.TitleManagerParsedNode>){}[0]
+
+    final val fadeInMilliseconds // dev.tarkan.titlemanager.api/TitleManagerParsedLine.fadeInMilliseconds|{}fadeInMilliseconds[0]
+        final fun <get-fadeInMilliseconds>(): kotlin/Double // dev.tarkan.titlemanager.api/TitleManagerParsedLine.fadeInMilliseconds.<get-fadeInMilliseconds>|<get-fadeInMilliseconds>(){}[0]
+    final val fadeOutMilliseconds // dev.tarkan.titlemanager.api/TitleManagerParsedLine.fadeOutMilliseconds|{}fadeOutMilliseconds[0]
+        final fun <get-fadeOutMilliseconds>(): kotlin/Double // dev.tarkan.titlemanager.api/TitleManagerParsedLine.fadeOutMilliseconds.<get-fadeOutMilliseconds>|<get-fadeOutMilliseconds>(){}[0]
+    final val lineNumber // dev.tarkan.titlemanager.api/TitleManagerParsedLine.lineNumber|{}lineNumber[0]
+        final fun <get-lineNumber>(): kotlin/Int // dev.tarkan.titlemanager.api/TitleManagerParsedLine.lineNumber.<get-lineNumber>|<get-lineNumber>(){}[0]
+    final val nodes // dev.tarkan.titlemanager.api/TitleManagerParsedLine.nodes|{}nodes[0]
+        final fun <get-nodes>(): kotlin/Array<dev.tarkan.titlemanager.api/TitleManagerParsedNode> // dev.tarkan.titlemanager.api/TitleManagerParsedLine.nodes.<get-nodes>|<get-nodes>(){}[0]
+    final val stayMilliseconds // dev.tarkan.titlemanager.api/TitleManagerParsedLine.stayMilliseconds|{}stayMilliseconds[0]
+        final fun <get-stayMilliseconds>(): kotlin/Double // dev.tarkan.titlemanager.api/TitleManagerParsedLine.stayMilliseconds.<get-stayMilliseconds>|<get-stayMilliseconds>(){}[0]
+    final val text // dev.tarkan.titlemanager.api/TitleManagerParsedLine.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.api/TitleManagerParsedLine.text.<get-text>|<get-text>(){}[0]
+    final val totalMilliseconds // dev.tarkan.titlemanager.api/TitleManagerParsedLine.totalMilliseconds|{}totalMilliseconds[0]
+        final fun <get-totalMilliseconds>(): kotlin/Double // dev.tarkan.titlemanager.api/TitleManagerParsedLine.totalMilliseconds.<get-totalMilliseconds>|<get-totalMilliseconds>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.api/TitleManagerParsedNode { // dev.tarkan.titlemanager.api/TitleManagerParsedNode|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String?) // dev.tarkan.titlemanager.api/TitleManagerParsedNode.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String?){}[0]
+
+    final val data // dev.tarkan.titlemanager.api/TitleManagerParsedNode.data|{}data[0]
+        final fun <get-data>(): kotlin/String? // dev.tarkan.titlemanager.api/TitleManagerParsedNode.data.<get-data>|<get-data>(){}[0]
+    final val id // dev.tarkan.titlemanager.api/TitleManagerParsedNode.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.tarkan.titlemanager.api/TitleManagerParsedNode.id.<get-id>|<get-id>(){}[0]
+    final val text // dev.tarkan.titlemanager.api/TitleManagerParsedNode.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.api/TitleManagerParsedNode.text.<get-text>|<get-text>(){}[0]
+    final val type // dev.tarkan.titlemanager.api/TitleManagerParsedNode.type|{}type[0]
+        final fun <get-type>(): kotlin/String // dev.tarkan.titlemanager.api/TitleManagerParsedNode.type.<get-type>|<get-type>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.api/TitleManagerTimelineFrame { // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame|null[0]
+    constructor <init>(kotlin/Int, kotlin/Double, kotlin/Double?, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/String) // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.<init>|<init>(kotlin.Int;kotlin.Double;kotlin.Double?;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.String){}[0]
+
+    final val endMilliseconds // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.endMilliseconds|{}endMilliseconds[0]
+        final fun <get-endMilliseconds>(): kotlin/Double? // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.endMilliseconds.<get-endMilliseconds>|<get-endMilliseconds>(){}[0]
+    final val fadeInMilliseconds // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.fadeInMilliseconds|{}fadeInMilliseconds[0]
+        final fun <get-fadeInMilliseconds>(): kotlin/Double // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.fadeInMilliseconds.<get-fadeInMilliseconds>|<get-fadeInMilliseconds>(){}[0]
+    final val fadeOutMilliseconds // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.fadeOutMilliseconds|{}fadeOutMilliseconds[0]
+        final fun <get-fadeOutMilliseconds>(): kotlin/Double // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.fadeOutMilliseconds.<get-fadeOutMilliseconds>|<get-fadeOutMilliseconds>(){}[0]
+    final val frameNumber // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.frameNumber|{}frameNumber[0]
+        final fun <get-frameNumber>(): kotlin/Int // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.frameNumber.<get-frameNumber>|<get-frameNumber>(){}[0]
+    final val startMilliseconds // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.startMilliseconds|{}startMilliseconds[0]
+        final fun <get-startMilliseconds>(): kotlin/Double // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.startMilliseconds.<get-startMilliseconds>|<get-startMilliseconds>(){}[0]
+    final val stayMilliseconds // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.stayMilliseconds|{}stayMilliseconds[0]
+        final fun <get-stayMilliseconds>(): kotlin/Double // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.stayMilliseconds.<get-stayMilliseconds>|<get-stayMilliseconds>(){}[0]
+    final val text // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.text.<get-text>|<get-text>(){}[0]
+    final val totalMilliseconds // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.totalMilliseconds|{}totalMilliseconds[0]
+        final fun <get-totalMilliseconds>(): kotlin/Double // dev.tarkan.titlemanager.api/TitleManagerTimelineFrame.totalMilliseconds.<get-totalMilliseconds>|<get-totalMilliseconds>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.api/TitleManagerTimelineResult { // dev.tarkan.titlemanager.api/TitleManagerTimelineResult|null[0]
+    constructor <init>(kotlin/Array<dev.tarkan.titlemanager.api/TitleManagerTimelineFrame>, kotlin/Array<dev.tarkan.titlemanager.api/TitleManagerParseError>, kotlin/Boolean, kotlin/Double?) // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.<init>|<init>(kotlin.Array<dev.tarkan.titlemanager.api.TitleManagerTimelineFrame>;kotlin.Array<dev.tarkan.titlemanager.api.TitleManagerParseError>;kotlin.Boolean;kotlin.Double?){}[0]
+
+    final val errors // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.errors|{}errors[0]
+        final fun <get-errors>(): kotlin/Array<dev.tarkan.titlemanager.api/TitleManagerParseError> // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.errors.<get-errors>|<get-errors>(){}[0]
+    final val frames // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.frames|{}frames[0]
+        final fun <get-frames>(): kotlin/Array<dev.tarkan.titlemanager.api/TitleManagerTimelineFrame> // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.frames.<get-frames>|<get-frames>(){}[0]
+    final val isInfinite // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.isInfinite|{}isInfinite[0]
+        final fun <get-isInfinite>(): kotlin/Boolean // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.isInfinite.<get-isInfinite>|<get-isInfinite>(){}[0]
+    final val isSuccess // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.isSuccess|{}isSuccess[0]
+        final fun <get-isSuccess>(): kotlin/Boolean // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.isSuccess.<get-isSuccess>|<get-isSuccess>(){}[0]
+    final val totalMilliseconds // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.totalMilliseconds|{}totalMilliseconds[0]
+        final fun <get-totalMilliseconds>(): kotlin/Double? // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.totalMilliseconds.<get-totalMilliseconds>|<get-totalMilliseconds>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.color/GradientSampler { // dev.tarkan.titlemanager.color/GradientSampler|null[0]
+    final fun sampleRgb(kotlin/Double): kotlin/Int // dev.tarkan.titlemanager.color/GradientSampler.sampleRgb|sampleRgb(kotlin.Double){}[0]
+}
+
+final class dev.tarkan.titlemanager.color/HslColor { // dev.tarkan.titlemanager.color/HslColor|null[0]
+    constructor <init>(kotlin/Double, kotlin/Double, kotlin/Double) // dev.tarkan.titlemanager.color/HslColor.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.Double){}[0]
+
+    final val H // dev.tarkan.titlemanager.color/HslColor.H|{}H[0]
+        final fun <get-H>(): kotlin/Double // dev.tarkan.titlemanager.color/HslColor.H.<get-H>|<get-H>(){}[0]
+    final val L // dev.tarkan.titlemanager.color/HslColor.L|{}L[0]
+        final fun <get-L>(): kotlin/Double // dev.tarkan.titlemanager.color/HslColor.L.<get-L>|<get-L>(){}[0]
+    final val S // dev.tarkan.titlemanager.color/HslColor.S|{}S[0]
+        final fun <get-S>(): kotlin/Double // dev.tarkan.titlemanager.color/HslColor.S.<get-S>|<get-S>(){}[0]
+
+    final fun component1(): kotlin/Double // dev.tarkan.titlemanager.color/HslColor.component1|component1(){}[0]
+    final fun component2(): kotlin/Double // dev.tarkan.titlemanager.color/HslColor.component2|component2(){}[0]
+    final fun component3(): kotlin/Double // dev.tarkan.titlemanager.color/HslColor.component3|component3(){}[0]
+    final fun copy(kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ...): dev.tarkan.titlemanager.color/HslColor // dev.tarkan.titlemanager.color/HslColor.copy|copy(kotlin.Double;kotlin.Double;kotlin.Double){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.color/HslColor.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.color/HslColor.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.color/HslColor.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.color/HslColorGradient : dev.tarkan.titlemanager.color/ColorGradient<dev.tarkan.titlemanager.color/HslColor> { // dev.tarkan.titlemanager.color/HslColorGradient|null[0]
+    constructor <init>(kotlin.collections/List<dev.tarkan.titlemanager.color/HslColor>) // dev.tarkan.titlemanager.color/HslColorGradient.<init>|<init>(kotlin.collections.List<dev.tarkan.titlemanager.color.HslColor>){}[0]
+
+    final fun interpolate(kotlin/Float): dev.tarkan.titlemanager.color/HslColor // dev.tarkan.titlemanager.color/HslColorGradient.interpolate|interpolate(kotlin.Float){}[0]
+}
+
+final class dev.tarkan.titlemanager.color/LongHslColorGradient : dev.tarkan.titlemanager.color/ColorGradient<dev.tarkan.titlemanager.color/HslColor> { // dev.tarkan.titlemanager.color/LongHslColorGradient|null[0]
+    constructor <init>(kotlin.collections/List<dev.tarkan.titlemanager.color/HslColor>) // dev.tarkan.titlemanager.color/LongHslColorGradient.<init>|<init>(kotlin.collections.List<dev.tarkan.titlemanager.color.HslColor>){}[0]
+
+    final fun interpolate(kotlin/Float): dev.tarkan.titlemanager.color/HslColor // dev.tarkan.titlemanager.color/LongHslColorGradient.interpolate|interpolate(kotlin.Float){}[0]
+}
+
+final class dev.tarkan.titlemanager.color/OklchColor { // dev.tarkan.titlemanager.color/OklchColor|null[0]
+    constructor <init>(kotlin/Double, kotlin/Double, kotlin/Double) // dev.tarkan.titlemanager.color/OklchColor.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.Double){}[0]
+
+    final val chroma // dev.tarkan.titlemanager.color/OklchColor.chroma|{}chroma[0]
+        final fun <get-chroma>(): kotlin/Double // dev.tarkan.titlemanager.color/OklchColor.chroma.<get-chroma>|<get-chroma>(){}[0]
+    final val hue // dev.tarkan.titlemanager.color/OklchColor.hue|{}hue[0]
+        final fun <get-hue>(): kotlin/Double // dev.tarkan.titlemanager.color/OklchColor.hue.<get-hue>|<get-hue>(){}[0]
+    final val lightness // dev.tarkan.titlemanager.color/OklchColor.lightness|{}lightness[0]
+        final fun <get-lightness>(): kotlin/Double // dev.tarkan.titlemanager.color/OklchColor.lightness.<get-lightness>|<get-lightness>(){}[0]
+    final val rgb // dev.tarkan.titlemanager.color/OklchColor.rgb|{}rgb[0]
+        final fun <get-rgb>(): kotlin/Int // dev.tarkan.titlemanager.color/OklchColor.rgb.<get-rgb>|<get-rgb>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode : dev.tarkan.titlemanager.parser/IntermediaryLineNode { // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode|null[0]
+    constructor <init>(kotlin/String, kotlin/String?) // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.<init>|<init>(kotlin.String;kotlin.String?){}[0]
+
+    final val data // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.data|{}data[0]
+        final fun <get-data>(): kotlin/String? // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.data.<get-data>|<get-data>(){}[0]
+    final val id // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.id.<get-id>|<get-id>(){}[0]
+
+    final fun component1(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ...): dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.copy|copy(kotlin.String;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryAnimationPlaceholderNode.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine { // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine|null[0]
+    constructor <init>(dev.tarkan.titlemanager.time/Timing, kotlin/String) // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.<init>|<init>(dev.tarkan.titlemanager.time.Timing;kotlin.String){}[0]
+
+    final val text // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.text.<get-text>|<get-text>(){}[0]
+    final val timing // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.timing|{}timing[0]
+        final fun <get-timing>(): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.timing.<get-timing>|<get-timing>(){}[0]
+
+    final fun component1(): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.component2|component2(){}[0]
+    final fun copy(dev.tarkan.titlemanager.time/Timing = ..., kotlin/String = ...): dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.copy|copy(dev.tarkan.titlemanager.time.Timing;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.hashCode|hashCode(){}[0]
+    final fun parse(): kotlin.collections/List<dev.tarkan.titlemanager.parser/IntermediaryLineNode> // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.parse|parse(){}[0]
+    final fun parseVariables(): kotlin.collections/List<dev.tarkan.titlemanager.parser/IntermediaryLineNode> // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.parseVariables|parseVariables(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.toString|toString(){}[0]
+
+    final object Companion // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine.Companion|null[0]
+}
+
+final class dev.tarkan.titlemanager.parser/IntermediaryParser { // dev.tarkan.titlemanager.parser/IntermediaryParser|null[0]
+    constructor <init>(kotlin/UInt = ...) // dev.tarkan.titlemanager.parser/IntermediaryParser.<init>|<init>(kotlin.UInt){}[0]
+
+    final fun parseLine(kotlin/String, dev.tarkan.titlemanager.time/Timing = ...): dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine // dev.tarkan.titlemanager.parser/IntermediaryParser.parseLine|parseLine(kotlin.String;dev.tarkan.titlemanager.time.Timing){}[0]
+    final fun parseLines(kotlin.collections/Iterable<kotlin/String>): kotlin.collections/List<dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine> // dev.tarkan.titlemanager.parser/IntermediaryParser.parseLines|parseLines(kotlin.collections.Iterable<kotlin.String>){}[0]
+    final fun parseText(kotlin/String): kotlin.collections/List<dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine> // dev.tarkan.titlemanager.parser/IntermediaryParser.parseText|parseText(kotlin.String){}[0]
+}
+
+final class dev.tarkan.titlemanager.parser/IntermediaryTextNode : dev.tarkan.titlemanager.parser/IntermediaryLineNode { // dev.tarkan.titlemanager.parser/IntermediaryTextNode|null[0]
+    constructor <init>(kotlin/String) // dev.tarkan.titlemanager.parser/IntermediaryTextNode.<init>|<init>(kotlin.String){}[0]
+
+    final val text // dev.tarkan.titlemanager.parser/IntermediaryTextNode.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryTextNode.text.<get-text>|<get-text>(){}[0]
+
+    final fun component1(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryTextNode.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): dev.tarkan.titlemanager.parser/IntermediaryTextNode // dev.tarkan.titlemanager.parser/IntermediaryTextNode.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.parser/IntermediaryTextNode.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.parser/IntermediaryTextNode.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryTextNode.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode : dev.tarkan.titlemanager.parser/IntermediaryLineNode { // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode|null[0]
+    constructor <init>(kotlin/String, kotlin/String?) // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.<init>|<init>(kotlin.String;kotlin.String?){}[0]
+
+    final val data // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.data|{}data[0]
+        final fun <get-data>(): kotlin/String? // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.data.<get-data>|<get-data>(){}[0]
+    final val id // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.id.<get-id>|<get-id>(){}[0]
+
+    final fun component1(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ...): dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.copy|copy(kotlin.String;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.parser/IntermediaryVariablePlaceholderNode.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.selection/SelectionHistory { // dev.tarkan.titlemanager.selection/SelectionHistory|null[0]
+    constructor <init>(dev.tarkan.titlemanager.selection/SelectionStrategy, kotlin/String?, kotlin/String?, kotlin.collections/Set<kotlin/String>, kotlin/Long = ...) // dev.tarkan.titlemanager.selection/SelectionHistory.<init>|<init>(dev.tarkan.titlemanager.selection.SelectionStrategy;kotlin.String?;kotlin.String?;kotlin.collections.Set<kotlin.String>;kotlin.Long){}[0]
+
+    final val previousId // dev.tarkan.titlemanager.selection/SelectionHistory.previousId|{}previousId[0]
+        final fun <get-previousId>(): kotlin/String? // dev.tarkan.titlemanager.selection/SelectionHistory.previousId.<get-previousId>|<get-previousId>(){}[0]
+    final val seededDraws // dev.tarkan.titlemanager.selection/SelectionHistory.seededDraws|{}seededDraws[0]
+        final fun <get-seededDraws>(): kotlin/Long // dev.tarkan.titlemanager.selection/SelectionHistory.seededDraws.<get-seededDraws>|<get-seededDraws>(){}[0]
+    final val sequenceAfterId // dev.tarkan.titlemanager.selection/SelectionHistory.sequenceAfterId|{}sequenceAfterId[0]
+        final fun <get-sequenceAfterId>(): kotlin/String? // dev.tarkan.titlemanager.selection/SelectionHistory.sequenceAfterId.<get-sequenceAfterId>|<get-sequenceAfterId>(){}[0]
+    final val strategy // dev.tarkan.titlemanager.selection/SelectionHistory.strategy|{}strategy[0]
+        final fun <get-strategy>(): dev.tarkan.titlemanager.selection/SelectionStrategy // dev.tarkan.titlemanager.selection/SelectionHistory.strategy.<get-strategy>|<get-strategy>(){}[0]
+    final val visitedIds // dev.tarkan.titlemanager.selection/SelectionHistory.visitedIds|{}visitedIds[0]
+        final fun <get-visitedIds>(): kotlin.collections/Set<kotlin/String> // dev.tarkan.titlemanager.selection/SelectionHistory.visitedIds.<get-visitedIds>|<get-visitedIds>(){}[0]
+
+    final fun component1(): dev.tarkan.titlemanager.selection/SelectionStrategy // dev.tarkan.titlemanager.selection/SelectionHistory.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.tarkan.titlemanager.selection/SelectionHistory.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.tarkan.titlemanager.selection/SelectionHistory.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/Set<kotlin/String> // dev.tarkan.titlemanager.selection/SelectionHistory.component4|component4(){}[0]
+    final fun component5(): kotlin/Long // dev.tarkan.titlemanager.selection/SelectionHistory.component5|component5(){}[0]
+    final fun copy(dev.tarkan.titlemanager.selection/SelectionStrategy = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/Long = ...): dev.tarkan.titlemanager.selection/SelectionHistory // dev.tarkan.titlemanager.selection/SelectionHistory.copy|copy(dev.tarkan.titlemanager.selection.SelectionStrategy;kotlin.String?;kotlin.String?;kotlin.collections.Set<kotlin.String>;kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.selection/SelectionHistory.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.selection/SelectionHistory.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.selection/SelectionHistory.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.text/RichStyle { // dev.tarkan.titlemanager.text/RichStyle|null[0]
+    constructor <init>(kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ...) // dev.tarkan.titlemanager.text/RichStyle.<init>|<init>(kotlin.String?;kotlin.String?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?){}[0]
+    constructor <init>(kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., dev.tarkan.titlemanager.text/TextShadow? = ...) // dev.tarkan.titlemanager.text/RichStyle.<init>|<init>(kotlin.String?;kotlin.String?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;dev.tarkan.titlemanager.text.TextShadow?){}[0]
+
+    final val bold // dev.tarkan.titlemanager.text/RichStyle.bold|{}bold[0]
+        final fun <get-bold>(): kotlin/Boolean? // dev.tarkan.titlemanager.text/RichStyle.bold.<get-bold>|<get-bold>(){}[0]
+    final val color // dev.tarkan.titlemanager.text/RichStyle.color|{}color[0]
+        final fun <get-color>(): kotlin/String? // dev.tarkan.titlemanager.text/RichStyle.color.<get-color>|<get-color>(){}[0]
+    final val font // dev.tarkan.titlemanager.text/RichStyle.font|{}font[0]
+        final fun <get-font>(): kotlin/String? // dev.tarkan.titlemanager.text/RichStyle.font.<get-font>|<get-font>(){}[0]
+    final val italic // dev.tarkan.titlemanager.text/RichStyle.italic|{}italic[0]
+        final fun <get-italic>(): kotlin/Boolean? // dev.tarkan.titlemanager.text/RichStyle.italic.<get-italic>|<get-italic>(){}[0]
+    final val obfuscated // dev.tarkan.titlemanager.text/RichStyle.obfuscated|{}obfuscated[0]
+        final fun <get-obfuscated>(): kotlin/Boolean? // dev.tarkan.titlemanager.text/RichStyle.obfuscated.<get-obfuscated>|<get-obfuscated>(){}[0]
+    final val shadow // dev.tarkan.titlemanager.text/RichStyle.shadow|{}shadow[0]
+        final fun <get-shadow>(): dev.tarkan.titlemanager.text/TextShadow? // dev.tarkan.titlemanager.text/RichStyle.shadow.<get-shadow>|<get-shadow>(){}[0]
+    final val strikethrough // dev.tarkan.titlemanager.text/RichStyle.strikethrough|{}strikethrough[0]
+        final fun <get-strikethrough>(): kotlin/Boolean? // dev.tarkan.titlemanager.text/RichStyle.strikethrough.<get-strikethrough>|<get-strikethrough>(){}[0]
+    final val underlined // dev.tarkan.titlemanager.text/RichStyle.underlined|{}underlined[0]
+        final fun <get-underlined>(): kotlin/Boolean? // dev.tarkan.titlemanager.text/RichStyle.underlined.<get-underlined>|<get-underlined>(){}[0]
+
+    final fun component1(): kotlin/String? // dev.tarkan.titlemanager.text/RichStyle.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.tarkan.titlemanager.text/RichStyle.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean? // dev.tarkan.titlemanager.text/RichStyle.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean? // dev.tarkan.titlemanager.text/RichStyle.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean? // dev.tarkan.titlemanager.text/RichStyle.component5|component5(){}[0]
+    final fun component6(): kotlin/Boolean? // dev.tarkan.titlemanager.text/RichStyle.component6|component6(){}[0]
+    final fun component7(): kotlin/Boolean? // dev.tarkan.titlemanager.text/RichStyle.component7|component7(){}[0]
+    final fun component8(): dev.tarkan.titlemanager.text/TextShadow? // dev.tarkan.titlemanager.text/RichStyle.component8|component8(){}[0]
+    final fun copy(kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ...): dev.tarkan.titlemanager.text/RichStyle // dev.tarkan.titlemanager.text/RichStyle.copy|copy(kotlin.String?;kotlin.String?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?){}[0]
+    final fun copy(kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., dev.tarkan.titlemanager.text/TextShadow? = ...): dev.tarkan.titlemanager.text/RichStyle // dev.tarkan.titlemanager.text/RichStyle.copy|copy(kotlin.String?;kotlin.String?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;dev.tarkan.titlemanager.text.TextShadow?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.text/RichStyle.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.text/RichStyle.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.text/RichStyle.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.text/RichText { // dev.tarkan.titlemanager.text/RichText|null[0]
+    constructor <init>(kotlin/String, dev.tarkan.titlemanager.text/RichStyle = ..., kotlin.collections/List<dev.tarkan.titlemanager.text/RichText> = ...) // dev.tarkan.titlemanager.text/RichText.<init>|<init>(kotlin.String;dev.tarkan.titlemanager.text.RichStyle;kotlin.collections.List<dev.tarkan.titlemanager.text.RichText>){}[0]
+    constructor <init>(kotlin/String, dev.tarkan.titlemanager.text/RichStyle = ..., kotlin.collections/List<dev.tarkan.titlemanager.text/RichText> = ..., dev.tarkan.titlemanager.text/InlineObject?) // dev.tarkan.titlemanager.text/RichText.<init>|<init>(kotlin.String;dev.tarkan.titlemanager.text.RichStyle;kotlin.collections.List<dev.tarkan.titlemanager.text.RichText>;dev.tarkan.titlemanager.text.InlineObject?){}[0]
+
+    final val children // dev.tarkan.titlemanager.text/RichText.children|{}children[0]
+        final fun <get-children>(): kotlin.collections/List<dev.tarkan.titlemanager.text/RichText> // dev.tarkan.titlemanager.text/RichText.children.<get-children>|<get-children>(){}[0]
+    final val inlineObject // dev.tarkan.titlemanager.text/RichText.inlineObject|{}inlineObject[0]
+        final fun <get-inlineObject>(): dev.tarkan.titlemanager.text/InlineObject? // dev.tarkan.titlemanager.text/RichText.inlineObject.<get-inlineObject>|<get-inlineObject>(){}[0]
+    final val style // dev.tarkan.titlemanager.text/RichText.style|{}style[0]
+        final fun <get-style>(): dev.tarkan.titlemanager.text/RichStyle // dev.tarkan.titlemanager.text/RichText.style.<get-style>|<get-style>(){}[0]
+    final val text // dev.tarkan.titlemanager.text/RichText.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.text/RichText.text.<get-text>|<get-text>(){}[0]
+
+    final fun component1(): kotlin/String // dev.tarkan.titlemanager.text/RichText.component1|component1(){}[0]
+    final fun component2(): dev.tarkan.titlemanager.text/RichStyle // dev.tarkan.titlemanager.text/RichText.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<dev.tarkan.titlemanager.text/RichText> // dev.tarkan.titlemanager.text/RichText.component3|component3(){}[0]
+    final fun component4(): dev.tarkan.titlemanager.text/InlineObject? // dev.tarkan.titlemanager.text/RichText.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., dev.tarkan.titlemanager.text/RichStyle = ..., kotlin.collections/List<dev.tarkan.titlemanager.text/RichText> = ..., dev.tarkan.titlemanager.text/InlineObject? = ...): dev.tarkan.titlemanager.text/RichText // dev.tarkan.titlemanager.text/RichText.copy|copy(kotlin.String;dev.tarkan.titlemanager.text.RichStyle;kotlin.collections.List<dev.tarkan.titlemanager.text.RichText>;dev.tarkan.titlemanager.text.InlineObject?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.text/RichText.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.text/RichText.hashCode|hashCode(){}[0]
+    final fun runs(): kotlin.collections/List<dev.tarkan.titlemanager.text/RichText> // dev.tarkan.titlemanager.text/RichText.runs|runs(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.text/RichText.toString|toString(){}[0]
+
+    final class Builder { // dev.tarkan.titlemanager.text/RichText.Builder|null[0]
+        final fun append(dev.tarkan.titlemanager.text/RichText): dev.tarkan.titlemanager.text/RichText.Builder // dev.tarkan.titlemanager.text/RichText.Builder.append|append(dev.tarkan.titlemanager.text.RichText){}[0]
+        final fun append(kotlin/String): dev.tarkan.titlemanager.text/RichText.Builder // dev.tarkan.titlemanager.text/RichText.Builder.append|append(kotlin.String){}[0]
+        final fun bold(kotlin/Boolean): dev.tarkan.titlemanager.text/RichText.Builder // dev.tarkan.titlemanager.text/RichText.Builder.bold|bold(kotlin.Boolean){}[0]
+        final fun build(): dev.tarkan.titlemanager.text/RichText // dev.tarkan.titlemanager.text/RichText.Builder.build|build(){}[0]
+        final fun color(kotlin/String): dev.tarkan.titlemanager.text/RichText.Builder // dev.tarkan.titlemanager.text/RichText.Builder.color|color(kotlin.String){}[0]
+        final fun font(kotlin/String): dev.tarkan.titlemanager.text/RichText.Builder // dev.tarkan.titlemanager.text/RichText.Builder.font|font(kotlin.String){}[0]
+        final fun italic(kotlin/Boolean): dev.tarkan.titlemanager.text/RichText.Builder // dev.tarkan.titlemanager.text/RichText.Builder.italic|italic(kotlin.Boolean){}[0]
+        final fun obfuscated(kotlin/Boolean): dev.tarkan.titlemanager.text/RichText.Builder // dev.tarkan.titlemanager.text/RichText.Builder.obfuscated|obfuscated(kotlin.Boolean){}[0]
+        final fun shadow(dev.tarkan.titlemanager.text/TextShadow?): dev.tarkan.titlemanager.text/RichText.Builder // dev.tarkan.titlemanager.text/RichText.Builder.shadow|shadow(dev.tarkan.titlemanager.text.TextShadow?){}[0]
+        final fun strikethrough(kotlin/Boolean): dev.tarkan.titlemanager.text/RichText.Builder // dev.tarkan.titlemanager.text/RichText.Builder.strikethrough|strikethrough(kotlin.Boolean){}[0]
+        final fun underlined(kotlin/Boolean): dev.tarkan.titlemanager.text/RichText.Builder // dev.tarkan.titlemanager.text/RichText.Builder.underlined|underlined(kotlin.Boolean){}[0]
+    }
+
+    final object Companion { // dev.tarkan.titlemanager.text/RichText.Companion|null[0]
+        final fun builder(kotlin/String): dev.tarkan.titlemanager.text/RichText.Builder // dev.tarkan.titlemanager.text/RichText.Companion.builder|builder(kotlin.String){}[0]
+    }
+}
+
+final class dev.tarkan.titlemanager.text/TextShadow { // dev.tarkan.titlemanager.text/TextShadow|null[0]
+    constructor <init>(kotlin/Int) // dev.tarkan.titlemanager.text/TextShadow.<init>|<init>(kotlin.Int){}[0]
+
+    final val argb // dev.tarkan.titlemanager.text/TextShadow.argb|{}argb[0]
+        final fun <get-argb>(): kotlin/Int // dev.tarkan.titlemanager.text/TextShadow.argb.<get-argb>|<get-argb>(){}[0]
+
+    final fun component1(): kotlin/Int // dev.tarkan.titlemanager.text/TextShadow.component1|component1(){}[0]
+    final fun copy(kotlin/Int = ...): dev.tarkan.titlemanager.text/TextShadow // dev.tarkan.titlemanager.text/TextShadow.copy|copy(kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.text/TextShadow.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.text/TextShadow.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.text/TextShadow.toString|toString(){}[0]
+
+    final object Companion { // dev.tarkan.titlemanager.text/TextShadow.Companion|null[0]
+        final fun disabled(): dev.tarkan.titlemanager.text/TextShadow // dev.tarkan.titlemanager.text/TextShadow.Companion.disabled|disabled(){}[0]
+    }
+}
+
+final class dev.tarkan.titlemanager.time/Countdown { // dev.tarkan.titlemanager.time/Countdown|null[0]
+    final val durationClock // dev.tarkan.titlemanager.time/Countdown.durationClock|{}durationClock[0]
+        final fun <get-durationClock>(): dev.tarkan.titlemanager.time/TitleManagerDuration.Clock // dev.tarkan.titlemanager.time/Countdown.durationClock.<get-durationClock>|<get-durationClock>(){}[0]
+    final val isAbsolute // dev.tarkan.titlemanager.time/Countdown.isAbsolute|{}isAbsolute[0]
+        final fun <get-isAbsolute>(): kotlin/Boolean // dev.tarkan.titlemanager.time/Countdown.isAbsolute.<get-isAbsolute>|<get-isAbsolute>(){}[0]
+
+    final var milestones // dev.tarkan.titlemanager.time/Countdown.milestones|{}milestones[0]
+        final fun <get-milestones>(): dev.tarkan.titlemanager.time/CountdownMilestones? // dev.tarkan.titlemanager.time/Countdown.milestones.<get-milestones>|<get-milestones>(){}[0]
+        final fun <set-milestones>(dev.tarkan.titlemanager.time/CountdownMilestones?) // dev.tarkan.titlemanager.time/Countdown.milestones.<set-milestones>|<set-milestones>(dev.tarkan.titlemanager.time.CountdownMilestones?){}[0]
+    final var runNumber // dev.tarkan.titlemanager.time/Countdown.runNumber|{}runNumber[0]
+        final fun <get-runNumber>(): kotlin/Long // dev.tarkan.titlemanager.time/Countdown.runNumber.<get-runNumber>|<get-runNumber>(){}[0]
+
+    final fun add(dev.tarkan.titlemanager.time/TitleManagerDuration) // dev.tarkan.titlemanager.time/Countdown.add|add(dev.tarkan.titlemanager.time.TitleManagerDuration){}[0]
+    final fun cancel() // dev.tarkan.titlemanager.time/Countdown.cancel|cancel(){}[0]
+    final fun checkpoint(): dev.tarkan.titlemanager.time/CountdownCheckpoint // dev.tarkan.titlemanager.time/Countdown.checkpoint|checkpoint(){}[0]
+    final fun disconnect(dev.tarkan.titlemanager.time/DisconnectPolicy) // dev.tarkan.titlemanager.time/Countdown.disconnect|disconnect(dev.tarkan.titlemanager.time.DisconnectPolicy){}[0]
+    final fun hasEndedFor(dev.tarkan.titlemanager.time/TitleManagerDuration): kotlin/Boolean // dev.tarkan.titlemanager.time/Countdown.hasEndedFor|hasEndedFor(dev.tarkan.titlemanager.time.TitleManagerDuration){}[0]
+    final fun observe(kotlin/Function1<dev.tarkan.titlemanager.time/CountdownNotification, kotlin/Unit>): kotlin/AutoCloseable // dev.tarkan.titlemanager.time/Countdown.observe|observe(kotlin.Function1<dev.tarkan.titlemanager.time.CountdownNotification,kotlin.Unit>){}[0]
+    final fun observeTransitions(kotlin/Function2<dev.tarkan.titlemanager.time/CountdownTransition, dev.tarkan.titlemanager.time/CountdownSnapshot, kotlin/Unit>): kotlin/AutoCloseable // dev.tarkan.titlemanager.time/Countdown.observeTransitions|observeTransitions(kotlin.Function2<dev.tarkan.titlemanager.time.CountdownTransition,dev.tarkan.titlemanager.time.CountdownSnapshot,kotlin.Unit>){}[0]
+    final fun pause() // dev.tarkan.titlemanager.time/Countdown.pause|pause(){}[0]
+    final fun reconfigure(dev.tarkan.titlemanager.time/CountdownTiming) // dev.tarkan.titlemanager.time/Countdown.reconfigure|reconfigure(dev.tarkan.titlemanager.time.CountdownTiming){}[0]
+    final fun reconnect() // dev.tarkan.titlemanager.time/Countdown.reconnect|reconnect(){}[0]
+    final fun reset() // dev.tarkan.titlemanager.time/Countdown.reset|reset(){}[0]
+    final fun restart() // dev.tarkan.titlemanager.time/Countdown.restart|restart(){}[0]
+    final fun restore(dev.tarkan.titlemanager.time/CountdownCheckpoint) // dev.tarkan.titlemanager.time/Countdown.restore|restore(dev.tarkan.titlemanager.time.CountdownCheckpoint){}[0]
+    final fun resume() // dev.tarkan.titlemanager.time/Countdown.resume|resume(){}[0]
+    final fun setDeadline(kotlin/Long) // dev.tarkan.titlemanager.time/Countdown.setDeadline|setDeadline(kotlin.Long){}[0]
+    final fun snapshot(): dev.tarkan.titlemanager.time/CountdownSnapshot // dev.tarkan.titlemanager.time/Countdown.snapshot|snapshot(){}[0]
+    final fun start() // dev.tarkan.titlemanager.time/Countdown.start|start(){}[0]
+    final fun subtract(dev.tarkan.titlemanager.time/TitleManagerDuration) // dev.tarkan.titlemanager.time/Countdown.subtract|subtract(dev.tarkan.titlemanager.time.TitleManagerDuration){}[0]
+
+    final object Companion { // dev.tarkan.titlemanager.time/Countdown.Companion|null[0]
+        final fun absolute(kotlin/Long, dev.tarkan.titlemanager.time/CountdownClock, kotlin/Long? = ..., kotlin/Function0<kotlin/Unit> = ...): dev.tarkan.titlemanager.time/Countdown // dev.tarkan.titlemanager.time/Countdown.Companion.absolute|absolute(kotlin.Long;dev.tarkan.titlemanager.time.CountdownClock;kotlin.Long?;kotlin.Function0<kotlin.Unit>){}[0]
+        final fun relative(dev.tarkan.titlemanager.time/TitleManagerDuration, dev.tarkan.titlemanager.time/CountdownClock, kotlin/Function0<kotlin/Unit> = ...): dev.tarkan.titlemanager.time/Countdown // dev.tarkan.titlemanager.time/Countdown.Companion.relative|relative(dev.tarkan.titlemanager.time.TitleManagerDuration;dev.tarkan.titlemanager.time.CountdownClock;kotlin.Function0<kotlin.Unit>){}[0]
+    }
+}
+
+final class dev.tarkan.titlemanager.time/CountdownCheckpoint { // dev.tarkan.titlemanager.time/CountdownCheckpoint|null[0]
+    constructor <init>(dev.tarkan.titlemanager.time/CountdownSnapshot, kotlin/Long, kotlin/Boolean, kotlin/Long?, kotlin/Long?) // dev.tarkan.titlemanager.time/CountdownCheckpoint.<init>|<init>(dev.tarkan.titlemanager.time.CountdownSnapshot;kotlin.Long;kotlin.Boolean;kotlin.Long?;kotlin.Long?){}[0]
+
+    final val deadlineMillis // dev.tarkan.titlemanager.time/CountdownCheckpoint.deadlineMillis|{}deadlineMillis[0]
+        final fun <get-deadlineMillis>(): kotlin/Long? // dev.tarkan.titlemanager.time/CountdownCheckpoint.deadlineMillis.<get-deadlineMillis>|<get-deadlineMillis>(){}[0]
+    final val originMillis // dev.tarkan.titlemanager.time/CountdownCheckpoint.originMillis|{}originMillis[0]
+        final fun <get-originMillis>(): kotlin/Long? // dev.tarkan.titlemanager.time/CountdownCheckpoint.originMillis.<get-originMillis>|<get-originMillis>(){}[0]
+    final val pausedByDisconnect // dev.tarkan.titlemanager.time/CountdownCheckpoint.pausedByDisconnect|{}pausedByDisconnect[0]
+        final fun <get-pausedByDisconnect>(): kotlin/Boolean // dev.tarkan.titlemanager.time/CountdownCheckpoint.pausedByDisconnect.<get-pausedByDisconnect>|<get-pausedByDisconnect>(){}[0]
+    final val reading // dev.tarkan.titlemanager.time/CountdownCheckpoint.reading|{}reading[0]
+        final fun <get-reading>(): dev.tarkan.titlemanager.time/CountdownSnapshot // dev.tarkan.titlemanager.time/CountdownCheckpoint.reading.<get-reading>|<get-reading>(){}[0]
+    final val savedAtMillis // dev.tarkan.titlemanager.time/CountdownCheckpoint.savedAtMillis|{}savedAtMillis[0]
+        final fun <get-savedAtMillis>(): kotlin/Long // dev.tarkan.titlemanager.time/CountdownCheckpoint.savedAtMillis.<get-savedAtMillis>|<get-savedAtMillis>(){}[0]
+
+    final fun component1(): dev.tarkan.titlemanager.time/CountdownSnapshot // dev.tarkan.titlemanager.time/CountdownCheckpoint.component1|component1(){}[0]
+    final fun component2(): kotlin/Long // dev.tarkan.titlemanager.time/CountdownCheckpoint.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // dev.tarkan.titlemanager.time/CountdownCheckpoint.component3|component3(){}[0]
+    final fun component4(): kotlin/Long? // dev.tarkan.titlemanager.time/CountdownCheckpoint.component4|component4(){}[0]
+    final fun component5(): kotlin/Long? // dev.tarkan.titlemanager.time/CountdownCheckpoint.component5|component5(){}[0]
+    final fun copy(dev.tarkan.titlemanager.time/CountdownSnapshot = ..., kotlin/Long = ..., kotlin/Boolean = ..., kotlin/Long? = ..., kotlin/Long? = ...): dev.tarkan.titlemanager.time/CountdownCheckpoint // dev.tarkan.titlemanager.time/CountdownCheckpoint.copy|copy(dev.tarkan.titlemanager.time.CountdownSnapshot;kotlin.Long;kotlin.Boolean;kotlin.Long?;kotlin.Long?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.time/CountdownCheckpoint.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.time/CountdownCheckpoint.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.time/CountdownCheckpoint.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.time/CountdownMilestones { // dev.tarkan.titlemanager.time/CountdownMilestones|null[0]
+    constructor <init>(kotlin.collections/Collection<dev.tarkan.titlemanager.time/TitleManagerDuration>) // dev.tarkan.titlemanager.time/CountdownMilestones.<init>|<init>(kotlin.collections.Collection<dev.tarkan.titlemanager.time.TitleManagerDuration>){}[0]
+}
+
+final class dev.tarkan.titlemanager.time/CountdownSnapshot { // dev.tarkan.titlemanager.time/CountdownSnapshot|null[0]
+    constructor <init>(dev.tarkan.titlemanager.time/CountdownState, dev.tarkan.titlemanager.time/TitleManagerDuration, dev.tarkan.titlemanager.time/TitleManagerDuration) // dev.tarkan.titlemanager.time/CountdownSnapshot.<init>|<init>(dev.tarkan.titlemanager.time.CountdownState;dev.tarkan.titlemanager.time.TitleManagerDuration;dev.tarkan.titlemanager.time.TitleManagerDuration){}[0]
+
+    final val active // dev.tarkan.titlemanager.time/CountdownSnapshot.active|{}active[0]
+        final fun <get-active>(): kotlin/Boolean // dev.tarkan.titlemanager.time/CountdownSnapshot.active.<get-active>|<get-active>(){}[0]
+    final val elapsed // dev.tarkan.titlemanager.time/CountdownSnapshot.elapsed|{}elapsed[0]
+        final fun <get-elapsed>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/CountdownSnapshot.elapsed.<get-elapsed>|<get-elapsed>(){}[0]
+    final val progress // dev.tarkan.titlemanager.time/CountdownSnapshot.progress|{}progress[0]
+        final fun <get-progress>(): kotlin/Double // dev.tarkan.titlemanager.time/CountdownSnapshot.progress.<get-progress>|<get-progress>(){}[0]
+    final val remaining // dev.tarkan.titlemanager.time/CountdownSnapshot.remaining|{}remaining[0]
+        final fun <get-remaining>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/CountdownSnapshot.remaining.<get-remaining>|<get-remaining>(){}[0]
+    final val state // dev.tarkan.titlemanager.time/CountdownSnapshot.state|{}state[0]
+        final fun <get-state>(): dev.tarkan.titlemanager.time/CountdownState // dev.tarkan.titlemanager.time/CountdownSnapshot.state.<get-state>|<get-state>(){}[0]
+    final val total // dev.tarkan.titlemanager.time/CountdownSnapshot.total|{}total[0]
+        final fun <get-total>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/CountdownSnapshot.total.<get-total>|<get-total>(){}[0]
+
+    final fun component1(): dev.tarkan.titlemanager.time/CountdownState // dev.tarkan.titlemanager.time/CountdownSnapshot.component1|component1(){}[0]
+    final fun component2(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/CountdownSnapshot.component2|component2(){}[0]
+    final fun component3(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/CountdownSnapshot.component3|component3(){}[0]
+    final fun copy(dev.tarkan.titlemanager.time/CountdownState = ..., dev.tarkan.titlemanager.time/TitleManagerDuration = ..., dev.tarkan.titlemanager.time/TitleManagerDuration = ...): dev.tarkan.titlemanager.time/CountdownSnapshot // dev.tarkan.titlemanager.time/CountdownSnapshot.copy|copy(dev.tarkan.titlemanager.time.CountdownState;dev.tarkan.titlemanager.time.TitleManagerDuration;dev.tarkan.titlemanager.time.TitleManagerDuration){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.time/CountdownSnapshot.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.time/CountdownSnapshot.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.time/CountdownSnapshot.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.time/DurationFormatter { // dev.tarkan.titlemanager.time/DurationFormatter|null[0]
+    final fun formatElapsed(dev.tarkan.titlemanager.time/TitleManagerDuration, dev.tarkan.titlemanager.time/DurationFormatter.Rounding = ...): kotlin/String // dev.tarkan.titlemanager.time/DurationFormatter.formatElapsed|formatElapsed(dev.tarkan.titlemanager.time.TitleManagerDuration;dev.tarkan.titlemanager.time.DurationFormatter.Rounding){}[0]
+    final fun formatRemaining(dev.tarkan.titlemanager.time/TitleManagerDuration, dev.tarkan.titlemanager.time/DurationFormatter.Rounding = ...): kotlin/String // dev.tarkan.titlemanager.time/DurationFormatter.formatRemaining|formatRemaining(dev.tarkan.titlemanager.time.TitleManagerDuration;dev.tarkan.titlemanager.time.DurationFormatter.Rounding){}[0]
+
+    final enum class Rounding : kotlin/Enum<dev.tarkan.titlemanager.time/DurationFormatter.Rounding> { // dev.tarkan.titlemanager.time/DurationFormatter.Rounding|null[0]
+        enum entry DOWN // dev.tarkan.titlemanager.time/DurationFormatter.Rounding.DOWN|null[0]
+        enum entry UP // dev.tarkan.titlemanager.time/DurationFormatter.Rounding.UP|null[0]
+
+        final val entries // dev.tarkan.titlemanager.time/DurationFormatter.Rounding.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.time/DurationFormatter.Rounding> // dev.tarkan.titlemanager.time/DurationFormatter.Rounding.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): dev.tarkan.titlemanager.time/DurationFormatter.Rounding // dev.tarkan.titlemanager.time/DurationFormatter.Rounding.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<dev.tarkan.titlemanager.time/DurationFormatter.Rounding> // dev.tarkan.titlemanager.time/DurationFormatter.Rounding.values|values#static(){}[0]
+    }
+
+    final enum class Unit : kotlin/Enum<dev.tarkan.titlemanager.time/DurationFormatter.Unit> { // dev.tarkan.titlemanager.time/DurationFormatter.Unit|null[0]
+        enum entry DAY // dev.tarkan.titlemanager.time/DurationFormatter.Unit.DAY|null[0]
+        enum entry HOUR // dev.tarkan.titlemanager.time/DurationFormatter.Unit.HOUR|null[0]
+        enum entry MILLISECOND // dev.tarkan.titlemanager.time/DurationFormatter.Unit.MILLISECOND|null[0]
+        enum entry MINUTE // dev.tarkan.titlemanager.time/DurationFormatter.Unit.MINUTE|null[0]
+        enum entry SECOND // dev.tarkan.titlemanager.time/DurationFormatter.Unit.SECOND|null[0]
+        enum entry WEEK // dev.tarkan.titlemanager.time/DurationFormatter.Unit.WEEK|null[0]
+
+        final val entries // dev.tarkan.titlemanager.time/DurationFormatter.Unit.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.time/DurationFormatter.Unit> // dev.tarkan.titlemanager.time/DurationFormatter.Unit.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): dev.tarkan.titlemanager.time/DurationFormatter.Unit // dev.tarkan.titlemanager.time/DurationFormatter.Unit.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<dev.tarkan.titlemanager.time/DurationFormatter.Unit> // dev.tarkan.titlemanager.time/DurationFormatter.Unit.values|values#static(){}[0]
+    }
+
+    final class Label { // dev.tarkan.titlemanager.time/DurationFormatter.Label|null[0]
+        constructor <init>(kotlin/String, kotlin/String) // dev.tarkan.titlemanager.time/DurationFormatter.Label.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+        final val plural // dev.tarkan.titlemanager.time/DurationFormatter.Label.plural|{}plural[0]
+            final fun <get-plural>(): kotlin/String // dev.tarkan.titlemanager.time/DurationFormatter.Label.plural.<get-plural>|<get-plural>(){}[0]
+        final val singular // dev.tarkan.titlemanager.time/DurationFormatter.Label.singular|{}singular[0]
+            final fun <get-singular>(): kotlin/String // dev.tarkan.titlemanager.time/DurationFormatter.Label.singular.<get-singular>|<get-singular>(){}[0]
+
+        final fun component1(): kotlin/String // dev.tarkan.titlemanager.time/DurationFormatter.Label.component1|component1(){}[0]
+        final fun component2(): kotlin/String // dev.tarkan.titlemanager.time/DurationFormatter.Label.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String = ...): dev.tarkan.titlemanager.time/DurationFormatter.Label // dev.tarkan.titlemanager.time/DurationFormatter.Label.copy|copy(kotlin.String;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.time/DurationFormatter.Label.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.time/DurationFormatter.Label.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.time/DurationFormatter.Label.toString|toString(){}[0]
+    }
+
+    final object Companion { // dev.tarkan.titlemanager.time/DurationFormatter.Companion|null[0]
+        final val CLOCK // dev.tarkan.titlemanager.time/DurationFormatter.Companion.CLOCK|{}CLOCK[0]
+            final fun <get-CLOCK>(): dev.tarkan.titlemanager.time/DurationFormatter // dev.tarkan.titlemanager.time/DurationFormatter.Companion.CLOCK.<get-CLOCK>|<get-CLOCK>(){}[0]
+        final val COMPACT // dev.tarkan.titlemanager.time/DurationFormatter.Companion.COMPACT|{}COMPACT[0]
+            final fun <get-COMPACT>(): dev.tarkan.titlemanager.time/DurationFormatter // dev.tarkan.titlemanager.time/DurationFormatter.Companion.COMPACT.<get-COMPACT>|<get-COMPACT>(){}[0]
+        final val RAW_TICKS // dev.tarkan.titlemanager.time/DurationFormatter.Companion.RAW_TICKS|{}RAW_TICKS[0]
+            final fun <get-RAW_TICKS>(): dev.tarkan.titlemanager.time/DurationFormatter // dev.tarkan.titlemanager.time/DurationFormatter.Companion.RAW_TICKS.<get-RAW_TICKS>|<get-RAW_TICKS>(){}[0]
+        final val SECONDS // dev.tarkan.titlemanager.time/DurationFormatter.Companion.SECONDS|{}SECONDS[0]
+            final fun <get-SECONDS>(): dev.tarkan.titlemanager.time/DurationFormatter // dev.tarkan.titlemanager.time/DurationFormatter.Companion.SECONDS.<get-SECONDS>|<get-SECONDS>(){}[0]
+        final val SHORT_CLOCK // dev.tarkan.titlemanager.time/DurationFormatter.Companion.SHORT_CLOCK|{}SHORT_CLOCK[0]
+            final fun <get-SHORT_CLOCK>(): dev.tarkan.titlemanager.time/DurationFormatter // dev.tarkan.titlemanager.time/DurationFormatter.Companion.SHORT_CLOCK.<get-SHORT_CLOCK>|<get-SHORT_CLOCK>(){}[0]
+        final val VERBOSE // dev.tarkan.titlemanager.time/DurationFormatter.Companion.VERBOSE|{}VERBOSE[0]
+            final fun <get-VERBOSE>(): dev.tarkan.titlemanager.time/DurationFormatter // dev.tarkan.titlemanager.time/DurationFormatter.Companion.VERBOSE.<get-VERBOSE>|<get-VERBOSE>(){}[0]
+
+        final fun automatic(kotlin/Int = ..., dev.tarkan.titlemanager.time/DurationFormatter.Unit = ...): dev.tarkan.titlemanager.time/DurationFormatter // dev.tarkan.titlemanager.time/DurationFormatter.Companion.automatic|automatic(kotlin.Int;dev.tarkan.titlemanager.time.DurationFormatter.Unit){}[0]
+        final fun pattern(kotlin/String): dev.tarkan.titlemanager.time/DurationFormatter // dev.tarkan.titlemanager.time/DurationFormatter.Companion.pattern|pattern(kotlin.String){}[0]
+        final fun verbose(kotlin.collections/Map<dev.tarkan.titlemanager.time/DurationFormatter.Unit, dev.tarkan.titlemanager.time/DurationFormatter.Label> = ..., kotlin/Int = ..., dev.tarkan.titlemanager.time/DurationFormatter.Unit = ...): dev.tarkan.titlemanager.time/DurationFormatter // dev.tarkan.titlemanager.time/DurationFormatter.Companion.verbose|verbose(kotlin.collections.Map<dev.tarkan.titlemanager.time.DurationFormatter.Unit,dev.tarkan.titlemanager.time.DurationFormatter.Label>;kotlin.Int;dev.tarkan.titlemanager.time.DurationFormatter.Unit){}[0]
+    }
+}
+
+final class dev.tarkan.titlemanager.time/Timing : kotlin/Comparable<dev.tarkan.titlemanager.time/Timing> { // dev.tarkan.titlemanager.time/Timing|null[0]
+    constructor <init>(kotlin/UInt, kotlin/UInt, kotlin/UInt) // dev.tarkan.titlemanager.time/Timing.<init>|<init>(kotlin.UInt;kotlin.UInt;kotlin.UInt){}[0]
+
+    final val fadeInMilliseconds // dev.tarkan.titlemanager.time/Timing.fadeInMilliseconds|{}fadeInMilliseconds[0]
+        final fun <get-fadeInMilliseconds>(): kotlin/UInt // dev.tarkan.titlemanager.time/Timing.fadeInMilliseconds.<get-fadeInMilliseconds>|<get-fadeInMilliseconds>(){}[0]
+    final val fadeOutMilliseconds // dev.tarkan.titlemanager.time/Timing.fadeOutMilliseconds|{}fadeOutMilliseconds[0]
+        final fun <get-fadeOutMilliseconds>(): kotlin/UInt // dev.tarkan.titlemanager.time/Timing.fadeOutMilliseconds.<get-fadeOutMilliseconds>|<get-fadeOutMilliseconds>(){}[0]
+    final val stayMilliseconds // dev.tarkan.titlemanager.time/Timing.stayMilliseconds|{}stayMilliseconds[0]
+        final fun <get-stayMilliseconds>(): kotlin/UInt // dev.tarkan.titlemanager.time/Timing.stayMilliseconds.<get-stayMilliseconds>|<get-stayMilliseconds>(){}[0]
+    final val totalMilliseconds // dev.tarkan.titlemanager.time/Timing.totalMilliseconds|{}totalMilliseconds[0]
+        final fun <get-totalMilliseconds>(): kotlin/UInt // dev.tarkan.titlemanager.time/Timing.totalMilliseconds.<get-totalMilliseconds>|<get-totalMilliseconds>(){}[0]
+
+    final fun compareTo(dev.tarkan.titlemanager.time/Timing): kotlin/Int // dev.tarkan.titlemanager.time/Timing.compareTo|compareTo(dev.tarkan.titlemanager.time.Timing){}[0]
+    final fun component1(): kotlin/UInt // dev.tarkan.titlemanager.time/Timing.component1|component1(){}[0]
+    final fun component2(): kotlin/UInt // dev.tarkan.titlemanager.time/Timing.component2|component2(){}[0]
+    final fun component3(): kotlin/UInt // dev.tarkan.titlemanager.time/Timing.component3|component3(){}[0]
+    final fun copy(kotlin/UInt = ..., kotlin/UInt = ..., kotlin/UInt = ...): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.time/Timing.copy|copy(kotlin.UInt;kotlin.UInt;kotlin.UInt){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.time/Timing.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.time/Timing.hashCode|hashCode(){}[0]
+    final fun maxOf(dev.tarkan.titlemanager.time/Timing): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.time/Timing.maxOf|maxOf(dev.tarkan.titlemanager.time.Timing){}[0]
+    final fun minOf(dev.tarkan.titlemanager.time/Timing): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.time/Timing.minOf|minOf(dev.tarkan.titlemanager.time.Timing){}[0]
+    final fun times(dev.tarkan.titlemanager.time/Timing): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.time/Timing.times|times(dev.tarkan.titlemanager.time.Timing){}[0]
+    final fun times(kotlin/UInt): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.time/Timing.times|times(kotlin.UInt){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.time/Timing.toString|toString(){}[0]
+
+    final object Companion { // dev.tarkan.titlemanager.time/Timing.Companion|null[0]
+        final val default // dev.tarkan.titlemanager.time/Timing.Companion.default|{}default[0]
+            final fun <get-default>(): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.time/Timing.Companion.default.<get-default>|<get-default>(){}[0]
+        final val instant // dev.tarkan.titlemanager.time/Timing.Companion.instant|{}instant[0]
+            final fun <get-instant>(): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.time/Timing.Companion.instant.<get-instant>|<get-instant>(){}[0]
+        final val never // dev.tarkan.titlemanager.time/Timing.Companion.never|{}never[0]
+            final fun <get-never>(): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.time/Timing.Companion.never.<get-never>|<get-never>(){}[0]
+
+        final fun createStatic(kotlin/UInt, kotlin/UInt = ...): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.time/Timing.Companion.createStatic|createStatic(kotlin.UInt;kotlin.UInt){}[0]
+        final fun createWithDurationUnit(kotlin/UInt, kotlin/UInt, kotlin/UInt, kotlin.time/DurationUnit, kotlin/UInt = ...): dev.tarkan.titlemanager.time/Timing // dev.tarkan.titlemanager.time/Timing.Companion.createWithDurationUnit|createWithDurationUnit(kotlin.UInt;kotlin.UInt;kotlin.UInt;kotlin.time.DurationUnit;kotlin.UInt){}[0]
+        final fun splitTimingsAndText(kotlin/String): kotlin/Pair<dev.tarkan.titlemanager.time/Timing?, kotlin/String> // dev.tarkan.titlemanager.time/Timing.Companion.splitTimingsAndText|splitTimingsAndText(kotlin.String){}[0]
+    }
+}
+
+final class dev.tarkan.titlemanager.time/TitleManagerDuration : kotlin/Comparable<dev.tarkan.titlemanager.time/TitleManagerDuration> { // dev.tarkan.titlemanager.time/TitleManagerDuration|null[0]
+    final val clock // dev.tarkan.titlemanager.time/TitleManagerDuration.clock|{}clock[0]
+        final fun <get-clock>(): dev.tarkan.titlemanager.time/TitleManagerDuration.Clock // dev.tarkan.titlemanager.time/TitleManagerDuration.clock.<get-clock>|<get-clock>(){}[0]
+    final val quantity // dev.tarkan.titlemanager.time/TitleManagerDuration.quantity|{}quantity[0]
+        final fun <get-quantity>(): kotlin/Long // dev.tarkan.titlemanager.time/TitleManagerDuration.quantity.<get-quantity>|<get-quantity>(){}[0]
+
+    final fun compareTo(dev.tarkan.titlemanager.time/TitleManagerDuration): kotlin/Int // dev.tarkan.titlemanager.time/TitleManagerDuration.compareTo|compareTo(dev.tarkan.titlemanager.time.TitleManagerDuration){}[0]
+    final fun component1(): dev.tarkan.titlemanager.time/TitleManagerDuration.Clock // dev.tarkan.titlemanager.time/TitleManagerDuration.component1|component1(){}[0]
+    final fun component2(): kotlin/Long // dev.tarkan.titlemanager.time/TitleManagerDuration.component2|component2(){}[0]
+    final fun div(kotlin/Long): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/TitleManagerDuration.div|div(kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.time/TitleManagerDuration.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.time/TitleManagerDuration.hashCode|hashCode(){}[0]
+    final fun minus(dev.tarkan.titlemanager.time/TitleManagerDuration): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/TitleManagerDuration.minus|minus(dev.tarkan.titlemanager.time.TitleManagerDuration){}[0]
+    final fun plus(dev.tarkan.titlemanager.time/TitleManagerDuration): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/TitleManagerDuration.plus|plus(dev.tarkan.titlemanager.time.TitleManagerDuration){}[0]
+    final fun times(kotlin/Long): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/TitleManagerDuration.times|times(kotlin.Long){}[0]
+    final fun toElapsed(kotlin/Long): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/TitleManagerDuration.toElapsed|toElapsed(kotlin.Long){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.time/TitleManagerDuration.toString|toString(){}[0]
+
+    final enum class Clock : kotlin/Enum<dev.tarkan.titlemanager.time/TitleManagerDuration.Clock> { // dev.tarkan.titlemanager.time/TitleManagerDuration.Clock|null[0]
+        enum entry ELAPSED // dev.tarkan.titlemanager.time/TitleManagerDuration.Clock.ELAPSED|null[0]
+        enum entry TICKS // dev.tarkan.titlemanager.time/TitleManagerDuration.Clock.TICKS|null[0]
+
+        final val entries // dev.tarkan.titlemanager.time/TitleManagerDuration.Clock.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.time/TitleManagerDuration.Clock> // dev.tarkan.titlemanager.time/TitleManagerDuration.Clock.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): dev.tarkan.titlemanager.time/TitleManagerDuration.Clock // dev.tarkan.titlemanager.time/TitleManagerDuration.Clock.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<dev.tarkan.titlemanager.time/TitleManagerDuration.Clock> // dev.tarkan.titlemanager.time/TitleManagerDuration.Clock.values|values#static(){}[0]
+    }
+
+    final object Companion { // dev.tarkan.titlemanager.time/TitleManagerDuration.Companion|null[0]
+        final fun days(kotlin/Long): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/TitleManagerDuration.Companion.days|days(kotlin.Long){}[0]
+        final fun hours(kotlin/Long): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/TitleManagerDuration.Companion.hours|hours(kotlin.Long){}[0]
+        final fun milliseconds(kotlin/Long): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/TitleManagerDuration.Companion.milliseconds|milliseconds(kotlin.Long){}[0]
+        final fun minutes(kotlin/Long): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/TitleManagerDuration.Companion.minutes|minutes(kotlin.Long){}[0]
+        final fun parse(kotlin/String): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/TitleManagerDuration.Companion.parse|parse(kotlin.String){}[0]
+        final fun seconds(kotlin/Long): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/TitleManagerDuration.Companion.seconds|seconds(kotlin.Long){}[0]
+        final fun ticks(kotlin/Long): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/TitleManagerDuration.Companion.ticks|ticks(kotlin.Long){}[0]
+        final fun weeks(kotlin/Long): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/TitleManagerDuration.Companion.weeks|weeks(kotlin.Long){}[0]
+    }
+}
+
+open class <#A: kotlin/Any?, #B: kotlin/Any?> dev.tarkan.titlemanager.animation/FrameSequence : dev.tarkan.titlemanager.animation/TimelineAnimation<#A, #B> { // dev.tarkan.titlemanager.animation/FrameSequence|null[0]
+    constructor <init>(kotlin.collections/List<dev.tarkan.titlemanager.animation/Animation<#A, #B>>) // dev.tarkan.titlemanager.animation/FrameSequence.<init>|<init>(kotlin.collections.List<dev.tarkan.titlemanager.animation.Animation<1:0,1:1>>){}[0]
+
+    open val refreshWhileVisible // dev.tarkan.titlemanager.animation/FrameSequence.refreshWhileVisible|{}refreshWhileVisible[0]
+        open fun <get-refreshWhileVisible>(): kotlin/Boolean // dev.tarkan.titlemanager.animation/FrameSequence.refreshWhileVisible.<get-refreshWhileVisible>|<get-refreshWhileVisible>(){}[0]
+
+    open fun singleIterationFlowWithTimings(#A, kotlin/Boolean): kotlinx.coroutines.flow/Flow<dev.tarkan.titlemanager.time/TimedItem<#B>> // dev.tarkan.titlemanager.animation/FrameSequence.singleIterationFlowWithTimings|singleIterationFlowWithTimings(1:0;kotlin.Boolean){}[0]
+    open fun singleIterationFramesWithTimings(#A, kotlin/Boolean): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<#B>> // dev.tarkan.titlemanager.animation/FrameSequence.singleIterationFramesWithTimings|singleIterationFramesWithTimings(1:0;kotlin.Boolean){}[0]
+    open fun singleIterationRenderers(#A, kotlin/Boolean): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/Function0<#B>>> // dev.tarkan.titlemanager.animation/FrameSequence.singleIterationRenderers|singleIterationRenderers(1:0;kotlin.Boolean){}[0]
+}
+
+open class <#A: kotlin/Any?, #B: kotlin/Any?> dev.tarkan.titlemanager.animation/VariableAnimation : dev.tarkan.titlemanager.animation/TimelineAnimation<#A, #B> { // dev.tarkan.titlemanager.animation/VariableAnimation|null[0]
+    constructor <init>(dev.tarkan.titlemanager.parser.placeholder.variable/VariablePlaceholder<#A, kotlin/String>, dev.tarkan.titlemanager.time/Timing, kotlin/Function1<#A, #B>) // dev.tarkan.titlemanager.animation/VariableAnimation.<init>|<init>(dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholder<1:0,kotlin.String>;dev.tarkan.titlemanager.time.Timing;kotlin.Function1<1:0,1:1>){}[0]
+
+    open val refreshWhileVisible // dev.tarkan.titlemanager.animation/VariableAnimation.refreshWhileVisible|{}refreshWhileVisible[0]
+        open fun <get-refreshWhileVisible>(): kotlin/Boolean // dev.tarkan.titlemanager.animation/VariableAnimation.refreshWhileVisible.<get-refreshWhileVisible>|<get-refreshWhileVisible>(){}[0]
+
+    open fun singleIterationFlowWithTimings(#A, kotlin/Boolean): kotlinx.coroutines.flow/Flow<dev.tarkan.titlemanager.time/TimedItem<#B>> // dev.tarkan.titlemanager.animation/VariableAnimation.singleIterationFlowWithTimings|singleIterationFlowWithTimings(1:0;kotlin.Boolean){}[0]
+    open fun singleIterationFramesWithTimings(#A, kotlin/Boolean): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<#B>> // dev.tarkan.titlemanager.animation/VariableAnimation.singleIterationFramesWithTimings|singleIterationFramesWithTimings(1:0;kotlin.Boolean){}[0]
+    open fun singleIterationRenderers(#A, kotlin/Boolean): kotlin.collections/List<dev.tarkan.titlemanager.time/TimedItem<kotlin/Function0<#B>>> // dev.tarkan.titlemanager.animation/VariableAnimation.singleIterationRenderers|singleIterationRenderers(1:0;kotlin.Boolean){}[0]
+    open fun singleIterationTimeline(#A, kotlin/Boolean): dev.tarkan.titlemanager.animation/AnimationTimeline<#B> // dev.tarkan.titlemanager.animation/VariableAnimation.singleIterationTimeline|singleIterationTimeline(1:0;kotlin.Boolean){}[0]
+}
+
+final object dev.tarkan.titlemanager.api/TitleManagerCoreApi { // dev.tarkan.titlemanager.api/TitleManagerCoreApi|null[0]
+    final fun createAnimationTimeline(kotlin/String): dev.tarkan.titlemanager.api/TitleManagerTimelineResult // dev.tarkan.titlemanager.api/TitleManagerCoreApi.createAnimationTimeline|createAnimationTimeline(kotlin.String){}[0]
+    final fun createAnimationTimelineWithSafetyLimits(kotlin/String, kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int): dev.tarkan.titlemanager.api/TitleManagerTimelineResult // dev.tarkan.titlemanager.api/TitleManagerCoreApi.createAnimationTimelineWithSafetyLimits|createAnimationTimelineWithSafetyLimits(kotlin.String;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun createAnimationTimelineWithTimingScale(kotlin/String, kotlin/Int): dev.tarkan.titlemanager.api/TitleManagerTimelineResult // dev.tarkan.titlemanager.api/TitleManagerCoreApi.createAnimationTimelineWithTimingScale|createAnimationTimelineWithTimingScale(kotlin.String;kotlin.Int){}[0]
+    final fun createGradient(kotlin/Array<kotlin/String>, kotlin/String): dev.tarkan.titlemanager.color/GradientSampler // dev.tarkan.titlemanager.api/TitleManagerCoreApi.createGradient|createGradient(kotlin.Array<kotlin.String>;kotlin.String){}[0]
+    final fun formatLegacyGradient(kotlin/String?): kotlin/String // dev.tarkan.titlemanager.api/TitleManagerCoreApi.formatLegacyGradient|formatLegacyGradient(kotlin.String?){}[0]
+    final fun legacyColorCode(kotlin/String): kotlin/String // dev.tarkan.titlemanager.api/TitleManagerCoreApi.legacyColorCode|legacyColorCode(kotlin.String){}[0]
+    final fun legacyRgbColorCode(kotlin/Int, kotlin/Int, kotlin/Int): kotlin/String // dev.tarkan.titlemanager.api/TitleManagerCoreApi.legacyRgbColorCode|legacyRgbColorCode(kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun legacyRgbIntColorCode(kotlin/Int): kotlin/String // dev.tarkan.titlemanager.api/TitleManagerCoreApi.legacyRgbIntColorCode|legacyRgbIntColorCode(kotlin.Int){}[0]
+    final fun parseAnimationText(kotlin/String): dev.tarkan.titlemanager.api/TitleManagerParseResult // dev.tarkan.titlemanager.api/TitleManagerCoreApi.parseAnimationText|parseAnimationText(kotlin.String){}[0]
+    final fun parseAnimationTextWithTimingScale(kotlin/String, kotlin/Int): dev.tarkan.titlemanager.api/TitleManagerParseResult // dev.tarkan.titlemanager.api/TitleManagerCoreApi.parseAnimationTextWithTimingScale|parseAnimationTextWithTimingScale(kotlin.String;kotlin.Int){}[0]
+    final fun parseColor(kotlin/String): dev.tarkan.titlemanager.color/OklchColor // dev.tarkan.titlemanager.api/TitleManagerCoreApi.parseColor|parseColor(kotlin.String){}[0]
+    final fun parseColorRgb(kotlin/String): kotlin/Int // dev.tarkan.titlemanager.api/TitleManagerCoreApi.parseColorRgb|parseColorRgb(kotlin.String){}[0]
+    final fun parseLegacyHexColorRgb(kotlin/String): kotlin/Int // dev.tarkan.titlemanager.api/TitleManagerCoreApi.parseLegacyHexColorRgb|parseLegacyHexColorRgb(kotlin.String){}[0]
+    final fun renderLegacyText(kotlin/String): kotlin/Array<dev.tarkan.titlemanager.api/TitleManagerLegacyTextSegment> // dev.tarkan.titlemanager.api/TitleManagerCoreApi.renderLegacyText|renderLegacyText(kotlin.String){}[0]
+    final fun splitTypedLineBreak(kotlin/String, kotlin/Int): kotlin/Array<kotlin/String> // dev.tarkan.titlemanager.api/TitleManagerCoreApi.splitTypedLineBreak|splitTypedLineBreak(kotlin.String;kotlin.Int){}[0]
+    final fun translateLegacyColorCodes(kotlin/String): kotlin/String // dev.tarkan.titlemanager.api/TitleManagerCoreApi.translateLegacyColorCodes|translateLegacyColorCodes(kotlin.String){}[0]
+}
+
+final object dev.tarkan.titlemanager.parser.animation.serialization/IntAnimationDataSerializer : dev.tarkan.titlemanager.parser.animation.serialization/AnimationDataSerializer<kotlin/Int> { // dev.tarkan.titlemanager.parser.animation.serialization/IntAnimationDataSerializer|null[0]
+    final fun deserialize(kotlin/String?): kotlin/Int? // dev.tarkan.titlemanager.parser.animation.serialization/IntAnimationDataSerializer.deserialize|deserialize(kotlin.String?){}[0]
+    final fun serialize(kotlin/Int?): kotlin/String? // dev.tarkan.titlemanager.parser.animation.serialization/IntAnimationDataSerializer.serialize|serialize(kotlin.Int?){}[0]
+}
+
+final object dev.tarkan.titlemanager.parser.animation.serialization/StringAnimationDataSerializer : dev.tarkan.titlemanager.parser.animation.serialization/AnimationDataSerializer<kotlin/String> { // dev.tarkan.titlemanager.parser.animation.serialization/StringAnimationDataSerializer|null[0]
+    final fun deserialize(kotlin/String?): kotlin/String? // dev.tarkan.titlemanager.parser.animation.serialization/StringAnimationDataSerializer.deserialize|deserialize(kotlin.String?){}[0]
+    final fun serialize(kotlin/String?): kotlin/String? // dev.tarkan.titlemanager.parser.animation.serialization/StringAnimationDataSerializer.serialize|serialize(kotlin.String?){}[0]
+}
+
+final object dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer : dev.tarkan.titlemanager.parser.animation.serialization/AnimationDataSerializer<dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data> { // dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer|null[0]
+    final fun deserialize(kotlin/String?): dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data? // dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.deserialize|deserialize(kotlin.String?){}[0]
+    final fun serialize(dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data?): kotlin/String? // dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.serialize|serialize(dev.tarkan.titlemanager.parser.animation.serialization.TimedStringAnimationDataSerializer.Data?){}[0]
+
+    final class Data { // dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data|null[0]
+        constructor <init>(dev.tarkan.titlemanager.time/Timing?, kotlin/String?) // dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data.<init>|<init>(dev.tarkan.titlemanager.time.Timing?;kotlin.String?){}[0]
+
+        final val text // dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data.text|{}text[0]
+            final fun <get-text>(): kotlin/String? // dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data.text.<get-text>|<get-text>(){}[0]
+        final val timing // dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data.timing|{}timing[0]
+            final fun <get-timing>(): dev.tarkan.titlemanager.time/Timing? // dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data.timing.<get-timing>|<get-timing>(){}[0]
+
+        final fun component1(): dev.tarkan.titlemanager.time/Timing? // dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data.component1|component1(){}[0]
+        final fun component2(): kotlin/String? // dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data.component2|component2(){}[0]
+        final fun copy(dev.tarkan.titlemanager.time/Timing? = ..., kotlin/String? = ...): dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data // dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data.copy|copy(dev.tarkan.titlemanager.time.Timing?;kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.parser.animation.serialization/TimedStringAnimationDataSerializer.Data.toString|toString(){}[0]
+    }
+}
+
+final object dev.tarkan.titlemanager.time.tickconverter/MillisecondsTickConverter : dev.tarkan.titlemanager.time.tickconverter/TickConverter { // dev.tarkan.titlemanager.time.tickconverter/MillisecondsTickConverter|null[0]
+    final fun convertToMilliseconds(kotlin/UInt): kotlin/UInt // dev.tarkan.titlemanager.time.tickconverter/MillisecondsTickConverter.convertToMilliseconds|convertToMilliseconds(kotlin.UInt){}[0]
+    final fun convertToTicks(kotlin/UInt): kotlin/UInt // dev.tarkan.titlemanager.time.tickconverter/MillisecondsTickConverter.convertToTicks|convertToTicks(kotlin.UInt){}[0]
+}
+
+final val dev.tarkan.titlemanager.color/hsl // dev.tarkan.titlemanager.color/hsl|@kotlin.Int{}hsl[0]
+    final fun (kotlin/Int).<get-hsl>(): dev.tarkan.titlemanager.color/HslColor // dev.tarkan.titlemanager.color/hsl.<get-hsl>|<get-hsl>@kotlin.Int(){}[0]
+final val dev.tarkan.titlemanager.color/rgb // dev.tarkan.titlemanager.color/rgb|@dev.tarkan.titlemanager.color.HslColor{}rgb[0]
+    final fun (dev.tarkan.titlemanager.color/HslColor).<get-rgb>(): kotlin/Int // dev.tarkan.titlemanager.color/rgb.<get-rgb>|<get-rgb>@dev.tarkan.titlemanager.color.HslColor(){}[0]
+final val dev.tarkan.titlemanager.time.units/days // dev.tarkan.titlemanager.time.units/days|@kotlin.Int{}days[0]
+    final fun (kotlin/Int).<get-days>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time.units/days.<get-days>|<get-days>@kotlin.Int(){}[0]
+final val dev.tarkan.titlemanager.time.units/days // dev.tarkan.titlemanager.time.units/days|@kotlin.Long{}days[0]
+    final fun (kotlin/Long).<get-days>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time.units/days.<get-days>|<get-days>@kotlin.Long(){}[0]
+final val dev.tarkan.titlemanager.time.units/hours // dev.tarkan.titlemanager.time.units/hours|@kotlin.Int{}hours[0]
+    final fun (kotlin/Int).<get-hours>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time.units/hours.<get-hours>|<get-hours>@kotlin.Int(){}[0]
+final val dev.tarkan.titlemanager.time.units/hours // dev.tarkan.titlemanager.time.units/hours|@kotlin.Long{}hours[0]
+    final fun (kotlin/Long).<get-hours>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time.units/hours.<get-hours>|<get-hours>@kotlin.Long(){}[0]
+final val dev.tarkan.titlemanager.time.units/milliseconds // dev.tarkan.titlemanager.time.units/milliseconds|@kotlin.Int{}milliseconds[0]
+    final fun (kotlin/Int).<get-milliseconds>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time.units/milliseconds.<get-milliseconds>|<get-milliseconds>@kotlin.Int(){}[0]
+final val dev.tarkan.titlemanager.time.units/milliseconds // dev.tarkan.titlemanager.time.units/milliseconds|@kotlin.Long{}milliseconds[0]
+    final fun (kotlin/Long).<get-milliseconds>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time.units/milliseconds.<get-milliseconds>|<get-milliseconds>@kotlin.Long(){}[0]
+final val dev.tarkan.titlemanager.time.units/minutes // dev.tarkan.titlemanager.time.units/minutes|@kotlin.Int{}minutes[0]
+    final fun (kotlin/Int).<get-minutes>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time.units/minutes.<get-minutes>|<get-minutes>@kotlin.Int(){}[0]
+final val dev.tarkan.titlemanager.time.units/minutes // dev.tarkan.titlemanager.time.units/minutes|@kotlin.Long{}minutes[0]
+    final fun (kotlin/Long).<get-minutes>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time.units/minutes.<get-minutes>|<get-minutes>@kotlin.Long(){}[0]
+final val dev.tarkan.titlemanager.time.units/seconds // dev.tarkan.titlemanager.time.units/seconds|@kotlin.Int{}seconds[0]
+    final fun (kotlin/Int).<get-seconds>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time.units/seconds.<get-seconds>|<get-seconds>@kotlin.Int(){}[0]
+final val dev.tarkan.titlemanager.time.units/seconds // dev.tarkan.titlemanager.time.units/seconds|@kotlin.Long{}seconds[0]
+    final fun (kotlin/Long).<get-seconds>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time.units/seconds.<get-seconds>|<get-seconds>@kotlin.Long(){}[0]
+final val dev.tarkan.titlemanager.time.units/ticks // dev.tarkan.titlemanager.time.units/ticks|@kotlin.Int{}ticks[0]
+    final fun (kotlin/Int).<get-ticks>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time.units/ticks.<get-ticks>|<get-ticks>@kotlin.Int(){}[0]
+final val dev.tarkan.titlemanager.time.units/ticks // dev.tarkan.titlemanager.time.units/ticks|@kotlin.Long{}ticks[0]
+    final fun (kotlin/Long).<get-ticks>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time.units/ticks.<get-ticks>|<get-ticks>@kotlin.Long(){}[0]
+final val dev.tarkan.titlemanager.time.units/weeks // dev.tarkan.titlemanager.time.units/weeks|@kotlin.Int{}weeks[0]
+    final fun (kotlin/Int).<get-weeks>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time.units/weeks.<get-weeks>|<get-weeks>@kotlin.Int(){}[0]
+final val dev.tarkan.titlemanager.time.units/weeks // dev.tarkan.titlemanager.time.units/weeks|@kotlin.Long{}weeks[0]
+    final fun (kotlin/Long).<get-weeks>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time.units/weeks.<get-weeks>|<get-weeks>@kotlin.Long(){}[0]
+
+final fun (dev.tarkan.titlemanager.time/TitleManagerDuration).dev.tarkan.titlemanager.time/toKotlinDuration(): kotlin.time/Duration // dev.tarkan.titlemanager.time/toKotlinDuration|toKotlinDuration@dev.tarkan.titlemanager.time.TitleManagerDuration(){}[0]
+final fun (kotlin.time/Duration).dev.tarkan.titlemanager.time/toTitleManagerDuration(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.time/toTitleManagerDuration|toTitleManagerDuration@kotlin.time.Duration(){}[0]
+final fun <#A: kotlin/Any?, #B: kotlin/Any?, #C: kotlin/Any?> (dev.tarkan.titlemanager.animation/Animation<#A, #B>).dev.tarkan.titlemanager.animation/mapFrames(kotlin/Function1<#B, #C>): dev.tarkan.titlemanager.animation/TimelineAnimation<#A, #C> // dev.tarkan.titlemanager.animation/mapFrames|mapFrames@dev.tarkan.titlemanager.animation.Animation<0:0,0:1>(kotlin.Function1<0:1,0:2>){0§<kotlin.Any?>;1§<kotlin.Any?>;2§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?, #B: kotlin/Any?> (dev.tarkan.titlemanager.animation/Animation<#A, #B>).dev.tarkan.titlemanager.animation/firstFrame(#A): #B? // dev.tarkan.titlemanager.animation/firstFrame|firstFrame@dev.tarkan.titlemanager.animation.Animation<0:0,0:1>(0:0){0§<kotlin.Any?>;1§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> (dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String>).dev.tarkan.titlemanager.animation/snapshotVariables(#A): dev.tarkan.titlemanager.animation/Animation<#A, kotlin/String> // dev.tarkan.titlemanager.animation/snapshotVariables|snapshotVariables@dev.tarkan.titlemanager.animation.Animation<0:0,kotlin.String>(0:0){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> (dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Builder<#A>).dev.tarkan.titlemanager.parser.placeholder.animation/addCoreAnimationPlaceholders(): dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Builder<#A> // dev.tarkan.titlemanager.parser.placeholder.animation/addCoreAnimationPlaceholders|addCoreAnimationPlaceholders@dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry.Builder<0:0>(){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> (dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Builder<#A>).dev.tarkan.titlemanager.parser.placeholder.animation/addCoreAnimationPlaceholders(kotlin/Function1<kotlin/String, kotlin/String>): dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Builder<#A> // dev.tarkan.titlemanager.parser.placeholder.animation/addCoreAnimationPlaceholders|addCoreAnimationPlaceholders@dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry.Builder<0:0>(kotlin.Function1<kotlin.String,kotlin.String>){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> (dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Builder<#A>).dev.tarkan.titlemanager.parser.placeholder.animation/addCoreAnimationPlaceholders(kotlin/Function1<kotlin/String, kotlin/String>, kotlin.collections/Set<kotlin/String>): dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Builder<#A> // dev.tarkan.titlemanager.parser.placeholder.animation/addCoreAnimationPlaceholders|addCoreAnimationPlaceholders@dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry.Builder<0:0>(kotlin.Function1<kotlin.String,kotlin.String>;kotlin.collections.Set<kotlin.String>){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> (dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Builder<#A>).dev.tarkan.titlemanager.parser.placeholder.animation/addMotionPlaceholders(kotlin.collections/Set<kotlin/String> = ...): dev.tarkan.titlemanager.parser.placeholder.animation/AnimationPlaceholderRegistry.Builder<#A> // dev.tarkan.titlemanager.parser.placeholder.animation/addMotionPlaceholders|addMotionPlaceholders@dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry.Builder<0:0>(kotlin.collections.Set<kotlin.String>){0§<kotlin.Any?>}[0]
+final fun dev.tarkan.titlemanager.animation/graphemeEnds(kotlin/String): kotlin.collections/List<kotlin/Int> // dev.tarkan.titlemanager.animation/graphemeEnds|graphemeEnds(kotlin.String){}[0]
+final fun dev.tarkan.titlemanager.text/richText(kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin.collections/List<dev.tarkan.titlemanager.text/RichText> = ...): dev.tarkan.titlemanager.text/RichText // dev.tarkan.titlemanager.text/richText|richText(kotlin.String;kotlin.String?;kotlin.String?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;kotlin.collections.List<dev.tarkan.titlemanager.text.RichText>){}[0]
+final fun dev.tarkan.titlemanager.text/richText(kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin.collections/List<dev.tarkan.titlemanager.text/RichText> = ..., dev.tarkan.titlemanager.text/TextShadow?): dev.tarkan.titlemanager.text/RichText // dev.tarkan.titlemanager.text/richText|richText(kotlin.String;kotlin.String?;kotlin.String?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;kotlin.collections.List<dev.tarkan.titlemanager.text.RichText>;dev.tarkan.titlemanager.text.TextShadow?){}[0]
