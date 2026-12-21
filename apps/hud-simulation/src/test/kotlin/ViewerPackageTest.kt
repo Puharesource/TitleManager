@@ -33,17 +33,64 @@ import kotlin.test.assertNull
 
 class ViewerPackageTest {
     @Test
+    fun `an incomplete import opens for repair without starting playback`() {
+        val board = "# dispatch\nrows: ['\${missing}']"
+        val draft = request(archive("sidebar.yml" to board))
+        val failed = previewPackage(draft)
+        assertEquals(board, failed.getValue("files").jsonObject.getValue("sidebar.yml").jsonPrimitive.content)
+        val validation = failed.getValue("validation").jsonObject
+        assertEquals(1, validation.getValue("exitCode").jsonPrimitive.int)
+        assertContains(validation.getValue("diagnostics").toString(), "animation.missing")
+        assertNull(failed["packets"])
+        assertNull(failed["download"])
+        val edits = buildJsonObject { put("sidebar.yml", board.replace("\${missing}", "Ready")) }
+        val fixed = previewPackage(JsonObject(draft + ("edits" to edits)))
+        assertEquals(listOf("Ready"), fixed.client("Alice").visibleRows())
+    }
+
+    @Test
+    fun `exporting a focused draft keeps invalid sources out of the installation download`() {
+        val board = "# Keep this comment\r\nextensions: {'dispatch:map': {marker: '\${absent}'}}\r\nrows: ["
+        val changes = mapOf("sidebar.yml" to board, "animations/route.txt" to "")
+        val input = request(archive("sidebar.yml" to "title: Dispatch")) + mapOf(
+            "mode" to JsonPrimitive("focused"),
+            "baseline" to JsonPrimitive(archive("sidebar.yml" to "title: Before", "welcome-title.yml" to welcome)),
+            "edits" to Json.encodeToJsonElement(changes),
+            "draftOnly" to JsonPrimitive(true),
+        )
+        val result = previewPackage(JsonObject(input))
+        assertEquals(changes, unzip(result.getValue("draft").jsonPrimitive.content))
+        assertNull(result["packets"])
+        assertNull(result["download"])
+    }
+
+    @Test
+    fun `a missing extension leaves the timed Dispatch Sidebar playable and editable`() {
+        val folder = File(System.getProperty("hudExamples"), "dispatch")
+        val sources = folder.walk().filter { it.isFile }.associate { it.relativeTo(folder).invariantSeparatorsPath to it.readText() }
+        val replay = previewPackage(request(archive(*sources.toList().toTypedArray())))
+        val validation = replay.getValue("validation").jsonObject
+        assertEquals(0, validation.getValue("exitCode").jsonPrimitive.int)
+        val warning = validation.getValue("diagnostics").jsonArray.map { it.jsonObject }
+            .single { it["code"] == JsonPrimitive("extension.unavailable") }
+        assertEquals(JsonPrimitive("dispatch:map"), warning["context"])
+        assertEquals("sidebar.yml", warning.getValue("location").jsonObject.getValue("name").jsonPrimitive.content)
+        assertEquals(listOf("Alice", "East"), replay.client("Alice", 10).sidebar!!.rows.map { it.value })
+        assertEquals(listOf("Bob", "West"), replay.client("Bob", 30).sidebar!!.rows.map { it.value })
+        val files = unzip(replay.getValue("download").jsonPrimitive.content)
+        sources.forEach { (name, source) -> assertEquals(source, files[name]) }
+    }
+
+    @Test
     fun `a historical Sidebar wins over a blank default in a Viewer package`() {
         val board = "content: |-\n  Bottom\n  Top"
         val preview = previewPackage(request(archive("scoreboard.yml" to board, "sidebar.yml" to "")))
         assertEquals(listOf("Top", "Bottom"), preview.client("Alice").visibleRows())
         val renamed = previewPackage(request(archive("sidebar.yml" to board)))
         assertEquals(preview.client("Alice").sidebar, renamed.client("Alice").sidebar)
-        val conflict = assertFailsWith<IllegalArgumentException> {
-            previewPackage(request(archive("scoreboard.yml" to board, "sidebar.yml" to "enabled: false")))
-        }
-        assertContains(conflict.message.orEmpty(), "scoreboard.yml")
-        assertContains(conflict.message.orEmpty(), "sidebar.yml")
+        val conflict = previewPackage(request(archive("scoreboard.yml" to board, "sidebar.yml" to "enabled: false")))
+        assertContains(conflict.getValue("error").jsonPrimitive.content, "scoreboard.yml")
+        assertContains(conflict.getValue("error").jsonPrimitive.content, "sidebar.yml")
     }
 
     @Test
@@ -350,7 +397,6 @@ class ViewerPackageTest {
             archive("animations/../welcome-title.yml" to welcome) to "Unsafe",
             archive("animations/banner.txt" to "One", "animations/BANNER.txt" to "Two") to "Duplicate",
             archive("welcome-title.yml" to "#".repeat(65537)) to "64 KiB",
-            archive("welcome-title.yml" to "") to "empty",
             "bm90IFpJUA==" to "ZIP",
         )) {
             val error = assertFailsWith<IllegalArgumentException> { previewPackage(request(archive)) }
@@ -378,12 +424,15 @@ class ViewerPackageTest {
         val working = request(archive("welcome-title.yml" to welcome))
         val original = previewPackage(working)
         for ((content, diagnostic) in listOf(
+            "" to "empty",
             "title: [" to "welcome-title.yml",
             "worlds:\n  volcano:\n    title: '\${absent}'" to "absent",
         )) {
             val invalid = request(archive("welcome-title.yml" to content))
-            val error = assertFailsWith<IllegalArgumentException> { previewPackage(invalid) }
-            assertContains(error.message.orEmpty(), diagnostic)
+            val rejected = previewPackage(invalid)
+            assertContains(rejected.getValue("error").jsonPrimitive.content, diagnostic)
+            assertEquals(content, rejected.getValue("files").jsonObject.getValue("welcome-title.yml").jsonPrimitive.content)
+            assertNull(rejected["download"])
         }
         assertEquals("Back Bob", original.client("Bob").title)
         assertEquals("Back Bob", previewPackage(working).client("Bob").title)

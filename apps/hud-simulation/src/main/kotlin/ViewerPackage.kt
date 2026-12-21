@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.simulation
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.isRenamedConfigurationFile
 import dev.tarkan.titlemanager.bukkit.configuration.isSplitConfigurationFile
+import dev.tarkan.titlemanager.bukkit.configuration.toJson
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -72,6 +73,20 @@ fun previewPackage(input: JsonObject): JsonObject {
     require((if (baseline.isEmpty()) files else baseline).keys.any { it.endsWith(".yml") }) {
         "Include the configuration YAML in your fresh package or baseline."
     }
+    // Drafts contain only authored changes. Do not initialize defaults or evaluate an unfinished design.
+    val changed = changes.filter { (path, text) -> text != baseline[path] }
+    if (input["draftOnly"] == JsonPrimitive(true)) {
+        require(changed.isNotEmpty()) { "No files differ from the baseline yet." }
+        return buildJsonObject { put("draft", writePackage(changed)) }
+    }
+    fun rejected(message: String, validation: JsonObject? = null) = buildJsonObject {
+        put("error", message.take(2000))
+        put("files", Json.encodeToJsonElement(files))
+        if (validation != null) put("validation", validation)
+    }
+    for ((path, text) in files) {
+        if (text.isBlank() && !isRenamedConfigurationFile(path)) return rejected("$path is empty.")
+    }
     val seconds = input["seconds"]?.jsonPrimitive?.long ?: 10L
     require(seconds in 10..120) { "Choose between 10 and 120 seconds of playback." }
     fun checkWorld(name: String) {
@@ -101,7 +116,7 @@ fun previewPackage(input: JsonObject): JsonObject {
     return withViewerFiles(files) { folder ->
         val version = input.getValue("version").jsonPrimitive.content
         val report = validateOffline(folder.toPath(), mapOf("server-version" to version))
-        require(report.errors.isEmpty()) { report.errors.joinToString("\n") }
+        if (report.errors.isNotEmpty()) return@withViewerFiles rejected(report.errors.joinToString("\n"), report.toJson())
         // Populate missing files from the plugin, including usingConfig: true for a fresh installation.
         ConfigurationManager({ ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }, folder.toPath())
         val session = ViewerSession(
@@ -122,9 +137,10 @@ fun previewPackage(input: JsonObject): JsonObject {
         )
         val effective = ViewerFiles(folder).read()
         // Existing installations already have unchanged assets. Never overwrite them with generated defaults.
-        val export = if (baseline.isEmpty()) effective else changes.filter { (path, text) -> text != baseline[path] }
+        val export = if (baseline.isEmpty()) effective else changed
         buildJsonObject {
             result.forEach { (key, value) -> put(key, value) }
+            put("validation", report.toJson())
             val warnings = listOfNotNull(result["warning"]?.jsonPrimitive?.content) + report.warnings
             if (warnings.isNotEmpty()) put("warning", warnings.distinct().joinToString("\n"))
             put("files", Json.encodeToJsonElement(effective))
@@ -170,7 +186,7 @@ private fun checkPath(path: String) {
 }
 
 private fun checkText(path: String, text: String): String {
-    require((text.isNotBlank() || isRenamedConfigurationFile(path)) && '\u0000' !in text) { "$path is empty or contains binary data." }
+    require('\u0000' !in text) { "$path contains binary data." }
     return text
 }
 

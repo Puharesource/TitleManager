@@ -28,15 +28,7 @@ test("the editor settings pin every split file to a self-contained schema from t
   }
 });
 
-test("the downloaded Welcome offers completion, help and diagnostics offline alongside a newer release", async () => {
-  const example = directory + "/example/plugins/TitleManager/welcome-title.yml";
-  const text = read(example);
-  const shipped = new URL(
-    "../../../skills/titlemanager-minecraft-config/examples/welcome-title.yml",
-    import.meta.url,
-  );
-  assert.equal(text, readFileSync(shipped, "utf8"));
-
+function editor() {
   // The newer release no longer offers the same fields. Only local ZIP entries are available.
   const installed = new Map(
     Object.entries(files).map(([name, data]) => [workspace + name, strFromU8(data)]),
@@ -62,6 +54,39 @@ test("the downloaded Welcome offers completion, help and diagnostics offline alo
     })),
   });
 
+  return service;
+}
+
+test("either Sidebar filename offers the same Dispatch settings offline", async () => {
+  const service = editor();
+  const base = directory + "/example/plugins/TitleManager/";
+  const source = read(base + "sidebar.yml");
+  for (const file of ["sidebar.yml", "scoreboard.yml"]) {
+    const open = (text, version) =>
+      TextDocument.create(workspace + base + file, "yaml", version, text);
+    const document = open(source, 1);
+    assert.deepEqual(await service.doValidation(document, false), []);
+    const hover = async (field) => {
+      const cursor = document.positionAt(source.indexOf(field) + 1);
+      return JSON.stringify((await service.doHover(document, cursor))?.contents);
+    };
+    assert.match(await hover("updateIntervalMilliseconds"), /50 milliseconds/);
+    assert.match(await hover("extensions"), /extension\.unavailable/);
+    const invalid = open(source.replace("dispatch:map", "map"), 2);
+    assert.ok((await service.doValidation(invalid, false)).length > 0);
+  }
+});
+
+test("the downloaded Welcome offers completion, help and diagnostics offline alongside a newer release", async () => {
+  const example = directory + "/example/plugins/TitleManager/welcome-title.yml";
+  const text = read(example);
+  const shipped = new URL(
+    "../../../skills/titlemanager-minecraft-config/examples/welcome-title.yml",
+    import.meta.url,
+  );
+  assert.equal(text, readFileSync(shipped, "utf8"));
+
+  const service = editor();
   const open = (source, version) =>
     TextDocument.create(workspace + example, "yaml", version, source);
   const document = open(text, 1);

@@ -19,15 +19,17 @@ private val json = Json {
 fun main(args: Array<String>) {
     val report = validateArguments(args)
     if ("--json" in args) {
-        val output = buildJsonObject {
-            json.encodeToJsonElement(report).jsonObject.forEach { (key, value) -> put(key, value) }
-            putJsonArray("diagnostics") { report.diagnostics.forEach { add(it.toJson()) } }
-        }
-        println(output)
+        println(report.toJson())
     } else {
         report.printReadable(args)
     }
     exitProcess(report.exitCode)
+}
+
+/** Shared machine-readable report for the packaged validator and local Viewer. */
+fun ValidationReport.toJson() = buildJsonObject {
+    json.encodeToJsonElement(this@toJson).jsonObject.forEach { (key, value) -> put(key, value) }
+    putJsonArray("diagnostics") { diagnostics.forEach { add(it.toJson()) } }
 }
 
 private fun Diagnostic.toJson() = buildJsonObject {

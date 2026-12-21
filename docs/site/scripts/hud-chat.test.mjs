@@ -159,6 +159,32 @@ test("the documented Player lists ship with the same aliases and formatting", ()
   assert.ok(artifact("reference.md").includes("%{health-percentage|round:1|percent}"));
 });
 
+test("HUD Designer ships the Dispatch example and guidance for missing providers", () => {
+  const zip = unzipSync(readFileSync(join(assets, "titlemanager-minecraft-config.zip")));
+  const reference = artifact("reference.md");
+  for (const file of ["sidebar.yml", "animations/route.txt"]) {
+    const path = "examples/dispatch/" + file;
+    const source = read(join(skill, path));
+    assert.ok(zip["titlemanager-minecraft-config/" + path], path);
+    assert.equal(strFromU8(zip["titlemanager-minecraft-config/" + path]), source);
+    assert.ok(reference.includes(source.trimEnd()), path);
+  }
+  for (const guide of [
+    strFromU8(zip["titlemanager-minecraft-config/references/configuration.md"]),
+    reference,
+  ]) {
+    for (const detail of [
+      "extension.unavailable",
+      "dispatch:map",
+      "50 milliseconds",
+      "schemaVersion: 1",
+      "`sidebar.yml` or `scoreboard.yml`",
+    ]) {
+      assert.ok(guide.includes(detail), detail);
+    }
+  }
+});
+
 test("the documented Sidebar matches the offline two-column example", () => {
   const example = read(join(skill, "examples/columns/sidebar.yml")).trimEnd();
   assert.ok(read(join(site, "docs/scoreboard.mdx")).includes(example));

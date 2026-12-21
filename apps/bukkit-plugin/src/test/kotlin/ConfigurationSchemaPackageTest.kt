@@ -31,7 +31,8 @@ class ConfigurationSchemaPackageTest {
         generateConfigurationSchemas(version, fresh)
         ZipFile("../../build/distributions/$directory.zip").use { zip ->
             val entries = zip.entries().asSequence().filterNot { it.isDirectory }.toList()
-            val contents = names + "vscode-settings.json" + "example/plugins/TitleManager/welcome-title.yml"
+            val examples = listOf("welcome-title.yml", "sidebar.yml", "animations/route.txt")
+            val contents = names + "vscode-settings.json" + examples.map { "example/plugins/TitleManager/$it" }
             assertEquals(contents.map { "$directory/$it" }.sorted(), entries.map { it.name }.sorted())
             val settings = zip.getInputStream(zip.getEntry("$directory/vscode-settings.json")).bufferedReader().use { it.readText() }
             val mappings = Json.parseToJsonElement(settings).jsonObject.getValue("yaml.schemas").jsonObject

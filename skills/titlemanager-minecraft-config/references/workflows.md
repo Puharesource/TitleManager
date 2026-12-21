@@ -186,6 +186,8 @@ For [Ravnborg](../examples/ravnborg.md), try 1.20.4, both in `world`, for ten se
 
 Ask what to change at which tick for which player. Revise the proposal and repeat the import, or guide the admin through **Edit files** and **Apply and replay**. Review the result together. **Download ZIP** saves the last successful preview, even after a failed edit. Confirm its paths and contents. Revalidate the actual export with the CLI when possible, overlaying focused changes on a private copy of the same baseline. Deliver only the reviewed revision. If the export stays local, guide the admin through validation and installation of that download.
 
+To save unfinished edits, use **Download draft**. Reopen the draft in the same mode with the original baseline for focused changes. Keep comments, escapes and unknown extension settings intact. A draft can contain invalid YAML or expressions. Repair it and replay successfully before downloading an installation ZIP.
+
 Have the admin repeat validation locally after restoring redacted values. If any visible behaviour changes, review it again before installation.
 
 ## Validate before delivery
@@ -198,6 +200,7 @@ Use the plugin JAR from the matching [GitHub release](https://github.com/Puhares
 
 Pass only confirmed evidence such as `--server-version=1.15.2` or `--vault-economy=unavailable`. Omit unknowns. Fix candidate errors (exit 1) within scope and rerun after every change with the same evidence. On exit 2 check arguments and access. Require exit 0 and matching JSON `exitCode` with no errors for success. Report the scope, assumptions, warnings and `runtimeChecks` in plain language. For a passing Coins row with unknown provider say “Offline checks passed. Confirm Vault economy and actual balances on the server.” Never reload without explicit consent.
 
+- Match **Offline diagnostics** to the CLI `diagnostics` array by code, severity, context and location. A live `extension.unavailable` warning means the validator preserved that section without evaluating it. Confirm the provider on the server. An `animation.missing` error in a display needs a corrected reference or the missing file.
 - The other flags are `--titles`, `--actionbar`, `--player-list`, `--sidebar` and `--vault-groups`. Each capability or service accepts `=available`, `=unavailable` or `=unknown`. Server version alone cannot establish these. For an RGB warning explain that colours can converge on legacy clients and offer legacy codes.
 - If the economy is unavailable, propose replacing Coins with Online. After approval, validate the revised Sidebar with the **same** evidence. Keep any unresolved errors visible. Never drop evidence to make a check pass.
 

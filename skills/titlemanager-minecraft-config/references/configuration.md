@@ -812,12 +812,23 @@ rows:
 ```
 
 Use at most 15 rows, counting repeated and blank entries. Choose one layout per world.
-Write `rows` top first. A string is shorthand for `text`. Scores are hidden by default where supported.
+Use `schemaVersion: 1` for the Sidebar format or omit the key to keep existing behaviour. Keep legacy `configVersion` metadata separate.
+The main Sidebar defaults to 50 milliseconds between updates.
+Write `rows` top first. A string is shorthand for `text`.
+`showScores` — Show ordering numbers where supported. Defaults to true for content and false for rows.
 Set `showScore` on a row to override `showScores`. Worlds inherit settings and replace whole row lists.
-Legacy `content` starts at the bottom, shows scores by default and replaces the whole layout per world.
+Legacy `content` starts at the bottom and replaces the whole layout per world.
 Omitting `worlds` keeps the legacy Nether override for `content` only.
 Applying a conversion saves the original as `sidebar.yml.backup` or `scoreboard.yml.backup`, adding a number if needed.
 Preview with `--sidebar-rows=preview` before using `--sidebar-rows=apply`. A world can set `inheritScoreStyle: false` to keep native numbers under a styled main layout.
+
+### Preview a design with an optional provider
+
+Use namespace:name under extensions. Missing providers produce an extension.unavailable warning. Their settings are preserved without evaluation.
+Zip [the Dispatch Sidebar](../examples/dispatch/sidebar.yml) at the root and [its animation](../examples/dispatch/animations/route.txt) under `animations/`.
+Preview on 1.20.4. Alice and Bob see their own names. The Route value shows East at tick 10 and West at tick 30.
+Keep `dispatch:map` and its comments intact. Only its provider knows how to interpret the marker.
+Removing `animations/route.txt` causes an `animation.missing` error because a Sidebar row uses it.
 
 ## `gradients.yml`
 

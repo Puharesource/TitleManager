@@ -156,6 +156,15 @@ Grant only the required [operation permissions](./permissions), or use the
    both inputs in focused mode. Downloads have the same size and file limits as imports.
    If defaults push your fresh ZIP over a limit, remove unused animations and import again.
 
+**Download draft** saves unfinished source files without validation or generated defaults. Use the same
+mode when reopening a draft and supply the original baseline for focused changes. If validation fails
+on import, the Viewer opens the files for repair. Use **Apply and replay** before downloading an
+installation ZIP.
+
+Open **Offline diagnostics** to see the same findings as the matching validator with
+`--json --server-version=1.20.4` (substitute the selected version). An `extension.unavailable` warning
+means the Viewer preserved that section without running it. Check its provider on the server.
+
 Downloads contain configuration and animation text. Placeholders stay intact. The Viewer leaves out
 simulated players, worlds, provider responses and playback details. Your own comments and values remain
 in the files, so review any redactions before installation. Back up your current configuration, then
