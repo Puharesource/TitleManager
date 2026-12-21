@@ -77,6 +77,34 @@ the operator's EULA acceptance. Preserve run logs and report conditions, order,
 uncertainty and before/after results in PR Evidence. For non-runtime PRs
 explain the exemption and include the full check result.
 
+### Standard across the #800 filename migration
+
+Use the ordinary command whenever the target and candidate have matching
+workloads. For [the filename migration](../../docs/performance/candidate.md#standard-paper)
+only, keep both original pairs and create the documented control in a disposable
+checkout. Restore the two testing directories from the **final candidate**.
+Record the full control commit ID. Run two more alternating pairs against that
+same candidate and retain the original reports unchanged.
+
+```sh
+python3 scripts/doctor/main.py runtime --target "$target" --reports "$reports" \
+    --standard "$target1" "$candidate1" --standard "$target2" "$candidate2" \
+    --matched-control "$control" \
+    --matched-standard "$control1" "$candidate3" \
+    --matched-standard "$control2" "$candidate4"
+```
+
+Doctor requires the target to be an ancestor of HEAD and the control's sole
+parent. It reconstructs the expected control from the target and HEAD in memory
+and compares every tracked path, mode and blob. The only permitted changes are
+the documented client and load test copies, build wiring, and filename edits.
+It verifies the generated defaults, scripts, launcher, settings and fixtures
+against Git, checks the old and new names map to identical file contents, and
+requires consistent conditions and independent candidate runs across both series.
+The original runs remain observations. The unchanged Standard comparator must
+pass for both matched pairs. The HUD comparison still uses the original target
+and HEAD. A change to HEAD requires fresh candidate measurements.
+
 ## Preview pending work
 
 Check out the proposed head

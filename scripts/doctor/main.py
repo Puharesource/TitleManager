@@ -88,6 +88,16 @@ def verify(plan, selected, args):
         )
         kotlin = scope.kotlin(paths)
 
+    if args.mode == "runtime":
+        revisions = {"target": plan["target"], "candidate": plan["head"]}
+        evidence.validate_hud(args.reports, revisions)
+        pairs = evidence.validate_standard(
+            args.standard,
+            revisions,
+            control=args.matched_control,
+            matched=args.matched_standard,
+        )
+
     result = 0
 
     def check(operation, *args, **kwargs):
@@ -108,9 +118,6 @@ def verify(plan, selected, args):
         check(native_checks, sorted(paths))
     check(inspect_kotlin, plan, selected)
     if args.mode == "runtime":
-        revisions = {"target": plan["target"], "candidate": plan["head"]}
-        evidence.validate_hud(args.reports, revisions)
-        evidence.validate_standard(args.standard, revisions)
         check(
             run,
             sys.executable,
@@ -119,7 +126,7 @@ def verify(plan, selected, args):
             HERE.parents[1] / ".github/hud-limits.json",
             "--require-shipped",
         )
-        for pair in args.standard:
+        for pair in pairs:
             check(
                 run,
                 sys.executable,
@@ -146,6 +153,15 @@ def main():
         action="append",
         required=True,
         metavar=("TARGET", "CANDIDATE"),
+    )
+    runtime.add_argument("--matched-control", default="")
+    runtime.add_argument(
+        "--matched-standard",
+        nargs=2,
+        type=Path,
+        action="append",
+        default=[],
+        metavar=("CONTROL", "CANDIDATE"),
     )
     args = parser.parse_args()
     selected = set(getattr(args, "include", []))

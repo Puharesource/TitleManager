@@ -1,5 +1,6 @@
 """Run Doctor's public commands against a disposable Git repository."""
 
+import hashlib
 import json
 import os
 import shutil
@@ -204,9 +205,7 @@ class DoctorTest(unittest.TestCase):
         self.assertEqual((directory / "before.patch").read_bytes(), after)
         self.assertEqual("", self.git("status", "--porcelain"))
 
-    def test_runtime_requires_repeated_standard_and_all_hud_reports(self):
-        self.write("note.md", "candidate")
-        self.commit("Candidate")
+    def runtime_reports(self):
         data = ROOT / "docs/performance/original"
         reports = self.root.parent
         args = ["runtime", "--reports", reports]
@@ -232,12 +231,166 @@ class DoctorTest(unittest.TestCase):
                     reports / f"standard-candidate-{index}.json",
                 ]
             )
+        return args
+
+    def test_runtime_requires_repeated_standard_and_all_hud_reports(self):
+        self.write("note.md", "candidate")
+        self.commit("Candidate")
+        args = self.runtime_reports()
+        reports = self.root.parent
         self.assertIn("two", self.doctor(*args[:-3], status=2))
         output = self.doctor(*args)
         self.assertIn("HUD benchmark", output)
         self.assertEqual(2, output.count("Standard, 100 players"))
         (reports / "target-3.json").unlink()
         self.assertIn("target-3.json", self.doctor(*args, status=2))
+        self.assertEqual("", self.git("status", "--porcelain"))
+
+    def test_matched_control_keeps_original_runs_and_checks_the_entire_control(self):
+        names = {
+            "scoreboard.yml": "sidebar.yml",
+            "announcer.yml": "announcements.yml",
+            "hooks.yml": "integrations.yml",
+        }
+        source = "apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/configuration/ConfigurationFiles.kt"
+        resources = "modules/bukkit/defaults/src/main/resources/"
+        client = "testing/hud-client/build.gradle.kts"
+        self.git("switch", "release/3")
+        self.write(source, "// " + " ".join(names) + "\n")
+        self.write(
+            "build.gradle.kts",
+            'tasks.register("check")\n// :apps:load-test:installDist workingDir("apps/load-test")\n',
+        )
+        for directory in ("DefaultConfigs/", "LegacyConfigs/"):
+            for name in names:
+                if directory == "DefaultConfigs/" or name != "hooks.yml":
+                    self.write(resources + directory + name, "enabled: true\n")
+
+        digest = hashlib.sha256(b"enabled: true\n").hexdigest()
+
+        def load_files(root, sidebar):
+            self.write(root + "AppHost.java", "// test\n")
+            self.write(root + "server.properties", "server-ip=127.0.0.1\n")
+            scripts = [
+                "run.py",
+                "eula.py",
+                "metrics.py",
+                "standard.py",
+                "build.gradle.kts",
+            ]
+            for script in scripts:
+                content = "// test\n" if script.endswith("kts") else f"# {root}\n"
+                self.write(root + script, content)
+            fixtures = {}
+            for mode in ("static", "animated"):
+                for file in ("player-list.yml", sidebar):
+                    path = f"{mode}/{file}"
+                    self.write(root + "fixtures/" + path, "enabled: true\n")
+                    fixtures[path] = digest
+            return {
+                "fixtures": fixtures,
+                "launcherSha256": hashlib.sha256(b"// test\n").hexdigest(),
+                "serverSettingsSha256": hashlib.sha256(
+                    b"server-ip=127.0.0.1\n"
+                ).hexdigest(),
+                "workload": {
+                    path: hashlib.sha256(
+                        (self.root / root / path).read_bytes()
+                    ).hexdigest()
+                    for path in scripts
+                },
+            }
+
+        before = load_files("apps/load-test/", "scoreboard.yml")
+        self.commit("Old configuration names")
+        self.git("switch", "candidate")
+        self.git("merge", "--ff-only", "release/3")
+        self.write(client, "// :minecraft:core\n")
+        after = load_files("testing/load-test/", "sidebar.yml")
+        self.commit("New configuration names")
+        self.git("switch", "-c", "control", "release/3")
+        self.git("restore", "--source", "candidate", "--", "testing")
+        self.write(client, "// :modules:core\n")
+        self.write(
+            "build.gradle.kts",
+            'tasks.register("check")\n// :testing:load-test:installDist workingDir("testing/load-test")\n',
+        )
+        self.write(
+            "settings.gradle.kts",
+            'rootProject.name = "example"\n\ninclude("testing:hud-client")\ninclude("testing:load-test")\n',
+        )
+        self.write(source, "// " + " ".join(names.values()) + "\n")
+        for old, new in names.items():
+            for path in (self.root / resources).glob(f"*/{old}"):
+                path.rename(path.with_name(new))
+        self.commit("Match candidate load test and filenames")
+        control = self.git("rev-parse", "HEAD").strip()
+        self.git("switch", "candidate")
+        args = self.runtime_reports()
+        args.extend(["--matched-control", control])
+        for i in (1, 2):
+            target = self.root.parent / f"standard-target-{i}.json"
+            tip = self.root.parent / f"standard-candidate-{i}.json"
+            left = self.root.parent / f"control-{i}.json"
+            right = self.root.parent / f"repeat-{i}.json"
+            original = json.loads(target.read_text())
+            candidate = json.loads(tip.read_text())
+            original["metadata"].update(before, config=dict.fromkeys(names, digest))
+            candidate["metadata"].update(
+                after, config=dict.fromkeys(names.values(), digest)
+            )
+            target.write_text(json.dumps(original))
+            tip.write_text(json.dumps(candidate))
+            candidate["phases"]["join"]["ticks"] += 500
+            right.write_text(json.dumps(candidate))
+            candidate["metadata"]["revision"] = control
+            left.write_text(json.dumps(candidate))
+            args.extend(["--matched-standard", left, right])
+        output = self.doctor(*args)
+        self.assertIn(control, output)
+        self.assertIn("two", self.doctor(*args[:-3], status=2))
+        self.assertIn("--standard", self.doctor(*args[:3], *args[9:], status=2))
+        self.assertIn("repeated", self.doctor(*args[:-1], tip, status=2))
+        self.assertIn("Stale", self.doctor(*args[:-2], target, right, status=2))
+        original["metadata"]["dirty"] = True
+        target.write_text(json.dumps(original))
+        self.assertIn("clean checkout", self.doctor(*args, status=2))
+        original["metadata"]["dirty"] = False
+        target.write_text(json.dumps(original))
+
+        def change(section, key):
+            backups = []
+            for i in (1, 2):
+                path = self.root.parent / f"standard-target-{i}.json"
+                backups.append((path, path.read_text()))
+                data = json.loads(path.read_text())
+                data["metadata"][section][key] = "changed"
+                path.write_text(json.dumps(data))
+            result = self.doctor(*args, status=2)
+            for path, content in backups:
+                path.write_text(content)
+            return result
+
+        self.assertIn("config", change("config", "scoreboard.yml"))
+        self.assertIn("scripts", change("workload", "run.py"))
+        wrong_parent = self.git("rev-parse", "release/3").strip()
+        invalid = [wrong_parent if arg == control else arg for arg in args]
+        self.assertIn("direct child", self.doctor(*invalid, status=2))
+        for path in self.root.parent.glob("*.json"):
+            data = json.loads(path.read_text())
+            if "metadata" in data:
+                data["metadata"]["config"]["extra.yml"] = "invented"
+                path.write_text(json.dumps(data))
+        self.assertIn("generated config", self.doctor(*args, status=2))
+        self.git("switch", "control")
+        self.write(SAMPLE, "val value = 2\n")
+        self.git("add", SAMPLE)
+        self.git("commit", "--amend", "--no-edit")
+        fake = self.git("rev-parse", "HEAD").strip()
+        self.git("switch", "candidate")
+        invalid = [fake if arg == control else arg for arg in args]
+        self.assertIn("Control tree", self.doctor(*invalid, status=2))
+        self.assertEqual(2, output.count("Standard, 100 players"))
         self.assertEqual("", self.git("status", "--porcelain"))
 
 
