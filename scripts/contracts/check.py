@@ -106,6 +106,7 @@ def check_consumer(gradle, work):
         [
             *command, f"-Prepository={repository}", ":compileKotlinJs", ":jvmRun",
             ":animation:compileKotlinJs", ":animation:jvmRun", ":animation:verifyPortableDependencies",
+            ":time:compileKotlinJs", ":time:jvmRun", ":time:verifyPortableDependencies",
             ":authoring:compileKotlinJs", ":authoring:jvmRun", ":authoring:verifyPortableDependencies",
             ":color:compileKotlinJs", ":color:jvmRun", ":color:verifyPortableDependencies",
             ":conformance:compileKotlinJs", ":conformance:jvmRun", ":conformance:verifyPortableDependencies",

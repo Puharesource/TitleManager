@@ -7,7 +7,6 @@ import dev.tarkan.titlemanager.minecraft.authoring.ResolvedActionbars
 import dev.tarkan.titlemanager.minecraft.authoring.ResolvedBackground
 import dev.tarkan.titlemanager.minecraft.authoring.SourceLocation
 import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
-import dev.tarkan.titlemanager.minecraft.expressions.MinecraftDuration
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.Serializable
@@ -22,12 +21,7 @@ class ActionbarConfiguration internal constructor(internal val design: ResolvedA
     val messages = design.messages.mapValues { (_, message) ->
         ActionbarMessageConfiguration(
             message.text.value,
-            message.duration?.let {
-                when (it.clock) {
-                    MinecraftDuration.Clock.TICKS -> TitleManagerDuration.ticks(it.quantity)
-                    MinecraftDuration.Clock.ELAPSED -> TitleManagerDuration.milliseconds(it.quantity)
-                }
-            },
+            message.duration,
             message.persistent,
             message.expiration?.let { ActionbarLifetime.Expiration.valueOf(it.name) },
             message.animationMode?.let { ActionbarAnimationMode.valueOf(it.name) },

@@ -181,7 +181,7 @@ final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedActionbarMessage
     final val animationMode // dev.tarkan.titlemanager.minecraft.authoring/ResolvedActionbarMessage.animationMode|{}animationMode[0]
         final fun <get-animationMode>(): dev.tarkan.titlemanager.minecraft.authoring/ActionbarMode? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedActionbarMessage.animationMode.<get-animationMode>|<get-animationMode>(){}[0]
     final val duration // dev.tarkan.titlemanager.minecraft.authoring/ResolvedActionbarMessage.duration|{}duration[0]
-        final fun <get-duration>(): dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedActionbarMessage.duration.<get-duration>|<get-duration>(){}[0]
+        final fun <get-duration>(): dev.tarkan.titlemanager.time/TitleManagerDuration? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedActionbarMessage.duration.<get-duration>|<get-duration>(){}[0]
     final val expiration // dev.tarkan.titlemanager.minecraft.authoring/ResolvedActionbarMessage.expiration|{}expiration[0]
         final fun <get-expiration>(): dev.tarkan.titlemanager.minecraft.authoring/ActionbarExpiration? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedActionbarMessage.expiration.<get-expiration>|<get-expiration>(){}[0]
     final val persistent // dev.tarkan.titlemanager.minecraft.authoring/ResolvedActionbarMessage.persistent|{}persistent[0]

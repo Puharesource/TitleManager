@@ -25,6 +25,7 @@ kotlin {
         api(project(":minecraft:sidebar"))
         api(project(":minecraft:formatting"))
         api(project(":minecraft:expressions"))
+        api(project(":minecraft:time"))
     }
     sourceSets.commonTest.dependencies {
         implementation(kotlin("test"))

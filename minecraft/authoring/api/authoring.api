@@ -106,7 +106,7 @@ public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/Prov
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedActionbarMessage {
 	public final fun getAnimationMode ()Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarMode;
-	public final fun getDuration ()Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftDuration;
+	public final fun getDuration ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
 	public final fun getExpiration ()Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarExpiration;
 	public final fun getPersistent ()Z
 	public final fun getText ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar;
