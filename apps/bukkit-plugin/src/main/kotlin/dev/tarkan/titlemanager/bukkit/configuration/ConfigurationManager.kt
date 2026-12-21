@@ -7,6 +7,8 @@ import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
+import dev.tarkan.titlemanager.minecraft.authoring.BossBarSource
+import dev.tarkan.titlemanager.minecraft.authoring.CountdownSource
 import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
 import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSettings
 import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
@@ -135,7 +137,12 @@ class ConfigurationManager private constructor(
         actionbarConfiguration = readConfiguration(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, legacy) { file ->
             ActionbarConfiguration(ActionbarSource(readSource(file)).resolve(mode))
         }
-        bossBarsConfiguration = readConfiguration(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, legacy)
+        countdownsConfiguration = readConfiguration(ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME, false) { file ->
+            CountdownConfiguration(CountdownSource(readSource(file)))
+        }
+        bossBarsConfiguration = readConfiguration(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, legacy) { file ->
+            BossBarsConfiguration(BossBarSource(readSource(file)), countdownsConfiguration.design)
+        }
         if (unified) {
             val file = readConfiguration<WelcomeConfiguration>(welcome.name)
             welcomes = try {
@@ -173,7 +180,6 @@ class ConfigurationManager private constructor(
             throw ConfigurationLoadException(announcementsFile, error)
         }
         hooksConfiguration = readConfiguration(integrationsFile)
-        countdownsConfiguration = readConfiguration(ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME)
         countdownMessages = try {
             countdownsConfiguration.resolveMessages(announcements)
         } catch (error: Exception) {

@@ -1,50 +1,46 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import com.charleskorn.kaml.YamlNode
-import com.charleskorn.kaml.YamlScalar
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
 import dev.tarkan.titlemanager.bukkit.api.BossBarStyle
+import dev.tarkan.titlemanager.minecraft.authoring.BossBarSource
+import dev.tarkan.titlemanager.minecraft.authoring.CountdownSource
+import dev.tarkan.titlemanager.minecraft.authoring.ResolvedCountdowns
+import dev.tarkan.titlemanager.minecraft.authoring.SourceLocation
+import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
+import dev.tarkan.titlemanager.minecraft.authoring.validate
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
-import dev.tarkan.titlemanager.time.TitleManagerDuration
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 import java.nio.file.Path
 import kotlin.io.path.name
 import kotlin.io.path.readText
+import dev.tarkan.titlemanager.minecraft.authoring.BossBarProgress as Progress
 
-@Serializable
-class BossBarsConfiguration(
-    val textFormat: TextFormat? = null,
-    val enabled: Boolean = false,
-    @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long = 50,
-    val maxVisibleBars: Int? = null,
-    val bars: Map<String, BossBarDefinition> = emptyMap(),
-) {
-    init {
-        require(updateIntervalMilliseconds > 0) { "updateIntervalMilliseconds must be positive" }
-        require(maxVisibleBars == null || maxVisibleBars >= 0) { "maxVisibleBars must be non-negative" }
-    }
+typealias BossBarDefinition = dev.tarkan.titlemanager.minecraft.authoring.BossBarDefinition
+typealias BossBarType = dev.tarkan.titlemanager.minecraft.authoring.BossBarType
+typealias WorldBossBarConfiguration = dev.tarkan.titlemanager.minecraft.authoring.WorldBossBarConfiguration
 
-    @Transient internal val positions = bars.keys.withIndex().associate { it.value to it.index }
+private fun emptySettings() = SourceValue.Mapping(SourceLocation("", "", null, null), emptyMap())
 
-    @Transient
-    internal val displays = bars.mapValues { (id, bar) ->
-        val path = "bars.$id"
-        require(id.isNotBlank() && id.none(Char::isWhitespace)) { "$path needs a name without spaces" }
-        BossBarDisplays(bar, path)
-    }
+class BossBarsConfiguration internal constructor(source: BossBarSource, countdowns: ResolvedCountdowns) {
+    constructor() : this(BossBarSource(emptySettings()), CountdownSource(emptySettings()).resolve())
 
+    internal val design = source.resolve(countdowns)
+    val textFormat = source.textFormat?.let { TextFormat.valueOf(it.name) }
+    val enabled = design.enabled
+    val updateIntervalMilliseconds = design.updateIntervalMilliseconds
+    val maxVisibleBars = design.maxVisibleBars
+    val bars = design.bars
+    internal val positions = bars.keys.withIndex().associate { it.value to it.index }
+    internal val displays = bars.mapValues { (id, bar) -> BossBarDisplays(bar, "bars.$id") }
     internal val allDisplays get() = displays.values.flatMap { it.all }
 }
 
 internal class BossBarDisplays(bar: BossBarDefinition, path: String) {
     val base = bar.display(path)
     val followedCountdown = base.followedCountdown
-    private val worlds = bar.worlds.mapValues { (world, settings) ->
-        val display = settings.resolve(bar).display("$path.worlds.$world")
+    private val worlds = bar.worlds.keys.associateWith { world ->
+        val display = bar.inWorld(world).display("$path.worlds.$world")
         require(display.followedCountdown == followedCountdown) {
             "${display.path}.progress.follow must preserve the bar's Countdown lifetime"
         }
@@ -54,64 +50,15 @@ internal class BossBarDisplays(bar: BossBarDefinition, path: String) {
     operator fun get(world: String) = worlds[world] ?: base
 }
 
-@Serializable
-class WorldBossBarConfiguration(
-    val enabled: Boolean? = null,
-    val order: Int? = null,
-    val mandatory: Boolean? = null,
-    val text: String? = null,
-    val color: String? = null,
-    val style: String? = null,
-    val progress: YamlNode? = null,
-    val effects: WorldBossBarEffects? = null,
-) {
-    internal fun resolve(base: BossBarDefinition) = base.copy(
-        enabled = enabled ?: base.enabled,
-        order = order ?: base.order,
-        mandatory = mandatory ?: base.mandatory,
-        text = text ?: base.text,
-        color = color ?: base.color,
-        style = style ?: base.style,
-        progress = progress ?: base.progress,
-        effects = BossBarEffects(
-            effects?.darkenSky ?: base.effects.darkenSky,
-            effects?.playMusic ?: base.effects.playMusic,
-            effects?.fog ?: base.effects.fog,
-        ),
-    )
-}
-
-@Serializable
-class WorldBossBarEffects(
-    val darkenSky: Boolean? = null,
-    val playMusic: Boolean? = null,
-    val fog: Boolean? = null,
-)
-
 internal fun BossBarDefinition.display(path: String): BossBarPresentation {
-    require(text.isNotBlank()) { "$path.text must not be blank" }
-    require((type == BossBarType.TIMED) == (duration != null)) {
-        "$path.duration is required for timed bars and must be omitted for other types"
-    }
-    val fill = when (val input = progress) {
-        null -> BossBarProgress(value = "100")
-        is YamlScalar -> BossBarProgress(value = input.content)
-        else -> input.decodeAt<BossBarProgress>("$path.progress")
-    }
-    fill.validate("$path.progress", type)
-    require(color.dynamic() || bossBarColor(color) != null) {
-        "$path.color must be one of ${BossBarColor.entries.joinToString { it.name.lowercase() }}"
-    }
-    require(style.dynamic() || bossBarStyle(style) != null) {
-        "$path.style must be one of ${BossBarStyle.entries.joinToString { it.name.lowercase().replace('_', '-') }}"
-    }
-    return BossBarPresentation(path, this, fill)
+    validate(path)
+    return BossBarPresentation(path, this, progress ?: Progress(value = "100"))
 }
 
 internal fun bossBarColor(input: String) = BossBarColor.entries.find { it.name.equals(input, ignoreCase = true) }
 internal fun bossBarStyle(input: String) = BossBarStyle.entries.find { it.name.equals(input.replace('-', '_'), ignoreCase = true) }
 
-internal class BossBarPresentation(val path: String, val bar: BossBarDefinition, val progress: BossBarProgress) {
+internal class BossBarPresentation(val path: String, val bar: BossBarDefinition, val progress: Progress) {
     val file = when {
         path.startsWith("bars.") -> ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME
         path.startsWith("welcome.") -> ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME
@@ -170,80 +117,4 @@ internal class BossBarPresentation(val path: String, val bar: BossBarDefinition,
     }
 }
 
-@Serializable
-internal class BossBarProgress(
-    val value: String? = null,
-    val current: String? = null,
-    val max: String? = null,
-    val countdown: String? = null,
-    val follow: Boolean = false,
-    val inverted: Boolean = false,
-    @TimeUnit("ticks or elapsed")
-    @Serializable(with = ActionbarDurationSerializer::class)
-    val transition: TitleManagerDuration? = null,
-) {
-    fun validate(path: String, type: BossBarType) {
-        require(!follow || (countdown != null && type == BossBarType.CONTROLLED)) {
-            "$path.follow requires a Countdown and a controlled bar without a duration"
-        }
-        if (countdown != null) {
-            require(validCountdownId(countdown)) { "$path.countdown requires a Countdown identifier" }
-            require(value == null && current == null && max == null) { "$path.countdown cannot be combined with value, current or max" }
-        } else if (value != null) {
-            require(current == null && max == null) { "$path uses either value or current and max" }
-            when (value) {
-                "remaining", "elapsed" -> require(type == BossBarType.TIMED) { "$path requires a timed bar for $value" }
-
-                else -> require(value.dynamic() || value.toDoubleOrNull()?.let { it in 0.0..100.0 } == true) {
-                    "$path must be between 0 and 100"
-                }
-            }
-        } else {
-            require(current != null && max != null) { "$path requires current and max" }
-            require(current.dynamic() || current.toDoubleOrNull()?.isFinite() == true) { "$path.current must be a number" }
-            require(max.dynamic() || max.toDoubleOrNull()?.let { it.isFinite() && it > 0 } == true) {
-                "$path.max must be a positive number"
-            }
-        }
-    }
-}
-
 internal fun String.dynamic() = "%{" in this || "${'$'}{" in this
-
-@Serializable
-enum class BossBarType {
-    @SerialName("persistent")
-    PERSISTENT,
-
-    @SerialName("timed")
-    TIMED,
-
-    @SerialName("controlled")
-    CONTROLLED,
-}
-
-@Serializable
-data class BossBarDefinition(
-    val enabled: Boolean = true,
-    val type: BossBarType = BossBarType.PERSISTENT,
-    @TimeUnit("ticks or elapsed")
-    @Serializable(with = ActionbarDurationSerializer::class)
-    val duration: TitleManagerDuration? = null,
-    val order: Int = 0,
-    val mandatory: Boolean = false,
-    val text: String,
-    val color: String = "white",
-    val style: String = "solid",
-    val progress: YamlNode? = null,
-    val effects: BossBarEffects = BossBarEffects(),
-    val worlds: Map<String, WorldBossBarConfiguration> = emptyMap(),
-) {
-    internal val enabledAnywhere get() = enabled || worlds.values.any { it.enabled == true }
-}
-
-@Serializable
-class BossBarEffects(
-    val darkenSky: Boolean = false,
-    val playMusic: Boolean = false,
-    val fog: Boolean = false,
-)

@@ -10,7 +10,6 @@ import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
 import dev.tarkan.titlemanager.bukkit.text.checkSpans
 import dev.tarkan.titlemanager.bukkit.text.createLint
 import dev.tarkan.titlemanager.engine.placeholder.AnimationCall
-import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
 import dev.tarkan.titlemanager.minecraft.authoring.Severity
 import dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
@@ -209,8 +208,9 @@ internal class FormattingSources(files: List<Path>, placeholders: PlaceholderCon
 
 internal fun ConfigurationManager.validateReferences(files: List<Path>) {
     if (!advancedConfiguration.usingConfig) return
-    val fields = loadedSidebar?.text.orEmpty().map { it.source() } + playerListConfiguration.design.activeFields + actionbarConfiguration.design.activeFields
-    val validator = DesignValidator()
+    val fields = loadedSidebar?.text.orEmpty().map { it.source() } + playerListConfiguration.design.activeFields +
+        actionbarConfiguration.design.activeFields + bossBarsConfiguration.design.activeFields
+    val validator = references
     DefaultAnimationFiles.FILE_NAMES.forEach { validator.effect(it.removeSuffix(".txt")) }
     // Only reachable files can block activation. Follow each file once, including cycles.
     val remaining = files.associateByTo(mutableMapOf()) { it.nameWithoutExtension.lowercase() }
