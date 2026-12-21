@@ -309,6 +309,7 @@ test("mobile routes fit the viewport and register their SDK controls", async ({ 
   ]) {
     await page.goto("/" + route + (route ? "/" : ""))
     await page.evaluate(() => document.fonts.ready)
+    if (route === "playground") await expect(page.locator("#scene .mc-title")).toBeAttached()
     if (route !== "docs" && route !== "reference" && route !== "developers") {
       const copy = (await page.locator("main, footer").allInnerTexts()).join(" ")
       if (
@@ -679,6 +680,7 @@ test("the Playground previews rotating items and location data with inline spinn
   page,
 }) => {
   await page.goto("/playground/")
+  await expect(page.locator("#scene .mc-title")).toBeVisible()
   await choose(page, "decoration", "gems")
   await expect(page.locator("#yaml")).toContainText("${spinner:[ticks=8]<sprite:item/diamond>")
   await expect(page.locator("#scene .mc-subtitle img").first()).toHaveAttribute(
@@ -696,6 +698,7 @@ test("the Playground previews rotating items and location data with inline spinn
     "/minecraft/item/emerald.png",
   )
   await page.goto("/playground/?feature=actionbar")
+  await expect(page.locator("#scene .mc-action")).toBeVisible()
   await choose(page, "reading", "rotate")
   await expect(page.locator("#yaml")).toContainText("${spinner:[ticks=32]%{biome};%{coordinates}")
   await expect(page.locator("#scene")).toContainText("Cherry Grove")
