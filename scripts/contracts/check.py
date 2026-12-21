@@ -83,6 +83,21 @@ def check_consumer(gradle, work):
     ]
     subprocess.run([*bukkit, f"-Prepository={repository}", ":bukkit:runPackaged"], cwd=ROOT, check=True)
 
+    embedded = work / "embedded"
+    shutil.copytree(
+        HERE / "embedded", embedded,
+        ignore=shutil.ignore_patterns("build", ".gradle"),
+    )
+    subprocess.run(
+        [
+            *gradle, "-p", embedded, f"-Prepository={repository}",
+            f"-PtitleManagerJvmVersion={version}",
+            f"-PtitleManagerPaperApiVersion={properties['titleManagerPaperApiVersion']}",
+            f"-PpluginJar={plugin}", "verifyArena", "verifyCoexistence",
+        ],
+        cwd=ROOT, check=True,
+    )
+
     broken = work / "missing-core"
     shutil.copytree(repository, broken)
     shutil.rmtree(broken / GROUP / "titlemanager-core-jvm")

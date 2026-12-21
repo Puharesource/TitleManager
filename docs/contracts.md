@@ -49,6 +49,10 @@ The default command fails if a target is unavailable. The Linux docs job explici
 
 The [Animation consumer](../engine/animation/README.md#register-and-test-extensions) runs external Kotlin and Java providers, including two previews with a shared scheduler, a third-party renderer and owner removal. Node runs a separate provider against the ES module. The three-target presentation comparison registers an effect, prepares it, closes the owner and engine, then samples the caller's retained timeline.
 
+## Embedded Bukkit plugin
+
+The independent [Arena example](../scripts/contracts/embedded/README.md) resolves only the published Bukkit Titles library and its dependencies. The check inspects the shaded classes and exercises timed delivery and cleanup on MockBukkit. A second process checks the registered service alongside the release JAR. Use the example's separate opt-in command for live Paper verification.
+
 ## Calls from an installed plugin
 
 The Bukkit plugin relocates Kotlin classes inside its JAR. Consumers compile against unshaded signatures. A signature that names a relocated class can compile successfully and then throw `NoSuchMethodError` on first use.
