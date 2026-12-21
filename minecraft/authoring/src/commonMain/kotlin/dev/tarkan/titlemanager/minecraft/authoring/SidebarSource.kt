@@ -123,6 +123,11 @@ class ResolvedSidebar internal constructor(settings: SidebarSettings, parent: Re
         else -> checkNotNull(parent).lines
     }
 
+    val lineCount get() = lines.size
+
+    /** Inspect every compiled alternative in authored order, including unused fallbacks. */
+    fun line(index: Int): SidebarLine = lines[index]
+
     val definition: SidebarDefinition = run {
         val builder = if (rows == null) SidebarDefinition.legacyBuilder() else SidebarDefinition.builder()
         builder.heading(heading).showScores(showScores)

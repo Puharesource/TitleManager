@@ -121,3 +121,12 @@ check(findings.single().code == "provider.unknown")
 A Player list world replaces the complete layout. Use `worlds: {}` to remove the implicit Nether layout. An Actionbar world inherits omitted settings. If several worlds enable the same inherited background, `activeFields` includes the authored text once at its original location. Named foreground messages remain available with the background disabled.
 
 Both update intervals count milliseconds. A named Actionbar duration accepts bare whole ticks, `20t` or elapsed units such as `1.5s`. Keep its `clock` when scheduling expiry. Omit the lifetime for native expiry or set `persistent: true` without a duration. [The packaged JSON example](../../scripts/contracts/consumer/json/src/commonMain/kotlin/ShopDemo.kt) checks both readers.
+
+## Reusing a Definition in an installed display
+
+The [Sidebar adapter](../../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/configuration/ScoreboardConfiguration.kt) illustrates the split between reading a design and binding a player.
+
+1. In the configuration loader, call `YamlReader.read(file.name, file.readText())` and `readExtensions(file.name, source)` once. Pass the original tree to the portable source model. Decode known settings strictly and preserve omissions until the parent is available. The model resolves world defaults and builds Definitions. The converter reads its proposal through the same model.
+2. Keep the original `SourceLocation` on each compiled field. Pass it to `ConfiguredText` so CLI Diagnostics point at the author’s field, including inherited text. For Sidebars, `ResolvedSidebar.line(index)` visits all alternatives in authored order. Use the host’s `ScoreStyleParser` overload for named styles. The shared reader checks the formatted sample contains only the supplied number.
+3. Validate references on startup and before activating a reload. Check unselected alternatives too. The host can register animation names on the configuration’s `DesignValidator` without executing them. Keep integration and rendering checks in the host.
+4. Read the selected Definition from the current configuration. Select fields for that connection’s capabilities and bind only those fields to player inputs. Keep display jobs and delivery caches scoped to the connection. When retiring a feature-specific configuration registration, update consumers to use the current configuration and test replacement, disconnect and reload through the installed service.

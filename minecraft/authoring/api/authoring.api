@@ -145,6 +145,7 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebar {
 	public final fun getContent ()Ljava/lang/String;
 	public final fun getDefinition ()Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;
 	public final fun getEnabled ()Z
+	public final fun getLineCount ()I
 	public final fun getMode ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
 	public final fun getRows ()Ljava/util/List;
 	public final fun getScoreStyle ()Ldev/tarkan/titlemanager/engine/text/RichStyle;
@@ -152,6 +153,7 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebar {
 	public final fun getShowScores ()Z
 	public final fun getTitle ()Ljava/lang/String;
 	public final fun getUpdateIntervalMilliseconds ()J
+	public final fun line (I)Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarLine;
 }
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars {

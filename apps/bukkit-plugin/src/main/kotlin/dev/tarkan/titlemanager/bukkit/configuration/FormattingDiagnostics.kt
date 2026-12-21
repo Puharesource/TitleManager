@@ -18,6 +18,7 @@ import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
+import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.time.Timing
 import java.nio.file.Path
 import kotlin.io.path.isDirectory
@@ -33,41 +34,10 @@ import kotlin.io.path.useLines
 internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String> = buildList {
     val animations = folder.resolve("animations")
     val files = if (animations.isDirectory()) animations.listDirectoryEntries("*.txt").filter { it.isRegularFile() } else emptyList()
-    DefaultAnimationFiles.FILE_NAMES.forEach { references.effect(it.removeSuffix(".txt")) }
-    files.forEach { references.effect(it.nameWithoutExtension) }
     val variables by lazy { variablePlaceholders(this@formattingWarnings) }
-    for ((name, icon) in namedStyles.icons) icon.compile(name, variables, placeholderConfiguration)
-    // Check syntax in all assets without requiring services for unused frames.
-    for (file in files) {
-        file.useLines { lines ->
-            lines.forEachIndexed { index, text ->
-                if ("%{" !in text) return@forEachIndexed
-                val nodes = IntermediaryParsedAnimationLine(Timing.default, text).parse()
-                try {
-                    for (node in nodes.filterIsInstance<IntermediaryVariablePlaceholderNode>()) variables.compilePipeline(node, placeholderConfiguration)
-                } catch (failure: IllegalArgumentException) {
-                    throw ConfigurationException("animations/${file.name}: frame ${index + 1}: ${failure.message}", failure)
-                }
-            }
-        }
-    }
+    inspectAssets(files) { variables }
     if (!advancedConfiguration.usingConfig) return@buildList
-    // Number styles are compiled separately from text spans. Only an exposed
-    // ordering score can display one, never a custom value or a hidden score.
-    fun inspectScores(sidebar: ScoreboardConfigurationPart, path: String) {
-        if (!sidebar.enabled || sidebar.textFormat == TextFormat.LEGACY) return
-        val layout = sidebar.layout.definition.layout(true)
-        for (index in 0 until layout.rowCount) {
-            if (layout.row(index).numeric?.style?.shadow == null) continue
-            val field = if (sidebar.rows?.get(index)?.scoreStyle == null) "scoreStyle" else "rows[$index].scoreStyle"
-            shadowSources += "$sidebarFile: $path$field"
-        }
-    }
-    loadedSidebar?.let { board ->
-        inspectScores(board, "")
-        board.worlds.forEach { (world, settings) -> inspectScores(settings, "worlds.$world.") }
-    }
-
+    inspectSidebarScores()
     val overrides = featureFormats()
     val sources = FormattingSources(files, placeholderConfiguration)
     allBossBarDisplays.forEach { it.validateFrames(sources.byName, sources.parser, inputs[it.file]) }
@@ -91,10 +61,57 @@ internal fun ConfigurationManager.formattingWarnings(folder: Path): List<String>
             }
         }
     }
-    for ((file, setting, text, usage) in RuntimeConfigurationValidator().configuredTextValues(this@formattingWarnings)) {
+    inspectDisplayFields(sources, overrides, ::add, ::inspect)
+}
+
+private fun ConfigurationManager.inspectAssets(files: List<Path>, variables: () -> VariablePlaceholderRegistry<PlayerContext>) {
+    DefaultAnimationFiles.FILE_NAMES.forEach { references.effect(it.removeSuffix(".txt")) }
+    files.forEach { references.effect(it.nameWithoutExtension) }
+    for ((name, icon) in namedStyles.icons) icon.compile(name, variables(), placeholderConfiguration)
+    // Check syntax in all assets without requiring services for unused frames.
+    for (file in files) {
+        file.useLines { lines ->
+            lines.forEachIndexed { index, text ->
+                if ("%{" !in text) return@forEachIndexed
+                val nodes = IntermediaryParsedAnimationLine(Timing.default, text).parse()
+                try {
+                    for (node in nodes.filterIsInstance<IntermediaryVariablePlaceholderNode>()) variables().compilePipeline(node, placeholderConfiguration)
+                } catch (failure: IllegalArgumentException) {
+                    throw ConfigurationException("animations/${file.name}: frame ${index + 1}: ${failure.message}", failure)
+                }
+            }
+        }
+    }
+}
+
+private fun ConfigurationManager.inspectSidebarScores() {
+    // Number styles are compiled separately from text spans. Only an exposed
+    // ordering score can display one, never a custom value or a hidden score.
+    fun inspectScores(sidebar: ScoreboardConfigurationPart, path: String) {
+        if (!sidebar.enabled || sidebar.textFormat == TextFormat.LEGACY) return
+        val layout = sidebar.layout.definition.layout(true)
+        for (index in 0 until layout.rowCount) {
+            if (layout.row(index).numeric?.style?.shadow == null) continue
+            val field = if (sidebar.rows?.get(index)?.scoreStyle == null) "scoreStyle" else "rows[$index].scoreStyle"
+            shadowSources += "$sidebarFile: $path$field"
+        }
+    }
+    loadedSidebar?.let { board ->
+        inspectScores(board, "")
+        board.worlds.forEach { (world, settings) -> inspectScores(settings, "worlds.$world.") }
+    }
+}
+
+private fun ConfigurationManager.inspectDisplayFields(
+    sources: FormattingSources,
+    overrides: Map<String, TextFormat?>,
+    warn: (String) -> Unit,
+    inspect: (String, String) -> Unit,
+) {
+    for ((file, setting, text, usage) in RuntimeConfigurationValidator().configuredTextValues(this)) {
         if (usage != ConfiguredText.Usage.DISPLAY) {
             if (sources.parser.parseLine(text).parse().any { it is IntermediaryAnimationPlaceholderNode }) {
-                add("$file: $setting: chat cannot animate in place. Only the first frame is sent.")
+                warn("$file: $setting: chat cannot animate in place. Only the first frame is sent.")
             }
             if (usage == ConfiguredText.Usage.CLICK_VALUE) continue
         }
