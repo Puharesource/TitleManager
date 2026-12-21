@@ -2,7 +2,6 @@ package dev.tarkan.titlemanager.bukkit.configuration
 
 import dev.tarkan.titlemanager.minecraft.authoring.SplitActionbar
 import dev.tarkan.titlemanager.minecraft.authoring.SplitTitle
-
 import kotlinx.serialization.Serializable
 import org.snakeyaml.engine.v2.common.FlowStyle
 import org.snakeyaml.engine.v2.common.ScalarStyle
@@ -11,7 +10,6 @@ import org.snakeyaml.engine.v2.nodes.ScalarNode
 import org.snakeyaml.engine.v2.nodes.Tag
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.createTempFile
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
@@ -114,7 +112,8 @@ private fun MappingNode.greeting(title: SplitTitle?, bar: SplitActionbar?) {
         put("text", quotedText(bar.title))
         put("delay", duration("${bar.delayMilliseconds}ms"))
         bar.duration?.let {
-            put("duration", duration(it.configString()))
+            val declared = checkNotNull(bar.durationSource).value.trim()
+            put("duration", duration(if (declared.all(Char::isDigit)) it.configString() else declared))
         }
     }
 }

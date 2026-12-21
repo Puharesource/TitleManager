@@ -161,3 +161,38 @@ A progress link reads a named timer. Set `follow: true` only on a controlled bar
 Resolve timer definitions, bar links and message references before changing the active configuration. Validate reachable expressions with the same engine and candidate animation files. Keep this work on the load path. Share the resolved definitions across viewers. A player joining should only need an Instance and the applicable world settings.
 
 The installed host transfers configured timelines and their clock through `CountdownService`. Close subscriptions on the retiring service before binding replacements. Attach `BossBarActivations` after the new timer service so the first frame uses the current reading. Retain the plugin's independently owned timers and activation handles. [LinkedClocksTest](../../apps/hud-simulation/src/test/kotlin/LinkedClocksTest.kt) covers three reloads, a rejected candidate, work after expiry and the differing finish times. A broader reload coordinator should keep those ordering and ownership guarantees.
+
+## Resolve Welcomes and Announcements
+
+Give both readers one `MessageLibrary` per configuration. Pass the resolved Actionbars, Boss bars and Countdowns when messages refer to them. Use `MessageLibrary()` for standalone designs without references. The [JSON consumer](../../scripts/contracts/consumer/json/src/commonMain/kotlin/ShopDemo.kt) shows the whole setup.
+
+```kotlin
+val library = MessageLibrary(actions, bars, clocks)
+val greeting = YamlReader.read("welcome.yml", """
+    variants:
+      offer: {actionbar: {reference: offer, delay: 4t}}
+    firstJoin: {title: Hello}
+""".trimIndent())
+val welcome = WelcomeSource(greeting).resolve(library)
+check(welcome.firstJoin.variants.getValue("default").message.title == "Hello")
+
+val news = YamlReader.read("announcements.yml", """
+    messages:
+      offer: {title: Sale, delay: 1s}
+    schedules:
+      shop:
+        interval: 60s
+        messages: [{reference: offer, delay: 0t}]
+""".trimIndent())
+val announcements = AnnouncementSource(news).resolve(library)
+check(announcements.messages.getValue("offer").message.delay == TitleManagerDuration.seconds(1))
+check(announcements.schedules.getValue("shop").messages.single().message.delay == TitleManagerDuration.ticks(0))
+```
+
+- A direct greeting replaces inherited variants. Otherwise, omitted settings inherit from the parent. Select the first visit before world-specific join settings. Use `worlds[world]?.onEnter` only for world changes. For older split files, call `SplitWelcomeSource(document).titles()` or `.actionbars()` separately. Each half has its own `firstJoin`, `onJoin(world)` and `worlds[world]` for entry.
+- Each schedule applies its defaults, the named definition and then local changes. Keep selection history per schedule. For a Countdown event pass its source value to `announcements.resolve(event)`. Missing links report `announcement.missing`, `actionbar.missing`, `bossbar.missing` or `countdown.missing` through `SourceException.diagnostic`. Validate all variants and manual messages before activation.
+- Preview with `--welcome=preview` or `--announcements=preview`. Welcome conversion creates a unified file and retains the split sources. Announcement conversion backs up the selected file on apply. Legacy `interval: 60` counts 1,200 ticks. At 10 TPS that takes 120 seconds. Conversion writes `60s` for 60 elapsed seconds. Title phases stay in ticks. See [ADR 0011](../../docs/adr/0011-preserve-the-clock-of-shared-durations.md).
+
+### Reload integration for #809
+
+Resolve the complete candidate and validate reachable animations before detaching anything. Keep the current announcement service for plugin registrations. Attach its new displays and settings before starting schedules, preserving histories by schedule ID. Close pending configuration-owned visits when replacing the listener. Keep programmatic Countdown deadlines and owner registrations across a Welcome edit. [MessageReloadTest](../../apps/hud-simulation/src/test/kotlin/MessageReloadTest.kt) verifies that a rejected edit leaves pending work intact.

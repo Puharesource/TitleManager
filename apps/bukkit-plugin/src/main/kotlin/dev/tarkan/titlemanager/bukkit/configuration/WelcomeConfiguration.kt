@@ -1,10 +1,10 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.minecraft.authoring.ResolvedWelcomes
 import dev.tarkan.titlemanager.minecraft.hud.welcome.Welcome
 import dev.tarkan.titlemanager.selection.SelectionEntry
 import dev.tarkan.titlemanager.selection.SelectionStrategy
 import dev.tarkan.titlemanager.selection.SelectionWarning
-import dev.tarkan.titlemanager.minecraft.authoring.ResolvedWelcomes
 import dev.tarkan.titlemanager.minecraft.authoring.WelcomeContext as DesignContext
 
 internal class WorldWelcomes(val onJoin: WelcomeContext, val onEnter: WelcomeContext)
@@ -34,7 +34,7 @@ internal class WelcomeContext(private val design: DesignContext, adapter: Messag
 
 internal class WelcomeCatalog(design: ResolvedWelcomes, bars: BossBarsConfiguration, adapter: MessageAdapter) {
     val text = design.authored.flatMap { it.configuredText() }
-    val bossBars = design.authored.mapNotNull { adapter.display(it).bossBar?.displays?.base }
+    val bossBars = design.authored.mapNotNull { it.bossBar?.definition?.display("${it.path}.bossBar") }
     val textFormat = design.textFormat?.let { TextFormat.valueOf(it.name) }
     val actionbarTextFormat = design.actionbarTextFormat?.let { TextFormat.valueOf(it.name) }
     val default = WelcomeContext(design.default, adapter)

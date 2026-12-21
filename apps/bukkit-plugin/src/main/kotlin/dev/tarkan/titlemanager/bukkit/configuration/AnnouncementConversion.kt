@@ -14,7 +14,10 @@ data class AnnouncementConversion(val proposed: String, val applied: Boolean, va
 
 internal fun convertAnnouncements(source: String, config: AnnouncerConfiguration): String {
     val root = parseMapping(source)
-    root.value.removeAll { (it.keyNode as ScalarNode).value == "announcements" }
+    val original = root.value.toList()
+    val legacySection = original.single { (it.keyNode as ScalarNode).value == "announcements" }
+    val existing = original.find { (it.keyNode as ScalarNode).value == "schedules" }
+    root.value.remove(legacySection)
     val schedules = root.mapping("schedules")
     for ((id, legacy) in config.announcements) {
         require(id !in config.schedules) { "Rename announcements.$id before conversion. schedules.$id already exists." }
@@ -37,7 +40,24 @@ internal fun convertAnnouncements(source: String, config: AnnouncerConfiguration
         }
         schedule.put("messages", SequenceNode(Tag.SEQ, entries, FlowStyle.BLOCK))
     }
-    return root.renderYaml()
+    // Splice whole block sections only. Preserve spacing, comments and extension trees
+    // outside the changed sections. Inline root mappings need the YAML emitter.
+    if (root.flowStyle != FlowStyle.BLOCK || original.any { it.keyNode.startMark.orElse(null)?.column != 0 }) {
+        return root.renderYaml()
+    }
+    val lines = source.lines().toMutableList()
+    val replacement = MappingNode(Tag.MAP, mutableListOf(), FlowStyle.BLOCK)
+    replacement.put("schedules", schedules)
+    val changes = listOfNotNull(legacySection, existing).sortedByDescending { it.keyNode.startMark.get().line }
+    for (section in changes) {
+        val start = section.keyNode.startMark.get().line
+        val next = original.getOrNull(original.indexOf(section) + 1)
+        var end = next?.keyNode?.startMark?.get()?.line ?: lines.size
+        while (end > start && (lines[end - 1].isBlank() || lines[end - 1].trimStart().startsWith('#') || lines[end - 1] == "...")) end--
+        lines.subList(start, end).clear()
+        if (section === (existing ?: legacySection)) lines.addAll(start, replacement.renderYaml().trimEnd('\n').lines())
+    }
+    return lines.joinToString(if ("\r\n" in source) "\r\n" else "\n")
 }
 
 private fun duration(value: String) = ScalarNode(Tag.STR, value, ScalarStyle.PLAIN)

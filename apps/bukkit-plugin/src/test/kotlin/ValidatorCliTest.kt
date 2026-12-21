@@ -739,10 +739,10 @@ class ValidatorCliTest {
         val target = candidate.resolve("welcome.yml")
         val before = "title: ''\nsubtitle: '&aHi'\ndelayMilliseconds: 175\nfadeIn: 4\nstay: 55\nfadeOut: 0\nworlds: {}"
         title.writeText(before)
-        bar.writeText("title: Ready\ndelayMilliseconds: 700\nduration: 12t\nworlds: {}")
+        bar.writeText("title: Ready\ndelayMilliseconds: 700\nduration: 12t\nfirstJoin: {duration: 1.5s}\nworlds: {}")
         val result = report(candidate, 0, "--welcome=preview")
         val proposed = result.getValue("welcomeConversion").jsonObject.getValue("proposed").jsonPrimitive.content
-        for (field in listOf("title: \"\"", "&aHi", "175ms", "4t", "55t", "0t", "Ready", "700ms", "12t", "firstJoin")) {
+        for (field in listOf("title: \"\"", "&aHi", "175ms", "4t", "55t", "0t", "Ready", "700ms", "12t", "firstJoin", "duration: 1.5s")) {
             assertContains(proposed, field)
         }
         assertTrue("nether-world" !in proposed)
@@ -789,8 +789,12 @@ class ValidatorCliTest {
                 timings: {fadeIn: 20, stay: 75, fadeOut: 0}
                 titles: ["&aHello<nl>World"]
                 actionbar: [Welcome]
-            messages: {info: {chat: [Tip]}}
+            # Leave manual settings as written
+            messages:  {info: {chat: [Tip]}} # comment
             schedules: {tips: {interval: 1h, messages: [info]}}
+            extensions:
+              shop:theme:
+                color:   orange
             """.trimIndent(),
         )
         val before = file.readText()
@@ -807,6 +811,8 @@ class ValidatorCliTest {
         assertContains(invokeCli(candidate, 0, "--announcements=apply"), "Applied announcer.yml")
         assertEquals(proposed, file.readText())
         assertEquals(before, backup.readText())
+        assertContains(proposed, "# Leave manual settings as written\nmessages:  {info: {chat: [Tip]}} # comment")
+        assertContains(proposed, "color:   orange")
         assertContains(validate(candidate, 0, "--announcements=apply"), "No legacy Announcement")
         report(candidate, 0)
     }

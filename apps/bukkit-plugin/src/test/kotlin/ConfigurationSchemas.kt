@@ -107,6 +107,16 @@ private fun SerialDescriptor.schema(field: String = "", example: Any? = null, ro
                     putJsonArray("max") { add("current") }
                 }
             }
+            if ("variants" in elementNames) {
+                putJsonObject("not") {
+                    putJsonArray("required") { add("variants") }
+                    putJsonArray("anyOf") {
+                        for (part in listOf("title", "subtitle", "actionbar", "bossBar")) {
+                            addJsonObject { putJsonArray("required") { add(part) } }
+                        }
+                    }
+                }
+            }
             if ("rows" in elementNames && "content" in elementNames) {
                 putJsonObject("not") {
                     putJsonArray("required") {
@@ -176,6 +186,8 @@ private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject =
     val key = getElementName(i)
     val unit = getElementAnnotations(i).filterIsInstance<TimeUnit>().singleOrNull()?.name
     sidebarInterval(this@propertySchema, key)
+    if (key == "weight") put("exclusiveMinimum", 0)
+    if (key == "interval" && unit == "seconds") put("minimum", 1)
     // Fresh-install values can differ from the fallback used when an existing file omits a key.
     when (example) {
         is String -> putJsonArray("examples") { add(example) }
@@ -189,7 +201,7 @@ private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject =
                 add("integer")
                 add("string")
             }
-            put("minimum", 0)
+            put("minimum", if (key == "interval") 1 else 0)
         }
 
         key == "selection" -> choices(SelectionStrategy.entries.map { it.name.lowercase() })

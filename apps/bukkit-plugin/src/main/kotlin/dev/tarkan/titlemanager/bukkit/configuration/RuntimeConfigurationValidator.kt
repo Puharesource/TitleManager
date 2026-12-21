@@ -1,8 +1,5 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import dev.tarkan.titlemanager.minecraft.authoring.SplitActionbar
-import dev.tarkan.titlemanager.minecraft.authoring.SplitTitle
-
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
@@ -16,6 +13,8 @@ import dev.tarkan.titlemanager.minecraft.authoring.Diagnostic
 import dev.tarkan.titlemanager.minecraft.authoring.Severity
 import dev.tarkan.titlemanager.minecraft.authoring.SourceLocation
 import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
+import dev.tarkan.titlemanager.minecraft.authoring.SplitActionbar
+import dev.tarkan.titlemanager.minecraft.authoring.SplitTitle
 import dev.tarkan.titlemanager.minecraft.authoring.Stage
 import dev.tarkan.titlemanager.minecraft.authoring.requirement
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition

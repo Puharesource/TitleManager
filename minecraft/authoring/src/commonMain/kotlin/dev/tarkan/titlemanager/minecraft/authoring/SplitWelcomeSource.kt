@@ -47,6 +47,7 @@ class SplitActionbar internal constructor(fields: Map<String, SourceValue>) {
     val delayMilliseconds = fields["delayMilliseconds"]?.milliseconds("actionbar") ?: 1000L
     val title = fields["title"]?.text() ?: "Welcome to My Server"
     val duration = fields["duration"]?.optional()?.duration()
+    val durationSource = fields["duration"] as? SourceValue.Scalar
 }
 
 private fun SourceValue.milliseconds(part: String) = long().also {

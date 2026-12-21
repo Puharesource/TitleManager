@@ -6,7 +6,6 @@ import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleHandle
 import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions
 import dev.tarkan.titlemanager.bukkit.api.Announcements
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementEntry
-import dev.tarkan.titlemanager.minecraft.authoring.LegacyAnnouncement
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.Audience
@@ -17,6 +16,7 @@ import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.minecraft.announcement.AnnouncementRun
 import dev.tarkan.titlemanager.minecraft.announcement.AnnouncementSchedule
 import dev.tarkan.titlemanager.minecraft.announcement.AnnouncementTime
+import dev.tarkan.titlemanager.minecraft.authoring.LegacyAnnouncement
 import dev.tarkan.titlemanager.selection.SelectionEntry
 import dev.tarkan.titlemanager.selection.SelectionHistory
 import dev.tarkan.titlemanager.time.CountdownClock

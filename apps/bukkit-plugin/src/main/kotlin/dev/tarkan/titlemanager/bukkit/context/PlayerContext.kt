@@ -32,7 +32,6 @@ import dev.tarkan.titlemanager.bukkit.configuration.SidebarTemplate
 import dev.tarkan.titlemanager.bukkit.configuration.checkSidebarField
 import dev.tarkan.titlemanager.bukkit.configuration.sidebarField
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
-import dev.tarkan.titlemanager.minecraft.authoring.SplitActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.prepare
 import dev.tarkan.titlemanager.bukkit.diagnostics.BossBarSupport
 import dev.tarkan.titlemanager.bukkit.diagnostics.ExternalLookupCosts
@@ -63,6 +62,7 @@ import dev.tarkan.titlemanager.bukkit.text.toComponent
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitleRoute
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
+import dev.tarkan.titlemanager.minecraft.authoring.SplitActionbar
 import dev.tarkan.titlemanager.minecraft.hud.actionbar.ActionbarTimeline
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarLine

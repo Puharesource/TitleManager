@@ -51,6 +51,19 @@ final enum class dev.tarkan.titlemanager.minecraft.authoring/CountdownScope : ko
     final fun values(): kotlin/Array<dev.tarkan.titlemanager.minecraft.authoring/CountdownScope> // dev.tarkan.titlemanager.minecraft.authoring/CountdownScope.values|values#static(){}[0]
 }
 
+final enum class dev.tarkan.titlemanager.minecraft.authoring/MessageSelection : kotlin/Enum<dev.tarkan.titlemanager.minecraft.authoring/MessageSelection> { // dev.tarkan.titlemanager.minecraft.authoring/MessageSelection|null[0]
+    enum entry RANDOM // dev.tarkan.titlemanager.minecraft.authoring/MessageSelection.RANDOM|null[0]
+    enum entry SEQUENTIAL // dev.tarkan.titlemanager.minecraft.authoring/MessageSelection.SEQUENTIAL|null[0]
+    enum entry SHUFFLE // dev.tarkan.titlemanager.minecraft.authoring/MessageSelection.SHUFFLE|null[0]
+    enum entry WEIGHTED // dev.tarkan.titlemanager.minecraft.authoring/MessageSelection.WEIGHTED|null[0]
+
+    final val entries // dev.tarkan.titlemanager.minecraft.authoring/MessageSelection.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.minecraft.authoring/MessageSelection> // dev.tarkan.titlemanager.minecraft.authoring/MessageSelection.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.tarkan.titlemanager.minecraft.authoring/MessageSelection // dev.tarkan.titlemanager.minecraft.authoring/MessageSelection.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.tarkan.titlemanager.minecraft.authoring/MessageSelection> // dev.tarkan.titlemanager.minecraft.authoring/MessageSelection.values|values#static(){}[0]
+}
+
 final enum class dev.tarkan.titlemanager.minecraft.authoring/Severity : kotlin/Enum<dev.tarkan.titlemanager.minecraft.authoring/Severity> { // dev.tarkan.titlemanager.minecraft.authoring/Severity|null[0]
     enum entry ERROR // dev.tarkan.titlemanager.minecraft.authoring/Severity.ERROR|null[0]
     enum entry UNCHECKED // dev.tarkan.titlemanager.minecraft.authoring/Severity.UNCHECKED|null[0]
@@ -109,6 +122,19 @@ final class <#A: kotlin/Any> dev.tarkan.titlemanager.minecraft.authoring/Extensi
     final fun register(dev.tarkan.titlemanager.engine.animation/AnimationEngine.Owner) // dev.tarkan.titlemanager.minecraft.authoring/ExtensionSection.register|register(dev.tarkan.titlemanager.engine.animation.AnimationEngine.Owner){}[0]
 }
 
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomes { // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomes|null[0]
+    final val firstJoin // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomes.firstJoin|{}firstJoin[0]
+        final fun <get-firstJoin>(): #A // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomes.firstJoin.<get-firstJoin>|<get-firstJoin>(){}[0]
+    final val main // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomes.main|{}main[0]
+        final fun <get-main>(): #A // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomes.main.<get-main>|<get-main>(){}[0]
+    final val textFormat // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomes.textFormat|{}textFormat[0]
+        final fun <get-textFormat>(): dev.tarkan.titlemanager.minecraft.formatting/TextMode? // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomes.textFormat.<get-textFormat>|<get-textFormat>(){}[0]
+    final val worlds // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomes.worlds|{}worlds[0]
+        final fun <get-worlds>(): kotlin.collections/Map<kotlin/String, #A> // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomes.worlds.<get-worlds>|<get-worlds>(){}[0]
+
+    final fun onJoin(kotlin/String): #A // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomes.onJoin|onJoin(kotlin.String){}[0]
+}
+
 final class dev.tarkan.titlemanager.minecraft.authoring/ActionbarSource { // dev.tarkan.titlemanager.minecraft.authoring/ActionbarSource|null[0]
     constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/SourceValue) // dev.tarkan.titlemanager.minecraft.authoring/ActionbarSource.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.SourceValue){}[0]
 
@@ -118,6 +144,35 @@ final class dev.tarkan.titlemanager.minecraft.authoring/ActionbarSource { // dev
         final fun <get-textFormat>(): dev.tarkan.titlemanager.minecraft.formatting/TextMode? // dev.tarkan.titlemanager.minecraft.authoring/ActionbarSource.textFormat.<get-textFormat>|<get-textFormat>(){}[0]
 
     final fun resolve(dev.tarkan.titlemanager.minecraft.formatting/TextMode): dev.tarkan.titlemanager.minecraft.authoring/ResolvedActionbars // dev.tarkan.titlemanager.minecraft.authoring/ActionbarSource.resolve|resolve(dev.tarkan.titlemanager.minecraft.formatting.TextMode){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/AnnouncementChat { // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementChat|null[0]
+    final val click // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementChat.click|{}click[0]
+        final fun <get-click>(): dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction? // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementChat.click.<get-click>|<get-click>(){}[0]
+    final val hover // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementChat.hover|{}hover[0]
+        final fun <get-hover>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementChat.hover.<get-hover>|<get-hover>(){}[0]
+    final val text // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementChat.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementChat.text.<get-text>|<get-text>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/AnnouncementEntry { // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementEntry|null[0]
+    final val chat // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementEntry.chat|{}chat[0]
+        final fun <get-chat>(): kotlin.collections/List<dev.tarkan.titlemanager.minecraft.authoring/AnnouncementChat> // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementEntry.chat.<get-chat>|<get-chat>(){}[0]
+    final val id // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementEntry.id|{}id[0]
+        final fun <get-id>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementEntry.id.<get-id>|<get-id>(){}[0]
+    final val message // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementEntry.message|{}message[0]
+        final fun <get-message>(): dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementEntry.message.<get-message>|<get-message>(){}[0]
+    final val weight // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementEntry.weight|{}weight[0]
+        final fun <get-weight>(): kotlin/Double // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementEntry.weight.<get-weight>|<get-weight>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/AnnouncementSource { // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementSource|null[0]
+    constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/SourceValue) // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementSource.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.SourceValue){}[0]
+
+    final val source // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementSource.source|{}source[0]
+        final fun <get-source>(): dev.tarkan.titlemanager.minecraft.authoring/SourceValue // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementSource.source.<get-source>|<get-source>(){}[0]
+
+    final fun resolve(dev.tarkan.titlemanager.minecraft.authoring/MessageLibrary): dev.tarkan.titlemanager.minecraft.authoring/ResolvedAnnouncements // dev.tarkan.titlemanager.minecraft.authoring/AnnouncementSource.resolve|resolve(dev.tarkan.titlemanager.minecraft.authoring.MessageLibrary){}[0]
 }
 
 final class dev.tarkan.titlemanager.minecraft.authoring/BossBarDefinition { // dev.tarkan.titlemanager.minecraft.authoring/BossBarDefinition|null[0]
@@ -205,6 +260,25 @@ final class dev.tarkan.titlemanager.minecraft.authoring/BossBarSource { // dev.t
         final fun <get-textFormat>(): dev.tarkan.titlemanager.minecraft.formatting/TextMode? // dev.tarkan.titlemanager.minecraft.authoring/BossBarSource.textFormat.<get-textFormat>|<get-textFormat>(){}[0]
 
     final fun resolve(dev.tarkan.titlemanager.minecraft.authoring/ResolvedCountdowns): dev.tarkan.titlemanager.minecraft.authoring/ResolvedBossBars // dev.tarkan.titlemanager.minecraft.authoring/BossBarSource.resolve|resolve(dev.tarkan.titlemanager.minecraft.authoring.ResolvedCountdowns){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction { // dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction|null[0]
+    final val action // dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.action|{}action[0]
+        final fun <get-action>(): dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.Action // dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.action.<get-action>|<get-action>(){}[0]
+    final val value // dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.value|{}value[0]
+        final fun <get-value>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.value.<get-value>|<get-value>(){}[0]
+
+    final enum class Action : kotlin/Enum<dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.Action> { // dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.Action|null[0]
+        enum entry COPY_TO_CLIPBOARD // dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.Action.COPY_TO_CLIPBOARD|null[0]
+        enum entry OPEN_URL // dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.Action.OPEN_URL|null[0]
+        enum entry SUGGEST_COMMAND // dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.Action.SUGGEST_COMMAND|null[0]
+
+        final val entries // dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.Action.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.Action> // dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.Action.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.Action // dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.Action.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.Action> // dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction.Action.values|values#static(){}[0]
+    }
 }
 
 final class dev.tarkan.titlemanager.minecraft.authoring/CountdownDefinition { // dev.tarkan.titlemanager.minecraft.authoring/CountdownDefinition|null[0]
@@ -321,6 +395,65 @@ final class dev.tarkan.titlemanager.minecraft.authoring/ExtensionSettings { // d
     }
 }
 
+final class dev.tarkan.titlemanager.minecraft.authoring/LegacyAnnouncement { // dev.tarkan.titlemanager.minecraft.authoring/LegacyAnnouncement|null[0]
+    final val actionbar // dev.tarkan.titlemanager.minecraft.authoring/LegacyAnnouncement.actionbar|{}actionbar[0]
+        final fun <get-actionbar>(): kotlin.collections/List<kotlin/String> // dev.tarkan.titlemanager.minecraft.authoring/LegacyAnnouncement.actionbar.<get-actionbar>|<get-actionbar>(){}[0]
+    final val interval // dev.tarkan.titlemanager.minecraft.authoring/LegacyAnnouncement.interval|{}interval[0]
+        final fun <get-interval>(): kotlin/Long // dev.tarkan.titlemanager.minecraft.authoring/LegacyAnnouncement.interval.<get-interval>|<get-interval>(){}[0]
+    final val intervalTicks // dev.tarkan.titlemanager.minecraft.authoring/LegacyAnnouncement.intervalTicks|{}intervalTicks[0]
+        final fun <get-intervalTicks>(): kotlin/Long // dev.tarkan.titlemanager.minecraft.authoring/LegacyAnnouncement.intervalTicks.<get-intervalTicks>|<get-intervalTicks>(){}[0]
+    final val timings // dev.tarkan.titlemanager.minecraft.authoring/LegacyAnnouncement.timings|{}timings[0]
+        final fun <get-timings>(): dev.tarkan.titlemanager.minecraft.authoring/LegacyTimings // dev.tarkan.titlemanager.minecraft.authoring/LegacyAnnouncement.timings.<get-timings>|<get-timings>(){}[0]
+    final val titles // dev.tarkan.titlemanager.minecraft.authoring/LegacyAnnouncement.titles|{}titles[0]
+        final fun <get-titles>(): kotlin.collections/List<kotlin/String> // dev.tarkan.titlemanager.minecraft.authoring/LegacyAnnouncement.titles.<get-titles>|<get-titles>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/LegacyTimings { // dev.tarkan.titlemanager.minecraft.authoring/LegacyTimings|null[0]
+    final val fadeIn // dev.tarkan.titlemanager.minecraft.authoring/LegacyTimings.fadeIn|{}fadeIn[0]
+        final fun <get-fadeIn>(): kotlin/Int // dev.tarkan.titlemanager.minecraft.authoring/LegacyTimings.fadeIn.<get-fadeIn>|<get-fadeIn>(){}[0]
+    final val fadeOut // dev.tarkan.titlemanager.minecraft.authoring/LegacyTimings.fadeOut|{}fadeOut[0]
+        final fun <get-fadeOut>(): kotlin/Int // dev.tarkan.titlemanager.minecraft.authoring/LegacyTimings.fadeOut.<get-fadeOut>|<get-fadeOut>(){}[0]
+    final val stay // dev.tarkan.titlemanager.minecraft.authoring/LegacyTimings.stay|{}stay[0]
+        final fun <get-stay>(): kotlin/Int // dev.tarkan.titlemanager.minecraft.authoring/LegacyTimings.stay.<get-stay>|<get-stay>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar { // dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar|null[0]
+    final val animationMode // dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar.animationMode|{}animationMode[0]
+        final fun <get-animationMode>(): dev.tarkan.titlemanager.minecraft.authoring/ActionbarMode? // dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar.animationMode.<get-animationMode>|<get-animationMode>(){}[0]
+    final val delay // dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar.delay|{}delay[0]
+        final fun <get-delay>(): dev.tarkan.titlemanager.time/TitleManagerDuration? // dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar.delay.<get-delay>|<get-delay>(){}[0]
+    final val duration // dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar.duration|{}duration[0]
+        final fun <get-duration>(): dev.tarkan.titlemanager.time/TitleManagerDuration? // dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar.duration.<get-duration>|<get-duration>(){}[0]
+    final val expiration // dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar.expiration|{}expiration[0]
+        final fun <get-expiration>(): dev.tarkan.titlemanager.minecraft.authoring/ActionbarExpiration? // dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar.expiration.<get-expiration>|<get-expiration>(){}[0]
+    final val persistent // dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar.persistent|{}persistent[0]
+        final fun <get-persistent>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar.persistent.<get-persistent>|<get-persistent>(){}[0]
+    final val reference // dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar.reference|{}reference[0]
+        final fun <get-reference>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar.reference.<get-reference>|<get-reference>(){}[0]
+    final val text // dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar.text.<get-text>|<get-text>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/MessageBossBar { // dev.tarkan.titlemanager.minecraft.authoring/MessageBossBar|null[0]
+    final val definition // dev.tarkan.titlemanager.minecraft.authoring/MessageBossBar.definition|{}definition[0]
+        final fun <get-definition>(): dev.tarkan.titlemanager.minecraft.authoring/BossBarDefinition // dev.tarkan.titlemanager.minecraft.authoring/MessageBossBar.definition.<get-definition>|<get-definition>(){}[0]
+    final val delay // dev.tarkan.titlemanager.minecraft.authoring/MessageBossBar.delay|{}delay[0]
+        final fun <get-delay>(): dev.tarkan.titlemanager.time/TitleManagerDuration? // dev.tarkan.titlemanager.minecraft.authoring/MessageBossBar.delay.<get-delay>|<get-delay>(){}[0]
+    final val id // dev.tarkan.titlemanager.minecraft.authoring/MessageBossBar.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/MessageBossBar.id.<get-id>|<get-id>(){}[0]
+    final val localText // dev.tarkan.titlemanager.minecraft.authoring/MessageBossBar.localText|{}localText[0]
+        final fun <get-localText>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/MessageBossBar.localText.<get-localText>|<get-localText>(){}[0]
+    final val reference // dev.tarkan.titlemanager.minecraft.authoring/MessageBossBar.reference|{}reference[0]
+        final fun <get-reference>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.authoring/MessageBossBar.reference.<get-reference>|<get-reference>(){}[0]
+
+    final fun applyTo(dev.tarkan.titlemanager.minecraft.authoring/BossBarDefinition): dev.tarkan.titlemanager.minecraft.authoring/BossBarDefinition // dev.tarkan.titlemanager.minecraft.authoring/MessageBossBar.applyTo|applyTo(dev.tarkan.titlemanager.minecraft.authoring.BossBarDefinition){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/MessageLibrary { // dev.tarkan.titlemanager.minecraft.authoring/MessageLibrary|null[0]
+    constructor <init>() // dev.tarkan.titlemanager.minecraft.authoring/MessageLibrary.<init>|<init>(){}[0]
+    constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/ResolvedActionbars, dev.tarkan.titlemanager.minecraft.authoring/ResolvedBossBars, dev.tarkan.titlemanager.minecraft.authoring/ResolvedCountdowns) // dev.tarkan.titlemanager.minecraft.authoring/MessageLibrary.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.ResolvedActionbars;dev.tarkan.titlemanager.minecraft.authoring.ResolvedBossBars;dev.tarkan.titlemanager.minecraft.authoring.ResolvedCountdowns){}[0]
+}
+
 final class dev.tarkan.titlemanager.minecraft.authoring/PlayerListSource { // dev.tarkan.titlemanager.minecraft.authoring/PlayerListSource|null[0]
     constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/SourceValue) // dev.tarkan.titlemanager.minecraft.authoring/PlayerListSource.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.SourceValue){}[0]
 
@@ -358,6 +491,21 @@ final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedActionbars { // 
         final fun <get-worlds>(): kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/ResolvedBackground> // dev.tarkan.titlemanager.minecraft.authoring/ResolvedActionbars.worlds.<get-worlds>|<get-worlds>(){}[0]
 }
 
+final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedAnnouncements { // dev.tarkan.titlemanager.minecraft.authoring/ResolvedAnnouncements|null[0]
+    final val announcements // dev.tarkan.titlemanager.minecraft.authoring/ResolvedAnnouncements.announcements|{}announcements[0]
+        final fun <get-announcements>(): kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/LegacyAnnouncement> // dev.tarkan.titlemanager.minecraft.authoring/ResolvedAnnouncements.announcements.<get-announcements>|<get-announcements>(){}[0]
+    final val enabled // dev.tarkan.titlemanager.minecraft.authoring/ResolvedAnnouncements.enabled|{}enabled[0]
+        final fun <get-enabled>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/ResolvedAnnouncements.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val messages // dev.tarkan.titlemanager.minecraft.authoring/ResolvedAnnouncements.messages|{}messages[0]
+        final fun <get-messages>(): kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/AnnouncementEntry> // dev.tarkan.titlemanager.minecraft.authoring/ResolvedAnnouncements.messages.<get-messages>|<get-messages>(){}[0]
+    final val schedules // dev.tarkan.titlemanager.minecraft.authoring/ResolvedAnnouncements.schedules|{}schedules[0]
+        final fun <get-schedules>(): kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule> // dev.tarkan.titlemanager.minecraft.authoring/ResolvedAnnouncements.schedules.<get-schedules>|<get-schedules>(){}[0]
+    final val textFormat // dev.tarkan.titlemanager.minecraft.authoring/ResolvedAnnouncements.textFormat|{}textFormat[0]
+        final fun <get-textFormat>(): dev.tarkan.titlemanager.minecraft.formatting/TextMode? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedAnnouncements.textFormat.<get-textFormat>|<get-textFormat>(){}[0]
+
+    final fun resolve(dev.tarkan.titlemanager.minecraft.authoring/SourceValue): dev.tarkan.titlemanager.minecraft.authoring/AnnouncementEntry // dev.tarkan.titlemanager.minecraft.authoring/ResolvedAnnouncements.resolve|resolve(dev.tarkan.titlemanager.minecraft.authoring.SourceValue){}[0]
+}
+
 final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedBackground { // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBackground|null[0]
     final val animationMode // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBackground.animationMode|{}animationMode[0]
         final fun <get-animationMode>(): dev.tarkan.titlemanager.minecraft.authoring/ActionbarMode // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBackground.animationMode.<get-animationMode>|<get-animationMode>(){}[0]
@@ -391,6 +539,29 @@ final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedCountdowns { // 
         final fun <get-retention>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.authoring/ResolvedCountdowns.retention.<get-retention>|<get-retention>(){}[0]
 }
 
+final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage { // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage|null[0]
+    final val actionbar // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.actionbar|{}actionbar[0]
+        final fun <get-actionbar>(): dev.tarkan.titlemanager.minecraft.authoring/MessageActionbar? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.actionbar.<get-actionbar>|<get-actionbar>(){}[0]
+    final val bossBar // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.bossBar|{}bossBar[0]
+        final fun <get-bossBar>(): dev.tarkan.titlemanager.minecraft.authoring/MessageBossBar? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.bossBar.<get-bossBar>|<get-bossBar>(){}[0]
+    final val delay // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.delay|{}delay[0]
+        final fun <get-delay>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.delay.<get-delay>|<get-delay>(){}[0]
+    final val fadeIn // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.fadeIn|{}fadeIn[0]
+        final fun <get-fadeIn>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.fadeIn.<get-fadeIn>|<get-fadeIn>(){}[0]
+    final val fadeOut // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.fadeOut|{}fadeOut[0]
+        final fun <get-fadeOut>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.fadeOut.<get-fadeOut>|<get-fadeOut>(){}[0]
+    final val fields // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.fields|{}fields[0]
+        final fun <get-fields>(): kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/SourceValue> // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.fields.<get-fields>|<get-fields>(){}[0]
+    final val path // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.path|{}path[0]
+        final fun <get-path>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.path.<get-path>|<get-path>(){}[0]
+    final val stay // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.stay|{}stay[0]
+        final fun <get-stay>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.stay.<get-stay>|<get-stay>(){}[0]
+    final val subtitle // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.subtitle|{}subtitle[0]
+        final fun <get-subtitle>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.subtitle.<get-subtitle>|<get-subtitle>(){}[0]
+    final val title // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.title|{}title[0]
+        final fun <get-title>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage.title.<get-title>|<get-title>(){}[0]
+}
+
 final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerList { // dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerList|null[0]
     final val enabled // dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerList.enabled|{}enabled[0]
         final fun <get-enabled>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerList.enabled.<get-enabled>|<get-enabled>(){}[0]
@@ -411,6 +582,25 @@ final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerLists { //
         final fun <get-mode>(): dev.tarkan.titlemanager.minecraft.formatting/TextMode // dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerLists.mode.<get-mode>|<get-mode>(){}[0]
     final val worlds // dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerLists.worlds|{}worlds[0]
         final fun <get-worlds>(): kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerList> // dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerLists.worlds.<get-worlds>|<get-worlds>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule { // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule|null[0]
+    final val avoidRepeats // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.avoidRepeats|{}avoidRepeats[0]
+        final fun <get-avoidRepeats>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.avoidRepeats.<get-avoidRepeats>|<get-avoidRepeats>(){}[0]
+    final val defaults // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.defaults|{}defaults[0]
+        final fun <get-defaults>(): dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.defaults.<get-defaults>|<get-defaults>(){}[0]
+    final val enabled // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.enabled|{}enabled[0]
+        final fun <get-enabled>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val initialDelay // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.initialDelay|{}initialDelay[0]
+        final fun <get-initialDelay>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.initialDelay.<get-initialDelay>|<get-initialDelay>(){}[0]
+    final val interval // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.interval|{}interval[0]
+        final fun <get-interval>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.interval.<get-interval>|<get-interval>(){}[0]
+    final val messages // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.messages|{}messages[0]
+        final fun <get-messages>(): kotlin.collections/List<dev.tarkan.titlemanager.minecraft.authoring/AnnouncementEntry> // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.messages.<get-messages>|<get-messages>(){}[0]
+    final val persistSelection // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.persistSelection|{}persistSelection[0]
+        final fun <get-persistSelection>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.persistSelection.<get-persistSelection>|<get-persistSelection>(){}[0]
+    final val selection // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.selection|{}selection[0]
+        final fun <get-selection>(): dev.tarkan.titlemanager.minecraft.authoring/MessageSelection // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSchedule.selection.<get-selection>|<get-selection>(){}[0]
 }
 
 final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar { // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar|null[0]
@@ -445,6 +635,21 @@ final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars { // de
         final fun <get-main>(): dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars.main.<get-main>|<get-main>(){}[0]
     final val worlds // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars.worlds|{}worlds[0]
         final fun <get-worlds>(): kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar> // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebars.worlds.<get-worlds>|<get-worlds>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedWelcomes { // dev.tarkan.titlemanager.minecraft.authoring/ResolvedWelcomes|null[0]
+    final val actionbarTextFormat // dev.tarkan.titlemanager.minecraft.authoring/ResolvedWelcomes.actionbarTextFormat|{}actionbarTextFormat[0]
+        final fun <get-actionbarTextFormat>(): dev.tarkan.titlemanager.minecraft.formatting/TextMode? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedWelcomes.actionbarTextFormat.<get-actionbarTextFormat>|<get-actionbarTextFormat>(){}[0]
+    final val authored // dev.tarkan.titlemanager.minecraft.authoring/ResolvedWelcomes.authored|{}authored[0]
+        final fun <get-authored>(): kotlin.collections/List<dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage> // dev.tarkan.titlemanager.minecraft.authoring/ResolvedWelcomes.authored.<get-authored>|<get-authored>(){}[0]
+    final val default // dev.tarkan.titlemanager.minecraft.authoring/ResolvedWelcomes.default|{}default[0]
+        final fun <get-default>(): dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext // dev.tarkan.titlemanager.minecraft.authoring/ResolvedWelcomes.default.<get-default>|<get-default>(){}[0]
+    final val firstJoin // dev.tarkan.titlemanager.minecraft.authoring/ResolvedWelcomes.firstJoin|{}firstJoin[0]
+        final fun <get-firstJoin>(): dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext // dev.tarkan.titlemanager.minecraft.authoring/ResolvedWelcomes.firstJoin.<get-firstJoin>|<get-firstJoin>(){}[0]
+    final val textFormat // dev.tarkan.titlemanager.minecraft.authoring/ResolvedWelcomes.textFormat|{}textFormat[0]
+        final fun <get-textFormat>(): dev.tarkan.titlemanager.minecraft.formatting/TextMode? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedWelcomes.textFormat.<get-textFormat>|<get-textFormat>(){}[0]
+    final val worlds // dev.tarkan.titlemanager.minecraft.authoring/ResolvedWelcomes.worlds|{}worlds[0]
+        final fun <get-worlds>(): kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/WorldWelcomes> // dev.tarkan.titlemanager.minecraft.authoring/ResolvedWelcomes.worlds.<get-worlds>|<get-worlds>(){}[0]
 }
 
 final class dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource { // dev.tarkan.titlemanager.minecraft.authoring/SidebarRowSource|null[0]
@@ -529,6 +734,77 @@ final class dev.tarkan.titlemanager.minecraft.authoring/SourceLocation { // dev.
     final fun toString(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/SourceLocation.toString|toString(){}[0]
 }
 
+final class dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar { // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar|null[0]
+    final val delayMilliseconds // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar.delayMilliseconds|{}delayMilliseconds[0]
+        final fun <get-delayMilliseconds>(): kotlin/Long // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar.delayMilliseconds.<get-delayMilliseconds>|<get-delayMilliseconds>(){}[0]
+    final val duration // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar.duration|{}duration[0]
+        final fun <get-duration>(): dev.tarkan.titlemanager.time/TitleManagerDuration? // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar.duration.<get-duration>|<get-duration>(){}[0]
+    final val durationSource // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar.durationSource|{}durationSource[0]
+        final fun <get-durationSource>(): dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar? // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar.durationSource.<get-durationSource>|<get-durationSource>(){}[0]
+    final val enabled // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar.enabled|{}enabled[0]
+        final fun <get-enabled>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val title // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar.title|{}title[0]
+        final fun <get-title>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar.title.<get-title>|<get-title>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/SplitTitle { // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle|null[0]
+    final val delayMilliseconds // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.delayMilliseconds|{}delayMilliseconds[0]
+        final fun <get-delayMilliseconds>(): kotlin/Long // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.delayMilliseconds.<get-delayMilliseconds>|<get-delayMilliseconds>(){}[0]
+    final val enabled // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.enabled|{}enabled[0]
+        final fun <get-enabled>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val fadeIn // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.fadeIn|{}fadeIn[0]
+        final fun <get-fadeIn>(): kotlin/Int // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.fadeIn.<get-fadeIn>|<get-fadeIn>(){}[0]
+    final val fadeOut // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.fadeOut|{}fadeOut[0]
+        final fun <get-fadeOut>(): kotlin/Int // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.fadeOut.<get-fadeOut>|<get-fadeOut>(){}[0]
+    final val stay // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.stay|{}stay[0]
+        final fun <get-stay>(): kotlin/Int // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.stay.<get-stay>|<get-stay>(){}[0]
+    final val subtitle // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.subtitle|{}subtitle[0]
+        final fun <get-subtitle>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.subtitle.<get-subtitle>|<get-subtitle>(){}[0]
+    final val title // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.title|{}title[0]
+        final fun <get-title>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.title.<get-title>|<get-title>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomeSource { // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomeSource|null[0]
+    constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/SourceValue) // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomeSource.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.SourceValue){}[0]
+
+    final val source // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomeSource.source|{}source[0]
+        final fun <get-source>(): dev.tarkan.titlemanager.minecraft.authoring/SourceValue // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomeSource.source.<get-source>|<get-source>(){}[0]
+
+    final fun actionbars(): dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomes<dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar> // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomeSource.actionbars|actionbars(){}[0]
+    final fun titles(): dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomes<dev.tarkan.titlemanager.minecraft.authoring/SplitTitle> // dev.tarkan.titlemanager.minecraft.authoring/SplitWelcomeSource.titles|titles(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext { // dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext|null[0]
+    final val avoidRepeats // dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext.avoidRepeats|{}avoidRepeats[0]
+        final fun <get-avoidRepeats>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext.avoidRepeats.<get-avoidRepeats>|<get-avoidRepeats>(){}[0]
+    final val enabled // dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext.enabled|{}enabled[0]
+        final fun <get-enabled>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val path // dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext.path|{}path[0]
+        final fun <get-path>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext.path.<get-path>|<get-path>(){}[0]
+    final val selection // dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext.selection|{}selection[0]
+        final fun <get-selection>(): dev.tarkan.titlemanager.minecraft.authoring/MessageSelection // dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext.selection.<get-selection>|<get-selection>(){}[0]
+    final val variants // dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext.variants|{}variants[0]
+        final fun <get-variants>(): kotlin.collections/Map<kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/WelcomeVariant> // dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext.variants.<get-variants>|<get-variants>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/WelcomeSource { // dev.tarkan.titlemanager.minecraft.authoring/WelcomeSource|null[0]
+    constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/SourceValue) // dev.tarkan.titlemanager.minecraft.authoring/WelcomeSource.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.SourceValue){}[0]
+
+    final val source // dev.tarkan.titlemanager.minecraft.authoring/WelcomeSource.source|{}source[0]
+        final fun <get-source>(): dev.tarkan.titlemanager.minecraft.authoring/SourceValue // dev.tarkan.titlemanager.minecraft.authoring/WelcomeSource.source.<get-source>|<get-source>(){}[0]
+
+    final fun resolve(dev.tarkan.titlemanager.minecraft.authoring/MessageLibrary): dev.tarkan.titlemanager.minecraft.authoring/ResolvedWelcomes // dev.tarkan.titlemanager.minecraft.authoring/WelcomeSource.resolve|resolve(dev.tarkan.titlemanager.minecraft.authoring.MessageLibrary){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/WelcomeVariant { // dev.tarkan.titlemanager.minecraft.authoring/WelcomeVariant|null[0]
+    final val enabled // dev.tarkan.titlemanager.minecraft.authoring/WelcomeVariant.enabled|{}enabled[0]
+        final fun <get-enabled>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/WelcomeVariant.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val message // dev.tarkan.titlemanager.minecraft.authoring/WelcomeVariant.message|{}message[0]
+        final fun <get-message>(): dev.tarkan.titlemanager.minecraft.authoring/ResolvedMessage // dev.tarkan.titlemanager.minecraft.authoring/WelcomeVariant.message.<get-message>|<get-message>(){}[0]
+    final val weight // dev.tarkan.titlemanager.minecraft.authoring/WelcomeVariant.weight|{}weight[0]
+        final fun <get-weight>(): kotlin/Double // dev.tarkan.titlemanager.minecraft.authoring/WelcomeVariant.weight.<get-weight>|<get-weight>(){}[0]
+}
+
 final class dev.tarkan.titlemanager.minecraft.authoring/WorldBossBarConfiguration { // dev.tarkan.titlemanager.minecraft.authoring/WorldBossBarConfiguration|null[0]
     constructor <init>(kotlin/Boolean? = ..., kotlin/Int? = ..., kotlin/Boolean? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., dev.tarkan.titlemanager.minecraft.authoring/BossBarProgress? = ..., dev.tarkan.titlemanager.minecraft.authoring/WorldBossBarEffects? = ...) // dev.tarkan.titlemanager.minecraft.authoring/WorldBossBarConfiguration.<init>|<init>(kotlin.Boolean?;kotlin.Int?;kotlin.Boolean?;kotlin.String?;kotlin.String?;kotlin.String?;dev.tarkan.titlemanager.minecraft.authoring.BossBarProgress?;dev.tarkan.titlemanager.minecraft.authoring.WorldBossBarEffects?){}[0]
 
@@ -559,6 +835,13 @@ final class dev.tarkan.titlemanager.minecraft.authoring/WorldBossBarEffects { //
         final fun <get-fog>(): kotlin/Boolean? // dev.tarkan.titlemanager.minecraft.authoring/WorldBossBarEffects.fog.<get-fog>|<get-fog>(){}[0]
     final val playMusic // dev.tarkan.titlemanager.minecraft.authoring/WorldBossBarEffects.playMusic|{}playMusic[0]
         final fun <get-playMusic>(): kotlin/Boolean? // dev.tarkan.titlemanager.minecraft.authoring/WorldBossBarEffects.playMusic.<get-playMusic>|<get-playMusic>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.authoring/WorldWelcomes { // dev.tarkan.titlemanager.minecraft.authoring/WorldWelcomes|null[0]
+    final val onEnter // dev.tarkan.titlemanager.minecraft.authoring/WorldWelcomes.onEnter|{}onEnter[0]
+        final fun <get-onEnter>(): dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext // dev.tarkan.titlemanager.minecraft.authoring/WorldWelcomes.onEnter.<get-onEnter>|<get-onEnter>(){}[0]
+    final val onJoin // dev.tarkan.titlemanager.minecraft.authoring/WorldWelcomes.onJoin|{}onJoin[0]
+        final fun <get-onJoin>(): dev.tarkan.titlemanager.minecraft.authoring/WelcomeContext // dev.tarkan.titlemanager.minecraft.authoring/WorldWelcomes.onJoin.<get-onJoin>|<get-onJoin>(){}[0]
 }
 
 sealed class dev.tarkan.titlemanager.minecraft.authoring/SourceValue { // dev.tarkan.titlemanager.minecraft.authoring/SourceValue|null[0]

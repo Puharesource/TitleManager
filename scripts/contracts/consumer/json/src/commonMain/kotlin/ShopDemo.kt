@@ -1,13 +1,16 @@
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
 import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
+import dev.tarkan.titlemanager.minecraft.authoring.AnnouncementSource
 import dev.tarkan.titlemanager.minecraft.authoring.BossBarSource
 import dev.tarkan.titlemanager.minecraft.authoring.CountdownSource
 import dev.tarkan.titlemanager.minecraft.authoring.ExtensionField
 import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSection
 import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSettings
+import dev.tarkan.titlemanager.minecraft.authoring.MessageLibrary
 import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
 import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
+import dev.tarkan.titlemanager.minecraft.authoring.WelcomeSource
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.json.JsonReader
 import dev.tarkan.titlemanager.minecraft.json.JsonWriter
@@ -19,7 +22,15 @@ fun main() {
     check(BossBarSource(linked).resolve(countdowns).bars.getValue("round").inWorld("arena").progress?.countdown == "race")
 
     val bars = JsonReader.read("actionbar.json", """{"messages":{"offer":{"text":"Deal","duration":"5s"}}}""")
-    val offer = ActionbarSource(bars).resolve(TextMode.MIXED).messages.getValue("offer")
+    val actions = ActionbarSource(bars).resolve(TextMode.MIXED)
+    val library = MessageLibrary(actions, BossBarSource(linked).resolve(countdowns), countdowns)
+    val welcome = JsonReader.read("welcome.json", """{"firstJoin":{"actionbar":{"reference":"offer","delay":4}}}""")
+    val first = WelcomeSource(welcome).resolve(library).firstJoin.variants.getValue("default").message
+    check(first.actionbar?.text == "Deal" && first.actionbar?.delay == TitleManagerDuration.ticks(4))
+    val news = JsonReader.read("news.json", """{"messages":{"start":{"bossBar":"round"}}}""")
+    val manual = AnnouncementSource(news).resolve(library).messages.getValue("start")
+    check(manual.message.bossBar?.definition?.progress?.countdown == "race")
+    val offer = actions.messages.getValue("offer")
     check(offer.duration?.clock == TitleManagerDuration.Clock.ELAPSED && offer.duration?.quantity == 5000L)
     val lists = JsonReader.read("player-list.json", """{"header":"Shop","footer":"","worlds":{}}""")
     check(PlayerListSource(lists).resolve(TextMode.LEGACY).main.header.value == "Shop")
