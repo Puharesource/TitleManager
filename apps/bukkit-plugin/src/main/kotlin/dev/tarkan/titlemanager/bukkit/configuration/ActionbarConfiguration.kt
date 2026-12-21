@@ -2,52 +2,45 @@ package dev.tarkan.titlemanager.bukkit.configuration
 
 import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
 import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
+import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
+import dev.tarkan.titlemanager.minecraft.authoring.ResolvedActionbars
+import dev.tarkan.titlemanager.minecraft.authoring.ResolvedBackground
+import dev.tarkan.titlemanager.minecraft.authoring.SourceLocation
+import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
+import dev.tarkan.titlemanager.minecraft.expressions.MinecraftDuration
+import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 
-@Serializable
-class ActionbarConfiguration(
-    val textFormat: TextFormat? = null,
-    val enabled: Boolean = false,
-    @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long = 50,
-    val text: String = "%{name} | %{ping}ms",
-    val worlds: Map<String, WorldActionbarConfiguration> = emptyMap(),
-    val animationMode: ActionbarAnimationMode = ActionbarAnimationMode.LOOP,
-    val messages: Map<String, ActionbarMessageConfiguration> = emptyMap(),
-) {
-    init {
-        for ((id, message) in messages) {
-            require(id.isNotBlank() && id.none(Char::isWhitespace)) { "messages.$id needs a name without spaces" }
-            message.validate("messages.$id")
-        }
+class ActionbarConfiguration internal constructor(internal val design: ResolvedActionbars) {
+    constructor() : this(ActionbarSource(SourceValue.Mapping(SourceLocation("actionbar.yml", "", null, null), emptyMap())).resolve(TextMode.LEGACY))
+
+    val textFormat = TextFormat.valueOf(design.mode.name)
+    val enabled = design.main.enabled
+    val updateIntervalMilliseconds = design.main.updateIntervalMilliseconds
+    val text = design.main.text.value
+    val messages = design.messages.mapValues { (_, message) ->
+        ActionbarMessageConfiguration(
+            message.text.value,
+            message.duration?.let {
+                when (it.clock) {
+                    MinecraftDuration.Clock.TICKS -> TitleManagerDuration.ticks(it.quantity)
+                    MinecraftDuration.Clock.ELAPSED -> TitleManagerDuration.milliseconds(it.quantity)
+                }
+            },
+            message.persistent,
+            message.expiration?.let { ActionbarLifetime.Expiration.valueOf(it.name) },
+            message.animationMode?.let { ActionbarAnimationMode.valueOf(it.name) },
+        )
     }
 
-    @Transient internal val background = resolve(null)
-
-    @Transient internal val worldBackgrounds = worlds.mapValues { resolve(it.key) }
-
-    private fun resolve(world: String?): BackgroundActionbar? {
-        val override = world?.let(worlds::get)
-        val interval = override?.updateIntervalMilliseconds ?: updateIntervalMilliseconds
-        val path = if (override == null) "" else "worlds.$world."
-        require(interval > 0) { "${path}updateIntervalMilliseconds must be positive" }
-        if (!(override?.enabled ?: enabled)) return null
-        val message = override?.text ?: text
-        require(message.isNotBlank()) { "${path}text must not be blank for an enabled background" }
-        return BackgroundActionbar(message, interval, override?.animationMode ?: animationMode)
-    }
+    internal val background = design.main.background()
+    internal val worldBackgrounds = design.worlds.mapValues { it.value.background() }
 }
 
-internal class BackgroundActionbar(val text: String, val updateIntervalMilliseconds: Long, val animationMode: ActionbarAnimationMode)
+private fun ResolvedBackground.background() = if (enabled) BackgroundActionbar(text.value, updateIntervalMilliseconds, ActionbarAnimationMode.valueOf(animationMode.name)) else null
 
-@Serializable
-class WorldActionbarConfiguration(
-    val enabled: Boolean? = null,
-    @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long? = null,
-    val text: String? = null,
-    val animationMode: ActionbarAnimationMode? = null,
-)
+internal class BackgroundActionbar(val text: String, val updateIntervalMilliseconds: Long, val animationMode: ActionbarAnimationMode)
 
 @Serializable
 class ActionbarMessageConfiguration(

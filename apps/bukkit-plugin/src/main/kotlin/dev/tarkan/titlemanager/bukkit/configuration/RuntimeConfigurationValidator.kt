@@ -27,8 +27,9 @@ internal data class ConfiguredText(
     val setting: String,
     val value: String,
     val usage: Usage = Usage.DISPLAY,
+    val location: SourceLocation? = null,
 ) {
-    fun source() = SourceValue.Scalar(SourceLocation(file, setting, null, null), value)
+    fun source() = SourceValue.Scalar(location ?: SourceLocation(file, setting, null, null), value)
 
     enum class Usage { DISPLAY, CHAT, CLICK_VALUE }
 }
@@ -178,7 +179,15 @@ class RuntimeConfigurationValidator(
         private val findings: MutableList<Diagnostic>,
     ) {
         private val file = location.name
-        private val label = location.path
+        private val label = when {
+            file == ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME -> "player-list ${location.path}"
+            file == ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME && location.path == "text" && !configurationManager.actionbarConfiguration.enabled -> {
+                val worlds = configurationManager.actionbarConfiguration.design.worlds.filterValues { it.enabled && it.text.location == location }
+                "text inherited by ${worlds.keys.joinToString()}"
+            }
+
+            else -> location.path
+        }
         val names = mutableSetOf<String>()
         private val visited = mutableSetOf<Pair<ComputedAlias, Boolean>>()
 
@@ -244,13 +253,6 @@ class RuntimeConfigurationValidator(
             }
         }
 
-        fun addPlayerList(label: String, configuration: PlayerListConfigurationPart) {
-            if (configuration.enabled) {
-                values += ConfiguredText(ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME, "$label header", configuration.header)
-                values += ConfiguredText(ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME, "$label footer", configuration.footer)
-            }
-        }
-
         fun addScoreboard(label: String, configuration: ScoreboardConfigurationPart) {
             if (configuration.enabled) {
                 val file = configurationManager.sidebarFile
@@ -281,17 +283,8 @@ class RuntimeConfigurationValidator(
             addWelcomeActionbar("welcome-actionbar world '$world'", worldConfiguration)
         }
 
-        val actionbar = configurationManager.actionbarConfiguration
-        actionbar.messages.forEach { (id, message) ->
-            values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "messages.$id.text", message.text)
-        }
-        actionbar.background?.let {
-            values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "text", it.text)
-        }
-        actionbar.worldBackgrounds.forEach { (world, background) ->
-            if (background != null && (actionbar.background == null || actionbar.worlds[world]?.text != null)) {
-                values += ConfiguredText(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, "worlds.$world.text", background.text)
-            }
+        for (field in configurationManager.actionbarConfiguration.design.activeFields) {
+            values += ConfiguredText(field.location.name, field.location.path, field.value, location = field.location)
         }
 
         val bossBars = configurationManager.bossBarsConfiguration
@@ -304,10 +297,8 @@ class RuntimeConfigurationValidator(
             }
         }
 
-        val playerList = configurationManager.playerListConfiguration
-        addPlayerList("player-list", playerList)
-        playerList.worlds.forEach { (world, worldConfiguration) ->
-            addPlayerList("player-list world '$world'", worldConfiguration)
+        for (field in configurationManager.playerListConfiguration.design.activeFields) {
+            values += ConfiguredText(field.location.name, "player-list ${field.location.path}", field.value, location = field.location)
         }
 
         val scoreboard = configurationManager.scoreboardConfiguration

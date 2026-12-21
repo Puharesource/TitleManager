@@ -326,6 +326,7 @@ private fun ValidationReport.checkRuntime(config: ConfigurationManager, copy: Pa
 
 private fun ConfigurationLoadException.diagnostic(copy: Path): Diagnostic {
     (cause as? SourceException)?.let { return it.diagnostic }
+    (cause as? SourceException)?.let { return it.diagnostic }
     val sidebar = ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME
     if (fileName == sidebar || fileName == ConfigurationFiles.historicalNames[sidebar]) {
         val file = copy.resolve(fileName)

@@ -45,7 +45,11 @@ internal fun configurationHelp(model: String, key: String, unit: String?): Strin
 
         "combatLogX" -> "Enable the CombatLogX integration."
 
-        "worlds" -> "Override settings by world name."
+        "worlds" -> when (model) {
+            "PlayerListFile" -> "Replace the entire Player list per world. Use worlds: {} to remove the default Nether layout."
+            "ActionbarFile" -> "Inherit the background and override individual settings per world."
+            else -> "Override settings by world name."
+        }
 
         "header" -> "Text above the Player list."
 

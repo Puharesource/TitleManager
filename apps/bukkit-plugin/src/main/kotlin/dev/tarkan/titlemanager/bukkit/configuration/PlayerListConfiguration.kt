@@ -1,34 +1,16 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import kotlinx.serialization.Serializable
+import dev.tarkan.titlemanager.minecraft.authoring.ResolvedPlayerList
+import dev.tarkan.titlemanager.minecraft.authoring.ResolvedPlayerLists
 
-@Serializable
-abstract class PlayerListConfigurationPart(
-    val enabled: Boolean = true,
-    @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long = 50,
-    val header: String = """
-        
-        ${"\${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"}
-        
-    """.trimIndent(),
-    val footer: String = """
-        
-        &7World time: &b%{12h-world-time}
-        &7Server time: &b%{server-time}
-        
-        ${"\${right-to-left}"} &b%{online}&7/&b%{max} &7Online Players ${"\${left-to-right}"}
-    """.trimIndent(),
-) {
-    init {
-        require(updateIntervalMilliseconds > 0) { "Player-list update interval must be greater than zero milliseconds" }
-    }
+open class PlayerListConfigurationPart internal constructor(list: ResolvedPlayerList) {
+    val enabled = list.enabled
+    val updateIntervalMilliseconds = list.updateIntervalMilliseconds
+    val header = list.header.value
+    val footer = list.footer.value
 }
 
-@Serializable
-class PlayerListConfiguration(
-    val textFormat: TextFormat? = null,
-    val worlds: Map<String, WorldPlayerListConfiguration> = mapOf("world_nether" to WorldPlayerListConfiguration()),
-) : PlayerListConfigurationPart()
-
-@Serializable
-class WorldPlayerListConfiguration : PlayerListConfigurationPart()
+class PlayerListConfiguration internal constructor(internal val design: ResolvedPlayerLists) : PlayerListConfigurationPart(design.main) {
+    val textFormat = TextFormat.valueOf(design.mode.name)
+    val worlds = design.worlds.mapValues { PlayerListConfigurationPart(it.value) }
+}
