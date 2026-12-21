@@ -1,0 +1,150 @@
+# TitleManager 3.0.0 tooling and dependency review
+
+This review covers commit `4154eea5bf1e5474a3462918cf8bed8c275d2754`. Measurements come from the packaged plugin and isolated experiments. The [dependency policy](adr/0027-measure-the-cost-of-shipped-dependencies.md) and [Doctor workflow](adr/0028-run-titlemanager-doctor-before-pull-requests.md) record the decisions for 3.0.0. The proposed tooling has not yet been applied to the build.
+
+## What ships
+
+The [Bukkit build](../apps/bukkit-plugin/build.gradle.kts) selects which dependencies enter the shaded JAR. A Gradle dependency report also includes libraries supplied by the server, so it cannot establish download size by itself.
+
+The baseline JAR is **25,240,841 bytes (24.07 MiB)**. The following figures sum compressed ZIP entry sizes by package. They exclude ZIP headers and the central directory. Removing a dependency can also change the versions selected for other dependencies.
+
+| Package group | MiB | Recommendation |
+| --- | ---: | --- |
+| SQLite JDBC including native binaries | 11.775 | Keep the driver in the standalone plugin for portable offline installation. Make persistence an optional dependency for embedding. |
+| TitleManager package excluding relocated libraries | 2.719 | Track the size of code and adapters separately from third-party libraries. |
+| Kotlin standard library | 1.695 | Retain and isolate it in the server distribution. Test separately compiled Kotlin consumers against the packaged JAR. |
+| Coroutines | 1.380 | Keep structured cancellation and scheduling where used. Let basic colours, text and timeline evaluation work without a mandatory Flow API. |
+| Apache Commons packages | 1.271 | Remove unused Imaging and narrow the Shadow inclusion rule. Keep the simulation's independent ZIP dependency. |
+| Kaml, SnakeYAML KMP, Okio and URL encoder | 0.925 | Keep for typed configuration decoding. Keep these out of the presentation engine. |
+| Adventure and other Kyori classes | 0.672 | Retain at the Minecraft boundary. Use the supported Adventure behaviour as the formatting reference. |
+| Kotlin serialization | 0.592 | Keep for JSON state, configuration and validator output. Keep serialization models separate from public Definitions. |
+| i18n4k, immutable collections and atomicfu | 0.511 | Audit translation coverage and fallback behaviour before replacing generated accessors. |
+| Koin | 0.390 | Replace global wiring with explicit construction as part of runtime isolation. Measure startup and reload separately. |
+| JVM SnakeYAML Engine | 0.247 | Retain while migration and comment-preserving edits need its node model. |
+| SLF4J packages and bStats | 0.078 | Keep logging bindings isolated. Keep metrics in the standalone application and opt-in for embedded hosts. |
+
+SQLite's native binaries alone account for **12,135,006 bytes**, 48.08% of the archive. They cover multiple systems. Trimming to the build machine's architecture would break portability. A separate storage artifact lets hosts omit it, but a self-contained universal plugin still pays for it. Avoid adding a download at server startup solely to shrink the release file.
+
+### Packaging experiment
+
+Built offline on macOS ARM64 using the Gradle 9.9.4 wrapper with the cached dependencies. The baseline command was `./gradlew --offline :apps:bukkit-plugin:dependencies --configuration runtimeClasspath :apps:bukkit-plugin:shadowJar`. Used an isolated archive of the same commit for the two edits below.
+
+| Build | JAR bytes | Reduction from baseline | Verification |
+| --- | ---: | ---: | --- |
+| Current | 25,240,841 | — | Shadow build and archive checks passed |
+| Remove `implementation(libs.commons.imaging)` | 24,256,896 | 3.90% | Shadow build and archive checks passed |
+| Also remove `include(dependency("org.apache.commons:.*"))` | 23,636,038 | 6.36% | `./gradlew --offline :apps:bukkit-plugin:check` passed, 432 tests, zero skipped, packaged SQLite check passed |
+
+No production import of Commons Imaging was found. Removing the direct dependency alone changes the selected Commons Lang version. The broad group rule still packages Lang through another dependency. The second experiment removed 985 archive entries. The only remaining entry whose CRC changed was `META-INF/LICENSE.txt`. Review the packaged notices when making this change. The Commons Logging bridge is still present through another group.
+
+This is evidence for a **1,604,803-byte download reduction**. It does not establish an improvement in startup time, heap use or tick cost. The full repository check, live Paper tests and CPU and memory comparisons were outside this experiment. Apply the [runtime performance requirements](agents/performance.md) before opening a runtime PR.
+
+### Dependency review
+
+1. Remove an unused dependency before considering a replacement. For a small feature, compare an existing platform or standard-library operation, a narrow implementation and a maintained library.
+2. Record the required behaviour, transitive dependencies, compressed size change, supported targets and lifetime. For hot paths compare CPU, allocations, retained memory and server tick time on the same workload. Include malformed input and fallback cases.
+3. Prefer a small local implementation for a narrow, stable operation that can be tested exhaustively. Retain maintained implementations for database integrity, complex formats, Unicode and protocol handling unless equivalent correctness and a measurable benefit are demonstrated.
+4. Track the final JAR size and package breakdown against the target revision in CI. Require an explanation for new shipped dependencies or unexpected growth. Establish a budget from release evidence. Avoid blanket minimization of reflection, service providers, serializers or JNI.
+5. Keep Paper and Spigot server classes out of the distribution. Paper currently supplies some packaged Adventure dependencies transitively. Declare required serializers explicitly before changing Paper to compile-only. Keep Vault and PlaceholderAPI compile-only with integration tests for absence and presence.
+
+The [catalog](../settings.gradle.kts) includes unused Okio and datetime aliases and a Kotlin bundle. Okio still arrives through YAML. Removing aliases or stale Dagger and `javax.inject` Shadow rules is build cleanup, with no demonstrated download saving. Verify the JUnit parameters dependency separately because source tests use Jupiter APIs even without parameterized tests.
+
+## Which checks earn their place
+
+### Qodana
+
+JetBrains [documents JVM Community for Java, Kotlin and Groovy](https://www.jetbrains.com/help/qodana/jvm.html). The [workflow](../.github/workflows/qodana_code_quality.yml) uses the 2026.3.2 action. The [configuration](../qodana.yaml) selects a floating image and the starter profile. It sets no explicit local [failure threshold](https://www.jetbrains.com/help/qodana/quality-gate.html).
+
+The [scan on this commit](https://github.com/Puharesource/TitleManager/actions/runs/50540831355/job/155948078557) finished green despite a failed Paperweight patch step in `:modules:hud-paper-json:paperweightUserdevSetup` and missing core Kotlin project metadata during HUD client import. The log separately reports 47 sanity findings and 596 inspection findings. Of the latter, 201 concern multi-dollar interpolation, 161 positional destructuring and 114 destructured names. Treat the results as leads until import succeeds.
+
+Keep Qodana advisory while testing a pinned image, a matching JDK and a reproducible Gradle import. Require proof that the intended modules were analysed and that an intentionally broken sample triggers the expected check. Separate analysis failures from code findings. Only then baseline reviewed debt and gate new actionable findings. If it adds no reliable signal over the local checks, retire the workflow. Do not baseline the failed import.
+
+### Local scanner trial
+
+Ran read-only CLI scans with JDK 25 on a clean export of the 475 tracked Kotlin files and 35 Kotlin scripts. Used the EditorConfig below. These are counts of rule matches, including test and build code. They overlap and do not count confirmed defects.
+
+| Trial | Result | Interpretation |
+| --- | --- | --- |
+| [ktlint](https://github.com/ktlint/ktlint) 1.8.0, IntelliJ style | 5,936 findings across 435 files | 1,547 wrapping and 956 call-site trailing-comma findings. Clean the repository once, then limit cleanup to each PR's changed files. |
+| [detekt](https://detekt.dev/docs/introduction/compatibility/) 2.0.0-alpha.8, light mode | 2,573 findings across 408 files | 1,401 line length, 501 magic numbers and 73 complex methods. Light mode has no compiler classpath. Review high-complexity paths before making rules blocking. |
+
+The detekt compatibility table lists the project's Gradle 9.9.4 and Kotlin 2.5.0 for this alpha. Pilot it separately with a pinned version. Verify type-aware analysis per source set before relying on it. The counts above came from these commands in a directory containing only tracked Kotlin sources, scripts and the proposed EditorConfig.
+
+```sh
+java -jar /path/to/ktlint-cli-1.8.0-all.jar --reporter=checkstyle,output=ktlint.xml
+java -jar /path/to/detekt-cli-2.0.0-alpha.8-all.jar --analysis-mode light --input . --report checkstyle:detekt.xml
+```
+
+### EditorConfig proposal
+
+Use the repository's existing indentation conventions. Preserve meaningful spaces in animation data, YAML block scalars, translations and Markdown. Exclude generated, vendored, wrapper, lockfile and packet fixture paths from automatic cleanup. Keep the existing web formatter in charge of web code.
+
+```ini
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{kt,kts,java,py}]
+indent_size = 4
+
+[*.{kt,kts}]
+ktlint_code_style = intellij_idea
+
+[*.{md,mdx,txt,yml,yaml,properties}]
+trim_trailing_whitespace = false
+
+[*.{txt,properties}]
+insert_final_newline = unset
+
+[*.bat]
+end_of_line = crlf
+```
+
+### Recommended tool set
+
+| Area | Choice and rationale |
+| --- | --- |
+| Formatting | Use [Spotless with ktlint](https://github.com/diffplug/spotless/blob/main/plugin-gradle/README.md) for Kotlin and Gradle Kotlin scripts. Spotless can limit checks to files changed since a Git revision. Use the actual PR base and include new files locally. A direct ktlint CLI is a lighter alternative. Avoid running two formatters on a file. |
+| Kotlin inspection | Start with compiler diagnostics and the detekt pilot. Let ktlint own formatting. Review correctness, lifecycle, ignored results and complexity separately. The baseline build emitted ten compatibility-adapter deprecations and two unused-result warnings in `CoroutineScopeManager.run`. Investigate those before enabling blanket warnings-as-errors. |
+| API and architecture | Enable [Kotlin Gradle ABI validation](https://kotlinlang.org/docs/gradle-binary-compatibility-validation.html) for published libraries, review exported declarations explicitly and test binary and source consumers against packaged releases. Check module dependencies in Gradle. Add a separate architecture scanner only for a demonstrated gap. |
+| Dependency analysis | Use Gradle dependency reports and archive inspection first. Pilot [Dependency Analysis Gradle Plugin](https://github.com/autonomousapps/dependency-analysis-gradle-plugin) on JVM projects. Check advice against reflection, service registration and shading. Its JVM analysis cannot certify JS or native consumers. |
+| Updates and supply chain | Keep wrapper checksums, frozen web lockfiles and npm audit. Add automated dependency update review including Actions. Stage [Gradle verification](https://docs.gradle.org/current/userguide/dependency_verification.html) with reviewed metadata. [Locking](https://docs.gradle.org/current/userguide/dependency_locking.html) alone cannot freeze the content of legacy Spigot snapshots. |
+| Security scanning | Check existing repository-level settings before adding workflows. Use CodeQL for supported languages with extraction coverage checks. The [support table](https://codeql.github.com/docs/codeql-overview/supported-languages-and-frameworks/) reviewed lists Kotlin through 2.4.2x. TitleManager uses 2.5.0. [No-build Java scans omit Kotlin](https://docs.github.com/en/code-security/reference/code-scanning/troubleshoot-analysis-errors/kotlin-detected-in-no-build). Do not count those as Kotlin coverage. |
+| Existing Gradle analysis plugins | The root build declares Kover and Qodana with `apply false`. No project applies them. Sonar is configured but no checked-in workflow invokes it. Verify any external Sonar use, then remove unused wiring. Add coverage reporting only for a decision it will inform. Keep Qodana's Action independent of the Gradle plugin. |
+| Build and release | Keep Kotlin Multiplatform, Gradle wrapper, JDK toolchain resolver, Shadow packaging checks, Paperweight where NMS requires it, Dokka and Hangar publishing. Replace unused no-op convention plugins with actual shared conventions or remove them. Investigate Gradle 10 deprecations for project properties and task-time project access. |
+| Testing | Keep Kotlin Test, Jupiter, MockK, MockBukkit, coroutine tests and schema checks scoped to tests. Retain the independent packet simulation, Netty and Commons Compress there. The Java Aspire host and Python harness remain separate from normal CI. Preserve the [Paper prerequisites](../apps/load-test/README.md). |
+| Website | Keep Astro, Bun, Vite Plus formatting and linting, template checks, TypeScript, unit tests and Playwright. Run `bun run verify` in `website/` for full checks, including example validation separately as in [Docs CI](../.github/workflows/docs.yml). React Doctor fits the React code in `docs/site/` only. |
+| Viewer and legacy docs | Keep the Viewer TypeScript and Vite checks. Verify any external use of its `typescript-language-server` dev dependency. Retain Docusaurus and its YAML language server while publication and schema tests depend on their outputs. Remove the duplicate site pipeline only after replacing those consumers. |
+| Automation | Consider actionlint for workflow edits, ShellCheck for shell changes and Ruff for Python helpers. Keep these out of the plugin. Run the existing comparison-rule tests for benchmark tooling. |
+
+## TitleManager Doctor
+
+Give developers and agents one repository-owned command backed by pinned tools. A thin skill should describe when to use it. CI and local use should run the same checks. Keep policy and executable logic in the repository so the checks also work without an agent.
+
+Run the one-time cleanup across all maintained sources before the architecture refactor. Keep formatting changes reviewable separately from manual fixes. After that, the only automatic fix trigger is preparation to open a PR. No commit hooks or per-commit cleanup.
+
+| Mode | Scope and behaviour |
+| --- | --- |
+| Check | Verify without edits. For PRs use the complete PR diff. For manual checks respect the requested scope. Resolve affected projects and directly relevant tests. Report empty scope explicitly. |
+| Fix | Before opening a PR, record the starting diff, format only changed files belonging to the PR, inspect the resulting diff and rerun Check. Never update suppressions or baselines automatically. |
+| Deep | On explicit request, include full compilation, tests, ABI and packaging checks, cross-platform fixtures and reliable static analysis. Report unavailable checks independently. |
+| Runtime PR | Keep the existing [mandatory performance process](agents/performance.md). Do not accept the EULA automatically, start a live server as a routine lint step or substitute simulation timing for live measurements. |
+
+Expand read-only verification for shared build logic, scanner configuration, public contracts, dependency changes and affected downstream modules. Keep cleanup within the PR diff. Separate new regressions, existing debt, blockers and checks that could not run. Fail on introduced violations, broken checks or missing required evidence. Never convert a failed import into a passing scan.
+
+### Acceptance cases
+
+| Situation | Expected behaviour |
+| --- | --- |
+| A developer makes three commits before opening a PR | No automatic Doctor runs at commit time. The pre-PR pass includes the net changes across all three commits. |
+| A file changed in the first commit and was restored in the last | Leave it untouched. It has no net PR change. |
+| The PR targets a release branch | Use that branch's merge base. Never assume `main`. |
+| A shared API changes | Verify affected consumers, including unmodified modules. Only changed PR files may be reformatted. |
+| Only a file deletion affects a module | Check the module without running a formatter on other files. |
+| The target reference is unavailable | Report missing scope information. Never fall back to formatting the whole repository. |
