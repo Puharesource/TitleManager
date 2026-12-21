@@ -6,6 +6,7 @@ import dev.tarkan.titlemanager.animation.LegacyCharacters
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.color.GradientSampler
 import dev.tarkan.titlemanager.color.OklchColor
+import dev.tarkan.titlemanager.engine.animation.FrameTimes
 import dev.tarkan.titlemanager.engine.color.Gradient
 import dev.tarkan.titlemanager.engine.color.parseHexColorRgb
 import dev.tarkan.titlemanager.legacy.legacyRgb
@@ -66,6 +67,15 @@ class TitleManagerTimelineResult(
     val totalMilliseconds: Double?,
 ) {
     val isSuccess: Boolean = errors.isEmpty()
+
+    private val times by lazy { FrameTimes(LongArray(frames.size) { frames[it].totalMilliseconds.toLong() }) }
+
+    /** Seek within a pass, holding the last visible value after the final deadline. */
+    fun frameAt(milliseconds: Double): TitleManagerTimelineFrame? {
+        require(milliseconds.isFinite() && milliseconds >= 0)
+        if (frames.isEmpty()) return null
+        return frames[times.indexAt(milliseconds.toLong(), false)]
+    }
 }
 
 @JsExport

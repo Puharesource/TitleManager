@@ -8,6 +8,8 @@ try {
     const { pathname } = new URL(route.request().url())
     if (pathname === "/")
       return route.fulfill({ contentType: "text/html", body: "<!doctype html>" })
+    if (pathname === "/modules/bukkit/defaults/src/main/resources/DefaultAnimations/left-to-right.txt")
+      return route.fulfill({ path: ".." + pathname, contentType: "text/plain" })
     if (!pathname.endsWith(".mjs")) return route.abort()
     return route.fulfill({ path: ".." + pathname, contentType: "text/javascript" })
   })
@@ -15,6 +17,7 @@ try {
   // Kotlin's bare test adapter executes the common formatting fixtures on import.
   for (const path of [
     "/scripts/contracts/color.mjs",
+    "/scripts/contracts/minecraft-animations.mjs",
     "/scripts/contracts/formatting.mjs",
     "/build/js/packages/TitleManager-minecraft-formatting-test/kotlin/TitleManager-minecraft-formatting-test.mjs",
   ]) {

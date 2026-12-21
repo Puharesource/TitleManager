@@ -1,0 +1,21 @@
+import {
+  MinecraftAnimations, Placeholders, TextMode, TitleManagerCoreApi, runs,
+} from "../../modules/core/build/dist/js/productionLibrary/TitleManager-modules-core.mjs"
+
+const file = new URL("../../modules/bukkit/defaults/src/main/resources/DefaultAnimations/left-to-right.txt", import.meta.url)
+const source = file.protocol === "file:"
+  ? (await import("node:fs/promises")).readFile(file, "utf8")
+  : fetch(file).then(response => response.text())
+
+const files = new MinecraftAnimations(TextMode.MINIMESSAGE)
+files.file("left-to-right", await source)
+const inputs = new Placeholders().evaluate({}, [{name: "name", value: "Alice"}])
+const header = files.compile("${left-to-right}", true)
+const footer = files.compile("<gold>${text_write:%{name}}</gold>", true, inputs)
+const light = runs(header.frameAt(1100).content)
+if (light[0].text !== "---------" || light[1].style.color !== "aqua") throw Error("Wrong highlight")
+const name = runs(footer.frameAt(1100).content)[0]
+if (name.text !== "A" || name.style.color !== "gold") throw Error("Wrong reveal")
+if (header.frameAt(2100).remainingMillis !== 250) throw Error("Missed restart")
+const legacy = TitleManagerCoreApi.getInstance().createAnimationTimelineWithTimingScale("[4]Blue\nGold\n[2]Pink", 50)
+if (legacy.frameAt(450).text !== "Pink" || legacy.frameAt(0).text !== "Blue") throw Error("Wrong seek")

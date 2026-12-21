@@ -119,6 +119,7 @@ def main():
         ],
         cwd=ROOT, check=True,
     )
+    subprocess.run(["node", HERE / "minecraft-animations.mjs"], cwd=ROOT, check=True)
     check_package("animation", "Animation")
     check_package("color", "Gradient")
     check_package("text", "RichText")

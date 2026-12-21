@@ -1,10 +1,12 @@
 package consumer
 
+import dev.tarkan.titlemanager.animation.MinecraftAnimations
 import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.engine.placeholder.ExpressionParser
 import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.minecraft.formatting.MinecraftText
+import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.richText
 import dev.tarkan.titlemanager.text.toMinecraft
@@ -26,6 +28,9 @@ fun checkGradient() {
 }
 
 fun checkExpressions() {
+    val preview = MinecraftAnimations(TextMode.MIXED)
+    preview.file("intro", "[4]Ready\n\${text_write:Hello}")
+    check(preview.compile("\${intro}", true).frameAt(1200).content.plainText() == "H")
     val braces = ExpressionParser { listOf(Variable(it.removeSurrounding("{{", "}}").trim(), null)) }
     val node = TitleManagerCoreApi.parseQualifiedAnimationText("%{bank::coins}", 1).lines.single().nodes.single()
     check(braces.parse("{{ bank:coins }}").single() == Variable(node.id, node.data))

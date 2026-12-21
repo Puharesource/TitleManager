@@ -15,6 +15,7 @@ import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.animation.VariableAnimation
 import dev.tarkan.titlemanager.animation.VariableUpdates
 import dev.tarkan.titlemanager.animation.firstFrame
+import dev.tarkan.titlemanager.animation.internal.CharacterFrames
 import dev.tarkan.titlemanager.animation.mapFrames
 import dev.tarkan.titlemanager.bukkit.api.internal.toRichText
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
@@ -304,16 +305,16 @@ internal class MiniMessageAnimations(
 
         return when (node.id.lowercase()) {
             "text_write", "text_delete" -> animate(node.data.orEmpty()) { text, _ ->
-                val counts = if (node.id.equals("text_write", true)) 0..text.size else text.size downTo 0
-                counts.map { count -> TimedItem(Timing.createStatic(1000u)) { HudFrame(text.window(0, count)) } }
+                CharacterFrames.reveal(text.size, node.id.equals("text_delete", true)).map { (duration, count) ->
+                    TimedItem(duration) { HudFrame(text.window(0, count)) }
+                }
             }
 
             "marquee" -> {
                 val data = MarqueeAnimation.DataSerializer.deserialize(node.data) { 0 }
                 animate(data.text) { text, _ ->
-                    val width = if (text.isEmpty() || data.width == 0) text.size else data.width
-                    (0 until text.size.coerceAtLeast(1)).map { index ->
-                        TimedItem(data.timing) { HudFrame(text.window(index, width)) }
+                    CharacterFrames.marquee(text.size, data).map { (duration, range) ->
+                        TimedItem(duration) { HudFrame(text.window(range.first, range.last - range.first + 1)) }
                     }
                 }
             }
@@ -326,17 +327,11 @@ internal class MiniMessageAnimations(
                 val primary = style(data.primaryColor)
                 val secondary = style(data.secondaryColor)
                 animate(data.text) { text, _ ->
-                    val last = text.size + 3
-                    (0..last).map { index ->
-                        val timing = when (index) {
-                            0 -> data.startTiming
-                            last -> data.endTiming
-                            else -> null
-                        } ?: data.intermediaryTiming
-                        TimedItem(timing) {
+                    CharacterFrames.shine(text.size, data).map { (duration, highlight) ->
+                        TimedItem(duration) {
                             val result = Component.text()
                             text.forEachIndexed { offset, character ->
-                                val base = if (offset in index - 3 until index) secondary else primary
+                                val base = if (offset in highlight) secondary else primary
                                 result.append(character.style(base.merge(character.style())))
                             }
                             HudFrame(result.build().compact())
