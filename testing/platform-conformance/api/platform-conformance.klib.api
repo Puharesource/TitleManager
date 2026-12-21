@@ -1,0 +1,86 @@
+// Klib ABI Dump
+// Targets: [js]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.tarkan.titlemanager:platform-conformance>
+abstract fun interface dev.tarkan.titlemanager.testing.platform/SidebarObserver { // dev.tarkan.titlemanager.testing.platform/SidebarObserver|null[0]
+    abstract fun read(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection): dev.tarkan.titlemanager.testing.platform/SidebarView? // dev.tarkan.titlemanager.testing.platform/SidebarObserver.read|read(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection){}[0]
+}
+
+abstract fun interface dev.tarkan.titlemanager.testing.platform/TitleObserver { // dev.tarkan.titlemanager.testing.platform/TitleObserver|null[0]
+    abstract fun read(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection, kotlin/Long): dev.tarkan.titlemanager.testing.platform/TitleView? // dev.tarkan.titlemanager.testing.platform/TitleObserver.read|read(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection;kotlin.Long){}[0]
+}
+
+abstract interface dev.tarkan.titlemanager.testing.platform/QueuedTitle { // dev.tarkan.titlemanager.testing.platform/QueuedTitle|null[0]
+    abstract fun clear() // dev.tarkan.titlemanager.testing.platform/QueuedTitle.clear|clear(){}[0]
+    abstract fun update(dev.tarkan.titlemanager.minecraft.hud.title/ActiveTitle) // dev.tarkan.titlemanager.testing.platform/QueuedTitle.update|update(dev.tarkan.titlemanager.minecraft.hud.title.ActiveTitle){}[0]
+}
+
+abstract interface dev.tarkan.titlemanager.testing.platform/QueuedTitlesHost { // dev.tarkan.titlemanager.testing.platform/QueuedTitlesHost|null[0]
+    abstract fun connect(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection, kotlin/String) // dev.tarkan.titlemanager.testing.platform/QueuedTitlesHost.connect|connect(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection;kotlin.String){}[0]
+    abstract fun disconnect(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection) // dev.tarkan.titlemanager.testing.platform/QueuedTitlesHost.disconnect|disconnect(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection){}[0]
+    abstract fun flush(kotlin/Long): kotlin.collections/List<dev.tarkan.titlemanager.testing.platform/TitleWrite> // dev.tarkan.titlemanager.testing.platform/QueuedTitlesHost.flush|flush(kotlin.Long){}[0]
+    abstract fun move(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection, kotlin/String) // dev.tarkan.titlemanager.testing.platform/QueuedTitlesHost.move|move(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection;kotlin.String){}[0]
+    abstract fun replace(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection): dev.tarkan.titlemanager.testing.platform/QueuedTitle // dev.tarkan.titlemanager.testing.platform/QueuedTitlesHost.replace|replace(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection){}[0]
+    abstract fun retainedResources(): kotlin.collections/List<kotlin/String> // dev.tarkan.titlemanager.testing.platform/QueuedTitlesHost.retainedResources|retainedResources(){}[0]
+}
+
+final class dev.tarkan.titlemanager.testing.platform/SidebarView { // dev.tarkan.titlemanager.testing.platform/SidebarView|null[0]
+    constructor <init>(kotlin/String, kotlin/String?) // dev.tarkan.titlemanager.testing.platform/SidebarView.<init>|<init>(kotlin.String;kotlin.String?){}[0]
+
+    final val text // dev.tarkan.titlemanager.testing.platform/SidebarView.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.testing.platform/SidebarView.text.<get-text>|<get-text>(){}[0]
+    final val value // dev.tarkan.titlemanager.testing.platform/SidebarView.value|{}value[0]
+        final fun <get-value>(): kotlin/String? // dev.tarkan.titlemanager.testing.platform/SidebarView.value.<get-value>|<get-value>(){}[0]
+
+    final fun component1(): kotlin/String // dev.tarkan.titlemanager.testing.platform/SidebarView.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.tarkan.titlemanager.testing.platform/SidebarView.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ...): dev.tarkan.titlemanager.testing.platform/SidebarView // dev.tarkan.titlemanager.testing.platform/SidebarView.copy|copy(kotlin.String;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.testing.platform/SidebarView.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.testing.platform/SidebarView.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.testing.platform/SidebarView.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.testing.platform/TitleView { // dev.tarkan.titlemanager.testing.platform/TitleView|null[0]
+    constructor <init>(kotlin/String, kotlin/String?) // dev.tarkan.titlemanager.testing.platform/TitleView.<init>|<init>(kotlin.String;kotlin.String?){}[0]
+
+    final val subtitle // dev.tarkan.titlemanager.testing.platform/TitleView.subtitle|{}subtitle[0]
+        final fun <get-subtitle>(): kotlin/String? // dev.tarkan.titlemanager.testing.platform/TitleView.subtitle.<get-subtitle>|<get-subtitle>(){}[0]
+    final val text // dev.tarkan.titlemanager.testing.platform/TitleView.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.testing.platform/TitleView.text.<get-text>|<get-text>(){}[0]
+
+    final fun component1(): kotlin/String // dev.tarkan.titlemanager.testing.platform/TitleView.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.tarkan.titlemanager.testing.platform/TitleView.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ...): dev.tarkan.titlemanager.testing.platform/TitleView // dev.tarkan.titlemanager.testing.platform/TitleView.copy|copy(kotlin.String;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.testing.platform/TitleView.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.testing.platform/TitleView.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.testing.platform/TitleView.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.testing.platform/TitleWrite { // dev.tarkan.titlemanager.testing.platform/TitleWrite|null[0]
+    constructor <init>(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection, kotlin/String, kotlin/String?) // dev.tarkan.titlemanager.testing.platform/TitleWrite.<init>|<init>(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection;kotlin.String;kotlin.String?){}[0]
+
+    final val owner // dev.tarkan.titlemanager.testing.platform/TitleWrite.owner|{}owner[0]
+        final fun <get-owner>(): kotlin/String // dev.tarkan.titlemanager.testing.platform/TitleWrite.owner.<get-owner>|<get-owner>(){}[0]
+    final val player // dev.tarkan.titlemanager.testing.platform/TitleWrite.player|{}player[0]
+        final fun <get-player>(): dev.tarkan.titlemanager.minecraft.platform/PlayerConnection // dev.tarkan.titlemanager.testing.platform/TitleWrite.player.<get-player>|<get-player>(){}[0]
+    final val text // dev.tarkan.titlemanager.testing.platform/TitleWrite.text|{}text[0]
+        final fun <get-text>(): kotlin/String? // dev.tarkan.titlemanager.testing.platform/TitleWrite.text.<get-text>|<get-text>(){}[0]
+
+    final fun component1(): dev.tarkan.titlemanager.minecraft.platform/PlayerConnection // dev.tarkan.titlemanager.testing.platform/TitleWrite.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.tarkan.titlemanager.testing.platform/TitleWrite.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.tarkan.titlemanager.testing.platform/TitleWrite.component3|component3(){}[0]
+    final fun copy(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection = ..., kotlin/String = ..., kotlin/String? = ...): dev.tarkan.titlemanager.testing.platform/TitleWrite // dev.tarkan.titlemanager.testing.platform/TitleWrite.copy|copy(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection;kotlin.String;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.testing.platform/TitleWrite.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.testing.platform/TitleWrite.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.testing.platform/TitleWrite.toString|toString(){}[0]
+}
+
+final fun dev.tarkan.titlemanager.testing.platform/verifyMissingSidebar(dev.tarkan.titlemanager.minecraft.platform/MinecraftPlatform, dev.tarkan.titlemanager.minecraft.platform/PlayerConnection) // dev.tarkan.titlemanager.testing.platform/verifyMissingSidebar|verifyMissingSidebar(dev.tarkan.titlemanager.minecraft.platform.MinecraftPlatform;dev.tarkan.titlemanager.minecraft.platform.PlayerConnection){}[0]
+final fun dev.tarkan.titlemanager.testing.platform/verifyQueuedTitles(dev.tarkan.titlemanager.testing.platform/QueuedTitlesHost) // dev.tarkan.titlemanager.testing.platform/verifyQueuedTitles|verifyQueuedTitles(dev.tarkan.titlemanager.testing.platform.QueuedTitlesHost){}[0]
+final fun dev.tarkan.titlemanager.testing.platform/verifyRejectedTitles(dev.tarkan.titlemanager.minecraft.platform/MinecraftPlatform, dev.tarkan.titlemanager.minecraft.platform/PlayerConnection, dev.tarkan.titlemanager.minecraft.platform/SupportLevel, kotlin/String, dev.tarkan.titlemanager.testing.platform/TitleObserver) // dev.tarkan.titlemanager.testing.platform/verifyRejectedTitles|verifyRejectedTitles(dev.tarkan.titlemanager.minecraft.platform.MinecraftPlatform;dev.tarkan.titlemanager.minecraft.platform.PlayerConnection;dev.tarkan.titlemanager.minecraft.platform.SupportLevel;kotlin.String;dev.tarkan.titlemanager.testing.platform.TitleObserver){}[0]
+final fun dev.tarkan.titlemanager.testing.platform/verifySidebar(dev.tarkan.titlemanager.minecraft.platform/MinecraftPlatform, dev.tarkan.titlemanager.minecraft.platform/PlayerConnection, kotlin/String, dev.tarkan.titlemanager.minecraft.platform/SupportLevel, dev.tarkan.titlemanager.testing.platform/SidebarObserver) // dev.tarkan.titlemanager.testing.platform/verifySidebar|verifySidebar(dev.tarkan.titlemanager.minecraft.platform.MinecraftPlatform;dev.tarkan.titlemanager.minecraft.platform.PlayerConnection;kotlin.String;dev.tarkan.titlemanager.minecraft.platform.SupportLevel;dev.tarkan.titlemanager.testing.platform.SidebarObserver){}[0]
+final fun dev.tarkan.titlemanager.testing.platform/verifyTitles(dev.tarkan.titlemanager.minecraft.platform/MinecraftPlatform, dev.tarkan.titlemanager.minecraft.platform/PlayerConnection, kotlin/String, dev.tarkan.titlemanager.testing.platform/TitleObserver) // dev.tarkan.titlemanager.testing.platform/verifyTitles|verifyTitles(dev.tarkan.titlemanager.minecraft.platform.MinecraftPlatform;dev.tarkan.titlemanager.minecraft.platform.PlayerConnection;kotlin.String;dev.tarkan.titlemanager.testing.platform.TitleObserver){}[0]

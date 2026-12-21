@@ -6,12 +6,28 @@ import dev.tarkan.titlemanager.engine.text.richText
 import dev.tarkan.titlemanager.minecraft.formatting.MinecraftText
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
+import dev.tarkan.titlemanager.testing.platform.TitleView
+import dev.tarkan.titlemanager.testing.platform.verifyTitles
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class BukkitTitlesTest {
+    @Test
+    fun `native Titles conform through the timed Client`() {
+        serverScenario("1.20.4") {
+            BukkitTitles(join("Alice")).use { binding ->
+                verifyTitles(binding.platform, binding.connection, "Player.sendTitle") { player, tick ->
+                    assertEquals(binding.connection, player)
+                    advanceTo(tick)
+                    val hud = client("Alice")
+                    hud.title?.takeIf { it.isNotEmpty() }?.let { TitleView(it, hud.subtitle?.ifEmpty { null }) }
+                }
+            }
+        }
+    }
+
     @Test
     fun `portable Titles use the verified writer on automatic and forced routes`() {
         val hello = Title(richText("Hello"), null, 0, 70, 0)
