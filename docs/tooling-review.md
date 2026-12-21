@@ -20,7 +20,7 @@ The baseline JAR is **25,240,841 bytes (24.07 MiB)**. The following figures sum 
 | Kotlin serialization | 0.592 | Keep for JSON state, configuration and validator output. Keep serialization models separate from public Definitions. |
 | i18n4k, immutable collections and atomicfu | 0.511 | Audit translation coverage and fallback behaviour before replacing generated accessors. |
 | Koin | 0.390 | Replace global wiring with explicit construction as part of runtime isolation. Measure startup and reload separately. |
-| JVM SnakeYAML Engine | 0.247 | Retain while migration and comment-preserving edits need its node model. |
+| JVM SnakeYAML Engine | 0.247 | Retain for migration. The [shared YAML experiment](yaml-evaluation.md) tested switching the node editor to KMP. |
 | SLF4J packages and bStats | 0.078 | Keep logging bindings isolated. Keep metrics in the standalone application and opt-in for embedded hosts. |
 
 SQLite's native binaries alone account for **12,135,006 bytes**, 48.08% of the archive. They cover multiple systems. Trimming to the build machine's architecture would break portability. A separate storage artifact lets hosts omit it, but a self-contained universal plugin still pays for it. Avoid adding a download at server startup solely to shrink the release file.
