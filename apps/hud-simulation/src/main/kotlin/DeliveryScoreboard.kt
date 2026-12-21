@@ -39,8 +39,7 @@ internal class DeliveryScoreboard(private val version: String) : ScoreboardMock(
     override fun getObjective(name: String): ObjectiveMock? = objectivesByName[name]
     override fun getObjectives(): Set<Objective> = objectivesByName.values.toSet()
 
-    override fun registerNewObjective(name: String, criteria: String): ObjectiveMock =
-        registerNewObjective(name, criteria, name)
+    override fun registerNewObjective(name: String, criteria: String): ObjectiveMock = registerNewObjective(name, criteria, name)
 
     override fun registerNewObjective(name: String, criteria: String, displayName: String): ObjectiveMock {
         require(criteria == "dummy")
@@ -54,8 +53,7 @@ internal class DeliveryScoreboard(private val version: String) : ScoreboardMock(
         return registerNewObjective(name, "dummy", displayName)
     }
 
-    private inner class BoardObjective(name: String, title: String) :
-        ObjectiveMock(this@DeliveryScoreboard, name, Component.text(title), Criteria.DUMMY, RenderType.INTEGER) {
+    private inner class BoardObjective(name: String, title: String) : ObjectiveMock(this@DeliveryScoreboard, name, Component.text(title), Criteria.DUMMY, RenderType.INTEGER) {
         val entries = mutableMapOf<String, ScoreMock>()
 
         override fun displayName(displayName: Component?) {

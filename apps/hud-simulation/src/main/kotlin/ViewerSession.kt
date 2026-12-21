@@ -20,7 +20,7 @@ import java.io.File
 data class TimedPlayerEdit(
     val tick: Long,
     val player: EnvironmentInput.Player? = null,
-    val integrations: IntegrationResponses? = null
+    val integrations: IntegrationResponses? = null,
 ) {
     init {
         require((player == null) != (integrations == null)) { "Edit a player or the integration responses at each step." }
@@ -33,7 +33,7 @@ internal fun JsonObject.welcomePreview(defaultSeed: Long = 0) = WelcomePreview(
     this["welcomeSeed"]?.let {
         requireNotNull(it.jsonPrimitive.content.toLongOrNull()) { "Welcome seed must be a signed 64-bit integer." }
     } ?: defaultSeed,
-    this["welcomeVariant"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+    this["welcomeVariant"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
 )
 
 /** A single local session. HttpServer serializes requests on its default executor. */
@@ -46,7 +46,7 @@ class ViewerSession(
     private val strict: Boolean = false,
     private val playbackTicks: Long? = null,
     playerEdits: List<TimedPlayerEdit> = emptyList(),
-    initialWelcome: WelcomePreview = WelcomePreview()
+    initialWelcome: WelcomePreview = WelcomePreview(),
 ) {
     private sealed interface Input
     private data class Change(val edits: List<EnvironmentInput>) : Input
@@ -54,8 +54,12 @@ class ViewerSession(
     private data class Reload(val files: Map<String, String>) : Input
     private data class TimedInput(val tick: Long, val input: Input)
     private data class Timeline(
-        val trace: Trace, val snapshots: Map<Long, Environment>, val hudWarning: String?, val commandFeedback: String?,
-        val acceptedWithoutPackets: Boolean, val feedback: Map<TimedInput, String>
+        val trace: Trace,
+        val snapshots: Map<Long, Environment>,
+        val hudWarning: String?,
+        val commandFeedback: String?,
+        val acceptedWithoutPackets: Boolean,
+        val feedback: Map<TimedInput, String>,
     )
 
     private var inputs = buildList {
@@ -83,10 +87,12 @@ class ViewerSession(
         val version = timeline.trace.version
         when (val action = input.string("action")) {
             "start" -> position = tick
+
             "files" -> return buildJsonObject {
                 put("directory", files.directory.absolutePath)
                 put("files", buildJsonObject { files.read().forEach { (name, value) -> put(name, value) } })
             }
+
             "reload" -> {
                 val draft = files.read().toMutableMap()
                 val name = input["name"]?.jsonPrimitive?.content
@@ -99,21 +105,36 @@ class ViewerSession(
                 }
                 warning = null
             }
+
             "version", "adapter", "replay", "welcome" -> {
                 val preview = if (action == "welcome") input.welcomePreview(welcome.seed) else welcome
                 val target = titleTarget(if (action == "version") input.string("version") else version)
-                val adapter = if (action == "adapter") input["adapter"]?.jsonPrimitive?.contentOrNull
-                    else forced?.takeIf { it in target.adapters }
+                val adapter = if (action == "adapter") {
+                    input["adapter"]?.jsonPrimitive?.contentOrNull
+                } else {
+                    forced?.takeIf { it in target.adapters }
+                }
                 timeline = simulate(target.version, inputs, adapter, preview)
                 welcome = preview
                 forced = adapter
                 position = tick
             }
-            "join" -> append(tick, Change(listOf(EnvironmentInput.Join(
-                input.string("name").trim(), input["returning"]?.jsonPrimitive?.booleanOrNull,
-                input["world"]?.jsonPrimitive?.content ?: "world"
-            ))))
+
+            "join" -> append(
+                tick,
+                Change(
+                    listOf(
+                        EnvironmentInput.Join(
+                            input.string("name").trim(),
+                            input["returning"]?.jsonPrimitive?.booleanOrNull,
+                            input["world"]?.jsonPrimitive?.content ?: "world",
+                        ),
+                    ),
+                ),
+            )
+
             "environment" -> append(tick, Change(Json.decodeFromJsonElement(input.getValue("changes"))))
+
             "run" -> {
                 val command = input.string("command").trim()
                 require(command.substringBefore(' ').removePrefix("/").lowercase() in listOf("tm", "titlemanager")) {
@@ -121,6 +142,7 @@ class ViewerSession(
                 }
                 append(tick, Command(command, input["sender"]?.jsonPrimitive?.contentOrNull))
             }
+
             else -> error("Unknown viewer action")
         }
         val trace = timeline.trace
@@ -169,8 +191,11 @@ class ViewerSession(
         val next = if (input is Command) tick + 2 else tick
         if (input is Command) {
             // Exclude commands discarded by a rewind from the comparison too.
-            val baseline = if (retained.size == inputs.size && next <= timeline.trace.tick) timeline
-            else withViewerFiles(initialFiles) { run(timeline.trace.version, retained, it, forced, next) }
+            val baseline = if (retained.size == inputs.size && next <= timeline.trace.tick) {
+                timeline
+            } else {
+                withViewerFiles(initialFiles) { run(timeline.trace.version, retained, it, forced, next) }
+            }
             // Replacing a timed Actionbar can swap its pending clear for a new frame.
             val original = baseline.trace.packets
             val changed = candidate.trace.packets.withIndex().any { (index, packet) ->
@@ -198,12 +223,19 @@ class ViewerSession(
     }
 
     private fun simulate(
-        version: String, inputs: List<TimedInput>, adapter: String? = forced, preview: WelcomePreview = welcome
+        version: String,
+        inputs: List<TimedInput>,
+        adapter: String? = forced,
+        preview: WelcomePreview = welcome,
     ) = withViewerFiles(initialFiles) { folder -> run(version, inputs, folder, adapter, preview = preview) }
 
     private fun run(
-        version: String, inputs: List<TimedInput>, directory: File, adapter: String? = null,
-        endTick: Long = playbackTicks ?: (inputs.last().tick + 200), preview: WelcomePreview = welcome
+        version: String,
+        inputs: List<TimedInput>,
+        directory: File,
+        adapter: String? = null,
+        endTick: Long = playbackTicks ?: (inputs.last().tick + 200),
+        preview: WelcomePreview = welcome,
     ): Timeline {
         val snapshots = linkedMapOf<Long, Environment>()
         var warning: String? = null
@@ -211,8 +243,12 @@ class ViewerSession(
         var acceptedWithoutPackets = false
         val feedback = mutableMapOf<TimedInput, String>()
         val trace = scenario(
-            version, dataDirectory = directory, adapter = adapter, roster = true, integrations = integrations,
-            welcome = preview
+            version,
+            dataDirectory = directory,
+            adapter = adapter,
+            roster = true,
+            integrations = integrations,
+            welcome = preview,
         ) {
             for (step in inputs) {
                 val (tick, input) = step
@@ -222,6 +258,7 @@ class ViewerSession(
                         input.edits.forEach { it.applyTo(this) }
                         snapshots[tick] = environment()
                     }
+
                     is Command -> {
                         // Suspended output has no packet to compare. Query the public status at the same tick
                         // on both sides of the submitted command so the clock cannot produce a false change.
@@ -236,6 +273,7 @@ class ViewerSession(
                         }
                         acceptedWithoutPackets = result.accepted || before != status()
                     }
+
                     is Reload -> reload(input.files)
                 }
             }

@@ -27,7 +27,7 @@ class AnnouncementApiTest {
             enabled: false
             messages:
               event: {chat: ['Notice for %{name}'], delay: 2t}
-        """.trimIndent()
+        """.trimIndent(),
     )
 
     @Test
@@ -60,10 +60,17 @@ class AnnouncementApiTest {
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true)
                 val notices = api.announcements(MockBukkit.createMockPlugin("Shop"))
-                val handle = notices.send(alice, Announcement(
-                    title = "Sale", subtitle = "Today", actionbar = "Ready", bossBar = "shop",
-                    chat = listOf("Open", "Welcome %{name}"), bossBarDelay = 4.ticks
-                ))
+                val handle = notices.send(
+                    alice,
+                    Announcement(
+                        title = "Sale",
+                        subtitle = "Today",
+                        actionbar = "Ready",
+                        bossBar = "shop",
+                        chat = listOf("Open", "Welcome %{name}"),
+                        bossBarDelay = 4.ticks,
+                    ),
+                )
                 advanceTo(2)
                 assertEquals("Sale", client("Alice").title)
                 assertEquals("Today", client("Alice").subtitle)
@@ -90,10 +97,13 @@ class AnnouncementApiTest {
                 val alice = join("Alice")
                 val shop = api.announcements(MockBukkit.createMockPlugin("Shop"))
                 val guide = api.announcements(MockBukkit.createMockPlugin("Guide"))
-                val options = AnnouncementScheduleOptions(6.ticks, listOf(
-                    SelectionEntry("first", Announcement.named("event")),
-                    SelectionEntry("second", Announcement(chat = listOf("Finale")))
-                ))
+                val options = AnnouncementScheduleOptions(
+                    6.ticks,
+                    listOf(
+                        SelectionEntry("first", Announcement.named("event")),
+                        SelectionEntry("second", Announcement(chat = listOf("Finale"))),
+                    ),
+                )
                 val sale = shop.register("ads", options)
                 advanceTo(2)
                 val tip = guide.register("ads", options)
@@ -136,7 +146,9 @@ class AnnouncementApiTest {
                 val owner = MockBukkit.createMockPlugin("Shop")
                 val warnings = mutableListOf<String>()
                 owner.logger.addHandler(object : Handler() {
-                    override fun publish(record: LogRecord) { warnings += record.message }
+                    override fun publish(record: LogRecord) {
+                        warnings += record.message
+                    }
                     override fun flush() {}
                     override fun close() {}
                 })
@@ -164,9 +176,13 @@ class AnnouncementApiTest {
                 val shop = MockBukkit.createMockPlugin("Shop")
                 val first = api.announcements(shop)
                 val second = api.announcements(MockBukkit.createMockPlugin("Guide"))
-                val options = AnnouncementScheduleOptions(4.ticks, listOf(
-                    SelectionEntry("notice", Announcement(reference = "event", bossBar = "shop", bossBarDelay = 0.ticks))
-                ), 0.ticks)
+                val options = AnnouncementScheduleOptions(
+                    4.ticks,
+                    listOf(
+                        SelectionEntry("notice", Announcement(reference = "event", bossBar = "shop", bossBarDelay = 0.ticks)),
+                    ),
+                    0.ticks,
+                )
                 val sale = first.register("ads", options)
                 val tip = second.register("ads", options)
                 val pending = first.send(alice, "event")
@@ -216,10 +232,17 @@ class AnnouncementApiTest {
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val notices = api.announcements(MockBukkit.createMockPlugin("Shop"))
-                val handle = notices.register("offers", AnnouncementScheduleOptions(5.ticks, listOf(
-                    SelectionEntry("intro", Announcement(chat = listOf("Intro"))),
-                    SelectionEntry("event", Announcement.named("event"))
-                ), 0.ticks))
+                val handle = notices.register(
+                    "offers",
+                    AnnouncementScheduleOptions(
+                        5.ticks,
+                        listOf(
+                            SelectionEntry("intro", Announcement(chat = listOf("Intro"))),
+                            SelectionEntry("event", Announcement.named("event")),
+                        ),
+                        0.ticks,
+                    ),
+                )
                 assertEquals("Intro", alice.nextMessage())
                 notices.send(alice, "event")
                 advanceTo(1)

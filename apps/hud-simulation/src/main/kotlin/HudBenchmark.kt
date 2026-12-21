@@ -13,7 +13,7 @@ private data class Sample(
     val mainThreadCpuNanos: Long,
     val totalCpuNanos: Long,
     val allocatedBytes: Long,
-    val retainedBytes: Long
+    val retainedBytes: Long,
 )
 
 @Serializable
@@ -21,7 +21,7 @@ private data class Result(
     val name: String,
     val players: Int,
     val configuration: String,
-    val samples: List<Sample>
+    val samples: List<Sample>,
 )
 
 @Serializable
@@ -33,7 +33,7 @@ private data class Report(
     val warmups: Int,
     val ticks: Int,
     val workloads: List<Result>,
-    val shipped: Result? = null
+    val shipped: Result? = null,
 )
 
 private val thread = (ManagementFactory.getThreadMXBean() as ThreadMXBean).apply {
@@ -101,9 +101,11 @@ private fun hardware(): String {
     val cpu = when {
         os.name == "Mac OS X" -> ProcessBuilder("/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string")
             .start().inputStream.bufferedReader().use { it.readLine() }
+
         File("/proc/cpuinfo").isFile -> File("/proc/cpuinfo").useLines { lines ->
             lines.firstOrNull { it.startsWith("model name") }?.substringAfter(':')?.trim()
         }
+
         else -> System.getenv("PROCESSOR_IDENTIFIER")
     }
     return "${os.name} ${os.version} ${os.arch} ${cpu.orEmpty()}, ${os.availableProcessors} CPUs, ${os.totalMemorySize} bytes"
@@ -123,7 +125,7 @@ internal fun runBenchmark(revision: String, workloads: List<BenchmarkWorkload>, 
         workloads.map { it.measure(warmups, samples) },
         workloads.singleOrNull { it.name == "default" }?.let {
             BenchmarkWorkload("shipped", it.players).measure(warmups, samples)
-        }
+        },
     )
     return json.encodeToString(report)
 }
@@ -145,7 +147,9 @@ fun main(args: Array<String>) {
     output.delete()
     val workloads = if (java.lang.Boolean.getBoolean("hud.visibility")) {
         listOf(visibilityWorkload(players.toInt()))
-    } else benchmarkWorkloads(players.toInt())
+    } else {
+        benchmarkWorkloads(players.toInt())
+    }
     val result = runBenchmark(revision, workloads, warmups.toInt(), samples.toInt())
     output.parentFile.mkdirs()
     output.writeText(result)

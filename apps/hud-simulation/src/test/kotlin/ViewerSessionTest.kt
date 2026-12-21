@@ -33,8 +33,13 @@ class ViewerSessionTest {
     fun `mining Sidebar replays the reference score and animates the right column across both boundaries`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "mining").copyRecursively(folder)
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        val viewer = ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice")),
-            strict = true, playbackTicks = 30)
+        val viewer = ViewerSession(
+            null,
+            folder,
+            listOf(EnvironmentInput.Join("Alice")),
+            strict = true,
+            playbackTicks = 30,
+        )
         for ((version, atlas) in mapOf("1.21.5" to null, "1.21.9" to "minecraft:blocks", "1.21.11" to "minecraft:items")) {
             val stream = viewer.send("""{"action":"version","version":"$version","tick":25}""").packets()
             val reference = checkNotNull(javaClass.getResource("/formatting/$version-mining.hex")).readText().trim()
@@ -66,12 +71,19 @@ class ViewerSessionTest {
     @Test
     fun `Sidebar preview follows object and atlas support across version switches`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: minimessage")
-        folder.resolve("scoreboard.yml").writeText("""
+        folder.resolve("scoreboard.yml").writeText(
+            """
             rows:
               - {text: 'L<head:%{player}:false>R', value: '<sprite:item/diamond>'}
-        """.trimIndent())
-        val viewer = ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice")),
-            strict = true, playbackTicks = 10)
+            """.trimIndent(),
+        )
+        val viewer = ViewerSession(
+            null,
+            folder,
+            listOf(EnvironmentInput.Join("Alice")),
+            strict = true,
+            playbackTicks = 10,
+        )
         fun row(version: String): SidebarRow {
             val replay = viewer.send("""{"action":"version","version":"$version","tick":5}""")
             val client = Client(version)
@@ -94,11 +106,13 @@ class ViewerSessionTest {
     @Test
     fun `Welcome preview reports unavailable overrides without silently selecting another greeting`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             variants:
               active: {title: Hello}
               disabled: {enabled: false, title: Disabled}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 25)
         for (variant in listOf("disabled", "missing")) {
             val result = viewer.send("""{"action":"welcome","welcomeVariant":"$variant","tick":22}""")
@@ -118,7 +132,8 @@ class ViewerSessionTest {
     @Test
     fun `Welcome preview replays one player's seeded visits across versions despite unrelated draws`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             delay: 3t
             variants:
               a: {actionbar: Adventure}
@@ -129,7 +144,8 @@ class ViewerSessionTest {
                 variants:
                   duel: {actionbar: Duel}
                   fight: {actionbar: Fight}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val history = folder.resolve("playerinfo.sqlite").apply { writeText("production") }
         val seed = "9223372036854775807"
         fun visits(extra: Boolean): ViewerSession {
@@ -177,7 +193,8 @@ class ViewerSessionTest {
     @Test
     fun `Welcome preview forces the requested variant before joining and delivers its parts on time`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             selection: sequential
             delay: 2t
             variants:
@@ -185,7 +202,8 @@ class ViewerSessionTest {
               community:
                 title: Community
                 actionbar: {text: Invite, delay: 6t}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 20)
         val result = viewer.send("""{"action":"welcome","welcomeVariant":"community","tick":8}""")
         assertEquals("community", result.getValue("welcomeVariant").jsonPrimitive.content)
@@ -204,12 +222,19 @@ class ViewerSessionTest {
     @Test
     fun `Viewer replays a weighted rotation through a private preview and paused reload`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "announcements").copyRecursively(folder)
-        val viewer = ViewerSession(null, folder, listOf(
-            EnvironmentInput.Join("Alice", returning = true), EnvironmentInput.Player("Alice", op = true),
-            EnvironmentInput.Join("Bob", returning = true)
-        ), strict = true, playbackTicks = 60)
+        val viewer = ViewerSession(
+            null,
+            folder,
+            listOf(
+                EnvironmentInput.Join("Alice", returning = true),
+                EnvironmentInput.Player("Alice", op = true),
+                EnvironmentInput.Join("Bob", returning = true),
+            ),
+            strict = true,
+            playbackTicks = 60,
+        )
         fun run(tick: Int, line: String) = viewer.send(
-            """{"action":"run","tick":$tick,"command":"/tm ann $line","sender":"Alice"}"""
+            """{"action":"run","tick":$tick,"command":"/tm ann $line","sender":"Alice"}""",
         )
         fun bars(tick: Int): List<String?> {
             val packets = viewer.send("""{"action":"start","tick":$tick}""").packets()
@@ -239,7 +264,8 @@ class ViewerSessionTest {
     fun `Viewer retains silent Announcement controls and private previews with no immediate HUD packet`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("welcome-actionbar.yml").writeText("enabled: false")
-        folder.resolve("announcer.yml").writeText("""
+        folder.resolve("announcer.yml").writeText(
+            """
             enabled: true
             messages:
               event: {actionbar: Ready}
@@ -248,13 +274,21 @@ class ViewerSessionTest {
               events:
                 interval: 20t
                 messages: [{reference: event, actionbar: Local, delay: 6t}]
-        """.trimIndent())
-        val viewer = ViewerSession(null, folder, listOf(
-            EnvironmentInput.Join("Alice", returning = true), EnvironmentInput.Player("Alice", op = true),
-            EnvironmentInput.Join("Bob", returning = true)
-        ), strict = true, playbackTicks = 80)
+            """.trimIndent(),
+        )
+        val viewer = ViewerSession(
+            null,
+            folder,
+            listOf(
+                EnvironmentInput.Join("Alice", returning = true),
+                EnvironmentInput.Player("Alice", op = true),
+                EnvironmentInput.Join("Bob", returning = true),
+            ),
+            strict = true,
+            playbackTicks = 80,
+        )
         fun run(tick: Int, line: String) = viewer.send(
-            """{"action":"run","tick":$tick,"command":"/tm ann $line","sender":"Alice"}"""
+            """{"action":"run","tick":$tick,"command":"/tm ann $line","sender":"Alice"}""",
         )
         run(2, "pause -silent events")
         assertContains(run(4, "schedules").getValue("commandFeedback").jsonPrimitive.content, "events (paused, 18t remaining)")
@@ -325,11 +359,13 @@ class ViewerSessionTest {
     @Test
     fun `Viewer replays a shared Countdown beside personal timelines started on different ticks`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        folder.resolve("countdowns.yml").writeText("""
+        folder.resolve("countdowns.yml").writeText(
+            """
             countdowns:
               shared: {duration: 80t, start: automatic}
               local: {duration: 80t, start: automatic, scope: player}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         folder.resolve("player-list.yml").writeText("header: '%{countdown:shared} %{countdown:local}'")
         val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 80)
         viewer.send("""{"action":"join","tick":15,"name":"Bob"}""")
@@ -346,8 +382,10 @@ class ViewerSessionTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 150)
         fun run(tick: Int, line: String) = viewer.send("""{"action":"run","tick":$tick,"command":"/tm cd $line"}""")
-        viewer.send("""{"action":"environment","tick":0,"changes":[
-            {"type":"server","capacity":20,"tps":20,"lagMillis":50,"serverTime":0}]}""")
+        viewer.send(
+            """{"action":"environment","tick":0,"changes":[
+            {"type":"server","capacity":20,"tps":20,"lagMillis":50,"serverTime":0}]}""",
+        )
         viewer.send("""{"action":"join","tick":20,"name":"Bob"}""")
         viewer.send("""{"action":"environment","tick":22,"changes":[{"type":"disconnect","name":"Alice"}]}""")
         run(25, "pause event")
@@ -376,11 +414,18 @@ class ViewerSessionTest {
     @Test
     fun `account example replays a changed rank and balance for only one player`(@TempDir folder: File) {
         AccountExample.install(folder)
-        val viewer = ViewerSession(null, folder,
+        val viewer = ViewerSession(
+            null,
+            folder,
             listOf(EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob"), AccountExample.alice),
-            integrations = AccountExample.initial, strict = true, playbackTicks = 80)
-        viewer.send("""{"action":"environment","tick":30,"changes":[
-            {"type":"integrations","balances":{"Alice":1234.565,"Bob":7},"ranks":{"Alice":"senior_builder","Bob":"new_guide"}}]}""")
+            integrations = AccountExample.initial,
+            strict = true,
+            playbackTicks = 80,
+        )
+        viewer.send(
+            """{"action":"environment","tick":30,"changes":[
+            {"type":"integrations","balances":{"Alice":1234.565,"Bob":7},"ranks":{"Alice":"senior_builder","Bob":"new_guide"}}]}""",
+        )
         for (version in listOf("1.8.8", "1.20.4")) {
             val after = viewer.send("""{"action":"version","version":"$version","tick":60}""")
             val before = viewer.send("""{"action":"start","tick":25}""")
@@ -394,8 +439,10 @@ class ViewerSessionTest {
     fun `simulated identity reconnects with a fresh client and keeps the chosen UUID`(@TempDir folder: File) {
         val viewer = viewer(folder, "%{uuid} %{health} %{is-flying}")
         val id = "11111111-2222-4333-8444-555555555555"
-        viewer.send("""{"action":"environment","tick":5,"changes":[
-            {"type":"player","name":"Alice","uuid":"$id","health":5.5,"flying":true}]}""")
+        viewer.send(
+            """{"action":"environment","tick":5,"changes":[
+            {"type":"player","name":"Alice","uuid":"$id","health":5.5,"flying":true}]}""",
+        )
         viewer.send("""{"action":"environment","tick":32,"changes":[{"type":"disconnect","name":"Alice"}]}""")
         viewer.send("""{"action":"join","tick":35,"name":"Alice"}""")
         for (version in listOf("1.8", "1.20.4")) {
@@ -411,26 +458,36 @@ class ViewerSessionTest {
     @Test
     fun `simulated position and biome follow the destination across world changes`(@TempDir folder: File) {
         val viewer = viewer(folder, "%{world} %{dimension} %{biome} %{x} %{y} %{z} %{coordinates} %{x:1} %{yaw} %{pitch} %{direction}")
-        viewer.send("""{"action":"environment","tick":0,"changes":[
-            {"type":"player","name":"Alice","x":-0.2,"y":64.2,"z":1.5,"yaw":90,"pitch":-25.5,"biome":"dark_forest"}]}""")
-        viewer.send("""{"action":"environment","tick":30,"changes":[
-            {"type":"player","name":"Alice","world":"caves","dimension":"nether","biome":"nether_wastes","x":7.5,"y":31,"z":-3.1,"yaw":0,"pitch":20}]}""")
+        viewer.send(
+            """{"action":"environment","tick":0,"changes":[
+            {"type":"player","name":"Alice","x":-0.2,"y":64.2,"z":1.5,"yaw":90,"pitch":-25.5,"biome":"dark_forest"}]}""",
+        )
+        viewer.send(
+            """{"action":"environment","tick":30,"changes":[
+            {"type":"player","name":"Alice","world":"caves","dimension":"nether","biome":"nether_wastes","x":7.5,"y":31,"z":-3.1,"yaw":0,"pitch":20}]}""",
+        )
         for (version in listOf("1.20.4", "1.19.3")) {
             val result = viewer.send("""{"action":"version","version":"$version","tick":60}""")
             assertEquals("caves Nether Nether Wastes 7 31 -4 7, 31, -4 7.5 0 20 South", result.header("Alice"))
-            assertEquals("world Overworld Dark Forest -1 64 1 -1, 64, 1 -0.2 90 -25.5 West",
-                viewer.send("""{"action":"start","tick":25}""").header("Alice"))
+            assertEquals(
+                "world Overworld Dark Forest -1 64 1 -1, 64, 1 -0.2 90 -25.5 West",
+                viewer.send("""{"action":"start","tick":25}""").header("Alice"),
+            )
         }
     }
 
     @Test
     fun `simulated movement and game mode change without changing the other player`(@TempDir folder: File) {
         val viewer = viewer(folder, "%{gamemode} %{locale} %{is-flying} %{is-sneaking} %{is-sprinting} %{is-swimming} %{is-op}")
-        viewer.send("""{"action":"environment","tick":0,"changes":[
+        viewer.send(
+            """{"action":"environment","tick":0,"changes":[
             {"type":"player","name":"Alice","gamemode":"creative","locale":"da_dk","flying":true,"sneaking":true,"op":true},
-            {"type":"player","name":"Bob","gamemode":"adventure","locale":"de_de"}]}""")
-        viewer.send("""{"action":"environment","tick":30,"changes":[
-            {"type":"player","name":"Alice","gamemode":"survival","locale":"en_us","flying":false,"sneaking":false,"sprinting":true,"swimming":true,"op":false}]}""")
+            {"type":"player","name":"Bob","gamemode":"adventure","locale":"de_de"}]}""",
+        )
+        viewer.send(
+            """{"action":"environment","tick":30,"changes":[
+            {"type":"player","name":"Alice","gamemode":"survival","locale":"en_us","flying":false,"sneaking":false,"sprinting":true,"swimming":true,"op":false}]}""",
+        )
         for (version in listOf("1.20.4", "1.19.3")) {
             val result = viewer.send("""{"action":"version","version":"$version","tick":60}""")
             assertEquals("Survival en_us false false true true false", result.header("Alice"))
@@ -442,8 +499,10 @@ class ViewerSessionTest {
     @Test
     fun `simulated hunger and submersion replay together`(@TempDir folder: File) {
         val viewer = viewer(folder, "%{food} %{food-percentage}% %{saturation} %{exhaustion} %{air}/%{max-air} %{air-percentage}% %{air-seconds}s")
-        viewer.send("""{"action":"environment","tick":0,"changes":[
-            {"type":"player","name":"Alice","food":16,"saturation":3.5,"exhaustion":1.25,"air":240,"maxAir":400}]}""")
+        viewer.send(
+            """{"action":"environment","tick":0,"changes":[
+            {"type":"player","name":"Alice","food":16,"saturation":3.5,"exhaustion":1.25,"air":240,"maxAir":400}]}""",
+        )
         viewer.send("""{"action":"environment","tick":30,"changes":[{"type":"player","name":"Alice","food":8,"air":-9}]}""")
         for (version in listOf("1.8", "1.20.4")) {
             val result = viewer.send("""{"action":"version","version":"$version","tick":60}""")
@@ -469,18 +528,27 @@ class ViewerSessionTest {
     fun `the full player status example replays a level change and a dive for only Alice`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "player-status").copyRecursively(folder)
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        val viewer = ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob")),
-            strict = true, playbackTicks = 80)
-        viewer.send("""{"action":"environment","tick":0,"changes":[
+        val viewer = ViewerSession(
+            null,
+            folder,
+            listOf(EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob")),
+            strict = true,
+            playbackTicks = 80,
+        )
+        viewer.send(
+            """{"action":"environment","tick":0,"changes":[
             {"type":"player","name":"Alice","health":24.75,"maxHealth":32,"absorption":4,"level":30,"xpProgress":0.25,"totalXp":900,
              "food":16,"saturation":3.5,"exhaustion":1.25,"air":240,"maxAir":400,"gamemode":"creative","locale":"da_dk","flying":true,
              "op":true,"x":-0.2,"y":64.2,"z":1.5,"yaw":90,"pitch":-25.5,"biome":"forest"},
             {"type":"player","name":"Bob","health":20,"maxHealth":20,"absorption":1,"level":1,"xpProgress":0,"totalXp":7,
              "food":20,"saturation":5,"exhaustion":0,"air":300,"maxAir":300,"gamemode":"adventure","locale":"de_de","sneaking":true,
-             "world":"caves","dimension":"nether","x":2.5,"y":30,"z":-3.5,"yaw":180,"pitch":10,"biome":"desert"}]}""")
-        viewer.send("""{"action":"environment","tick":30,"changes":[
+             "world":"caves","dimension":"nether","x":2.5,"y":30,"z":-3.5,"yaw":180,"pitch":10,"biome":"desert"}]}""",
+        )
+        viewer.send(
+            """{"action":"environment","tick":30,"changes":[
             {"type":"player","name":"Alice","health":8,"level":31,"xpProgress":0,"food":8,"air":-9,"gamemode":"survival",
-             "flying":false,"sprinting":true,"swimming":true,"x":-1.2,"y":60,"biome":"ocean"}]}""")
+             "flying":false,"sprinting":true,"swimming":true,"x":-1.2,"y":60,"biome":"ocean"}]}""",
+        )
 
         for (version in listOf("1.8.8", "1.20.4")) {
             val after = viewer.send("""{"action":"version","version":"$version","tick":60}""")
@@ -492,45 +560,62 @@ class ViewerSessionTest {
                 assertEquals(header.trimIndent(), list.header, "$name $version")
                 assertEquals(footer.trimIndent(), list.footer, "$name $version")
             }
-            checkDisplay(before, "Alice", """
+            checkDisplay(
+                before,
+                "Alice",
+                """
                 HP 24.8/32 (77.34%) +4 absorption
                 Hearts 12.38/16
                 Lv. 30 · 28/112 XP (25%) · 84 left · Total 900
                 Food 16 (80%) · Saturation 3.5 · Exhaustion 1.25
                 Air 240/400 ticks (60%) · 12s
-            """, """
+            """,
+                """
                 CREATIVE · da_dk · OP true
                 Flying true · Sneaking false · Sprinting false · Swimming $idle
                 Overworld · forest · West · Yaw 90° · Pitch -25.5°
                 Block -1, 64, 1 · Position -0.2, 64.2, 1.5
                 10920508-d5d8-3eed-93d2-92f193afe7d7
-            """)
-            checkDisplay(after, "Alice", """
+            """,
+            )
+            checkDisplay(
+                after,
+                "Alice",
+                """
                 HP 8/32 (25%) +4 absorption
                 Hearts 4/16
                 Lv. 31 · 0/121 XP (0%) · 121 left · Total 900
                 Food 8 (40%) · Saturation 3.5 · Exhaustion 1.25
                 Air 0/400 ticks (0%) · 0s
-            """, """
+            """,
+                """
                 SURVIVAL · da_dk · OP true
                 Flying false · Sneaking false · Sprinting true · Swimming $diving
                 Overworld · ocean · West · Yaw 90° · Pitch -25.5°
                 Block -2, 60, 1 · Position -1.2, 60, 1.5
                 10920508-d5d8-3eed-93d2-92f193afe7d7
-            """)
-            for (result in listOf(before, after)) checkDisplay(result, "Bob", """
+            """,
+            )
+            for (result in listOf(before, after)) {
+                checkDisplay(
+                    result,
+                    "Bob",
+                    """
                 HP 20/20 (100%) +1 absorption
                 Hearts 10/10
                 Lv. 1 · 0/9 XP (0%) · 9 left · Total 7
                 Food 20 (100%) · Saturation 5 · Exhaustion 0
                 Air 300/300 ticks (100%) · 15s
-            """, """
+            """,
+                    """
                 ADVENTURE · de_de · OP false
                 Flying false · Sneaking true · Sprinting false · Swimming $idle
                 Nether · desert · North · Yaw 180° · Pitch 10°
                 Block 2, 30, -4 · Position 2.5, 30, -3.5
                 faa5dca3-c3d4-354b-ae1b-dde9e5a14b3b
-            """)
+            """,
+                )
+            }
         }
     }
 
@@ -544,8 +629,13 @@ class ViewerSessionTest {
     private fun viewer(folder: File, header: String): ViewerSession {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("player-list.yml").writeText("header: '$header'\nupdateIntervalMilliseconds: 50")
-        return ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob")),
-            strict = true, playbackTicks = 80)
+        return ViewerSession(
+            null,
+            folder,
+            listOf(EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob")),
+            strict = true,
+            playbackTicks = 80,
+        )
     }
 
     @Test
@@ -564,14 +654,27 @@ class ViewerSessionTest {
     @Test
     fun `the shipped background is opt in and visible during the Welcome delay`(@TempDir folder: File) {
         ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
-        fun viewer() = ViewerSession(null, folder, listOf(
-            EnvironmentInput.Join("Alice"), EnvironmentInput.Player("Alice", ping = 33),
-            EnvironmentInput.Join("Bob", world = "world_nether"), EnvironmentInput.Player("Bob", ping = 56),
-            EnvironmentInput.Join("Carol", world = "world_the_end")
-        ), strict = true, playbackTicks = 25)
+        fun viewer() = ViewerSession(
+            null,
+            folder,
+            listOf(
+                EnvironmentInput.Join("Alice"),
+                EnvironmentInput.Player("Alice", ping = 33),
+                EnvironmentInput.Join("Bob", world = "world_nether"),
+                EnvironmentInput.Player("Bob", ping = 56),
+                EnvironmentInput.Join("Carol", world = "world_the_end"),
+            ),
+            strict = true,
+            playbackTicks = 25,
+        )
 
         fun ViewerSession.view(name: String, tick: Int) = Client("1.20.4").apply {
-            submit(buildJsonObject { put("action", "start"); put("tick", tick) }).packets()
+            submit(
+                buildJsonObject {
+                    put("action", "start")
+                    put("tick", tick)
+                },
+            ).packets()
                 .filter { it.recipient == name }.forEach { receive(it) }
         }.actionbar
 
@@ -590,55 +693,80 @@ class ViewerSessionTest {
     fun `a fresh Sidebar can load the two column example and keep it through a failed reload`(@TempDir folder: File) {
         ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
         val file = folder.resolve("scoreboard.yml")
-        val viewer = ViewerSession(null, folder, listOf(
-            EnvironmentInput.Join("Alice", world = "world_nether"), EnvironmentInput.Player("Alice", ping = 24)
-        ), strict = true)
+        val viewer = ViewerSession(
+            null,
+            folder,
+            listOf(
+                EnvironmentInput.Join("Alice", world = "world_nether"),
+                EnvironmentInput.Player("Alice", ping = 24),
+            ),
+            strict = true,
+        )
         fun view(version: String, tick: Int) = Client(version).apply {
-            viewer.submit(buildJsonObject {
-                put("action", "version")
-                put("version", version)
-                put("tick", tick)
-            }).packets().forEach { receive(it) }
+            viewer.submit(
+                buildJsonObject {
+                    put("action", "version")
+                    put("version", version)
+                    put("tick", tick)
+                },
+            ).packets().forEach { receive(it) }
         }.sidebar!!
         val fresh = view("1.20.4", 5)
         assertEquals("§bAlice", fresh.rows[2].text)
         assertEquals(null, fresh.rows[2].score)
 
-        fun edit(text: String, tick: Int) = viewer.submit(buildJsonObject {
-            put("action", "reload")
-            put("tick", tick)
-            put("name", file.name)
-            put("original", file.readText())
-            put("text", text)
-        })
+        fun edit(text: String, tick: Int) = viewer.submit(
+            buildJsonObject {
+                put("action", "reload")
+                put("tick", tick)
+                put("name", file.name)
+                put("original", file.readText())
+                put("text", text)
+            },
+        )
         val design = File(System.getProperty("hudExamples"), "columns/scoreboard.yml").readText()
         edit(design, 5)
-        val modern = Sidebar("§cThe Nether", listOf(
-            SidebarRow("§7Player", 3, "§bAlice"), SidebarRow("§7Ping", 2, "§a24ms"),
-            SidebarRow("", null), SidebarRow("", 0, "§eplay.example.com")
-        ))
+        val modern = Sidebar(
+            "§cThe Nether",
+            listOf(
+                SidebarRow("§7Player", 3, "§bAlice"),
+                SidebarRow("§7Ping", 2, "§a24ms"),
+                SidebarRow("", null),
+                SidebarRow("", 0, "§eplay.example.com"),
+            ),
+        )
         assertEquals(modern, view("1.20.4", 10))
         val bad = design.replace("world_nether:", "world_nether:\n    scoreStyle: points")
         val failure = assertFailsWith<IllegalStateException> { edit(bad, 10) }
         assertContains(failure.message.orEmpty(), "worlds.world_nether.scoreStyle")
         assertEquals(design, file.readText())
         assertEquals(modern, view("1.20.4", 15))
-        assertEquals(Sidebar("§cThe Nether", listOf(
-            SidebarRow("§7Player§r §bAlice", 3), SidebarRow("§7Latency§r §a24ms", 2),
-            SidebarRow("", 1), SidebarRow("§eplay.example.com", 0)
-        )), view("1.20.2", 15))
+        assertEquals(
+            Sidebar(
+                "§cThe Nether",
+                listOf(
+                    SidebarRow("§7Player§r §bAlice", 3),
+                    SidebarRow("§7Latency§r §a24ms", 2),
+                    SidebarRow("", 1),
+                    SidebarRow("§eplay.example.com", 0),
+                ),
+            ),
+            view("1.20.2", 15),
+        )
     }
 
     @Test
     fun `the Viewer preserves the migrated Sidebar through preview and both conversion workflows`(@TempDir folder: File) {
         val legacy = folder.resolve("config.yml")
-        legacy.writeText("""
+        legacy.writeText(
+            """
             config-version: 7
             scoreboard:
               title: "&6Ravenhold"
               lines: ["&7Online: &f%{online}", "", "&f%{name}"]
               disabled-worlds: [world_the_end]
-        """.trimIndent())
+            """.trimIndent(),
+        )
         ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
         val file = folder.resolve("scoreboard.yml")
         val migrated = file.readText()
@@ -646,21 +774,38 @@ class ViewerSessionTest {
         assertEquals(legacy.readText(), folder.resolve("config.yml.legacy-backup").readText())
 
         fun checkViews() {
-            val viewer = ViewerSession(null, folder, listOf(
-                EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob", world = "world_the_end")
-            ), strict = true, playbackTicks = 5)
+            val viewer = ViewerSession(
+                null,
+                folder,
+                listOf(
+                    EnvironmentInput.Join("Alice"),
+                    EnvironmentInput.Join("Bob", world = "world_the_end"),
+                ),
+                strict = true,
+                playbackTicks = 5,
+            )
             for (version in listOf("1.20.2", "1.20.4")) {
-                val packets = viewer.submit(buildJsonObject {
-                    put("action", "version")
-                    put("version", version)
-                    put("tick", 5)
-                }).packets()
+                val packets = viewer.submit(
+                    buildJsonObject {
+                        put("action", "version")
+                        put("version", version)
+                        put("tick", 5)
+                    },
+                ).packets()
                 fun sidebar(name: String) = Client(version).apply {
                     packets.filter { it.recipient == name }.forEach { receive(it) }
                 }.sidebar
-                assertEquals(Sidebar("§6Ravenhold", listOf(
-                    SidebarRow("§fAlice", 2), SidebarRow("", 1), SidebarRow("§7Online: §f2", 0)
-                )), sidebar("Alice"))
+                assertEquals(
+                    Sidebar(
+                        "§6Ravenhold",
+                        listOf(
+                            SidebarRow("§fAlice", 2),
+                            SidebarRow("", 1),
+                            SidebarRow("§7Online: §f2", 0),
+                        ),
+                    ),
+                    sidebar("Alice"),
+                )
                 assertEquals(null, sidebar("Bob"))
             }
         }
@@ -674,25 +819,29 @@ class ViewerSessionTest {
         checkViews()
 
         // HUD Designer's manual Ravenhold conversion, retaining the disabled world.
-        file.writeText("""
+        file.writeText(
+            """
             title: "&6Ravenhold"
             rows: ["&f%{name}", "", "&7Online: &f%{online}"]
             showScores: true
             worlds:
               world_the_end:
                 enabled: false
-        """.trimIndent())
+            """.trimIndent(),
+        )
         checkViews()
     }
 
     @Test
     fun `a duration replacement can supersede an expiry on the same tick`(@TempDir folder: File) {
         val viewer = ViewerSession(null, folder)
-        fun show(tick: Int, message: String) = viewer.submit(buildJsonObject {
-            put("action", "run")
-            put("tick", tick)
-            put("command", "tm amsg -duration=5t Alice $message")
-        })
+        fun show(tick: Int, message: String) = viewer.submit(
+            buildJsonObject {
+                put("action", "run")
+                put("tick", tick)
+                put("command", "tm amsg -duration=5t Alice $message")
+            },
+        )
         show(0, "First")
         val replacement = show(5, "Second")
         val client = Client("1.20.4")
@@ -704,8 +853,13 @@ class ViewerSessionTest {
     fun `Actionbar handoff from delayed Welcome to scheduled reward restores live animation without a clear`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "actionbar").copyRecursively(folder)
         ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
-        val viewer = ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice", returning = true)),
-            strict = true, playbackTicks = 210)
+        val viewer = ViewerSession(
+            null,
+            folder,
+            listOf(EnvironmentInput.Join("Alice", returning = true)),
+            strict = true,
+            playbackTicks = 210,
+        )
         viewer.send("""{"action":"environment","tick":30,"changes":[{"type":"player","name":"Alice","ping":33}]}""")
         viewer.send("""{"action":"run","tick":50,"command":"tm amsg Alice Native"}""")
         viewer.send("""{"action":"environment","tick":60,"changes":[{"type":"player","name":"Alice","world":"arena"}]}""")
@@ -726,11 +880,15 @@ class ViewerSessionTest {
                 if (tick in 23L..46L) assertEquals("Double XP", client.title)
                 if (tick == 101L || tick == 191L) assertEquals(0.5, client.actionbarOpacity)
             }
-            assertEquals(listOf(
-                1L to "Ping 0 ms", 11L to "Welcome back, Alice", 21L to "Bonus for Alice",
-                41L to "Bonus for Alice", 46L to "world · 33 ms", 51L to "Native",
-                111L to "Arena · 33 ms", 121L to "Fade", 141L to "Fade", 201L to "Arena · 33 ms"
-            ), frames, version)
+            assertEquals(
+                listOf(
+                    1L to "Ping 0 ms", 11L to "Welcome back, Alice", 21L to "Bonus for Alice",
+                    41L to "Bonus for Alice", 46L to "world · 33 ms", 51L to "Native",
+                    111L to "Arena · 33 ms", 121L to "Fade", 141L to "Fade", 201L to "Arena · 33 ms",
+                ),
+                frames,
+                version,
+            )
         }
     }
 
@@ -739,10 +897,17 @@ class ViewerSessionTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("welcome-actionbar.yml").writeText("enabled: false")
         folder.resolve("actionbar.yml").writeText("enabled: true\ntext: Lobby")
-        val viewer = ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice", returning = true)),
-            strict = true, playbackTicks = 120)
-        fun suspendAt(tick: Int, suspended: Boolean) = viewer.send("""{"action":"environment","tick":$tick,
-            "changes":[{"type":"player","name":"Alice","actionbarSuspended":$suspended}]}""")
+        val viewer = ViewerSession(
+            null,
+            folder,
+            listOf(EnvironmentInput.Join("Alice", returning = true)),
+            strict = true,
+            playbackTicks = 120,
+        )
+        fun suspendAt(tick: Int, suspended: Boolean) = viewer.send(
+            """{"action":"environment","tick":$tick,
+            "changes":[{"type":"player","name":"Alice","actionbarSuspended":$suspended}]}""",
+        )
         suspendAt(2, true)
         viewer.send("""{"action":"run","tick":3,"command":"tm amsg -duration=5t Alice Expired"}""")
         viewer.send("""{"action":"reload","tick":5}""")
@@ -763,9 +928,16 @@ class ViewerSessionTest {
             val frames = result.packets().mapNotNull { packet ->
                 (client.receive(packet) as? ActionbarPacket)?.let { packet.tick to it.text }
             }
-            assertEquals(listOf(
-                1L to "Lobby", 72L to "Lobby", 74L to "Hidden", 76L to "Lobby", 96L to "Lobby"
-            ), frames)
+            assertEquals(
+                listOf(
+                    1L to "Lobby",
+                    72L to "Lobby",
+                    74L to "Hidden",
+                    76L to "Lobby",
+                    96L to "Lobby",
+                ),
+                frames,
+            )
             assertEquals("Lobby", client.actionbar)
         }
     }
@@ -774,13 +946,15 @@ class ViewerSessionTest {
     fun `the Viewer restores the destination background after a replacement expires`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("welcome-actionbar.yml").writeText("enabled: false\nfirstJoin: {enabled: false}\nworlds: {}")
-        folder.resolve("actionbar.yml").writeText("""
+        folder.resolve("actionbar.yml").writeText(
+            """
             enabled: true
             text: "Lobby"
             worlds:
               arena:
                 text: "Arena %{ping}"
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 20)
         fun submit(json: String) = viewer.submit(Json.parseToJsonElement(json).jsonObject)
         submit("""{"action":"run","tick":2,"command":"tm amsg -duration=5t Alice Reward"}""")
@@ -803,12 +977,14 @@ class ViewerSessionTest {
     fun `first and destination Welcomes replace intervening messages only when due`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("actionbar.yml").writeText("enabled: false")
-        folder.resolve("welcome-actionbar.yml").writeText("""
+        folder.resolve("welcome-actionbar.yml").writeText(
+            """
             firstJoin: {title: First, delayMilliseconds: 200, duration: 5t}
             worlds:
               world: {title: Returning, delayMilliseconds: 0}
               arena: {title: Arena, delayMilliseconds: 200, duration: 1s}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val viewer = ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice")), strict = true, playbackTicks = 40)
         fun submit(json: String) = viewer.submit(Json.parseToJsonElement(json).jsonObject)
         submit("""{"action":"run","tick":1,"command":"tm amsg -persistent Alice Loading"}""")
@@ -832,30 +1008,41 @@ class ViewerSessionTest {
 
     @Test
     fun `the Viewer replays both duration clocks at the same instant across versions`(@TempDir folder: File) {
-        folder.resolve("welcome-actionbar.yml").writeText("""
+        folder.resolve("welcome-actionbar.yml").writeText(
+            """
             duration: 20
             firstJoin:
               duration: "20"
             worlds:
               lobby:
                 duration: 1s
-        """.trimIndent())
-        val viewer = ViewerSession(null, folder, listOf(
-            EnvironmentInput.Server(20, 10, 0, 0),
-            EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob")
-        ))
+            """.trimIndent(),
+        )
+        val viewer = ViewerSession(
+            null,
+            folder,
+            listOf(
+                EnvironmentInput.Server(20, 10, 0, 0),
+                EnvironmentInput.Join("Alice"),
+                EnvironmentInput.Join("Bob"),
+            ),
+        )
         for (command in listOf("tm amsg -duration=20 Alice Ticks", "tm actionbar msg -duration=1s Bob Elapsed")) {
-            viewer.submit(buildJsonObject {
-                put("action", "run")
-                put("command", command)
-                put("tick", 0)
-            })
+            viewer.submit(
+                buildJsonObject {
+                    put("action", "run")
+                    put("command", command)
+                    put("tick", 0)
+                },
+            )
         }
-        fun replay(version: String) = viewer.submit(buildJsonObject {
-            put("action", "version")
-            put("version", version)
-            put("tick", 11)
-        })
+        fun replay(version: String) = viewer.submit(
+            buildJsonObject {
+                put("action", "version")
+                put("version", version)
+                put("tick", 11)
+            },
+        )
         val modern = replay("1.20.4")
         for (response in listOf(modern, replay("1.8.8"))) {
             assertEquals(null, response["warning"])
@@ -876,21 +1063,25 @@ class ViewerSessionTest {
         val original = file.readText()
         for ((input, reason) in mapOf("1s10t" to "ticks or elapsed", "1month" to "w, d, h, m, s or ms", "0" to "positive")) {
             val reload = assertFailsWith<IllegalStateException> {
-                viewer.submit(buildJsonObject {
-                    put("action", "reload")
-                    put("name", file.name)
-                    put("original", original)
-                    put("text", "firstJoin:\n  duration: $input")
-                })
+                viewer.submit(
+                    buildJsonObject {
+                        put("action", "reload")
+                        put("name", file.name)
+                        put("original", original)
+                        put("text", "firstJoin:\n  duration: $input")
+                    },
+                )
             }
             assertContains(reload.message.orEmpty(), "firstJoin.duration")
             assertContains(reload.message.orEmpty(), reason)
             assertEquals(original, file.readText())
             val command = assertFailsWith<IllegalArgumentException> {
-                viewer.submit(buildJsonObject {
-                    put("action", "run")
-                    put("command", "tm actionbar msg -duration=$input Alice Test")
-                })
+                viewer.submit(
+                    buildJsonObject {
+                        put("action", "run")
+                        put("command", "tm actionbar msg -duration=$input Alice Test")
+                    },
+                )
             }
             assertContains(command.message.orEmpty(), "-duration=$input")
             assertContains(command.message.orEmpty(), reason)
@@ -920,14 +1111,20 @@ class ViewerSessionTest {
     @Test
     fun `Ravnborg greets Danish players with a short hint followed by a Title`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "designs/ravnborg").copyRecursively(folder)
-        val viewer = ViewerSession(null, folder, listOf(
-            EnvironmentInput.Join("Alice", returning = false),
-            EnvironmentInput.Join("Bob", returning = true)
-        ))
-        val result = viewer.submit(buildJsonObject {
-            put("action", "replay")
-            put("tick", 140)
-        })
+        val viewer = ViewerSession(
+            null,
+            folder,
+            listOf(
+                EnvironmentInput.Join("Alice", returning = false),
+                EnvironmentInput.Join("Bob", returning = true),
+            ),
+        )
+        val result = viewer.submit(
+            buildJsonObject {
+                put("action", "replay")
+                put("tick", 140)
+            },
+        )
         assertEquals(null, result["warning"])
         val packets = result.packets()
         fun at(name: String, tick: Long) = Client("1.20.4").apply {
@@ -978,11 +1175,13 @@ class ViewerSessionTest {
 
     private fun checkRavenhold(viewer: ViewerSession, bottom: String) {
         for (version in listOf("1.20.4", "1.8.8")) {
-            val replay = viewer.submit(buildJsonObject {
-                put("action", "version")
-                put("version", version)
-                put("tick", 77)
-            })
+            val replay = viewer.submit(
+                buildJsonObject {
+                    put("action", "version")
+                    put("version", version)
+                    put("tick", 77)
+                },
+            )
             val client = Client(version).apply { playerListOpen = true }
             val headers = replay.packets().mapNotNull {
                 client.receive(it)
@@ -995,8 +1194,10 @@ class ViewerSessionTest {
             val highlights = visible.mapNotNull { Regex("§f(.)").find(it)?.groupValues?.get(1) }
             assertEquals("Ravenhold", highlights.distinct().joinToString(""))
             assertEquals("§6Ravenhold", client.sidebar?.title)
-            assertEquals(listOf("Alice", "", bottom),
-                client.sidebar?.rows?.map { it.text.replace(Regex("§."), "") })
+            assertEquals(
+                listOf("Alice", "", bottom),
+                client.sidebar?.rows?.map { it.text.replace(Regex("§."), "") },
+            )
         }
     }
 
@@ -1023,11 +1224,13 @@ class ViewerSessionTest {
         val folder = createTempDirectory().toFile()
         try {
             val session = ViewerSession("Hello", folder)
-            fun run(tick: Int, text: String) = session.submit(buildJsonObject {
-                put("action", "run")
-                put("tick", tick)
-                put("command", "tm actionbar msg Alice $text")
-            })
+            fun run(tick: Int, text: String) = session.submit(
+                buildJsonObject {
+                    put("action", "run")
+                    put("tick", tick)
+                    put("command", "tm actionbar msg Alice $text")
+                },
+            )
             run(10, "Before")
             val replacement = run(9, "After")
             val client = Client("1.20.4")
@@ -1057,16 +1260,18 @@ class ViewerSessionTest {
         val folder = createTempDirectory().toFile()
         try {
             val viewer = ViewerSession("World<nl>One", folder)
-            val snapshot = viewer.submit(buildJsonObject {
-                put("action", "version")
-                put("version", "1.8.8")
-                put("tick", 1)
-            })
+            val snapshot = viewer.submit(
+                buildJsonObject {
+                    put("action", "version")
+                    put("version", "1.8.8")
+                    put("tick", 1)
+                },
+            )
             val replay = Trace(
                 snapshot.getValue("version").jsonPrimitive.content,
                 snapshot.getValue("adapter").jsonPrimitive.content,
                 snapshot.packets(),
-                snapshot.getValue("tick").jsonPrimitive.long
+                snapshot.getValue("tick").jsonPrimitive.long,
             )
             replay.assertMatches(trace)
             val client = replay.client("Alice")
@@ -1090,7 +1295,7 @@ class ViewerSessionTest {
             submit("""{"action":"join","name":"Bob"}""")
             submit("""{"action":"environment","tick":6,"changes":[{"type":"integrations","balances":{"Alice":81,"Bob":7},"ranks":{"Alice":"Guide","Bob":"Guest"},"lobbyCount":31}]}""")
             fun message(name: String) = submit(
-                """{"action":"run","command":"tm msg $name %hud_rank% %{balance}<nl>%{online:lobby}"}"""
+                """{"action":"run","command":"tm msg $name %hud_rank% %{balance}<nl>%{online:lobby}"}""",
             )
             message("Alice")
             val result = message("Bob")
@@ -1119,16 +1324,20 @@ class ViewerSessionTest {
         val folder = createTempDirectory().toFile()
         try {
             val session = ViewerSession("Hello", folder)
-            fun select(adapter: String?) = session.submit(buildJsonObject {
-                put("action", "adapter")
-                put("adapter", adapter)
-            })
+            fun select(adapter: String?) = session.submit(
+                buildJsonObject {
+                    put("action", "adapter")
+                    put("adapter", adapter)
+                },
+            )
             for ((version, direct) in mapOf("1.20.2" to "nms-v1_20_R2", "1.20.4" to "nms-v1_20_R3")) {
-                val automatic = session.submit(buildJsonObject {
-                    put("action", "version")
-                    put("version", version)
-                    put("tick", 7)
-                })
+                val automatic = session.submit(
+                    buildJsonObject {
+                        put("action", "version")
+                        put("version", version)
+                        put("tick", 7)
+                    },
+                )
                 assertEquals("bukkit-api", automatic.getValue("adapter").jsonPrimitive.content)
                 assertEquals(listOf("bukkit-api", direct), automatic.getValue("adapters").jsonArray.map { it.jsonPrimitive.content })
                 val forced = select(direct)
@@ -1141,10 +1350,12 @@ class ViewerSessionTest {
                 assertEquals(automatic, select(null))
             }
             select("nms-v1_20_R3")
-            val legacy = session.submit(buildJsonObject {
-                put("action", "version")
-                put("version", "1.8.8")
-            })
+            val legacy = session.submit(
+                buildJsonObject {
+                    put("action", "version")
+                    put("version", "1.8.8")
+                },
+            )
             assertEquals("legacy-direct-nms-v1_8_R3", legacy.getValue("adapter").jsonPrimitive.content)
             assertEquals(JsonNull, legacy["override"])
             assertEquals(listOf("legacy-direct-nms-v1_8_R3"), legacy.getValue("adapters").jsonArray.map { it.jsonPrimitive.content })
@@ -1165,10 +1376,12 @@ class ViewerSessionTest {
             session.submit(buildJsonObject { put("action", "reload") })
             assertEquals("After", session.greeting())
             animation.writeText("[0;20;0]Unrelated")
-            val replay = session.submit(buildJsonObject {
-                put("action", "version")
-                put("version", "1.8.8")
-            })
+            val replay = session.submit(
+                buildJsonObject {
+                    put("action", "version")
+                    put("version", "1.8.8")
+                },
+            )
             val client = Client("1.8.8")
             val titles = replay.packets().map { client.receive(it) }.filterIsInstance<TitlePacket.Title>()
             assertEquals(listOf("Before", "After"), titles.map { it.text }.filter { it.isNotEmpty() })
@@ -1182,21 +1395,27 @@ class ViewerSessionTest {
         val folder = createTempDirectory().toFile()
         try {
             val session = ViewerSession("Hello", folder)
-            session.submit(buildJsonObject {
-                put("action", "join")
-                put("tick", 6)
-                put("name", "Bob")
-            })
-            session.submit(buildJsonObject {
-                put("action", "run")
-                put("tick", 9)
-                put("command", "tm msg -fadein=4 -stay=2 -fadeout=6 Bob New<nl>Hi")
-            })
-            fun switch(version: String, tick: Int) = session.submit(buildJsonObject {
-                put("action", "version")
-                put("version", version)
-                put("tick", tick)
-            })
+            session.submit(
+                buildJsonObject {
+                    put("action", "join")
+                    put("tick", 6)
+                    put("name", "Bob")
+                },
+            )
+            session.submit(
+                buildJsonObject {
+                    put("action", "run")
+                    put("tick", 9)
+                    put("command", "tm msg -fadein=4 -stay=2 -fadeout=6 Bob New<nl>Hi")
+                },
+            )
+            fun switch(version: String, tick: Int) = session.submit(
+                buildJsonObject {
+                    put("action", "version")
+                    put("version", version)
+                    put("tick", tick)
+                },
+            )
             val beforeJoin = switch("1.8.8", 5)
             assertEquals(listOf("Alice"), beforeJoin.getValue("players").jsonArray.map { it.jsonPrimitive.content })
             val legacy = switch("1.8.8", 12)
@@ -1224,7 +1443,7 @@ class ViewerSessionTest {
             data.getValue("tick").jsonPrimitive.long,
             data.getValue("recipient").jsonPrimitive.content,
             data.getValue("id").jsonPrimitive.int,
-            data.getValue("payload").jsonPrimitive.content.hexToByteArray()
+            data.getValue("payload").jsonPrimitive.content.hexToByteArray(),
         )
     }
 
@@ -1244,7 +1463,7 @@ class ViewerSessionTest {
                 "#bad" to valid.replace("#000000", "#bad"),
                 "RGB" to valid.replace("HSL Long", "RGB"),
                 "-7" to valid.replace("precision: 100", "precision: -7"),
-                "#000000" to valid.replace("\"oklch(70% 100% 35)\", ", "")
+                "#000000" to valid.replace("\"oklch(70% 100% 35)\", ", ""),
             )) {
                 folder.resolve("gradients.yml").writeText(invalid)
                 val failure = assertFailsWith<IllegalStateException> {
@@ -1253,10 +1472,12 @@ class ViewerSessionTest {
                 assertContains(failure.message.orEmpty(), "ember")
                 assertContains(failure.message.orEmpty(), value)
             }
-            val run = session.submit(buildJsonObject {
-                put("action", "run")
-                put("command", "tm title msg Alice \${cycle:[0;500;0]ember}Hot")
-            })
+            val run = session.submit(
+                buildJsonObject {
+                    put("action", "run")
+                    put("command", "tm title msg Alice \${cycle:[0;500;0]ember}Hot")
+                },
+            )
             val replay = session.submit(buildJsonObject { put("action", "replay") })
             assertEquals(run["packets"], replay["packets"])
             val client = Client("1.20.4")
@@ -1290,10 +1511,12 @@ class ViewerSessionTest {
     }
 
     private fun ViewerSession.greeting(): String? {
-        val response = submit(buildJsonObject {
-            put("action", "run")
-            put("command", "/tm title msg Alice \${greeting}")
-        })
+        val response = submit(
+            buildJsonObject {
+                put("action", "run")
+                put("command", "/tm title msg Alice \${greeting}")
+            },
+        )
         val client = Client(response.getValue("version").jsonPrimitive.content)
         response.packets().forEach { client.receive(it) }
         return client.title

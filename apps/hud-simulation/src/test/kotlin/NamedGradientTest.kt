@@ -21,7 +21,9 @@ class NamedGradientTest {
             scenario("1.20.4", dataDirectory = folder) {
                 val alice = join("Alice")
                 api.setPlayerListHeaderAndFooter(
-                    alice, "\${gradient:[0;200;0][fade]A🚀B}", "\${cgradient:[0;200;0][fade]A🚀B}"
+                    alice,
+                    "\${gradient:[0;200;0][fade]A🚀B}",
+                    "\${cgradient:[0;200;0][fade]A🚀B}",
                 )
                 val black = "§0"
                 val gray = "§x§6§3§6§3§6§3"
@@ -32,9 +34,9 @@ class NamedGradientTest {
                     assertEquals(expected, hud.playerList?.header, "gradient at tick $tick")
                     assertEquals(expected, hud.playerList?.footer, "cgradient at tick $tick")
                 }
-                checkFrame(2, "${black}A${gray}🚀${white}B")
-                checkFrame(6, "${gray}A${white}🚀${gray}B")
-                checkFrame(14, "${gray}A${black}🚀${gray}B")
+                checkFrame(2, "${black}A$gray🚀${white}B")
+                checkFrame(6, "${gray}A$white🚀${gray}B")
+                checkFrame(14, "${gray}A$black🚀${gray}B")
             }
         }
     }
@@ -101,14 +103,19 @@ class NamedGradientTest {
 
     @Test
     fun `the default aurora frame advances at the first 50 ms handoff`() {
-        for (version in listOf("1.8.8", "1.20.4")) scenario(version) {
-            val alice = join("Alice")
-            api.setPlayerListHeaderAndFooter(alice, "\${cgradient:[aurora]Welcome}", "")
-            advanceTo(1)
-            val expected = if (version == "1.8.8") "§dW§9e§3lco§9m§de" else
-                "§x§d§9§7§d§f§fW§x§8§8§b§0§f§fe§x§0§0§c§d§e§9l§x§0§0§e§0§9§4c" +
-                    "§x§0§0§c§d§e§9o§x§8§8§b§0§f§fm§x§d§9§7§d§f§fe"
-            assertEquals(expected, client("Alice").apply { playerListOpen = true }.playerList?.header, version)
+        for (version in listOf("1.8.8", "1.20.4")) {
+            scenario(version) {
+                val alice = join("Alice")
+                api.setPlayerListHeaderAndFooter(alice, "\${cgradient:[aurora]Welcome}", "")
+                advanceTo(1)
+                val expected = if (version == "1.8.8") {
+                    "§dW§9e§3lco§9m§de"
+                } else {
+                    "§x§d§9§7§d§f§fW§x§8§8§b§0§f§fe§x§0§0§c§d§e§9l§x§0§0§e§0§9§4c" +
+                        "§x§0§0§c§d§e§9o§x§8§8§b§0§f§fm§x§d§9§7§d§f§fe"
+                }
+                assertEquals(expected, client("Alice").apply { playerListOpen = true }.playerList?.header, version)
+            }
         }
     }
 
@@ -118,18 +125,20 @@ class NamedGradientTest {
             "§x§0§0§e§0§9§4o§x§0§0§c§d§e§9m§x§8§8§b§0§f§fe"
         val gradient = "§x§f§f§6§a§9§0W§x§f§f§6§a§9§9e§x§f§e§6§a§a§3l§x§f§d§6§a§a§cc" +
             "§x§f§b§6§a§b§6o§x§f§9§6§b§b§fm§x§f§7§6§c§c§9e"
-        for (version in listOf("1.8.8", "1.15.2", "1.16.1", "1.20.4")) scenario(version) {
-            val alice = join("Alice")
-            // Hold the first color through the Bukkit handoff at 50 ms.
-            api.setPlayerListHeaderAndFooter(alice, "\${cgradient:[0;200;0][aurora]Welcome}", "\${gradient:[0;200;0][aurora]Welcome}")
-            api.setSidebar(alice, "\${cycle:[0;200;0]aurora}Welcome", listOf("row"))
-            advanceTo(1)
-            val legacy = version == "1.8.8" || version == "1.15.2"
-            val hud = client("Alice").apply { playerListOpen = true }
-            assertEquals(if (legacy) "§cW§de§9l§3com§9e" else clamped, hud.playerList?.header, version)
-            assertEquals(if (legacy) "§cWelc§dome" else gradient, hud.playerList?.footer, version)
-            assertEquals(if (legacy) "§cWelcome" else "§x§f§f§6§a§9§0Welcome", hud.sidebar?.title, version)
-            if (legacy) assertContains(assertNotNull(hudWarning), "#ff6a90") else assertNull(hudWarning)
+        for (version in listOf("1.8.8", "1.15.2", "1.16.1", "1.20.4")) {
+            scenario(version) {
+                val alice = join("Alice")
+                // Hold the first color through the Bukkit handoff at 50 ms.
+                api.setPlayerListHeaderAndFooter(alice, "\${cgradient:[0;200;0][aurora]Welcome}", "\${gradient:[0;200;0][aurora]Welcome}")
+                api.setSidebar(alice, "\${cycle:[0;200;0]aurora}Welcome", listOf("row"))
+                advanceTo(1)
+                val legacy = version == "1.8.8" || version == "1.15.2"
+                val hud = client("Alice").apply { playerListOpen = true }
+                assertEquals(if (legacy) "§cW§de§9l§3com§9e" else clamped, hud.playerList?.header, version)
+                assertEquals(if (legacy) "§cWelc§dome" else gradient, hud.playerList?.footer, version)
+                assertEquals(if (legacy) "§cWelcome" else "§x§f§f§6§a§9§0Welcome", hud.sidebar?.title, version)
+                if (legacy) assertContains(assertNotNull(hudWarning), "#ff6a90") else assertNull(hudWarning)
+            }
         }
     }
 }

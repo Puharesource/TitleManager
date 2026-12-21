@@ -37,12 +37,18 @@ class ViewerPackageTest {
         val folder = File(System.getProperty("hudExamples"), "welcome/variants")
         val zip = archive(
             "welcome.yml" to folder.resolve("welcome.yml").readText(),
-            "boss-bars.yml" to folder.resolve("boss-bars.yml").readText()
+            "boss-bars.yml" to folder.resolve("boss-bars.yml").readText(),
         )
         val edits = Json.parseToJsonElement("""[{"tick":110,"player":{"name":"Bob","world":"world_nether"}}]""")
-        fun preview(version: String) = previewPackage(JsonObject(request(zip, version) + mapOf(
-            "welcomeSeed" to JsonPrimitive("42"), "playerEdits" to edits, "tick" to JsonPrimitive(130)
-        )))
+        fun preview(version: String) = previewPackage(
+            JsonObject(
+                request(zip, version) + mapOf(
+                    "welcomeSeed" to JsonPrimitive("42"),
+                    "playerEdits" to edits,
+                    "tick" to JsonPrimitive(130),
+                ),
+            ),
+        )
         val modern = preview("1.20.4")
         val legacy = preview("1.8.8")
         for (result in listOf(modern, legacy)) {
@@ -72,16 +78,21 @@ class ViewerPackageTest {
                 stay: 70
                 fadeOut: 0
             """.trimIndent(),
-            "welcome-actionbar.yml" to "firstJoin: {title: Ready, delayMilliseconds: 0}\ntitle: Go\ndelayMilliseconds: 0"
+            "welcome-actionbar.yml" to "firstJoin: {title: Ready, delayMilliseconds: 0}\ntitle: Go\ndelayMilliseconds: 0",
         )
         split.forEach { (name, yaml) -> folder.resolve(name).writeText(yaml) }
         val report = convertWelcomeOffline(folder.toPath())
         val proposed = requireNotNull(report.welcomeConversion).proposed
         val baseline = archive(*split.toList().toTypedArray())
         val changes = mapOf("welcome.yml" to proposed)
-        val converted = previewPackage(JsonObject(request(archive(*changes.toList().toTypedArray())) + mapOf(
-            "mode" to JsonPrimitive("focused"), "baseline" to JsonPrimitive(baseline)
-        )))
+        val converted = previewPackage(
+            JsonObject(
+                request(archive(*changes.toList().toTypedArray())) + mapOf(
+                    "mode" to JsonPrimitive("focused"),
+                    "baseline" to JsonPrimitive(baseline),
+                ),
+            ),
+        )
         val reference = checkNotNull(javaClass.getResource("/paper/1.20.4-api.hex")).readText().lines()
         val original = previewPackage(request(baseline))
         for (result in listOf(original, converted)) {
@@ -95,9 +106,12 @@ class ViewerPackageTest {
                     it["recipient"] == JsonPrimitive(player) && it.getValue("id").jsonPrimitive.int in listOf(0x64, 0x63, 0x61, 0x4a)
                 }
                 assertEquals(listOf(1L, 1L, 1L, 1L), sent.map { it.getValue("tick").jsonPrimitive.long })
-                assertEquals(expected.sorted(), sent.map {
-                    it.getValue("id").jsonPrimitive.int.toString(16) + it.getValue("payload").jsonPrimitive.content
-                }.sorted())
+                assertEquals(
+                    expected.sorted(),
+                    sent.map {
+                        it.getValue("id").jsonPrimitive.int.toString(16) + it.getValue("payload").jsonPrimitive.content
+                    }.sorted(),
+                )
             }
             assertEquals("Hello", result.client("Alice").title)
             assertEquals("Go", result.client("Bob").actionbar)
@@ -136,9 +150,12 @@ class ViewerPackageTest {
               build: {actionbar: Ready}
         """.trimIndent()
         val source = request(archive("welcome.yml" to yaml))
-        val preview = JsonObject(source + mapOf(
-            "welcomeSeed" to JsonPrimitive("-72057594037927937"), "welcomeVariant" to JsonPrimitive("build")
-        ))
+        val preview = JsonObject(
+            source + mapOf(
+                "welcomeSeed" to JsonPrimitive("-72057594037927937"),
+                "welcomeVariant" to JsonPrimitive("build"),
+            ),
+        )
         val result = previewPackage(preview)
         assertEquals("Ready", result.client("Alice").actionbar)
         assertEquals("Ready", result.client("Bob").actionbar)
@@ -193,17 +210,26 @@ class ViewerPackageTest {
     @Test
     fun `the Actionbar package replays each visit with independent suspensions`() {
         val folder = File(System.getProperty("hudExamples"), "actionbar")
-        val zip = archive(*folder.walk().filter { it.isFile }.map {
-            it.relativeTo(folder).invariantSeparatorsPath to it.readText()
-        }.toList().toTypedArray())
-        val edits = Json.parseToJsonElement("""
+        val zip = archive(
+            *folder.walk().filter { it.isFile }.map {
+                it.relativeTo(folder).invariantSeparatorsPath to it.readText()
+            }.toList().toTypedArray(),
+        )
+        val edits = Json.parseToJsonElement(
+            """
             [{"tick":15,"player":{"name":"Alice","actionbarSuspended":true}},
              {"tick":30,"player":{"name":"Bob","ping":33}},
              {"tick":50,"player":{"name":"Alice","actionbarSuspended":false}}]
-        """)
-        val result = previewPackage(JsonObject(request(zip) + mapOf(
-            "playerEdits" to edits, "tick" to JsonPrimitive(50)
-        )))
+        """,
+        )
+        val result = previewPackage(
+            JsonObject(
+                request(zip) + mapOf(
+                    "playerEdits" to edits,
+                    "tick" to JsonPrimitive(50),
+                ),
+            ),
+        )
         assertEquals("Welcome, Alice", result.client("Alice", 11).actionbar)
         assertEquals("Welcome back, Bob", result.client("Bob", 11).actionbar)
         assertEquals("Welcome, Alice", result.client("Alice", 46).actionbar)
@@ -216,13 +242,17 @@ class ViewerPackageTest {
     @Test
     fun `account example replays supplied providers alongside player edits without exporting them`() {
         val folder = File(System.getProperty("hudExamples"), "account")
-        val zip = archive("placeholder.yml" to folder.resolve("placeholder.yml").readText(),
-            "player-list.yml" to folder.resolve("player-list.yml").readText())
+        val zip = archive(
+            "placeholder.yml" to folder.resolve("placeholder.yml").readText(),
+            "player-list.yml" to folder.resolve("player-list.yml").readText(),
+        )
         val original = request(zip)
-        val edits = Json.parseToJsonElement("""
+        val edits = Json.parseToJsonElement(
+            """
             [{"tick":5,"player":{"name":"Alice","health":15.75,"maxHealth":20}},
              {"tick":8,"integrations":{"balances":{"Alice":1234.565,"Bob":-15.75},"ranks":{"Alice":"senior_builder"}}}]
-        """)
+        """,
+        )
         val result = previewPackage(JsonObject(original + ("playerEdits" to edits)))
         fun list(name: String) = result.client(name).apply { playerListOpen = true }.playerList!!
         AccountExample.check(list("Alice"), list("Bob"))
@@ -241,16 +271,23 @@ class ViewerPackageTest {
     fun timedPlayerEditsReplayAcrossVersionsWithoutChangingTheInstallation() {
         val scoreboard = "title: Realm\nupdateIntervalMilliseconds: 500\ncontent: '%{world} %{ping} %{health-percentage}%'"
         val zip = archive("scoreboard.yml" to scoreboard)
-        val edits = Json.parseToJsonElement("""
+        val edits = Json.parseToJsonElement(
+            """
             [{"tick":10,"player":{"name":"Alice","world":"Keep","worldTime":18000,"ping":42,"permissions":["hud.vip"],
                 "maxHealth":35,"health":24.5,"locale":"da_dk","uuid":"11111111-2222-4333-8444-555555555555"}}]
-        """)
+        """,
+        )
         for (version in listOf("1.20.4", "1.8.8")) {
             val request = request(zip, version)
             val original = previewPackage(request)
-            val result = previewPackage(JsonObject(request + mapOf(
-                "playerEdits" to edits, "tick" to JsonPrimitive(80)
-            )))
+            val result = previewPackage(
+                JsonObject(
+                    request + mapOf(
+                        "playerEdits" to edits,
+                        "tick" to JsonPrimitive(80),
+                    ),
+                ),
+            )
             assertEquals(listOf("Keep 42 70%"), result.client("Alice").visibleRows())
             assertEquals(listOf("world 0 100%"), result.client("Bob").visibleRows())
             assertEquals(original.getValue("endTick"), result.getValue("endTick"))
@@ -279,7 +316,7 @@ class ViewerPackageTest {
         val baseline = archive(
             "welcome-title.yml" to welcome,
             "welcome-actionbar.yml" to "delayMilliseconds: 0\ntitle: '\${banner}'",
-            "animations/banner.txt" to "[0;60;0]Yesterday"
+            "animations/banner.txt" to "[0;60;0]Yesterday",
         )
         changes["baseline"] = JsonPrimitive(baseline)
         val bob = previewPackage(JsonObject(changes)).client("Bob")
@@ -300,7 +337,7 @@ class ViewerPackageTest {
             archive("animations/banner.txt" to "One", "animations/BANNER.txt" to "Two") to "Duplicate",
             archive("welcome-title.yml" to "#".repeat(65537)) to "64 KiB",
             archive("welcome-title.yml" to "") to "empty",
-            "bm90IFpJUA==" to "ZIP"
+            "bm90IFpJUA==" to "ZIP",
         )) {
             val error = assertFailsWith<IllegalArgumentException> { previewPackage(request(archive)) }
             assertContains(error.message.orEmpty(), diagnostic)
@@ -310,11 +347,15 @@ class ViewerPackageTest {
     @Test
     fun replayUsesSelectedWorldAndSimulatedProvidersBeyondTenSeconds() {
         val zip = archive("welcome-title.yml" to "stay: 400\ntitle: '%{world} %hud_rank% %{balance}'")
-        val response = previewPackage(JsonObject(request(zip) + mapOf(
-            "returningWorld" to JsonPrimitive("Isle"),
-            "seconds" to JsonPrimitive(15),
-            "tick" to JsonPrimitive(267)
-        )))
+        val response = previewPackage(
+            JsonObject(
+                request(zip) + mapOf(
+                    "returningWorld" to JsonPrimitive("Isle"),
+                    "seconds" to JsonPrimitive(15),
+                    "tick" to JsonPrimitive(267),
+                ),
+            ),
+        )
         assertEquals("Isle Guest 7", response.client("Bob").title)
     }
 
@@ -324,7 +365,7 @@ class ViewerPackageTest {
         val original = previewPackage(working)
         for ((content, diagnostic) in listOf(
             "title: [" to "welcome-title.yml",
-            "worlds:\n  volcano:\n    title: '\${absent}'" to "absent"
+            "worlds:\n  volcano:\n    title: '\${absent}'" to "absent",
         )) {
             val invalid = request(archive("welcome-title.yml" to content))
             val error = assertFailsWith<IllegalArgumentException> { previewPackage(invalid) }
@@ -345,15 +386,21 @@ class ViewerPackageTest {
 
     @Test
     fun editsReplaceTheSidebarAndAnimationFromTheBeginningOfTheReplay() {
-        val original = request(archive(
-            "scoreboard.yml" to "title: Old",
-            "player-list.yml" to "header: '\${banner}'",
-            "animations/banner.txt" to "[0;60;0]Yesterday"
-        ))
-        val edited = JsonObject(original + ("edits" to buildJsonObject {
-            put("scoreboard.yml", "title: Festival")
-            put("animations/banner.txt", "[0;60;0]Today")
-        }))
+        val original = request(
+            archive(
+                "scoreboard.yml" to "title: Old",
+                "player-list.yml" to "header: '\${banner}'",
+                "animations/banner.txt" to "[0;60;0]Yesterday",
+            ),
+        )
+        val edited = JsonObject(
+            original + (
+                "edits" to buildJsonObject {
+                    put("scoreboard.yml", "title: Festival")
+                    put("animations/banner.txt", "[0;60;0]Today")
+                }
+                ),
+        )
         val alice = previewPackage(edited).client("Alice").apply { playerListOpen = true }
         assertEquals("Festival", alice.sidebar?.title)
         assertEquals("Today", alice.playerList?.header)
@@ -366,16 +413,16 @@ class ViewerPackageTest {
             "welcome-title.yml" to welcome,
             "player-list.yml" to "header: '\${banner}'\nfooter: 'Custom footer'",
             "scoreboard.yml" to "title: Old\ncontent: '%{name}'",
-            "animations/unused.txt" to "[0;60;0]Unrelated"
+            "animations/unused.txt" to "[0;60;0]Unrelated",
         )
         val source = request(archive("animations/banner.txt" to "[0;60;0]Draft")) + mapOf(
             "mode" to JsonPrimitive("focused"),
             "baseline" to JsonPrimitive(archive(*baseline.toList().toTypedArray())),
-            "firstWorld" to JsonPrimitive("PrivateWorld")
+            "firstWorld" to JsonPrimitive("PrivateWorld"),
         )
         val changed = mapOf(
             "scoreboard.yml" to "title: Festival\ncontent: '%{name}'",
-            "animations/banner.txt" to "[0;20;0]Morning\n[0;20;0]Evening"
+            "animations/banner.txt" to "[0;20;0]Morning\n[0;20;0]Evening",
         )
         val draft = source + ("edits" to Json.encodeToJsonElement(changed))
         val download = previewPackage(JsonObject(draft)).getValue("download").jsonPrimitive.content
@@ -388,9 +435,8 @@ class ViewerPackageTest {
             assertEquals("Festival", plugin.scoreboardConfiguration.title)
         }
         for (tick in listOf(10, 30)) {
-            fun replay(input: Map<String, JsonElement>) =
-                previewPackage(JsonObject(input + ("tick" to JsonPrimitive(tick)))).client("Alice")
-                    .apply { playerListOpen = true }
+            fun replay(input: Map<String, JsonElement>) = previewPackage(JsonObject(input + ("tick" to JsonPrimitive(tick)))).client("Alice")
+                .apply { playerListOpen = true }
             val reviewed = replay(draft)
             val installed = replay(source + ("archive" to JsonPrimitive(download)))
             assertEquals(if (tick == 10) "Morning" else "Evening", reviewed.playerList?.header)
@@ -407,11 +453,14 @@ class ViewerPackageTest {
         assertEquals("PrivateWorld Guest 7", result.client("Bob").title)
         val download = result.getValue("download").jsonPrimitive.content
         val entries = unzip(download)
-        assertEquals(setOf(
-            "actionbar.yml", "advanced.yml", "announcer.yml", "boss-bars.yml", "countdowns.yml", "gradients.yml", "hooks.yml", "placeholder.yml", "player-list.yml",
-            "scoreboard.yml", "welcome-title.yml", "welcome-actionbar.yml",
-            "animations/left-to-right.txt", "animations/right-to-left.txt"
-        ), entries.keys)
+        assertEquals(
+            setOf(
+                "actionbar.yml", "advanced.yml", "announcer.yml", "boss-bars.yml", "countdowns.yml", "gradients.yml", "hooks.yml", "placeholder.yml", "player-list.yml",
+                "scoreboard.yml", "welcome-title.yml", "welcome-actionbar.yml",
+                "animations/left-to-right.txt", "animations/right-to-left.txt",
+            ),
+            entries.keys,
+        )
         assertEquals("title: '%{world} %hud_rank% %{balance}'", entries["welcome-title.yml"])
         val fresh = previewPackage(request(download))
         assertEquals("world Guest 7", fresh.client("Bob").title)
@@ -486,14 +535,17 @@ class ViewerPackageTest {
                 if (header != lastOrNull()) add(header)
             }
         }
-        assertEquals(listOf(
-            rest,
-            "§e> §7> §dOrbit §7< §e<",
-            "§f> §e> §dOrbit §e< §f<",
-            "§e> §f> §dOrbit §f< §e<",
-            "§7> §e> §dOrbit §e< §7<",
-            rest
-        ), lights)
+        assertEquals(
+            listOf(
+                rest,
+                "§e> §7> §dOrbit §7< §e<",
+                "§f> §e> §dOrbit §e< §f<",
+                "§e> §f> §dOrbit §f< §e<",
+                "§7> §e> §dOrbit §e< §7<",
+                rest,
+            ),
+            lights,
+        )
         assertEquals("§ePlay again, Bob!", replay.client("Bob", tick = 22).actionbar)
     }
 
@@ -545,10 +597,14 @@ class ViewerPackageTest {
             val packet = value.jsonObject
             val sent = packet.getValue("tick").jsonPrimitive.long
             if (sent > tick || packet.getValue("recipient").jsonPrimitive.content != name) continue
-            client.receive(Packet(
-                sent, name, packet.getValue("id").jsonPrimitive.int,
-                packet.getValue("payload").jsonPrimitive.content.hexToByteArray()
-            ))
+            client.receive(
+                Packet(
+                    sent,
+                    name,
+                    packet.getValue("id").jsonPrimitive.int,
+                    packet.getValue("payload").jsonPrimitive.content.hexToByteArray(),
+                ),
+            )
         }
         client.advanceTo(tick)
         return client

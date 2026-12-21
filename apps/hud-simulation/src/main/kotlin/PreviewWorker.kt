@@ -25,12 +25,19 @@ internal fun isolatedPreview(body: ByteArray): ByteArray {
             argument("-cp")
             argument(System.getProperty("java.class.path"))
         }
-        val process = ProcessBuilder(java.absolutePath, "-Xmx512m", "@${options.absolutePath}",
-            "dev.tarkan.titlemanager.simulation.PreviewWorkerKt")
+        val process = ProcessBuilder(
+            java.absolutePath,
+            "-Xmx512m",
+            "@${options.absolutePath}",
+            "dev.tarkan.titlemanager.simulation.PreviewWorkerKt",
+        )
             .directory(directory).redirectInput(request)
             .redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD)
             .start()
-        val cleanup = Thread { process.destroyForcibly().waitFor(); directory.deleteRecursively() }
+        val cleanup = Thread {
+            process.destroyForcibly().waitFor()
+            directory.deleteRecursively()
+        }
         Runtime.getRuntime().addShutdownHook(cleanup)
         try {
             check(process.waitFor(45, TimeUnit.SECONDS)) { "Preview exceeded 45 seconds. Try a shorter run." }

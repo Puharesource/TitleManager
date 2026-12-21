@@ -58,7 +58,8 @@ class EnvironmentTest {
             for (file in listOf("scoreboard", "player-list", "welcome-actionbar")) {
                 folder.resolve("$file.yml").writeText("enabled: false")
             }
-            folder.resolve("welcome-title.yml").writeText("""
+            folder.resolve("welcome-title.yml").writeText(
+                """
                 title: 'Back %{name}'
                 subtitle: '%{online} online'
                 delayMilliseconds: 0
@@ -71,7 +72,8 @@ class EnvironmentTest {
                     title: '%{nick} in %{world}'
                     subtitle: '%{ping} ms'
                     delayMilliseconds: 0
-            """.trimIndent())
+                """.trimIndent(),
+            )
             fun run() = scenario("1.20.4", folder) {
                 join("Alice")
                 join("Bob", returning = true)
@@ -140,8 +142,14 @@ class EnvironmentTest {
             val client = dev.tarkan.titlemanager.hud.Client("1.20.4")
             for (packet in replay.getValue("packets").jsonArray) {
                 val data = packet.jsonObject
-                client.receive(dev.tarkan.titlemanager.hud.Packet(data.getValue("tick").jsonPrimitive.long,
-                    "Alice", data.getValue("id").jsonPrimitive.int, data.getValue("payload").jsonPrimitive.content.hexToByteArray()))
+                client.receive(
+                    dev.tarkan.titlemanager.hud.Packet(
+                        data.getValue("tick").jsonPrimitive.long,
+                        "Alice",
+                        data.getValue("id").jsonPrimitive.int,
+                        data.getValue("payload").jsonPrimitive.content.hexToByteArray(),
+                    ),
+                )
             }
             assertEquals("Ace 42", client.title)
             assertEquals("reef 6000 55", client.subtitle)
@@ -164,15 +172,17 @@ class EnvironmentTest {
 
     @Test
     fun `a pending title cannot leak from a disconnected player into a new session`() {
-        for (version in listOf("1.20.4", "1.8.8")) scenario(version) {
-            join("Alice")
-            command("tm msg Alice Late<nl>First")
-            advanceTo(0)
-            disconnect("Alice")
-            join("Alice")
-            advanceTo(2)
-            assertEquals(emptyList(), packets("Alice"))
-            assertEquals(null, client("Alice").title)
+        for (version in listOf("1.20.4", "1.8.8")) {
+            scenario(version) {
+                join("Alice")
+                command("tm msg Alice Late<nl>First")
+                advanceTo(0)
+                disconnect("Alice")
+                join("Alice")
+                advanceTo(2)
+                assertEquals(emptyList(), packets("Alice"))
+                assertEquals(null, client("Alice").title)
+            }
         }
     }
 

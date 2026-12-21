@@ -63,7 +63,8 @@ private fun HttpExchange.respond(type: String, data: ByteArray) {
 
 private fun HttpExchange.handleSession(viewer: URI, session: ViewerSession?) {
     if (requestMethod != "POST" || requestHeaders.getFirst("Origin") != "http://${viewer.authority}" ||
-        requestHeaders.getFirst("Content-Type") != "application/json") {
+        requestHeaders.getFirst("Content-Type") != "application/json"
+    ) {
         sendResponseHeaders(403, -1)
         return
     }

@@ -59,13 +59,17 @@ class AnimatedShadowTest {
                         for (file in listOf(frames, folder.resolve("animations/warning.txt"))) {
                             file.writeText((file.readLines().last() + "\n").repeat(6))
                         }
-                    } else folder.resolve("scoreboard.yml").writeText("""
+                    } else {
+                        folder.resolve("scoreboard.yml").writeText(
+                            """
                         textFormat: minimessage
                         title: '<gold>Server alerts</gold>'
                         rows:
                           - text: '<style:alert><gradient:red:gold>Warning!</gradient> •</style>'
                             value: '<aqua>%{papi:hud_rank}</aqua>'
-                    """.trimIndent())
+                            """.trimIndent(),
+                        )
+                    }
                 }
                 var reads = 0
                 scenario(version, folder, integrations = IntegrationResponses(ranks = ranks)) {

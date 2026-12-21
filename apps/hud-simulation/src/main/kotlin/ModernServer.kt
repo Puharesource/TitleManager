@@ -5,21 +5,21 @@ package org.bukkit.craftbukkit.v1_20_R3
 
 import dev.tarkan.titlemanager.hud.Packet
 import dev.tarkan.titlemanager.hud.paperProtocols
-import org.bukkit.craftbukkit.v1_17_R1.Spigot17Runtime
-import dev.tarkan.titlemanager.simulation.titleTarget
-import dev.tarkan.titlemanager.simulation.playerWriter
-import dev.tarkan.titlemanager.simulation.forPaperWriter
+import dev.tarkan.titlemanager.simulation.DeliveryBossBar
 import dev.tarkan.titlemanager.simulation.PlayerInfo
 import dev.tarkan.titlemanager.simulation.SimulatedPlayer
 import dev.tarkan.titlemanager.simulation.SimulatedServer
+import dev.tarkan.titlemanager.simulation.forPaperWriter
+import dev.tarkan.titlemanager.simulation.playerWriter
+import dev.tarkan.titlemanager.simulation.titleTarget
+import net.kyori.adventure.bossbar.BossBar
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import net.kyori.adventure.title.Title
-import net.kyori.adventure.bossbar.BossBar
-import dev.tarkan.titlemanager.simulation.DeliveryBossBar
+import org.bukkit.craftbukkit.v1_17_R1.Spigot17Runtime
+import org.mockbukkit.mockbukkit.ServerMock
 import java.io.File
 import java.net.URLClassLoader
-import org.mockbukkit.mockbukkit.ServerMock
 
 class ModernServer : SimulatedServer() {
     override fun getBukkitVersion() = "1.20.4-R0.1-SNAPSHOT"
@@ -50,9 +50,15 @@ open class ModernPlayer(private val simulation: ServerMock, name: String, send: 
     override fun showTitle(title: Title) {
         val times = requireNotNull(title.times())
         val gson = GsonComponentSerializer.gson()
-        runtime.richTitle.invoke(null, gson.serialize(title.title().forPaperWriter()), gson.serialize(title.subtitle().forPaperWriter()),
-            (times.fadeIn().toMillis() / 50).toInt(), (times.stay().toMillis() / 50).toInt(),
-            (times.fadeOut().toMillis() / 50).toInt(), receiver)
+        runtime.richTitle.invoke(
+            null,
+            gson.serialize(title.title().forPaperWriter()),
+            gson.serialize(title.subtitle().forPaperWriter()),
+            (times.fadeIn().toMillis() / 50).toInt(),
+            (times.stay().toMillis() / 50).toInt(),
+            (times.fadeOut().toMillis() / 50).toInt(),
+            receiver,
+        )
     }
 
     override fun sendTitle(title: String?, subtitle: String?, fadeIn: Int, stay: Int, fadeOut: Int) {
@@ -67,7 +73,9 @@ open class ModernPlayer(private val simulation: ServerMock, name: String, send: 
                 deliver(Packet(simulation.scheduler.currentTick, name, wire.info, bytes))
             }
             Spigot17Runtime.playerInfo(bridge, action, subject)
-        } else runtime.info.invoke(null, action.name, subject.uniqueId, subject.name, subject.ping, receiver)
+        } else {
+            runtime.info.invoke(null, action.name, subject.uniqueId, subject.name, subject.ping, receiver)
+        }
     }
 
     override fun setPlayerListHeaderFooter(header: String?, footer: String?) {
@@ -108,7 +116,7 @@ internal open class PaperBridge(property: String, revision: String) {
     val playerClass = "org.bukkit.craftbukkit.$revision.entity.CraftPlayer"
     private val paper = URLClassLoader(
         System.getProperty(property).split(File.pathSeparator).map { File(it).toURI().toURL() }.toTypedArray(),
-        ClassLoader.getPlatformClassLoader()
+        ClassLoader.getPlatformClassLoader(),
     )
     private val bridge = Class.forName("dev.tarkan.titlemanager.simulation.Paper", true, paper)
     val headerFooter = bridge.methods.single { it.name == "headerFooter" }
@@ -134,8 +142,10 @@ internal open class PaperBridge(property: String, revision: String) {
                     val bytes = parent.getResourceAsStream(name.replace('.', '/') + ".class")!!.use { it.readBytes() }
                     defineClass(name, bytes, 0, bytes.size)
                 }
+
                 name.startsWith("net.minecraft.") ||
                     name == "org.bukkit.craftbukkit.$revision.util.CraftChatMessage" -> paper.loadClass(name)
+
                 else -> super.loadClass(name)
             }
         }

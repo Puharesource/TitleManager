@@ -3,12 +3,12 @@ package dev.tarkan.titlemanager.simulation
 import dev.tarkan.titlemanager.bukkit.configuration.convertWelcomeOffline
 import dev.tarkan.titlemanager.hud.ActionbarPacket
 import dev.tarkan.titlemanager.hud.TitlePacket
+import org.junit.jupiter.api.io.TempDir
+import org.mockbukkit.mockbukkit.MockBukkit
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.jupiter.api.io.TempDir
-import org.mockbukkit.mockbukkit.MockBukkit
 
 class WelcomeScenarioTest {
     @Test
@@ -16,13 +16,15 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             selection: sequential
             delay: 4t
             variants:
               help: {title: Help, actionbar: {text: 'Help %{papi:hud_rank}', delay: 8t}}
               news: {title: News, actionbar: {text: 'News %{papi:hud_rank}', delay: 8t}}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val names = (1..32).map { "Visitor$it" }
         val ranks = names.associateWith { "Rank$it" }
         scenario("1.20.4", folder, integrations = IntegrationResponses(ranks = ranks)) {
@@ -64,17 +66,21 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             timings: {fadeIn: 0t, stay: 70t, fadeOut: 0t}
             firstJoin:
               variants:
                 hello: {title: Hello}
-        """.trimIndent())
-        for (target in titleTargets) for (adapter in target.adapters) {
-            scenario(target.version, folder, adapter = adapter) {
-                join("Alice")
-                advanceTo(1)
-            }.assertHello()
+            """.trimIndent(),
+        )
+        for (target in titleTargets) {
+            for (adapter in target.adapters) {
+                scenario(target.version, folder, adapter = adapter) {
+                    join("Alice")
+                    advanceTo(1)
+                }.assertHello()
+            }
         }
     }
 
@@ -83,21 +89,25 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome-title.yml").writeText("""
+        folder.resolve("welcome-title.yml").writeText(
+            """
             enabled: false
             firstJoin: {title: "", subtitle: First, delayMilliseconds: 150, fadeIn: 4, stay: 60, fadeOut: 0}
             worlds:
               Arena: {title: Enter, subtitle: "", delayMilliseconds: 100}
               quiet: {enabled: false}
-        """.trimIndent())
-        folder.resolve("welcome-actionbar.yml").writeText("""
+            """.trimIndent(),
+        )
+        folder.resolve("welcome-actionbar.yml").writeText(
+            """
             title: Default
             delayMilliseconds: 300
             duration: 5t
             firstJoin: {enabled: false}
             worlds:
               quiet: {enabled: false}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val result = convertWelcomeOffline(folder.toPath(), apply = true)
         assertEquals(0, result.exitCode, result.errors.joinToString())
         scenario("1.20.4", folder) {
@@ -130,7 +140,8 @@ class WelcomeScenarioTest {
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
         folder.resolve("boss-bars.yml").writeText("enabled: true")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             worlds:
               arena:
                 selection: sequential
@@ -139,7 +150,8 @@ class WelcomeScenarioTest {
                   guide: {bossBar: {text: Guide}}
                   help: {title: Hello, actionbar: Ready, bossBar: {text: Help}}
                   news: {actionbar: News}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             val alice = join("Alice").apply { isOp = true }
             val bob = join("Bob").apply { isOp = true }
@@ -171,7 +183,8 @@ class WelcomeScenarioTest {
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
         folder.resolve("boss-bars.yml").writeText("enabled: true")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             selection: sequential
             variants:
               help:
@@ -180,7 +193,8 @@ class WelcomeScenarioTest {
                 actionbar: {text: Ready, delay: 2t, duration: 10t}
                 bossBar: {text: Guide, delay: 2t, duration: 10t}
               news: {title: News}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice", returning = true)
             advanceTo(2)
@@ -210,12 +224,14 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             selection: sequential
             variants:
               help: {actionbar: {text: Ready, duration: 20t}}
               news: {title: News}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             val guide = MockBukkit.createMockPlugin("Guide")
             val names = listOf("Alice", "Bob", "Cara")
@@ -247,7 +263,8 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("boss-bars.yml").writeText("""
+        folder.resolve("boss-bars.yml").writeText(
+            """
             enabled: true
             maxVisibleBars: 1
             bars:
@@ -259,15 +276,18 @@ class WelcomeScenarioTest {
                 worlds:
                   away: {enabled: false}
                   silent: {enabled: false}
-        """.trimIndent())
-        folder.resolve("welcome.yml").writeText("""
+            """.trimIndent(),
+        )
+        folder.resolve("welcome.yml").writeText(
+            """
             selection: sequential
             variants:
               help: {bossBar: {text: Guide, duration: 20t}}
               news: {title: News}
             worlds:
               silent: {enabled: false}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             val names = listOf("Alice", "Bob", "Cara")
             bossBars.broadcast("alert")
@@ -297,13 +317,15 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             selection: sequential
             delay: 5t
             variants:
               start: {title: Hello}
               next: {title: News}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice", returning = true)
             advanceTo(1)
@@ -323,11 +345,14 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: legacy")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("boss-bars.yml").writeText("""
+        folder.resolve("boss-bars.yml").writeText(
+            """
             enabled: true
             bars: {event: {type: timed, text: "&cContest", duration: 1m}}
-        """.trimIndent())
-        folder.resolve("welcome.yml").writeText("""
+            """.trimIndent(),
+        )
+        folder.resolve("welcome.yml").writeText(
+            """
             textFormat: minimessage
             firstJoin:
               delay: 2t
@@ -337,7 +362,8 @@ class WelcomeScenarioTest {
                 reference: event
                 text: "<yellow><font:hud:heading>Prize</font></yellow>"
                 duration: 4t
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             bossBars.broadcast("event")
             join("Alice", returning = false)
@@ -360,21 +386,25 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("boss-bars.yml").writeText("""
+        folder.resolve("boss-bars.yml").writeText(
+            """
             enabled: true
             textFormat: legacy
             maxVisibleBars: 1
             bars:
               alert: {type: timed, text: Alert, mandatory: true, duration: 7t}
               guide: {type: timed, text: "&aGuide", duration: 4t, progress: remaining}
-        """.trimIndent())
-        folder.resolve("welcome.yml").writeText("""
+            """.trimIndent(),
+        )
+        folder.resolve("welcome.yml").writeText(
+            """
             selection: sequential
             textFormat: minimessage
             variants:
               help: {bossBar: {reference: guide, delay: 1t}, title: Later, delay: 20t}
               news: {actionbar: "<green>News</green>"}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             bossBars.broadcast("alert")
             join("Alice", returning = true)
@@ -401,7 +431,8 @@ class WelcomeScenarioTest {
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
         folder.resolve("boss-bars.yml").writeText("enabled: true")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             worlds:
               arena:
                 selection: sequential
@@ -413,29 +444,32 @@ class WelcomeScenarioTest {
                     actionbar: Ready
                     bossBar: {text: Quest, delay: 3t, duration: 10t}
                   other: {title: Different}
-        """.trimIndent())
-        for (version in listOf("1.8.8", "1.9")) scenario(version, folder) {
-            timing(tps = 10)
-            join("Alice")
-            join("Bob")
-            advanceTo(5)
-            changeWorld("Alice", "arena")
-            advanceTo(15)
-            assertEquals("Hello", client("Alice").title)
-            assertEquals("One", client("Alice").subtitle)
-            assertEquals("Ready", client("Alice").actionbar)
-            assertEquals(emptyList(), packets("Bob"))
-            if (version == "1.9") {
-                assertEquals("Quest", client("Alice").bossBars.single().text)
-                advanceTo(18)
-                assertEquals(emptyList(), client("Alice").bossBars)
-                val packets = packets("Alice").filter { it.id == 0x0c }
-                assertEquals(listOf(8L, 18L), packets.map { it.tick })
-                // Spigot 1.9 probe in REFERENCES.md, omitting only the random UUID.
-                val add = "00267b226578747261223a5b7b2274657874223a225175657374227d5d2c2274657874223a22227d3f800000060000"
-                assertEquals(listOf(add, "01"), packets.map { it.payload.toHexString().drop(32) })
-            } else {
-                assertEquals(emptyList(), client("Alice").bossBars)
+            """.trimIndent(),
+        )
+        for (version in listOf("1.8.8", "1.9")) {
+            scenario(version, folder) {
+                timing(tps = 10)
+                join("Alice")
+                join("Bob")
+                advanceTo(5)
+                changeWorld("Alice", "arena")
+                advanceTo(15)
+                assertEquals("Hello", client("Alice").title)
+                assertEquals("One", client("Alice").subtitle)
+                assertEquals("Ready", client("Alice").actionbar)
+                assertEquals(emptyList(), packets("Bob"))
+                if (version == "1.9") {
+                    assertEquals("Quest", client("Alice").bossBars.single().text)
+                    advanceTo(18)
+                    assertEquals(emptyList(), client("Alice").bossBars)
+                    val packets = packets("Alice").filter { it.id == 0x0c }
+                    assertEquals(listOf(8L, 18L), packets.map { it.tick })
+                    // Spigot 1.9 probe in REFERENCES.md, omitting only the random UUID.
+                    val add = "00267b226578747261223a5b7b2274657874223a225175657374227d5d2c2274657874223a22227d3f800000060000"
+                    assertEquals(listOf(add, "01"), packets.map { it.payload.toHexString().drop(32) })
+                } else {
+                    assertEquals(emptyList(), client("Alice").bossBars)
+                }
             }
         }
     }
@@ -445,13 +479,15 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             delay: 1s
             timings: {fadeIn: 0t, stay: 3500ms, fadeOut: 0t}
             title: Hello
             subtitle: One
             actionbar: {text: Ready, delay: 5s, duration: 10t}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice", returning = true)
             advanceTo(100)
@@ -473,14 +509,16 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             worlds:
               arena:
                 selection: sequential
                 variants:
                   hint: {actionbar: Ready}
                   info: {title: Hello}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice")
             api.suspendActionbar(MockBukkit.createMockPlugin("Guide"), player("Alice"))
@@ -496,7 +534,8 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             selection: sequential
             variants:
               hello: {title: Hello}
@@ -505,7 +544,8 @@ class WelcomeScenarioTest {
               arena:
                 onJoin: {selection: sequential}
                 onEnter: {selection: sequential}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice", returning = true, world = "arena")
             advanceTo(2)
@@ -534,7 +574,8 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             variants:
               join: {title: Join, weight: 90}
               shop: {title: Shop, weight: 10}
@@ -547,7 +588,8 @@ class WelcomeScenarioTest {
                   join: {title: Join}
                   shop: {title: Shop}
                   news: {title: News}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             val names = listOf("Alice", "Bob")
             var tick = 0L
@@ -576,7 +618,8 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             worlds:
               arena:
                 selection: weighted
@@ -584,7 +627,8 @@ class WelcomeScenarioTest {
                 variants:
                   join: {actionbar: Join, weight: 90}
                   shop: {actionbar: Shop, weight: 10}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             val names = listOf("Alice", "Bob")
             for (name in names) join(name, returning = true)
@@ -608,7 +652,8 @@ class WelcomeScenarioTest {
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
         folder.resolve("boss-bars.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             selection: sequential
             firstJoin: {enabled: false}
             variants:
@@ -616,7 +661,8 @@ class WelcomeScenarioTest {
               bar: {actionbar: News}
               boss: {bossBar: {text: Offline}}
               intro: {title: Hello}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             val alice = join("Alice", returning = false).apply { isOp = true }
             command("tm actionbar toggle welcome", alice)
@@ -641,12 +687,14 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             selection: sequential
             variants:
               first: {title: Hello, actionbar: {text: Later, delay: 10t}}
               second: {actionbar: Ready}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice", returning = true)
             disconnect("Alice")
@@ -672,13 +720,15 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             selection: sequential
             variants:
               community: {title: Join us, actionbar: Use /discord}
               shop: {title: New items, actionbar: Use /shop}
               help: {title: Questions, actionbar: Use /help}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice", returning = true)
             advanceTo(2)
@@ -742,7 +792,8 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             worlds:
               world_nether:
                 title: The Nether
@@ -750,7 +801,8 @@ class WelcomeScenarioTest {
                 onEnter: {actionbar: Watch your step}
               arena:
                 actionbar: Ready
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice", returning = true, world = "world_nether")
             join("Bob", returning = true, world = "arena")
@@ -776,7 +828,8 @@ class WelcomeScenarioTest {
         folder.resolve("player-list.yml").writeText("enabled: false")
         folder.resolve("welcome-title.yml").writeText("title: Duplicate\ndelayMilliseconds: 0")
         folder.resolve("welcome-actionbar.yml").writeText("title: Duplicate\ndelayMilliseconds: 0")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             title: Home
             worlds:
               world_nether:
@@ -785,7 +838,8 @@ class WelcomeScenarioTest {
                 onEnter: {subtitle: Watch your step}
               lobby:
                 onEnter: {enabled: false}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("Alice", returning = true)
             join("Bob", returning = true, world = "world_nether")
@@ -818,7 +872,8 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             title: Home
             worlds:
               world_nether:
@@ -826,7 +881,8 @@ class WelcomeScenarioTest {
                 onJoin: {subtitle: Welcome back}
               lobby:
                 enabled: false
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             join("New", returning = false, world = "world_nether")
             join("Returning", returning = true, world = "world_nether")
@@ -846,11 +902,13 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             title: Hello %{name}
             delay: 1s
             firstJoin: {enabled: false}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             timing(tps = 10)
             capacity(64)
@@ -869,7 +927,8 @@ class WelcomeScenarioTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")
         folder.resolve("player-list.yml").writeText("enabled: false")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             title: Hello
             delay: 1s
             timings: {fadeIn: 0t, stay: 2s, fadeOut: 1s}
@@ -882,7 +941,8 @@ class WelcomeScenarioTest {
                   delay: 3t
                   timings: {stay: 3500ms}
                   subtitle: One
-        """.trimIndent())
+            """.trimIndent(),
+        )
         scenario("1.20.4", folder) {
             timing(tps = 10)
             join("Alice", returning = false)
