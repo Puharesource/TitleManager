@@ -19,7 +19,10 @@ import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarLine
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.literal
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import org.bukkit.entity.Player
+import org.bukkit.event.player.PlayerResourcePackStatusEvent
+import org.bukkit.event.player.PlayerResourcePackStatusEvent.Status
 import org.mockbukkit.mockbukkit.MockBukkit
+import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -28,6 +31,40 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class InstalledSidebarTest {
+    @Test
+    fun `pack failure and a fallback edit refresh only affected fields on the current timeline`() {
+        val pack = UUID.randomUUID()
+        fun settings(label: String) = mapOf("advanced.yml" to "usingConfig: false\nfontFallbacks:\n  hud:logo: {packId: $pack, text: $label}")
+        val logo = literal(RichText("\uE000", RichStyle().withFont("hud:logo")))
+        val title = typewriter("Go", 250)
+        val design = SidebarDefinition.builder().heading(logo)
+            .row(SidebarLine(logo, logo)).row(SidebarLine(Content { time, _ -> title.frameAt(time) })).build()
+        val trace = scenario("1.20.4") {
+            reload(settings("Shop"))
+            val alice = join("Alice")
+            val session = TitleManagerServices.requireFor(MockBukkit.createMockPlugin()).sidebars.show(alice, design)
+            fun checkBoard(text: String, timer: String) {
+                val rows = listOf(SidebarRow(text, 1, text), SidebarRow(timer, null))
+                assertEquals(Sidebar(text, rows), client("Alice").sidebar)
+                assertTrue(!session.isClosed)
+            }
+            advanceTo(1)
+            checkBoard("\uE000", "")
+            alice.server.pluginManager.callEvent(PlayerResourcePackStatusEvent(alice, pack, Status.DECLINED))
+            checkBoard("Shop", "")
+            advanceTo(4)
+            reload(settings("Store"))
+            advanceTo(5)
+            checkBoard("Store", "G")
+            alice.server.pluginManager.callEvent(PlayerResourcePackStatusEvent(alice, pack, Status.SUCCESSFULLY_LOADED))
+            advanceTo(10)
+            checkBoard("\uE000", "Go")
+            advanceTo(60)
+        }
+        assertEquals(3, trace.work(1L..3).conversions)
+        assertEquals(HudWork(), trace.work(11L..60))
+    }
+
     @Test
     fun `a failed timed row leaves the heading on its original timeline`() {
         val heading = typewriter("Shop", 100)
