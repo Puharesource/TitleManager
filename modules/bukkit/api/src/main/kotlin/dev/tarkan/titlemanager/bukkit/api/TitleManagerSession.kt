@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.api
 
+import dev.tarkan.titlemanager.minecraft.platform.Support
 import java.util.UUID
 
 interface TitleManagerSession : AutoCloseable {
@@ -8,6 +9,11 @@ interface TitleManagerSession : AutoCloseable {
     val isClosed: Boolean
 
     override fun close()
+}
+
+/** The route and formatting outcome of one delivered portable Title. */
+interface TitleSession : TitleManagerSession {
+    val support: Support
 }
 
 /** Changing the source text only affects the current foreground. */

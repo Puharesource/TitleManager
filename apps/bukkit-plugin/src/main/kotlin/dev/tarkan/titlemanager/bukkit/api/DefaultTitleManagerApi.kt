@@ -10,9 +10,11 @@ import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
 import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
+import dev.tarkan.titlemanager.minecraft.hud.title.Title
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.Timing
 import dev.tarkan.titlemanager.time.TitleManagerDuration
+import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import java.lang.ref.WeakReference
@@ -58,15 +60,29 @@ class DefaultTitleManagerApi internal constructor(
         progress = YamlScalar(progress.toString(), YamlPath.root),
     )
 
+    private fun titleContext(player: Player): PlayerContext {
+        check(player.isOnline) { "Offline Bukkit player" }
+        return playerContextManager.getContext(player).also { check(it.player === player) { "Stale Bukkit player connection" } }
+    }
+
+    override fun showTitle(player: Player, title: Title): TitleSession {
+        check(Bukkit.isPrimaryThread()) { "Show a Title on the server thread" }
+        val context = titleContext(player)
+        val (id, result) = context.showTitle(title)
+        return object : DefaultTitleManagerSession(context, TitleManagerSessionType.TITLE, id), TitleSession {
+            override val support = result
+        }
+    }
+
     override fun showTitle(player: Player, title: String, subtitle: String, timing: Timing): TitleManagerSession {
-        val context = playerContextManager.getContext(player)
+        val context = titleContext(player)
         val sessionId = context.sendTitleAndSubtitle(title, subtitle, timing)
 
         return DefaultTitleManagerSession(context, TitleManagerSessionType.TITLE, sessionId)
     }
 
     override fun showTitle(player: Player, title: RichText, timing: Timing): TitleManagerSession {
-        val context = playerContextManager.getContext(player)
+        val context = titleContext(player)
         val sessionId = context.sendTitle(title, timing)
         return DefaultTitleManagerSession(context, TitleManagerSessionType.TITLE, sessionId)
     }
@@ -139,7 +155,7 @@ class DefaultTitleManagerApi internal constructor(
     }
 
     override fun clearTitle(player: Player) {
-        val context = playerContextManager.getContext(player)
+        val context = playerContextManager.current(player) ?: return
 
         context.cancelTitleJob()
         context.cancelSubtitleJob()

@@ -28,6 +28,7 @@ repositories {
 
 dependencies {
     api(project(":modules:core"))
+    api(project(":platforms:bukkit:titles"))
     compileOnly("io.papermc.paper:paper-api:$minecraftVersion")
     testCompileOnly("io.papermc.paper:paper-api:$minecraftVersion")
     testRuntimeOnly("io.papermc.paper:paper-api:$minecraftVersion")

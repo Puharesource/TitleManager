@@ -160,6 +160,7 @@ class LegacySpigotTitleOnlyRuntimeAdapter(
     private val server: Server,
     private val serverVersion: RuntimeServerVersion,
 ) : RuntimeVersionModule {
+    override val supportsTitleTiming = false
     override val id = "legacy-spigot-title-api"
     override val displayName = "$id (${serverVersion.displayVersion})"
     override val threadingPolicy = RuntimeThreadingPolicy.mainThreadOnly()

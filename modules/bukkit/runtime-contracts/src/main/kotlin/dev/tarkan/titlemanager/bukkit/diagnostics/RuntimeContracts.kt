@@ -76,6 +76,11 @@ interface RuntimeVersionModule {
 
     /** Sending or clearing either line also overwrites the other line. */
     val sendsBothTitleLines: Boolean get() = false
+    fun sendsBothTitleLines(player: Player): Boolean = sendsBothTitleLines
+
+    /** The timed Title route is independent of every other capability. */
+    val supportsTitleTiming: Boolean get() = true
+    fun titleStatus(player: Player) = capabilities.firstOrNull { it.name == RuntimeCapability.TITLES }
 
     fun clearTitleAndSubtitle(player: Player) {
         sendTitle(player, Component.empty())

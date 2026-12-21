@@ -61,10 +61,18 @@ import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.bukkit.text.RecipientPortrait
 import dev.tarkan.titlemanager.bukkit.text.toComponent
+import dev.tarkan.titlemanager.bukkit.titles.BukkitTitleRoute
+import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles
+import dev.tarkan.titlemanager.minecraft.hud.title.ActiveTitle
+import dev.tarkan.titlemanager.minecraft.platform.Support
+import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
+import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.RichText
+import dev.tarkan.titlemanager.text.toMinecraft
+import dev.tarkan.titlemanager.text.toPortable
 import dev.tarkan.titlemanager.time.Timing
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.coroutines.CoroutineStart
@@ -105,6 +113,8 @@ import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.TimeMark
+import dev.tarkan.titlemanager.engine.text.RichText as PortableText
+import dev.tarkan.titlemanager.minecraft.hud.title.Title as PortableTitle
 
 @OptIn(FlowPreview::class)
 data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
@@ -271,16 +281,73 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         }
     }
 
+    private var titles: BukkitTitles? = null
+
+    private inner class InstalledTitles : BukkitTitleRoute {
+        override fun support(player: Player): Support {
+            val status = runtimeVersionModule.titleStatus(player) ?: return Support(SupportLevel.UNAVAILABLE, "No Title route")
+            val level = when {
+                status.status != RuntimeCapabilityStatus.AVAILABLE -> SupportLevel.UNAVAILABLE
+                !runtimeVersionModule.supportsTitleTiming -> SupportLevel.DEGRADED
+                else -> SupportLevel.FULL
+            }
+            return Support(level, status.detail)
+        }
+
+        override fun show(player: Player, title: ActiveTitle) {
+            val frame = title.title
+            val times = Title.Times.times(
+                Duration.ofMillis(frame.fadeIn * 50L),
+                Duration.ofMillis(frame.stay * 50L),
+                Duration.ofMillis(frame.fadeOut * 50L),
+            )
+            val top = literal(frame.text.toMinecraft())
+            val bottom = frame.subtitle?.let { literal(it.toMinecraft()) } ?: Component.empty()
+            if (frame.text.hasCustomElement() || frame.subtitle?.hasCustomElement() == true) {
+                plugin.hudFormatting.inlineIssue("Using fallback text for a custom inline element in a Title.")
+            }
+            deliverTitle(Title.title(top, bottom, times))
+        }
+
+        private fun PortableText.hasCustomElement(): Boolean = (element != null && element !is InlineObject) || children.any { it.hasCustomElement() }
+
+        override fun clear(player: Player) = runtimeVersionModule.clearTitleAndSubtitle(player)
+    }
+
+    private fun deliverTitle(title: PortableTitle): Support {
+        val adapter = titles ?: BukkitTitles(player, InstalledTitles()).also { titles = it }
+        return adapter.show(title, player.ticksLived.toLong())
+    }
+
+    internal fun showTitle(title: PortableTitle): Pair<Long, Support> {
+        val result = plugin.hudFormatting.titleReport { deliverTitle(title) }
+        check(result.level == SupportLevel.FULL || result.level == SupportLevel.DEGRADED) { result.reason }
+        titleJob?.cancel()
+        if (subtitleJob !== titleJob) subtitleJob?.cancel()
+        // The two slots share a completed producer so partial command replacements use
+        // the same cancellation rules as a finished animation. No expiry task is needed.
+        titleJob = Job().apply { complete() }
+        subtitleJob = titleJob
+        return nextTitleSessionId().also { subtitleSessionId = it } to result
+    }
+
     fun sendTitle(title: RichText, timing: Timing): Long {
         requireRuntimeCapability(RuntimeCapability.TITLES)
-        val message = Title.title(literal(title), Component.empty(), timing.toTitleTimes(null))
+        val times = timing.toTitleTimes(null)
+        val message = PortableTitle(
+            title.toPortable(),
+            null,
+            (times.fadeIn().toMillis() / 50).toInt(),
+            (times.stay().toMillis() / 50).toInt(),
+            (times.fadeOut().toMillis() / 50).toInt(),
+        )
         val sessionId = nextTitleSessionId()
         subtitleSessionId = sessionId
         titleJob?.cancel()
         if (subtitleJob !== titleJob) subtitleJob?.cancel()
         titleJob = coroutineScopeManager.scope.launch {
             callRuntime(runtimeVersionModule.threadingPolicy.title) {
-                deliverTitle(message)
+                if (!closed && titleSessionId == sessionId && subtitleSessionId == sessionId) deliverTitle(message)
             }
         }
         subtitleJob = titleJob
@@ -468,28 +535,32 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
                 top?.restart()
                 bottom?.restart()
             }
-            val current = top?.current()
-            val caption = bottom?.current()
+            val current = top?.currentTitle("Title")
+            val caption = bottom?.currentTitle("subtitle")
             if (current != lastTitle || caption != lastSubtitle) {
                 val remaining = Title.Times.times(
                     Duration.ofMillis((fadeIn - elapsed).coerceAtLeast(0)),
                     Duration.ofMillis((stayEnd - maxOf(elapsed, fadeIn)).coerceAtLeast(0)),
                     Duration.ofMillis((end - maxOf(elapsed, stayEnd)).coerceAtLeast(0)),
                 )
-                // Bukkit always writes both lines. Send the pair together even if only one changed.
-                if (current != null && caption != null) {
-                    deliverTitle(Title.title(current, caption, remaining))
-                    delivered?.invoke()
-                } else {
-                    runtimeVersionModule.sendTitleTimes(player, remaining)
-                    current?.let { runtimeVersionModule.sendTitle(player, it.titleLine("Title")) }
-                    caption?.let { runtimeVersionModule.sendSubtitle(player, it.titleLine("subtitle")) }
-                }
+                updateTitle(current, caption, lastTitle, lastSubtitle, remaining)
+                delivered?.invoke()
                 lastTitle = current
                 lastSubtitle = caption
             }
             title?.refreshWhileVisible == true || subtitle?.refreshWhileVisible == true ||
                 top?.hasMoreFrames == true || bottom?.hasMoreFrames == true
+        }
+    }
+
+    private fun updateTitle(current: Component?, caption: Component?, lastTitle: Component?, lastSubtitle: Component?, remaining: Title.Times) {
+        val bothChanged = current != lastTitle && caption != lastSubtitle
+        if (current != null && caption != null && (bothChanged || runtimeVersionModule.sendsBothTitleLines(player))) {
+            runtimeVersionModule.showTitle(player, Title.title(current, caption, remaining))
+        } else {
+            runtimeVersionModule.sendTitleTimes(player, remaining)
+            if (current != null && current != lastTitle) runtimeVersionModule.sendTitle(player, current)
+            if (caption != null && caption != lastSubtitle) runtimeVersionModule.sendSubtitle(player, caption)
         }
     }
 
@@ -1182,7 +1253,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         if (player.isOnline) {
             callRuntimeBlocking(runtimeVersionModule.threadingPolicy.title) {
                 if (shared) {
-                    runtimeVersionModule.clearTitleAndSubtitle(player)
+                    titles?.clear() ?: runtimeVersionModule.clearTitleAndSubtitle(player)
                 } else {
                     runtimeVersionModule.sendTitle(player, Component.empty())
                 }
@@ -1275,13 +1346,13 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     }
 
     fun cancelTitleSession(sessionId: Long) {
-        if (titleSessionId == sessionId && (!runtimeVersionModule.sendsBothTitleLines || subtitleSessionId <= sessionId)) {
+        if (titleSessionId == sessionId && (!runtimeVersionModule.sendsBothTitleLines(player) || subtitleSessionId <= sessionId)) {
             cancelTitleJob()
         }
     }
 
     internal fun cancelSubtitleSession(sessionId: Long) {
-        if (subtitleSessionId == sessionId && (!runtimeVersionModule.sendsBothTitleLines || titleSessionId <= sessionId)) {
+        if (subtitleSessionId == sessionId && (!runtimeVersionModule.sendsBothTitleLines(player) || titleSessionId <= sessionId)) {
             cancelSubtitleJob()
         }
     }
@@ -1428,6 +1499,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         stopActionbar()
         if (wasVisible) clearActionbar()
         actionbarSuspensions.clear()
+        titles?.close()
         runtimeVersionModule.release(player)
     }
 
@@ -1779,6 +1851,18 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
                 }
             }
             return if (requests != null && !richText(format)) frame.resolveRequests(requests, legacy = true) else frame
+        }
+
+        private var titleSource: Component? = null
+        private var converted: Component? = null
+
+        fun currentTitle(surface: String): Component {
+            val source = current()
+            if (source != titleSource) {
+                converted = source.titleLine(surface)
+                titleSource = source
+            }
+            return checkNotNull(converted)
         }
 
         fun current(): Component {

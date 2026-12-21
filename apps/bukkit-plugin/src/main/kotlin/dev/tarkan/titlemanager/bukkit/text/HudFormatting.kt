@@ -2,6 +2,8 @@ package dev.tarkan.titlemanager.bukkit.text
 
 import dev.tarkan.titlemanager.bukkit.configuration.FontFallback
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
+import dev.tarkan.titlemanager.minecraft.platform.Support
+import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.ObjectComponent
@@ -57,7 +59,17 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         fallback
     }
 
+    // Keep per-recipient evidence independent of the global, deduplicated diagnostics log.
+    private val request = ScopedValue.newInstance<MutableMap<String, String>>()
+
+    fun titleReport(deliver: () -> Support): Support {
+        val changes = linkedMapOf<String, String>()
+        val route = ScopedValue.where(request, changes).call<Support, RuntimeException> { deliver() }
+        return if (changes.isEmpty()) route else Support(SupportLevel.DEGRADED, route.reason + ". " + changes.values.joinToString(" "))
+    }
+
     private fun report(field: String, message: String) {
+        if (request.isBound) request.get().putIfAbsent(field, message)
         synchronized(placeholderWarnings) {
             if (warnings.putIfAbsent(field, message) != null) return
             if (warnings.size > MAX_PLACEHOLDER_WARNINGS) warnings.remove(warnings.keys.first())
@@ -266,7 +278,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
 
     private fun legacyColor(hex: String): NamedTextColor {
         val closest = NamedTextColor.nearestTo(TextColor.color(hex.toInt(16)))
-        if (synchronized(placeholderWarnings) { "RGB" !in warnings }) {
+        if (request.isBound || synchronized(placeholderWarnings) { "RGB" !in warnings }) {
             val message = "Minecraft ${version.minecraftVersion} lacks RGB colors. Using the nearest legacy colors, e.g. #$hex → $closest."
             report("RGB", message)
         }

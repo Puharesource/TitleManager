@@ -22,7 +22,8 @@ external interface Sample {
 @JsExport
 @JsName("Content")
 class BrowserContent(val frameAt: (Double, Evaluation) -> Sample) {
-    internal val definition = Content { time, inputs ->
+    @JsExport.Ignore
+    val definition = Content { time, inputs ->
         val sample = frameAt(time.toDouble(), inputs)
         AnimationFrame(sample.content, sample.remainingMillis?.millis())
     }
@@ -35,7 +36,8 @@ class Subscription internal constructor(private val watch: AutoCloseable) {
 
 @JsExport
 class ReactivePlayback<C : Any>(registry: BrowserPlaceholders<C>, freshness: (C, Request) -> Double?) {
-    private val playback = Playback(registry.registry) { recipient, request -> freshness(recipient, request)?.millis() }
+    @JsExport.Ignore
+    val playback = Playback(registry.registry) { recipient, request -> freshness(recipient, request)?.millis() }
 
     val nextWakeMillis: Double? get() = playback.nextWakeMillis?.toDouble()
 

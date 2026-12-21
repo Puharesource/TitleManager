@@ -57,10 +57,11 @@ def check_consumer(gradle, work):
     plugin = ROOT / f"build/release-assets/TitleManager-{version}.jar"
     repository = ROOT / "build/maven-repository"
     command = [
-        *gradle, "-p", consumer, f"-PpluginJar={plugin}",
+        *gradle, "-p", consumer,
         f"-PtitleManagerJvmVersion={version}",
         f"-PtitleManagerCoreVersion={properties['titleManagerCoreVersion']}",
     ]
+    # Standalone consumers must configure and run without Paper or the plugin JAR.
     subprocess.run(
         [
             *command, f"-Prepository={repository}", ":compileKotlinJs", ":jvmRun",
@@ -72,16 +73,21 @@ def check_consumer(gradle, work):
             ":playback:compileKotlinJs", ":playback:jvmRun", ":playback:verifyPortableDependencies",
             ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
             ":platform:compileKotlinJs", ":platform:jvmRun", ":platform:verifyPortableDependencies",
-            ":bukkit:runPackaged",
+            ":sidebar:compileKotlinJs", ":sidebar:jvmRun", ":sidebar:verifyPortableDependencies",
         ],
         cwd=ROOT, check=True,
     )
+    bukkit = [
+        *command, f"-PpluginJar={plugin}",
+        f"-PtitleManagerPaperApiVersion={properties['titleManagerPaperApiVersion']}",
+    ]
+    subprocess.run([*bukkit, f"-Prepository={repository}", ":bukkit:runPackaged"], cwd=ROOT, check=True)
 
     broken = work / "missing-core"
     shutil.copytree(repository, broken)
     shutil.rmtree(broken / GROUP / "titlemanager-core-jvm")
     reject(
-        [*command, f"-Prepository={broken}", ":bukkit:compileKotlin"],
+        [*bukkit, f"-Prepository={broken}", ":bukkit:compileKotlin"],
         "Could not find dev.tarkan.titlemanager:titlemanager-core-jvm",
     )
 
@@ -114,6 +120,7 @@ def main():
             "preparePluginReleaseJar", ":engine:color:jsNodeProductionLibraryDistribution",
             ":engine:placeholder:jsNodeProductionLibraryDistribution",
             ":engine:playback:jsNodeProductionLibraryDistribution",
+            ":minecraft:sidebar:allTests", ":minecraft:sidebar:jsNodeProductionLibraryDistribution",
             ":minecraft:formatting:allTests", ":minecraft:formatting:jsNodeProductionLibraryDistribution",
             ":engine:text:jsNodeProductionLibraryDistribution", ":modules:core:verifyJsPackageMetadata",
         ],
@@ -125,6 +132,7 @@ def main():
     check_package("text", "RichText")
     check_package("placeholder", "Evaluation")
     check_package("playback", "Content")
+    check_package("sidebar", "SidebarDefinition", area="minecraft")
     check_package("formatting", "RichText", area="minecraft")
     with tempfile.TemporaryDirectory() as work:
         check_abi_failure(gradle, Path(work))

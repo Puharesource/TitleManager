@@ -1,5 +1,5 @@
 rootProject.name = "external-consumer"
-include("animation", "bukkit", "color", "expressions", "formatting", "placeholder", "platform", "playback", "presentation", "text")
+include("animation", "bukkit", "color", "expressions", "formatting", "placeholder", "platform", "playback", "presentation", "sidebar", "text")
 
 dependencyResolutionManagement {
     repositories {
@@ -8,5 +8,6 @@ dependencyResolutionManagement {
             filter { includeGroup("dev.tarkan.titlemanager") }
         }
         mavenCentral()
+        maven("https://repo.papermc.io/repository/maven-public/")
     }
 }
