@@ -97,19 +97,19 @@ private fun cube(x: Double) = x * x * x
 // Near blue, red can leave and re-enter gamut. Split at the extrema of each
 // cubic channel so that every channel is monotone within each interval.
 private fun chromaIntervals(lightness: Double, l: Double, m: Double, s: Double, limit: Double): List<Double> {
-    // Derivative / 3 = A*C² + 2*B*C + D, from expanding (lightness + C*l)³ etc.
+    // derivative / 3 = a*C² + 2*b*C + d, from expanding (lightness + C*l)³ etc.
     val cubic = linearRgb(cube(l), cube(m), cube(s))
     val quadratic = linearRgb(l * l, m * m, s * s)
     val linear = linearRgb(l, m, s)
     val boundaries = mutableListOf(0.0, limit)
     for (i in cubic.indices) {
-        val A = cubic[i]
-        val B = lightness * quadratic[i]
-        val D = lightness * lightness * linear[i]
-        val discriminant = B * B - A * D
+        val a = cubic[i]
+        val b = lightness * quadratic[i]
+        val d = lightness * lightness * linear[i]
+        val discriminant = b * b - a * d
         if (discriminant <= 0.0) continue
-        val q = -B - sqrt(discriminant).withSign(B)
-        for (root in listOf(q / A, D / q)) {
+        val q = -b - sqrt(discriminant).withSign(b)
+        for (root in listOf(q / a, d / q)) {
             if (root > 0.0 && root < limit) boundaries += root
         }
     }
