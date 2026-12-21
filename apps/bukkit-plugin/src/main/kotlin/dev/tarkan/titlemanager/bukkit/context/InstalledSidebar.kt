@@ -21,6 +21,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
+import java.util.logging.Level
 
 private val emptyText = RichText()
 internal val nativeScoreStyle = RichStyle()
@@ -81,13 +82,19 @@ internal class InstalledSidebar(
 
     private fun refresh(live: Live, request: Request?) = observe {
         if (live !== current || !player.isOnline || player.server.getPlayer(player.uniqueId) !== player) return@observe
-        live.playback.advanceTo(plugin.elapsedMilliseconds() - live.start)
-        if (request != null) live.playback.changed(player, request)
-        if (live.dirty && live === current) {
-            live.dirty = false
-            display(live.instance.current)
+        try {
+            live.playback.advanceTo(plugin.elapsedMilliseconds() - live.start)
+            if (request != null) live.playback.changed(player, request)
+        } finally {
+            // Playback retires failing fields after advancing their healthy siblings.
+            if (live === current) {
+                schedule(live)
+                if (live.dirty) {
+                    live.dirty = false
+                    display(live.instance.current)
+                }
+            }
         }
-        if (live === current) schedule(live)
     }
 
     private fun schedule(live: Live) {
@@ -100,7 +107,11 @@ internal class InstalledSidebar(
             scheduler.onMain {
                 if (current === live) {
                     wake = null
-                    refresh(live, null)
+                    try {
+                        refresh(live, null)
+                    } catch (failure: Exception) {
+                        plugin.logger.log(Level.WARNING, "Cannot refresh Sidebar for ${player.name}", failure)
+                    }
                 }
             }
         }
@@ -114,14 +125,21 @@ internal class InstalledSidebar(
         current = null
     }
 
-    private fun display(state: SidebarState) {
+    fun refreshFonts(fonts: Set<String>) = observe {
+        previous?.let { display(it, fonts) }
+    }
+
+    private fun RichText.affected(fonts: Set<String>): Boolean = fonts.isNotEmpty() &&
+        (style.font in fonts || children.any { it.affected(fonts) })
+
+    private fun display(state: SidebarState, fonts: Set<String> = emptySet()) {
         observer?.render()
         state.warning?.let(plugin.hudFormatting::inlineIssue)
         val old = previous
         val size = old?.rowCount ?: 0
         // A bad font or missing Inline element alternative must fail before any visible mutation.
-        val heading = if (old?.heading == state.heading) null else SidebarText.Styled(component(state.heading, "Sidebar heading"))
-        val updates = changedRows(state, old, size)
+        val heading = if (old?.heading == state.heading && !state.heading.affected(fonts)) null else SidebarText.Styled(component(state.heading, "Sidebar heading"))
+        val updates = changedRows(state, old, size, fonts)
         for (index in state.rowCount until size) {
             target.remove(index + 1)
             rows[index] = null
@@ -137,22 +155,22 @@ internal class InstalledSidebar(
         previous = state
     }
 
-    private fun changedRows(state: SidebarState, old: SidebarState?, size: Int): Array<RenderedRow?>? {
+    private fun changedRows(state: SidebarState, old: SidebarState?, size: Int, fonts: Set<String>): Array<RenderedRow?>? {
         var updates: Array<RenderedRow?>? = null
         for (row in state.rows) {
             val index = row.score
             val before = old?.rows?.getOrNull(size - index - 1)
-            if (before === row) continue
-            val update = changedRow(row, before, rows[index]) ?: continue
+            if (before === row && fonts.isEmpty()) continue
+            val update = changedRow(row, before, rows[index], fonts) ?: continue
             if (updates == null) updates = arrayOfNulls(state.rowCount)
             updates[index] = update
         }
         return updates
     }
 
-    private fun changedRow(row: SidebarRow, before: SidebarRow?, cached: RenderedRow?): RenderedRow? {
-        val text = if (cached != null && before?.text == row.text) cached.text else SidebarText.Styled(component(row.text, "Sidebar row"))
-        val score = if (cached != null && before?.value == row.value && before?.custom == row.custom) cached.score else score(row)
+    private fun changedRow(row: SidebarRow, before: SidebarRow?, cached: RenderedRow?, fonts: Set<String>): RenderedRow? {
+        val text = if (cached != null && before?.text == row.text && !row.text.affected(fonts)) cached.text else SidebarText.Styled(component(row.text, "Sidebar row"))
+        val score = if (cached != null && before?.value == row.value && before?.custom == row.custom && row.value?.affected(fonts) != true) cached.score else score(row)
         if (cached != null && cached.text == text && cached.score == score) return null
         return RenderedRow(text, score)
     }

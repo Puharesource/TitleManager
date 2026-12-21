@@ -39,6 +39,15 @@ internal fun MappingNode.renderYaml(): String {
     return writer.toString()
 }
 
+internal fun duration(value: String) = ScalarNode(Tag.STR, value, ScalarStyle.PLAIN)
+
+internal fun MappingNode.titleTimings(fadeIn: Int, stay: Int, fadeOut: Int) {
+    val timings = mapping("timings")
+    timings.put("fadeIn", duration("${fadeIn}t"))
+    timings.put("stay", duration("${stay}t"))
+    timings.put("fadeOut", duration("${fadeOut}t"))
+}
+
 internal fun quotedText(value: String) = ScalarNode(Tag.STR, value, ScalarStyle.DOUBLE_QUOTED)
 
 internal fun MappingNode.mapping(name: String) = put(name, MappingNode(Tag.MAP, mutableListOf(), FlowStyle.BLOCK)) as MappingNode

@@ -12,6 +12,17 @@ These results cover [#816](https://github.com/Puharesource/TitleManager/issues/8
 
 The rehearsal and runtime candidate have the same Git tree, `19abf5f9bd0fece6edbda81c6c3c4cc6d2ecbef0`. Use the runtime revision for performance and the tooling revision for fixture commands. The only change between them is in two Python verification files. It cannot reach the plugin, defaults or benchmarks. The packaged JAR matched byte-for-byte.
 
+## Review follow-up
+
+The tables and artifacts below describe the historical rehearsal at `32e4cbe9`.
+Repeat verification on the final integrated commit before using results as PR evidence.
+
+- [Installed Boss bars](../testing/hud-simulation/src/test/kotlin/InstalledBossBarTest.kt) cover a Bukkit completion listener that restarts a Countdown and binds a fresh bar. New and withdrawn subscriptions cannot receive the earlier transition. After completion the Scenario records zero HUD work through tick 80.
+- [Installed Sidebars](../testing/hud-simulation/src/test/kotlin/InstalledSidebarTest.kt) keep a heading advancing through a failed row and refresh only three logo fields after a pack decline. The fallback changes on reload while the original timeline runs. Both Scenarios assert zero work after the final frame.
+- [Player persistence](../apps/bukkit-plugin/src/test/kotlin/PlayerPersistenceTest.kt) blocks a store read during startup, reloads and disconnects, and checks delivery against current settings. A failed startup read disables the plugin and releases owned storage. These are connection events with a deliberately stalled external store. HUD work counts cannot measure database latency.
+- [Lifecycle validation](../apps/bukkit-plugin/src/test/kotlin/TransactionalTitleManagerReloaderTest.kt) rejects missing gradients at startup and unavailable providers in reachable frames while allowing unused assets. Configuration checks run once per candidate. The [validator fixtures](../apps/bukkit-plugin/src/test/kotlin/ValidatorCliTest.kt) cover shared conversion of legacy tick durations.
+- Restore the [Paper control](performance/candidate.md#standard-paper) and keep the two original pairs alongside fresh matched pairs. [Doctor](../scripts/doctor/README.md#standard-across-the-800-filename-migration) verifies the control against Git and still requires the actual target and HEAD throughout the HUD evidence.
+
 ## Evidence by acceptance check
 
 1. **Standalone use.** The [quest panel](../engine/animation/README.md#run-the-standalone-game) ran from the published Animation coordinate. Its own Inline icon revealed in one step. The dependency checks kept Minecraft and coroutines out of the JVM and JS graphs.

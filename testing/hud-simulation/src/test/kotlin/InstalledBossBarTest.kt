@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
 import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
+import dev.tarkan.titlemanager.bukkit.api.CountdownCompleteEvent
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.bossBar
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
@@ -9,6 +10,8 @@ import dev.tarkan.titlemanager.time.DisconnectPolicy
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.bukkit.boss.BarColor
 import org.bukkit.boss.BarStyle
+import org.bukkit.event.EventPriority
+import org.bukkit.event.Listener
 import org.mockbukkit.mockbukkit.MockBukkit
 import java.util.concurrent.CompletableFuture
 import kotlin.test.Test
@@ -19,6 +22,41 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class InstalledBossBarTest {
+    @Test
+    fun `a completion event can restart and bind a new bar without delivering the old completion`() {
+        val trace = scenario("1.20.4") {
+            val owner = MockBukkit.createMockPlugin("Arena")
+            val manager = TitleManagerServices.requireFor(owner)
+            val timer = manager.countdowns.serverWide("race", TitleManagerDuration.ticks(20))
+            val alice = join("Alice")
+            var calls = 0
+            val subscription = timer.onComplete { calls++ }
+            var restart = true
+            owner.server.pluginManager.registerEvent(
+                CountdownCompleteEvent::class.java,
+                object : Listener {},
+                EventPriority.NORMAL,
+                { _, _ ->
+                    if (restart) {
+                        restart = false
+                        subscription.close()
+                        timer.start()
+                        manager.bossBars.show(alice, "round", BossBarOptions("Final"), timer)
+                    }
+                },
+                owner,
+            )
+            timer.start()
+            advanceTo(20)
+            assertEquals("Final", client("Alice").bossBars.single().text)
+            assertEquals(0, calls)
+            advanceTo(40)
+            assertEquals(emptyList(), client("Alice").bossBars)
+            advanceTo(80)
+        }
+        assertEquals(HudWork(), trace.work(41L..80))
+    }
+
     @Test
     fun `one definition starts independent activations even without automatic displays`() {
         val trace = scenario("1.20.4") {

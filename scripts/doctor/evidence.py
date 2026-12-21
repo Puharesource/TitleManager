@@ -1,6 +1,13 @@
 """Check supplied reports. Doctor never runs a Minecraft server."""
 
 import json
+import sys
+from pathlib import Path
+
+from control import compare_inputs, verify_inputs, verify_tree
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "testing/load-test"))
+from compare_standard import checked
 
 
 def validate_hud(directory, revisions):
@@ -25,14 +32,12 @@ def validate_hud(directory, revisions):
             raise ValueError(f"{path} requires the right revision and full HUD matrix")
 
 
-def validate_standard(pairs, revisions):
+def series(pairs, revisions, conditions, seen):
     if len(pairs) < 2:
         raise ValueError("Supply at least two alternating Standard pairs")
-    conditions = {}
-    seen = set()
     for pair in pairs:
         for path, (role, sha) in zip(pair, revisions.items(), strict=True):
-            report = json.loads(path.read_text())
+            report = checked(path)
             meta = report["metadata"]
             identity = (role, json.dumps(report["phases"], sort_keys=True))
             if meta["revision"] != sha or identity in seen:
@@ -43,3 +48,26 @@ def validate_standard(pairs, revisions):
             settings = (meta, "jfr" in report)
             if conditions.setdefault(role, settings) != settings:
                 raise ValueError(f"Inconsistent {role} Standard conditions: {path}")
+
+
+def validate_standard(pairs, revisions, *, control="", matched=()):
+    """Keep original observations and require distinct HEAD runs in both series."""
+    conditions = {}
+    seen = set()
+    series(pairs, revisions, conditions, seen)
+    if not control and not matched:
+        return pairs
+
+    target = revisions["target"]
+    candidate = revisions["candidate"]
+    verify_tree(target, candidate, control)
+    series(matched, {"control": control, "candidate": candidate}, conditions, seen)
+    if len({jfr for _, jfr in conditions.values()}) != 1:
+        raise ValueError("Mismatched JFR setting")
+    before = conditions["target"][0]
+    after = conditions["control"][0]
+    compare_inputs(before, after)
+    verify_inputs(target, "apps/load-test/", before)
+    verify_inputs(control, "testing/load-test/", after)
+    print(f"Original target {target} observations verified. Matched control {control}.")
+    return matched

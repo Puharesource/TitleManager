@@ -25,7 +25,6 @@ import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readLines
-import kotlin.io.path.readText
 import kotlin.io.path.useLines
 
 /** A shared animation uses the format of the feature displaying it. */
@@ -202,20 +201,22 @@ internal class FormattingSources(files: List<Path>, placeholders: PlaceholderCon
     }
 }
 
-internal fun ConfigurationManager.validateReferences(files: List<Path>) {
+internal fun ConfigurationManager.validateReferences(files: Map<String, String>, runtime: RuntimeConfigurationValidator) {
     if (!advancedConfiguration.usingConfig) return
-    val fields = RuntimeConfigurationValidator().configuredTextValues(this).map { it.source() }
+    val fields = runtime.configuredTextValues(this).map { it.source() }
     // Keep reachable frames local to this load. Runtime Sidebar checks need only the registered names.
-    val validator = referenceValidator()
+    val validator = referenceValidator().providers { reachable ->
+        // The runtime has already checked the enabled display fields with their platform capabilities.
+        runtime.inspectPlaceholders(this, reachable.filter { it.location.name.startsWith("animations/") })
+    }
     DefaultAnimationFiles.FILE_NAMES.forEach { validator.effect(it.removeSuffix(".txt")) }
     // Only reachable files can block activation. Follow each file once, including cycles.
-    val remaining = files.associateByTo(mutableMapOf()) { it.nameWithoutExtension.lowercase() }
+    val remaining = files.entries.associateByTo(mutableMapOf()) { it.key.lowercase() }
     val pending = ArrayDeque(fields.map { it.value })
     while (pending.isNotEmpty()) {
         for (call in MinecraftGrammar.LEGACY.parse(pending.removeFirst()).filterIsInstance<AnimationCall>()) {
-            val file = remaining.remove(call.id.lowercase()) ?: continue
-            val source = file.readText()
-            validator.animation("animations/${file.name}", source)
+            val (name, source) = remaining.remove(call.id.lowercase()) ?: continue
+            validator.animation("animations/$name.txt", source)
             pending.addAll(source.lines())
         }
     }

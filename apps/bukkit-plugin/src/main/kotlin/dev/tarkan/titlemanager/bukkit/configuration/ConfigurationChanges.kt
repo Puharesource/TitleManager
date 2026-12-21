@@ -38,8 +38,12 @@ internal class ConfigurationChanges(previous: ConfigurationManager?, next: Confi
         previous == null || !next.sources.sameFile(previous.sources, it)
     }
 
+    val changedFonts = (before?.fontFallbacks.orEmpty().keys + after.fontFallbacks.keys).filterTo(mutableSetOf()) {
+        before?.fontFallbacks?.get(it) != after.fontFallbacks[it]
+    }
+
     val rendering = enabled || bungee || before?.textFormat != after.textFormat ||
-        before.fontFallbacks != after.fontFallbacks || previous == null || previous.transformationIds != next.transformationIds ||
+        changedFonts.isNotEmpty() || previous == null || previous.transformationIds != next.transformationIds ||
         !next.sources.sameAnimations(previous.sources) ||
         ConfigurationFiles.PLACEHOLDER_CONFIGURATION_FILE_NAME in files || ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME in files ||
         ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME in files || ConfigurationFiles.GRADIENTS_CONFIGURATION_FILE_NAME in files

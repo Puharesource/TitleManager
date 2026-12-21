@@ -917,7 +917,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
 
             server.pluginManager.disablePlugin(plugin)
             server.pluginManager.enablePlugin(plugin)
-            assertFalse(plugin.runtime.storage.get(player).isSidebarEnabled)
+            assertEventually { assertEquals(false, runCatching { plugin.runtime.storage.get(player).isSidebarEnabled }.getOrNull()) }
         } finally {
             MockBukkit.unmock()
         }
@@ -977,7 +977,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 server.pluginManager.disablePlugin(plugin)
                 server.pluginManager.enablePlugin(plugin)
                 val reopened = plugin.runtime.storage
-                assertTrue(reopened.get(playerId).isSidebarEnabled)
+                assertEventually { assertEquals(true, runCatching { reopened.get(playerId).isSidebarEnabled }.getOrNull()) }
                 assertFalse(runBlocking { reopened.load(unsaved) }.isSidebarEnabled)
             }
         } finally {

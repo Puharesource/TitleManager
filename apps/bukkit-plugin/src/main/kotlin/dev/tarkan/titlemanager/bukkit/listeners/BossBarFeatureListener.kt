@@ -21,7 +21,8 @@ internal class BossBarFeatureListener(
             plugin.bossBars.join(context)
         }
         registerEventExecutor<PlayerChangedWorldEvent> { event ->
-            plugin.bossBars.join(contexts.getContext(event.player))
+            val context = contexts.getContext(event.player)
+            if (!context.awaitingPreferences) plugin.bossBars.join(context)
         }
         registerEventExecutor<PlayerQuitEvent> { event ->
             plugin.bossBars.leave(event.player.uniqueId)

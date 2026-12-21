@@ -81,8 +81,10 @@ import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholder
 import dev.tarkan.titlemanager.selection.SelectionHistory
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import org.bukkit.entity.Player
 import org.bukkit.event.HandlerList
 import org.bukkit.plugin.ServicePriority
@@ -247,12 +249,13 @@ open class TitleManagerPlugin : JavaPlugin() {
         val isVaultEconomyAvailable = isServicePresent(VAULT_ECONOMY_CLASS)
         val isVaultPermissionGroupsAvailable = hasVaultPermissionGroupSupport()
 
-        RuntimeConfigurationValidator(
+        val validator = RuntimeConfigurationValidator(
             vaultEconomyAvailable = isVaultEconomyAvailable,
             vaultPermissionGroupsAvailable = isVaultPermissionGroupsAvailable,
-        ).validate(configurationManager, runtimeCapabilities)
+        )
+        validator.validate(configurationManager, runtimeCapabilities)
 
-        val animationFiles = loadAnimations(configurationManager, starting)
+        val animationFiles = loadAnimations(configurationManager, validator)
         val changes = ConfigurationChanges(previous?.configuration, configurationManager)
         val advancedConfiguration = configurationManager.advancedConfiguration
         val parser = IntermediaryParser(50u)
@@ -307,7 +310,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         configurationFailureRuntimeCapabilities = null
     }
 
-    private fun loadAnimations(configurationManager: ConfigurationManager, starting: Boolean): Map<String, String> {
+    private fun loadAnimations(configurationManager: ConfigurationManager, validator: RuntimeConfigurationValidator): Map<String, String> {
         val animationsFolder = DefaultAnimationFiles.copyMissingTo(
             dataFolder.toPath(),
             ::getResource,
@@ -318,9 +321,9 @@ open class TitleManagerPlugin : JavaPlugin() {
             .listDirectoryEntries("*.txt")
             .filter { !it.isDirectory() }
 
-        configurationManager.validateReferences(paths)
         val animationFiles = configurationManager.sources.assets(paths)
-        if (!starting) configurationManager.validatePlayback(animationFiles)
+        configurationManager.validateReferences(animationFiles, validator)
+        configurationManager.validatePlayback(animationFiles)
         return animationFiles
     }
 
@@ -419,12 +422,39 @@ open class TitleManagerPlugin : JavaPlugin() {
         if (changes.bossBars) configureBossBars(configurationManager, runtimeCapabilities, playerContextManager)
         for (player in server.onlinePlayers) {
             val context = playerContextManager.getContext(player)
-            if (starting) context.optionalBossBarsVisible = runBlocking { playerStorage.load(player.uniqueId) }.isBossBarEnabled
-            context.reload(changes)
-            if (changes.bossBars) bossBars.join(context)
+            if (starting) loadOnlinePlayer(context, changes) else reloadPlayer(context, changes)
         }
         if (advancedConfiguration.usingConfig) {
             if (changes.announcements) announcer.start() else announcer.restartLegacy()
+        }
+    }
+
+    private fun reloadPlayer(context: PlayerContext, changes: ConfigurationChanges) {
+        context.reload(changes)
+        if (changes.bossBars && !context.awaitingPreferences) bossBars.join(context)
+    }
+
+    private fun loadOnlinePlayer(context: PlayerContext, changes: ConfigurationChanges) {
+        val services = runtime
+        val player = context.player
+        val id = player.uniqueId
+        context.awaitingPreferences = true
+        // Enqueue the read before a quit can retire this visit. Only the storage worker touches the store.
+        services.workers.scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val result = runCatching { services.storage.load(id) }
+            // Even a synchronously failed read must wait until enable has finished before disabling.
+            yield()
+            services.workers.onMain {
+                if (active !== services || services.contexts.current(player) !== context || server.getPlayer(id) !== player) return@onMain
+                result.exceptionOrNull()?.let { failure ->
+                    logger.severe("Cannot load player preferences for $id: ${failure.message}")
+                    server.pluginManager.disablePlugin(this@TitleManagerPlugin)
+                    return@onMain
+                }
+                context.awaitingPreferences = false
+                context.optionalBossBarsVisible = services.storage.get(id).isBossBarEnabled
+                reloadPlayer(context, changes)
+            }
         }
     }
 

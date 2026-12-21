@@ -71,7 +71,9 @@ internal class OwnedCountdowns(private val plugin: TitleManagerPlugin, wallClock
         owners.keys.toList().forEach(::release)
     }
 
-    private class Callback(val threshold: TitleManagerDuration?, val listener: Consumer<CountdownEvent>)
+    private class Callback(val threshold: TitleManagerDuration?, val listener: Consumer<CountdownEvent>) {
+        var active = true
+    }
 
     private inner class Handle(
         override val owner: Plugin,
@@ -114,10 +116,12 @@ internal class OwnedCountdowns(private val plugin: TitleManagerPlugin, wallClock
                 schedule()
                 val transition = ++revision
                 val event = change.bukkitEvent(owner, id, playerUniqueId, reading)
+                // A Bukkit listener may restart the timer and bind new displays during this event.
+                val eligible = callbacks
                 plugin.server.pluginManager.callEvent(event)
-                for (callback in callbacks) {
+                for (callback in eligible) {
                     if (isClosed) break
-                    deliver(callback.listener, event)
+                    if (callback.active) deliver(callback.listener, event)
                 }
                 // A callback can start a new run before the previous transition returns.
                 if (revision == transition) display(reading)
@@ -193,6 +197,7 @@ internal class OwnedCountdowns(private val plugin: TitleManagerPlugin, wallClock
             return AutoCloseable {
                 checkMainThread()
                 if (!isClosed) {
+                    callback.active = false
                     callbacks -= callback
                     refresh()
                 }

@@ -1,5 +1,7 @@
 # Runtime evidence for the 3.0.0 candidate
 
+These historical timings cover `32e4cbe950bcb61c219c1ad4948f64eccc4bad4f`. Later [review changes](../candidate.md#review-follow-up) require a new comparison on the final commit.
+
 See the [acceptance report](../candidate.md) for revisions, scope and artifact checks. Runs used one Apple M5 Pro, 18 logical CPUs, 48 GiB, macOS 27.2.1, Temurin 25.0.5.1+2 and G1. We serialized the runs and kept other builds and load tests off the machine. The checks used clean worktrees with `git rev-parse HEAD` and `git status --porcelain` before and after each run.
 
 ## Work and packets
@@ -105,7 +107,7 @@ The time tables show TitleManager main-thread mean/p99 and Paper's overall p99 i
 
 Both matched pairs passed the unchanged comparator with configuration and workload SHA-256 `34acb8e2b26443a8b82499c2c40488026a05a503b3b78adefef41b4ef0887aa4`. Across all eight reports, the 13 generated configuration files and four fixture files matched byte-for-byte after mapping the names. The same candidate JAR ran four times. The control JAR's SHA-256 was `6f31e9f702f024ba29f940dc82129fffceaf8a090b452793cbeb4e8b674f3a95`. All 100 clients passed each required checkpoint, including the three static rows and 15 animated rows after reload. Each Paper log recorded two successful reloads. Every run finished with zero players.
 
-Doctor's [report validation](../../scripts/doctor/evidence.py) checked the HUD set and the two Standard series separately. A single Doctor runtime invocation requires the original target SHA for every target report. It cannot represent this cross-filename control. We kept both unmodified series and used the standalone comparator for the matched pairs.
+The original rehearsal checked the HUD set and the two Standard series separately and used the standalone comparator for the matched pairs. To restore the historical control, reproduce the tree above and use the exact archived commit `3528e55e3bc5a9a8ba8f5e5bd857bfc13e4dd65d` for its reports. A new commit with identical files has a different identity and needs fresh reports. For a new candidate, substitute its full SHA in the restore command, verify the expected tree and use [Doctor's matched control invocation](../../scripts/doctor/README.md#standard-across-the-800-filename-migration). Keep the original pairs, logs and CSVs alongside the matched evidence.
 
 ### Original target and candidate
 

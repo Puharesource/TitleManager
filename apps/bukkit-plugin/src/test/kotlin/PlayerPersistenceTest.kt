@@ -4,21 +4,30 @@ import dev.tarkan.titlemanager.minecraft.storage.PlayerData
 import dev.tarkan.titlemanager.minecraft.storage.PlayerPersistence
 import dev.tarkan.titlemanager.minecraft.storage.PlayerStore
 import dev.tarkan.titlemanager.selection.SelectionHistory
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
 import org.mockbukkit.mockbukkit.MockBukkit
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class PlayerPersistenceTest {
+class PlayerPersistenceTest : TitleManagerPluginMockBukkitTestSupport() {
     class Store : PlayerStore<PlayerInfo, SelectionHistory> {
         val players = mutableMapOf<String, PlayerInfo>()
+        val reading = CountDownLatch(1)
+        var release = CountDownLatch(0)
         var fail = false
         var closes = 0
 
         override fun load(player: String): PlayerData<PlayerInfo, SelectionHistory> {
+            reading.countDown()
+            check(release.await(5, TimeUnit.SECONDS)) { "Player read blocked" }
             check(!fail) { "Unavailable player store" }
             return PlayerData(players.getOrPut(player) { PlayerInfo(UUID.fromString(player)) }, emptyMap())
         }
@@ -42,6 +51,61 @@ class PlayerPersistenceTest {
             PlayerPersistence.owned({ store }) { throw it }
         } else {
             PlayerPersistence.borrowed(store) { throw it }
+        }
+    }
+
+    @Test
+    fun `an existing player can keep ticking and reload while startup storage is blocked`() {
+        val server = MockBukkit.mock()
+        val host = server.pluginManager.loadPlugin(Host::class.java, emptyArray()) as Host
+        host.store.release = CountDownLatch(1)
+        try {
+            val alice = CapturingPlayerMock(server, "Alice")
+            server.addPlayer(alice)
+            val bob = server.addPlayer("Bob")
+            host.dataFolder.mkdirs()
+            val list = host.dataFolder.resolve("player-list.yml")
+            list.writeText("header: Old")
+            server.pluginManager.enablePlugin(host)
+            assertTrue(host.store.reading.await(5, TimeUnit.SECONDS))
+            performMockBukkitTick()
+            assertTrue(bob.disconnect())
+            list.writeText("header: Current")
+            host.reload()
+            assertTrue(alice.playerLists.isEmpty())
+            host.store.release.countDown()
+            assertEquals("Current", awaitNextPlayerList(alice).header)
+            val storage = host.runtime.storage
+            runBlocking { storage.load(UUID.randomUUID()) }
+            assertFails { storage.get(bob) }
+        } finally {
+            host.store.release.countDown()
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `a pending read cannot repopulate preferences after the connection closes`() {
+        val server = MockBukkit.mock()
+        try {
+            val host = server.pluginManager.loadPlugin(Host::class.java, emptyArray()) as Host
+            server.pluginManager.enablePlugin(host)
+            val storage = host.runtime.storage
+            val player = UUID.randomUUID()
+            host.store.release = CountDownLatch(1)
+            runBlocking {
+                val read = async(start = CoroutineStart.UNDISPATCHED) { storage.load(player) }
+                assertTrue(host.store.reading.await(5, TimeUnit.SECONDS))
+                storage.unload(player)
+                host.store.release.countDown()
+                read.await()
+            }
+            assertFails { storage.get(player) }
+            host.store.players[player.toString()] = PlayerInfo(player, isSidebarEnabled = false)
+            runBlocking { storage.load(player) }
+            assertFalse(storage.get(player).isSidebarEnabled)
+        } finally {
+            MockBukkit.unmock()
         }
     }
 
@@ -88,8 +152,8 @@ class PlayerPersistenceTest {
                 val host = server.pluginManager.loadPlugin(Host::class.java, emptyArray()) as Host
                 host.owns = owns
                 host.store.fail = true
-                val failure = assertFails { server.pluginManager.enablePlugin(host) }
-                assertTrue(generateSequence(failure) { it.cause }.any { it.message == "Unavailable player store" }, failure.toString())
+                server.pluginManager.enablePlugin(host)
+                assertEventually { assertFalse(host.isEnabled) }
                 assertEquals(if (owns) 1 else 0, host.store.closes)
                 server.pluginManager.disablePlugin(host)
                 assertEquals(if (owns) 1 else 0, host.store.closes)

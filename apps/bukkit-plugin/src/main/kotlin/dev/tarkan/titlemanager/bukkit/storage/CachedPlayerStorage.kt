@@ -11,27 +11,39 @@ import java.util.UUID
 internal class CachedPlayerStorage(private val persistence: PlayerPersistence<PlayerInfo, SelectionHistory>) : PlayerStorage {
     private class State(var info: PlayerInfo, val welcomes: MutableMap<String, SelectionHistory>)
     private val cache = mutableMapOf<UUID, State>()
+    private val pending = mutableMapOf<UUID, Any>()
     private var closed = false
 
     override fun get(player: Player) = get(player.uniqueId)
 
     @Synchronized
-    override fun get(uuid: UUID): PlayerInfo = requireNotNull(cache[uuid]) { "UUID '$uuid' doesn't exist in cache" }.info
+    override fun get(uuid: UUID): PlayerInfo {
+        val state = cache[uuid]
+        if (state == null && uuid in pending) throw UnsupportedOperationException("Player preferences are loading. Please try again.")
+        return requireNotNull(state) { "UUID '$uuid' doesn't exist in cache" }.info
+    }
 
     override suspend fun load(uuid: UUID): PlayerInfo {
-        val result = synchronized(this) {
+        val visit = Any()
+        val load = synchronized(this) {
             if (closed) throw SQLException("Player storage is closed")
-            persistence.load(uuid.toString())
-        }.await()
-        synchronized(this) {
-            if (closed) throw SQLException("Player storage is closed")
-            cache[uuid] = State(result.preferences, result.welcomes.toMutableMap())
+            persistence.load(uuid.toString()).also { pending[uuid] = visit }
         }
-        return result.preferences
+        try {
+            val result = load.await()
+            synchronized(this) {
+                if (closed) throw SQLException("Player storage is closed")
+                if (pending[uuid] === visit) cache[uuid] = State(result.preferences, result.welcomes.toMutableMap())
+            }
+            return result.preferences
+        } finally {
+            synchronized(this) { pending.remove(uuid, visit) }
+        }
     }
 
     @Synchronized
     override fun unload(uuid: UUID) {
+        pending.remove(uuid)
         cache.remove(uuid)
     }
 
@@ -70,6 +82,7 @@ internal class CachedPlayerStorage(private val persistence: PlayerPersistence<Pl
     override fun close() {
         synchronized(this) {
             closed = true
+            pending.clear()
             cache.clear()
         }
         persistence.close()

@@ -105,11 +105,7 @@ private fun MappingNode.greeting(title: SplitTitle?, bar: SplitActionbar?) {
         put("delay", duration("${title.delayMilliseconds}ms"))
         put("title", quotedText(title.title))
         put("subtitle", quotedText(title.subtitle))
-        mapping("timings").apply {
-            put("fadeIn", duration("${title.fadeIn}t"))
-            put("stay", duration("${title.stay}t"))
-            put("fadeOut", duration("${title.fadeOut}t"))
-        }
+        titleTimings(title.fadeIn, title.stay, title.fadeOut)
     }
     if (bar?.enabled != true) return
     mapping("actionbar").apply {
@@ -121,5 +117,3 @@ private fun MappingNode.greeting(title: SplitTitle?, bar: SplitActionbar?) {
         }
     }
 }
-
-private fun duration(value: String) = ScalarNode(Tag.STR, value, ScalarStyle.PLAIN)
