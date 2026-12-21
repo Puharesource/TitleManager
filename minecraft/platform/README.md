@@ -58,6 +58,12 @@ check(expiry != Submission.FULL)
 - Check every submission. `ACCEPTED` means queued or run inline. `STALE` means the session or connection has ended. `FULL` leaves the request with its caller. Pause that producer and retry after space becomes available, or report rejection to the caller. A full queue leaves an attempted end retryable. The example uses 64 as a host choice. Capacity covers pending operations across all slots. A burst needs one scheduler callback, and each turn handles at most the initial pending count. Idle queues schedule nothing.
 - On disconnect, remove the queue by exact connection and call `queue.close()`. Clear the native mapping and per-connection caches. Closure cancels pending work, invalidates late callbacks and leaves the borrowed scheduler open. A scheduling failure retires the queue and propagates to the host.
 
+## Scope work to an integration
+
+Create one `DisplayOwner` per integration. Transfer each session, scheduled cancellation handle and event registration with `owner.own(resource)`. Save the returned handle and close it when the resource finishes, including on disconnect. This removes the resource from the owner. Keep the shared connection queue and scheduler with the host.
+
+On integration shutdown call `owner.close()` on the execution thread required by the resources. Cleanup runs once in reverse registration order and tries every resource even if one fails. A late transfer closes the supplied resource immediately and throws. The [example](../../scripts/contracts/consumer/platform/src/commonMain/kotlin/TitlesDemo.kt) retires a quest and its timer while a combat warning still uses the shared queue.
+
 ## Integrate a server adapter
 
 A host can register each execution capability independently. Use `Capabilities.scheduling` for player work and pass a null player for global work. Use `Capabilities.worldExecution` for a host world ID and `Capabilities.backgroundExecution` for work on immutable data. Close the returned handle to cancel a task.

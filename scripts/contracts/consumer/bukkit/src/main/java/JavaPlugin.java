@@ -1,16 +1,19 @@
 package consumer;
 
 import dev.tarkan.titlemanager.bukkit.api.HudText;
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices;
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles;
 import dev.tarkan.titlemanager.engine.placeholder.AnimationCall;
 import dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar;
 import dev.tarkan.titlemanager.minecraft.hud.title.Title;
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel;
 import dev.tarkan.titlemanager.text.RichText;
+import org.bukkit.plugin.Plugin;
 import org.mockbukkit.mockbukkit.MockBukkit;
+import org.mockbukkit.mockbukkit.ServerMock;
 
 public final class JavaPlugin {
-    public static void main(String[] args) {
+    public static void check(ServerMock server, Plugin installed) {
         RichText text = HudText.parse("<bold>Java</bold>");
         if (!"Java".equals(text.runs().getFirst().getText())) {
             throw new AssertionError(text);
@@ -22,18 +25,30 @@ public final class JavaPlugin {
         KotlinPluginKt.checkExpressions();
         KotlinPluginKt.checkIcon();
         KotlinPluginKt.checkGradient();
-        var server = MockBukkit.mock();
-        try {
-            var player = server.addPlayer("Alex");
-            try (var titles = new BukkitTitles(player)) {
-                var message = new Title(new dev.tarkan.titlemanager.engine.text.RichText("Java"));
-                if (titles.show(message, 0).getLevel() != SupportLevel.FULL || !"Java".equals(player.nextTitle())) {
-                    throw new AssertionError("Java Title was not delivered");
-                }
+        var player = server.addPlayer("Alex");
+        try (var titles = new BukkitTitles(player)) {
+            var message = new Title(new dev.tarkan.titlemanager.engine.text.RichText("Java"));
+            if (titles.show(message, 0).getLevel() != SupportLevel.FULL || !"Java".equals(player.nextTitle())) {
+                throw new AssertionError("Java Title was not delivered");
             }
-            KotlinPluginKt.checkTitle(player);
-        } finally {
-            MockBukkit.unmock();
+        }
+        KotlinPluginKt.checkTitle(player);
+
+        var owner = MockBukkit.createMockPlugin("Arena");
+        if (TitleManagerServices.findFor(owner) != null) {
+            throw new AssertionError("Unexpected provider before installation");
+        }
+        server.getPluginManager().enablePlugin(installed);
+        var manager = TitleManagerServices.requireFor(owner);
+        var message = new Title(new dev.tarkan.titlemanager.engine.text.RichText("Arena"));
+        try (var session = manager.getTitles().show(player, message)) {
+            if (!"Arena".equals(player.nextTitle())) {
+                throw new AssertionError("No installed Java Title");
+            }
+            KotlinPluginKt.checkInstalled(owner, player, manager);
+        }
+        if (player.nextTitle() != null) {
+            throw new AssertionError("Replaced Java Title cleared its successor");
         }
     }
 }

@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.minecraft.hud.title.ActiveTitle
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
 import dev.tarkan.titlemanager.minecraft.platform.Capabilities
 import dev.tarkan.titlemanager.minecraft.platform.Capability
+import dev.tarkan.titlemanager.minecraft.platform.DisplayOwner
 import dev.tarkan.titlemanager.minecraft.platform.MinecraftPlatform
 import dev.tarkan.titlemanager.minecraft.platform.PlayerConnection
 import dev.tarkan.titlemanager.minecraft.platform.PlayerQueue
@@ -108,10 +109,14 @@ private fun checkQueuedReplacement() {
     }
     val queue = PlayerQueue(player, scheduler, 8)
     val titles = server.platform.titles
+    val questOwner = DisplayOwner()
     val quest = queue.replace(Capabilities.titles)
+    questOwner.own(quest)
+    questOwner.own(scheduler.schedule(player, 10) { error("Stale quest timer") })
     check(quest.submit { titles.show(it, Title(richText("Quest")), 0) } == Submission.ACCEPTED)
     val warning = queue.replace(Capabilities.titles)
     check(warning.submit { titles.show(it, Title(richText("Combat")), 1) } == Submission.ACCEPTED)
+    questOwner.close()
     check(quest.end { titles.clear(it) } == Submission.STALE)
     pending.single().run()
     check(server.visible(player, 1)?.text?.plainText() == "Combat")
