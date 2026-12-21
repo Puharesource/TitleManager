@@ -1,4 +1,4 @@
-import { TitleManagerCoreApi } from "@titlemanager/core";
+import { TitleManagerCoreApi, type TitleManagerTimelineResult } from "@titlemanager/core";
 import "./styles.css";
 
 const api = TitleManagerCoreApi.getInstance();
@@ -122,6 +122,7 @@ maxLines.value = initialState.maxLines.toString();
 maxFrames.value = initialState.maxFrames.toString();
 maxOutputCharacters.value = initialState.maxOutputCharacters.toString();
 
+let previewTimeline: TitleManagerTimelineResult | null = null;
 let previewFrames: TimelineFrame[] = [];
 let previewTotalMilliseconds: number | null = null;
 let previewStartedAt = performance.now();
@@ -233,6 +234,7 @@ function renderTimeline(): void {
   summary.className = "summary";
   summary.textContent = `${result.frames.length} frame${result.frames.length === 1 ? "" : "s"}${totalMilliseconds === null ? "" : `, ${totalMilliseconds}ms total`}`;
 
+  previewTimeline = result;
   updatePreview(result.frames, totalMilliseconds);
 
   timeline.replaceChildren(
@@ -338,7 +340,7 @@ function previewTime(now: number): number {
 
 function renderPreviewAt(milliseconds: number): void {
   previewCurrentMilliseconds = Math.max(0, Math.floor(milliseconds));
-  const frame = findFrame(milliseconds);
+  const frame = previewTimeline?.frameAt(milliseconds) ?? null;
 
   if (frame === null) {
     previewOutput.textContent = "";
@@ -354,26 +356,6 @@ function renderPreviewAt(milliseconds: number): void {
       Number(previewSeekInput.max),
     ).toString();
   }
-}
-
-function findFrame(milliseconds: number): TimelineFrame | null {
-  const activeFrame = previewFrames.find(
-    (frame) =>
-      frame.startMilliseconds <= milliseconds &&
-      (frame.endMilliseconds == null || milliseconds < frame.endMilliseconds),
-  );
-
-  if (activeFrame !== undefined) {
-    return activeFrame;
-  }
-
-  for (let index = previewFrames.length - 1; index >= 0; index -= 1) {
-    if (previewFrames[index].startMilliseconds <= milliseconds) {
-      return previewFrames[index];
-    }
-  }
-
-  return previewFrames[0] ?? null;
 }
 
 function configurePreviewSeek(): void {
@@ -423,6 +405,7 @@ function renderError(message: string): void {
   summary.className = "summary error";
   summary.textContent = message;
   cancelScheduledPreview();
+  previewTimeline = null;
   previewFrames = [];
   previewTotalMilliseconds = null;
   previewCurrentMilliseconds = 0;

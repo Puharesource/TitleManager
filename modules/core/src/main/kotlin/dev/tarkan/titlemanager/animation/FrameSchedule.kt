@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.animation
 
+import dev.tarkan.titlemanager.engine.animation.FrameTimes
 import dev.tarkan.titlemanager.time.TimedItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
@@ -11,39 +12,15 @@ fun interface PlaybackClock {
 
 /** Immutable deadlines shared by all players using the same positive-duration frames. */
 class FrameSchedule<T>(private val frames: List<TimedItem<T>>) {
-    private val ends = LongArray(frames.size)
-    private val period: Long
+    private val times = FrameTimes(
+        LongArray(frames.size) { index ->
+            frames[index].timing.totalMilliseconds.toLong().also { require(it > 0) }
+        },
+    )
 
-    init {
-        require(frames.isNotEmpty())
-        var time = 0L
-        for ((index, frame) in frames.withIndex()) {
-            val duration = frame.timing.totalMilliseconds.toLong()
-            require(duration > 0L)
-            time += duration
-            ends[index] = time
-        }
-        period = time
-    }
+    fun current(elapsed: Long) = frames[times.indexAt(elapsed, true)]
 
-    private fun index(offset: Long): Int {
-        // Find the first frame ending strictly after this offset. The JVM
-        // LongArray.binarySearch extension is unavailable in common code.
-        var low = 0
-        var high = ends.lastIndex
-        while (low < high) {
-            val middle = low + (high - low) / 2
-            if (ends[middle] <= offset) low = middle + 1 else high = middle
-        }
-        return low
-    }
-
-    fun current(elapsed: Long) = frames[index(elapsed % period)]
-
-    fun nextDeadline(elapsed: Long): Long {
-        val offset = elapsed % period
-        return elapsed - offset + ends[index(offset)]
-    }
+    fun nextDeadline(elapsed: Long): Long = elapsed + checkNotNull(times.remainingMillis(elapsed, true))
 
     fun play(clock: PlaybackClock, repeat: Boolean, start: Long? = null) = playMapped(clock, repeat, start) { frame, _ -> frame }
 
@@ -56,7 +33,7 @@ class FrameSchedule<T>(private val frames: List<TimedItem<T>>) {
         val origin = start ?: clock.elapsedMilliseconds()
         fun sample(): TimedItem<T>? {
             val elapsed = clock.elapsedMilliseconds() - origin
-            return if (!repeat && elapsed >= period) null else current(elapsed)
+            return if (!repeat && elapsed >= times.periodMillis) null else current(elapsed)
         }
         val current = ::sample
         while (true) {
@@ -64,7 +41,7 @@ class FrameSchedule<T>(private val frames: List<TimedItem<T>>) {
             emit(resolve(frame, current) ?: break)
             // A suspended collector may already have sampled a later frame.
             val time = clock.elapsedMilliseconds() - origin
-            if (!repeat && time >= period) break
+            if (!repeat && time >= times.periodMillis) break
             delay(nextDeadline(time) - time)
         }
     }

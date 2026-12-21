@@ -62,6 +62,13 @@ public abstract interface class dev/tarkan/titlemanager/engine/animation/FrameSi
 	public abstract fun display (Ldev/tarkan/titlemanager/engine/text/RichText;)V
 }
 
+public final class dev/tarkan/titlemanager/engine/animation/FrameTimes {
+	public fun <init> ([J)V
+	public final fun getPeriodMillis ()J
+	public final fun indexAt (JZ)I
+	public final fun remainingMillis (JZ)Ljava/lang/Long;
+}
+
 public final class dev/tarkan/titlemanager/engine/animation/ManualAnimationScheduler : dev/tarkan/titlemanager/engine/animation/AnimationScheduler {
 	public fun <init> ()V
 	public final fun advanceTo (J)V

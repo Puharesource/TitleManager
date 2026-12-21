@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
+import dev.tarkan.titlemanager.animation.internal.GradientArgument
 import dev.tarkan.titlemanager.bukkit.configuration.GradientConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.parser.animation.serialization.AnimationDataSerializer
@@ -11,10 +12,6 @@ class ColorGradientAnimation<TContext>(timing: Timing?, private val gradient: Gr
     data class Data(val timing: Timing? = null, val gradientName: String, val gradient: GradientConfiguration, val separator: String, val text: String)
 
     class DataSerializer(private val config: GradientsConfiguration) : AnimationDataSerializer<Data> {
-        private companion object {
-            val FULL_LINE_REGEX: Regex = """^\[(?<gradientName>.+?)(?:;(?<separator>.+))?](?<text>.+)${'$'}""".toRegex()
-        }
-
         override fun serialize(data: Data?): String {
             requireNotNull(data) { "No data found" }
 
@@ -28,24 +25,9 @@ class ColorGradientAnimation<TContext>(timing: Timing?, private val gradient: Gr
         }
 
         override fun deserialize(serializedString: String?): Data {
-            requireNotNull(serializedString) { "No gradient found" }
-
-            val timingSplit = Timing.splitTimingsAndText(serializedString)
-            val match = FULL_LINE_REGEX.matchEntire(timingSplit.second) ?: throw IllegalArgumentException("Invalid syntax for gradient")
-
-            val gradientName = match.groups["gradientName"]?.value ?: throw IllegalArgumentException("No gradient name found")
-            val separator = match.groups["separator"]?.value ?: ""
-            val text = match.groups["text"]?.value ?: "Invalid-Data"
-
-            val gradient = config.findGradient(gradientName) ?: throw IllegalArgumentException("No gradient with name '$gradientName' found")
-
-            return Data(
-                timing = timingSplit.first,
-                gradientName = gradientName,
-                separator = separator,
-                gradient = gradient,
-                text = text,
-            )
+            val argument = GradientArgument(serializedString, cycle = false)
+            val gradient = config.findGradient(argument.name) ?: throw IllegalArgumentException("No gradient with name '${argument.name}' found")
+            return Data(argument.timing, argument.name, gradient, argument.separator, argument.text)
         }
 
         private fun Timing.toSerializedString() = "[$fadeInMilliseconds;$stayMilliseconds;$fadeOutMilliseconds]"

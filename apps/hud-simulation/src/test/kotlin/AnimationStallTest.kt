@@ -11,6 +11,32 @@ class AnimationStallTest {
     )
 
     @Test
+    fun `the shipped highlight and a personalized reveal match browser playback after a pause`() {
+        val asset = checkNotNull(javaClass.getResource("/DefaultAnimations/left-to-right.txt")).readText()
+        val inputs = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
+            "animations/left-to-right.txt" to asset,
+            "player-list.yml" to "header: '\${left-to-right}'\nfooter: '<gold>\${text_write:%{name}}</gold>'\nupdateIntervalMilliseconds: 50",
+        )
+        val trace = withViewerFiles(inputs) { folder ->
+            scenario("1.20.4", folder, pauseWorkersDuringLag = true) {
+                join("Alice")
+                advanceTo(1)
+                timing(lagMillis = 1050)
+                advanceTo(2)
+                val display = client("Alice").apply { playerListOpen = true }.playerList!!
+                val light = display.richHeader!!.runs()
+                assertEquals("---------", light.first().text)
+                assertEquals("aqua", light.last().style.color)
+                val name = display.richFooter!!.runs().single()
+                assertEquals("A", name.text)
+                assertEquals("gold", name.style.color)
+            }
+        }
+        assertEquals(1, trace.work(2L..2, display = Display.PLAYER_LIST).packets)
+    }
+
+    @Test
     fun `composed effects skip stale frames and preserve player values after a stall`() {
         val inputs = mapOf(
             "advanced.yml" to "usingConfig: true\ntextFormat: mixed",

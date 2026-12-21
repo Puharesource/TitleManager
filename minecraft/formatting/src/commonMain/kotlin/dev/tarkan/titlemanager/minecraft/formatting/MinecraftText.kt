@@ -39,7 +39,7 @@ private class Parser(private val mode: TextMode, private val values: Array<RichT
                 '§' -> legacy(source, offset, nested)
                 '&' -> if (mode == TextMode.MINIMESSAGE) offset else legacy(source, offset, nested)
                 '\\' -> if (markup) escape(source, offset) else offset
-                '<' -> if (markup) readTag(source, offset)?.takeIf(::apply)?.end ?: offset else offset
+                '<' -> tag(source, offset)
                 else -> offset
             }
             if (end == offset) literal.append(current)
@@ -47,6 +47,11 @@ private class Parser(private val mode: TextMode, private val values: Array<RichT
         }
         close(1)
         return RichText(children = runs)
+    }
+
+    private fun tag(source: String, offset: Int): Int {
+        if (mode == TextMode.LEGACY && (values.isEmpty() || !source.startsWith("tm_", offset))) return offset
+        return readTag(source, offset, values)?.takeIf(::apply)?.end ?: offset
     }
 
     private fun escape(source: String, offset: Int): Int {

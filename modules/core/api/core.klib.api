@@ -613,6 +613,14 @@ final class <#A: kotlin/Any?> dev.tarkan.titlemanager.time/TimedItem { // dev.ta
     final fun toString(): kotlin/String // dev.tarkan.titlemanager.time/TimedItem.toString|toString(){}[0]
 }
 
+final class dev.tarkan.titlemanager.animation/BrowserMinecraftAnimations { // dev.tarkan.titlemanager.animation/BrowserMinecraftAnimations|null[0]
+    constructor <init>(dev.tarkan.titlemanager.minecraft.formatting/TextMode, dev.tarkan.titlemanager.engine.animation.js/AnimationEngine = ...) // dev.tarkan.titlemanager.animation/BrowserMinecraftAnimations.<init>|<init>(dev.tarkan.titlemanager.minecraft.formatting.TextMode;dev.tarkan.titlemanager.engine.animation.js.AnimationEngine){}[0]
+
+    final fun compile(kotlin/String, kotlin/Boolean, dev.tarkan.titlemanager.engine.placeholder/Evaluation? = ..., kotlin/Boolean = ...): dev.tarkan.titlemanager.engine.animation.js/Animation // dev.tarkan.titlemanager.animation/BrowserMinecraftAnimations.compile|compile(kotlin.String;kotlin.Boolean;dev.tarkan.titlemanager.engine.placeholder.Evaluation?;kotlin.Boolean){}[0]
+    final fun file(kotlin/String, kotlin/String, kotlin/Boolean = ...) // dev.tarkan.titlemanager.animation/BrowserMinecraftAnimations.file|file(kotlin.String;kotlin.String;kotlin.Boolean){}[0]
+    final fun gradient(kotlin/String, dev.tarkan.titlemanager.api/NamedGradient, kotlin/Int) // dev.tarkan.titlemanager.animation/BrowserMinecraftAnimations.gradient|gradient(kotlin.String;dev.tarkan.titlemanager.api.NamedGradient;kotlin.Int){}[0]
+}
+
 final class dev.tarkan.titlemanager.animation/LegacyCharacters { // dev.tarkan.titlemanager.animation/LegacyCharacters|null[0]
     constructor <init>(kotlin/String) // dev.tarkan.titlemanager.animation/LegacyCharacters.<init>|<init>(kotlin.String){}[0]
 
@@ -621,6 +629,18 @@ final class dev.tarkan.titlemanager.animation/LegacyCharacters { // dev.tarkan.t
 
     final fun prefix(kotlin/Int): kotlin/String // dev.tarkan.titlemanager.animation/LegacyCharacters.prefix|prefix(kotlin.Int){}[0]
     final fun window(kotlin/Int, kotlin/Int): kotlin/String // dev.tarkan.titlemanager.animation/LegacyCharacters.window|window(kotlin.Int;kotlin.Int){}[0]
+}
+
+final class dev.tarkan.titlemanager.animation/MinecraftAnimations { // dev.tarkan.titlemanager.animation/MinecraftAnimations|null[0]
+    constructor <init>(dev.tarkan.titlemanager.minecraft.formatting/TextMode) // dev.tarkan.titlemanager.animation/MinecraftAnimations.<init>|<init>(dev.tarkan.titlemanager.minecraft.formatting.TextMode){}[0]
+    constructor <init>(dev.tarkan.titlemanager.minecraft.formatting/TextMode, dev.tarkan.titlemanager.engine.animation/AnimationEngine) // dev.tarkan.titlemanager.animation/MinecraftAnimations.<init>|<init>(dev.tarkan.titlemanager.minecraft.formatting.TextMode;dev.tarkan.titlemanager.engine.animation.AnimationEngine){}[0]
+
+    final fun compile(kotlin/String, kotlin/Boolean): dev.tarkan.titlemanager.engine.animation/AnimationDefinition // dev.tarkan.titlemanager.animation/MinecraftAnimations.compile|compile(kotlin.String;kotlin.Boolean){}[0]
+    final fun compile(kotlin/String, kotlin/Boolean, dev.tarkan.titlemanager.engine.placeholder/Evaluation?): dev.tarkan.titlemanager.engine.animation/AnimationDefinition // dev.tarkan.titlemanager.animation/MinecraftAnimations.compile|compile(kotlin.String;kotlin.Boolean;dev.tarkan.titlemanager.engine.placeholder.Evaluation?){}[0]
+    final fun compile(kotlin/String, kotlin/Boolean, dev.tarkan.titlemanager.engine.placeholder/Evaluation?, dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar): dev.tarkan.titlemanager.engine.animation/AnimationDefinition // dev.tarkan.titlemanager.animation/MinecraftAnimations.compile|compile(kotlin.String;kotlin.Boolean;dev.tarkan.titlemanager.engine.placeholder.Evaluation?;dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar){}[0]
+    final fun file(kotlin/String, kotlin/String) // dev.tarkan.titlemanager.animation/MinecraftAnimations.file|file(kotlin.String;kotlin.String){}[0]
+    final fun file(kotlin/String, kotlin/String, dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar) // dev.tarkan.titlemanager.animation/MinecraftAnimations.file|file(kotlin.String;kotlin.String;dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar){}[0]
+    final fun gradient(kotlin/String, dev.tarkan.titlemanager.api/NamedGradient, kotlin/Int) // dev.tarkan.titlemanager.animation/MinecraftAnimations.gradient|gradient(kotlin.String;dev.tarkan.titlemanager.api.NamedGradient;kotlin.Int){}[0]
 }
 
 final class dev.tarkan.titlemanager.animation/MotionGlyph { // dev.tarkan.titlemanager.animation/MotionGlyph|null[0]
@@ -811,6 +831,8 @@ final class dev.tarkan.titlemanager.api/TitleManagerTimelineResult { // dev.tark
         final fun <get-isSuccess>(): kotlin/Boolean // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.isSuccess.<get-isSuccess>|<get-isSuccess>(){}[0]
     final val totalMilliseconds // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.totalMilliseconds|{}totalMilliseconds[0]
         final fun <get-totalMilliseconds>(): kotlin/Double? // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.totalMilliseconds.<get-totalMilliseconds>|<get-totalMilliseconds>(){}[0]
+
+    final fun frameAt(kotlin/Double): dev.tarkan.titlemanager.api/TitleManagerTimelineFrame? // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.frameAt|frameAt(kotlin.Double){}[0]
 }
 
 final class dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine { // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine|null[0]

@@ -21,7 +21,7 @@ private fun Double.millis(): Long {
 fun typewriter(content: RichText, stepMillis: Double): Animation = Animation(defineTypewriter(content, stepMillis.millis()))
 
 @JsExport
-class Animation internal constructor(private val definition: AnimationDefinition) {
+class Animation @JsExport.Ignore constructor(private val definition: AnimationDefinition) {
     /** Prepare immediately. This same animation can be reused for subsequent runs. */
     fun prepare(): Animation {
         definition.prepare()
@@ -48,7 +48,8 @@ class Frame(val content: RichText, val remainingMillis: Double?) {
 /** Register effects for explicit sampling on a browser or Node clock. */
 @JsExport
 class AnimationEngine {
-    private val engine = Engine()
+    @JsExport.Ignore
+    val engine = Engine()
 
     fun owner(): AnimationOwner = AnimationOwner(engine.owner())
 
