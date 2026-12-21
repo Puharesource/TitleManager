@@ -1,7 +1,5 @@
 package dev.tarkan.titlemanager.bukkit.command.bossbar
 
-import com.charleskorn.kaml.YamlPath
-import com.charleskorn.kaml.YamlScalar
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandError
@@ -19,12 +17,13 @@ import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Key
 import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Reference
 import dev.tarkan.titlemanager.bukkit.extensions.toComponent
 import dev.tarkan.titlemanager.bukkit.extensions.toggleText
+import dev.tarkan.titlemanager.bukkit.localization.BossBarCommandMessages as Messages
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
+import dev.tarkan.titlemanager.minecraft.authoring.BossBarProgress
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import java.util.UUID
-import dev.tarkan.titlemanager.bukkit.localization.BossBarCommandMessages as Messages
 
 class BossBarSubCommand(plugin: TitleManagerPlugin, scopes: CoroutineScopeManager, storage: PlayerStorage, config: BossBarsConfiguration) :
     RootSubCommand(
@@ -127,7 +126,7 @@ private class SendBar(
         }
         val color = flags.getValue("color")
         val mandatory = "mandatory" in flags
-        val progress = flags.getValue("progress")?.let { YamlScalar(it, YamlPath.root) }
+        val progress = flags.getValue("progress")?.let { BossBarProgress(value = it) }
         var reference: Reference? = null
         val definition = when {
             named == null -> BossBarDefinition(

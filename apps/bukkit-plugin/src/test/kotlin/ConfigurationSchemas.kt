@@ -4,6 +4,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.ActionFields
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementChatLine
 import dev.tarkan.titlemanager.bukkit.configuration.BarFields
+import dev.tarkan.titlemanager.bukkit.configuration.BossBarDefinitionFile
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarProgress
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownScope
@@ -87,7 +88,14 @@ private fun SerialDescriptor.schema(field: String = "", example: Any? = null, ro
             put("additionalProperties", false)
             val required = (0 until elementsCount).filterNot(::isElementOptional)
             if (required.isNotEmpty()) putJsonArray("required") { required.forEach { add(getElementName(it)) } }
-            if (isModel<CountdownSettings>()) exactlyOne("duration", "deadline")
+            if (isModel<CountdownSettings>()) {
+                exactlyOne("duration", "deadline")
+                putJsonObject("dependencies") {
+                    putJsonArray("timezone") { add("deadline") }
+                    putJsonArray("startsAt") { add("deadline") }
+                }
+            }
+            if (isModel<BossBarDefinitionFile>()) timedLifetime()
             if (isModel<NamedIcon>()) {
                 exactlyOne("sprite", "head")
                 putJsonObject("dependencies") { putJsonArray("atlas") { add("sprite") } }
@@ -238,6 +246,20 @@ private fun JsonObjectBuilder.yamlAlternatives(field: String) {
 }
 
 private inline fun <reified T> SerialDescriptor.isModel() = serialName.removeSuffix("?") == serializer<T>().descriptor.serialName
+
+private fun JsonObjectBuilder.timedLifetime() {
+    putJsonObject("if") {
+        putJsonArray("required") { add("type") }
+        putJsonObject("properties") {
+            putJsonObject("type") {
+                put("description", "A timed bar needs a duration.")
+                put("const", "timed")
+            }
+        }
+    }
+    putJsonObject("then") { putJsonArray("required") { add("duration") } }
+    putJsonObject("else") { putJsonObject("not") { putJsonArray("required") { add("duration") } } }
+}
 
 private fun JsonObjectBuilder.exactlyOne(vararg keys: String) {
     putJsonArray("oneOf") {

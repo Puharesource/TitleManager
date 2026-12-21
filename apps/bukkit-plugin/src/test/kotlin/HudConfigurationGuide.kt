@@ -5,10 +5,10 @@ import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerEntryConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarProgress
-import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfigurationFile
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
-import dev.tarkan.titlemanager.bukkit.configuration.CountdownConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.CountdownFile
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.HooksConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.IconsConfiguration
@@ -273,6 +273,8 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine()
     appendLine("Try the [Countdown definitions](../examples/countdowns/countdowns.yml) with the [Player list](../examples/countdowns/player-list.yml).")
     appendLine("At 10 TPS the event and doors finish after ten seconds. Each player's round takes twenty seconds online. Replace the Viewer dates before deployment.")
+    appendLine("Try [two Countdowns](../examples/linked-clocks/countdowns.yml) and [linked Boss bars](../examples/linked-clocks/boss-bars.yml) at 10 TPS.")
+    appendLine("At tick 20 the elapsed bar shows 2s and 50%, while the tick bar shows 3s and 75%. They disappear at ticks 40 and 80 respectively.")
     appendLine("Use `%{countdown:event}` for remaining time. After the name, add `:remaining`, `:elapsed`, `:seconds`, `:percentage`, `:state` or a pattern as in `%{countdown:event:HH:mm:ss}`.")
     appendLine("Keep the bare `%{countdown}` alias and the independent `\${countdown:10}` animation separate. The animation counts from ten to one in one-second steps.")
     appendLine("The validator flags undeclared names for a runtime check. Confirm the spelling or start an ad hoc timer with `/tm cd start bonus 30s`.")
@@ -288,13 +290,13 @@ internal val configurationModels = with(ConfigurationFiles) {
         WELCOME_CONFIGURATION_FILE_NAME to serializer<WelcomeConfiguration>(),
         WELCOME_TITLE_CONFIGURATION_FILE_NAME to serializer<WelcomeTitleConfiguration>(),
         ACTIONBAR_CONFIGURATION_FILE_NAME to serializer<ActionbarFile>(),
-        BOSS_BARS_CONFIGURATION_FILE_NAME to serializer<BossBarsConfiguration>(),
+        BOSS_BARS_CONFIGURATION_FILE_NAME to serializer<BossBarsConfigurationFile>(),
         WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME to serializer<WelcomeActionbarConfiguration>(),
         SCOREBOARD_CONFIGURATION_FILE_NAME to serializer<ScoreboardFile>(),
         GRADIENTS_CONFIGURATION_FILE_NAME to serializer<GradientsConfiguration>(),
         ANNOUNCER_CONFIGURATION_FILE_NAME to serializer<AnnouncerConfiguration>(),
         HOOKS_CONFIGURATION_FILE_NAME to serializer<HooksConfiguration>(),
-        COUNTDOWNS_CONFIGURATION_FILE_NAME to serializer<CountdownConfiguration>(),
+        COUNTDOWNS_CONFIGURATION_FILE_NAME to serializer<CountdownFile>(),
         STYLES_CONFIGURATION_FILE_NAME to serializer<StylesConfiguration>(),
         ICONS_CONFIGURATION_FILE_NAME to serializer<IconsConfiguration>(),
     )

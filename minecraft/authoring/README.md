@@ -130,3 +130,34 @@ The [Sidebar adapter](../../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlem
 2. Keep the original `SourceLocation` on each compiled field. Pass it to `ConfiguredText` so CLI Diagnostics point at the author’s field, including inherited text. For Sidebars, `ResolvedSidebar.line(index)` visits all alternatives in authored order. Use the host’s `ScoreStyleParser` overload for named styles. The shared reader checks the formatted sample contains only the supplied number.
 3. Validate references on startup and before activating a reload. Check unselected alternatives too. The host can register animation names on the configuration’s `DesignValidator` without executing them. Keep integration and rendering checks in the host.
 4. Read the selected Definition from the current configuration. Select fields for that connection’s capabilities and bind only those fields to player inputs. Keep display jobs and delivery caches scoped to the connection. When retiring a feature-specific configuration registration, update consumers to use the current configuration and test replacement, disconnect and reload through the installed service.
+
+## Link Boss bars to Countdowns
+
+Read both designs before starting a timer or replacing a display. For example, the [linked clocks](../../skills/titlemanager-minecraft-config/examples/linked-clocks) run side by side in the Viewer. With 10 server ticks per second the four-second bar disappears at tick 40. The 80-tick bar disappears at tick 80.
+
+```kotlin
+import dev.tarkan.titlemanager.minecraft.authoring.BossBarSource
+import dev.tarkan.titlemanager.minecraft.authoring.CountdownSource
+import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
+import dev.tarkan.titlemanager.minecraft.json.JsonReader
+
+val events = JsonReader.read("events.json", """{"countdowns":{"race":{"duration":80}}}""")
+val clocks = CountdownSource(events).resolve()
+val document = JsonReader.read("bars.json", """
+    {"enabled":true,"bars":{"round":{"type":"controlled","text":"Race",
+      "progress":{"countdown":"race","follow":true}}}}
+""".trimIndent())
+val bars = BossBarSource(document).resolve(clocks)
+check(DesignValidator().expressions(bars.activeFields).isEmpty())
+check(bars.bars.getValue("round").inWorld("arena").progress?.countdown == "race")
+```
+
+A bare duration counts server ticks. Update intervals count milliseconds. [Minecraft time](../time/README.md) keeps each clock through playback and label formatting. Explicit-offset timestamps work in the portable reader. Supply `CountdownDates` for named zones. The JVM plugin and offline validator both use the same zone rules, rejecting ambiguous local times without an offset. Each positive Milestone must use the timer's clock. A deadline uses elapsed thresholds.
+
+A progress link reads a named timer. Set `follow: true` only on a controlled bar to tie its lifetime to that run. World overrides can change its appearance while retaining that lifetime. Report `SourceException.diagnostic` for invalid input, including `countdown.missing`, `countdown.clock` or `bossbar.lifetime`. Use `bars.delivery(support)` for capability evidence. Unknown support requires a platform check. Unavailable support skips configured bars with a warning and leaves other displays available.
+
+### Reload integration
+
+Resolve timer definitions, bar links and message references before changing the active configuration. Validate reachable expressions with the same engine and candidate animation files. Keep this work on the load path. Share the resolved definitions across viewers. A player joining should only need an Instance and the applicable world settings.
+
+The installed host transfers configured timelines and their clock through `CountdownService`. Close subscriptions on the retiring service before binding replacements. Attach `BossBarActivations` after the new timer service so the first frame uses the current reading. Retain the plugin's independently owned timers and activation handles. [LinkedClocksTest](../../apps/hud-simulation/src/test/kotlin/LinkedClocksTest.kt) covers three reloads, a rejected candidate, work after expiry and the differing finish times. A broader reload coordinator should keep those ordering and ownership guarantees.
