@@ -16,14 +16,20 @@ public final class dev/tarkan/titlemanager/minecraft/hud/title/Title {
 	public final fun getText ()Ldev/tarkan/titlemanager/engine/text/RichText;
 }
 
+public abstract interface class dev/tarkan/titlemanager/minecraft/platform/BackgroundExecutor {
+	public abstract fun execute (Ldev/tarkan/titlemanager/minecraft/platform/Task;)Ljava/lang/AutoCloseable;
+}
+
 public final class dev/tarkan/titlemanager/minecraft/platform/Capabilities {
 	public static final field INSTANCE Ldev/tarkan/titlemanager/minecraft/platform/Capabilities;
+	public static final field backgroundExecution Ldev/tarkan/titlemanager/minecraft/platform/Capability;
 	public static final field commands Ldev/tarkan/titlemanager/minecraft/platform/Capability;
 	public static final field events Ldev/tarkan/titlemanager/minecraft/platform/Capability;
 	public static final field permissions Ldev/tarkan/titlemanager/minecraft/platform/Capability;
 	public static final field playerData Ldev/tarkan/titlemanager/minecraft/platform/Capability;
 	public static final field scheduling Ldev/tarkan/titlemanager/minecraft/platform/Capability;
 	public static final field titles Ldev/tarkan/titlemanager/minecraft/platform/Capability;
+	public static final field worldExecution Ldev/tarkan/titlemanager/minecraft/platform/Capability;
 }
 
 public final class dev/tarkan/titlemanager/minecraft/platform/Capability {
@@ -89,8 +95,35 @@ public abstract interface class dev/tarkan/titlemanager/minecraft/platform/Playe
 	public abstract fun name (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)Ljava/lang/String;
 }
 
+public final class dev/tarkan/titlemanager/minecraft/platform/PlayerQueue : java/lang/AutoCloseable {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ldev/tarkan/titlemanager/minecraft/platform/Scheduler;I)V
+	public fun close ()V
+	public final fun replace (Ldev/tarkan/titlemanager/minecraft/platform/Capability;)Ldev/tarkan/titlemanager/minecraft/platform/PlayerQueue$DisplaySession;
+	public final fun submit (Ldev/tarkan/titlemanager/minecraft/platform/PlayerTask;)Ldev/tarkan/titlemanager/minecraft/platform/Submission;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/platform/PlayerQueue$DisplaySession : java/lang/AutoCloseable {
+	public fun close ()V
+	public final fun end (Ldev/tarkan/titlemanager/minecraft/platform/PlayerTask;)Ldev/tarkan/titlemanager/minecraft/platform/Submission;
+	public final fun frame (Ldev/tarkan/titlemanager/minecraft/platform/PlayerTask;)Ldev/tarkan/titlemanager/minecraft/platform/Submission;
+	public final fun submit (Ldev/tarkan/titlemanager/minecraft/platform/PlayerTask;)Ldev/tarkan/titlemanager/minecraft/platform/Submission;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/platform/PlayerTask {
+	public abstract fun run (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)V
+}
+
 public abstract interface class dev/tarkan/titlemanager/minecraft/platform/Scheduler {
 	public abstract fun schedule (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;JLdev/tarkan/titlemanager/minecraft/platform/Task;)Ljava/lang/AutoCloseable;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/platform/Submission : java/lang/Enum {
+	public static final field ACCEPTED Ldev/tarkan/titlemanager/minecraft/platform/Submission;
+	public static final field FULL Ldev/tarkan/titlemanager/minecraft/platform/Submission;
+	public static final field STALE Ldev/tarkan/titlemanager/minecraft/platform/Submission;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/platform/Submission;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/platform/Submission;
 }
 
 public final class dev/tarkan/titlemanager/minecraft/platform/Support {
@@ -125,5 +158,9 @@ public abstract interface class dev/tarkan/titlemanager/minecraft/platform/Title
 public final class dev/tarkan/titlemanager/minecraft/platform/Titles {
 	public final fun clear (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)Ldev/tarkan/titlemanager/minecraft/platform/Support;
 	public final fun show (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ldev/tarkan/titlemanager/minecraft/hud/title/Title;J)Ldev/tarkan/titlemanager/minecraft/platform/Support;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/platform/WorldExecutor {
+	public abstract fun execute (Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/platform/Task;)Ljava/lang/AutoCloseable;
 }
 

@@ -6,6 +6,18 @@
 // - Show declarations: true
 
 // Library unique name: <dev.tarkan.titlemanager:platform>
+final enum class dev.tarkan.titlemanager.minecraft.platform/Submission : kotlin/Enum<dev.tarkan.titlemanager.minecraft.platform/Submission> { // dev.tarkan.titlemanager.minecraft.platform/Submission|null[0]
+    enum entry ACCEPTED // dev.tarkan.titlemanager.minecraft.platform/Submission.ACCEPTED|null[0]
+    enum entry FULL // dev.tarkan.titlemanager.minecraft.platform/Submission.FULL|null[0]
+    enum entry STALE // dev.tarkan.titlemanager.minecraft.platform/Submission.STALE|null[0]
+
+    final val entries // dev.tarkan.titlemanager.minecraft.platform/Submission.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.minecraft.platform/Submission> // dev.tarkan.titlemanager.minecraft.platform/Submission.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.tarkan.titlemanager.minecraft.platform/Submission // dev.tarkan.titlemanager.minecraft.platform/Submission.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.tarkan.titlemanager.minecraft.platform/Submission> // dev.tarkan.titlemanager.minecraft.platform/Submission.values|values#static(){}[0]
+}
+
 final enum class dev.tarkan.titlemanager.minecraft.platform/SupportLevel : kotlin/Enum<dev.tarkan.titlemanager.minecraft.platform/SupportLevel> { // dev.tarkan.titlemanager.minecraft.platform/SupportLevel|null[0]
     enum entry DEGRADED // dev.tarkan.titlemanager.minecraft.platform/SupportLevel.DEGRADED|null[0]
     enum entry FULL // dev.tarkan.titlemanager.minecraft.platform/SupportLevel.FULL|null[0]
@@ -21,6 +33,10 @@ final enum class dev.tarkan.titlemanager.minecraft.platform/SupportLevel : kotli
 
 abstract fun interface <#A: kotlin/Any> dev.tarkan.titlemanager.minecraft.platform/Operation { // dev.tarkan.titlemanager.minecraft.platform/Operation|null[0]
     abstract fun run(#A) // dev.tarkan.titlemanager.minecraft.platform/Operation.run|run(1:0){}[0]
+}
+
+abstract fun interface dev.tarkan.titlemanager.minecraft.platform/BackgroundExecutor { // dev.tarkan.titlemanager.minecraft.platform/BackgroundExecutor|null[0]
+    abstract fun execute(dev.tarkan.titlemanager.minecraft.platform/Task): kotlin/AutoCloseable // dev.tarkan.titlemanager.minecraft.platform/BackgroundExecutor.execute|execute(dev.tarkan.titlemanager.minecraft.platform.Task){}[0]
 }
 
 abstract fun interface dev.tarkan.titlemanager.minecraft.platform/Commands { // dev.tarkan.titlemanager.minecraft.platform/Commands|null[0]
@@ -43,6 +59,10 @@ abstract fun interface dev.tarkan.titlemanager.minecraft.platform/PlayerData { /
     abstract fun name(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection): kotlin/String // dev.tarkan.titlemanager.minecraft.platform/PlayerData.name|name(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection){}[0]
 }
 
+abstract fun interface dev.tarkan.titlemanager.minecraft.platform/PlayerTask { // dev.tarkan.titlemanager.minecraft.platform/PlayerTask|null[0]
+    abstract fun run(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection) // dev.tarkan.titlemanager.minecraft.platform/PlayerTask.run|run(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection){}[0]
+}
+
 abstract fun interface dev.tarkan.titlemanager.minecraft.platform/Scheduler { // dev.tarkan.titlemanager.minecraft.platform/Scheduler|null[0]
     abstract fun schedule(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection?, kotlin/Long, dev.tarkan.titlemanager.minecraft.platform/Task): kotlin/AutoCloseable // dev.tarkan.titlemanager.minecraft.platform/Scheduler.schedule|schedule(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection?;kotlin.Long;dev.tarkan.titlemanager.minecraft.platform.Task){}[0]
 }
@@ -53,6 +73,10 @@ abstract fun interface dev.tarkan.titlemanager.minecraft.platform/SupportProbe {
 
 abstract fun interface dev.tarkan.titlemanager.minecraft.platform/Task { // dev.tarkan.titlemanager.minecraft.platform/Task|null[0]
     abstract fun run() // dev.tarkan.titlemanager.minecraft.platform/Task.run|run(){}[0]
+}
+
+abstract fun interface dev.tarkan.titlemanager.minecraft.platform/WorldExecutor { // dev.tarkan.titlemanager.minecraft.platform/WorldExecutor|null[0]
+    abstract fun execute(kotlin/String, dev.tarkan.titlemanager.minecraft.platform/Task): kotlin/AutoCloseable // dev.tarkan.titlemanager.minecraft.platform/WorldExecutor.execute|execute(kotlin.String;dev.tarkan.titlemanager.minecraft.platform.Task){}[0]
 }
 
 abstract interface dev.tarkan.titlemanager.minecraft.platform/TitleDelivery { // dev.tarkan.titlemanager.minecraft.platform/TitleDelivery|null[0]
@@ -131,6 +155,21 @@ final class dev.tarkan.titlemanager.minecraft.platform/PlayerConnection { // dev
     final fun toString(): kotlin/String // dev.tarkan.titlemanager.minecraft.platform/PlayerConnection.toString|toString(){}[0]
 }
 
+final class dev.tarkan.titlemanager.minecraft.platform/PlayerQueue : kotlin/AutoCloseable { // dev.tarkan.titlemanager.minecraft.platform/PlayerQueue|null[0]
+    constructor <init>(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection, dev.tarkan.titlemanager.minecraft.platform/Scheduler, kotlin/Int) // dev.tarkan.titlemanager.minecraft.platform/PlayerQueue.<init>|<init>(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection;dev.tarkan.titlemanager.minecraft.platform.Scheduler;kotlin.Int){}[0]
+
+    final fun close() // dev.tarkan.titlemanager.minecraft.platform/PlayerQueue.close|close(){}[0]
+    final fun replace(dev.tarkan.titlemanager.minecraft.platform/Capability<*>): dev.tarkan.titlemanager.minecraft.platform/PlayerQueue.DisplaySession // dev.tarkan.titlemanager.minecraft.platform/PlayerQueue.replace|replace(dev.tarkan.titlemanager.minecraft.platform.Capability<*>){}[0]
+    final fun submit(dev.tarkan.titlemanager.minecraft.platform/PlayerTask): dev.tarkan.titlemanager.minecraft.platform/Submission // dev.tarkan.titlemanager.minecraft.platform/PlayerQueue.submit|submit(dev.tarkan.titlemanager.minecraft.platform.PlayerTask){}[0]
+
+    final inner class DisplaySession : kotlin/AutoCloseable { // dev.tarkan.titlemanager.minecraft.platform/PlayerQueue.DisplaySession|null[0]
+        final fun close() // dev.tarkan.titlemanager.minecraft.platform/PlayerQueue.DisplaySession.close|close(){}[0]
+        final fun end(dev.tarkan.titlemanager.minecraft.platform/PlayerTask): dev.tarkan.titlemanager.minecraft.platform/Submission // dev.tarkan.titlemanager.minecraft.platform/PlayerQueue.DisplaySession.end|end(dev.tarkan.titlemanager.minecraft.platform.PlayerTask){}[0]
+        final fun frame(dev.tarkan.titlemanager.minecraft.platform/PlayerTask): dev.tarkan.titlemanager.minecraft.platform/Submission // dev.tarkan.titlemanager.minecraft.platform/PlayerQueue.DisplaySession.frame|frame(dev.tarkan.titlemanager.minecraft.platform.PlayerTask){}[0]
+        final fun submit(dev.tarkan.titlemanager.minecraft.platform/PlayerTask): dev.tarkan.titlemanager.minecraft.platform/Submission // dev.tarkan.titlemanager.minecraft.platform/PlayerQueue.DisplaySession.submit|submit(dev.tarkan.titlemanager.minecraft.platform.PlayerTask){}[0]
+    }
+}
+
 final class dev.tarkan.titlemanager.minecraft.platform/Support { // dev.tarkan.titlemanager.minecraft.platform/Support|null[0]
     constructor <init>(dev.tarkan.titlemanager.minecraft.platform/SupportLevel, kotlin/String) // dev.tarkan.titlemanager.minecraft.platform/Support.<init>|<init>(dev.tarkan.titlemanager.minecraft.platform.SupportLevel;kotlin.String){}[0]
 
@@ -146,6 +185,8 @@ final class dev.tarkan.titlemanager.minecraft.platform/Titles { // dev.tarkan.ti
 }
 
 final object dev.tarkan.titlemanager.minecraft.platform/Capabilities { // dev.tarkan.titlemanager.minecraft.platform/Capabilities|null[0]
+    final val backgroundExecution // dev.tarkan.titlemanager.minecraft.platform/Capabilities.backgroundExecution|{}backgroundExecution[0]
+        final fun <get-backgroundExecution>(): dev.tarkan.titlemanager.minecraft.platform/Capability<dev.tarkan.titlemanager.minecraft.platform/BackgroundExecutor> // dev.tarkan.titlemanager.minecraft.platform/Capabilities.backgroundExecution.<get-backgroundExecution>|<get-backgroundExecution>(){}[0]
     final val commands // dev.tarkan.titlemanager.minecraft.platform/Capabilities.commands|{}commands[0]
         final fun <get-commands>(): dev.tarkan.titlemanager.minecraft.platform/Capability<dev.tarkan.titlemanager.minecraft.platform/Commands> // dev.tarkan.titlemanager.minecraft.platform/Capabilities.commands.<get-commands>|<get-commands>(){}[0]
     final val events // dev.tarkan.titlemanager.minecraft.platform/Capabilities.events|{}events[0]
@@ -158,4 +199,6 @@ final object dev.tarkan.titlemanager.minecraft.platform/Capabilities { // dev.ta
         final fun <get-scheduling>(): dev.tarkan.titlemanager.minecraft.platform/Capability<dev.tarkan.titlemanager.minecraft.platform/Scheduler> // dev.tarkan.titlemanager.minecraft.platform/Capabilities.scheduling.<get-scheduling>|<get-scheduling>(){}[0]
     final val titles // dev.tarkan.titlemanager.minecraft.platform/Capabilities.titles|{}titles[0]
         final fun <get-titles>(): dev.tarkan.titlemanager.minecraft.platform/Capability<dev.tarkan.titlemanager.minecraft.platform/TitleDelivery> // dev.tarkan.titlemanager.minecraft.platform/Capabilities.titles.<get-titles>|<get-titles>(){}[0]
+    final val worldExecution // dev.tarkan.titlemanager.minecraft.platform/Capabilities.worldExecution|{}worldExecution[0]
+        final fun <get-worldExecution>(): dev.tarkan.titlemanager.minecraft.platform/Capability<dev.tarkan.titlemanager.minecraft.platform/WorldExecutor> // dev.tarkan.titlemanager.minecraft.platform/Capabilities.worldExecution.<get-worldExecution>|<get-worldExecution>(){}[0]
 }
