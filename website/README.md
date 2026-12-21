@@ -4,20 +4,30 @@ Run `bun install --frozen-lockfile` and `bun run dev` from this directory. The A
 
 ## Pages publication
 
-The Docs workflow checks pull requests and main. It bundles the plugin, builds the Viewer and regenerates the Kotlin/JS and API inputs from the same commit. It keeps stable selected by default and adds a download for the exact build used by the examples. To reproduce the publication checks after regenerating the plugin inputs below, run from the repository root with Java 25, Node and Bun installed.
+The Docs workflow checks pull requests and main. It builds the plugin, standalone Viewer, API references, browser ZIP and Maven repository together. The stable channel stays selected by default. To reproduce the publication checks, run from the repository root with Java 25, Node 26, Python 3 and Bun installed.
 
 ```sh
-./gradlew buildDocsSite preparePluginReleaseJar
+./gradlew buildDocsSite preparePluginReleaseJar syncPublicMavenRepository bundleBrowserPackages \
+  :modules:core:verifyJsPackageMetadata :minecraft:formatting:jsNodeTest \
+  :modules:core:dokkaGeneratePublicationHtml :modules:bukkit:api:dokkaGeneratePublicationHtml \
+  :modules:bukkit:api:dokkaGeneratePublicationJavadoc :modules:hud-client:compileProductionExecutableKotlinJs
+sh website/import-plugin.sh
 cd website
 bun install --frozen-lockfile
 bunx playwright install chromium
+bun verify-gradients.ts
+python3 ../scripts/contracts/presentation.py --jvm-browser
 TITLEMANAGER_SITE_BUILD=1 bun run verify
 bun verify-snippets.ts
-../gradlew -p .. -PwebsiteSnippets :modules:bukkit:api:testClasses
+../gradlew -p snippets classes
 bun stage-pages.ts
 ```
 
-The snippet check extracts the rendered examples, validates the configuration packages with the plugin CLI and prepares Java and Kotlin sources for the API compiler. Companion settings follow the linked examples. The Pages artifact in `build/pages/` contains Astro, the standalone Viewer, HUD Designer downloads, previous Kotlin API paths and redirects. Run `bunx wrangler@4 pages dev ../build/pages` from this directory for a local preview. Only the gated workflow publishes it.
+The plugin CLI checks the rendered configuration packages locally. The standalone [snippet build](snippets/build.gradle.kts) compiles the Java and Kotlin examples against the staged BOM and Bukkit API. Only the local Maven repository supplies TitleManager libraries.
+
+The [TypeScript Shop example](src/lib/shop.ts) is both the displayed source and the module executed by the Sidebar guide. The strict site check covers its types. Playwright compares Alice and Bob at 175 ms against the JVM [reference frames](../scripts/contracts/sidebar.txt), steps backwards and checks the published browser ZIP against the installed package. The Playground also uses this package to switch score capabilities without changing copied YAML. Live data, whole-configuration validation and Scenarios stay outside the website.
+
+The Pages artifact in `build/pages/` contains Astro, the standalone Viewer, plugin and browser downloads, HUD Designer packages, Minecraft fonts, API references and redirects. Run `bunx wrangler@4 pages dev ../build/pages` from this directory for a local preview. Only the gated workflow publishes it.
 
 ## Development tools
 
@@ -51,10 +61,10 @@ Oxlint checks script code directly. To check Astro markup, `lint-templates.ts` u
 
 ## Versioned inputs
 
-The versioned Kotlin/JS HUD bundle includes both the multiplatform client and core. Rebuild it after changing either module with `./gradlew :modules:hud-client:compileProductionExecutableKotlinJs && sh website/import-hud.sh` from the repository root. The core declarations and three compressed API references in vendor come from TitleManager 3.0.0-SNAPSHOT in this checkout. Website builds use those files directly. The optional plugin release process regenerates them from the repository root with the following commands.
+Bun installs `@titlemanager/sidebar` from the versioned folder under `vendor/`. The import script extracts it from the release browser ZIP. The versioned Kotlin/JS HUD bundle includes both the multiplatform client and core. Rebuild it after changing either module with `./gradlew :modules:hud-client:compileProductionExecutableKotlinJs && sh website/import-hud.sh` from the repository root. The core declarations and three compressed API references in vendor come from TitleManager 3.0.0-SNAPSHOT in this checkout. Website builds use those files directly. To refresh the website inputs without building the full site, run from the repository root.
 
 ```sh
-./gradlew :modules:hud-client:compileProductionExecutableKotlinJs :modules:core:verifyJsPackageMetadata :modules:core:dokkaGeneratePublicationHtml :modules:bukkit:api:dokkaGeneratePublicationHtml :modules:bukkit:api:dokkaGeneratePublicationJavadoc
+./gradlew bundleBrowserPackages :modules:hud-client:compileProductionExecutableKotlinJs :modules:core:verifyJsPackageMetadata :modules:core:dokkaGeneratePublicationHtml :modules:bukkit:api:dokkaGeneratePublicationHtml :modules:bukkit:api:dokkaGeneratePublicationJavadoc
 sh website/import-plugin.sh
 ```
 

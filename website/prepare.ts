@@ -20,7 +20,15 @@ const apiVersion = read("../gradle.properties").match(/^titleManagerJvmVersion=(
 if (!apiVersion) throw Error("Missing titleManagerJvmVersion in gradle.properties")
 // Only package the same build the publication job will run the examples against.
 rmSync("public/builds", { recursive: true, force: true })
+function download(name: string, bytes: Uint8Array) {
+  const digest = createHash("sha256").update(bytes).digest("hex")
+  const path = "/builds/" + digest + "/" + name
+  mkdirSync("public/builds/" + digest, { recursive: true })
+  writeFileSync("public" + path, bytes)
+  return path
+}
 let jar = ""
+let browser = ""
 if (process.env.TITLEMANAGER_SITE_BUILD === "1") {
   const name = "TitleManager-" + apiVersion + ".jar"
   const bytes = readFileSync("../build/release-assets/" + name)
@@ -32,12 +40,11 @@ if (process.env.TITLEMANAGER_SITE_BUILD === "1") {
     !Object.keys(manifest).some((path) => path.endsWith("/welcome.yml"))
   )
     throw Error("Incompatible documentation build")
-  const digest = createHash("sha256").update(bytes).digest("hex")
-  jar = "/builds/" + digest + "/" + name
-  mkdirSync("public/builds/" + digest, { recursive: true })
-  writeFileSync("public" + jar, bytes)
+  jar = download(name, bytes)
+  const archive = "titlemanager-browser-" + apiVersion + ".zip"
+  browser = download(archive, readFileSync("../build/distributions/" + archive))
 }
-save("bukkit-api", { version: apiVersion, jar })
+save("bukkit-api", { version: apiVersion, jar, browser })
 // The website and local Viewer use the very same HUD geometry, fonts and license.
 const viewer = "../modules/hud-client/src/jsMain/resources/"
 writeFileSync(

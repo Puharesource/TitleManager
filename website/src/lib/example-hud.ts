@@ -1,3 +1,4 @@
+import { previewSidebar } from "./sidebar"
 import { HudPreview } from "../../vendor/hud-3.0.0-SNAPSHOT.mjs"
 import type { render } from "./examples"
 import { sample, players, latency } from "./sample"
@@ -9,7 +10,7 @@ export function roster(hud: HudPreview, header: string, footer: string) {
 
 type Preview = ReturnType<typeof render>
 export function exampleHud(
-  { config, returning, items, tracks, main, rotation }: Preview,
+  { config, returning, items, tracks, main, rotation, customValues }: Preview,
   frame: number,
   progress = 0.7,
   online?: number,
@@ -31,10 +32,12 @@ export function exampleHud(
     )
   }
   if ("rows" in config)
-    hud.sidebar(
+    previewSidebar(
+      hud,
       resolve(config.title),
-      config.rows.map((row) => resolve(row.text)),
-      config.rows.map((row) => resolve(row.value ?? "")),
+      config.rows.map(({ text, value }) => ({ text: resolve(text), value: resolve(value ?? "") })),
+      time,
+      customValues,
     )
   else if ("bars" in config) {
     const bar = Object.values(config.bars)[0]

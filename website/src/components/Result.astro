@@ -35,6 +35,7 @@ const {
   ></div>
 </div>
 <script>
+  import { previewSidebar } from "../lib/sidebar"
   import { HudPreview, drawHud, sample, roster } from "../lib/hud"
   for (const root of document.querySelectorAll<HTMLElement>("[data-result]")) {
     const hud = new HudPreview()
@@ -44,12 +45,8 @@ const {
       hud.bossBar(bar.text, bar.progress / 100, bar.color, bar.style)
     } else if (sidebar) {
       const board: { title: string; lines: string[] } = JSON.parse(sidebar)
-      const rows = board.lines.reverse().map((line) => sample(line))
-      hud.sidebar(
-        sample(board.title),
-        rows,
-        rows.map((_, i) => "&c" + (rows.length - 1 - i)),
-      )
+      const rows = board.lines.map((line) => ({ text: sample(line) }))
+      previewSidebar(hud, sample(board.title), rows, 0, true, true)
     } else if (title) hud.welcome(sample(title), sample(subtitle ?? ""))
     else if (message) hud.actionbar(sample(message))
     else roster(hud, sample(header!), sample(footer!))
