@@ -40,6 +40,8 @@ import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 
+private val json = Json { prettyPrint = true }
+
 fun main(args: Array<String>) {
     val output = Path.of(args[1])
     generateConfigurationSchemas(args[0], output)
@@ -50,14 +52,13 @@ fun main(args: Array<String>) {
             }
         }
     }
-    output.resolve("vscode-settings.json").writeText(Json { prettyPrint = true }.encodeToString(settings) + "\n")
+    output.resolve("vscode-settings.json").writeText(json.encodeToString(settings) + "\n")
 }
 
 private fun schemaName(file: String) = file.removeSuffix(".yml") + ".schema.json"
 
 fun generateConfigurationSchemas(version: String, output: Path) {
     output.createDirectories()
-    val json = Json { prettyPrint = true }
     val yaml = Load(LoadSettings.builder().build())
     for ((file, model) in configurationModels) {
         val path = ConfigurationFiles.defaultResourcePath(file)

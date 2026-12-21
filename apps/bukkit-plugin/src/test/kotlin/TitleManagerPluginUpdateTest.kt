@@ -131,7 +131,9 @@ class TitleManagerPluginUpdateTest : TitleManagerPluginMockBukkitTestSupport() {
 
             val player = server.addPlayer("Updater")
             player.addAttachment(plugin, "titlemanager.update.notify", true)
-            generateSequence { player.nextMessage() }.toList()
+            while (player.nextMessage() != null) {
+                // Drain earlier notifications before observing the join.
+            }
             server.pluginManager.callEvent(PlayerJoinEvent(player, Component.empty()))
 
             assertEventually {

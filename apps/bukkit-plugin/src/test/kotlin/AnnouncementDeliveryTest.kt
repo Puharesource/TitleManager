@@ -27,7 +27,7 @@ class AnnouncementDeliveryTest : TitleManagerPluginMockBukkitTestSupport() {
             return if (player.uniqueId in audience) barExpires - tick() else null
         }
 
-        private fun tick() = MockBukkit.getMock()!!.scheduler.currentTick.toLong()
+        private fun tick() = MockBukkit.getMock()!!.scheduler.currentTick
 
         private fun show(player: Player, text: String): AutoCloseable {
             val value = "${player.name}: $text"
