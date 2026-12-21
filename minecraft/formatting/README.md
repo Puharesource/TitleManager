@@ -18,7 +18,7 @@ val message = MinecraftText.parse(
 val title = message.toMinecraft()
 ```
 
-The player sees the literal name `<red>Alex` in gold. Each numbered slot inserts structured Rich text once. Unset styles inherit from the containing span. Explicit properties belong to the value and do not affect punctuation after it. Use slots in visual MiniMessage and mixed text. For legacy content, compose literal and formatted spans directly with Text.
+The player sees the literal name `<red>Alex` in gold. Each numbered slot inserts structured Rich text once. Unset styles inherit from the containing span. Explicit properties belong to the value and do not affect punctuation after it. A slot inside a head, sprite or icon tag supplies a literal argument fragment. For example, `<head:<tm_0>:false>` can receive a player name. Legacy mode accepts explicit slots when values are supplied and keeps ordinary tags literal.
 
 Java callers can use `MinecraftText.parse(source, TextMode.MIXED)`. Existing Core consumers keep the `dev.tarkan.titlemanager.text` package and receive this library transitively. On the JVM, `HudText.fromAdventureJson(json).toPortable()` imports visual text and `HudText.toAdventureJson(message.toMinecraft())` exports it. Resolve named icons before JSON export or pass the Title to the installed service for recipient-specific resolution. Adventure events remain outside the visual contract.
 

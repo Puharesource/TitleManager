@@ -157,6 +157,19 @@ public final class dev/tarkan/titlemanager/animation/MarqueeAnimation$DataSerial
 	public synthetic fun serialize (Ljava/lang/Object;)Ljava/lang/String;
 }
 
+public final class dev/tarkan/titlemanager/animation/MinecraftAnimations {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;)V
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;I)V
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Ldev/tarkan/titlemanager/engine/animation/AnimationEngine;)V
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Ldev/tarkan/titlemanager/engine/animation/AnimationEngine;I)V
+	public final fun compile (Ljava/lang/String;Z)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
+	public final fun compile (Ljava/lang/String;ZLdev/tarkan/titlemanager/engine/placeholder/Evaluation;)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
+	public final fun compile (Ljava/lang/String;ZLdev/tarkan/titlemanager/engine/placeholder/Evaluation;Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
+	public final fun file (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun file (Ljava/lang/String;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;)V
+	public final fun gradient (Ljava/lang/String;Ldev/tarkan/titlemanager/api/NamedGradient;I)V
+}
+
 public final class dev/tarkan/titlemanager/animation/Motion : java/lang/Enum {
 	public static final field AURORA Ldev/tarkan/titlemanager/animation/Motion;
 	public static final field BOUNCE Ldev/tarkan/titlemanager/animation/Motion;
@@ -570,6 +583,7 @@ public final class dev/tarkan/titlemanager/api/TitleManagerTimelineFrame {
 
 public final class dev/tarkan/titlemanager/api/TitleManagerTimelineResult {
 	public fun <init> ([Ldev/tarkan/titlemanager/api/TitleManagerTimelineFrame;[Ldev/tarkan/titlemanager/api/TitleManagerParseError;ZLjava/lang/Double;)V
+	public final fun frameAt (D)Ldev/tarkan/titlemanager/api/TitleManagerTimelineFrame;
 	public final fun getErrors ()[Ldev/tarkan/titlemanager/api/TitleManagerParseError;
 	public final fun getFrames ()[Ldev/tarkan/titlemanager/api/TitleManagerTimelineFrame;
 	public final fun getTotalMilliseconds ()Ljava/lang/Double;

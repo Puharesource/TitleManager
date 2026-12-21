@@ -1,11 +1,15 @@
 package dev.tarkan.titlemanager.minecraft.formatting
 
+import dev.tarkan.titlemanager.engine.text.RichText
 import dev.tarkan.titlemanager.text.InlineObject
 
 internal data class Tag(val name: String, val args: List<String>, val end: Int)
 
+private val assetNames = setOf("icon", "head", "sprite")
+private val slot = Regex("tm_([0-9]+)>")
+
 /** Split on unquoted colons, leaving resource locations and quoted names intact. */
-internal fun readTag(source: String, start: Int): Tag? {
+internal fun readTag(source: String, start: Int, values: Array<RichText>): Tag? {
     val fields = mutableListOf<String>()
     val field = StringBuilder()
     var quote: Char? = null
@@ -13,6 +17,8 @@ internal fun readTag(source: String, start: Int): Tag? {
     while (index < source.length) {
         val c = source[index++]
         when {
+            c == '<' && fields.isAsset() -> index = field.appendSlot(source, index, values) ?: return null
+
             c == quote -> quote = null
 
             quote != null -> {
@@ -27,17 +33,31 @@ internal fun readTag(source: String, start: Int): Tag? {
                 return Tag(fields.first().lowercase(), fields.drop(1), index)
             }
 
-            c == ':' && field.lastIndexOf("%{") <= field.lastIndexOf("}") -> {
+            field.isSeparator(c) -> {
                 fields.add(field.toString())
                 field.clear()
             }
 
-            (c == '\'' || c == '"') && field.isEmpty() -> quote = c
+            field.opensQuote(c) -> quote = c
 
             else -> field.append(c)
         }
     }
     return null
+}
+
+private fun List<String>.isAsset() = firstOrNull()?.lowercase() in assetNames
+
+private fun StringBuilder.isSeparator(c: Char) = c == ':' && lastIndexOf("%{") <= lastIndexOf("}")
+
+private fun StringBuilder.opensQuote(c: Char) = (c == '\'' || c == '"') && isEmpty()
+
+// A slot supplies one literal argument fragment. Never parse its text as tags or delimiters.
+private fun StringBuilder.appendSlot(source: String, index: Int, values: Array<RichText>): Int? {
+    val match = slot.matchAt(source, index) ?: return null
+    val position = match.groupValues[1].toIntOrNull() ?: return null
+    append(values.getOrNull(position)?.plainText() ?: return null)
+    return match.range.last + 1
 }
 
 private val key = Regex("(?:[a-z0-9._-]+:)?[a-z0-9._/-]+")
