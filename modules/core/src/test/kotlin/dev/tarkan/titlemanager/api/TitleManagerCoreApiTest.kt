@@ -10,6 +10,20 @@ import kotlin.test.assertTrue
 
 class TitleManagerCoreApiTest {
     @Test
+    fun `standalone JS parsing opts into qualification across timed and inherited lines`() {
+        val source = "[2]\${fx::wave:%{bank::coins|round:2} \\}}\n%{bank::coins::main}"
+        val legacy = TitleManagerCoreApi.parseAnimationText(source).lines
+        val qualified = TitleManagerCoreApi.parseQualifiedAnimationText(source, 50).lines
+        assertEquals(":wave:%{bank::coins|round:2} }", legacy.first().nodes.single().data)
+        assertEquals(":coins::main", legacy.last().nodes.single().data)
+        assertEquals("fx:wave", qualified.first().nodes.single().id)
+        assertEquals("%{bank::coins|round:2} }", qualified.first().nodes.single().data)
+        assertEquals("bank:coins", qualified.last().nodes.single().id)
+        assertEquals(":main", qualified.last().nodes.single().data)
+        assertEquals(100.0, qualified.last().stayMilliseconds)
+    }
+
+    @Test
     fun `parseAnimationText exposes JS-friendly line and node data`() {
         val result = TitleManagerCoreApi.parseAnimationText("[0;5;0]Hello ${'$'}{shine:World} %{player}")
 

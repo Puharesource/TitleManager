@@ -1,0 +1,20 @@
+// Klib ABI Dump
+// Targets: [js]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.tarkan.titlemanager:expressions>
+final enum class dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar : dev.tarkan.titlemanager.engine.placeholder/ExpressionParser, kotlin/Enum<dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar> { // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar|null[0]
+    enum entry LEGACY // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar.LEGACY|null[0]
+    enum entry QUALIFIED // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar.QUALIFIED|null[0]
+
+    final val entries // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar> // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun parse(kotlin/String): kotlin.collections/List<dev.tarkan.titlemanager.engine.placeholder/Expression> // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar.parse|parse(kotlin.String){}[0]
+    final fun parseVariables(kotlin/String): kotlin.collections/List<dev.tarkan.titlemanager.engine.placeholder/Expression> // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar.parseVariables|parseVariables(kotlin.String){}[0]
+    final fun valueOf(kotlin/String): dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar> // dev.tarkan.titlemanager.minecraft.expressions/MinecraftGrammar.values|values#static(){}[0]
+}

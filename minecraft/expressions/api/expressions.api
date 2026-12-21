@@ -1,0 +1,10 @@
+public final class dev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar : java/lang/Enum, dev/tarkan/titlemanager/engine/placeholder/ExpressionParser {
+	public static final field LEGACY Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;
+	public static final field QUALIFIED Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public fun parse (Ljava/lang/String;)Ljava/util/List;
+	public final fun parseVariables (Ljava/lang/String;)Ljava/util/List;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;
+}
+

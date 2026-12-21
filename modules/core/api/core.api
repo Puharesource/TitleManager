@@ -506,6 +506,7 @@ public final class dev/tarkan/titlemanager/api/TitleManagerCoreApi {
 	public final fun parseColor (Ljava/lang/String;)Ldev/tarkan/titlemanager/color/OklchColor;
 	public final fun parseColorRgb (Ljava/lang/String;)I
 	public final fun parseLegacyHexColorRgb (Ljava/lang/String;)I
+	public final fun parseQualifiedAnimationText (Ljava/lang/String;I)Ldev/tarkan/titlemanager/api/TitleManagerParseResult;
 	public final fun renderLegacyText (Ljava/lang/String;)[Ldev/tarkan/titlemanager/api/TitleManagerLegacyTextSegment;
 	public final fun splitTypedLineBreak (Ljava/lang/String;I)[Ljava/lang/String;
 	public final fun translateLegacyColorCodes (Ljava/lang/String;)Ljava/lang/String;
@@ -576,30 +577,16 @@ public final class dev/tarkan/titlemanager/api/TitleManagerTimelineResult {
 	public final fun isSuccess ()Z
 }
 
-public final class dev/tarkan/titlemanager/parser/IntermediaryAnimationPlaceholderNode : dev/tarkan/titlemanager/parser/IntermediaryLineNode {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/IntermediaryAnimationPlaceholderNode;
-	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/parser/IntermediaryAnimationPlaceholderNode;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryAnimationPlaceholderNode;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getData ()Ljava/lang/String;
-	public final fun getId ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class dev/tarkan/titlemanager/parser/IntermediaryLineNode {
-}
-
 public final class dev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine {
-	public static final field Companion Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine$Companion;
 	public fun <init> (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;)V
+	public fun <init> (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;)V
 	public final fun component1 ()Ldev/tarkan/titlemanager/time/Timing;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
-	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
+	public final fun component3 ()Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;
+	public final fun copy (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGrammar ()Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;
 	public final fun getText ()Ljava/lang/String;
 	public final fun getTiming ()Ldev/tarkan/titlemanager/time/Timing;
 	public fun hashCode ()I
@@ -608,46 +595,20 @@ public final class dev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLin
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine$Companion {
-}
-
 public final class dev/tarkan/titlemanager/parser/IntermediaryParser {
 	public fun <init> ()V
-	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ILdev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ILdev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun parseLine (Ljava/lang/String;Ldev/tarkan/titlemanager/time/Timing;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
 	public static synthetic fun parseLine$default (Ldev/tarkan/titlemanager/parser/IntermediaryParser;Ljava/lang/String;Ldev/tarkan/titlemanager/time/Timing;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;
 	public final fun parseLines (Ljava/lang/Iterable;)Ljava/util/List;
 	public final fun parseText (Ljava/lang/String;)Ljava/util/List;
 }
 
-public final class dev/tarkan/titlemanager/parser/IntermediaryTextNode : dev/tarkan/titlemanager/parser/IntermediaryLineNode {
-	public fun <init> (Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/IntermediaryTextNode;
-	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/parser/IntermediaryTextNode;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryTextNode;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getText ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/tarkan/titlemanager/parser/IntermediaryVariablePlaceholderNode : dev/tarkan/titlemanager/parser/IntermediaryLineNode {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/parser/IntermediaryVariablePlaceholderNode;
-	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/parser/IntermediaryVariablePlaceholderNode;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/parser/IntermediaryVariablePlaceholderNode;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getData ()Ljava/lang/String;
-	public final fun getId ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class dev/tarkan/titlemanager/parser/animation/AnimationParser {
 	public fun <init> (Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry;Lkotlin/jvm/functions/Function2;)V
 	public fun <init> (Ldev/tarkan/titlemanager/parser/placeholder/variable/VariablePlaceholderRegistry;Ldev/tarkan/titlemanager/parser/placeholder/animation/AnimationPlaceholderRegistry;)V
+	public final fun compile (Ljava/util/List;Ldev/tarkan/titlemanager/time/Timing;)Ldev/tarkan/titlemanager/animation/Animation;
 	public final fun parseAnimation (Ldev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine;)Ldev/tarkan/titlemanager/animation/Animation;
 	public final fun parseAnimation (Ljava/util/List;)Ldev/tarkan/titlemanager/animation/Animation;
 }
