@@ -28,3 +28,25 @@ final class dev.tarkan.titlemanager.minecraft.expressions/LocatedExpression { //
     final val offset // dev.tarkan.titlemanager.minecraft.expressions/LocatedExpression.offset|{}offset[0]
         final fun <get-offset>(): kotlin/Int // dev.tarkan.titlemanager.minecraft.expressions/LocatedExpression.offset.<get-offset>|<get-offset>(){}[0]
 }
+
+final class dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration { // dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration|null[0]
+    final val clock // dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.clock|{}clock[0]
+        final fun <get-clock>(): dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.Clock // dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.clock.<get-clock>|<get-clock>(){}[0]
+    final val quantity // dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.quantity|{}quantity[0]
+        final fun <get-quantity>(): kotlin/Long // dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.quantity.<get-quantity>|<get-quantity>(){}[0]
+
+    final enum class Clock : kotlin/Enum<dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.Clock> { // dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.Clock|null[0]
+        enum entry ELAPSED // dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.Clock.ELAPSED|null[0]
+        enum entry TICKS // dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.Clock.TICKS|null[0]
+
+        final val entries // dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.Clock.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.Clock> // dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.Clock.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.Clock // dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.Clock.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.Clock> // dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.Clock.values|values#static(){}[0]
+    }
+
+    final object Companion { // dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.Companion|null[0]
+        final fun parse(kotlin/String): dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration // dev.tarkan.titlemanager.minecraft.expressions/MinecraftDuration.Companion.parse|parse(kotlin.String){}[0]
+    }
+}
