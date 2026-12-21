@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
+import dev.tarkan.titlemanager.animation.internal.GradientArgument
 import dev.tarkan.titlemanager.bukkit.configuration.GradientConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.parser.animation.serialization.AnimationDataSerializer
@@ -24,16 +25,9 @@ class ColorCycleAnimation<TContext>(timing: Timing? = null, private val gradient
         }
 
         override fun deserialize(serializedString: String?): Data {
-            requireNotNull(serializedString) { "No gradient found" }
-
-            val timingSplit = Timing.splitTimingsAndText(serializedString)
-            val gradient = config.findGradient(timingSplit.second) ?: throw IllegalArgumentException("No gradient with name '${timingSplit.second}' found.")
-
-            return Data(
-                timing = timingSplit.first,
-                gradientName = timingSplit.second,
-                gradient = gradient,
-            )
+            val argument = GradientArgument(serializedString, cycle = true)
+            val gradient = config.findGradient(argument.name) ?: throw IllegalArgumentException("No gradient with name '${argument.name}' found.")
+            return Data(argument.timing, argument.name, gradient)
         }
 
         private fun Timing.toSerializedString() = "[$fadeInMilliseconds;$stayMilliseconds;$fadeOutMilliseconds]"
