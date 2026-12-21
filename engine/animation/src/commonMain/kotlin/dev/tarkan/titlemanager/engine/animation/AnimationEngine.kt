@@ -52,8 +52,7 @@ class AnimationEngine(private var scheduler: AnimationScheduler?) : AutoCloseabl
         return requireNotNull(entry(effects, name)) { "Unknown effect '$name'." }
     }
 
-    fun define(name: String, content: RichText, stepMillis: Long): AnimationDefinition =
-        requireEffect(name, stepMillis).provider.create(content, stepMillis)
+    fun define(name: String, content: RichText, stepMillis: Long): AnimationDefinition = requireEffect(name, stepMillis).provider.create(content, stepMillis)
 
     /** Display immediately at the host's current [startMillis], then only at frame deadlines. */
     fun play(name: String, content: RichText, stepMillis: Long, startMillis: Long, sink: FrameSink): AutoCloseable {
@@ -76,7 +75,8 @@ class AnimationEngine(private var scheduler: AnimationScheduler?) : AutoCloseabl
     }
 
     private inner class Run(val owner: Owner, val instance: AnimationInstance, val sink: FrameSink) :
-        AnimationWake, AutoCloseable {
+        AnimationWake,
+        AutoCloseable {
         val handle = Handle(this)
         private var pending: AutoCloseable? = null
 

@@ -52,8 +52,7 @@ class AnimationEngine {
 
     fun owner(): AnimationOwner = AnimationOwner(engine.owner())
 
-    fun define(name: String, content: RichText, stepMillis: Double): Animation =
-        Animation(engine.define(name, content, stepMillis.millis()))
+    fun define(name: String, content: RichText, stepMillis: Double): Animation = Animation(engine.define(name, content, stepMillis.millis()))
 
     fun <T : Any> find(point: ExtensionPoint<T>, name: String): T? = engine.find(point, name)
 

@@ -11,9 +11,7 @@ class AnimationEngineTest {
     @Test
     fun builtInAndExternalEffectsUseTheSameLookupAndPlayback() {
         val engine = AnimationEngine()
-        engine.owner().effect("game:typewriter", AnimationEffect { content, step ->
-            typewriter(content, step * 2)
-        })
+        engine.owner().effect("game:typewriter", AnimationEffect { content, step -> typewriter(content, step * 2) })
         fun sample(name: String) = engine.define(name, RichText("Read"), 50).frameAt(100).content.plainText()
 
         assertEquals("Re", sample("typewriter"))
@@ -150,10 +148,13 @@ class AnimationEngineTest {
         val clock = ManualAnimationScheduler()
         val engine = AnimationEngine(clock)
         val owner = engine.owner()
-        owner.effect("demo:temporary", AnimationEffect { content, step ->
-            owner.close()
-            typewriter(content, step)
-        })
+        owner.effect(
+            "demo:temporary",
+            AnimationEffect { content, step ->
+                owner.close()
+                typewriter(content, step)
+            },
+        )
         var delivered = 0
         assertFailsWith<IllegalStateException> {
             engine.play("demo:temporary", RichText("Hi"), 1, 0) { delivered++ }
