@@ -238,7 +238,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             .listDirectoryEntries("*.txt")
             .filter { !it.isDirectory() }
 
-        configurationManager.validateReferences()
+        configurationManager.validateReferences(animationFiles)
         val configuredBars = configurationManager.bossBarsConfiguration
         val showBars = configuredBars.enabled && configurationManager.advancedConfiguration.usingConfig &&
             runtimeCapabilities.isAvailable(RuntimeCapability.BOSS_BAR)

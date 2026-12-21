@@ -29,6 +29,16 @@ class DisplayReloadTest {
                     assertContains(error.message.orEmpty(), name)
                     assertContains(error.message.orEmpty(), "animations/missing.txt")
                 }
+                val nested = assertFailsWith<ConfigurationException> {
+                    reload(
+                        files + mapOf(
+                            "actionbar.yml" to "enabled: true\ntext: '\${offer}'",
+                            "animations/offer.txt" to "[2]\${missing}",
+                        ),
+                    )
+                }
+                assertContains(nested.message.orEmpty(), "animations/offer.txt")
+                assertContains(nested.message.orEmpty(), "animations/missing.txt")
                 advanceTo(45)
                 val alice = client("Alice").apply { playerListOpen = true }
                 assertEquals("Hi", alice.playerList?.header)
