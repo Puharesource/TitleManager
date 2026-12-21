@@ -1,5 +1,6 @@
 package consumer;
 
+import dev.tarkan.titlemanager.bukkit.api.Announcement;
 import dev.tarkan.titlemanager.bukkit.api.BossBarOptions;
 import dev.tarkan.titlemanager.bukkit.api.HudText;
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices;
@@ -59,6 +60,13 @@ public final class JavaPlugin {
                 throw new AssertionError(seconds);
             }
         }
+        var welcome = new Announcement(null, null, null, null, java.util.List.of("Welcome"));
+        try (var activation = manager.getAnnouncements().send(player, welcome)) {
+            if (!"Welcome".equals(player.nextMessage())) {
+                throw new AssertionError("Missing Java Announcement");
+            }
+        }
+        KotlinAnnouncementsKt.checkAnnouncements(manager, player);
         var sidebar = SidebarDefinition.legacyBuilder().heading("Shop").row("Coins").build();
         try (var board = manager.getSidebars().show(player, sidebar)) {
             if (board.getSupport().getLevel() != SupportLevel.FULL || player.getScoreboard().getObjectives().isEmpty()) {

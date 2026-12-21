@@ -591,6 +591,32 @@ public final class dev/tarkan/titlemanager/api/TitleManagerTimelineResult {
 	public final fun isSuccess ()Z
 }
 
+public final class dev/tarkan/titlemanager/minecraft/announcement/AnnouncementRun {
+	public final fun history ()Ldev/tarkan/titlemanager/selection/SelectionHistory;
+	public final fun isDue (Ldev/tarkan/titlemanager/minecraft/announcement/AnnouncementTime;)Z
+	public final fun isPaused ()Z
+	public final fun next (Ldev/tarkan/titlemanager/minecraft/announcement/AnnouncementTime;Z)Ldev/tarkan/titlemanager/selection/SelectionChoice;
+	public final fun pause (Ldev/tarkan/titlemanager/minecraft/announcement/AnnouncementTime;)Z
+	public final fun remaining (Ldev/tarkan/titlemanager/minecraft/announcement/AnnouncementTime;)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun resume (Ldev/tarkan/titlemanager/minecraft/announcement/AnnouncementTime;)Z
+}
+
+public final class dev/tarkan/titlemanager/minecraft/announcement/AnnouncementSchedule {
+	public fun <init> (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/util/List;Ldev/tarkan/titlemanager/selection/SelectionStrategy;ZLjava/lang/Long;)V
+	public final fun continueFrom (Ldev/tarkan/titlemanager/minecraft/announcement/AnnouncementRun;Ldev/tarkan/titlemanager/minecraft/announcement/AnnouncementTime;)Ldev/tarkan/titlemanager/minecraft/announcement/AnnouncementRun;
+	public final fun getInitialDelay ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getInterval ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun start (Ldev/tarkan/titlemanager/minecraft/announcement/AnnouncementTime;)Ldev/tarkan/titlemanager/minecraft/announcement/AnnouncementRun;
+	public final fun start (Ldev/tarkan/titlemanager/minecraft/announcement/AnnouncementTime;Ldev/tarkan/titlemanager/selection/SelectionHistory;)Ldev/tarkan/titlemanager/minecraft/announcement/AnnouncementRun;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/announcement/AnnouncementTime {
+	public fun <init> (JJ)V
+	public final fun getMillis ()J
+	public final fun getTicks ()J
+	public final fun read (Ldev/tarkan/titlemanager/time/TitleManagerDuration;)J
+}
+
 public final class dev/tarkan/titlemanager/parser/IntermediaryParsedAnimationLine {
 	public fun <init> (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;)V
 	public fun <init> (Ldev/tarkan/titlemanager/time/Timing;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;)V

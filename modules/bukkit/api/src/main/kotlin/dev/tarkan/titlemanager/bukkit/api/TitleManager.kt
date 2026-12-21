@@ -10,6 +10,7 @@ class TitleManager internal constructor(
     private val runtime: TitleManagerApi,
     private val slots: SessionSlots,
 ) {
+    val announcements = InstalledAnnouncements(this)
     val bossBars = BossBars(this)
     val countdowns = Countdowns(this)
     val sidebars = Sidebars(this)
