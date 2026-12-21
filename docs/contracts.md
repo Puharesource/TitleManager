@@ -117,6 +117,8 @@ From each candidate checkout, run the following against each retained release. T
 python3 scripts/contracts/compatibility.py --against ../fixtures-3.0.0
 ```
 
+Run both commands from a Git checkout. The collector reads tracked `api/*.api` files from the worktree using the Git index. A missing tracked signature or an empty signature list stops the check. Generated Dokka package directories are excluded. See the [candidate rehearsal](candidate.md#fixture-provenance-and-recovery) for the recorded evidence.
+
 Both commands run `checkKotlinAbi` and stage the Maven repository and release JAR. A comparison verifies archive contents, runs the binaries, recompiles the archived source, then prints a signature diff and exits nonzero for any differences, including additions. Review these separately against each release and retain the output. Neither command changes a reference or accepts an API difference.
 
 ## Adding a module
