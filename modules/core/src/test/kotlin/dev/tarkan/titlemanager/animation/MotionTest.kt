@@ -22,9 +22,14 @@ class MotionTest {
 
     @Test
     fun endpointsAndDirection() {
-        for ((example, end) in mapOf("counter:9;1" to "1", "odometer:999;1000" to "1000",
-            "morph:Red;Blue" to "Blue", "scramble:👩‍🚀é" to "👩‍🚀é", "timer:5" to "0",
-            "roulette:Red;Gold" to "» Gold «")) {
+        for ((example, end) in mapOf(
+            "counter:9;1" to "1",
+            "odometer:999;1000" to "1000",
+            "morph:Red;Blue" to "Blue",
+            "scramble:👩‍🚀é" to "👩‍🚀é",
+            "timer:5" to "0",
+            "roulette:Red;Gold" to "» Gold «",
+        )) {
             assertEquals(end, plain(timeline(example).frames.last().text))
         }
         val frames = timeline("transfer:[direction=reverse,width=4]<sprite:item/diamond>").frames
@@ -45,8 +50,12 @@ class MotionTest {
         assertEquals(74, result.frames.size)
         assertEquals(200.0, result.frames.first().stayMilliseconds)
         assertEquals("Hi", plain(result.frames.last().text))
-        for (invalid in listOf("counter:[ticks=0]5", "motion:[steps=split+words]Hi",
-            "bounce:[width=9999999]Hello", "scramble:" + "x".repeat(300))) {
+        for (invalid in listOf(
+            "counter:[ticks=0]5",
+            "motion:[steps=split+words]Hi",
+            "bounce:[width=9999999]Hello",
+            "scramble:" + "x".repeat(300),
+        )) {
             assertFalse(timeline(invalid).isSuccess, invalid)
         }
     }

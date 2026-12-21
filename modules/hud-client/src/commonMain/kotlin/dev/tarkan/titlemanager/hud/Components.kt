@@ -20,7 +20,7 @@ import kotlinx.serialization.json.putJsonArray
 
 private val colors = listOf(
     "black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple", "gold", "gray",
-    "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white"
+    "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white",
 )
 private val styles = setOf("obfuscated", "bold", "strikethrough", "underlined", "italic")
 
@@ -36,21 +36,28 @@ internal fun Payload.message(nbt: Boolean = false) = readText(nbt).also { requir
 
 private fun JsonElement.richText(styled: Boolean, input: Payload): RichText = when (this) {
     JsonNull -> RichText("")
+
     is JsonPrimitive -> RichText(content)
+
     // A component array appends to its first element. The extra field instead
     // appends each child independently to its enclosing object.
     is JsonArray -> {
         val parent = firstOrNull()?.richText(styled, input) ?: RichText("")
         parent.copy(children = parent.children + drop(1).map { it.richText(styled, input) })
     }
+
     is JsonObject -> {
         val image = when {
             "sprite" in this -> InlineObject.Sprite(
-                getValue("sprite").jsonPrimitive.content, get("atlas")?.jsonPrimitive?.content ?: "minecraft:blocks"
+                getValue("sprite").jsonPrimitive.content,
+                get("atlas")?.jsonPrimitive?.content ?: "minecraft:blocks",
             )
+
             "player" in this -> InlineObject.PlayerHead(
-                getValue("player").jsonPrimitive.content, get("hat")?.jsonPrimitive?.boolean ?: true
+                getValue("player").jsonPrimitive.content,
+                get("hat")?.jsonPrimitive?.boolean ?: true,
             )
+
             else -> null
         }
         require(image == null || input.supportsObjects) { "Unsupported inline object" }
@@ -60,7 +67,7 @@ private fun JsonElement.richText(styled: Boolean, input: Payload): RichText = wh
             text.orEmpty(),
             if (styled) richStyle(input.supportsShadows) else RichStyle(),
             get("extra")?.jsonArray?.map { it.richText(styled, input) }.orEmpty(),
-            image
+            image,
         )
     }
 }
@@ -76,7 +83,7 @@ private fun JsonObject.richStyle(supportsShadows: Boolean): RichStyle {
         underlined = decoration("underlined"),
         strikethrough = decoration("strikethrough"),
         obfuscated = decoration("obfuscated"),
-        shadow = if (supportsShadows) get("shadow_color")?.jsonPrimitive?.int?.let(::TextShadow) else null
+        shadow = if (supportsShadows) get("shadow_color")?.jsonPrimitive?.int?.let(::TextShadow) else null,
     )
 }
 
@@ -96,6 +103,7 @@ private fun Payload.nbtComponent(type: Int, depth: Int): JsonElement {
     require(depth < 64) { "Component nesting too deep" }
     return when (type) {
         8 -> JsonPrimitive(nbtString())
+
         10 -> buildJsonObject {
             while (true) {
                 val field = byte()
@@ -103,20 +111,28 @@ private fun Payload.nbtComponent(type: Int, depth: Int): JsonElement {
                 val name = nbtString()
                 when {
                     field == 3 && name == "shadow_color" -> put(name, int())
+
                     field == 1 && (name in styles || name == "hat") -> put(name, byte().also { require(it in 0..1) } == 1)
+
                     field == 8 && (name == "player" || name == "sprite" || name == "atlas") -> put(name, nbtString())
+
                     field == 10 && name == "player" -> put(name, readProfile())
+
                     field == 8 && (name == "text" || name == "color" || name == "font" || name.isEmpty()) -> put(name.ifEmpty { "text" }, nbtString())
+
                     field == 10 && name == "clickEvent" -> readLink()
+
                     field == 9 && name == "extra" -> {
                         val item = byte()
                         val size = int().also { require(it >= 0) }
                         putJsonArray(name) { repeat(size) { add(nbtComponent(item, depth + 1)) } }
                     }
+
                     else -> throw IllegalArgumentException("Unsupported component field $name")
                 }
             }
         }
+
         else -> throw IllegalArgumentException("Expected a text component")
     }
 }
@@ -127,10 +143,12 @@ private fun Payload.readProfile(): String {
     val name = nbtString()
     val source = when {
         type == 8 && name == "texture" -> nbtString()
+
         type == 11 && name == "id" -> {
             require(int() == 4) { "Expected four UUID words" }
             listOf(4, 2, 2, 2, 6).joinToString("-") { size -> ByteArray(size) { byte().toByte() }.toHexString() }
         }
+
         else -> throw IllegalArgumentException("Unsupported head profile $name")
     }
     require(byte() == 0) { "Unexpected head profile data" }
@@ -153,12 +171,16 @@ private data class Style(val color: String = "", val decorations: Set<Char> = em
         val name = fields.color
         val next = when {
             name == null -> color
+
             name == "reset" -> ""
+
             name in colors -> "§" + colors.indexOf(name).toString(16)
+
             name.startsWith('#') -> {
                 require(name.length == 7 && name.drop(1).all { it.digitToIntOrNull(16) != null }) { "Invalid RGB color $name" }
                 "§x" + name.drop(1).lowercase().map { "§$it" }.joinToString("")
             }
+
             else -> throw IllegalArgumentException("Invalid component color $name")
         }
         val active = buildSet {

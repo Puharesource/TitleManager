@@ -35,11 +35,14 @@ class MotionPlan(private val spec: MotionSpec, private val text: MotionLine, pri
     private val end = numbers.last()
     private val width = spec.width
     private val longest = parts.maxOf { it.size }
+
     // Reserve the same number of frames for every message, even at the timeline cap.
     private val tickerPeriod = minOf(longest + 7, 128 / parts.size)
     private val decorated = setOf("split", "scramble", "decode", "enchanting", "glitch", "dissolve", "loot", "flipboard")
 
-    init { require(text.size <= 256) { "A motion supports up to 256 visible characters" } }
+    init {
+        require(text.size <= 256) { "A motion supports up to 256 visible characters" }
+    }
 
     private fun length(effect: String): Int = when (effect) {
         "words" -> words.size + 1
@@ -76,9 +79,11 @@ class MotionPlan(private val spec: MotionSpec, private val text: MotionLine, pri
                         }
                         val delay = if (isEmpty()) spec.delay else 0
                         val hold = if (i == count - 1 && effect !in loops) spec.hold else 0
-                        add(TimedItem(Timing.createStatic(((step + hold + delay) * 50).toUInt())) {
-                            render(frame(phase, index, count))
-                        })
+                        add(
+                            TimedItem(Timing.createStatic(((step + hold + delay) * 50).toUInt())) {
+                                render(frame(phase, index, count))
+                            },
+                        )
                     }
                 }
             }
@@ -108,32 +113,53 @@ class MotionPlan(private val spec: MotionSpec, private val text: MotionLine, pri
                 val distance = abs(2 * x - 1)
                 val seed = noise(i)
                 val power = when (light) {
-                    "pulse", "cycle" -> { rgb = spec.color(swell(wave)); 0.0 }
-                    "gradient", "wave" -> { rgb = spec.color(swell(wave - x * 0.65)); 0.0 }
-                    "aurora" -> { rgb = spec.color(swell(wave - distance * 0.55)); 0.0 }
+                    "pulse", "cycle" -> {
+                        rgb = spec.color(swell(wave))
+                        0.0
+                    }
+
+                    "gradient", "wave" -> {
+                        rgb = spec.color(swell(wave - x * 0.65))
+                        0.0
+                    }
+
+                    "aurora" -> {
+                        rgb = spec.color(swell(wave - distance * 0.55))
+                        0.0
+                    }
+
                     "flare" -> bell(distance - (1.7 * p - 0.35), 0.32)
+
                     "shine" -> bell(x - (1.5 * p - 0.25), 0.23)
+
                     "sparkle" -> swell(wave + seed).pow(18)
+
                     "comet" -> {
                         val tail = p * 1.8 - 0.12 - x
                         if (tail < 0) bell(tail, 0.09) else exp(-tail * 6)
                     }
+
                     "embers" -> {
                         rgb = spec.color(0.1 + 0.65 * swell(wave * 2 + seed) * swell(wave - x))
                         swell(3 * wave + seed).pow(10) * 0.6
                     }
+
                     "ripple" -> swell(wave * 2 - distance * 1.3).pow(3)
+
                     "heartbeat" -> bell(p - 0.18, 0.11) + 0.82 * bell(p - 0.4, 0.12)
+
                     "lightning" -> {
                         val arrival = 0.13 + 0.12 * distance + 0.12 * seed
                         if (p < arrival) 0.0 else exp(-7 * (p - arrival))
                     }
+
                     else -> 0.0
                 }
                 rgb = brighten(rgb, power)
             }
-            if (effect in decorated && glyph.source >= 0)
+            if (effect in decorated && glyph.source >= 0) {
                 rgb = brighten(rgb, bell(1.45 * p - 0.2 - x, 0.18))
+            }
             glyph.copy(rgb = if (spec.intensity == 1.0) rgb else mix(spec.color(x), rgb, spec.intensity))
         }
     }
@@ -147,59 +173,85 @@ class MotionPlan(private val spec: MotionSpec, private val text: MotionLine, pri
                 val shown = min(n, (min(step, last - step) * n / max(1, (last - 8) / 2)))
                 text.take(shown) + if (spec.cursor) listOf(MotionGlyph(if (step % 8 < 5) "_" else " ")) else emptyList()
             }
+
             "split" -> {
                 val from = (n - position) / 2
                 text.subList(from, from + position)
             }
+
             "words" -> text.take(words.getOrNull(step - 1) ?: if (step == 0) 0 else n)
+
             "dissolve" -> text.mapIndexed { i, g ->
                 val loss = if (spec.phases.size > 1) p else swell(p)
                 if (noise(i) >= loss) g else MotionGlyph(" ")
             }
+
             "bounce" -> {
                 val range = (n - width).coerceAtLeast(0)
                 text.drop(((min(step, last - step) - 2).coerceAtLeast(0) * range / max(1, last / 2 - 4)).coerceAtMost(range)).take(width)
             }
+
             "morph" -> {
                 val a = parts.first()
                 val b = parts.last()
                 val split = (p * longest).roundToInt()
                 b.take(split) + a.drop(split)
             }
+
             "scramble", "flipboard", "glitch", "decode", "enchanting" -> text.mapIndexed { i, glyph ->
                 val gap = i - (p * (n + 8) - 7)
                 when {
                     glyph.text.isBlank() || glyph.text.startsWith("<") -> glyph
+
                     effect == "glitch" -> if (step in 5..7 || step in 19..20) {
-                        if (noise(i + step) < 0.5) glyph.copy(rgb = 0xff478f)
-                        else MotionGlyph(symbol(i, step), rgb = 0x71fff2)
-                    } else glyph
+                        if (noise(i + step) < 0.5) {
+                            glyph.copy(rgb = 0xff478f)
+                        } else {
+                            MotionGlyph(symbol(i, step), rgb = 0x71fff2)
+                        }
+                    } else {
+                        glyph
+                    }
+
                     gap <= 0 || (effect == "decode" && gap > 2.0) -> glyph
+
                     effect == "flipboard" -> {
                         val target = glyph.text.first().uppercaseChar().code - 65
                         MotionGlyph(('A' + (target - ceil(gap).toInt()).mod(26)).toString())
                     }
+
                     effect == "enchanting" -> MotionGlyph("ϟΔΨΩλΣФЖ"[(i * 3 + step / 2) % 8].toString())
+
                     else -> MotionGlyph(symbol(i, if (effect == "decode") 0 else step))
                 }
             }
+
             "counter", "odometer" -> {
                 val number = (start + (end.toDouble() - start) * p).roundToInt().toString()
                 number.mapIndexed { i, c ->
                     val turns = ((number.length - i) * 2 + 5).coerceAtMost(last)
-                    if (effect == "odometer" && step in 1 until turns && c.isDigit())
+                    if (effect == "odometer" && step in 1 until turns && c.isDigit()) {
                         MotionGlyph(('0' + (step + i * 7) % 10).toString())
-                    else MotionGlyph(c.toString())
+                    } else {
+                        MotionGlyph(c.toString())
+                    }
                 }
             }
+
             "timer" -> {
                 val value = last - step
-                listOf(MotionGlyph(value.toString(), rgb = when {
-                    value <= 3 -> 0xff6868
-                    value <= 5 -> 0xffd24b
-                    else -> 0x72ffa9
-                }))
+                listOf(
+                    MotionGlyph(
+                        value.toString(),
+                        rgb = when {
+                            value <= 3 -> 0xff6868
+                            value <= 5 -> 0xffd24b
+                            else -> 0x72ffa9
+                        },
+                    ),
+                )
             }
+
             "progress" -> {
                 val maximum = if (parts.size == 1) 100 else max(1, end)
                 val target = numbers.first().coerceIn(0, maximum)
@@ -207,21 +259,27 @@ class MotionPlan(private val spec: MotionSpec, private val text: MotionLine, pri
                 val filled = ((initial + (target - initial) * p) / maximum * width).roundToInt()
                 List(width) { i -> MotionGlyph("|", rgb = if (i < filled) spec.color(i.toDouble() / width) else 0x69667f) }
             }
+
             "equalizer" -> List(width) { i ->
                 val level = (swell(p * (2 + i % 2) + noise(i)) * 7).roundToInt()
                 MotionGlyph("▁▂▃▄▅▆▇█"[level].toString(), rgb = spec.color(level / 7.0))
             }
+
             "radar" -> {
                 val center = (swell(p) * (width - 1)).roundToInt()
                 List(width) { i ->
                     val marked = i in numbers
-                    MotionGlyph(if (marked) "+" else "-", rgb = when {
-                        i == center -> 0xffffff
-                        marked && abs(center - i) < 3 -> 0xffce56
-                        else -> if (marked) 0xad658c else 0x427b79
-                    })
+                    MotionGlyph(
+                        if (marked) "+" else "-",
+                        rgb = when {
+                            i == center -> 0xffffff
+                            marked && abs(center - i) < 3 -> 0xffce56
+                            else -> if (marked) 0xad658c else 0x427b79
+                        },
+                    )
                 }
             }
+
             "roulette", "spinner" -> {
                 val reel = if (parts.size > 1) parts else text.map { listOf(it) }
                 if (reel.isEmpty()) return emptyList()
@@ -229,46 +287,65 @@ class MotionPlan(private val spec: MotionSpec, private val text: MotionLine, pri
                 val selected = reel[choice]
                 if (effect == "roulette") listOf(MotionGlyph("» ")) + selected + MotionGlyph(" «") else selected
             }
+
             "ticker" -> {
                 val part = step / tickerPeriod
                 val shift = max(0, (p * (longest + 6)).roundToInt() - 5)
                 fun line(i: Int) = parts[i % parts.size].let { it + List(longest - it.size) { MotionGlyph(" ") } }
                 line(part).drop(shift) + line(part + 1).take(shift)
             }
+
             "transfer", "projectile", "mining" -> {
                 val at = (p * (width + 2) - 1).roundToInt().coerceIn(0, width)
                 val body = buildList {
-                    for (i in 0..width) when {
-                        i == at && effect == "projectile" && step >= last - 1 ->
-                            add(MotionGlyph(if (step == last) "+" else "*", rgb = 0xffdd66))
-                        i == at -> addAll(if (spec.reverse) text.asReversed() else text)
-                        effect == "mining" -> add(MotionGlyph(if (i < at) " " else "■", rgb = 0x9ca5c3))
-                        else -> add(MotionGlyph(if (spec.reverse) "«" else "»", rgb = when (at - i) {
-                            1 -> 0xffffff
-                            2 -> spec.color(0.3)
-                            3 -> spec.color(0.0)
-                            else -> 0x635b7a
-                        }))
+                    for (i in 0..width) {
+                        when {
+                            i == at && effect == "projectile" && step >= last - 1 ->
+                                add(MotionGlyph(if (step == last) "+" else "*", rgb = 0xffdd66))
+
+                            i == at -> addAll(if (spec.reverse) text.asReversed() else text)
+
+                            effect == "mining" -> add(MotionGlyph(if (i < at) " " else "■", rgb = 0x9ca5c3))
+
+                            else -> add(
+                                MotionGlyph(
+                                    if (spec.reverse) "«" else "»",
+                                    rgb = when (at - i) {
+                                        1 -> 0xffffff
+                                        2 -> spec.color(0.3)
+                                        3 -> spec.color(0.0)
+                                        else -> 0x635b7a
+                                    },
+                                ),
+                            )
+                        }
                     }
                 }
                 if (spec.reverse) body.reversed() else body
             }
+
             "regen" -> List(last) { i ->
-                MotionGlyph("♥", rgb = when {
-                    i == step - 1 && step < last -> 0xffffff
-                    i < step -> 0xff4358
-                    else -> 0x58475e
-                })
+                MotionGlyph(
+                    "♥",
+                    rgb = when {
+                        i == step - 1 && step < last -> 0xffffff
+                        i < step -> 0xff4358
+                        else -> 0x58475e
+                    },
+                )
             }
+
             "shuffle" -> {
                 val offset = ((last - step) * (last - step) / 64)
                 parts.indices.flatMap { parts[(it + offset) % parts.size] }
             }
+
             "loot" -> when {
                 step < 15 -> List(minOf(5, maxOf(n, 1))) { MotionGlyph(symbol(it, step / 3)) }
                 step < 18 -> listOf(MotionGlyph("*", rgb = 0xffffff))
                 else -> text
             }
+
             else -> text
         }
     }

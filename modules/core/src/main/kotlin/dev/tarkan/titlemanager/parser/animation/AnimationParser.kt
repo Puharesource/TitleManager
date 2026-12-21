@@ -17,11 +17,11 @@ import dev.tarkan.titlemanager.time.Timing
 
 class AnimationParser<TContext>(
     private val animationPlaceholderRegistry: AnimationPlaceholderRegistry<TContext>,
-    private val compileVariable: (IntermediaryVariablePlaceholderNode, Timing) -> Animation<TContext, String>?
+    private val compileVariable: (IntermediaryVariablePlaceholderNode, Timing) -> Animation<TContext, String>?,
 ) {
     constructor(
         variablePlaceholderRegistry: VariablePlaceholderRegistry<TContext>,
-        animationPlaceholderRegistry: AnimationPlaceholderRegistry<TContext>
+        animationPlaceholderRegistry: AnimationPlaceholderRegistry<TContext>,
     ) : this(animationPlaceholderRegistry, { node, timing ->
         variablePlaceholderRegistry[node.id]?.let { VariablePlaceholderAnimation(it, timing, node.data) }
     })
@@ -43,12 +43,10 @@ class AnimationParser<TContext>(
         return SequenceAnimation(parsedLines)
     }
 
-    private fun IntermediaryLineNode.toParsedString(timing: Timing = Timing.default): Animation<TContext, String> {
-        return when(this) {
-            is IntermediaryTextNode -> StaticAnimation(TimedItem(timing, text))
-            is IntermediaryVariablePlaceholderNode -> compileVariable(this, timing) ?: StaticAnimation(TimedItem(Timing.never, UNKNOWN_VARIABLE_PLACEHOLDER))
-            is IntermediaryAnimationPlaceholderNode -> animationPlaceholderRegistry[id]?.compile(data) ?: StaticAnimation(TimedItem(Timing.never, UNKNOWN_ANIMATION_PLACEHOLDER))
-            else -> throw IllegalArgumentException("Unknown IntermediaryLineNode")
-        }
+    private fun IntermediaryLineNode.toParsedString(timing: Timing = Timing.default): Animation<TContext, String> = when (this) {
+        is IntermediaryTextNode -> StaticAnimation(TimedItem(timing, text))
+        is IntermediaryVariablePlaceholderNode -> compileVariable(this, timing) ?: StaticAnimation(TimedItem(Timing.never, UNKNOWN_VARIABLE_PLACEHOLDER))
+        is IntermediaryAnimationPlaceholderNode -> animationPlaceholderRegistry[id]?.compile(data) ?: StaticAnimation(TimedItem(Timing.never, UNKNOWN_ANIMATION_PLACEHOLDER))
+        else -> throw IllegalArgumentException("Unknown IntermediaryLineNode")
     }
 }

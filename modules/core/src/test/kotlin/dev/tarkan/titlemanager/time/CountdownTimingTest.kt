@@ -7,8 +7,8 @@ import dev.tarkan.titlemanager.time.units.ticks
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlin.time.measureTime
 
 class CountdownTimingTest {

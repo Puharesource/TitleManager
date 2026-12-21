@@ -11,8 +11,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds as kotlinMilliseconds
 import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Duration.Companion.milliseconds as kotlinMilliseconds
 
 class DurationInteropTest {
     @Test
