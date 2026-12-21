@@ -13,7 +13,6 @@ import org.bukkit.attribute.AttributeModifier
 import org.bukkit.block.Biome
 import org.junit.jupiter.api.io.TempDir
 import org.mockbukkit.mockbukkit.block.BiomeMock
-import org.mockbukkit.mockbukkit.world.WorldMock
 import java.io.File
 import java.util.Locale
 import kotlin.test.Test
@@ -292,9 +291,9 @@ class IntegrationScenarioTest {
         for (version in listOf("1.8", "1.20.4")) {
             scenario(version, folder) {
                 val alice = join("Alice", world = "haven")
-                val caves = join("Bob", world = "caves").world as WorldMock
+                val caves = join("Bob", world = "caves").world
                 caves.environment = Environment.NETHER
-                val islands = join("Eve", world = "islands").world as WorldMock
+                val islands = join("Eve", world = "islands").world
                 islands.environment = Environment.THE_END
                 fun check(tick: Long, expected: String) {
                     advanceTo(tick)

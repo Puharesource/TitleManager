@@ -24,7 +24,7 @@ class WorkScenarioTest {
                     return client("Alice").actionbar?.replace(colors, "")
                 }
                 assertEquals("0, 5, 0", action(125))
-                val caves = join("Bob", world = "caves").world as org.mockbukkit.mockbukkit.world.WorldMock
+                val caves = join("Bob", world = "caves").world
                 caves.environment = org.bukkit.World.Environment.NETHER
                 val headers = (230L..270L step 5).map {
                     advanceTo(it)
