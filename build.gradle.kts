@@ -36,6 +36,7 @@ val publicModules = setOf(
     ":minecraft:expressions",
     ":minecraft:formatting",
     ":minecraft:platform",
+    ":minecraft:sidebar",
     ":modules:core",
     ":modules:bukkit:api",
 )
@@ -250,6 +251,7 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
         ":engine:playback:dokkaGeneratePublicationHtml",
         ":minecraft:expressions:dokkaGeneratePublicationHtml",
         ":minecraft:platform:dokkaGeneratePublicationHtml",
+        ":minecraft:sidebar:dokkaGeneratePublicationHtml",
         ":modules:core:dokkaGeneratePublicationHtml",
         ":modules:bukkit:api:dokkaGeneratePublicationHtml",
         ":modules:bukkit:api:dokkaGeneratePublicationJavadoc",
@@ -282,6 +284,9 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
     }
     into("kotlin/minecraft-platform") {
         from(layout.projectDirectory.dir("minecraft/platform/build/dokka/html"))
+    }
+    into("kotlin/minecraft-sidebar") {
+        from(layout.projectDirectory.dir("minecraft/sidebar/build/dokka/html"))
     }
     into("kotlin/titlemanager-core") {
         from(layout.projectDirectory.dir("modules/core/build/dokka/html"))
