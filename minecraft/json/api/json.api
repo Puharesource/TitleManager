@@ -1,0 +1,6 @@
+public final class dev/tarkan/titlemanager/minecraft/json/JsonReader {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/minecraft/json/JsonReader;
+	public final fun read (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
+	public final fun sidebar (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/SidebarSource;
+}
+

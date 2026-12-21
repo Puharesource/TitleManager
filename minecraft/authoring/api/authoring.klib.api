@@ -208,9 +208,25 @@ sealed class dev.tarkan.titlemanager.minecraft.authoring/SourceValue { // dev.ta
 
     final class Scalar : dev.tarkan.titlemanager.minecraft.authoring/SourceValue { // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar|null[0]
         constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/SourceLocation, kotlin/String) // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.SourceLocation;kotlin.String){}[0]
+        constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/SourceLocation, kotlin/String, dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.Kind) // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.SourceLocation;kotlin.String;dev.tarkan.titlemanager.minecraft.authoring.SourceValue.Scalar.Kind){}[0]
 
+        final val kind // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.kind|{}kind[0]
+            final fun <get-kind>(): dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.Kind // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.kind.<get-kind>|<get-kind>(){}[0]
         final val value // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.value|{}value[0]
             final fun <get-value>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.value.<get-value>|<get-value>(){}[0]
+
+        final enum class Kind : kotlin/Enum<dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.Kind> { // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.Kind|null[0]
+            enum entry BOOLEAN // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.Kind.BOOLEAN|null[0]
+            enum entry NUMBER // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.Kind.NUMBER|null[0]
+            enum entry STRING // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.Kind.STRING|null[0]
+            enum entry UNTYPED // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.Kind.UNTYPED|null[0]
+
+            final val entries // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.Kind.entries|#static{}entries[0]
+                final fun <get-entries>(): kotlin.enums/EnumEntries<dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.Kind> // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.Kind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+            final fun valueOf(kotlin/String): dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.Kind // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.Kind.valueOf|valueOf#static(kotlin.String){}[0]
+            final fun values(): kotlin/Array<dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.Kind> // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar.Kind.values|values#static(){}[0]
+        }
     }
 
     final class Sequence : dev.tarkan.titlemanager.minecraft.authoring/SourceValue { // dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Sequence|null[0]

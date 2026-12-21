@@ -106,11 +106,13 @@ def check_consumer(gradle, work):
         [
             *command, f"-Prepository={repository}", ":compileKotlinJs", ":jvmRun",
             ":animation:compileKotlinJs", ":animation:jvmRun", ":animation:verifyPortableDependencies",
+            ":authoring:compileKotlinJs", ":authoring:jvmRun", ":authoring:verifyPortableDependencies",
             ":color:compileKotlinJs", ":color:jvmRun", ":color:verifyPortableDependencies",
             ":conformance:compileKotlinJs", ":conformance:jvmRun", ":conformance:verifyPortableDependencies",
             ":engine:compileKotlinJs", ":engine:jvmRun", ":engine:verifyPortableDependencies",
             ":expressions:compileKotlinJs", ":expressions:jvmRun", ":expressions:verifyPortableDependencies",
             ":formatting:compileKotlinJs", ":formatting:jvmRun", ":formatting:verifyPortableDependencies",
+            ":json:compileKotlinJs", ":json:jvmRun", ":json:verifyPortableDependencies",
             ":placeholder:compileKotlinJs", ":placeholder:jvmRun", ":placeholder:verifyPortableDependencies",
             ":playback:compileKotlinJs", ":playback:jvmRun", ":playback:verifyPortableDependencies",
             ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
@@ -184,7 +186,7 @@ def main():
             *gradle, "checkArchitecture", "checkKotlinAbi", "syncPublicMavenRepository",
             "bundleBrowserPackages", "preparePluginReleaseJar", ":modules:core:verifyJsPackageMetadata",
             ":minecraft:sidebar:allTests", ":minecraft:formatting:allTests",
-            ":minecraft:yaml:allTests",
+            ":minecraft:yaml:allTests", ":minecraft:json:allTests",
         ],
         cwd=ROOT, check=True,
     )
