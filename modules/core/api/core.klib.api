@@ -531,6 +531,31 @@ final class <#A: kotlin/Any?> dev.tarkan.titlemanager.animation/VariablePlacehol
     final fun flowWithTimings(#A, kotlin/Boolean): kotlinx.coroutines.flow/Flow<dev.tarkan.titlemanager.time/TimedItem<kotlin/String>> // dev.tarkan.titlemanager.animation/VariablePlaceholderAnimation.flowWithTimings|flowWithTimings(1:0;kotlin.Boolean){}[0]
 }
 
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.minecraft.announcement/AnnouncementRun { // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementRun|null[0]
+    final var isPaused // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementRun.isPaused|{}isPaused[0]
+        final fun <get-isPaused>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementRun.isPaused.<get-isPaused>|<get-isPaused>(){}[0]
+
+    final fun history(): dev.tarkan.titlemanager.selection/SelectionHistory // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementRun.history|history(){}[0]
+    final fun isDue(dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementRun.isDue|isDue(dev.tarkan.titlemanager.minecraft.announcement.AnnouncementTime){}[0]
+    final fun next(dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime, kotlin/Boolean): dev.tarkan.titlemanager.selection/SelectionChoice<#A>? // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementRun.next|next(dev.tarkan.titlemanager.minecraft.announcement.AnnouncementTime;kotlin.Boolean){}[0]
+    final fun pause(dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementRun.pause|pause(dev.tarkan.titlemanager.minecraft.announcement.AnnouncementTime){}[0]
+    final fun remaining(dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementRun.remaining|remaining(dev.tarkan.titlemanager.minecraft.announcement.AnnouncementTime){}[0]
+    final fun resume(dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementRun.resume|resume(dev.tarkan.titlemanager.minecraft.announcement.AnnouncementTime){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.tarkan.titlemanager.minecraft.announcement/AnnouncementSchedule { // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementSchedule|null[0]
+    constructor <init>(dev.tarkan.titlemanager.time/TitleManagerDuration, dev.tarkan.titlemanager.time/TitleManagerDuration, kotlin.collections/List<dev.tarkan.titlemanager.selection/SelectionEntry<#A>>, dev.tarkan.titlemanager.selection/SelectionStrategy, kotlin/Boolean, kotlin/Long?) // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementSchedule.<init>|<init>(dev.tarkan.titlemanager.time.TitleManagerDuration;dev.tarkan.titlemanager.time.TitleManagerDuration;kotlin.collections.List<dev.tarkan.titlemanager.selection.SelectionEntry<1:0>>;dev.tarkan.titlemanager.selection.SelectionStrategy;kotlin.Boolean;kotlin.Long?){}[0]
+
+    final val initialDelay // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementSchedule.initialDelay|{}initialDelay[0]
+        final fun <get-initialDelay>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementSchedule.initialDelay.<get-initialDelay>|<get-initialDelay>(){}[0]
+    final val interval // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementSchedule.interval|{}interval[0]
+        final fun <get-interval>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementSchedule.interval.<get-interval>|<get-interval>(){}[0]
+
+    final fun continueFrom(dev.tarkan.titlemanager.minecraft.announcement/AnnouncementRun<#A>, dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime): dev.tarkan.titlemanager.minecraft.announcement/AnnouncementRun<#A> // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementSchedule.continueFrom|continueFrom(dev.tarkan.titlemanager.minecraft.announcement.AnnouncementRun<1:0>;dev.tarkan.titlemanager.minecraft.announcement.AnnouncementTime){}[0]
+    final fun start(dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime): dev.tarkan.titlemanager.minecraft.announcement/AnnouncementRun<#A> // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementSchedule.start|start(dev.tarkan.titlemanager.minecraft.announcement.AnnouncementTime){}[0]
+    final fun start(dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime, dev.tarkan.titlemanager.selection/SelectionHistory?): dev.tarkan.titlemanager.minecraft.announcement/AnnouncementRun<#A> // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementSchedule.start|start(dev.tarkan.titlemanager.minecraft.announcement.AnnouncementTime;dev.tarkan.titlemanager.selection.SelectionHistory?){}[0]
+}
+
 final class <#A: kotlin/Any?> dev.tarkan.titlemanager.minecraft.hud.welcome/Welcome { // dev.tarkan.titlemanager.minecraft.hud.welcome/Welcome|null[0]
     constructor <init>(kotlin.collections/List<dev.tarkan.titlemanager.selection/SelectionEntry<#A>>, dev.tarkan.titlemanager.selection/SelectionStrategy, kotlin/Boolean) // dev.tarkan.titlemanager.minecraft.hud.welcome/Welcome.<init>|<init>(kotlin.collections.List<dev.tarkan.titlemanager.selection.SelectionEntry<1:0>>;dev.tarkan.titlemanager.selection.SelectionStrategy;kotlin.Boolean){}[0]
 
@@ -872,6 +897,17 @@ final class dev.tarkan.titlemanager.api/TitleManagerTimelineResult { // dev.tark
         final fun <get-totalMilliseconds>(): kotlin/Double? // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.totalMilliseconds.<get-totalMilliseconds>|<get-totalMilliseconds>(){}[0]
 
     final fun frameAt(kotlin/Double): dev.tarkan.titlemanager.api/TitleManagerTimelineFrame? // dev.tarkan.titlemanager.api/TitleManagerTimelineResult.frameAt|frameAt(kotlin.Double){}[0]
+}
+
+final class dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime { // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime|null[0]
+    constructor <init>(kotlin/Long, kotlin/Long) // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime.<init>|<init>(kotlin.Long;kotlin.Long){}[0]
+
+    final val millis // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime.millis|{}millis[0]
+        final fun <get-millis>(): kotlin/Long // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime.millis.<get-millis>|<get-millis>(){}[0]
+    final val ticks // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime.ticks|{}ticks[0]
+        final fun <get-ticks>(): kotlin/Long // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime.ticks.<get-ticks>|<get-ticks>(){}[0]
+
+    final fun read(dev.tarkan.titlemanager.time/TitleManagerDuration): kotlin/Long // dev.tarkan.titlemanager.minecraft.announcement/AnnouncementTime.read|read(dev.tarkan.titlemanager.time.TitleManagerDuration){}[0]
 }
 
 final class dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine { // dev.tarkan.titlemanager.parser/IntermediaryParsedAnimationLine|null[0]

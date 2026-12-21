@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.selection.SelectionStrategy
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
+import java.util.Collections
 
 /**
  * Compose a message or override fields of a configured [reference]. [bossBar] names a Boss bar
@@ -21,7 +22,7 @@ class Announcement @JvmOverloads constructor(
     val bossBarDelay: TitleManagerDuration? = null,
     val reference: String? = null,
 ) {
-    val chat = chat?.toList()
+    val chat: List<String>? = chat?.let { Collections.unmodifiableList(it.toList()) }
 
     companion object {
         @JvmStatic fun named(id: String) = Announcement(reference = id)
@@ -39,12 +40,14 @@ fun interface AnnouncementActivation : AutoCloseable {
 /** One complete message is chosen for every start with online players. */
 class AnnouncementScheduleOptions @JvmOverloads constructor(
     val interval: TitleManagerDuration,
-    val messages: List<SelectionEntry<Announcement>>,
+    messages: List<SelectionEntry<Announcement>>,
     val initialDelay: TitleManagerDuration = interval,
     val selection: SelectionStrategy = SelectionStrategy.SEQUENTIAL,
     val avoidRepeats: Boolean = false,
     val seed: Long? = null,
-)
+) {
+    val messages: List<SelectionEntry<Announcement>> = Collections.unmodifiableList(messages.toList())
+}
 
 /** Closing removes this registration and discards all pending parts. */
 interface AnnouncementScheduleHandle : AutoCloseable {
