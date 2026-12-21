@@ -40,22 +40,29 @@ enum class Motion(val example: String, val description: String) {
     SHUFFLE("<sprite:item/bow>;<sprite:item/diamond>;<sprite:item/emerald>", "Shuffle items and return them to their slots"),
     PROJECTILE("<sprite:item/ender_pearl>", "Launch an item and show its impact"),
     LOOT("Diamond", "Reveal a hidden reward with a flash"),
-    MOTION("[steps=scramble~sparkle~dissolve]Legendary", "Sequence effects with ~ and layer lighting with +");
+    MOTION("[steps=scramble~sparkle~dissolve]Legendary", "Sequence effects with ~ and layer lighting with +"),
+    ;
 
     val id get() = name.lowercase()
 
     companion object {
         val byId = entries.associateBy { it.id }
-        val lighting = setOf("flare", "aurora", "wave", "pulse", "sparkle", "comet", "embers", "ripple",
-            "heartbeat", "lightning", "shine", "gradient", "cycle")
+        val lighting = setOf(
+            "flare", "aurora", "wave", "pulse", "sparkle", "comet", "embers", "ripple",
+            "heartbeat", "lightning", "shine", "gradient", "cycle",
+        )
     }
 }
 
 /** All bounds apply before expanding a timeline, also for player-dependent inputs. */
 class MotionSpec(id: String, data: String) {
     private val header = data.startsWith("[") && '=' in data.substringBefore(']')
-    private val options = if (!header) emptyMap() else data.substringAfter('[').substringBefore(']').split(",")
-        .associate { it.substringBefore('=') to it.substringAfter('=') }
+    private val options = if (!header) {
+        emptyMap()
+    } else {
+        data.substringAfter('[').substringBefore(']').split(",")
+            .associate { it.substringBefore('=') to it.substringAfter('=') }
+    }
     val source = if (header) data.substringAfter(']', "") else data
     private fun number(key: String, default: Int, range: IntRange): Int {
         val raw = options[key] ?: return default
@@ -83,15 +90,23 @@ class MotionSpec(id: String, data: String) {
 
     init {
         require(source.length <= 2048 && data.length <= 3072) { "Motion input too long" }
-        require(options.keys.all { it in setOf("ticks","delay","hold","repeat","width","ease","colors","space",
-            "direction","intensity","steps","cursor","symbols","style") }) { "Unknown motion option" }
-        require(options["direction"] in listOf(null,"forward","reverse") && easing in listOf("linear","smooth","in","out"))
+        require(
+            options.keys.all {
+                it in setOf(
+                    "ticks", "delay", "hold", "repeat", "width", "ease", "colors", "space",
+                    "direction", "intensity", "steps", "cursor", "symbols", "style",
+                )
+            },
+        ) { "Unknown motion option" }
+        require(options["direction"] in listOf(null, "forward", "reverse") && easing in listOf("linear", "smooth", "in", "out"))
         require(symbols.isNotEmpty() && symbols.length <= 48 && symbols.all { it in '!'..'~' && it !in "&<>$" })
-        require(phases.size <= 8 && phases.all { phase ->
-            phase.size <= 4 && phase.first() != "motion" &&
-                (phase.first() in Motion.byId || phase.first() in Motion.lighting) &&
-                phase.drop(1).all { it in Motion.lighting }
-        }) { "Use up to eight steps and layer only lighting effects" }
+        require(
+            phases.size <= 8 && phases.all { phase ->
+                phase.size <= 4 && phase.first() != "motion" &&
+                    (phase.first() in Motion.byId || phase.first() in Motion.lighting) &&
+                    phase.drop(1).all { it in Motion.lighting }
+            },
+        ) { "Use up to eight steps and layer only lighting effects" }
         require(style.length <= 3 && style.all { it in "lon" })
         require(colors.size in 2..6)
     }

@@ -8,7 +8,7 @@ internal class LegacyHud(
     private val timing: Int,
     private val styledChat: Boolean = true,
     private val title: Int = 0x45,
-    private val sender: Boolean = false
+    private val sender: Boolean = false,
 ) {
     fun decode(input: Payload, id: Int): HudPacket {
         if (id == chat) {

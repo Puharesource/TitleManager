@@ -12,9 +12,11 @@ fun main(args: Array<String>) {
             val history = selector.snapshot()
             val next = continueRotation(selector)
             val key = "SelectionStrategy.$strategy"
-            out.println("    $key to (SelectionHistory($key, ${history.previousId.literal()}, " +
-                "${history.sequenceAfterId.literal()}, setOf(${history.visitedIds.literals()}), " +
-                "${history.seededDraws}L) to listOf(${next.literals()})),")
+            out.println(
+                "    $key to (SelectionHistory($key, ${history.previousId.literal()}, " +
+                    "${history.sequenceAfterId.literal()}, setOf(${history.visitedIds.literals()}), " +
+                    "${history.seededDraws}L) to listOf(${next.literals()})),",
+            )
         }
         out.println(")")
 

@@ -7,7 +7,7 @@ private val elapsedUnits = mapOf(
     "h" to TitleManagerDuration.hours(1),
     "m" to TitleManagerDuration.minutes(1),
     "s" to TitleManagerDuration.seconds(1),
-    "ms" to TitleManagerDuration.milliseconds(1)
+    "ms" to TitleManagerDuration.milliseconds(1),
 )
 
 internal fun parseDuration(input: String): TitleManagerDuration {

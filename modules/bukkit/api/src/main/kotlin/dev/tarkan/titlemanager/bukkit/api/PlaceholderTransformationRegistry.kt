@@ -25,6 +25,6 @@ interface PlaceholderTransformationRegistry {
         owner: Plugin,
         name: String,
         validate: Consumer<List<String>>,
-        transform: BiFunction<String, List<String>, String>
+        transform: BiFunction<String, List<String>, String>,
     ): AutoCloseable
 }

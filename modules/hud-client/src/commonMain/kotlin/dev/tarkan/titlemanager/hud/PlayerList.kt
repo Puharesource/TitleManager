@@ -44,8 +44,11 @@ internal class Roster {
     fun apply(packet: PlayerListPacket) {
         when (packet) {
             is PlayerListPacket.HeaderFooter -> text = packet
+
             is PlayerListPacket.Add -> entries.putAll(packet.players)
+
             is PlayerListPacket.Remove -> packet.ids.forEach(entries::remove)
+
             is PlayerListPacket.Latency -> packet.updates.forEach { (id, ping) ->
                 entries[id]?.let { entries[id] = it.copy(ping = ping) }
             }
@@ -66,37 +69,47 @@ internal fun Payload.playerListPacket(version: String, id: Int): PlayerListPacke
 
     val packet = when (id) {
         header -> PlayerListPacket.HeaderFooter(text(), text())
+
         roster -> {
             // The simulation sends offline survival profiles without skins, chat keys or custom list names.
             val action = if (modern) byte() else varInt()
             val size = count()
             when (action) {
-                wire?.rosterFlags ?: 0 -> PlayerListPacket.Add(buildMap {
-                    repeat(size) {
-                        val id = uuid()
-                        val name = string()
-                        require(name.length <= 16 && varInt() == 0) { "Expected a plain game profile" }
-                        if (modern) require(byte() == 0) { "Unexpected chat session" }
-                        require(varInt() == 0) { "Expected survival mode" }
-                        if (modern) require(byte() == 1) { "Expected a listed player" }
-                        put(id, ListedPlayer(name, varInt()))
-                        require(byte() == 0) { "Unexpected list name" }
-                        if (version == "1.19" || version == "1.19.2") require(byte() == 0) { "Unexpected profile key" }
-                        if (action >= 0x7f) require(varInt() == 0) { "Unexpected list order" }
-                        if (action == 0xff) require(byte() in 0..1) { "Invalid hat flag" }
-                    }
-                })
-                if (modern) 0x10 else 2 -> PlayerListPacket.Latency(buildMap {
-                    repeat(size) { put(uuid(), varInt()) }
-                })
+                wire?.rosterFlags ?: 0 -> PlayerListPacket.Add(
+                    buildMap {
+                        repeat(size) {
+                            val id = uuid()
+                            val name = string()
+                            require(name.length <= 16 && varInt() == 0) { "Expected a plain game profile" }
+                            if (modern) require(byte() == 0) { "Unexpected chat session" }
+                            require(varInt() == 0) { "Expected survival mode" }
+                            if (modern) require(byte() == 1) { "Expected a listed player" }
+                            put(id, ListedPlayer(name, varInt()))
+                            require(byte() == 0) { "Unexpected list name" }
+                            if (version == "1.19" || version == "1.19.2") require(byte() == 0) { "Unexpected profile key" }
+                            if (action >= 0x7f) require(varInt() == 0) { "Unexpected list order" }
+                            if (action == 0xff) require(byte() in 0..1) { "Invalid hat flag" }
+                        }
+                    },
+                )
+
+                if (modern) 0x10 else 2 -> PlayerListPacket.Latency(
+                    buildMap {
+                        repeat(size) { put(uuid(), varInt()) }
+                    },
+                )
+
                 4 -> {
                     require(!modern)
                     PlayerListPacket.Remove(List(size) { uuid() })
                 }
+
                 else -> throw IllegalArgumentException("Unsupported player info action $action")
             }
         }
+
         wire?.remove ?: 0x3b -> if (modern) PlayerListPacket.Remove(List(count()) { uuid() }) else return null
+
         else -> return null
     }
     requireEnd()

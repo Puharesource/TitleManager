@@ -30,7 +30,7 @@ enum class CountdownState { IDLE, RUNNING, PAUSED, COMPLETED, CANCELLED }
 data class CountdownSnapshot(
     val state: CountdownState,
     val total: TitleManagerDuration,
-    val remaining: TitleManagerDuration
+    val remaining: TitleManagerDuration,
 ) {
     val elapsed = total - minOf(total, remaining)
     val active get() = state == CountdownState.RUNNING || state == CountdownState.PAUSED
@@ -81,7 +81,7 @@ data class CountdownCheckpoint(
     val savedAtMillis: Long,
     val pausedByDisconnect: Boolean,
     val deadlineMillis: Long?,
-    val originMillis: Long?
+    val originMillis: Long?,
 )
 
 /**
@@ -97,19 +97,18 @@ data class CountdownCheckpoint(
 class Countdown private constructor(
     private var timing: CountdownTiming,
     private val clock: CountdownClock,
-    private val onComplete: () -> Unit
+    private val onComplete: () -> Unit,
 ) {
     companion object {
         /** Follow the duration's clock. Pauses exclude time until [resume]. */
-        fun relative(duration: TitleManagerDuration, clock: CountdownClock, onComplete: () -> Unit = {}) =
-            Countdown(CountdownTiming.Relative(duration), clock, onComplete)
+        fun relative(duration: TitleManagerDuration, clock: CountdownClock, onComplete: () -> Unit = {}) = Countdown(CountdownTiming.Relative(duration), clock, onComplete)
 
         /** Use Unix milliseconds for both instants. Progress defaults to the time of [start]. */
         fun absolute(
             deadlineMillis: Long,
             clock: CountdownClock,
             startsAtMillis: Long? = null,
-            onComplete: () -> Unit = {}
+            onComplete: () -> Unit = {},
         ) = Countdown(CountdownTiming.Absolute(deadlineMillis, startsAtMillis), clock, onComplete)
     }
 
@@ -155,7 +154,11 @@ class Countdown private constructor(
     private var deadline = (timing as? CountdownTiming.Absolute)?.deadlineMillis
 
     fun checkpoint() = CountdownCheckpoint(
-        snapshot(), clock.epochMillis, pausedByDisconnect, deadline, origin.takeIf { isAbsolute }
+        snapshot(),
+        clock.epochMillis,
+        pausedByDisconnect,
+        deadline,
+        origin.takeIf { isAbsolute },
     )
 
     /** Restore silently. Only running elapsed durations spend time while offline. */
@@ -178,14 +181,19 @@ class Countdown private constructor(
         if (prior.state == CountdownState.PAUSED) return
         val current = when {
             restoredDeadline != null -> absoluteReading(restoredDeadline, sampledAt)
+
             durationClock == TitleManagerDuration.Clock.TICKS -> prior
+
             else -> {
                 val offline = (clock.epochMillis - saved.savedAtMillis).coerceIn(0, prior.remaining.quantity)
                 prior.copy(remaining = prior.remaining - TitleManagerDuration.milliseconds(offline))
             }
         }
-        if (current.remaining.quantity == 0L) end(current.copy(state = CountdownState.COMPLETED))
-        else reading = current
+        if (current.remaining.quantity == 0L) {
+            end(current.copy(state = CountdownState.COMPLETED))
+        } else {
+            reading = current
+        }
     }
 
     /** Keep the current run or final reading until the next reset or activation. */

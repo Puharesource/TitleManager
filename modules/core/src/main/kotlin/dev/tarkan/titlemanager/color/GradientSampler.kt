@@ -32,7 +32,7 @@ class GradientSampler internal constructor(private val sample: (Double) -> Int) 
             OklchColor(
                 blend(start.lightness, end.lightness),
                 blend(start.chroma, end.chroma),
-                hue
+                hue,
             ).rgb
         }
     }

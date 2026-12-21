@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.map
  */
 class AnimationTimeline<TItem> private constructor(
     val frames: List<TimelineFrame<TItem>>,
-    val isInfinite: Boolean
+    val isInfinite: Boolean,
 ) {
     val totalMilliseconds: Long? = if (isInfinite) {
         null
@@ -47,7 +47,7 @@ class AnimationTimeline<TItem> private constructor(
     companion object {
         fun <TItem> fromTimedItems(
             items: List<TimedItem<TItem>>,
-            isInfinite: Boolean = false
+            isInfinite: Boolean = false,
         ): AnimationTimeline<TItem> {
             val frames = mutableListOf<TimelineFrame<TItem>>()
             var startMilliseconds = 0L
@@ -72,7 +72,7 @@ class AnimationTimeline<TItem> private constructor(
 data class TimelineFrame<TItem>(
     val startMilliseconds: Long,
     val timing: Timing,
-    val item: TItem
+    val item: TItem,
 ) {
     val endMilliseconds: Long? = if (timing == Timing.never) {
         null
@@ -100,11 +100,9 @@ interface TimelineAnimation<TContext, TItem> : Animation<TContext, TItem> {
     fun singleIterationFramesWithTimings(context: TContext, isInfinite: Boolean = false): List<TimedItem<TItem>>
 
     /** Materialize timings once, evaluating live values only for the frame being displayed. */
-    fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> TItem>> =
-        singleIterationFramesWithTimings(context).map { frame -> TimedItem(frame.timing) { frame.item } }
+    fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> TItem>> = singleIterationFramesWithTimings(context).map { frame -> TimedItem(frame.timing) { frame.item } }
 
-    fun singleIterationTimeline(context: TContext, isInfinite: Boolean = false): AnimationTimeline<TItem> =
-        AnimationTimeline.fromTimedItems(singleIterationFramesWithTimings(context, isInfinite))
+    fun singleIterationTimeline(context: TContext, isInfinite: Boolean = false): AnimationTimeline<TItem> = AnimationTimeline.fromTimedItems(singleIterationFramesWithTimings(context, isInfinite))
 
     override fun singleIterationFlowWithTimings(context: TContext, isInfinite: Boolean): Flow<TimedItem<TItem>> = flow {
         for (item in singleIterationFramesWithTimings(context, isInfinite)) {
@@ -116,25 +114,20 @@ interface TimelineAnimation<TContext, TItem> : Animation<TContext, TItem> {
 
 private fun Timing.flowDelayMilliseconds(): Long = totalMilliseconds.toLong()
 
-internal fun <C, T> Animation<C, T>.asTimelineAnimation(): TimelineAnimation<C, T> =
-    this as? TimelineAnimation<C, T> ?: error("Animation does not expose deterministic timeline frames")
+internal fun <C, T> Animation<C, T>.asTimelineAnimation(): TimelineAnimation<C, T> = this as? TimelineAnimation<C, T> ?: error("Animation does not expose deterministic timeline frames")
 
 /** Sample a parsed message once, without starting playback or evaluating subsequent live values. */
-fun <C, T> Animation<C, T>.firstFrame(context: C): T? =
-    asTimelineAnimation().singleIterationRenderers(context, loop = false).firstOrNull()?.item?.invoke()
+fun <C, T> Animation<C, T>.firstFrame(context: C): T? = asTimelineAnimation().singleIterationRenderers(context, loop = false).firstOrNull()?.item?.invoke()
 
 /** Map both scheduled and sampled frames without eagerly evaluating live placeholders. */
 fun <C, A, B> Animation<C, A>.mapFrames(transform: (A) -> B): TimelineAnimation<C, B> {
     val source = asTimelineAnimation()
     return object : TimelineAnimation<C, B> {
         override val refreshWhileVisible = source.refreshWhileVisible
-        override fun singleIterationFlowWithTimings(context: C, isInfinite: Boolean) =
-            source.singleIterationFlowWithTimings(context, isInfinite).map { TimedItem(it.timing, transform(it.item)) }
+        override fun singleIterationFlowWithTimings(context: C, isInfinite: Boolean) = source.singleIterationFlowWithTimings(context, isInfinite).map { TimedItem(it.timing, transform(it.item)) }
 
-        override fun singleIterationFramesWithTimings(context: C, isInfinite: Boolean) =
-            source.singleIterationFramesWithTimings(context, isInfinite).map { TimedItem(it.timing, transform(it.item)) }
+        override fun singleIterationFramesWithTimings(context: C, isInfinite: Boolean) = source.singleIterationFramesWithTimings(context, isInfinite).map { TimedItem(it.timing, transform(it.item)) }
 
-        override fun singleIterationRenderers(context: C, loop: Boolean) =
-            source.singleIterationRenderers(context, loop).map { TimedItem(it.timing) { transform(it.item()) } }
+        override fun singleIterationRenderers(context: C, loop: Boolean) = source.singleIterationRenderers(context, loop).map { TimedItem(it.timing) { transform(it.item()) } }
     }
 }

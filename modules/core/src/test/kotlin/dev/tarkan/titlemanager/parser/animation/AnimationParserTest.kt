@@ -10,8 +10,8 @@ import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
-import kotlin.test.assertEquals
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class AnimationParserTest {
     private lateinit var variablePlaceholderRegistry: VariablePlaceholderRegistry<Unit>
@@ -27,7 +27,6 @@ class AnimationParserTest {
         }
 
         animationPlaceholderRegistry = AnimationPlaceholderRegistry.build {
-
         }
 
         intermediaryParser = IntermediaryParser()
@@ -38,7 +37,7 @@ class AnimationParserTest {
         val registry = AnimationPlaceholderRegistry.build<Unit> { addCoreAnimationPlaceholders() }
         val parser = AnimationParser(variablePlaceholderRegistry, registry)
         for (effect in listOf("marquee:[0;10;0][1]", "text_write:", "text_delete:")) {
-            val line = intermediaryParser.parseLine("\${${effect}&a&l}Ready")
+            val line = intermediaryParser.parseLine("\${$effect&a&l}Ready")
             assertEquals("Ready", parser.parseAnimation(line).firstFrame(Unit))
         }
     }

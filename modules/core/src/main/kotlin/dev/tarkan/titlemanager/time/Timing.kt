@@ -11,8 +11,7 @@ import kotlin.time.ExperimentalTime
  * @property stayMilliseconds The duration for which the event stays visible, in milliseconds.
  * @property fadeOutMilliseconds The duration for the fade-out effect, in milliseconds.
  */
-data class Timing(val fadeInMilliseconds: UInt, val stayMilliseconds: UInt, val fadeOutMilliseconds: UInt) :
-    Comparable<Timing> {
+data class Timing(val fadeInMilliseconds: UInt, val stayMilliseconds: UInt, val fadeOutMilliseconds: UInt) : Comparable<Timing> {
     companion object {
         private val TIMED_STRING_REGEX = Regex("""^\[(\d+);(\d+);(\d+)\](.*)$""")
 
@@ -32,8 +31,7 @@ data class Timing(val fadeInMilliseconds: UInt, val stayMilliseconds: UInt, val 
          * @param scale A multiplier to apply to the duration.
          * @return A new [Timing] instance.
          */
-        fun createStatic(stayMilliseconds: UInt, scale: UInt = 1u): Timing =
-            Timing(0u, stayMilliseconds, 0u) * scale
+        fun createStatic(stayMilliseconds: UInt, scale: UInt = 1u): Timing = Timing(0u, stayMilliseconds, 0u) * scale
 
         /**
          * Splits a string into a [Timing] and the remaining text based on a specific format.
@@ -46,17 +44,15 @@ data class Timing(val fadeInMilliseconds: UInt, val stayMilliseconds: UInt, val 
             val timing = Timing(
                 fadeInMilliseconds = parseTimingValue(match.groups[1]?.value),
                 stayMilliseconds = parseTimingValue(match.groups[2]?.value),
-                fadeOutMilliseconds = parseTimingValue(match.groups[3]?.value)
+                fadeOutMilliseconds = parseTimingValue(match.groups[3]?.value),
             )
             val text = match.groups[4]?.value ?: ""
 
             return timing to text
         }
 
-        private fun parseTimingValue(value: String?): UInt {
-            return value?.toUIntOrNull()
-                ?: throw IllegalArgumentException("Timing values must be unsigned 32-bit integers")
-        }
+        private fun parseTimingValue(value: String?): UInt = value?.toUIntOrNull()
+            ?: throw IllegalArgumentException("Timing values must be unsigned 32-bit integers")
 
         /**
          * Creates a [Timing] instance by converting durations from a specific unit to milliseconds.
@@ -74,7 +70,7 @@ data class Timing(val fadeInMilliseconds: UInt, val stayMilliseconds: UInt, val 
             stay: UInt,
             fadeOut: UInt,
             sourceDurationUnit: DurationUnit,
-            scale: UInt = 1u
+            scale: UInt = 1u,
         ): Timing {
             val convertedFadeIn =
                 Duration.convert(fadeIn.toDouble(), sourceDurationUnit, DurationUnit.MILLISECONDS).toUInt()
@@ -97,13 +93,11 @@ data class Timing(val fadeInMilliseconds: UInt, val stayMilliseconds: UInt, val 
      * @param other The other [Timing] instance.
      * @return A new [Timing] instance with the maximum durations for each phase.
      */
-    fun maxOf(other: Timing): Timing {
-        return Timing(
-            maxOf(fadeInMilliseconds, other.fadeInMilliseconds),
-            maxOf(stayMilliseconds, other.stayMilliseconds),
-            maxOf(fadeOutMilliseconds, other.fadeOutMilliseconds)
-        )
-    }
+    fun maxOf(other: Timing): Timing = Timing(
+        maxOf(fadeInMilliseconds, other.fadeInMilliseconds),
+        maxOf(stayMilliseconds, other.stayMilliseconds),
+        maxOf(fadeOutMilliseconds, other.fadeOutMilliseconds),
+    )
 
     /**
      * Computes the minimum of this timing and another timing for each phase.
@@ -111,13 +105,11 @@ data class Timing(val fadeInMilliseconds: UInt, val stayMilliseconds: UInt, val 
      * @param other The other [Timing] instance.
      * @return A new [Timing] instance with the minimum durations for each phase.
      */
-    fun minOf(other: Timing): Timing {
-        return Timing(
-            minOf(fadeInMilliseconds, other.fadeInMilliseconds),
-            minOf(stayMilliseconds, other.stayMilliseconds),
-            minOf(fadeOutMilliseconds, other.fadeOutMilliseconds)
-        )
-    }
+    fun minOf(other: Timing): Timing = Timing(
+        minOf(fadeInMilliseconds, other.fadeInMilliseconds),
+        minOf(stayMilliseconds, other.stayMilliseconds),
+        minOf(fadeOutMilliseconds, other.fadeOutMilliseconds),
+    )
 
     /**
      * Multiplies this timing by another timing, scaling each phase independently.
@@ -125,13 +117,11 @@ data class Timing(val fadeInMilliseconds: UInt, val stayMilliseconds: UInt, val 
      * @param other The other [Timing] instance.
      * @return A new [Timing] instance with scaled durations.
      */
-    operator fun times(other: Timing): Timing {
-        return Timing(
-            fadeInMilliseconds.multiplyTiming(other.fadeInMilliseconds),
-            stayMilliseconds.multiplyTiming(other.stayMilliseconds),
-            fadeOutMilliseconds.multiplyTiming(other.fadeOutMilliseconds)
-        )
-    }
+    operator fun times(other: Timing): Timing = Timing(
+        fadeInMilliseconds.multiplyTiming(other.fadeInMilliseconds),
+        stayMilliseconds.multiplyTiming(other.stayMilliseconds),
+        fadeOutMilliseconds.multiplyTiming(other.fadeOutMilliseconds),
+    )
 
     /**
      * Multiplies this timing by a scalar value, scaling all phases equally.
@@ -139,13 +129,11 @@ data class Timing(val fadeInMilliseconds: UInt, val stayMilliseconds: UInt, val 
      * @param other The scalar value to multiply.
      * @return A new [Timing] instance with scaled durations.
      */
-    operator fun times(other: UInt): Timing {
-        return Timing(
-            fadeInMilliseconds.multiplyTiming(other),
-            stayMilliseconds.multiplyTiming(other),
-            fadeOutMilliseconds.multiplyTiming(other)
-        )
-    }
+    operator fun times(other: UInt): Timing = Timing(
+        fadeInMilliseconds.multiplyTiming(other),
+        stayMilliseconds.multiplyTiming(other),
+        fadeOutMilliseconds.multiplyTiming(other),
+    )
 
     private fun UInt.multiplyTiming(other: UInt): UInt {
         val product = toULong() * other.toULong()

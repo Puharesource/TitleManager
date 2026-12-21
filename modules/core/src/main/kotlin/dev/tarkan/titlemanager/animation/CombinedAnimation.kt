@@ -13,13 +13,12 @@ import kotlinx.coroutines.flow.debounce
  * @param TContext The type of context required to execute the animations.
  * @property animations The list of animations to combine.
  */
-class CombinedAnimation<TContext>(internal val animations: List<Animation<TContext, String>>) :
-    TimelineAnimation<TContext, String> by ParallelAnimation(animations, String::plus)
+class CombinedAnimation<TContext>(internal val animations: List<Animation<TContext, String>>) : TimelineAnimation<TContext, String> by ParallelAnimation(animations, String::plus)
 
 /** Preserve frame values until the caller chooses how to compose them. */
 class ParallelAnimation<TContext, TItem>(
     private val animations: List<Animation<TContext, TItem>>,
-    private val append: (TItem, TItem) -> TItem
+    private val append: (TItem, TItem) -> TItem,
 ) : TimelineAnimation<TContext, TItem> {
     override val refreshWhileVisible = animations.any { it.refreshWhileVisible }
 
@@ -60,7 +59,7 @@ class ParallelAnimation<TContext, TItem>(
     private fun <T> merge(
         timelines: List<AnimationTimeline<T>>,
         isInfinite: Boolean,
-        join: (List<TimelineFrame<T>>) -> T
+        join: (List<TimelineFrame<T>>) -> T,
     ): List<TimedItem<T>> {
         if (timelines.any { it.frames.isEmpty() }) {
             return emptyList()

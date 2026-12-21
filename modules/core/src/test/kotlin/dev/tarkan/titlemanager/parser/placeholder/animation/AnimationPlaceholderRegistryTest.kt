@@ -9,8 +9,8 @@ import dev.tarkan.titlemanager.test.utils.TestFixtures
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
-import kotlin.test.assertEquals
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class AnimationPlaceholderRegistryTest {
     private lateinit var variablePlaceholderRegistry: VariablePlaceholderRegistry<Unit>
@@ -24,7 +24,6 @@ class AnimationPlaceholderRegistryTest {
             addSimple("var2") { "Variable #2" }
             addSimple("var3") { "Variable #3" }
         }
-
 
         animationPlaceholderRegistry = AnimationPlaceholderRegistry.build {
             addSimple("countdown", dataSerializer = IntAnimationDataSerializer) { n ->
@@ -58,7 +57,7 @@ class AnimationPlaceholderRegistryTest {
 
         assertEquals(
             setOf("countdown", "text_write", "text_delete", "marquee", "shine") + dev.tarkan.titlemanager.animation.Motion.byId.keys,
-            registry.keys
+            registry.keys,
         )
     }
 }

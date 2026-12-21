@@ -3,8 +3,8 @@ package dev.tarkan.titlemanager.parser
 import dev.tarkan.titlemanager.test.utils.TestFixtures
 import dev.tarkan.titlemanager.time.Timing
 import kotlin.test.BeforeTest
-import kotlin.test.assertEquals
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class IntermediaryParserTest {
     private lateinit var intermediaryParser: IntermediaryParser
@@ -13,7 +13,6 @@ class IntermediaryParserTest {
     fun setUp() {
         intermediaryParser = IntermediaryParser()
     }
-
 
     @Test
     fun `parseLine with no timings expects previous timing and provided text`() {
@@ -66,7 +65,7 @@ class IntermediaryParserTest {
             Timing.createStatic(1u),
             Timing(1u, 2u, 3u),
             Timing(4u, 5u, 6u),
-            Timing(4u, 5u, 6u)
+            Timing(4u, 5u, 6u),
         )
 
         assertEquals(expectedTimings.size, parsedFileLines.size)
@@ -85,14 +84,14 @@ class IntermediaryParserTest {
             second
             [1;2;3]third
             fourth
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         val expectedTimings = listOf(
             Timing.createStatic(50u),
             Timing.createStatic(50u),
             Timing(50u, 100u, 150u),
-            Timing(50u, 100u, 150u)
+            Timing(50u, 100u, 150u),
         )
 
         assertEquals(expectedTimings.size, parsedFileLines.size)

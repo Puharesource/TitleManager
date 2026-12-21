@@ -32,8 +32,14 @@ class HudPreview {
     }
 
     fun bossBar(text: String, progress: Double, color: String, style: String = "solid") {
-        val bar = BossBar("preview", text, progress.coerceIn(0.0, 1.0).toFloat(),
-            color.uppercase(), style.uppercase().replace('-', '_'), BossBarEffects())
+        val bar = BossBar(
+            "preview",
+            text,
+            progress.coerceIn(0.0, 1.0).toFloat(),
+            color.uppercase(),
+            style.uppercase().replace('-', '_'),
+            BossBarEffects(),
+        )
         client.applyHud(BossBarPacket.Add(bar))
     }
 
@@ -41,9 +47,13 @@ class HudPreview {
         require(names.size == latency.size)
         client.playerListOpen = true
         client.applyHud(PlayerListPacket.HeaderFooter(header, footer))
-        client.applyHud(PlayerListPacket.Add(names.indices.associate {
-            names[it] to ListedPlayer(names[it], latency[it])
-        }))
+        client.applyHud(
+            PlayerListPacket.Add(
+                names.indices.associate {
+                    names[it] to ListedPlayer(names[it], latency[it])
+                },
+            ),
+        )
     }
 
     val title get() = client.title
@@ -71,7 +81,9 @@ private fun shineColor(rgb: Int, distance: Double, radius: Double): String {
     val light = (1 + cos(PI * (distance / radius).coerceIn(-1.0, 1.0))) / 2
     fun brighten(channel: Int): Int = (channel + (255 - channel) * light).roundToInt()
     return TitleManagerCoreApi.legacyRgbColorCode(
-        brighten(rgb shr 16 and 255), brighten(rgb shr 8 and 255), brighten(rgb and 255)
+        brighten(rgb shr 16 and 255),
+        brighten(rgb shr 8 and 255),
+        brighten(rgb and 255),
     )
 }
 
@@ -87,8 +99,13 @@ private fun cipherGlyph(glyph: String, index: Int): String {
 /** Emit the actual animation file, so downloads and browser timelines use identical input. */
 @JsExport
 fun previewAnimation(
-    text: String, colors: Array<String>, space: String, motion: String, ticks: Int, format: String,
-    splitAt: Int = 0
+    text: String,
+    colors: Array<String>,
+    space: String,
+    motion: String,
+    ticks: Int,
+    format: String,
+    splitAt: Int = 0,
 ): String {
     require(text.length in 1..48 && colors.size in 2..6 && ticks in 1..100)
     val ends = graphemeEnds(text)
@@ -131,46 +148,54 @@ fun previewAnimation(
         val step = progress * (steps - 1)
         val line = if (motion == "Pulse") {
             sample((1 - cos(2 * PI * phase)) / 2) + format + text
-        } else buildString {
-            for (i in glyphs.indices) {
-                val glyph = glyphs[i]
-                var letter = glyph
-                val color = when (motion) {
-                    "Shine" -> {
-                        val center = (glyphs.lastIndex + 2 * radius) * progress - radius
-                        shineColor(rgb[i], i - center, radius)
+        } else {
+            buildString {
+                for (i in glyphs.indices) {
+                    val glyph = glyphs[i]
+                    var letter = glyph
+                    val color = when (motion) {
+                        "Shine" -> {
+                            val center = (glyphs.lastIndex + 2 * radius) * progress - radius
+                            shineColor(rgb[i], i - center, radius)
+                        }
+
+                        "Flare" -> {
+                            // The light opens out from the middle, with four still steps at each end.
+                            val travel = ((step - 4) / (steps - 9)).coerceIn(0.0, 1.0)
+                            val middle = if (split) splitAt - 0.5 else glyphs.lastIndex / 2.0
+                            val reach = maxOf(middle, glyphs.lastIndex - middle)
+                            val front = (reach + 2 * radius) * travel - radius
+                            shineColor(rgb[i], abs(i - middle) - front, radius)
+                        }
+
+                        "Aurora" -> {
+                            val distance = abs(i - glyphs.lastIndex / 2.0) / glyphs.size
+                            sample((1 - cos(2 * PI * (distance - phase))) / 2)
+                        }
+
+                        "Wave" -> {
+                            val position = i.toDouble() / maxOf(1, glyphs.lastIndex) + 2 * phase
+                            sample(1 - abs(position % 2 - 1))
+                        }
+
+                        "Decode" -> {
+                            // One substitution per letter, then a soft reveal and time to read.
+                            val travel = (step / (steps - 7)).coerceAtMost(1.0)
+                            val distance = (glyphs.lastIndex + 2 * radius) * travel - radius - i
+                            if (distance in -2.0..<0.0) letter = cipherGlyph(glyph, i)
+                            shineColor(rgb[i], distance, radius)
+                        }
+
+                        "Type" -> {
+                            // Hold the complete title at the seam and erase by whole graphemes.
+                            if (i > abs(step - (steps - 1) / 2.0).toInt()) break
+                            stops[i]
+                        }
+
+                        else -> stops[i]
                     }
-                    "Flare" -> {
-                        // The light opens out from the middle, with four still steps at each end.
-                        val travel = ((step - 4) / (steps - 9)).coerceIn(0.0, 1.0)
-                        val middle = if (split) splitAt - 0.5 else glyphs.lastIndex / 2.0
-                        val reach = maxOf(middle, glyphs.lastIndex - middle)
-                        val front = (reach + 2 * radius) * travel - radius
-                        shineColor(rgb[i], abs(i - middle) - front, radius)
-                    }
-                    "Aurora" -> {
-                        val distance = abs(i - glyphs.lastIndex / 2.0) / glyphs.size
-                        sample((1 - cos(2 * PI * (distance - phase))) / 2)
-                    }
-                    "Wave" -> {
-                        val position = i.toDouble() / maxOf(1, glyphs.lastIndex) + 2 * phase
-                        sample(1 - abs(position % 2 - 1))
-                    }
-                    "Decode" -> {
-                        // One substitution per letter, then a soft reveal and time to read.
-                        val travel = (step / (steps - 7)).coerceAtMost(1.0)
-                        val distance = (glyphs.lastIndex + 2 * radius) * travel - radius - i
-                        if (distance in -2.0..<0.0) letter = cipherGlyph(glyph, i)
-                        shineColor(rgb[i], distance, radius)
-                    }
-                    "Type" -> {
-                        // Hold the complete title at the seam and erase by whole graphemes.
-                        if (i > abs(step - (steps - 1) / 2.0).toInt()) break
-                        stops[i]
-                    }
-                    else -> stops[i]
+                    append(color).append(format).append(letter)
                 }
-                append(color).append(format).append(letter)
             }
         }
         // Split the rest around the sweep so the three compass messages have equal time.
@@ -179,7 +204,9 @@ fun previewAnimation(
                 0, count - 1 -> SWEEP_FRAMES
                 else -> frame * SWEEP_FRAMES / (count - 2) - (frame - 1) * SWEEP_FRAMES / (count - 2)
             }
-        } else boundary(frame + 1) - boundary(frame)
+        } else {
+            boundary(frame + 1) - boundary(frame)
+        }
         "[0;${stay * ticks};0]" + line.replace('§', '&')
     }
 }

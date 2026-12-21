@@ -5,8 +5,8 @@ import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.test.runTest
-import kotlin.test.assertEquals
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class StaticAnimationTest {
     @Test
@@ -30,7 +30,7 @@ class StaticAnimationTest {
     fun `flow combined items expects correct items`() = runTest {
         val firstItems: List<TimedItem<String>> = listOf(
             TimedItem(Timing.createStatic(3000u), "hello"),
-            TimedItem(Timing.createStatic(1000u), "bye")
+            TimedItem(Timing.createStatic(1000u), "bye"),
         )
 
         val secondItems: List<TimedItem<String>> = listOf(

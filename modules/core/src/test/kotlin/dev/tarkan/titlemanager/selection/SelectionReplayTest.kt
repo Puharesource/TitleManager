@@ -12,14 +12,16 @@ class SelectionReplayTest {
     private val entries = listOf(
         SelectionEntry("welcome", Greeting("Hello", "Come in")),
         SelectionEntry("return", Greeting("Hello", "Come in"), weight = 2.5),
-        SelectionEntry("event", Greeting("Event", "Starting soon"), weight = 0.5)
+        SelectionEntry("event", Greeting("Event", "Starting soon"), weight = 0.5),
     )
 
     @Test
     fun `interleaved consumers and empty attempts do not change either seeded replay`() {
         for (strategy in SelectionStrategy.entries) {
             fun selector(seed: Long) = TitleManagerSelector<Greeting>(
-                strategy = strategy, avoidRepeats = true, seed = seed
+                strategy = strategy,
+                avoidRepeats = true,
+                seed = seed,
             )
 
             val first = selector(42)

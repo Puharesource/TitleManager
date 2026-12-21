@@ -30,7 +30,7 @@ class PlayerListTest {
                 "380201faa5dca3c3d4354bae1bdde9e5a14b3bc502",
                 "47072248656c6c6f22022222",
                 "47022222022222",
-                "38040110920508d5d83eed93d292f193afe7d7"
+                "38040110920508d5d83eed93d292f193afe7d7",
             ),
             "1.20.4" to listOf(
                 "3c3f01faa5dca3c3d4354bae1bdde9e5a14b3b03426f62000000010000",
@@ -38,8 +38,8 @@ class PlayerListTest {
                 "3c1001faa5dca3c3d4354bae1bdde9e5a14b3bc502",
                 "6a08000548656c6c6f080000",
                 "6a080000080000",
-                "3b0110920508d5d83eed93d292f193afe7d7"
-            )
+                "3b0110920508d5d83eed93d292f193afe7d7",
+            ),
         )) {
             val client = Client(version)
             stream.take(4).forEach { client.receive(it) }
@@ -66,7 +66,7 @@ class PlayerListTest {
             "6a08000008000000", // trailing byte
             "3c100110920508d5d83eed93d292f193afe7d7c5", // incomplete ping
             "3b0110920508", // incomplete UUID
-            "38040110920508d5d83eed93d292f193afe7d7" // wrong version
+            "38040110920508d5d83eed93d292f193afe7d7", // wrong version
         )) {
             kotlin.test.assertFailsWith<IllegalArgumentException> { client.receive(packet) }
             assertEquals(previous, client.playerList)

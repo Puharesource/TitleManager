@@ -74,7 +74,6 @@ publishing {
             artifact(dokkaJavadocJar)
             artifactId = "titlemanager-bukkit-api"
 
-
             pom {
                 name.set("TitleManager Bukkit API")
                 description.set("Public Bukkit API for integrating with TitleManager.")
