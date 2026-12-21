@@ -5,7 +5,7 @@ plugins {
 kotlin {
     jvmToolchain(25)
     jvm {
-        mainRun { mainClass.set("QuestPanelKt") }
+        mainRun { mainClass.set("JavaEffect") }
     }
     js { nodejs() }
 

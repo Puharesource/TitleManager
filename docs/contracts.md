@@ -42,6 +42,10 @@ The default command fails if a target is unavailable. The Linux docs job explici
 - [Minecraft formatting](../minecraft/formatting/README.md) runs its common fixtures on JVM and Node, checks them against Adventure on JVM, and uses the same JS tests in Chromium in the docs job. Its [external example](../scripts/contracts/consumer/formatting) checks the published library with only Text and Kotlin dependencies. Core re-exports the existing Minecraft Rich text types and is classified as a Minecraft compatibility library. Engine projects cannot depend on Core.
 - The [Titles-only server](../minecraft/platform/README.md) consumes the published Minecraft platform SPI. The external build runs it on the JVM, compiles it for JavaScript and checks both dependency graphs for server or unrelated dependencies. Run `./gradlew :minecraft:platform:allTests` for the shared JVM and Node checks.
 
+## Animation extensions
+
+The [Animation consumer](../engine/animation/README.md#register-and-test-extensions) runs external Kotlin and Java providers, including two previews with a shared scheduler, a third-party renderer and owner removal. Node runs a separate provider against the ES module. The three-target presentation comparison registers an effect, prepares it, closes the owner and engine, then samples the caller's retained timeline.
+
 ## Calls from an installed plugin
 
 The Bukkit plugin relocates Kotlin classes inside its JAR. Consumers compile against unshaded signatures. A signature that names a relocated class can compile successfully and then throw `NoSuchMethodError` on first use.

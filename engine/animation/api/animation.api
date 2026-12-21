@@ -9,6 +9,27 @@ public final class dev/tarkan/titlemanager/engine/animation/AnimationDefinition 
 	public final fun startAt (J)Ldev/tarkan/titlemanager/engine/animation/AnimationInstance;
 }
 
+public abstract interface class dev/tarkan/titlemanager/engine/animation/AnimationEffect {
+	public abstract fun create (Ldev/tarkan/titlemanager/engine/text/RichText;J)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
+}
+
+public final class dev/tarkan/titlemanager/engine/animation/AnimationEngine : java/lang/AutoCloseable {
+	public fun <init> ()V
+	public fun <init> (Ldev/tarkan/titlemanager/engine/animation/AnimationScheduler;)V
+	public fun close ()V
+	public final fun define (Ljava/lang/String;Ldev/tarkan/titlemanager/engine/text/RichText;J)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
+	public final fun effect (Ljava/lang/String;)Ldev/tarkan/titlemanager/engine/animation/AnimationEffect;
+	public final fun find (Ldev/tarkan/titlemanager/engine/animation/ExtensionPoint;Ljava/lang/String;)Ljava/lang/Object;
+	public final fun owner ()Ldev/tarkan/titlemanager/engine/animation/AnimationEngine$Owner;
+	public final fun play (Ljava/lang/String;Ldev/tarkan/titlemanager/engine/text/RichText;JJLdev/tarkan/titlemanager/engine/animation/FrameSink;)Ljava/lang/AutoCloseable;
+}
+
+public final class dev/tarkan/titlemanager/engine/animation/AnimationEngine$Owner : java/lang/AutoCloseable {
+	public fun close ()V
+	public final fun effect (Ljava/lang/String;Ldev/tarkan/titlemanager/engine/animation/AnimationEffect;[Ljava/lang/String;)V
+	public final fun register (Ldev/tarkan/titlemanager/engine/animation/ExtensionPoint;Ljava/lang/String;Ljava/lang/Object;[Ljava/lang/String;)V
+}
+
 public final class dev/tarkan/titlemanager/engine/animation/AnimationFrame {
 	public fun <init> (Ldev/tarkan/titlemanager/engine/text/RichText;Ljava/lang/Long;)V
 	public final fun getContent ()Ldev/tarkan/titlemanager/engine/text/RichText;
@@ -20,9 +41,32 @@ public final class dev/tarkan/titlemanager/engine/animation/AnimationInstance : 
 	public final fun frameAt (J)Ldev/tarkan/titlemanager/engine/animation/AnimationFrame;
 }
 
+public abstract interface class dev/tarkan/titlemanager/engine/animation/AnimationScheduler {
+	public abstract fun schedule (JLdev/tarkan/titlemanager/engine/animation/AnimationWake;)Ljava/lang/AutoCloseable;
+}
+
+public abstract interface class dev/tarkan/titlemanager/engine/animation/AnimationWake {
+	public abstract fun resume (J)V
+}
+
 public final class dev/tarkan/titlemanager/engine/animation/Animations {
 	public static final fun typewriter (Ldev/tarkan/titlemanager/engine/text/RichText;J)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
 	public static final fun typewriter (Ljava/lang/String;J)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
+}
+
+public final class dev/tarkan/titlemanager/engine/animation/ExtensionPoint {
+	public fun <init> ()V
+}
+
+public abstract interface class dev/tarkan/titlemanager/engine/animation/FrameSink {
+	public abstract fun display (Ldev/tarkan/titlemanager/engine/text/RichText;)V
+}
+
+public final class dev/tarkan/titlemanager/engine/animation/ManualAnimationScheduler : dev/tarkan/titlemanager/engine/animation/AnimationScheduler {
+	public fun <init> ()V
+	public final fun advanceTo (J)V
+	public final fun getPendingCount ()I
+	public fun schedule (JLdev/tarkan/titlemanager/engine/animation/AnimationWake;)Ljava/lang/AutoCloseable;
 }
 
 public abstract interface class dev/tarkan/titlemanager/engine/animation/PreparedAnimation {
