@@ -52,6 +52,7 @@ import org.bukkit.plugin.ServicePriority
 import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
+import org.mockbukkit.mockbukkit.world.WorldMock
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.InputStreamReader
@@ -112,6 +113,10 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
         mockkStatic(PlaceholderAPI::class)
 
         try {
+            // The async render may span many scheduler ticks. Keep the world at noon.
+            server.addWorld(object : WorldMock() {
+                override fun getTime() = 6000L
+            }.apply { name = "world" })
             MockBukkit.createMockPlugin("PlaceholderAPI")
             every { PlaceholderAPI.setPlaceholders(any<Player>(), any<String>()) } answers {
                 secondArg<String>().replace("%placeholder_test%", "PAPI")
@@ -148,7 +153,6 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
             server.addPlayer(hiddenPlayer)
             val player = CapturingPlayerMock(server, "Alice")
             player.displayName(Component.text("Fancy Alice"))
-            player.world.time = 6000L
             server.addPlayer(player)
             player.hidePlayer(plugin, hiddenPlayer)
             GlobalContext.get().get<PlayerContextManager>().getContext(player).setConfigPlayerList()
@@ -158,7 +162,7 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
                 assertEquals(expectedHeader, header)
                 assertTrue(legacyHeader.contains("§#ff0000Red") || legacyHeader.contains("§x§f§f§0§0§0§0Red") || legacyHeader.contains("§cRed"))
                 assertTrue(footer.startsWith("Fancy Alice|Fancy Alice|Fancy Alice|Fancy Alice|"), footer)
-                assertTrue(footer.contains("|12:00|12:00 AM|0|1,234.5|1,234.5|Admin|Admin|"), footer)
+                assertTrue(footer.contains("|6000|12:00|12:00 AM|0|1,234.5|1,234.5|Admin|Admin|"), footer)
                 assertTrue(legacyFooter.contains("§aAdmin"))
                 assertTrue(footer.contains("|20.0|20.0|20.0|20.0, 20.0, 20.0|20.0, 20.0, 20.0| TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0"))
                 assertTrue(footer.endsWith("|Go"))

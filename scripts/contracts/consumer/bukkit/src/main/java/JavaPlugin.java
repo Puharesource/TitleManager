@@ -81,6 +81,11 @@ public final class JavaPlugin {
             }
             KotlinPluginKt.checkInstalled(owner, player, manager);
         }
+        var list = manager.getPlayerLists().show(player, "Lobby", "");
+        KotlinPlayerListsKt.checkPlayerLists(manager, player);
+        if (!list.isClosed()) {
+            throw new AssertionError("Replaced Java Player list is still open");
+        }
         var quest = manager.getActionbars().send(player, "Quest");
         KotlinActionbarsKt.checkActionbars(manager, player);
         if (!quest.isClosed()) {

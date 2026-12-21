@@ -7,6 +7,7 @@ import dev.tarkan.titlemanager.bukkit.extensions.formatWorldMinute
 import dev.tarkan.titlemanager.bukkit.extensions.worldMinute
 import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.plugin.builtInArity
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
 import dev.tarkan.titlemanager.parser.IntermediaryParser
@@ -243,7 +244,16 @@ internal class BuiltInPlaceholders(
         }
 
         private fun bind(node: IntermediaryVariablePlaceholderNode): Refresh {
-            val id = registry[node.id]?.id ?: return Refresh.EXTERNAL
+            val id = registry[node.id]?.id ?: run {
+                // A fixed account name stays fixed through built-in text operations.
+                // Registered aliases (including literal pipes) take precedence above.
+                if (node.data != null || '|' !in node.id) return Refresh.EXTERNAL
+                val parts = node.id.split('|')
+                if (registry[parts.first()]?.id != "name" || parts.drop(1).any { it !in builtInArity }) {
+                    return Refresh.EXTERNAL
+                }
+                return Refresh.ONCE
+            }
             if (id == "online-players" && config.usingBungeeCord && !node.data.isNullOrBlank()) return Refresh.EXTERNAL
             val definition = definitions[id] ?: return Refresh.EXTERNAL
             val key = definition.bind(player)

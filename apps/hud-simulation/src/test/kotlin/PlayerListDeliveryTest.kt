@@ -3,6 +3,10 @@ package dev.tarkan.titlemanager.simulation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+internal const val styledPlayerListReference =
+    "0a080005636f6c6f720005677265656e08000474657874000c48656c6c6f0a0a416c69636500" +
+        "0a010004626f6c640108000474657874000342796500"
+
 class PlayerListDeliveryTest {
     @Test
     fun `changing and clearing individual fields preserves the other field and both rosters`() {
@@ -143,8 +147,7 @@ class PlayerListDeliveryTest {
             val packet = packets("Alice").single()
             assertEquals(0x6a, packet.id)
             assertEquals(
-                "0a080005636f6c6f720005677265656e08000474657874000c48656c6c6f0a0a416c69636500" +
-                    "0a010004626f6c640108000474657874000342796500",
+                styledPlayerListReference,
                 packet.payload.toHexString(),
             )
         }
