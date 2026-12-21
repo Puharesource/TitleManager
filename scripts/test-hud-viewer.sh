@@ -35,6 +35,7 @@ icons:
   portrait: {head: '%{player}', fallback: 'Face'}
 YAML
 (cd "$staging" && zip -q rich-text.zip icons.yml)
+(cd skills/titlemanager-minecraft-config/examples/dispatch && zip -qr "$staging/dispatch.zip" .)
 for design in classic ravnborg; do
   (cd "skills/titlemanager-minecraft-config/examples/designs/$design" && zip -qr "$staging/$design.zip" .)
 done

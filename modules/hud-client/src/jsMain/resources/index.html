@@ -95,6 +95,10 @@
             </div>
             <p id="exportFiles"></p>
             <details>
+              <summary>Offline diagnostics</summary>
+              <ul id="diagnostics"></ul>
+            </details>
+            <details>
               <summary>Simulation and defaults</summary>
               <p>Alice joins for the first time and Bob returns. Choose a player above the HUD.
                 Inspect simulated Vault balances, PlaceholderAPI ranks and the BungeeCord lobby count under Integrations.
@@ -170,6 +174,7 @@
     <div role="alert"></div>
     <div class="bar">
       <button class="push cancel">Cancel</button>
+      <button id="downloadDraft" hidden>Download draft</button>
       <button class="primary" id="save">Save and reload</button>
     </div>
   </dialog>
@@ -346,6 +351,13 @@
   <script src="kotlin-kotlin-stdlib.js"></script>
   <script src="kotlinx-serialization-kotlinx-serialization-core.js"></script>
   <script src="kotlinx-serialization-kotlinx-serialization-json.js"></script>
+  <script src="TitleManager-engine-text.js"></script>
+  <script src="TitleManager-engine-color.js"></script>
+  <script src="TitleManager-engine-placeholder.js"></script>
+  <script src="TitleManager-engine-animation.js"></script>
+  <script src="TitleManager-minecraft-time.js"></script>
+  <script src="TitleManager-minecraft-formatting.js"></script>
+  <script src="TitleManager-minecraft-expressions.js"></script>
   <script src="TitleManager-modules-core.js"></script>
   <script src="TitleManager-modules-hud-client.js"></script>
   <script src="objects.js"></script>

@@ -1,9 +1,25 @@
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
+import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
+import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardFile
+import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
+
+internal const val extensionHelp = "Use namespace:name under extensions. Missing providers produce an extension.unavailable warning. Their settings are preserved without evaluation."
+internal val sidebarVersion = ScoreboardFile().schemaVersion
+
+private fun sidebarDefaults(source: String) = YamlReader.sidebar(ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME, source).resolve().main
+
+private val legacy = sidebarDefaults("{}")
+private val structured = sidebarDefaults("rows: []")
+internal val sidebarIntervalHelp = "The main Sidebar defaults to ${structured.updateIntervalMilliseconds} milliseconds between updates."
+internal val sidebarScoreHelp = "Show ordering numbers where supported. Defaults to ${legacy.showScores} for content and ${structured.showScores} for rows."
+
 private val versionHelp = mapOf(
-    "schemaVersion" to "Sidebar format version. Use 1 or omit it to keep existing behaviour.",
+    "schemaVersion" to "Sidebar format version. Use $sidebarVersion or omit it to keep existing behaviour.",
     "configVersion" to "Configuration version used for upgrades.",
 )
 
 internal fun configurationHelp(model: String, key: String, unit: String?): String {
+    if (model == "ScoreboardFile" && key == "updateIntervalMilliseconds") return sidebarIntervalHelp
     val help = when (key) {
         "textFormat", "actionbarTextFormat" -> "Choose how to interpret text formatting."
 
@@ -241,11 +257,11 @@ internal fun configurationHelp(model: String, key: String, unit: String?): Strin
 
         "content" -> "Legacy Sidebar text. The first line appears at the bottom."
 
-        "rows" -> "Up to 15 Sidebar rows from top to bottom. Blanks and repeats count. Worlds inherit the list unless they replace it."
+        "rows" -> "Up to $MAX_SCOREBOARD_LINES Sidebar rows from top to bottom. Blanks and repeats count. Worlds inherit the list unless they replace it."
 
         "showScore" -> "Override score visibility for this row."
 
-        "showScores" -> "Show ordering numbers where supported. Defaults to true for content and false for rows."
+        "showScores" -> sidebarScoreHelp
 
         "scoreStyle" -> "Formatting only for the numeric score. Use value for visible text."
 

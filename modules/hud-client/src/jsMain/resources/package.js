@@ -20,7 +20,15 @@ async function packageResponse(action, args) {
     return response.json();
 }
 
+function describeDiagnostic({ severity, code, location, message, correction }) {
+    const source = [location.name, location.line, location.column].filter(Boolean).join(':');
+    return [severity, code, source, location.path, message, correction].filter(Boolean).join(' · ');
+}
+
 function showPackage(request, result) {
+    byId('diagnostics').replaceChildren(
+        ...result.validation.diagnostics.map(item => element('li', describeDiagnostic(item)))
+    );
     packageRequest = request;
     byId('welcome').classList.remove('local-only');
     for (const input of document.querySelectorAll('#playerSettings :is(input, select), #responses input')) input.disabled = false;
@@ -52,41 +60,57 @@ async function applyScenarioEdit(dialog, change) {
     }
 }
 
-byId('downloadZip').onclick = () => {
-    const bytes = Uint8Array.from(atob(session.download), c => c.charCodeAt(0));
+byId('downloadZip').onclick = () => downloadZip(session.download, packageRequest.mode);
+
+function downloadZip(encoded, name) {
+    const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
-    link.download = 'TitleManager-' + packageRequest.mode + '.zip';
+    link.download = 'TitleManager-' + name + '.zip';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-};
+}
 
-byId('editPackage').onclick = () => {
+byId('editPackage').onclick = () => openPackageEditor(packageRequest, session.files, 'edit');
+
+function openPackageEditor(request, sources, action) {
     const editor = byId('editor');
     const alert = editor.querySelector('[role=alert]');
-    openEditor({ ...session.files }, 'Edit multiple files together. Replay returns to this tick. Cancel discards drafts.');
+    openEditor({ ...sources }, 'Drafts save your changes without validation or defaults. Cancel discards unsaved edits.');
     text.oninput = () => {
         const name = filename.value;
         // Textareas normalize newlines. Keep Windows files in their original format.
-        files[name] = session.files[name].includes('\r\n') ? text.value.replaceAll('\n', '\r\n') : text.value;
+        files[name] = sources[name].includes('\r\n') ? text.value.replaceAll('\n', '\r\n') : text.value;
     };
     byId('save').textContent = 'Apply and replay';
-    byId('save').onclick = async () => {
+    byId('save').onclick = () => apply(false);
+    byId('downloadDraft').hidden = false;
+    byId('downloadDraft').onclick = () => apply(true);
+    async function apply(draftOnly) {
         editor.inert = true;
         editor.oncancel = event => event.preventDefault();
-        alert.textContent = 'Replaying edits…';
+        alert.textContent = draftOnly ? 'Preparing draft…' : 'Replaying edits…';
         try {
-            const edits = { ...packageRequest.edits };
+            const edits = { ...request.edits };
             for (const [path, content] of Object.entries(files)) {
-                if (content !== session.files[path]) edits[path] = content;
+                if (content !== sources[path]) edits[path] = content;
             }
-            await submit('edit', { ...packageRequest, edits });
+            if (draftOnly) {
+                const result = await packageResponse(action, { ...request, edits, draftOnly });
+                if (result.error) throw new Error(result.error);
+                downloadZip(result.draft, 'draft-' + request.mode);
+                alert.textContent = 'Draft saved without validation. Apply and replay before installing.';
+            } else {
+                await submit(action, { ...request, edits });
+            }
+        } catch (error) {
+            alert.textContent = error.message;
         } finally {
             editor.inert = false;
             editor.oncancel = null;
         }
-    };
-};
+    }
+}
 
 async function readArchive(file) {
     if (file.size > 256 * 1024) throw new Error('Choose a ZIP up to 256 KiB.');
