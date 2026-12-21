@@ -10,6 +10,7 @@ class TitleManager internal constructor(
     private val runtime: TitleManagerApi,
     private val slots: SessionSlots,
 ) {
+    val bossBars = BossBars(this)
     val countdowns = Countdowns(this)
     val transformations = Transformations(this)
     val titles = Titles { player, title -> track(player, api.showTitle(player, title)) }

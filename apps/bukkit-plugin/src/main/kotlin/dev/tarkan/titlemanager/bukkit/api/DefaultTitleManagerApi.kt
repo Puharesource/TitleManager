@@ -43,7 +43,9 @@ class DefaultTitleManagerApi internal constructor(
         onDisconnect: DisconnectPolicy,
     ) = playerContextManager.ownedCountdowns.create(owner, id, timing, playerUniqueId, onDisconnect)
 
-    override fun showBossBar(player: Player, display: BossBarDisplay): BossBarSession = playerContextManager.getContext(player).showBossBar(display)
+    override fun bossBarSupport(player: Player?) = playerContextManager.bossBars.supportFor(player)
+
+    override fun showBossBar(player: Player, display: BossBarDisplay): BossBarSession = connectedContext(player).showBossBar(display)
 
     override fun showBossBar(owner: Plugin, player: Player, id: String): BossBarHandle = playerContextManager.bossBars.show(id, player, owner)
 
@@ -62,6 +64,18 @@ class DefaultTitleManagerApi internal constructor(
         options: BossBarOptions,
     ): BossBarHandle = playerContextManager.bossBars.broadcast(id, players, owner, options.definition())
 
+    override fun showBossBar(owner: Plugin, player: Player, id: String, options: BossBarOptions, countdown: TitleManagerCountdown): BossBarHandle = playerContextManager.bossBars.show(id, player, owner, options.definition(), countdown)
+
+    override fun broadcastBossBar(owner: Plugin, id: String, options: BossBarOptions, countdown: TitleManagerCountdown): BossBarHandle = playerContextManager.bossBars.broadcast(id, owner, options.definition(), countdown)
+
+    override fun broadcastBossBar(
+        owner: Plugin,
+        players: Collection<Player>,
+        id: String,
+        options: BossBarOptions,
+        countdown: TitleManagerCountdown,
+    ): BossBarHandle = playerContextManager.bossBars.broadcast(id, players, owner, options.definition(), countdown)
+
     private fun BossBarOptions.definition() = BossBarDefinition(
         text = text, color = color.name, style = style.name,
         type = if (duration == null) BossBarType.CONTROLLED else BossBarType.TIMED,
@@ -70,14 +84,14 @@ class DefaultTitleManagerApi internal constructor(
         progress = YamlScalar(progress.toString(), YamlPath.root),
     )
 
-    private fun titleContext(player: Player): PlayerContext {
+    private fun connectedContext(player: Player): PlayerContext {
         check(player.isOnline) { "Offline Bukkit player" }
         return playerContextManager.getContext(player).also { check(it.player === player) { "Stale Bukkit player connection" } }
     }
 
     override fun showTitle(player: Player, title: Title): TitleSession {
         check(Bukkit.isPrimaryThread()) { "Show a Title on the server thread" }
-        val context = titleContext(player)
+        val context = connectedContext(player)
         val (id, result) = context.showTitle(title)
         return object : DefaultTitleManagerSession(context, TitleManagerSessionType.TITLE, id), TitleSession {
             override val support = result
@@ -85,14 +99,14 @@ class DefaultTitleManagerApi internal constructor(
     }
 
     override fun showTitle(player: Player, title: String, subtitle: String, timing: Timing): TitleManagerSession {
-        val context = titleContext(player)
+        val context = connectedContext(player)
         val sessionId = context.sendTitleAndSubtitle(title, subtitle, timing)
 
         return DefaultTitleManagerSession(context, TitleManagerSessionType.TITLE, sessionId)
     }
 
     override fun showTitle(player: Player, title: RichText, timing: Timing): TitleManagerSession {
-        val context = titleContext(player)
+        val context = connectedContext(player)
         val sessionId = context.sendTitle(title, timing)
         return DefaultTitleManagerSession(context, TitleManagerSessionType.TITLE, sessionId)
     }

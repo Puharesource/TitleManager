@@ -340,7 +340,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
                     singleOf(::PlayerContextListener)
                     singleOf(::ConfiguredDisplaysListener)
-                    if (showBars) singleOf(::BossBarFeatureListener)
+                    singleOf(::BossBarFeatureListener)
                     singleOf(::UpdateNotificationListener)
                 },
             )
@@ -362,8 +362,8 @@ open class TitleManagerPlugin : JavaPlugin() {
                 server.pluginManager.registerEvents(koin.koin.get<CountdownService>(), this)
             }
             server.pluginManager.registerEvents(koin.koin.get<ConfiguredDisplaysListener>(), this)
-            if (showBars) server.pluginManager.registerEvents(koin.koin.get<BossBarFeatureListener>(), this)
         }
+        server.pluginManager.registerEvents(koin.koin.get<BossBarFeatureListener>(), this)
 
         if (advancedConfiguration.usingBungeeCord) {
             koin.koin.get<BungeeCordService>().start()
@@ -439,8 +439,8 @@ open class TitleManagerPlugin : JavaPlugin() {
         try {
             installedServices?.close()
             installedServices = null
-            ownedCountdowns.shutdown()
             bossBars.shutdown()
+            ownedCountdowns.shutdown()
             stopRuntime()
         } finally {
             transformations?.let {
@@ -585,11 +585,11 @@ open class TitleManagerPlugin : JavaPlugin() {
 
         reloadingAnnouncer?.detach() ?: koin.koin.get<AnnouncerService>().close()
         koin.koin.get<PlayerContextListener>().close()
+        koin.koin.get<BossBarFeatureListener>().close()
         koin.koin.get<UpdateNotificationListener>().close()
 
         if (advancedConfiguration.usingConfig) {
             koin.koin.get<ConfiguredDisplaysListener>().close()
-            koin.koin.getOrNull<BossBarFeatureListener>()?.close()
             activeCountdowns?.let { countdowns ->
                 if (reloadingCountdowns == null) countdowns.save()
                 countdowns.close()
