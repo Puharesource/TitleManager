@@ -29,7 +29,7 @@ import kotlin.js.JsName
 @JsExport
 class TitleManagerParseResult(
     val lines: Array<TitleManagerParsedLine>,
-    val errors: Array<TitleManagerParseError>
+    val errors: Array<TitleManagerParseError>,
 ) {
     val isSuccess: Boolean = errors.isEmpty()
 }
@@ -42,7 +42,7 @@ class TitleManagerParsedLine(
     val fadeOutMilliseconds: Double,
     val totalMilliseconds: Double,
     val text: String,
-    val nodes: Array<TitleManagerParsedNode>
+    val nodes: Array<TitleManagerParsedNode>,
 )
 
 @JsExport
@@ -50,14 +50,14 @@ class TitleManagerParsedNode(
     val type: String,
     val text: String,
     val id: String,
-    val data: String?
+    val data: String?,
 )
 
 @JsExport
 class TitleManagerParseError(
     val lineNumber: Int,
     val line: String,
-    val message: String
+    val message: String,
 )
 
 @JsExport
@@ -65,7 +65,7 @@ class TitleManagerTimelineResult(
     val frames: Array<TitleManagerTimelineFrame>,
     val errors: Array<TitleManagerParseError>,
     val isInfinite: Boolean,
-    val totalMilliseconds: Double?
+    val totalMilliseconds: Double?,
 ) {
     val isSuccess: Boolean = errors.isEmpty()
 }
@@ -79,7 +79,7 @@ class TitleManagerTimelineFrame(
     val stayMilliseconds: Double,
     val fadeOutMilliseconds: Double,
     val totalMilliseconds: Double,
-    val text: String
+    val text: String,
 )
 
 @JsExport
@@ -90,7 +90,7 @@ class TitleManagerLegacyTextSegment(
     val italic: Boolean,
     val underlined: Boolean,
     val strikethrough: Boolean,
-    val obfuscated: Boolean
+    val obfuscated: Boolean,
 )
 
 @JsExport
@@ -101,9 +101,7 @@ object TitleManagerCoreApi {
     private const val DEFAULT_MAX_OUTPUT_CHARACTERS = 100_000
 
     @JsName("parseAnimationText")
-    fun parseAnimationText(text: String): TitleManagerParseResult {
-        return parseAnimationTextWithTimingScale(text, 1)
-    }
+    fun parseAnimationText(text: String): TitleManagerParseResult = parseAnimationTextWithTimingScale(text, 1)
 
     @JsName("parseAnimationTextWithTimingScale")
     fun parseAnimationTextWithTimingScale(text: String, timingScale: Int): TitleManagerParseResult {
@@ -113,21 +111,17 @@ object TitleManagerCoreApi {
     }
 
     @JsName("createAnimationTimeline")
-    fun createAnimationTimeline(text: String): TitleManagerTimelineResult {
-        return createAnimationTimelineWithTimingScale(text, 1)
-    }
+    fun createAnimationTimeline(text: String): TitleManagerTimelineResult = createAnimationTimelineWithTimingScale(text, 1)
 
     @JsName("createAnimationTimelineWithTimingScale")
-    fun createAnimationTimelineWithTimingScale(text: String, timingScale: Int): TitleManagerTimelineResult {
-        return createAnimationTimelineWithSafetyLimits(
-            text,
-            timingScale,
-            DEFAULT_MAX_INPUT_CHARACTERS,
-            DEFAULT_MAX_LINES,
-            DEFAULT_MAX_FRAMES,
-            DEFAULT_MAX_OUTPUT_CHARACTERS
-        )
-    }
+    fun createAnimationTimelineWithTimingScale(text: String, timingScale: Int): TitleManagerTimelineResult = createAnimationTimelineWithSafetyLimits(
+        text,
+        timingScale,
+        DEFAULT_MAX_INPUT_CHARACTERS,
+        DEFAULT_MAX_LINES,
+        DEFAULT_MAX_FRAMES,
+        DEFAULT_MAX_OUTPUT_CHARACTERS,
+    )
 
     @JsName("createAnimationTimelineWithSafetyLimits")
     fun createAnimationTimelineWithSafetyLimits(
@@ -136,13 +130,13 @@ object TitleManagerCoreApi {
         maxInputCharacters: Int,
         maxLines: Int,
         maxFrames: Int,
-        maxOutputCharacters: Int
+        maxOutputCharacters: Int,
     ): TitleManagerTimelineResult {
         val limits = SafetyLimits(
             maxInputCharacters = maxInputCharacters,
             maxLines = maxLines,
             maxFrames = maxFrames,
-            maxOutputCharacters = maxOutputCharacters
+            maxOutputCharacters = maxOutputCharacters,
         )
         val limitValidationError = limits.validate()
             ?: validateInputLimits(text, limits)
@@ -160,7 +154,7 @@ object TitleManagerCoreApi {
         val timeline = try {
             val animationParser = AnimationParser(
                 buildVariablePlaceholderRegistry(parsedText.parsedLines),
-                buildAnimationPlaceholderRegistry()
+                buildAnimationPlaceholderRegistry(),
             )
             val animation = animationParser.parseAnimation(parsedText.parsedLines.toList())
             val timelineAnimation = animation as? TimelineAnimation<Unit, String>
@@ -168,7 +162,7 @@ object TitleManagerCoreApi {
                     emptyArray(),
                     arrayOf(TitleManagerParseError(0, "", "Animation does not expose deterministic timeline frames")),
                     false,
-                    0.0
+                    0.0,
                 )
 
             timelineAnimation.singleIterationTimeline(Unit)
@@ -177,7 +171,7 @@ object TitleManagerCoreApi {
                 emptyArray(),
                 arrayOf(TitleManagerParseError(0, "", exception.message ?: "Invalid animation timeline")),
                 false,
-                0.0
+                0.0,
             )
         }
 
@@ -186,7 +180,7 @@ object TitleManagerCoreApi {
                 emptyArray(),
                 arrayOf(TitleManagerParseError(0, "", "Generated timeline has ${timeline.frames.size} frames, exceeding maxFrames ${limits.maxFrames}")),
                 timeline.isInfinite,
-                timeline.totalMilliseconds?.toDouble()
+                timeline.totalMilliseconds?.toDouble(),
             )
         }
 
@@ -196,7 +190,7 @@ object TitleManagerCoreApi {
                 emptyArray(),
                 arrayOf(TitleManagerParseError(0, "", "Generated timeline has $outputCharacters output characters, exceeding maxOutputCharacters ${limits.maxOutputCharacters}")),
                 timeline.isInfinite,
-                timeline.totalMilliseconds?.toDouble()
+                timeline.totalMilliseconds?.toDouble(),
             )
         }
 
@@ -209,7 +203,7 @@ object TitleManagerCoreApi {
                 stayMilliseconds = frame.timing.stayMilliseconds.toDouble(),
                 fadeOutMilliseconds = frame.timing.fadeOutMilliseconds.toDouble(),
                 totalMilliseconds = frame.timing.totalMilliseconds.toDouble(),
-                text = frame.item
+                text = frame.item,
             )
         }
 
@@ -217,27 +211,21 @@ object TitleManagerCoreApi {
             frames.toTypedArray(),
             emptyArray(),
             timeline.isInfinite,
-            timeline.totalMilliseconds?.toDouble()
+            timeline.totalMilliseconds?.toDouble(),
         )
     }
 
     @JsName("renderLegacyText")
-    fun renderLegacyText(text: String): Array<TitleManagerLegacyTextSegment> {
-        return LegacyTextRenderer.render(text)
-    }
+    fun renderLegacyText(text: String): Array<TitleManagerLegacyTextSegment> = LegacyTextRenderer.render(text)
 
     @JsName("translateLegacyColorCodes")
-    fun translateLegacyColorCodes(text: String): String {
-        return LegacyTextRenderer.translateAlternateColorCodes(text)
-    }
+    fun translateLegacyColorCodes(text: String): String = LegacyTextRenderer.translateAlternateColorCodes(text)
 
     @JsName("parseColor")
-    fun parseColor(color: String): OklchColor =
-        if (color.startsWith("#")) parseLegacyHexColorRgb(color).toOklch() else parseOklch(color)
+    fun parseColor(color: String): OklchColor = if (color.startsWith("#")) parseLegacyHexColorRgb(color).toOklch() else parseOklch(color)
 
     @JsName("parseColorRgb")
-    fun parseColorRgb(color: String): Int =
-        if (color.startsWith("#")) parseLegacyHexColorRgb(color) else parseColor(color).rgb
+    fun parseColorRgb(color: String): Int = if (color.startsWith("#")) parseLegacyHexColorRgb(color) else parseColor(color).rgb
 
     /** Parse two or more hexadecimal or OKLCH stops for RGB, HSL, HSL Long, OKLCH or OKLCH Long interpolation. */
     @JsName("createGradient")
@@ -250,53 +238,44 @@ object TitleManagerCoreApi {
         }
         return when (val mode = GradientMode.find(colorSpace)) {
             GradientMode.RGB -> LegacyTextRenderer.rgbGradient(colors)
+
             GradientMode.HSL, GradientMode.HSL_LONG -> {
                 val stops = colors.map { parseStop(it, ::parseColorRgb).hsl }
                 val gradient = if (mode == GradientMode.HSL) HslColorGradient(stops) else LongHslColorGradient(stops)
                 GradientSampler { gradient.interpolate(it.toFloat()).rgb }
             }
+
             GradientMode.OKLCH, GradientMode.OKLCH_LONG ->
                 GradientSampler.oklch(colors.map { parseStop(it, ::parseColor) }, mode == GradientMode.OKLCH_LONG)
+
             null -> throw IllegalArgumentException("Unknown gradient color space '$colorSpace'")
         }
     }
 
     @JsName("legacyColorCode")
-    fun legacyColorCode(color: String): String {
-        return legacyRgbIntColorCode(parseColorRgb(color))
-    }
+    fun legacyColorCode(color: String): String = legacyRgbIntColorCode(parseColorRgb(color))
 
     @JsName("legacyRgbColorCode")
-    fun legacyRgbColorCode(red: Int, green: Int, blue: Int): String {
-        return LegacyTextRenderer.legacyRgbColorCode(red, green, blue)
-    }
+    fun legacyRgbColorCode(red: Int, green: Int, blue: Int): String = LegacyTextRenderer.legacyRgbColorCode(red, green, blue)
 
     @JsName("legacyRgbIntColorCode")
-    fun legacyRgbIntColorCode(rgb: Int): String {
-        return LegacyTextRenderer.legacyRgbIntColorCode(rgb)
-    }
+    fun legacyRgbIntColorCode(rgb: Int): String = LegacyTextRenderer.legacyRgbIntColorCode(rgb)
 
     @JsName("parseLegacyHexColorRgb")
-    fun parseLegacyHexColorRgb(color: String): Int {
-        return LegacyTextRenderer.parseLegacyHexColorRgb(color)
-    }
+    fun parseLegacyHexColorRgb(color: String): Int = LegacyTextRenderer.parseLegacyHexColorRgb(color)
 
     @JsName("formatLegacyGradient")
-    fun formatLegacyGradient(data: String?): String {
-        return InlineGradient(data).format()
-    }
+    fun formatLegacyGradient(data: String?): String = InlineGradient(data).format()
 
     @JsName("splitTypedLineBreak")
-    fun splitTypedLineBreak(text: String, limit: Int): Array<String> {
-        return text.splitTypedLineBreak(limit).toTypedArray()
-    }
+    fun splitTypedLineBreak(text: String, limit: Int): Array<String> = text.splitTypedLineBreak(limit).toTypedArray()
 
     private fun parseAnimationTextInternal(text: String, timingScale: Int): ParsedAnimationText {
         if (timingScale < 1) {
             return ParsedAnimationText(
                 emptyArray(),
                 emptyArray(),
-                arrayOf(TitleManagerParseError(0, "", "timingScale must be at least 1"))
+                arrayOf(TitleManagerParseError(0, "", "timingScale must be at least 1")),
             )
         }
 
@@ -326,32 +305,32 @@ object TitleManagerCoreApi {
                                     type = "text",
                                     text = node.text,
                                     id = "",
-                                    data = null
+                                    data = null,
                                 )
 
                                 is IntermediaryAnimationPlaceholderNode -> TitleManagerParsedNode(
                                     type = "animation",
                                     text = "",
                                     id = node.id,
-                                    data = node.data
+                                    data = node.data,
                                 )
 
                                 is IntermediaryVariablePlaceholderNode -> TitleManagerParsedNode(
                                     type = "variable",
                                     text = "",
                                     id = node.id,
-                                    data = node.data
+                                    data = node.data,
                                 )
 
                                 else -> TitleManagerParsedNode(
                                     type = "unknown",
                                     text = "",
                                     id = "",
-                                    data = null
+                                    data = null,
                                 )
                             }
-                        }.toTypedArray()
-                    )
+                        }.toTypedArray(),
+                    ),
                 )
 
                 previousTiming = parsedLine.timing
@@ -360,8 +339,8 @@ object TitleManagerCoreApi {
                     TitleManagerParseError(
                         lineNumber = lineIndex + 1,
                         line = line,
-                        message = exception.message ?: "Invalid animation line"
-                    )
+                        message = exception.message ?: "Invalid animation line",
+                    ),
                 )
             }
         }
@@ -369,7 +348,7 @@ object TitleManagerCoreApi {
         return ParsedAnimationText(
             intermediaryLines.toTypedArray(),
             parsedLines.toTypedArray(),
-            errors.toTypedArray()
+            errors.toTypedArray(),
         )
     }
 }
@@ -378,14 +357,14 @@ private class SafetyLimits(
     val maxInputCharacters: Int,
     val maxLines: Int,
     val maxFrames: Int,
-    val maxOutputCharacters: Int
+    val maxOutputCharacters: Int,
 ) {
     fun validate(): TitleManagerParseError? {
         val invalidLimit = listOf(
             "maxInputCharacters" to maxInputCharacters,
             "maxLines" to maxLines,
             "maxFrames" to maxFrames,
-            "maxOutputCharacters" to maxOutputCharacters
+            "maxOutputCharacters" to maxOutputCharacters,
         ).firstOrNull { (_, value) -> value < 1 }
 
         return invalidLimit?.let { (name, _) ->
@@ -399,7 +378,7 @@ private fun validateInputLimits(text: String, limits: SafetyLimits): TitleManage
         return TitleManagerParseError(
             0,
             "",
-            "Input has ${text.length} characters, exceeding maxInputCharacters ${limits.maxInputCharacters}"
+            "Input has ${text.length} characters, exceeding maxInputCharacters ${limits.maxInputCharacters}",
         )
     }
 
@@ -408,7 +387,7 @@ private fun validateInputLimits(text: String, limits: SafetyLimits): TitleManage
         return TitleManagerParseError(
             0,
             "",
-            "Input has $lineCount lines, exceeding maxLines ${limits.maxLines}"
+            "Input has $lineCount lines, exceeding maxLines ${limits.maxLines}",
         )
     }
 
@@ -441,7 +420,7 @@ private object LegacyTextRenderer {
         'c' to "#ff5555",
         'd' to "#ff55ff",
         'e' to "#ffff55",
-        'f' to "#ffffff"
+        'f' to "#ffffff",
     )
 
     fun render(text: String): Array<TitleManagerLegacyTextSegment> {
@@ -566,13 +545,9 @@ private object LegacyTextRenderer {
         return translated.toString()
     }
 
-    fun legacyRgbColorCode(red: Int, green: Int, blue: Int): String {
-        return encodeLegacyHexColor(RgbColor(red, green, blue))
-    }
+    fun legacyRgbColorCode(red: Int, green: Int, blue: Int): String = encodeLegacyHexColor(RgbColor(red, green, blue))
 
-    fun legacyRgbIntColorCode(rgb: Int): String {
-        return encodeLegacyHexColor(RgbColor.fromRgbInt(rgb))
-    }
+    fun legacyRgbIntColorCode(rgb: Int): String = encodeLegacyHexColor(RgbColor.fromRgbInt(rgb))
 
     fun parseLegacyHexColorRgb(color: String): Int = parseHexColor(color).toRgbInt()
 
@@ -632,12 +607,10 @@ private object LegacyTextRenderer {
 
     private fun Char.isLegacyControlChar() = this == '§' || this == '&'
 
-    private fun encodeLegacyHexColor(color: RgbColor): String {
-        return buildString(14) {
-            append('§').append('x')
-            color.toHexString().forEach { digit ->
-                append('§').append(digit)
-            }
+    private fun encodeLegacyHexColor(color: RgbColor): String = buildString(14) {
+        append('§').append('x')
+        color.toHexString().forEach { digit ->
+            append('§').append(digit)
         }
     }
 
@@ -697,16 +670,14 @@ private object LegacyTextRenderer {
 private data class RgbColor(
     val red: Int,
     val green: Int,
-    val blue: Int
+    val blue: Int,
 ) {
     companion object {
-        fun fromRgbInt(rgb: Int): RgbColor {
-            return RgbColor(
-                red = (rgb shr 16) and 0xff,
-                green = (rgb shr 8) and 0xff,
-                blue = rgb and 0xff
-            )
-        }
+        fun fromRgbInt(rgb: Int): RgbColor = RgbColor(
+            red = (rgb shr 16) and 0xff,
+            green = (rgb shr 8) and 0xff,
+            blue = rgb and 0xff,
+        )
     }
 
     init {
@@ -715,10 +686,8 @@ private data class RgbColor(
         }
     }
 
-    fun toHexString(): String {
-        return listOf(red, green, blue).joinToString("") { channel ->
-            channel.toString(16).padStart(2, '0')
-        }
+    fun toHexString(): String = listOf(red, green, blue).joinToString("") { channel ->
+        channel.toString(16).padStart(2, '0')
     }
 
     fun toRgbInt(): Int = (red shl 16) or (green shl 8) or blue
@@ -765,7 +734,7 @@ private class LegacyTextStyle {
         italic = italic,
         underlined = underlined,
         strikethrough = strikethrough,
-        obfuscated = obfuscated
+        obfuscated = obfuscated,
     )
 }
 
@@ -812,11 +781,11 @@ private fun String.splitTypedLineBreak(limit: Int = 0): List<String> {
 private class ParsedAnimationText(
     val parsedLines: Array<IntermediaryParsedAnimationLine>,
     val lines: Array<TitleManagerParsedLine>,
-    val errors: Array<TitleManagerParseError>
+    val errors: Array<TitleManagerParseError>,
 )
 
 private fun buildVariablePlaceholderRegistry(
-    parsedLines: Array<IntermediaryParsedAnimationLine>
+    parsedLines: Array<IntermediaryParsedAnimationLine>,
 ): VariablePlaceholderRegistry<Unit> {
     val variableIds = parsedLines
         .flatMap { line -> line.parse().filterIsInstance<IntermediaryVariablePlaceholderNode>() }
@@ -833,10 +802,9 @@ private fun buildVariablePlaceholderRegistry(
     }
 }
 
-private fun buildAnimationPlaceholderRegistry(): AnimationPlaceholderRegistry<Unit> =
-    AnimationPlaceholderRegistry.build {
-        addCoreAnimationPlaceholders()
-    }
+private fun buildAnimationPlaceholderRegistry(): AnimationPlaceholderRegistry<Unit> = AnimationPlaceholderRegistry.build {
+    addCoreAnimationPlaceholders()
+}
 
 private fun String.animationLines(): List<String> {
     if (isEmpty()) {

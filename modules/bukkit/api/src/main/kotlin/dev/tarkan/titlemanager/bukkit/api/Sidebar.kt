@@ -16,7 +16,7 @@ class Sidebar private constructor(
     val title: Content,
     val rows: List<Row>,
     val showScores: Boolean,
-    val scoreStyle: String?
+    val scoreStyle: String?,
 ) {
     companion object {
         const val MAX_ROWS = 15
@@ -38,7 +38,7 @@ class Sidebar private constructor(
         val value: Content?,
         val showScore: Boolean?,
         val scoreStyle: String?,
-        val fallback: Content?
+        val fallback: Content?,
     ) {
         // Constructor defaults would link consumers to the plugin's relocated DefaultConstructorMarker.
         constructor(text: Content) : this(text, null, null, null, null)

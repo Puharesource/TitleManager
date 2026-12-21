@@ -25,7 +25,8 @@ class GradientSamplerTest {
     @Test
     fun `angle conversion preserves equal hue and half turn ties`() {
         fun sample(mode: String, from: String, to: String, position: Double) = TitleManagerCoreApi.createGradient(
-            arrayOf("oklch(.7 .1 $from)", "oklch(.7 .1 $to)"), mode
+            arrayOf("oklch(.7 .1 $from)", "oklch(.7 .1 $to)"),
+            mode,
         ).sampleRgb(position)
         for (mode in listOf("OKLCH", "OKLCH Long")) {
             assertEquals(0xa4a356, sample(mode, ".05turn", ".55turn", .5))
@@ -44,7 +45,7 @@ class GradientSamplerTest {
         assertEquals(listOf(black, gray), fade.sampleColors(2, false).toList())
         val loop = fade.sampleColors(fade.clampedPrecision("A🚀B"), true)
         assertEquals(listOf(black, gray, white, gray), loop.toList())
-        assertEquals("${gray}A${black}🚀${gray}B", fade.renderFrame("A🚀B", "", loop, 3))
+        assertEquals("${gray}A$black🚀${gray}B", fade.renderFrame("A🚀B", "", loop, 3))
     }
 
     // Reference samples from Color.js 0.7.1 with chroma reduced to the sRGB boundary at fixed L and h.
@@ -54,14 +55,15 @@ class GradientSamplerTest {
         // Mapping the middle stop to #ee1300 before interpolation would give #de7f70 at 75%.
         assertEquals(
             listOf(0xff0000, 0xf60c00, 0xee1300, 0xff624e, 0xbbbbbb),
-            (0..4).map { gradient.sampleRgb(it / 4.0) }
+            (0..4).map { gradient.sampleRgb(it / 4.0) },
         )
     }
 
     @Test
     fun `shorter and longer OKLCH paths wrap at zero and handle equal hues and half turns`() {
         fun sample(mode: String, from: Int, to: Int, position: Double) = TitleManagerCoreApi.createGradient(
-            arrayOf("oklch(.7 .1 $from)", "oklch(.7 .1 $to)"), mode
+            arrayOf("oklch(.7 .1 $from)", "oklch(.7 .1 $to)"),
+            mode,
         ).sampleRgb(position)
 
         for ((from, to) in listOf(350 to 10, 10 to 350)) {
@@ -81,7 +83,8 @@ class GradientSamplerTest {
     fun `each neutral fade holds the adjacent colored hue even on the longer path`() {
         for (mode in listOf("OKLCH", "OKLCH Long")) {
             val gradient = TitleManagerCoreApi.createGradient(
-                arrayOf("oklch(.5 0 90)", "oklch(.7 .1 0)", "#808080"), mode
+                arrayOf("oklch(.5 0 90)", "oklch(.7 .1 0)", "#808080"),
+                mode,
             )
             assertEquals(0x9a747f, gradient.sampleRgb(.25))
             assertEquals(0xaa838e, gradient.sampleRgb(.75))

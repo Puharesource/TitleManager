@@ -88,7 +88,7 @@ object TestFixtures {
         OldTitleManagerConfigTextEntry("player-list.header[0]", ""),
         OldTitleManagerConfigTextEntry(
             "player-list.header[1]",
-            "${'$'}{shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
+            "${'$'}{shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}",
         ),
         OldTitleManagerConfigTextEntry("player-list.header[2]", ""),
         OldTitleManagerConfigTextEntry("player-list.footer[0]", ""),
@@ -97,7 +97,7 @@ object TestFixtures {
         OldTitleManagerConfigTextEntry("player-list.footer[3]", ""),
         OldTitleManagerConfigTextEntry(
             "player-list.footer[4]",
-            "${'$'}{right-to-left} &b%{online}&7/&b%{max} &7Online Players ${'$'}{left-to-right}"
+            "${'$'}{right-to-left} &b%{online}&7/&b%{max} &7Online Players ${'$'}{left-to-right}",
         ),
         OldTitleManagerConfigTextEntry("welcome-title.title", "Welcome to My Server"),
         OldTitleManagerConfigTextEntry("welcome-title.subtitle", "Hope you enjoy your stay"),
@@ -106,11 +106,11 @@ object TestFixtures {
         OldTitleManagerConfigTextEntry("welcome-actionbar.title", "Welcome to My Server"),
         OldTitleManagerConfigTextEntry(
             "welcome-actionbar.first-join",
-            "Welcome to My Server, this is your first time!"
+            "Welcome to My Server, this is your first time!",
         ),
         OldTitleManagerConfigTextEntry(
             "scoreboard.title",
-            "${'$'}{shine:[0;2;0][0;25;0][0;25;0][&3&l;&b&l]My Server}"
+            "${'$'}{shine:[0;2;0][0;25;0][0;25;0][&3&l;&b&l]My Server}",
         ),
         OldTitleManagerConfigTextEntry("scoreboard.lines[0]", "&b&m----------------------------------"),
         OldTitleManagerConfigTextEntry("scoreboard.lines[1]", "&b> &3&lPlayer Name:"),
@@ -124,19 +124,19 @@ object TestFixtures {
         OldTitleManagerConfigTextEntry("scoreboard.lines[9]", "&b&m----------------------------------&r"),
         OldTitleManagerConfigTextEntry(
             "announcer.announcements.my-announcement.titles[0]",
-            "&aThis is the 1st title announcement\\n&aThis is the subtitle"
+            "&aThis is the 1st title announcement\\n&aThis is the subtitle",
         ),
         OldTitleManagerConfigTextEntry(
             "announcer.announcements.my-announcement.titles[1]",
-            "&bThis is the 2nd title announcement\\n&bThis is the subtitle"
+            "&bThis is the 2nd title announcement\\n&bThis is the subtitle",
         ),
         OldTitleManagerConfigTextEntry(
             "announcer.announcements.my-announcement.actionbar[0]",
-            "&aThis is the 1st actionbar announcement"
+            "&aThis is the 1st actionbar announcement",
         ),
         OldTitleManagerConfigTextEntry(
             "announcer.announcements.my-announcement.actionbar[1]",
-            "&bThis is the 2nd actionbar announcement"
-        )
+            "&bThis is the 2nd actionbar announcement",
+        ),
     )
 }

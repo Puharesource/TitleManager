@@ -1,10 +1,10 @@
 package dev.tarkan.titlemanager.parser
 
 import dev.tarkan.titlemanager.time.Timing
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
-import kotlin.test.Test
 
 class IntermediaryParsedAnimationLineTest {
     @Test

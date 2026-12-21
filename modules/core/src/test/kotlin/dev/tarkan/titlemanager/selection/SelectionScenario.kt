@@ -4,16 +4,17 @@ internal val originalEntries = listOf(
     SelectionEntry("a", "Hello"),
     SelectionEntry("b", "Hello", 2.5),
     SelectionEntry("c", "Welcome", 0.1),
-    SelectionEntry("d", "Good morning")
+    SelectionEntry("d", "Good morning"),
 )
 
 internal val editedEntries = listOf(
-    originalEntries[3], originalEntries[1].copy(value = "Updated"),
-    SelectionEntry("e", "New", 1.5), originalEntries[2]
+    originalEntries[3],
+    originalEntries[1].copy(value = "Updated"),
+    SelectionEntry("e", "New", 1.5),
+    originalEntries[2],
 )
 
-internal fun rotation(strategy: SelectionStrategy) =
-    TitleManagerSelector<String>(strategy, avoidRepeats = true, seed = 9_007_199_254_740_993L)
+internal fun rotation(strategy: SelectionStrategy) = TitleManagerSelector<String>(strategy, avoidRepeats = true, seed = 9_007_199_254_740_993L)
 
 internal fun startRotation(strategy: SelectionStrategy) = rotation(strategy).apply {
     repeat(2) { checkNotNull(select(originalEntries)).commit() }

@@ -1,16 +1,16 @@
 package dev.tarkan.titlemanager.bukkit.api.internal
 
 import dev.tarkan.titlemanager.text.InlineObject
-import java.util.UUID
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.`object`.ObjectContents
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.TranslatableComponent
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.kyori.adventure.text.minimessage.tag.Tag
 import net.kyori.adventure.text.minimessage.tag.resolver.ArgumentQueue
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
+import net.kyori.adventure.text.`object`.ObjectContents
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import java.util.UUID
 
 // Native Adventure sprites always have an atlas. Carry the original arguments through
 // MiniMessage's style processing, then convert to RichText before choosing a target.
@@ -27,8 +27,7 @@ private fun String.identifier() = if ('%' in this) expression.replace(this, "x")
 
 /** @suppress */
 @JvmSynthetic
-fun validSpriteKey(value: String, template: Boolean = false) =
-    key.matches(if (template) value.identifier() else value)
+fun validSpriteKey(value: String, template: Boolean = false) = key.matches(if (template) value.identifier() else value)
 
 /** @suppress */
 @JvmSynthetic
@@ -54,15 +53,19 @@ internal val inlineTags = inlineTags(emptyList())
 fun inlineTags(
     values: List<Component>,
     unavailable: Set<Int> = emptySet(),
-    inlineIssue: (String) -> Unit = {}
+    inlineIssue: (String) -> Unit = {},
 ): TagResolver {
     // Replace slots after MiniMessage has determined argument boundaries, exactly once.
-    fun String.resolve(missing: () -> Unit = {}): String = if (values.isEmpty()) this else slot.replace(this) { match ->
-        val index = match.groupValues[1].toIntOrNull()
-        val value = index?.let { values.getOrNull(it) }
-        val text = value?.let { PlainTextComponentSerializer.plainText().serialize(it) }.orEmpty()
-        if (text.isEmpty() || index in unavailable) missing()
-        text
+    fun String.resolve(missing: () -> Unit = {}): String = if (values.isEmpty()) {
+        this
+    } else {
+        slot.replace(this) { match ->
+            val index = match.groupValues[1].toIntOrNull()
+            val value = index?.let { values.getOrNull(it) }
+            val text = value?.let { PlainTextComponentSerializer.plainText().serialize(it) }.orEmpty()
+            if (text.isEmpty() || index in unavailable) missing()
+            text
+        }
     }
     fun String.checkable() = if (values.isEmpty()) identifier() else this
     return TagResolver.builder()
@@ -72,8 +75,13 @@ fun inlineTags(
             val second = if (args.hasNext()) args.source().resolve { missing = true } else null
             if (missing || args.hasNext() || !key.matches(first.checkable()) || (second != null && !key.matches(second.checkable()))) {
                 if (values.isNotEmpty()) {
-                    inlineIssue(if (missing) "Sprite placeholder unavailable or empty. Check its provider or supply a default."
-                        else "Invalid sprite identifier after substitution. Check the sprite and atlas keys.")
+                    inlineIssue(
+                        if (missing) {
+                            "Sprite placeholder unavailable or empty. Check its provider or supply a default."
+                        } else {
+                            "Invalid sprite identifier after substitution. Check the sprite and atlas keys."
+                        },
+                    )
                     return@tag Tag.selfClosingInserting(Component.empty())
                 }
                 throw context.newException("Invalid sprite. Use <sprite:item/diamond> or <sprite:items:'hud:item/ruby'>.")
@@ -123,15 +131,18 @@ internal fun TranslatableComponent.inlineObject(): InlineObject {
 
 internal fun InlineObject.contents(spriteAtlas: (Key, Key?) -> Key?): ObjectContents? = when (this) {
     is InlineObject.NamedIcon -> throw IllegalArgumentException("Resolve icon '$name' with the server's icons.yml before export.")
+
     is InlineObject.Sprite -> {
         val explicit = atlas
-        if (!key.matches(source) || (explicit != null && !key.matches(explicit))) null
-        else {
+        if (!key.matches(source) || (explicit != null && !key.matches(explicit))) {
+            null
+        } else {
             val sprite = Key.key(source)
             val target = spriteAtlas(sprite, explicit?.let { Key.key(it) })
             if (target == null) ObjectContents.sprite(sprite) else ObjectContents.sprite(target, sprite)
         }
     }
+
     is InlineObject.PlayerHead -> ObjectContents.playerHead().hat(hat).let { head ->
         when {
             name.matches(source) -> head.name(source).build()

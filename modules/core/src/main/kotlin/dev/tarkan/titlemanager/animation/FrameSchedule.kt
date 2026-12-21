@@ -45,12 +45,13 @@ class FrameSchedule<T>(private val frames: List<TimedItem<T>>) {
         return elapsed - offset + ends[index(offset)]
     }
 
-    fun play(clock: PlaybackClock, repeat: Boolean, start: Long? = null) =
-        playMapped(clock, repeat, start) { frame, _ -> frame }
+    fun play(clock: PlaybackClock, repeat: Boolean, start: Long? = null) = playMapped(clock, repeat, start) { frame, _ -> frame }
 
     internal fun <R> playMapped(
-        clock: PlaybackClock, repeat: Boolean, start: Long? = null,
-        resolve: suspend (TimedItem<T>, current: () -> TimedItem<T>?) -> TimedItem<R>?
+        clock: PlaybackClock,
+        repeat: Boolean,
+        start: Long? = null,
+        resolve: suspend (TimedItem<T>, current: () -> TimedItem<T>?) -> TimedItem<R>?,
     ) = flow {
         val origin = start ?: clock.elapsedMilliseconds()
         fun sample(): TimedItem<T>? {

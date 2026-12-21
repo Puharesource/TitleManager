@@ -20,8 +20,7 @@ fun oklchReplacement(hex: String): String {
 }
 
 @JsExport
-fun gradientPreview(stops: Array<String>, longHue: Boolean, precision: Int): Array<String> =
-    previewGradient(stops, if (longHue) "HSL Long" else "HSL", precision)
+fun gradientPreview(stops: Array<String>, longHue: Boolean, precision: Int): Array<String> = previewGradient(stops, if (longHue) "HSL Long" else "HSL", precision)
 
 /** Keep the original stop channels until sampling, then map to the game's colour gamut. */
 @JsExport

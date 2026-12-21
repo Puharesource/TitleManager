@@ -14,7 +14,7 @@ import dev.tarkan.titlemanager.parser.animation.serialization.AnimationDataSeria
  */
 abstract class AnimationPlaceholder<TContext, TData>(
     val id: String,
-    private val dataSerializer: AnimationDataSerializer<TData>
+    private val dataSerializer: AnimationDataSerializer<TData>,
 ) {
     /**
      * Creates an animation instance using the provided data.

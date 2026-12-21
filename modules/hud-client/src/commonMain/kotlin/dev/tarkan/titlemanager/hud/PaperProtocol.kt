@@ -4,12 +4,22 @@ package dev.tarkan.titlemanager.hud
 enum class TeamEncoding { STRINGS, VARINTS, OPTIONAL_COLOR }
 
 data class PaperProtocol(
-    val title: Int, val subtitle: Int, val times: Int, val clear: Int,
-    val actionbar: Int, val header: Int, val info: Int, val remove: Int,
+    val title: Int,
+    val subtitle: Int,
+    val times: Int,
+    val clear: Int,
+    val actionbar: Int,
+    val header: Int,
+    val info: Int,
+    val remove: Int,
     val rosterFlags: Int,
-    val objective: Int, val display: Int, val team: Int, val score: Int, val reset: Int,
+    val objective: Int,
+    val display: Int,
+    val team: Int,
+    val score: Int,
+    val reset: Int,
     val teamEncoding: TeamEncoding = TeamEncoding.STRINGS,
-    val bossBar: Int = 0x0a
+    val bossBar: Int = 0x0a,
 ) {
     val nbt get() = reset != -1
     val writerVersion get() = if (nbt) "1.20.4" else "1.20.2"
@@ -35,5 +45,5 @@ val paperProtocols = mapOf(
     "1.21.11" to release219,
     "26.1.2" to release26,
     "26.2" to release26.copy(teamEncoding = TeamEncoding.OPTIONAL_COLOR),
-    "26.3" to PaperProtocol(0x74, 0x72, 0x75, 0x0e, 0x59, 0x7d, 0x47, 0x46, 0xff, 0x6c, 0x64, 0x6f, 0x70, 0x50, TeamEncoding.OPTIONAL_COLOR, bossBar = 0x09)
+    "26.3" to PaperProtocol(0x74, 0x72, 0x75, 0x0e, 0x59, 0x7d, 0x47, 0x46, 0xff, 0x6c, 0x64, 0x6f, 0x70, 0x50, TeamEncoding.OPTIONAL_COLOR, bossBar = 0x09),
 )

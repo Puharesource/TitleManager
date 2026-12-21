@@ -20,7 +20,7 @@ val Int.hsl: HslColor
     get() {
         val red = ((this shr 16) and 0xff) / 255.0
         val green = ((this shr 8) and 0xff) / 255.0
-        val blue =  (this and 0xff) / 255.0
+        val blue = (this and 0xff) / 255.0
 
         val max = max(red, max(green, blue))
         val min = min(red, min(green, blue))

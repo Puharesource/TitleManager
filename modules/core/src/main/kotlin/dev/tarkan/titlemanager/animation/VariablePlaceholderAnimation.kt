@@ -17,17 +17,20 @@ interface VariableReader {
     suspend fun <T> readVariables(read: () -> T): T
 }
 
-internal suspend fun <T> Any?.resolveVariables(usesContext: Boolean, read: () -> T): T =
-    if (usesContext && this is VariableReader) readVariables(read) else read()
+internal suspend fun <T> Any?.resolveVariables(usesContext: Boolean, read: () -> T): T = if (usesContext && this is VariableReader) readVariables(read) else read()
 
 /** Read direct message variables once. File animations keep their own per-frame lookups. */
 fun <C> Animation<C, String>.snapshotVariables(context: C): Animation<C, String> {
     if (this !is CombinedAnimation) return this
-    return CombinedAnimation(animations.map { part ->
-        if (part is VariablePlaceholderAnimation && part.usesContext) {
-            StaticAnimation(part.singleIterationFramesWithTimings(context))
-        } else part
-    })
+    return CombinedAnimation(
+        animations.map { part ->
+            if (part is VariablePlaceholderAnimation && part.usesContext) {
+                StaticAnimation(part.singleIterationFramesWithTimings(context))
+            } else {
+                part
+            }
+        },
+    )
 }
 
 /** Bind live values to one display session without putting the player in a shared animation. */
@@ -50,7 +53,7 @@ class VariablePlaceholderAnimation<TContext>(
     internal val timing: Timing,
     private val unprocessedData: String?,
     private val useSharedValue: Boolean,
-    private val replace: (TContext) -> String
+    private val replace: (TContext) -> String,
 ) : VariableAnimation<TContext, String>(placeholder, timing, replace) {
     constructor(placeholder: VariablePlaceholder<TContext, String>, timing: Timing, replace: (TContext) -> String) :
         this(placeholder, timing, null, false, replace)
@@ -71,8 +74,11 @@ class VariablePlaceholderAnimation<TContext>(
                 awaitCancellation()
             }
             val updates = if (useSharedValue) inputs?.updates(placeholder.id, unprocessedData) else null
-            if (updates == null) emitAll(super.flowWithTimings(context, true))
-            else updates.collect { emit(TimedItem(Timing.never, it)) }
+            if (updates == null) {
+                emitAll(super.flowWithTimings(context, true))
+            } else {
+                updates.collect { emit(TimedItem(Timing.never, it)) }
+            }
         }
     }
 }
@@ -80,7 +86,7 @@ class VariablePlaceholderAnimation<TContext>(
 open class VariableAnimation<TContext, TItem>(
     private val placeholder: VariablePlaceholder<TContext, String>,
     private val timing: Timing,
-    private val replace: (TContext) -> TItem
+    private val replace: (TContext) -> TItem,
 ) : TimelineAnimation<TContext, TItem> {
     override val refreshWhileVisible = placeholder.refreshWhileVisible
 
@@ -112,13 +118,10 @@ open class VariableAnimation<TContext, TItem>(
             timing
         }
 
-
         return listOf(TimedItem(currentTiming, replace(context)))
     }
 
-    override fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> TItem>> =
-        listOf(TimedItem(timing) { replace(context) })
+    override fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> TItem>> = listOf(TimedItem(timing) { replace(context) })
 
-    override fun singleIterationTimeline(context: TContext, isInfinite: Boolean): AnimationTimeline<TItem> =
-        AnimationTimeline.fromTimedItems(singleIterationFramesWithTimings(context, isInfinite), isInfinite)
+    override fun singleIterationTimeline(context: TContext, isInfinite: Boolean): AnimationTimeline<TItem> = AnimationTimeline.fromTimedItems(singleIterationFramesWithTimings(context, isInfinite), isInfinite)
 }

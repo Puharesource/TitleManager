@@ -42,8 +42,7 @@ class CountAnimation<TContext> : TextEffect<TContext> {
         this.delay = delay
     }
 
-    override fun cycle(): List<TimedItem<String>> =
-        range.map { i ->
-            TimedItem(Timing.createStatic(delay.toUInt()), i.toString())
-        }
+    override fun cycle(): List<TimedItem<String>> = range.map { i ->
+        TimedItem(Timing.createStatic(delay.toUInt()), i.toString())
+    }
 }

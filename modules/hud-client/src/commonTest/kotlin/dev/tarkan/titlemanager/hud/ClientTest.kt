@@ -26,13 +26,16 @@ class ClientTest {
             client.receive(Packet(0, "Alex", 0x70, payload.hexToByteArray()))
             val atlas = if (version == "1.21.9") "minecraft:blocks" else "minecraft:items"
             assertEquals("A" + "\uFFFC".repeat(5), client.title)
-            assertEquals(listOf(
-                InlineObject.Sprite("minecraft:item/diamond", atlas),
-                InlineObject.Sprite("hud:item/ruby", "hud:art"),
-                InlineObject.PlayerHead("Alice", hat = false),
-                InlineObject.PlayerHead("12345678-1234-1234-1234-123456789abc"),
-                InlineObject.PlayerHead("minecraft:entity/player/wide/steve")
-            ), client.richTitle!!.runs().mapNotNull { it.inlineObject })
+            assertEquals(
+                listOf(
+                    InlineObject.Sprite("minecraft:item/diamond", atlas),
+                    InlineObject.Sprite("hud:item/ruby", "hud:art"),
+                    InlineObject.PlayerHead("Alice", hat = false),
+                    InlineObject.PlayerHead("12345678-1234-1234-1234-123456789abc"),
+                    InlineObject.PlayerHead("minecraft:entity/player/wide/steve"),
+                ),
+                client.richTitle!!.runs().mapNotNull { it.inlineObject },
+            )
         }
     }
 
@@ -74,11 +77,14 @@ class ClientTest {
         val json = """{"text":"Welcome ","color":"gold","bold":true,"extra":[{"text":"Alex","color":"green","bold":false},"!"]}"""
         client.receive(Packet(0, "Alex", 0x61, byteArrayOf(json.length.toByte()) + json.encodeToByteArray()))
         val gold = RichStyle(color = "gold", bold = true)
-        assertEquals(listOf(
-            RichText("Welcome ", gold),
-            RichText("Alex", RichStyle(color = "green", bold = false)),
-            RichText("!", gold)
-        ), client.richTitle?.runs())
+        assertEquals(
+            listOf(
+                RichText("Welcome ", gold),
+                RichText("Alex", RichStyle(color = "green", bold = false)),
+                RichText("!", gold),
+            ),
+            client.richTitle?.runs(),
+        )
         assertEquals("§6§lWelcome §aAlex§6§l!", client.title)
         client.advanceTo(100)
         assertEquals(null, client.richTitle)

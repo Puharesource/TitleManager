@@ -41,10 +41,10 @@ private val defaultTimes = TitlePacket.Times(10, 70, 20)
 
 class Client(private val version: String) {
     // 1.21.3 and 1.21.4 share packet IDs, but only the latter understands shadow_color.
-    private val supportsShadows = since1_21(4)
-    private val supportsObjects = since1_21(9)
+    private val supportsShadows = sinceMinecraft1Dot21(4)
+    private val supportsObjects = sinceMinecraft1Dot21(9)
 
-    private fun since1_21(release: Int) = version in paperProtocols && version.split('.').let { parts ->
+    private fun sinceMinecraft1Dot21(release: Int) = version in paperProtocols && version.split('.').let { parts ->
         val major = parts[0].toInt()
         val minor = parts[1].toInt()
         val patch = parts.getOrNull(2)?.toInt() ?: 0
@@ -95,8 +95,7 @@ class Client(private val version: String) {
         }
 
     // Both clients keep at least 320 × 240 logical pixels when scaling the GUI.
-    fun guiScale(width: Int, height: Int, requested: Int): Int =
-        minOf(requested, width / 320, height / 240).coerceAtLeast(1)
+    fun guiScale(width: Int, height: Int, requested: Int): Int = minOf(requested, width / 320, height / 240).coerceAtLeast(1)
 
     fun advanceTo(tick: Long) = advanceTo(tick.toDouble())
 
@@ -121,22 +120,29 @@ class Client(private val version: String) {
     internal fun applyHud(decoded: HudPacket) {
         when (decoded) {
             is PlayerListPacket -> roster.apply(decoded)
+
             is ActionbarPacket -> {
                 currentActionbar = decoded.takeIf { it.text.isNotEmpty() }
                 actionbarExpires = tick + 60
             }
+
             is BossBarPacket -> bars.apply(decoded)
+
             is SidebarPacket -> scoreboard.apply(decoded)
+
             is TitlePacket.Title -> {
                 currentTitle = decoded
                 started = tick
             }
+
             is TitlePacket.Subtitle -> currentSubtitle = decoded
+
             is TitlePacket.Clear -> {
                 currentTitle = null
                 currentSubtitle = null
                 if (decoded.reset) times = defaultTimes
             }
+
             is TitlePacket.Times -> {
                 times = decoded
                 started = tick
@@ -159,12 +165,18 @@ class Client(private val version: String) {
                     input.requireEnd()
                     ActionbarPacket(text, 2)
                 }
+
                 0x10 -> TitlePacket.Clear(input.reset())
+
                 0x59 -> TitlePacket.Title(input.message())
+
                 0x57 -> TitlePacket.Subtitle(input.message())
+
                 0x5a -> input.timings()
+
                 else -> throw IllegalArgumentException("Expected a 1.17.1 title packet")
             }
+
             else -> {
                 val wire = requireNotNull(paperProtocols[version]) { "Unsupported client version $version" }
                 when (packet.id) {
@@ -215,13 +227,17 @@ internal class Payload(private val bytes: ByteArray, val supportsShadows: Boolea
                 val lead = byte()
                 val code = when (lead) {
                     in 1..127 -> lead
+
                     0xc0 -> continuation().also { require(it == 0) }
+
                     in 0xc2..0xdf -> ((lead and 31) shl 6) or continuation()
+
                     in 0xe0..0xef -> {
                         val value = ((lead and 15) shl 12) or (continuation() shl 6) or continuation()
                         require(value >= 0x800)
                         value
                     }
+
                     else -> throw IllegalArgumentException("Invalid modified UTF-8")
                 }
                 append(code.toChar())

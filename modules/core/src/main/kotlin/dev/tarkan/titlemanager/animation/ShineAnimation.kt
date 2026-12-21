@@ -21,7 +21,7 @@ class ShineAnimation<TContext>(
     private val secondaryColor: String,
     private val intermediaryTiming: Timing,
     private val startTiming: Timing? = null,
-    private val endTiming: Timing? = null
+    private val endTiming: Timing? = null,
 ) : TextEffect<TContext> {
     private val characters = LegacyCharacters(text)
 
@@ -81,7 +81,7 @@ class ShineAnimation<TContext>(
         val endTiming: Timing? = null,
         val primaryColor: String = "&3",
         val secondaryColor: String = "&b",
-        val text: String = "Invalid-Data"
+        val text: String = "Invalid-Data",
     )
 
     /**
@@ -144,7 +144,7 @@ class ShineAnimation<TContext>(
                 endTiming = endTimingSplit.first?.times(50u) ?: defaultTiming,
                 primaryColor,
                 secondaryColor,
-                text
+                text,
             )
         }
 

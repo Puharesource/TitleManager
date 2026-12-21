@@ -25,7 +25,7 @@ class Replay(
     version: String,
     private val clock: ReplayClock,
     private val recipient: String,
-    private val firstPacket: Int
+    private val firstPacket: Int,
 ) {
     val client = Client(version)
 

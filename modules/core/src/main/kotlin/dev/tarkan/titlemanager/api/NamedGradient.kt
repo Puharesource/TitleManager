@@ -6,7 +6,12 @@ import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
 
 internal enum class GradientMode(val label: String) {
-    RGB("RGB"), HSL("HSL"), HSL_LONG("HSL Long"), OKLCH("OKLCH"), OKLCH_LONG("OKLCH Long");
+    RGB("RGB"),
+    HSL("HSL"),
+    HSL_LONG("HSL Long"),
+    OKLCH("OKLCH"),
+    OKLCH_LONG("OKLCH Long"),
+    ;
 
     val isOklch get() = this == OKLCH || this == OKLCH_LONG
 
@@ -29,9 +34,7 @@ class NamedGradient(colors: Array<String>, colorSpace: String) {
     }
 
     /** Legacy color codes for one pass, omitting the end position where a loop restarts. */
-    fun sampleColors(precision: Int, mirrored: Boolean): Array<String> {
-        return sampleRgbColors(precision, mirrored).map(TitleManagerCoreApi::legacyRgbIntColorCode).toTypedArray()
-    }
+    fun sampleColors(precision: Int, mirrored: Boolean): Array<String> = sampleRgbColors(precision, mirrored).map(TitleManagerCoreApi::legacyRgbIntColorCode).toTypedArray()
 
     @JsExport.Ignore
     fun sampleRgbColors(precision: Int, mirrored: Boolean): IntArray {
@@ -40,11 +43,9 @@ class NamedGradient(colors: Array<String>, colorSpace: String) {
         return IntArray(precision) { index -> sampler.sampleRgb(index.toDouble() / precision) }
     }
 
-    fun clampedPrecision(text: String): Int =
-        1 + if (mode.isOklch) text.indices.count { !text.continuesCodePoint(it) } else text.length
+    fun clampedPrecision(text: String): Int = 1 + if (mode.isOklch) text.indices.count { !text.continuesCodePoint(it) } else text.length
 
-    fun renderFrame(text: String, separator: String, colors: Array<String>, frame: Int): String =
-        renderFrame(text, separator, colors.asList(), frame)
+    fun renderFrame(text: String, separator: String, colors: Array<String>, frame: Int): String = renderFrame(text, separator, colors.asList(), frame)
 
     @JsExport.Ignore
     fun renderFrame(text: String, separator: String, colors: List<String>, frame: Int): String = buildString {
