@@ -39,6 +39,7 @@ val publicModules = setOf(
     ":minecraft:formatting",
     ":minecraft:platform",
     ":minecraft:sidebar",
+    ":minecraft:storage",
     ":minecraft:authoring",
     ":minecraft:yaml",
     ":modules:core",
