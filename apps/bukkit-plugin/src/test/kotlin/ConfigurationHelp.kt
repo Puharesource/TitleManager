@@ -1,3 +1,8 @@
+private val versionHelp = mapOf(
+    "schemaVersion" to "Sidebar format version. Use 1 or omit it to keep existing behaviour.",
+    "configVersion" to "Configuration version used for upgrades.",
+)
+
 internal fun configurationHelp(model: String, key: String, unit: String?): String {
     val help = when (key) {
         "textFormat", "actionbarTextFormat" -> "Choose how to interpret text formatting."
@@ -24,9 +29,7 @@ internal fun configurationHelp(model: String, key: String, unit: String?): Strin
 
         "enabled" -> "Turn this feature or entry on or off."
 
-        "schemaVersion" -> "Sidebar format version. Use 1 or omit it to keep existing behaviour."
-
-        "configVersion" -> "Configuration version used for upgrades."
+        in versionHelp -> versionHelp.getValue(key)
 
         "refreshIntervalsMilliseconds" -> "Refresh each external placeholder every 100 to 86400000 milliseconds. The default is 1000."
 

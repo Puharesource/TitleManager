@@ -12,6 +12,7 @@ import dev.tarkan.titlemanager.minecraft.hud.sidebar.literal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 
 class YamlSidebarTest {
     private val inputs = Placeholders<String>().evaluate("Alex")
@@ -146,5 +147,12 @@ class YamlSidebarTest {
             assertEquals("Shop", state.heading.plainText())
             assertEquals(coins.toString(), state.row(0).value?.plainText())
         }
+    }
+
+    @Test
+    fun malformedYamlRetainsTheReadersCauseAndSourceName() {
+        val error = assertFailsWith<SourceException> { YamlReader.sidebar("broken.yml", "rows: [") }
+        assertEquals("broken.yml", error.location.name)
+        assertNotNull(error.cause)
     }
 }

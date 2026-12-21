@@ -91,6 +91,7 @@ final class dev.tarkan.titlemanager.minecraft.authoring/SidebarSource { // dev.t
 
 final class dev.tarkan.titlemanager.minecraft.authoring/SourceException : kotlin/IllegalArgumentException { // dev.tarkan.titlemanager.minecraft.authoring/SourceException|null[0]
     constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/SourceLocation, kotlin/String) // dev.tarkan.titlemanager.minecraft.authoring/SourceException.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.SourceLocation;kotlin.String){}[0]
+    constructor <init>(dev.tarkan.titlemanager.minecraft.authoring/SourceLocation, kotlin/String, kotlin/Throwable?) // dev.tarkan.titlemanager.minecraft.authoring/SourceException.<init>|<init>(dev.tarkan.titlemanager.minecraft.authoring.SourceLocation;kotlin.String;kotlin.Throwable?){}[0]
 
     final val location // dev.tarkan.titlemanager.minecraft.authoring/SourceException.location|{}location[0]
         final fun <get-location>(): dev.tarkan.titlemanager.minecraft.authoring/SourceLocation // dev.tarkan.titlemanager.minecraft.authoring/SourceException.location.<get-location>|<get-location>(){}[0]

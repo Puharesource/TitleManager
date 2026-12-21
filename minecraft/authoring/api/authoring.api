@@ -52,6 +52,7 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/SidebarSource {
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/SourceException : java/lang/IllegalArgumentException {
 	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/lang/String;)V
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/lang/String;Ljava/lang/Throwable;)V
 	public final fun getLocation ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;
 	public final fun getProblem ()Ljava/lang/String;
 }

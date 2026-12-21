@@ -10,7 +10,9 @@ class SourceLocation(val name: String, val path: String, val line: Int?, val col
     }
 }
 
-class SourceException(val location: SourceLocation, val problem: String) : IllegalArgumentException("$location: $problem")
+class SourceException(val location: SourceLocation, val problem: String, cause: Throwable?) : IllegalArgumentException("$location: $problem", cause) {
+    constructor(location: SourceLocation, problem: String) : this(location, problem, null)
+}
 
 sealed class SourceValue(val location: SourceLocation) {
     class Scalar(location: SourceLocation, val value: String) : SourceValue(location)

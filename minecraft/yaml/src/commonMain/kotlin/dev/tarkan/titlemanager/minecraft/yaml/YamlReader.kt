@@ -18,7 +18,7 @@ object YamlReader {
     fun read(name: String, source: String): SourceValue = try {
         Yaml.default.parseToYamlNode(source).convert(name, "")
     } catch (error: YamlException) {
-        throw SourceException(SourceLocation(name, "", error.line, error.column), error.message.orEmpty())
+        throw SourceException(SourceLocation(name, "", error.line, error.column), error.message.orEmpty(), error)
     }
 
     private fun YamlNode.convert(name: String, path: String): SourceValue {
