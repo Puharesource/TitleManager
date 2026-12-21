@@ -5,9 +5,9 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import dev.tarkan.titlemanager.engine.placeholder.Literal
+import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
-import dev.tarkan.titlemanager.parser.IntermediaryTextNode
-import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.placeholder.variable.StringDataVariablePlaceholder
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.time.Timing
@@ -24,12 +24,12 @@ internal class ComputedAlias(val name: String, private val source: String) : Str
     fun compile(variables: VariablePlaceholderRegistry<PlayerContext>, placeholders: PlaceholderConfiguration) {
         parts = IntermediaryParsedAnimationLine(Timing.default, source).parseVariables().map { node ->
             when (node) {
-                is IntermediaryTextNode -> {
+                is Literal -> {
                     require("%{" !in node.text) { "Use a placeholder name inside matching %{...} braces." }
                     Part(node.text)
                 }
 
-                is IntermediaryVariablePlaceholderNode -> Part(
+                is Variable -> Part(
                     pipeline = requireNotNull(variables.compilePipeline(node, placeholders)) {
                         "Unknown placeholder '${node.id}'."
                     },

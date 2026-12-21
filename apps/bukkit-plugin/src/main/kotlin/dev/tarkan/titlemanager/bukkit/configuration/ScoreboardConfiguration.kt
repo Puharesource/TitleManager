@@ -28,10 +28,11 @@ private fun NamedStyles.scoreStyles() = ScoreStyleParser { sample, mode ->
 }
 
 // The portable layout selects templates. Only the installed host binds them to Bukkit's clock and providers.
-internal class SidebarField(val input: Sidebar.Content, val location: SourceLocation? = null) : Content by when (input) {
-    is Sidebar.Formatted -> literal(input.source)
-    is Sidebar.Literal -> literal(input.text.toPortable())
-}
+internal class SidebarField(val input: Sidebar.Content, val location: SourceLocation? = null) :
+    Content by when (input) {
+        is Sidebar.Formatted -> literal(input.source)
+        is Sidebar.Literal -> literal(input.text.toPortable())
+    }
 
 internal val Content.sidebarField get() = this as SidebarField
 

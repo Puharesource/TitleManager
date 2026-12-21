@@ -1,14 +1,15 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.plugin.ComputedAlias
 import dev.tarkan.titlemanager.bukkit.plugin.CountdownPlaceholder
 import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderPipeline
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
+import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.minecraft.authoring.Diagnostic
 import dev.tarkan.titlemanager.minecraft.authoring.Severity
 import dev.tarkan.titlemanager.minecraft.authoring.SourceLocation
@@ -21,7 +22,6 @@ import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
-import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.time.Timing
 
 internal data class ConfiguredText(
@@ -175,7 +175,7 @@ class RuntimeConfigurationValidator(
             val file = value.location.name
             val label = labels[value.location] ?: value.location.path
             val usage = PlaceholderUsage(configurationManager, value.location, label, this)
-            for (node in IntermediaryParsedAnimationLine(Timing.default, value.value).parse().filterIsInstance<IntermediaryVariablePlaceholderNode>()) {
+            for (node in IntermediaryParsedAnimationLine(Timing.default, value.value).parse().filterIsInstance<Variable>()) {
                 try {
                     val pipeline = variables.compilePipeline(node, configurationManager.placeholderConfiguration)
                     if (pipeline != null) usage.inspect(pipeline, node.id.substringBefore('|').lowercase())

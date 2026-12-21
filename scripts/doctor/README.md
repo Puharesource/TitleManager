@@ -94,7 +94,7 @@ include both names.
 
 ```sh
 python3 scripts/doctor/scope.py --target origin/release/3 \
-    --include apps/load-test/src/Old.kt --include apps/load-test/src/New.kt
+    --include testing/load-test/src/Old.kt --include testing/load-test/src/New.kt
 ```
 
 Leave files with mixed intended and unrelated edits unselected until you can

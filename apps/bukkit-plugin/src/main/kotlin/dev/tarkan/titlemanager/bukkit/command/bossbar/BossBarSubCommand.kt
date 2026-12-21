@@ -17,13 +17,13 @@ import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Key
 import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Reference
 import dev.tarkan.titlemanager.bukkit.extensions.toComponent
 import dev.tarkan.titlemanager.bukkit.extensions.toggleText
-import dev.tarkan.titlemanager.bukkit.localization.BossBarCommandMessages as Messages
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.minecraft.authoring.BossBarProgress
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import java.util.UUID
+import dev.tarkan.titlemanager.bukkit.localization.BossBarCommandMessages as Messages
 
 class BossBarSubCommand(plugin: TitleManagerPlugin, scopes: CoroutineScopeManager, storage: PlayerStorage, config: BossBarsConfiguration) :
     RootSubCommand(

@@ -195,24 +195,20 @@ Read the [performance requirements](docs/agents/performance.md) before designing
 
 Run `./gradlew runViewer` to open a local HUD viewer. Join players, send
 commands and inspect titles, actionbars, the player list and sidebars on
-[32 matching server and client targets](apps/hud-simulation/MATRIX.md)
-from 1.8 through 26.3. The [HUD simulation guide](apps/hud-simulation/README.md)
+[32 matching server and client targets](testing/hud-simulation/MATRIX.md)
+from 1.8 through 26.3. The [HUD simulation guide](testing/hud-simulation/README.md)
 covers the Kotlin DSL, offline checks and reproducing a packet mismatch.
 
 ## Project layout
 
 ```text
-apps/bukkit-plugin          Bukkit/Paper plugin
-apps/hud-simulation         Local HUD scenarios and viewer launcher
+engine/                     Portable presentation libraries
+minecraft/                  Minecraft behaviour, authoring, platform contracts and Core
+platforms/bukkit/           Public Bukkit API, adapters and version-specific NMS modules
+apps/bukkit-plugin          Bukkit/Paper application and bundled defaults
 apps/web-viewer             Local animation web viewer
-modules/core                Shared animation parser and timeline engine
-modules/bukkit/api          Public Bukkit API
-modules/bukkit/defaults     Default config and animation resources
-modules/bukkit/runtime-*    Runtime contracts and Bukkit API adapter
-modules/hud-client          Shared JVM and browser HUD client
-modules/hud-paper           Isolated Paper 1.20.4 packet writer
-modules/hud-paper-json      Isolated Paper 1.20.2 packet writer
-modules/nms                 Versioned NMS adapters for legacy gaps
+testing/                    Conformance, simulation, packet writers and load tests
+website/                    Astro website and Playground
 docs/site                   Docusaurus documentation site
 ```
 

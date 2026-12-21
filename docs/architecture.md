@@ -43,7 +43,7 @@ The installed plugin validates one candidate and retains the accepted animation 
 
 [TitleManagerPlugin](../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/plugin/TitleManagerPlugin.kt) constructs these services once per enable. Each connection receives the current settings on reload. Unchanged Sidebar and Player list content can reuse their caches. Integration providers are lazy so the packaged validator can register placeholders without loading Bukkit classes.
 
-The [runtime isolation tests](../apps/bukkit-plugin/src/test/kotlin/IndependentRuntimesTest.kt) check that two hosts can use the same Bukkit scheduler and that a failed startup only withdraws its own services. Run the [lifecycle probe](../scripts/contracts/runtime/README.md) to compare startup, reload and retained resources. Run the [tournament Scenarios](../apps/hud-simulation/src/test/kotlin/TournamentReloadTest.kt) to verify deadlines, packet counts, shared frames and late joins.
+The [runtime isolation tests](../apps/bukkit-plugin/src/test/kotlin/IndependentRuntimesTest.kt) check that two hosts can use the same Bukkit scheduler and that a failed startup only withdraws its own services. Run the [lifecycle probe](../scripts/contracts/runtime/README.md) to compare startup, reload and retained resources. Run the [tournament Scenarios](../testing/hud-simulation/src/test/kotlin/TournamentReloadTest.kt) to verify deadlines, packet counts, shared frames and late joins.
 
 ## What stays compatible throughout 3.x
 

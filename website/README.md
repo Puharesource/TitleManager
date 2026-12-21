@@ -8,9 +8,9 @@ The Docs workflow checks pull requests and main. It builds the plugin, standalon
 
 ```sh
 ./gradlew buildDocsSite preparePluginReleaseJar syncPublicMavenRepository bundleBrowserPackages \
-  :modules:core:verifyJsPackageMetadata :minecraft:formatting:jsNodeTest \
-  :modules:core:dokkaGeneratePublicationHtml :modules:bukkit:api:dokkaGeneratePublicationHtml \
-  :modules:bukkit:api:dokkaGeneratePublicationJavadoc :modules:hud-client:compileProductionExecutableKotlinJs
+  :minecraft:core:verifyJsPackageMetadata :minecraft:formatting:jsNodeTest \
+  :minecraft:core:dokkaGeneratePublicationHtml :platforms:bukkit:api:dokkaGeneratePublicationHtml \
+  :platforms:bukkit:api:dokkaGeneratePublicationJavadoc :testing:hud-client:compileProductionExecutableKotlinJs
 sh website/import-plugin.sh
 cd website
 bun install --frozen-lockfile
@@ -61,10 +61,10 @@ Oxlint checks script code directly. To check Astro markup, `lint-templates.ts` u
 
 ## Versioned inputs
 
-Bun installs `@titlemanager/sidebar` from the versioned folder under `vendor/`. The import script extracts it from the release browser ZIP. The versioned Kotlin/JS HUD bundle includes both the multiplatform client and core. Rebuild it after changing either module with `./gradlew :modules:hud-client:compileProductionExecutableKotlinJs && sh website/import-hud.sh` from the repository root. The core declarations and three compressed API references in vendor come from TitleManager 3.0.0-SNAPSHOT in this checkout. Website builds use those files directly. To refresh the website inputs without building the full site, run from the repository root.
+Bun installs `@titlemanager/sidebar` from the versioned folder under `vendor/`. The import script extracts it from the release browser ZIP. The versioned Kotlin/JS HUD bundle includes both the multiplatform client and core. Rebuild it after changing either module with `./gradlew :testing:hud-client:compileProductionExecutableKotlinJs && sh website/import-hud.sh` from the repository root. The core declarations and three compressed API references in vendor come from TitleManager 3.0.0-SNAPSHOT in this checkout. Website builds use those files directly. To refresh the website inputs without building the full site, run from the repository root.
 
 ```sh
-./gradlew bundleBrowserPackages :modules:hud-client:compileProductionExecutableKotlinJs :modules:core:verifyJsPackageMetadata :modules:core:dokkaGeneratePublicationHtml :modules:bukkit:api:dokkaGeneratePublicationHtml :modules:bukkit:api:dokkaGeneratePublicationJavadoc
+./gradlew bundleBrowserPackages :testing:hud-client:compileProductionExecutableKotlinJs :minecraft:core:verifyJsPackageMetadata :minecraft:core:dokkaGeneratePublicationHtml :platforms:bukkit:api:dokkaGeneratePublicationHtml :platforms:bukkit:api:dokkaGeneratePublicationJavadoc
 sh website/import-plugin.sh
 ```
 

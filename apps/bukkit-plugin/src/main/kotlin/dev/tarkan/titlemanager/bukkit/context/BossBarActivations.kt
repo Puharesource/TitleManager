@@ -12,8 +12,8 @@ import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.MessageBossBar
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
-import dev.tarkan.titlemanager.bukkit.diagnostics.BossBarSupport
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.BossBarSupport
 import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import dev.tarkan.titlemanager.time.Countdown

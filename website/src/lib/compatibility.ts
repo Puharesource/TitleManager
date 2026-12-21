@@ -36,7 +36,7 @@ function displaySupport(name: "Actionbar" | "Player list", key: "actionbar" | "p
 }
 
 // See BossBarSupport, PlayerContext, the runtime scoreboard adapters and
-// apps/hud-simulation/MODERN.md. A protocol threshold alone doesn't select an adapter.
+// testing/hud-simulation/MODERN.md. A protocol threshold alone doesn't select an adapter.
 export const support = {
   minecraft: {
     name: "Minecraft",

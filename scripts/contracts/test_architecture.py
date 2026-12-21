@@ -41,6 +41,22 @@ class ArchitectureTest(unittest.TestCase):
             "--module", ":engine:color", "--module", ":engine:text",
         )
 
+    def test_plugin_cannot_share_the_bukkit_api_package(self):
+        for module in ("apps/bukkit-plugin", "platforms/bukkit/api"):
+            source = self.root / module / "src/main/kotlin/Service.kt"
+            source.parent.mkdir(parents=True)
+            source.write_text("package dev.tarkan.titlemanager.bukkit.api")
+        self.rejected(
+            "Split package dev.tarkan.titlemanager.bukkit.api",
+            "--module", ":platforms:bukkit:api", "--module", ":apps:bukkit-plugin",
+        )
+
+    def test_common_code_cannot_import_platform_types(self):
+        source = self.root / "minecraft/platform/src/commonMain/kotlin/Player.kt"
+        source.parent.mkdir(parents=True)
+        source.write_text("package game\nimport org.bukkit.entity.Player as BukkitPlayer")
+        self.rejected("Platform import org.bukkit.entity.Player", "--module", ":minecraft:platform")
+
     def test_missing_signature_evidence(self):
         (self.root / "classes").mkdir()
         self.rejected(

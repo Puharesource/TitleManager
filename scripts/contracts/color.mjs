@@ -1,5 +1,5 @@
 import { Gradient, parseColorRgb } from "../../engine/color/build/dist/js/productionLibrary/TitleManager-engine-color.mjs"
-import { GradientSampler, NamedGradient, OklchColor, TitleManagerCoreApi } from "../../modules/core/build/dist/js/productionLibrary/TitleManager-modules-core.mjs"
+import { GradientSampler, NamedGradient, OklchColor, TitleManagerCoreApi } from "../../minecraft/core/build/dist/js/productionLibrary/TitleManager-minecraft-core.mjs"
 
 function equal(actual, expected) {
   if (actual !== expected) throw new Error(`Expected ${expected}, got ${actual}`)

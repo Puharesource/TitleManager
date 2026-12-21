@@ -34,7 +34,7 @@ All 435 plugin tests passed with no skips, including the plugin lifecycle and Va
 
 This distribution change introduces no render paths, schedules, player state or packets. The existing `WorkScenarioTest` suite passed all 14 cases on both revisions. For two viewers over ticks 26–85 the shipped Player list sent 72 packets and the Sidebar sent 270, with 48 Sidebar renders and no placeholder lookups for either display. Unchanged static rich aliases produced zero recurring work over ticks 5–49.
 
-Use the [performance procedure](../agents/performance.md) on both clean checkouts. Follow the [Paper prerequisites and EULA setup](../../apps/load-test/README.md) before running Standard.
+Use the [performance procedure](../agents/performance.md) on both clean checkouts. Follow the [Paper prerequisites and EULA setup](../../testing/load-test/README.md) before running Standard.
 
 Measurements ran serially on AC power on an Apple M5 Pro, 18 logical CPUs, 48 GiB RAM and macOS 27.2.1 arm64. Other project builds paused. Normal desktop and security services remained active. Both revisions used Temurin 25.0.5.1+2 with G1 and a 2 GiB maximum heap for the simulator and Paper. The simulator used the Bukkit API adapter on 1.20.4 git-Paper-499.
 
@@ -63,11 +63,11 @@ Each cell shows the target and candidate medians across six JVM medians. Each JV
 | placeholders | 1.4080 → 1.4405 | 5.1300 → 5.2040 | 7,068,904 → 7,074,940 | 5,238,760 → 5,239,484 |
 | shipped | 148.6540 → 155.9755 | 151.6505 → 159.2660 | 390,204,752 → 392,330,976 | 15,603,456 → 15,607,780 |
 
-No result triggered a warning or exceeded a budget. Four increases were inconclusive under the [separation rule](../../apps/hud-simulation/BENCHMARKS.md#reliability-and-budgets). Idle retained heap rose 556 bytes (15.2%), heavy main and total CPU rose 5.4% and 6.3%, and shipped total CPU rose 5.0%. The smaller download provides no evidence of improved tick performance.
+No result triggered a warning or exceeded a budget. Four increases were inconclusive under the [separation rule](../../testing/hud-simulation/BENCHMARKS.md#reliability-and-budgets). Idle retained heap rose 556 bytes (15.2%), heavy main and total CPU rose 5.4% and 6.3%, and shipped total CPU rose 5.0%. The smaller download provides no evidence of improved tick performance.
 
 ### Standard Paper
 
-Run [Standard](../../apps/load-test/STANDARD.md) in target, candidate, target, candidate order. For each pair, use the two printed JSON paths in target-first order and retain the tick CSVs and logs. Both comparisons verified matching server, JVM, workload, configuration and instrumentation. All 100 clients passed each run on Paper 1.21.11 build 133 with the measurement agent enabled, JFR disabled and Aspire CLI 17.0.2.
+Run [Standard](../../testing/load-test/STANDARD.md) in target, candidate, target, candidate order. For each pair, use the two printed JSON paths in target-first order and retain the tick CSVs and logs. Both comparisons verified matching server, JVM, workload, configuration and instrumentation. All 100 clients passed each run on Paper 1.21.11 build 133 with the measurement agent enabled, JFR disabled and Aspire CLI 17.0.2.
 
 ```sh
 ./gradlew loadTest -PloadTestProfile=standard

@@ -8,8 +8,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds as elapsedSeconds
 import kotlin.time.TestTimeSource
+import kotlin.time.Duration.Companion.seconds as elapsedSeconds
 
 class IndependentRuntimesTest {
     open class Host : TitleManagerPlugin() {

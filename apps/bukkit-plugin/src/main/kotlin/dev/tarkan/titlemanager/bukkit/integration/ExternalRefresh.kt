@@ -1,7 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.integration
 
 import dev.tarkan.titlemanager.bukkit.concurrency.HudDeadlines
-import dev.tarkan.titlemanager.bukkit.diagnostics.ExternalLookupCosts
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.ExternalLookupCosts
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow

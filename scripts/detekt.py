@@ -148,10 +148,21 @@ def scan(jar, root, report):
     return findings
 
 
-def fingerprint(root, issue):
+def renames(base, candidate):
+    diff = subprocess.check_output(
+        [
+            "git", "diff", "--name-status", "-z", "--find-renames", "--diff-filter=R",
+            base, *([candidate] if candidate else []), "--", SOURCES,
+        ]
+    )
+    fields = iter(os.fsdecode(diff).split("\0")[:-1])
+    return {old: new for _, old, new in zip(fields, fields, fields)}
+
+
+def fingerprint(root, issue, moves):
     source = (root / issue["path"]).read_text(encoding="utf-8").splitlines()
     return (
-        issue["path"],
+        moves.get(issue["path"], issue["path"]),
         issue["rule"],
         issue["message"],
         source[issue["line"] - 1].strip(),
@@ -167,14 +178,15 @@ def analyze(base, candidate):
         if base:
             previous = temp / "base"
             snapshot(previous, base)
+            moves = renames(base, candidate)
             for issue in scan(jar, previous, temp / "base.xml"):
-                prior[fingerprint(previous, issue)] += 1
+                prior[fingerprint(previous, issue, moves)] += 1
         root = temp / "candidate"
         sources = snapshot(root, candidate)
         findings = scan(jar, root, temp / "candidate.xml")
         status = "clean"
         for issue in findings:
-            key = fingerprint(root, issue)
+            key = fingerprint(root, issue, {})
             if prior[key]:
                 prior[key] -= 1
                 issue["status"] = "existing"

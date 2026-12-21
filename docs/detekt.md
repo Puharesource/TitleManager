@@ -24,7 +24,7 @@ Both arguments accept a Git commit or tree. Omit `--candidate` only if all local
 
 A temporary source with `equals` but no `hashCode` must trigger `EqualsWithHashCodeExist` on each scan. A missing probe, skipped type-dependent rule or missing report fails the check. The probe never enters the checkout or the published findings. The tests also seed actual source directories in a disposable repository and confirm the defect clears after repair.
 
-Each match consumes one occurrence with the same path, rule, message and trimmed source line. A line-number shift preserves a match. Renames and edits to the diagnostic line can surface old issues as new. Identical occurrences in one file are interchangeable, so review the diff alongside the report. There is no stored baseline.
+Each match consumes one occurrence with the same path, rule, message and trimmed source line. A line-number shift preserves a match. Git-detected renames map each original path to one destination. Copies, undetected moves and edits to the diagnostic line can surface old issues as new. Identical occurrences in one file are interchangeable, so review the diff alongside the report. There is no stored baseline.
 
 ## Coverage and rule review
 

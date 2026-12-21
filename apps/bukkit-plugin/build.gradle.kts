@@ -16,23 +16,23 @@ version = providers.gradleProperty("titleManagerJvmVersion").get()
 val minecraftVersion = providers.gradleProperty("titleManagerPaperApiVersion").get()
 val supportedMinecraftVersions = providers.gradleProperty("titleManagerSupportedMinecraftVersions")
 val paperweightNmsModules = listOf(
-    "v1_20_R2" to project(":modules:nms:direct:v1-20-r2"),
-    "v1_20_R3" to project(":modules:nms:direct:v1-20-r3"),
+    "v1_20_R2" to project(":platforms:bukkit:nms:direct:v1-20-r2"),
+    "v1_20_R3" to project(":platforms:bukkit:nms:direct:v1-20-r3"),
 )
 val legacyNmsModules = listOf(
-    "v1_8_R1" to project(":modules:nms:legacy:v1-8-r1"),
-    "v1_8_R2" to project(":modules:nms:legacy:v1-8-r2"),
-    "v1_8_R3" to project(":modules:nms:legacy:v1-8-r3"),
-    "v1_9_R1" to project(":modules:nms:legacy:v1-9-r1"),
-    "v1_9_R2" to project(":modules:nms:legacy:v1-9-r2"),
-    "v1_10_R1" to project(":modules:nms:legacy:v1-10-r1"),
-    "v1_11_R1" to project(":modules:nms:legacy:v1-11-r1"),
-    "v1_12_R1" to project(":modules:nms:legacy:v1-12-r1"),
-    "v1_13_R1" to project(":modules:nms:legacy:v1-13-r1"),
-    "v1_13_R2" to project(":modules:nms:legacy:v1-13-r2"),
-    "v1_14_R1" to project(":modules:nms:legacy:v1-14-r1"),
-    "v1_15_R1" to project(":modules:nms:legacy:v1-15-r1"),
-    "v1_16_R1" to project(":modules:nms:legacy:v1-16-r1"),
+    "v1_8_R1" to project(":platforms:bukkit:nms:legacy:v1-8-r1"),
+    "v1_8_R2" to project(":platforms:bukkit:nms:legacy:v1-8-r2"),
+    "v1_8_R3" to project(":platforms:bukkit:nms:legacy:v1-8-r3"),
+    "v1_9_R1" to project(":platforms:bukkit:nms:legacy:v1-9-r1"),
+    "v1_9_R2" to project(":platforms:bukkit:nms:legacy:v1-9-r2"),
+    "v1_10_R1" to project(":platforms:bukkit:nms:legacy:v1-10-r1"),
+    "v1_11_R1" to project(":platforms:bukkit:nms:legacy:v1-11-r1"),
+    "v1_12_R1" to project(":platforms:bukkit:nms:legacy:v1-12-r1"),
+    "v1_13_R1" to project(":platforms:bukkit:nms:legacy:v1-13-r1"),
+    "v1_13_R2" to project(":platforms:bukkit:nms:legacy:v1-13-r2"),
+    "v1_14_R1" to project(":platforms:bukkit:nms:legacy:v1-14-r1"),
+    "v1_15_R1" to project(":platforms:bukkit:nms:legacy:v1-15-r1"),
+    "v1_16_R1" to project(":platforms:bukkit:nms:legacy:v1-16-r1"),
 )
 val exactNmsModules = legacyNmsModules + paperweightNmsModules
 fun String.toFactoryClassName(): String = replace("_R", "R").replace('_', 'P').replaceFirstChar(Char::uppercaseChar)
@@ -63,8 +63,6 @@ tasks {
         dependencies {
             include(dependency("org.jetbrains.kotlin:.*"))
             include(dependency("org.jetbrains.kotlinx:.*"))
-            include(dependency("com.google.dagger:.*"))
-            include(dependency("javax.inject:.*"))
             include(dependency("org.bstats:.*"))
             include(dependency("net.kyori:.*"))
             include(dependency("com.charleskorn.kaml:.*"))
@@ -90,8 +88,6 @@ tasks {
         relocate("kotlin", "dev.tarkan.titlemanager.shaded.kotlin")
         relocate("_COROUTINE", "dev.tarkan.titlemanager.shaded._COROUTINE")
         relocate("org.jetbrains", "dev.tarkan.titlemanager.shaded.org.jetbrains")
-        relocate("dagger", "dev.tarkan.titlemanager.shaded.dagger")
-        relocate("javax.inject", "dev.tarkan.titlemanager.shaded.javax.inject")
         relocate("org.bstats", "dev.tarkan.titlemanager.shaded.org.bstats")
         relocate("com.charleskorn.kaml", "dev.tarkan.titlemanager.shaded.com.charleskorn.kaml")
         relocate("org.snakeyaml", "dev.tarkan.titlemanager.shaded.org.snakeyaml")
@@ -148,8 +144,8 @@ tasks {
                     .filter { it.endsWith(".class") }
                     .toList()
             }
-            check(classEntries.none { "org/koin/" in it }) {
-                "Shadow jar contains Koin classes"
+            check(classEntries.none { "org/koin/" in it || "/dagger/" in it || "/javax/inject/" in it }) {
+                "Shadow jar contains unused dependency injection classes"
             }
             val simulationClasses = classEntries.filter { entry ->
                 "dev/tarkan/titlemanager/simulation/" in entry || "dev/tarkan/titlemanager/hud/" in entry ||
@@ -178,10 +174,8 @@ tasks {
                     listOf(
                         "_COROUTINE/",
                         "com/charleskorn/kaml/",
-                        "dagger/",
                         "de/comahe/i18n4k/",
                         "it/krzeminski/",
-                        "javax/inject/",
                         "kotlin/",
                         "kotlinx/",
                         "okio/",
@@ -222,7 +216,7 @@ tasks {
                 .files
                 .isNotEmpty()
             val containsLegacyNmsFactoryClass = zipTree(archive)
-                .matching { include("dev/tarkan/titlemanager/nms/legacy/LegacyV1P8R3RuntimeVersionModuleFactory.class") }
+                .matching { include("dev/tarkan/titlemanager/nms/legacy/v1p8r3/LegacyV1P8R3RuntimeVersionModuleFactory.class") }
                 .files
                 .isNotEmpty()
             val runtimeServiceFile = zipTree(archive)
@@ -235,7 +229,7 @@ tasks {
                 nmsVersion to runtimeServiceFile.contains("dev.tarkan.titlemanager.nms.direct.${nmsVersion.adapterPackage()}.${nmsVersion.toFactoryClassName()}RuntimeVersionModuleFactory")
             }
             val containsLegacyRuntimeServiceProviders = legacyNmsModules.associate { (nmsVersion, _) ->
-                nmsVersion to runtimeServiceFile.contains("dev.tarkan.titlemanager.nms.legacy.${nmsVersion.toLegacyFactoryClassName()}RuntimeVersionModuleFactory")
+                nmsVersion to runtimeServiceFile.contains("dev.tarkan.titlemanager.nms.legacy.${nmsVersion.adapterPackage()}.${nmsVersion.toLegacyFactoryClassName()}RuntimeVersionModuleFactory")
             }
             val containsBundledMinecraftClasses = archiveEntries
                 .matching { include("net/minecraft/**") }
@@ -404,14 +398,13 @@ repositories {
 
 dependencies {
     implementation("io.papermc.paper:paper-api:$minecraftVersion")
-    implementation(project(":modules:core"))
+    implementation(project(":minecraft:core"))
     implementation(project(":minecraft:storage"))
-    implementation(project(":modules:bukkit:api"))
-    implementation(project(":modules:bukkit:defaults"))
-    implementation(project(":modules:bukkit:runtime-contracts"))
-    implementation(project(":modules:bukkit:runtime-bukkit-api"))
-    implementation(project(":modules:nms:common"))
-    implementation(project(":modules:nms:legacy-common"))
+    implementation(project(":platforms:bukkit:api"))
+    implementation(project(":platforms:bukkit:runtime-contracts"))
+    implementation(project(":platforms:bukkit:runtime-bukkit-api"))
+    implementation(project(":platforms:bukkit:nms:common"))
+    implementation(project(":platforms:bukkit:nms:legacy-common"))
     exactNmsModules.forEach { (_, nmsProject) ->
         implementation(project(nmsProject.path))
     }
@@ -441,7 +434,7 @@ kotlin {
 
 // Share the Viewer release matrix without pulling simulated servers into the plugin.
 tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
-    source(rootProject.file("apps/hud-simulation/src/main/kotlin/Releases.kt"))
+    source(rootProject.file("testing/hud-simulation/src/main/kotlin/Releases.kt"))
 }
 
 val hudSkill = rootProject.layout.projectDirectory.dir("skills/titlemanager-minecraft-config")

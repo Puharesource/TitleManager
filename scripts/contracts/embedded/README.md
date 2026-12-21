@@ -30,13 +30,13 @@ Arena never looks up or publishes a Bukkit service. Its clear can erase a Title 
 
 `verifyArena` inspects the runtime dependencies and shaded archive. [MockBukkit](src/verification/java/CheckArena.java) loads the packaged example without TitleManager, checks the clear at tick ten and counts pending tasks through 16 disconnects, replacement, failed startup, disable and repeated closure. A separate task owned by the same host plugin must still run. The [full contract check](../../../docs/contracts.md) also loads the TitleManager release JAR and [checks the registered provider](src/verification/java/CheckCoexistence.java) before, during and after Arena.
 
-For live verification, build Arena above and follow the [EULA setup](../../../apps/load-test/README.md#one-time-setup). On macOS or Linux with Python 3.11+ run from the root
+For live verification, build Arena above and follow the [EULA setup](../../../testing/load-test/README.md#one-time-setup). On macOS or Linux with Python 3.11+ run from the root
 
 ```sh
-./gradlew preparePluginReleaseJar :apps:load-test:installDist
-(cd apps/load-test && python3 embedded.py \
+./gradlew preparePluginReleaseJar :testing:load-test:installDist
+(cd testing/load-test && python3 embedded.py \
   ../../scripts/contracts/embedded/build/libs/Arena-all.jar \
   "../../build/release-assets/TitleManager-$version.jar")
 ```
 
-The [live check](../../../apps/load-test/embedded.py) uses the Quick profile's pinned Paper build and isolated loopback settings. It starts Paper directly twice, first with Arena alone and then with both plugins. The [client](../../../apps/load-test/src/main/kotlin/Embedded.kt) expects six Title packets totalling 76 bytes including packet IDs. It checks both lines, timing and the explicit clear. It disconnects after the clear, before any subsequent configured Welcome. The server must leave Arena's data folder absent and the first run must also leave TitleManager's folder absent. Logs stay under `apps/load-test/build/`. This opt-in test measures delivery only. The standalone plugin's dependencies, runtime and defaults are unchanged by this example.
+The [live check](../../../testing/load-test/embedded.py) uses the Quick profile's pinned Paper build and isolated loopback settings. It starts Paper directly twice, first with Arena alone and then with both plugins. The [client](../../../testing/load-test/src/main/kotlin/Embedded.kt) expects six Title packets totalling 76 bytes including packet IDs. It checks both lines, timing and the explicit clear. It disconnects after the clear, before any subsequent configured Welcome. The server must leave Arena's data folder absent and the first run must also leave TitleManager's folder absent. Logs stay under `testing/load-test/build/`. This opt-in test measures delivery only. The standalone plugin's dependencies, runtime and defaults are unchanged by this example.

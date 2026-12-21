@@ -24,13 +24,13 @@ def reject(command, *messages):
 
 def check_abi_failure(gradle, work):
     # Compare production binaries with a disposable reference containing a removed type.
-    reference = (ROOT / "modules/bukkit/api/api/api.api").read_text()
+    reference = (ROOT / "platforms/bukkit/api/api/api.api").read_text()
     (work / "api.api").write_text(
         reference + "public final class dev/tarkan/titlemanager/RemovedContract {\n}\n"
     )
     init = work / "probe.gradle"
     init.write_text("""gradle.beforeProject { project ->
-    if (project.path == ":modules:bukkit:api") {
+    if (project.path == ":platforms:bukkit:api") {
         project.afterEvaluate {
             project.kotlin.abiValidation.referenceDumpDir.set(project.file(project.probeDir))
         }
@@ -38,7 +38,7 @@ def check_abi_failure(gradle, work):
 }
 """)
     reject(
-        [*gradle, "-I", init, f"-PprobeDir={work}", ":modules:bukkit:api:checkKotlinAbi"],
+        [*gradle, "-I", init, f"-PprobeDir={work}", ":platforms:bukkit:api:checkKotlinAbi"],
         "ABI check failed", "RemovedContract",
     )
 
@@ -185,7 +185,7 @@ def main():
     subprocess.run(
         [
             *gradle, "checkArchitecture", "checkKotlinAbi", "syncPublicMavenRepository",
-            "bundleBrowserPackages", "preparePluginReleaseJar", ":modules:core:verifyJsPackageMetadata",
+            "bundleBrowserPackages", "preparePluginReleaseJar", ":minecraft:core:verifyJsPackageMetadata",
             ":minecraft:sidebar:allTests", ":minecraft:formatting:allTests",
             ":minecraft:yaml:allTests", ":minecraft:json:allTests",
         ],

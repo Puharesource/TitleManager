@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const siteRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repositoryRoot = resolve(siteRoot, "..", "..");
-const defaultsRoot = resolve(repositoryRoot, "modules/bukkit/defaults/src/main/resources");
+const defaultsRoot = resolve(repositoryRoot, "apps/bukkit-plugin/src/main/resources");
 const output = resolve(siteRoot, "docs/generated-defaults.mdx");
 const files = [
   "DefaultConfigs/advanced.yml",
@@ -24,7 +24,7 @@ const files = [
   "DefaultAnimations/right-to-left.txt",
 ];
 
-let markdown = `---\nid: generated-defaults\ntitle: Generated Default Files\n---\n\n# Generated Default Files\n\nThis page is generated from \`modules/bukkit/defaults/src/main/resources\` so the documentation stays aligned with the files shipped in the plugin jar.\n`;
+let markdown = `---\nid: generated-defaults\ntitle: Generated Default Files\n---\n\n# Generated Default Files\n\nThis page is generated from \`apps/bukkit-plugin/src/main/resources\` so the documentation stays aligned with the files shipped in the plugin jar.\n`;
 
 for (const file of files) {
   const source = resolve(defaultsRoot, file);

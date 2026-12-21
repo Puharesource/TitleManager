@@ -53,9 +53,9 @@ jobs:
           TITLEMANAGER_RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
         run: |
           ./gradlew buildDocsSite preparePluginReleaseJar syncPublicMavenRepository bundleBrowserPackages \
-            :modules:core:verifyJsPackageMetadata :minecraft:formatting:jsNodeTest \
-            :modules:core:dokkaGeneratePublicationHtml :modules:bukkit:api:dokkaGeneratePublicationHtml \
-            :modules:bukkit:api:dokkaGeneratePublicationJavadoc :modules:hud-client:compileProductionExecutableKotlinJs
+            :minecraft:core:verifyJsPackageMetadata :minecraft:formatting:jsNodeTest \
+            :minecraft:core:dokkaGeneratePublicationHtml :platforms:bukkit:api:dokkaGeneratePublicationHtml \
+            :platforms:bukkit:api:dokkaGeneratePublicationJavadoc :testing:hud-client:compileProductionExecutableKotlinJs
           sh website/import-plugin.sh
 
       - name: Verify the website and its examples against this build

@@ -32,12 +32,12 @@ import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderValue
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.text.compose
 import dev.tarkan.titlemanager.bukkit.text.parseComponent
-import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
-import dev.tarkan.titlemanager.parser.IntermediaryLineNode
+import dev.tarkan.titlemanager.engine.placeholder.AnimationCall
+import dev.tarkan.titlemanager.engine.placeholder.Expression
+import dev.tarkan.titlemanager.engine.placeholder.Literal
+import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.IntermediaryParser
-import dev.tarkan.titlemanager.parser.IntermediaryTextNode
-import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.text.InlineObject
@@ -103,7 +103,7 @@ internal class MiniMessageAnimations(
         line: IntermediaryParsedAnimationLine,
         format: TextFormat,
         requireAvailable: Boolean = false,
-        nodes: List<IntermediaryLineNode> = line.parse(),
+        nodes: List<Expression> = line.parse(),
         persistent: Boolean = false,
     ): TimelineAnimation<PlayerContext, HudFrame> {
         fun literal(text: String): TimelineAnimation<PlayerContext, HudFrame> {
@@ -117,9 +117,9 @@ internal class MiniMessageAnimations(
         }
         val parts: List<TimelineAnimation<PlayerContext, HudFrame>> = nodes.map { node ->
             when (node) {
-                is IntermediaryTextNode -> literal(node.text)
+                is Literal -> literal(node.text)
 
-                is IntermediaryVariablePlaceholderNode -> {
+                is Variable -> {
                     val pipeline = variables.compilePipeline(node, placeholders, recoverInvalidSteps = !requireAvailable)
                     if (pipeline == null) {
                         if (!requireAvailable) {
@@ -164,7 +164,7 @@ internal class MiniMessageAnimations(
                     }
                 }
 
-                is IntermediaryAnimationPlaceholderNode -> {
+                is AnimationCall -> {
                     val source = sources[node.id.lowercase()]
                     if (source != null) {
                         FrameSequence(source.value.map { parse(it, format, requireAvailable, persistent = persistent) })
@@ -183,7 +183,7 @@ internal class MiniMessageAnimations(
     }
 
     private fun characterAnimation(
-        node: IntermediaryAnimationPlaceholderNode,
+        node: AnimationCall,
         format: TextFormat,
         requireAvailable: Boolean,
         persistent: Boolean,
@@ -338,14 +338,14 @@ internal class MiniMessageAnimations(
             if ('%' !in spec.source || ';' !in spec.source) return null
             // Compile entries once. Separators inside placeholder arguments belong to the variable.
             val line = IntermediaryParsedAnimationLine(Timing.default, spec.source)
-            val entries = mutableListOf(mutableListOf<IntermediaryLineNode>())
+            val entries = mutableListOf(mutableListOf<Expression>())
             for (part in line.parseVariables()) {
-                if (part !is IntermediaryTextNode) {
+                if (part !is Literal) {
                     entries.last().add(part)
                 } else {
                     part.text.split(';').forEachIndexed { index, text ->
                         if (index > 0) entries.add(mutableListOf())
-                        entries.last().add(IntermediaryTextNode(text))
+                        entries.last().add(Literal(text))
                     }
                 }
             }
@@ -389,10 +389,10 @@ internal class MiniMessageAnimations(
         ): TimelineAnimation<PlayerContext, HudFrame> {
             val line = IntermediaryParsedAnimationLine(Timing.default, spec.source)
             val nodes = line.parseVariables()
-            val variable = nodes.firstOrNull() as? IntermediaryVariablePlaceholderNode ?: return base
+            val variable = nodes.firstOrNull() as? Variable ?: return base
             if (nodes.size > 1 && (
                     motion != Motion.PROGRESS || nodes.size != 2 ||
-                        (nodes[1] as? IntermediaryTextNode)?.text?.matches(Regex(";[0-9]+")) != true
+                        (nodes[1] as? Literal)?.text?.matches(Regex(";[0-9]+")) != true
                     )
             ) {
                 return base

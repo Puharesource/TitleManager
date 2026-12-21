@@ -56,9 +56,9 @@ console.log(runs(message)[0].text)
 Run [the contract checks](../../docs/contracts.md) and the commands below. The [common examples](src/commonTest/kotlin/dev/tarkan/titlemanager/minecraft/formatting) assert resolved runs before fallback. [JVM tests](src/jvmTest/kotlin/dev/tarkan/titlemanager/minecraft/formatting/AdventureTest.kt) check their expected values against the real Adventure parser with TitleManager visual tags and the existing legacy translations. Chromium imports the same compiled tests. Native verification requires an Apple silicon Mac with Xcode selected.
 
 ```sh
-./gradlew :minecraft:formatting:allTests :apps:hud-simulation:test --tests '*FormattingDeliveryTest'
+./gradlew :minecraft:formatting:allTests :testing:hud-simulation:test --tests '*FormattingDeliveryTest'
 ./gradlew -PverifyMacosArm64 :minecraft:formatting:macosArm64Test
 (cd website && bun install --frozen-lockfile && bunx playwright install chromium && bun verify-gradients.ts)
 ```
 
-The [delivery Scenario](../../apps/hud-simulation/src/test/kotlin/FormattingDeliveryTest.kt) sends one parsed Title to two simulated Minecraft versions. The old client receives a readable alternative and the newer client receives a sprite. Each receives one Title packet through tick 40. Parsing runs only on explicit calls and keeps no player state.
+The [delivery Scenario](../../testing/hud-simulation/src/test/kotlin/FormattingDeliveryTest.kt) sends one parsed Title to two simulated Minecraft versions. The old client receives a readable alternative and the newer client receives a sprite. Each receives one Title packet through tick 40. Parsing runs only on explicit calls and keeps no player state.

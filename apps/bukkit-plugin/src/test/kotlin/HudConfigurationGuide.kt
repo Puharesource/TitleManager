@@ -2,8 +2,8 @@ import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ActionbarFile
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerFile
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerEntryConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerFile
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarProgress
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfigurationFile
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles

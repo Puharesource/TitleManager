@@ -19,7 +19,7 @@ The first run needs Gradle, Kotlin/JS, Node and Yarn dependencies. Add `--offlin
 
 ## What changed for authors?
 
-Both builds passed all 435 Bukkit plugin tests with none skipped and the [timed Sidebar conversion test](../apps/hud-simulation/src/test/kotlin/SidebarConversionTest.kt). The packaged consumer compared the resulting file trees byte for byte. The CLI comparison checked exit codes and error lists.
+Both builds passed all 435 Bukkit plugin tests with none skipped and the [timed Sidebar conversion test](../testing/hud-simulation/src/test/kotlin/SidebarConversionTest.kt). The packaged consumer compared the resulting file trees byte for byte. The CLI comparison checked exit codes and error lists.
 
 | Input or operation | Observed in both builds |
 | --- | --- |

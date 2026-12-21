@@ -9,10 +9,10 @@ import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.plugin.builtInArity
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
-import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
+import dev.tarkan.titlemanager.engine.placeholder.AnimationCall
+import dev.tarkan.titlemanager.engine.placeholder.Literal
+import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.parser.IntermediaryParser
-import dev.tarkan.titlemanager.parser.IntermediaryTextNode
-import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -233,17 +233,17 @@ internal class BuiltInPlaceholders(
             var refresh = Refresh.ONCE
             for (node in parser.parseLine(source).parse()) {
                 val part = when (node) {
-                    is IntermediaryVariablePlaceholderNode -> bind(node)
+                    is Variable -> bind(node)
 
-                    is IntermediaryAnimationPlaceholderNode -> {
+                    is AnimationCall -> {
                         if (node.id.lowercase() in setOf("counter", "odometer", "progress")) {
                             parser.parseLine(node.data.orEmpty()).parseVariables()
-                                .filterIsInstance<IntermediaryVariablePlaceholderNode>().forEach { bind(it) }
+                                .filterIsInstance<Variable>().forEach { bind(it) }
                         }
                         Refresh.EXTERNAL
                     }
 
-                    is IntermediaryTextNode -> if ('%' in node.text) Refresh.EXTERNAL else Refresh.ONCE
+                    is Literal -> if ('%' in node.text) Refresh.EXTERNAL else Refresh.ONCE
 
                     else -> Refresh.EXTERNAL
                 }
@@ -252,7 +252,7 @@ internal class BuiltInPlaceholders(
             if (refresh != Refresh.EXTERNAL) fields[source] = refresh
         }
 
-        private fun bind(node: IntermediaryVariablePlaceholderNode): Refresh {
+        private fun bind(node: Variable): Refresh {
             val id = registry[node.id]?.id ?: return transformedField(node)
             if (id == "online-players" && config.usingBungeeCord && !node.data.isNullOrBlank()) return Refresh.EXTERNAL
             val definition = definitions[id] ?: return Refresh.EXTERNAL
@@ -272,7 +272,7 @@ internal class BuiltInPlaceholders(
 
         // A fixed account name stays fixed through built-in text operations.
         // Registered aliases (including literal pipes) take precedence above.
-        private fun transformedField(node: IntermediaryVariablePlaceholderNode): Refresh {
+        private fun transformedField(node: Variable): Refresh {
             if (node.data != null || '|' !in node.id) return Refresh.EXTERNAL
             val parts = node.id.split('|')
             if (registry[parts.first()]?.id != "name" || parts.drop(1).any { it !in builtInArity }) {

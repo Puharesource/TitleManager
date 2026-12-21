@@ -123,7 +123,7 @@ def verify(plan, selected, args):
             check(
                 run,
                 sys.executable,
-                HERE.parents[1] / "apps/load-test/compare_standard.py",
+                HERE.parents[1] / "testing/load-test/compare_standard.py",
                 *pair,
             )
     return result

@@ -5,7 +5,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.RuntimeConfigurationValidato
 import dev.tarkan.titlemanager.bukkit.configuration.UnsupportedLegacyFeatureException
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import dev.tarkan.titlemanager.time.TitleManagerDuration

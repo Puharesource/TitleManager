@@ -44,7 +44,7 @@ class DetektPilot(unittest.TestCase):
         return report
 
     def test_defect_points_to_its_source_and_clears_after_fix(self):
-        path = "modules/hud-client/src/commonMain/kotlin/Key.kt"
+        path = "testing/hud-client/src/commonMain/kotlin/Key.kt"
         source = self.source(path)
         (finding,) = self.scan(1)["findings"]
         self.assertEqual(finding["path"], path)
@@ -58,21 +58,21 @@ class DetektPilot(unittest.TestCase):
         roots = [
             "apps/bukkit-plugin/src/main",
             "apps/bukkit-plugin/src/test",
-            "modules/core/src/main",
-            "modules/core/src/test",
-            "modules/core/src/jvmMain",
-            "modules/core/src/jvmTest",
-            "modules/hud-client/src/commonMain",
-            "modules/hud-client/src/commonTest",
-            "modules/hud-client/src/jsMain",
-            "modules/hud-client/src/jsTest",
-            "modules/hud-paper/src/shared",
+            "minecraft/core/src/main",
+            "minecraft/core/src/test",
+            "minecraft/core/src/jvmMain",
+            "minecraft/core/src/jvmTest",
+            "testing/hud-client/src/commonMain",
+            "testing/hud-client/src/commonTest",
+            "testing/hud-client/src/jsMain",
+            "testing/hud-client/src/jsTest",
+            "testing/hud-paper/src/shared",
             "build-logic/src/main",
         ]
         for root in roots:
             self.source(f"{root}/kotlin/Key.kt", DEFECT.rstrip() + " " * 150 + "\n")
         self.source("apps/bukkit-plugin/build/generated/Generated.kt")
-        self.source("apps/hud-simulation/src/legacy/Template.kt")
+        self.source("testing/hud-simulation/src/legacy/Template.kt")
         self.source("build.gradle.kts")
         report = self.scan(1)
         self.assertEqual(report["mode"], "light")
@@ -110,7 +110,7 @@ class DetektPilot(unittest.TestCase):
 
     def test_compares_revisions_and_keeps_unrelated_local_edits_out(self):
         path = "modules/api/src/main/kotlin/Keys.kt"
-        self.source(path)
+        self.source(path, "// original API\n" + DEFECT)
         self.git("add", ".")
         self.git(
             "-c",
@@ -121,7 +121,9 @@ class DetektPilot(unittest.TestCase):
             "-qm",
             "base",
         )
-        self.source(path, "\n" + DEFECT + DEFECT.replace("Key", "Second"))
+        destination = "platforms/bukkit/api/src/main/kotlin/Keys.kt"
+        self.git("rm", "-q", path)
+        self.source(destination, "// original API\n" + DEFECT + DEFECT.replace("Key", "Second"))
         self.git("add", ".")
         self.git(
             "-c",

@@ -4,11 +4,11 @@ import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
-import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
-import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
+import dev.tarkan.titlemanager.engine.placeholder.AnimationCall
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
@@ -150,7 +150,7 @@ private fun StringBuilder.animations(registry: AnimationPlaceholderRegistry<Play
             }
         }
         val example = "\${$key$data}"
-        val node = parser.parseLine(example).parse().single() as IntermediaryAnimationPlaceholderNode
+        val node = parser.parseLine(example).parse().single() as AnimationCall
         checkNotNull(registry[node.id]).compile(node.data)
         appendLine("| `$example` | $effect |")
     }

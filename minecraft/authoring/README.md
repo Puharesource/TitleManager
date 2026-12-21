@@ -160,7 +160,7 @@ A progress link reads a named timer. Set `follow: true` only on a controlled bar
 
 Resolve timer definitions, bar links and message references before changing the active configuration. Validate reachable expressions with the same engine and candidate animation files. Keep this work on the load path. Share the resolved definitions across viewers. A player joining should only need an Instance and the applicable world settings.
 
-The installed host transfers configured timelines and their clock through `CountdownService`. Close subscriptions on the retiring service before binding replacements. Attach `BossBarActivations` after the new timer service so the first frame uses the current reading. Retain the plugin's independently owned timers and activation handles. [LinkedClocksTest](../../apps/hud-simulation/src/test/kotlin/LinkedClocksTest.kt) covers three reloads, a rejected candidate, work after expiry and the differing finish times. A broader reload coordinator should keep those ordering and ownership guarantees.
+The installed host transfers configured timelines and their clock through `CountdownService`. Close subscriptions on the retiring service before binding replacements. Attach `BossBarActivations` after the new timer service so the first frame uses the current reading. Retain the plugin's independently owned timers and activation handles. [LinkedClocksTest](../../testing/hud-simulation/src/test/kotlin/LinkedClocksTest.kt) covers three reloads, a rejected candidate, work after expiry and the differing finish times. A broader reload coordinator should keep those ordering and ownership guarantees.
 
 ## Resolve Welcomes and Announcements
 
@@ -195,4 +195,4 @@ check(announcements.schedules.getValue("shop").messages.single().message.delay =
 
 ### Reload integration for #809
 
-Resolve the complete candidate and validate reachable animations before detaching anything. Keep the current announcement service for plugin registrations. Attach its new displays and settings before starting schedules, preserving histories by schedule ID. Close pending configuration-owned visits when replacing the listener. Keep programmatic Countdown deadlines and owner registrations across a Welcome edit. [MessageReloadTest](../../apps/hud-simulation/src/test/kotlin/MessageReloadTest.kt) verifies that a rejected edit leaves pending work intact.
+Resolve the complete candidate and validate reachable animations before detaching anything. Keep the current announcement service for plugin registrations. Attach its new displays and settings before starting schedules, preserving histories by schedule ID. Close pending configuration-owned visits when replacing the listener. Keep programmatic Countdown deadlines and owner registrations across a Welcome edit. [MessageReloadTest](../../testing/hud-simulation/src/test/kotlin/MessageReloadTest.kt) verifies that a rejected edit leaves pending work intact.

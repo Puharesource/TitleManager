@@ -29,7 +29,7 @@ Startup and reload times overlap. The first target enable took 1,493 ms. All oth
 
 ## HUD work
 
-`./gradlew --offline :apps:hud-simulation:test checkArchitecture checkKotlinAbi` passed all 673 simulator tests, including the six [tournament reload Scenarios](../../apps/hud-simulation/src/test/kotlin/TournamentReloadTest.kt). After a rejected edit and six accepted Welcome edits, Alice received no additional HUD work over ticks 9–24 and saw the expected finish Title at tick 25. Bob saw the last accepted Welcome after joining. In the late viewer Scenario, the shared animation prepared two frames over ticks 0–39, then two replacement frames over ticks 40–43. Ticks 45–80 had zero HUD work after the final disconnect.
+`./gradlew --offline :apps:hud-simulation:test checkArchitecture checkKotlinAbi` passed all 673 simulator tests, including the six [tournament reload Scenarios](../../testing/hud-simulation/src/test/kotlin/TournamentReloadTest.kt). After a rejected edit and six accepted Welcome edits, Alice received no additional HUD work over ticks 9–24 and saw the expected finish Title at tick 25. Bob saw the last accepted Welcome after joining. In the late viewer Scenario, the shared animation prepared two frames over ticks 0–39, then two replacement frames over ticks 40–43. Ticks 45–80 had zero HUD work after the final disconnect.
 
 Use the [performance procedure](../agents/performance.md) in both clean checkouts. The simulator used G1 with a 2 GiB maximum heap. The shuffled order was as follows.
 
@@ -78,7 +78,7 @@ The simulator used the Bukkit API adapter on 1.20.4 git-Paper-499. The comparato
 
 ## Live Paper ticks
 
-Follow the [Paper prerequisites and EULA setup](../../apps/load-test/README.md) before running Standard. Use `./gradlew loadTest -PloadTestProfile=standard` in order target, candidate, target, candidate. Keep the report, server console and tick CSV from each run. Run `python3 apps/load-test/compare_standard.py /path/to/target.json /path/to/candidate.json` for each pair in the candidate checkout.
+Follow the [Paper prerequisites and EULA setup](../../testing/load-test/README.md) before running Standard. Use `./gradlew loadTest -PloadTestProfile=standard` in order target, candidate, target, candidate. Keep the report, server console and tick CSV from each run. Run `python3 apps/load-test/compare_standard.py /path/to/target.json /path/to/candidate.json` for each pair in the candidate checkout.
 
 Paper 1.21.11 build 133 ran with JFR off and a 1–2 GiB G1 heap. Both pairs matched configuration and workload hash `7933087d4ccaf2132b4f60a63f1c9f35dd5d7272cb3ec413db883be412cc5b7c`. All 100 clients verified every applicable phase in each run, including recipient selection, and Paper returned to zero players after disconnect.
 

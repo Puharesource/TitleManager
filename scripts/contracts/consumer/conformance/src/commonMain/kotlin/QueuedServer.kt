@@ -14,7 +14,9 @@ import dev.tarkan.titlemanager.testing.platform.verifyQueuedTitles
 
 private enum class Fault { OWNER, DUPLICATE, REFRESH, EXPIRED, REPLACEMENT, RECONNECT, LEAK }
 
-private class QueuedServer(private val fault: Fault? = null) : QueuedTitlesHost, TitleDelivery {
+private class QueuedServer(private val fault: Fault? = null) :
+    QueuedTitlesHost,
+    TitleDelivery {
     private val owners = mutableMapOf<PlayerConnection, String>()
     private val connections = mutableMapOf<PlayerConnection, PlayerQueue>()
     private val pending = mutableListOf<Task>()

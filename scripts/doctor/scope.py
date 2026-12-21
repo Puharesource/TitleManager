@@ -58,7 +58,9 @@ def net_changes(diff):
 def verification(base, paths):
     # Shared libraries and build inputs may affect any consumer, including web builds.
     shared = (
-        "modules/",
+        "testing/hud-client/",
+        "testing/hud-paper",
+        "testing/platform-conformance/",
         "engine/",
         "minecraft/",
         "platforms/",
@@ -80,13 +82,13 @@ def verification(base, paths):
             }
         )
     projects = {
-        "/".join(path.split("/")[:2]) for path in paths if path.startswith("apps/")
+        "/".join(path.split("/")[:2]) for path in paths if path.startswith(("apps/", "testing/"))
     }
     for site in ("website", "docs/site"):
         if any(path.startswith(f"{site}/") for path in paths):
             projects.add(site)
     if "apps/bukkit-plugin" in projects:
-        projects.add("apps/hud-simulation")
+        projects.add("testing/hud-simulation")
     return sorted(projects)
 
 
@@ -95,7 +97,7 @@ def eligible(path, excluded):
     return (
         path.endswith((".kt", ".gradle.kts"))
         # These are substitution templates. Gradle compiles their generated output.
-        and not path.startswith("apps/hud-simulation/src/legacy/")
+        and not path.startswith("testing/hud-simulation/src/legacy/")
         and "\\" not in path
         and excluded.isdisjoint(file.parts[:-1])
         and file.is_file()
