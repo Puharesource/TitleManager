@@ -159,7 +159,9 @@ public final class dev/tarkan/titlemanager/animation/MarqueeAnimation$DataSerial
 
 public final class dev/tarkan/titlemanager/animation/MinecraftAnimations {
 	public fun <init> (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;)V
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;I)V
 	public fun <init> (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Ldev/tarkan/titlemanager/engine/animation/AnimationEngine;)V
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Ldev/tarkan/titlemanager/engine/animation/AnimationEngine;I)V
 	public final fun compile (Ljava/lang/String;Z)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
 	public final fun compile (Ljava/lang/String;ZLdev/tarkan/titlemanager/engine/placeholder/Evaluation;)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
 	public final fun compile (Ljava/lang/String;ZLdev/tarkan/titlemanager/engine/placeholder/Evaluation;Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;

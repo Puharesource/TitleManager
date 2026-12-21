@@ -46,7 +46,9 @@ check(animation.frameAt(1200).content.plainText() == "A")
 engine.close()
 ```
 
-The file adapter supplies a one-second step and uses the returned frame delays until an effect reports a terminal hold. That hold occupies one step in a sequence. Custom effects must be seekable and finish within 2,000 frames. The snapshot reader also limits inline countdowns to 2,000 steps. Existing Flow callers retain their original limits. Use the engine directly for indefinite extension playback.
+The file adapter supplies a one-second step and uses the returned frame delays until an effect reports a terminal hold. That hold counts as one frame and occupies one step in a sequence. Custom effects must be seekable. Use the engine directly for indefinite extension playback.
+
+Snapshots allow 2,000 frames per custom effect or inline countdown by default. Compilation rejects an effect that exceeds its limit without truncating it. For a trusted hour-long countdown, use `MinecraftAnimations(TextMode.MIXED, maxEffectFrames = 3600)` in Kotlin or `new MinecraftAnimations(TextMode.MIXED, undefined, 3600)` in JavaScript. If supplying your own engine, pass it second and the limit third. Choose a positive integer and allow for the memory and preparation time of each additional frame. Existing Flow callers and the Viewer's separate timeline safety settings keep their original limits.
 
 ## Browser and verification
 

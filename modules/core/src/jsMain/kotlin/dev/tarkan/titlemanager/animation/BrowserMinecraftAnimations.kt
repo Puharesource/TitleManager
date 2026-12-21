@@ -11,8 +11,16 @@ import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 
 @JsExport
 @JsName("MinecraftAnimations")
-class BrowserMinecraftAnimations(mode: TextMode, engine: AnimationEngine = AnimationEngine()) {
-    private val animations = MinecraftAnimations(mode, engine.engine)
+class BrowserMinecraftAnimations(
+    mode: TextMode,
+    engine: AnimationEngine = AnimationEngine(),
+    maxEffectFrames: Double = DEFAULT_MAX_EFFECT_FRAMES.toDouble(),
+) {
+    init {
+        require(maxEffectFrames == maxEffectFrames.toInt().toDouble()) { "Use a whole number of frames in the Int range." }
+    }
+
+    private val animations = MinecraftAnimations(mode, engine.engine, maxEffectFrames.toInt())
 
     fun gradient(name: String, colors: NamedGradient, precision: Int) = animations.gradient(name, colors, precision)
 

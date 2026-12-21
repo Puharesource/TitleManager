@@ -1,18 +1,48 @@
 package dev.tarkan.titlemanager.animation
 
 import dev.tarkan.titlemanager.api.NamedGradient
+import dev.tarkan.titlemanager.engine.animation.AnimationDefinition
 import dev.tarkan.titlemanager.engine.animation.AnimationEffect
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
+import dev.tarkan.titlemanager.engine.animation.AnimationFrame
+import dev.tarkan.titlemanager.engine.animation.PreparedAnimation
 import dev.tarkan.titlemanager.engine.animation.typewriter
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
+import dev.tarkan.titlemanager.engine.text.RichText
 import dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.text.InlineObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class MinecraftAnimationsTest {
+    @Test
+    fun anExplicitLimitIncludesTheFinalHoldOfALongEffect() {
+        val engine = AnimationEngine()
+        engine.owner().effect(
+            "demo:clock",
+            AnimationEffect { content, _ ->
+                AnimationDefinition {
+                    PreparedAnimation { time ->
+                        if (time < 2000) AnimationFrame(RichText("Wait"), 1) else AnimationFrame(content, null)
+                    }
+                }
+            },
+            "clock",
+        )
+        val source = "\${clock:Ready}"
+        val defaults = MinecraftAnimations(TextMode.LEGACY, engine)
+        assertFailsWith<IllegalArgumentException> { defaults.compile(source, false) }
+        val extended = MinecraftAnimations(TextMode.LEGACY, engine, maxEffectFrames = 2001)
+        val animation = extended.compile(source, false)
+        assertEquals("Wait", animation.frameAt(1999).content.plainText())
+        assertEquals("Ready", animation.frameAt(2000).content.plainText())
+        assertNull(animation.frameAt(2000).remainingMillis)
+        engine.close()
+    }
+
     @Test
     fun namedFileUsesElapsedTimeAndInheritsPhasesAcrossALoop() {
         val files = MinecraftAnimations(TextMode.MIXED)

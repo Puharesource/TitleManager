@@ -22,3 +22,18 @@ if (legacy.frameAt(450).text !== "Pink" || legacy.frameAt(0).text !== "Blue") th
 const portrait = files.compile("${text_write:<head:%{name}:false>}", true, inputs)
 const head = runs(portrait.frameAt(1000).content)[0].element
 if (head?.source !== "Alice" || head.hat !== false) throw Error("Split or lost the player's head")
+
+// An hour-long countdown requires an explicit budget. The last second and restart must survive.
+let rejected = false
+try {
+  files.compile("${countdown:2001}", true)
+} catch (error) {
+  if (!error.message.includes("2000")) throw error
+  rejected = true
+}
+if (!rejected) throw Error("Missing default countdown limit")
+const longCountdown = new MinecraftAnimations(TextMode.LEGACY, undefined, 3600)
+const hour = longCountdown.compile("${countdown:3600}", true)
+if (hour.frameAt(3599999).content.plainText() !== "1" || hour.frameAt(3600000).content.plainText() !== "3600") {
+  throw Error("Truncated countdown")
+}

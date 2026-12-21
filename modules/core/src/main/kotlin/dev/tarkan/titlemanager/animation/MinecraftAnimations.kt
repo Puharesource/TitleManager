@@ -25,9 +25,17 @@ import dev.tarkan.titlemanager.parser.animation.serialization.IntAnimationDataSe
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
 
-/** Prepare a snapshot of a Minecraft design for elapsed playback or seeking. */
-class MinecraftAnimations(private val mode: TextMode, private val engine: AnimationEngine) {
+internal const val DEFAULT_MAX_EFFECT_FRAMES = 2_000
+
+/** Prepare a snapshot for elapsed playback or seeking. Limit each countdown or extension separately. */
+class MinecraftAnimations(private val mode: TextMode, private val engine: AnimationEngine, private val maxEffectFrames: Int) {
     constructor(mode: TextMode) : this(mode, AnimationEngine())
+    constructor(mode: TextMode, engine: AnimationEngine) : this(mode, engine, DEFAULT_MAX_EFFECT_FRAMES)
+    constructor(mode: TextMode, maxEffectFrames: Int) : this(mode, AnimationEngine(), maxEffectFrames)
+
+    init {
+        require(maxEffectFrames > 0) { "The effect frame limit must be positive." }
+    }
 
     private val files = mutableMapOf<String, List<IntermediaryParsedAnimationLine>>()
 
@@ -208,7 +216,7 @@ class MinecraftAnimations(private val mode: TextMode, private val engine: Animat
 
     private fun countdown(data: String?): TimelineAnimation<Unit, RichText> {
         val count = IntAnimationDataSerializer.deserialize(data) ?: 0
-        require(count in 1..2000) { "A countdown needs 1 to 2000 steps." }
+        require(count in 1..maxEffectFrames) { "A countdown needs 1 to $maxEffectFrames steps." }
         return CountdownAnimation<Unit>(count).mapFrames { RichText(it) }
     }
 
@@ -219,7 +227,7 @@ class MinecraftAnimations(private val mode: TextMode, private val engine: Animat
         val offsets = buildList {
             var elapsed = 0L
             while (true) {
-                require(size < 2000) { "A file effect must finish within 2000 frames." }
+                require(size < maxEffectFrames) { "A file effect must finish within $maxEffectFrames frames." }
                 val next = prepared.frameAt(elapsed).remainingMillis
                 val duration = next ?: 1000L
                 require(duration <= UInt.MAX_VALUE.toLong()) { "Frame exceeds Minecraft timing range." }
