@@ -2,22 +2,24 @@ package dev.tarkan.titlemanager.bukkit.text
 
 import dev.tarkan.titlemanager.bukkit.configuration.FontFallback
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
+import dev.tarkan.titlemanager.minecraft.platform.Support
+import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.ObjectComponent
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.TranslatableComponent
-import net.kyori.adventure.text.ObjectComponent
-import net.kyori.adventure.text.`object`.PlayerHeadObjectContents
-import net.kyori.adventure.text.`object`.SpriteObjectContents
 import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
+import net.kyori.adventure.text.`object`.PlayerHeadObjectContents
+import net.kyori.adventure.text.`object`.SpriteObjectContents
 
 /** Shared by live component conversion and offline checks with a supplied Server version. */
 internal class ComponentSupport(version: String?) {
     private val release = version?.split('.')?.mapNotNull(String::toIntOrNull).orEmpty()
     private fun since121(patch: Int) = (release.firstOrNull() ?: 0) >= 26 ||
-        release.getOrNull(1) == 21 && (release.getOrNull(2) ?: 0) >= patch
+        (release.getOrNull(1) == 21 && (release.getOrNull(2) ?: 0) >= patch)
     val nativeShadows = since121(4)
     val nativeObjects = since121(9)
     val blocks = Key.key("blocks")
@@ -42,24 +44,32 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
             (warnings.toSortedMap().values + placeholderWarnings).joinToString(" ").ifEmpty { null }
         }
 
-    fun formatPlaceholder(kind: String, data: String?, fallback: String = "", format: () -> String): String {
-        return try {
-            format()
-        } catch (error: IllegalArgumentException) {
-            val message = "Invalid $kind placeholder '${data.orEmpty()}'. ${error.message}"
-            val first = synchronized(placeholderWarnings) {
-                val added = placeholderWarnings.add(message)
-                if (placeholderWarnings.size > MAX_PLACEHOLDER_WARNINGS) {
-                    placeholderWarnings.remove(placeholderWarnings.first())
-                }
-                added
+    fun formatPlaceholder(kind: String, data: String?, fallback: String = "", format: () -> String): String = try {
+        format()
+    } catch (error: IllegalArgumentException) {
+        val message = "Invalid $kind placeholder '${data.orEmpty()}'. ${error.message}"
+        val first = synchronized(placeholderWarnings) {
+            val added = placeholderWarnings.add(message)
+            if (placeholderWarnings.size > MAX_PLACEHOLDER_WARNINGS) {
+                placeholderWarnings.remove(placeholderWarnings.first())
             }
-            if (first) warn(message)
-            fallback
+            added
         }
+        if (first) warn(message)
+        fallback
+    }
+
+    // Keep per-recipient evidence independent of the global, deduplicated diagnostics log.
+    private val request = ScopedValue.newInstance<MutableMap<String, String>>()
+
+    fun deliveryReport(deliver: () -> Support): Support {
+        val changes = linkedMapOf<String, String>()
+        val route = ScopedValue.where(request, changes).call<Support, RuntimeException> { deliver() }
+        return if (changes.isEmpty()) route else Support(SupportLevel.DEGRADED, route.reason + ". " + changes.values.joinToString(" "))
     }
 
     private fun report(field: String, message: String) {
+        if (request.isBound) request.get().putIfAbsent(field, message)
         synchronized(placeholderWarnings) {
             if (warnings.putIfAbsent(field, message) != null) return
             if (warnings.size > MAX_PLACEHOLDER_WARNINGS) warnings.remove(warnings.keys.first())
@@ -80,6 +90,10 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         report("placeholder.$provider.$operation", "Placeholder '$provider' failed at '$operation'. Check the input or supply |default:Unknown.")
     }
 
+    fun unavailableWelcomeBar(reason: String) {
+        report("welcome.boss-bar", "welcome.yml: Skipping the Boss bar ($reason). Other eligible Welcome parts remain available.")
+    }
+
     fun bossBarFrame(path: String) {
         report("boss-bar.$path", "boss-bars.yml: $path produced an invalid frame. Keeping the last valid value or its default.")
     }
@@ -96,14 +110,6 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         if (!inlineClipboard) return message.clickEvent(ClickEvent.copyToClipboard(value))
         report("chat-copy", "Minecraft ${version.minecraftVersion} lacks copy_to_clipboard. Showing the value in Announcement chat.")
         return message.append(Component.text(" ($value)"))
-    }
-
-    fun inlineValues() {
-        report("values", "This server displays Sidebar values inline. Ordering scores remain visible.")
-    }
-
-    fun nativeScores() {
-        report("style", "This server cannot style Sidebar numbers. Ordering scores use their native colour.")
     }
 
     fun visibleScores() {
@@ -123,18 +129,20 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         val selected = explicit ?: vanilla ?: support.blocks
         if (!support.nativeObjects) return selected
         // Bound diagnostics by category even when a provider returns a new key every frame.
-        if (vanilla == null || selected != support.blocks && selected != support.items) {
+        if (vanilla == null || (selected != support.blocks && selected != support.items)) {
             report("sprite:pack", "Cannot verify $sprite in $selected. Check the player's resource pack.")
         } else if (selected != vanilla) {
-            report("sprite:atlas:$vanilla", "Vanilla $sprite uses $vanilla on Minecraft ${version.minecraftVersion}. " +
-                "Keeping the explicit $selected atlas. Omit the atlas for automatic selection.")
+            report(
+                "sprite:atlas:$vanilla",
+                "Vanilla $sprite uses $vanilla on Minecraft ${version.minecraftVersion}. " +
+                    "Keeping the explicit $selected atlas. Omit the atlas for automatic selection.",
+            )
         }
         return selected
     }
 
-    private fun Component.needsAdaptation(): Boolean =
-        this is ObjectComponent || this is TranslatableComponent || font() != null ||
-            shadowColor() != null || children().any { it.needsAdaptation() }
+    private fun Component.needsAdaptation(): Boolean = this is ObjectComponent || this is TranslatableComponent || font() != null ||
+        shadowColor() != null || children().any { it.needsAdaptation() }
 
     private fun ObjectComponent.native(portrait: RecipientPortrait): ObjectComponent {
         val head = contents() as? PlayerHeadObjectContents ?: return this
@@ -151,6 +159,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
     private fun ObjectComponent.asText(surface: String, limitation: String, fallback: String?, portrait: RecipientPortrait): Component {
         val label = fallback ?: when (val image = contents()) {
             is PlayerHeadObjectContents -> portrait.label(image)
+
             is SpriteObjectContents -> image.sprite().takeIf { it.namespace() == "minecraft" }?.value()
                 ?.substringAfterLast('/')?.replace('_', ' ')?.replaceFirstChar { it.uppercase() }
         }
@@ -167,7 +176,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
         loadedPacks: Map<String, Boolean>,
         portrait: RecipientPortrait,
         objectLimitation: Lazy<String?>,
-        shadowLimitation: Lazy<String?>
+        shadowLimitation: Lazy<String?>,
     ): Component {
         if (!text.needsAdaptation()) return text
         fun limitation(supported: Boolean, adapter: Lazy<String?>) = when {
@@ -180,18 +189,29 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
             val key = part.font()?.asString()
             val font = key ?: inherited
             val icon = (part as? TranslatableComponent)?.takeIf { it.key() == "titlemanager.icon" }
-            val image = if (icon == null) part as? ObjectComponent else
+            val image = if (icon == null) {
+                part as? ObjectComponent
+            } else {
                 (icon.arguments().single().value() as ObjectComponent).style(part.style()).children(part.children())
-            var result = if (image == null) part else {
+            }
+            var result = if (image == null) {
+                part
+            } else {
                 val limitation = limitation(support.nativeObjects, objectLimitation)
-                if (limitation == null) image.native(portrait)
-                else image.asText(surface, limitation, icon?.fallback(), portrait)
+                if (limitation == null) {
+                    image.native(portrait)
+                } else {
+                    image.asText(surface, limitation, icon?.fallback(), portrait)
+                }
             }
             if (part.shadowColor() != null) {
                 val limitation = limitation(support.nativeShadows, shadowLimitation)
                 if (limitation != null) {
-                    report("shadow:$surface", "$limitation cannot apply the shadow override to $surface. " +
-                        "Using normal rendering. Custom shading requires a component adapter and Minecraft 1.21.4 or newer.")
+                    report(
+                        "shadow:$surface",
+                        "$limitation cannot apply the shadow override to $surface. " +
+                            "Using normal rendering. Custom shading requires a component adapter and Minecraft 1.21.4 or newer.",
+                    )
                     result = result.shadowColor(null)
                 }
             }
@@ -199,8 +219,11 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
                 val rule = fallbacks[font]
                 val loaded = rule?.packId?.let(loadedPacks::get)
                 if (!fonts || loaded == false) {
-                    val reason = if (!fonts) "This $surface adapter cannot send $font."
-                        else "$surface cannot use $font because the required pack is unavailable."
+                    val reason = if (!fonts) {
+                        "This $surface adapter cannot send $font."
+                    } else {
+                        "$surface cannot use $font because the required pack is unavailable."
+                    }
                     report("font:$surface", "$reason Using the default font.")
                     if (fonts && key != null) result = result.font(Key.key("minecraft:default"))
                     if (result is TextComponent && privateGlyph.containsMatchIn(result.content())) {
@@ -251,7 +274,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
 
     private fun legacyColor(hex: String): NamedTextColor {
         val closest = NamedTextColor.nearestTo(TextColor.color(hex.toInt(16)))
-        if (synchronized(placeholderWarnings) { "RGB" !in warnings }) {
+        if (request.isBound || synchronized(placeholderWarnings) { "RGB" !in warnings }) {
             val message = "Minecraft ${version.minecraftVersion} lacks RGB colors. Using the nearest legacy colors, e.g. #$hex → $closest."
             report("RGB", message)
         }
@@ -266,7 +289,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
             NamedTextColor.BLACK, NamedTextColor.DARK_BLUE, NamedTextColor.DARK_GREEN, NamedTextColor.DARK_AQUA,
             NamedTextColor.DARK_RED, NamedTextColor.DARK_PURPLE, NamedTextColor.GOLD, NamedTextColor.GRAY,
             NamedTextColor.DARK_GRAY, NamedTextColor.BLUE, NamedTextColor.GREEN, NamedTextColor.AQUA,
-            NamedTextColor.RED, NamedTextColor.LIGHT_PURPLE, NamedTextColor.YELLOW, NamedTextColor.WHITE
+            NamedTextColor.RED, NamedTextColor.LIGHT_PURPLE, NamedTextColor.YELLOW, NamedTextColor.WHITE,
         )
     }
 }

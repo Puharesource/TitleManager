@@ -87,8 +87,8 @@ test("retired lesson bookmarks open the corresponding Playground controls", asyn
     ["welcome", "feature=welcome", "welcome.yml"],
     ["return", "example=return", "welcome.yml"],
     ["animate", "example=animate", "welcome.yml"],
-    ["sidebar", "feature=sidebar", "scoreboard.yml"],
-    ["announce", "feature=announcements", "announcer.yml"],
+    ["sidebar", "feature=sidebar", "sidebar.yml"],
+    ["announce", "feature=announcements", "announcements.yml"],
     ["countdown", "feature=countdown", "countdowns.yml"],
   ]) {
     await page.goto("/learn/" + lesson + "/")
@@ -309,6 +309,7 @@ test("mobile routes fit the viewport and register their SDK controls", async ({ 
   ]) {
     await page.goto("/" + route + (route ? "/" : ""))
     await page.evaluate(() => document.fonts.ready)
+    if (route === "playground") await expect(page.locator("#scene .mc-title")).toBeAttached()
     if (route !== "docs" && route !== "reference" && route !== "developers") {
       const copy = (await page.locator("main, footer").allInnerTexts()).join(" ")
       if (
@@ -355,8 +356,8 @@ test("keyboard search, settings, copy and performance", async ({ page, context }
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await page.goto("/reference/")
   await page.locator("#filter").fill("sidebar")
-  await page.locator("#files").getByRole("link", { name: "scoreboard.yml" }).click()
-  await expect(page).toHaveURL("/reference/scoreboard/")
+  await page.locator("#files").getByRole("link", { name: "sidebar.yml" }).click()
+  await expect(page).toHaveURL("/reference/sidebar/")
   await expect(page.locator("#file-8")).toBeVisible()
   await expect(page.locator("#file-8 .mc-sidebar .score")).toHaveText([
     "28 ms",
@@ -679,6 +680,7 @@ test("the Playground previews rotating items and location data with inline spinn
   page,
 }) => {
   await page.goto("/playground/")
+  await expect(page.locator("#scene .mc-title")).toBeVisible()
   await choose(page, "decoration", "gems")
   await expect(page.locator("#yaml")).toContainText("${spinner:[ticks=8]<sprite:item/diamond>")
   await expect(page.locator("#scene .mc-subtitle img").first()).toHaveAttribute(
@@ -696,6 +698,7 @@ test("the Playground previews rotating items and location data with inline spinn
     "/minecraft/item/emerald.png",
   )
   await page.goto("/playground/?feature=actionbar")
+  await expect(page.locator("#scene .mc-action")).toBeVisible()
   await choose(page, "reading", "rotate")
   await expect(page.locator("#yaml")).toContainText("${spinner:[ticks=32]%{biome};%{coordinates}")
   await expect(page.locator("#scene")).toContainText("Cherry Grove")
@@ -1345,4 +1348,76 @@ test.describe("frame inspection", () => {
       await expect(play).toHaveAttribute("aria-label", /^Play preview/)
     }
   })
+})
+
+test("Sidebar score support changes the preview while preserving the edited YAML", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await page.goto("/playground/?feature=sidebar")
+  await page.getByLabel("Row 2 label").fill("Coins")
+  await page.getByLabel("Row 2 value").fill("35")
+  const board = page.locator("#scene .mc-sidebar")
+  await expect(board.locator(".score")).toHaveText(["Steve", "35", "world", "10"])
+  const yaml = await page.locator("#yaml").textContent()
+  expect(yaml).toContain("Coins")
+  expect(yaml).toContain("35")
+  await choose(page, "scores", "basic")
+  await expect(board.locator(":scope > div + div > span:first-child")).toHaveText([
+    "Player Steve",
+    "Coins 35",
+    "World world",
+    "Online 10",
+  ])
+  await expect(board.locator(".score")).toHaveText(["3", "2", "1", "0"])
+  await page.getByRole("button", { name: "Copy YAML" }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(yaml)
+})
+
+test("published TypeScript Shop matches the JVM Sidebar frames and can seek backwards", async ({
+  page,
+}) => {
+  await page.goto("/developers/sidebar/")
+  const example = page.locator("#shop")
+  expect((await example.locator("#shop-code").textContent())?.trim()).toBe(
+    readFileSync("src/lib/shop.ts", "utf8").trim(),
+  )
+  if (process.env.TITLEMANAGER_SITE_BUILD === "1") {
+    const download = example.getByRole("link", { name: "browser ZIP" })
+    await expect(download).toHaveAttribute("href", /\/builds\/.*\/titlemanager-browser-.*\.zip/)
+    const archive = await page.request.get((await download.getAttribute("href"))!)
+    const files = unzipSync(await archive.body())
+    for (const file of [
+      "TitleManager-minecraft-sidebar.d.mts",
+      "TitleManager-minecraft-sidebar.mjs",
+    ]) {
+      const path = "@titlemanager/sidebar/" + file
+      expect(readFileSync("node_modules/" + path).equals(files[path])).toBe(true)
+    }
+  }
+  const board = example.locator(".mc-sidebar")
+  const [alice, bob] = readFileSync("../scripts/contracts/sidebar.txt", "utf8").split("\n")
+  async function check(line: string) {
+    const [, title, , ...rows] = line.split("|")
+    await expect(board.locator(":scope > div:first-child")).toHaveText(title)
+    await expect(board.locator(":scope > div + div")).toHaveText(
+      rows.map((row) => {
+        const [, text, value] = row.split(":")
+        return text + (value === "-" ? "" : value)
+      }),
+    )
+    await expect(example.locator("output")).toContainText("175 ms")
+  }
+  await check(alice)
+  await choose(page, "viewer", "Bob")
+  await check(bob)
+  const play = page.getByLabel("Play preview of Shop")
+  await play.press("ArrowLeft")
+  await expect(board.locator(":scope > div:first-child")).toHaveText("Sh")
+  await play.press("ArrowRight")
+  await check(bob)
+  await play.click()
+  await page.getByLabel("Pause preview of Shop").click()
+  await expect(play).toBeVisible()
 })

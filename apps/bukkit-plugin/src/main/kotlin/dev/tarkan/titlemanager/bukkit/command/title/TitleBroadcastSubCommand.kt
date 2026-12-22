@@ -1,20 +1,19 @@
 package dev.tarkan.titlemanager.bukkit.command.title
 
-import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
-
 import dev.tarkan.titlemanager.bukkit.command.BroadcastSubCommand
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
+import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
 import dev.tarkan.titlemanager.bukkit.extensions.toComponent
 import dev.tarkan.titlemanager.bukkit.localization.TitleBroadcastCommandMessages
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import org.bukkit.command.CommandSender
 
 class TitleBroadcastSubCommand(
     plugin: TitleManagerPlugin,
-    private val playerContextManager: PlayerContextManager
+    private val playerContextManager: PlayerContextManager,
 ) : BroadcastSubCommand(plugin, "broadcast", "bc", description = TitleBroadcastCommandMessages.description, permission = "titlemanager.command.title.broadcast") {
 
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {

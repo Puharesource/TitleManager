@@ -1,6 +1,7 @@
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import org.mockbukkit.mockbukkit.MockBukkit
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -8,7 +9,6 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import org.mockbukkit.mockbukkit.MockBukkit
 
 class PlaceholderTransformationRegistryTest : TitleManagerPluginMockBukkitTestSupport() {
     @Test
@@ -117,7 +117,8 @@ class PlaceholderTransformationRegistryTest : TitleManagerPluginMockBukkitTestSu
             TitleManagerServices.transformations(owner).register(owner, "rank", {}) { _, _ -> error("Unavailable") }
             TitleManagerServices.transformations(owner).register(owner, "tag", {}) { _, _ -> throw CancellationException() }
             TitleManagerServices.require(owner).sendActionbar(
-                player, "%{name|upper|rank} %{name|rank} %{name|tag|default:Guest} %{name|upper}"
+                player,
+                "%{name|upper|rank} %{name|rank} %{name|tag|default:Guest} %{name|upper}",
             )
             assertEquals("Alice Alice Guest ALICE", awaitNextActionBar(player))
             val diagnostics = server.executeConsole("titlemanager", "diagnostics")

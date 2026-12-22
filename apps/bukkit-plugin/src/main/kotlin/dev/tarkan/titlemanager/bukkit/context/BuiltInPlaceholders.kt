@@ -1,38 +1,46 @@
 package dev.tarkan.titlemanager.bukkit.context
 
 import dev.tarkan.titlemanager.animation.VariableUpdates
-import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.extensions.formatWorldMinute
 import dev.tarkan.titlemanager.bukkit.extensions.worldMinute
+import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.plugin.builtInArity
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
-import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
+import dev.tarkan.titlemanager.engine.placeholder.AnimationCall
+import dev.tarkan.titlemanager.engine.placeholder.Literal
+import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.parser.IntermediaryParser
-import dev.tarkan.titlemanager.parser.IntermediaryTextNode
-import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
-import java.io.Closeable
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.World
 import org.bukkit.entity.Player
 import org.bukkit.scheduler.BukkitTask
+import java.io.Closeable
 
 /** Bukkit inputs are captured on the main thread. Only immutable snapshots cross to display workers. */
 internal class BuiltInPlaceholders(
     private val plugin: TitleManagerPlugin,
     private val parser: IntermediaryParser,
-    private val registry: VariablePlaceholderRegistry<PlayerContext>,
-    private val config: AdvancedConfiguration,
-    private val serverTime: ServerTime,
-    private val workers: CoroutineScopeManager
+    private var registry: VariablePlaceholderRegistry<PlayerContext>,
+    @Volatile private var config: AdvancedConfiguration,
+    private var serverTime: ServerTime,
+    private val workers: CoroutineScopeManager,
 ) : Closeable {
+    @Synchronized
+    fun configure(variables: VariablePlaceholderRegistry<PlayerContext>, advanced: AdvancedConfiguration, time: ServerTime) {
+        registry = variables
+        config = advanced
+        if (!serverTime.sameFormat(time)) serverTime = time
+    }
+
     private class Input<T : Any>(private val read: () -> T, private val format: (T) -> String) {
         private var last = read()
         private fun snapshot(value: T) = lazy { format(value) }
@@ -67,7 +75,7 @@ internal class BuiltInPlaceholders(
         val scope: (Player) -> S,
         val refresh: (Player) -> Refresh = { Refresh.ON_CHANGE },
         val roster: Boolean = false,
-        val create: (S) -> Input<*>
+        val create: (S) -> Input<*>,
     ) {
         fun bind(player: Player) = InputKey(this, scope(player))
     }
@@ -100,14 +108,17 @@ internal class BuiltInPlaceholders(
     @Synchronized
     fun rosterChanged() {
         if (rosterTask != null || active.isEmpty()) return
-        rosterTask = plugin.server.scheduler.runTask(plugin, Runnable {
-            synchronized(this) {
-                rosterTask = null
-                for ((key, input) in active) {
-                    if (key.definition.roster) input.refresh()
+        rosterTask = plugin.server.scheduler.runTask(
+            plugin,
+            Runnable {
+                synchronized(this) {
+                    rosterTask = null
+                    for ((key, input) in active) {
+                        if (key.definition.roster) input.refresh()
+                    }
                 }
-            }
-        })
+            },
+        )
     }
 
     private val active = mutableMapOf<InputKey<*>, Input<*>>()
@@ -153,9 +164,9 @@ internal class BuiltInPlaceholders(
         Definition("max-players", serverScope) {
             input({ plugin.server.maxPlayers }, Int::toString).also(sampled::add)
         },
-        Definition("server-time", serverScope, refresh = {
+        Definition("server-time", { serverTime }, refresh = {
             if (serverTime.mayContainPercent) Refresh.EXTERNAL else Refresh.ON_CHANGE
-        }) { input(serverTime::sample, serverTime::render).also(clocks::add) },
+        }) { time -> input(time::sample, time::render).also(clocks::add) },
         Definition("name", playerScope, refresh = {
             if ('%' in it.name) Refresh.EXTERNAL else Refresh.ONCE
         }) { player -> input({ player.name }) { it } },
@@ -176,7 +187,7 @@ internal class BuiltInPlaceholders(
         },
         Definition("24h-world-time", worldScope) { world ->
             input({ worldMinute(world.time) }) { formatWorldMinute(it, true) }.also(clocks::add)
-        }
+        },
     ).associateBy { it.id }
 
     private fun inputFor(key: InputKey<*>) = active.getOrPut(key, key::create)
@@ -195,19 +206,23 @@ internal class BuiltInPlaceholders(
     // Ordered by the strongest update requirement of any part of the field.
     enum class Refresh { ONCE, ROSTER, ON_CHANGE, EXTERNAL }
 
-    inner class Inputs(val player: Player, private val configured: Boolean) : VariableUpdates(), Closeable {
-        private val values = mutableMapOf<String, Flow<String>>()
+    inner class Inputs(val player: Player, private val configured: Boolean) :
+        VariableUpdates(),
+        Closeable {
+        private val values = mutableMapOf<String, MutableStateFlow<Lazy<String>>>()
         private val streams = mutableMapOf<InputKey<*>, MutableStateFlow<Lazy<String>>>()
 
-        override fun updates(id: String, data: String?): Flow<String>? =
-            if (id == "online-players" && config.usingBungeeCord && !data.isNullOrBlank()) null else values[id]
+        private fun bound(id: String, data: String?) = if (id == "online-players" && config.usingBungeeCord && !data.isNullOrBlank()) null else values[id]
 
-        // Elapsed playback samples the same immutable snapshot as a flow subscriber.
-        fun current(id: String, data: String?): String? {
-            if (updates(id, data) == null) return null
-            val key = definitions[id]?.bind(player) ?: return null
-            return streams[key]?.value?.value
-        }
+        // Only collectors need a distinct flow. Sampled displays read the same snapshot
+        // directly, including after move() transfers its subscription to another world.
+        fun current(id: String, data: String?): String? = bound(id, data)?.value?.value
+
+        override fun updates(id: String, data: String?): Flow<String>? = bound(id, data)?.map {
+            // Configured replacements cannot inject external requests. Raw API Player lists
+            // historically expand tokens supplied by a display name.
+            if (configured) it.value.replace('%', LITERAL_PERCENT) else it.value
+        }?.distinctUntilChanged()
 
         // Classify while binding on the server thread. Display names, world names,
         // aliases and animations can introduce tokens after the initial frame.
@@ -219,15 +234,18 @@ internal class BuiltInPlaceholders(
             var refresh = Refresh.ONCE
             for (node in parser.parseLine(source).parse()) {
                 val part = when (node) {
-                    is IntermediaryVariablePlaceholderNode -> bind(node)
-                    is IntermediaryAnimationPlaceholderNode -> {
+                    is Variable -> bind(node)
+
+                    is AnimationCall -> {
                         if (node.id.lowercase() in setOf("counter", "odometer", "progress")) {
                             parser.parseLine(node.data.orEmpty()).parseVariables()
-                                .filterIsInstance<IntermediaryVariablePlaceholderNode>().forEach { bind(it) }
+                                .filterIsInstance<Variable>().forEach { bind(it) }
                         }
                         Refresh.EXTERNAL
                     }
-                    is IntermediaryTextNode -> if ('%' in node.text) Refresh.EXTERNAL else Refresh.ONCE
+
+                    is Literal -> if ('%' in node.text) Refresh.EXTERNAL else Refresh.ONCE
+
                     else -> Refresh.EXTERNAL
                 }
                 refresh = maxOf(refresh, part)
@@ -235,8 +253,8 @@ internal class BuiltInPlaceholders(
             if (refresh != Refresh.EXTERNAL) fields[source] = refresh
         }
 
-        private fun bind(node: IntermediaryVariablePlaceholderNode): Refresh {
-            val id = registry[node.id]?.id ?: return Refresh.EXTERNAL
+        private fun bind(node: Variable): Refresh {
+            val id = registry[node.id]?.id ?: return transformedField(node)
             if (id == "online-players" && config.usingBungeeCord && !node.data.isNullOrBlank()) return Refresh.EXTERNAL
             val definition = definitions[id] ?: return Refresh.EXTERNAL
             val key = definition.bind(player)
@@ -244,12 +262,19 @@ internal class BuiltInPlaceholders(
                 if (key.scope is World) worldSubscribers.add(this)
                 inputFor(key).subscribe()
             }
-            // Configured replacements cannot inject external requests. Raw API Player lists
-            // historically expand tokens supplied by a display name.
-            values[id] = stream.map {
-                if (configured) it.value.replace('%', LITERAL_PERCENT) else it.value
-            }.distinctUntilChanged()
+            values[id] = stream
             return if (definition.roster) Refresh.ROSTER else definition.refresh(player)
+        }
+
+        // A fixed account name stays fixed through built-in text operations.
+        // Registered aliases (including literal pipes) take precedence above.
+        private fun transformedField(node: Variable): Refresh {
+            if (node.data != null || '|' !in node.id) return Refresh.EXTERNAL
+            val parts = node.id.split('|')
+            if (registry[parts.first()]?.id != "name" || parts.drop(1).any { it !in builtInArity }) {
+                return Refresh.EXTERNAL
+            }
+            return Refresh.ONCE
         }
 
         fun move(world: World) {
@@ -303,11 +328,16 @@ internal class BuiltInPlaceholders(
         }
         // Account names are immutable for the connection. Bukkit exposes no display name change event.
         if (sampler == null && sampled.isNotEmpty()) {
-            sampler = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
-                synchronized(this) {
-                    for (input in sampled) input.refresh()
-                }
-            }, 20L, 20L)
+            sampler = plugin.server.scheduler.runTaskTimer(
+                plugin,
+                Runnable {
+                    synchronized(this) {
+                        for (input in sampled) input.refresh()
+                    }
+                },
+                20L,
+                20L,
+            )
         }
     }
 

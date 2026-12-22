@@ -8,7 +8,7 @@ fun interface UpdateClient {
 
 class GitHubReleaseUpdateClient(
     private val repository: String = "Puharesource/TitleManager",
-    private val snapshotVersion: String = "3.0.0-SNAPSHOT"
+    private val snapshotVersion: String = "3.0.0-SNAPSHOT",
 ) : UpdateClient {
     override fun latestVersion(currentVersion: String): String {
         val current = SemanticVersion.parse(currentVersion) ?: return ""

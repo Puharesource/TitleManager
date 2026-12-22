@@ -1,17 +1,23 @@
-import com.charleskorn.kaml.YamlMap
-import com.charleskorn.kaml.YamlScalar
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
 import dev.tarkan.titlemanager.bukkit.configuration.convertAnnouncementsOffline
 import dev.tarkan.titlemanager.bukkit.configuration.convertSidebarOffline
 import dev.tarkan.titlemanager.bukkit.configuration.convertTextOffline
 import dev.tarkan.titlemanager.bukkit.configuration.convertWelcomeOffline
+import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import kotlin.io.path.*
+import kotlin.io.path.copyTo
+import kotlin.io.path.createDirectory
+import kotlin.io.path.createFile
+import kotlin.io.path.fileSize
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.moveTo
+import kotlin.io.path.name
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import org.junit.jupiter.api.io.TempDir
 
 class HudDesignerMigrationTest {
     private val resources = ConfigurationResourceProvider { javaClass.classLoader.getResourceAsStream(it) }
@@ -33,7 +39,8 @@ class HudDesignerMigrationTest {
     @Test
     fun `text conversion preserves Announcement actions and selection while converting visible chat`(@TempDir folder: Path) {
         val file = folder.resolve("announcer.yml")
-        file.writeText("""
+        file.writeText(
+            """
             enabled: true
             messages:
               intro:
@@ -49,12 +56,17 @@ class HudDesignerMigrationTest {
                 messages:
                   - intro
                   - {title: '&eLocal', actionbar: {text: '&cReady', duration: 7t}}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val result = convertTextOffline(folder, apply = true)
         assertEquals(0, result.exitCode, result.errors.toString())
         val converted = file.readText()
-        for (detail in listOf("<green>One</green>", "<aqua>Copy</aqua>", "<gold>Here</gold>", "&bCode",
-            "selection: shuffle", "3m", "7t", "<yellow>Local</yellow>", "<red>Ready</red>")) assertContains(converted, detail)
+        for (detail in listOf(
+            "<green>One</green>", "<aqua>Copy</aqua>", "<gold>Here</gold>", "&bCode",
+            "selection: shuffle", "3m", "7t", "<yellow>Local</yellow>", "<red>Ready</red>",
+        )) {
+            assertContains(converted, detail)
+        }
     }
 
     @Test
@@ -95,7 +107,8 @@ class HudDesignerMigrationTest {
     fun `text and structural conversions preserve worlds selection rows and clocks in both orders`(@TempDir temp: Path) {
         for (textFirst in listOf(true, false)) {
             val folder = temp.resolve(textFirst.toString()).createDirectory()
-            folder.resolve("scoreboard.yml").writeText("""
+            folder.resolve("scoreboard.yml").writeText(
+                """
                 title: '&eHeading'
                 content: |-
                   &bLast
@@ -103,24 +116,30 @@ class HudDesignerMigrationTest {
                   &eFirst
                 worlds:
                   cave: {title: '&eCave', content: '&6Gold', updateIntervalMilliseconds: 70}
-            """.trimIndent())
+                """.trimIndent(),
+            )
             folder.resolve("welcome-title.yml").writeText("title: '&bHello'\nfadeIn: 4\ndelayMilliseconds: 150\nworlds: {}")
             folder.resolve("welcome-actionbar.yml").writeText("title: '&eBar'\nduration: 12t\nworlds: {}")
-            folder.resolve("announcer.yml").writeText("""
+            folder.resolve("announcer.yml").writeText(
+                """
                 announcements:
                   news:
                     interval: 70
                     timings: {stay: 13}
                     titles: ['&aHi<nl>&6There', '&aHi<nl>&6There']
                     actionbar: ['&bPair']
-            """.trimIndent())
+                """.trimIndent(),
+            )
             fun convert() {
                 val result = convertTextOffline(folder, apply = true)
                 assertEquals(0, result.exitCode, result.errors.toString())
             }
             if (textFirst) convert()
-            val reports = listOf(convertSidebarOffline(folder, apply = true), convertWelcomeOffline(folder, apply = true),
-                convertAnnouncementsOffline(folder, apply = true))
+            val reports = listOf(
+                convertSidebarOffline(folder, apply = true),
+                convertWelcomeOffline(folder, apply = true),
+                convertAnnouncementsOffline(folder, apply = true),
+            )
             reports.forEach { assertEquals(0, it.exitCode, it.errors.toString()) }
             if (!textFirst) convert()
             val before = contents(folder)
@@ -146,12 +165,14 @@ class HudDesignerMigrationTest {
     fun `text conversion preserves codes and expressions while isolating ambiguous fields by feature`(@TempDir folder: Path) {
         folder.resolve("advanced.yml").writeText("textFormat: minimessage")
         val welcome = folder.resolve("welcome-title.yml")
-        welcome.writeText("""
+        welcome.writeText(
+            """
             textFormat: legacy
             title: '&a&lA&cB&rC <team>'
             subtitle: '§x§1§2§3§4§5§6§oHi %{player}'
             firstJoin: {title: '&e${'$'}{text_write:Hello %{name}}'}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val list = folder.resolve("player-list.yml")
         list.writeText("textFormat: legacy\nheader: '&eHi'\nworlds: {lobby: {footer: '&a<red>Both</red>'}}")
         val mixed = folder.resolve("actionbar.yml")
@@ -215,7 +236,7 @@ class HudDesignerMigrationTest {
             "welcome-actionbar.yml" to "worlds: {}",
             "advanced.yml" to "{}",
             "styles.yml" to "styles: {}",
-            "config.yml" to "welcome-title: {title: Old}"
+            "config.yml" to "welcome-title: {title: Old}",
         )) {
             val folder = temp.resolve(file).createDirectory()
             folder.resolve(file).writeText(yaml)
@@ -237,7 +258,8 @@ class HudDesignerMigrationTest {
     @Test
     fun `conversion keeps duplicate pairs and distinguishes blank and absent elements`(@TempDir folder: Path) {
         val file = folder.resolve("announcer.yml")
-        file.writeText("""
+        file.writeText(
+            """
             enabled: true
             announcements:
               news:
@@ -246,7 +268,8 @@ class HudDesignerMigrationTest {
               other:
                 titles: ["Hi"]
                 actionbar: ["First", "", "Last"]
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val original = file.readText()
         assertEquals(2, ConfigurationManager(resources, folder).announcerConfiguration.announcements.size)
         assertEquals(original, file.readText())
@@ -254,13 +277,27 @@ class HudDesignerMigrationTest {
         assertEquals(0, conversion.exitCode, conversion.errors.joinToString())
         val schedules = ConfigurationManager(resources, folder).announcerConfiguration.schedules
         fun entries(name: String) = schedules.getValue(name).messages.map { node ->
-            (node as YamlMap).entries.entries.associate { (key, value) -> key.content to (value as YamlScalar).content }
+            node.message.fields.mapValues { it.value.text() }
         }
         val pair = mapOf("title" to "Same", "actionbar" to "Pair")
-        assertEquals(listOf(pair, pair, mapOf("subtitle" to "Only", "actionbar" to ""),
-            mapOf("title" to ""), mapOf("title" to "End")), entries("news"))
-        assertEquals(listOf(mapOf("title" to "Hi", "actionbar" to "First"),
-            mapOf("actionbar" to ""), mapOf("actionbar" to "Last")), entries("other"))
+        assertEquals(
+            listOf(
+                pair,
+                pair,
+                mapOf("subtitle" to "Only", "actionbar" to ""),
+                mapOf("title" to ""),
+                mapOf("title" to "End"),
+            ),
+            entries("news"),
+        )
+        assertEquals(
+            listOf(
+                mapOf("title" to "Hi", "actionbar" to "First"),
+                mapOf("actionbar" to ""),
+                mapOf("actionbar" to "Last"),
+            ),
+            entries("other"),
+        )
     }
 
     @Test
@@ -268,7 +305,7 @@ class HudDesignerMigrationTest {
         val config = ConfigurationManager(resources, folder).announcerConfiguration
         assertEquals(false, config.enabled)
         assertEquals(emptyMap(), config.announcements)
-        assertEquals("60s", config.schedules.getValue("example").interval)
+        assertEquals(dev.tarkan.titlemanager.time.TitleManagerDuration.seconds(60), config.schedules.getValue("example").interval)
         assertEquals(2, config.schedules.getValue("example").messages.size)
     }
 
@@ -284,9 +321,9 @@ class HudDesignerMigrationTest {
               player-list-ms-per-tick: 500
             scoreboard:
               title: "Old heading"
-            """.trimIndent()
+            """.trimIndent(),
         )
-        examples.resolve("ravenhold/scoreboard.yml").copyTo(folder.resolve("scoreboard.yml"))
+        examples.resolve("ravenhold/sidebar.yml").copyTo(folder.resolve("scoreboard.yml"))
         val playerList = folder.resolve("player-list.yml").createFile()
         val startingFiles = contents(folder)
         val backup = temp.resolve("backup")

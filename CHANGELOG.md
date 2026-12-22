@@ -2,6 +2,16 @@
 
 All notable changes to TitleManager are documented in this file.
 
+## 3.0.0 (unreleased)
+
+### Fixed
+
+- Servers upgrading from 2.3.6 can now save preferences for players without a
+  saved row, including returning players who never toggled the Sidebar.
+  Keep `playerinfo.sqlite` in place when upgrading. TitleManager migrates it on
+  startup and preserves changes made in earlier 3.x builds. No manual database
+  edits are needed. [#571](https://github.com/Puharesource/TitleManager/issues/571)
+
 ## 2.3.6 (2021-12-18)
 
 ### Fixed

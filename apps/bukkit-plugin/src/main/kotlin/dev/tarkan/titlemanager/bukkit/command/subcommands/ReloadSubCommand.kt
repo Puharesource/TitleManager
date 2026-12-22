@@ -1,12 +1,12 @@
 package dev.tarkan.titlemanager.bukkit.command.subcommands
 
-import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerSubCommand
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
-import dev.tarkan.titlemanager.bukkit.extensions.toErrorComponent
+import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
 import dev.tarkan.titlemanager.bukkit.extensions.toComponent
+import dev.tarkan.titlemanager.bukkit.extensions.toErrorComponent
 import dev.tarkan.titlemanager.bukkit.lifecycle.TitleManagerReloader
 import dev.tarkan.titlemanager.bukkit.localization.ReloadCommandMessages
 import org.bukkit.command.CommandSender

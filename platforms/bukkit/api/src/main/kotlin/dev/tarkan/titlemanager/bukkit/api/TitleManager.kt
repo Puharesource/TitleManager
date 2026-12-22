@@ -1,0 +1,53 @@
+package dev.tarkan.titlemanager.bukkit.api
+
+import dev.tarkan.titlemanager.minecraft.platform.DisplayOwner
+import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
+
+/** Shared across lookups and configuration reloads. Use on the server thread while your plugin is enabled. */
+class TitleManager internal constructor(
+    internal val owner: Plugin,
+    private val runtime: TitleManagerApi,
+    private val slots: SessionSlots,
+) {
+    val announcements = InstalledAnnouncements(this)
+    val bossBars = BossBars(this)
+    val countdowns = Countdowns(this)
+    val sidebars = Sidebars(this)
+    val transformations = Transformations(this)
+    val actionbars = Actionbars(this)
+    val playerLists = PlayerLists(this)
+    val titles = Titles { player, title -> track(player, api.showTitle(player, title)) }
+
+    /** Run once on the main thread after this many server ticks. Close the handle to cancel early. */
+    fun after(ticks: Long, task: Runnable): AutoCloseable {
+        checkActive()
+        require(ticks >= 0) { "Delay must be nonnegative" }
+        lateinit var cleanup: AutoCloseable
+        val scheduled = owner.server.scheduler.runTaskLater(
+            owner,
+            Runnable {
+                cleanup.close()
+                task.run()
+            },
+            ticks,
+        )
+        cleanup = scope.own(scheduled::cancel)
+        return cleanup
+    }
+
+    internal fun <T : TitleManagerSession> track(player: Player, session: T): T = slots.track(scope, player, session)
+
+    internal val scope = DisplayOwner()
+
+    internal val api: TitleManagerApi
+        get() {
+            checkActive()
+            return runtime
+        }
+
+    internal fun checkActive() {
+        check(owner.server.isPrimaryThread) { "Use TitleManager on the server thread" }
+        check(!scope.isClosed && owner.isEnabled) { "TitleManager services for ${owner.name} are closed" }
+    }
+}

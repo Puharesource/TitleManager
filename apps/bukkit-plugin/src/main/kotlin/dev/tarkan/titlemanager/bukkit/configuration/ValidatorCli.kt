@@ -1,6 +1,13 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.minecraft.authoring.Diagnostic
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import kotlin.io.path.Path
 import kotlin.system.exitProcess
 
@@ -12,11 +19,32 @@ private val json = Json {
 fun main(args: Array<String>) {
     val report = validateArguments(args)
     if ("--json" in args) {
-        println(json.encodeToString(report))
+        println(report.toJson())
     } else {
         report.printReadable(args)
     }
     exitProcess(report.exitCode)
+}
+
+/** Shared machine-readable report for the packaged validator and local Viewer. */
+fun ValidationReport.toJson() = buildJsonObject {
+    json.encodeToJsonElement(this@toJson).jsonObject.forEach { (key, value) -> put(key, value) }
+    putJsonArray("diagnostics") { diagnostics.forEach { add(it.toJson()) } }
+}
+
+private fun Diagnostic.toJson() = buildJsonObject {
+    put("code", code)
+    put("stage", stage.name)
+    put("severity", severity.name)
+    put("context", context)
+    put("message", message)
+    correction?.let { put("correction", it) }
+    putJsonObject("location") {
+        put("name", location.name)
+        put("path", location.path)
+        location.line?.let { put("line", it) }
+        location.column?.let { put("column", it) }
+    }
 }
 
 private fun validateArguments(args: Array<String>): ValidationReport {
@@ -50,15 +78,15 @@ private fun ValidationReport.printReadable(args: Array<String>) {
     if (assumptions.isNotEmpty()) println("Server and Vault assumptions: ${assumptions.entries.joinToString()}")
     val printed = mutableSetOf<String>()
     sidebarConversion?.let {
-        printed += ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME
-        println(if (it.applied) "Applied scoreboard.yml" else "Proposed scoreboard.yml (preview only)")
+        printed += it.fileName
+        println(if (it.applied) "Applied ${it.fileName}" else "Proposed ${it.fileName} (preview only)")
         it.comparisons.forEach(::println)
         println(it.proposed)
     }
     if (exitCode == 0 && args.any { it.startsWith("--sidebar-rows=") } && sidebarConversion == null) println("No multiline Sidebar to convert.")
     announcementConversion?.let {
-        printed += ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME
-        println(if (it.applied) "Applied announcer.yml" else "Proposed announcer.yml (preview only)")
+        printed += it.fileName
+        println(if (it.applied) "Applied ${it.fileName}" else "Proposed ${it.fileName} (preview only)")
         println(it.proposed)
     }
     if (exitCode == 0 && args.any { it.startsWith("--announcements=") } && announcementConversion == null) {

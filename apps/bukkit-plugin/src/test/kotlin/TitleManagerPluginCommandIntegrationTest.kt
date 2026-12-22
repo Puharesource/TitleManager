@@ -1,58 +1,48 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
-import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
-import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
-import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
-import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
-import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
-import dev.tarkan.titlemanager.bukkit.update.UpdateService
+import dev.tarkan.titlemanager.time.Timing
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.runBlocking
-import org.mockbukkit.mockbukkit.MockBukkit
-import org.mockbukkit.mockbukkit.entity.PlayerMock
-import org.koin.core.context.GlobalContext
-import org.bukkit.Location
-import org.bukkit.Bukkit
-import org.bukkit.configuration.file.YamlConfiguration
-import org.bukkit.Server
-import org.bukkit.entity.Player
-import org.bukkit.event.player.PlayerChangedWorldEvent
-import org.bukkit.event.player.PlayerJoinEvent
-import org.bukkit.plugin.ServicePriority
+import me.clip.placeholderapi.PlaceholderAPI
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.kyori.adventure.title.Title
 import net.kyori.adventure.title.TitlePart
-
-import me.clip.placeholderapi.PlaceholderAPI
 import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.permission.Permission
-import dev.tarkan.titlemanager.time.Timing
+import org.bukkit.Bukkit
+import org.bukkit.Location
+import org.bukkit.Server
+import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.entity.Player
+import org.bukkit.event.player.PlayerChangedWorldEvent
+import org.bukkit.event.player.PlayerJoinEvent
+import org.bukkit.plugin.ServicePriority
+import org.mockbukkit.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.InputStreamReader
@@ -60,8 +50,8 @@ import java.net.InetAddress
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.SQLException
-import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
@@ -85,10 +75,10 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
         val server = MockBukkit.mock()
 
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = server.addPlayer("Alice")
             player.setOp(true)
-            val playerStorage = GlobalContext.get().get<PlayerStorage>()
+            val playerStorage = plugin.runtime.storage
 
             assertNotNull(playerStorage.get(player.uniqueId))
 
@@ -100,16 +90,15 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
         }
     }
 
-
     @Test
     fun `player command without permission reports denial and leaves state unchanged`() {
         val server = MockBukkit.mock()
 
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = server.addPlayer("Alice")
-            val playerStorage = GlobalContext.get().get<PlayerStorage>()
-            val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)
+            val playerStorage = plugin.runtime.storage
+            val playerContext = plugin.runtime.contexts.getContext(player)
 
             server.execute("titlemanager", player, "sidebar", "toggle").apply {
                 assertTrue(hasSucceeded())
@@ -123,7 +112,6 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `console player-only command reports denial instead of failing`() {
@@ -142,7 +130,6 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `actionbar broadcast respects nested world parameter`() {
@@ -172,7 +159,6 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `actionbar broadcast radius includes sender and nearby players only`() {
@@ -206,7 +192,6 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `title and actionbar message commands target named players`() {
@@ -242,7 +227,6 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
         }
     }
 
-
     @Test
     fun `legacy flat title and actionbar message commands target named players`() {
         val server = MockBukkit.mock()
@@ -277,7 +261,6 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
         }
     }
 
-
     @Test
     fun `legacy flat message commands honor silent parameter while still sending output`() {
         val server = MockBukkit.mock()
@@ -309,7 +292,6 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `legacy flat title and actionbar broadcast commands target online players`() {
@@ -352,7 +334,6 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
         }
     }
 
-
     @Test
     fun `message command tab completion suggests online players through Bukkit command`() {
         val server = MockBukkit.mock()
@@ -368,25 +349,24 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
 
             assertContentEquals(
                 listOf("Alex", "Avery"),
-                command.tabComplete(server.consoleSender, "titlemanager", arrayOf("title", "message", "A"))
+                command.tabComplete(server.consoleSender, "titlemanager", arrayOf("title", "message", "A")),
             )
             assertContentEquals(
                 listOf("Steve"),
-                command.tabComplete(server.consoleSender, "titlemanager", arrayOf("actionbar", "message", "st"))
+                command.tabComplete(server.consoleSender, "titlemanager", arrayOf("actionbar", "message", "st")),
             )
             assertContentEquals(
                 listOf("Alex", "Avery"),
-                command.tabComplete(server.consoleSender, "titlemanager", arrayOf("msg", "A"))
+                command.tabComplete(server.consoleSender, "titlemanager", arrayOf("msg", "A")),
             )
             assertContentEquals(
                 listOf("Steve"),
-                command.tabComplete(server.consoleSender, "titlemanager", arrayOf("amsg", "st"))
+                command.tabComplete(server.consoleSender, "titlemanager", arrayOf("amsg", "st")),
             )
         } finally {
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `legacy command parameter tab completion suggests old flags`() {
@@ -399,17 +379,16 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
 
             assertContentEquals(
                 listOf("-fadein", "-fadeout"),
-                command.tabComplete(server.consoleSender, "titlemanager", arrayOf("broadcast", "-f"))
+                command.tabComplete(server.consoleSender, "titlemanager", arrayOf("broadcast", "-f")),
             )
             assertContentEquals(
                 listOf("-radius"),
-                command.tabComplete(server.consoleSender, "titlemanager", arrayOf("broadcast", "-silent", "-r"))
+                command.tabComplete(server.consoleSender, "titlemanager", arrayOf("broadcast", "-silent", "-r")),
             )
         } finally {
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `message commands report invalid target players`() {
@@ -435,7 +414,6 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
         }
     }
 
-
     @Test
     fun `invalid Actionbar toggle targets leave upgraded Welcome and background choices intact`() {
         val server = MockBukkit.mock()
@@ -448,13 +426,15 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
             folder.resolve("welcome-actionbar.yml").writeText("delayMilliseconds: 0\ntitle: Returning")
             DriverManager.getConnection("jdbc:sqlite:${folder.resolve("playerinfo.sqlite")}").use { connection ->
                 connection.createStatement().use { statement ->
-                    statement.executeUpdate("""
+                    statement.executeUpdate(
+                        """
                         CREATE TABLE playerinfo (
                             uuid TEXT PRIMARY KEY, is_sidebar_enabled INTEGER NOT NULL,
                             is_player_list_enabled INTEGER NOT NULL, is_welcome_title_enabled INTEGER NOT NULL,
                             is_welcome_actionbar_enabled INTEGER NOT NULL
                         )
-                    """.trimIndent())
+                        """.trimIndent(),
+                    )
                     statement.executeUpdate("INSERT INTO playerinfo VALUES ('$id', 1, 1, 1, 0)")
                 }
             }
@@ -486,11 +466,11 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
         val server = MockBukkit.mock()
 
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = server.addPlayer("Alice")
             player.setOp(true)
-            val playerStorage = GlobalContext.get().get<PlayerStorage>()
-            val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)
+            val playerStorage = plugin.runtime.storage
+            val playerContext = plugin.runtime.contexts.getContext(player)
 
             assertTrue(playerStorage.get(player.uniqueId).isSidebarEnabled)
             assertTrue(playerStorage.get(player.uniqueId).isPlayerListEnabled)
@@ -544,26 +524,24 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
         }
     }
 
-
     @Test
     fun `player feature toggle commands do not persist enabled flags when runtime lacks capability`() {
         val server = MockBukkit.mock()
-        val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
         val module = ThreadRecordingRuntimeModule(
             capabilities = listOf(
                 DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.AVAILABLE, "test module"),
                 DiagnosticsStatus(RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.AVAILABLE, "test module"),
                 DiagnosticsStatus(RuntimeCapability.PLAYER_LIST, RuntimeCapabilityStatus.UNAVAILABLE, "test missing player-list"),
                 DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.UNAVAILABLE, "test missing sidebar"),
-                DiagnosticsStatus(RuntimeCapability.DIRECT_NMS, RuntimeCapabilityStatus.UNAVAILABLE, "test module")
-            )
+                DiagnosticsStatus(RuntimeCapability.DIRECT_NMS, RuntimeCapabilityStatus.UNAVAILABLE, "test module"),
+            ),
         )
 
         try {
-            TitleManagerPlugin.versionModuleSelectorFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.versionModuleSelectorFactory = {
                 VersionModuleSelector(listOf(ThreadRecordingRuntimeModuleFactory(module)))
             }
-            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             plugin.dataFolder.toPath().resolve("advanced.yml").writeText(
                 """
                     configVersion: 7
@@ -572,12 +550,12 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
                     usingBungeeCord: false
                     checkForUpdates: false
                     databaseConnectionString: ""
-                """.trimIndent()
+                """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
             player.setOp(true)
-            val playerStorage = GlobalContext.get().get<PlayerStorage>()
+            val playerStorage = plugin.runtime.storage
 
             runBlocking {
                 playerStorage.setSidebarEnabled(player.uniqueId, false)
@@ -603,7 +581,6 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
             assertFalse(playerStorage.get(player.uniqueId).isPlayerListEnabled)
             assertTrue(module.operations.isEmpty())
         } finally {
-            TitleManagerPlugin.versionModuleSelectorFactory = originalSelectorFactory
             MockBukkit.unmock()
         }
     }
@@ -615,14 +592,16 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             val folder = plugin.dataFolder.toPath().createDirectories()
             folder.resolve("welcome-actionbar.yml").writeText("enabled: false\nfirstJoin:\n  enabled: false")
-            folder.resolve("actionbar.yml").writeText("""
+            folder.resolve("actionbar.yml").writeText(
+                """
                 enabled: false
                 textFormat: minimessage
                 messages:
                   reward:
                     text: "<yellow>Thanks %{name}</yellow>"
                     duration: 40t
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val player = CapturingPlayerMock(server, "Bob")
             server.addPlayer(player)
@@ -639,14 +618,16 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
         val server = MockBukkit.mock()
         try {
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
-            plugin.dataFolder.toPath().createDirectories().resolve("announcer.yml").writeText("""
+            plugin.dataFolder.toPath().createDirectories().resolve("announcer.yml").writeText(
+                """
                 enabled: true
                 messages: {event: {chat: [Hello]}}
                 schedules:
                   reminders:
                     interval: 1h
                     messages: [event, event, {id: finale, title: Done}]
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Bob")
             val command = requireNotNull(server.getPluginCommand("titlemanager"))

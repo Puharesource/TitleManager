@@ -37,7 +37,7 @@ Keep the original TitleManager logo, lettering, proportions and colors intact. D
 ## Evidence on Hand
 
 - [Website architecture](docs/adr/0013-build-the-website-from-versioned-astro-content.md) and [preview behavior](docs/adr/0014-limit-website-previews-to-multiplatform-features.md)
-- [Vocabulary](GLOSSARY.md), [shared engine](modules/core/) and [configuration skill](skills/titlemanager-minecraft-config/)
+- [Vocabulary](GLOSSARY.md), [shared engine](minecraft/core/) and [configuration skill](skills/titlemanager-minecraft-config/)
 - [Reviewed performance results](docs/performance/reviewed.md)
 
 ## Product Principles

@@ -1,8 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.integration
 
+import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -11,7 +11,7 @@ import kotlinx.coroutines.ensureActive
  */
 internal class ExternalPolls(
     private val workers: CoroutineScopeManager,
-    private val lookup: (String, String) -> String
+    private val lookup: (String, String) -> String,
 ) {
     private data class Request(val token: String, val deadline: Long)
     private val pending = mutableMapOf<Request, CompletableDeferred<String?>>()

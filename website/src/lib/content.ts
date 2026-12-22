@@ -1,5 +1,5 @@
 export const repo = "https://github.com/Puharesource/TitleManager"
-export const revision = "0f7580acba16170ce062200b818b99ec3ffc4dbc"
+export const revision = "ad122bc5270dcb11b07c70eb899dbaf17a652383"
 export const exampleServer = "TM Example Server"
 const showcaseNames = new Map([
   ["Ravenhold", "Economy"],

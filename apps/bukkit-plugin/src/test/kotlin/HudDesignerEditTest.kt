@@ -3,7 +3,15 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvide
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.*
+import kotlin.io.path.copyTo
+import kotlin.io.path.createDirectories
+import kotlin.io.path.createDirectory
+import kotlin.io.path.invariantSeparatorsPathString
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.readText
+import kotlin.io.path.relativeTo
+import kotlin.io.path.walk
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -19,7 +27,7 @@ class HudDesignerEditTest {
         examples.resolve("welcome-title.yml").copyTo(welcome)
         ConfigurationManager(resources, folder)
         folder.resolve("animations").createDirectory()
-        for (path in listOf("scoreboard.yml", "player-list.yml", "animations/ravenhold.txt")) {
+        for (path in listOf("sidebar.yml", "player-list.yml", "animations/ravenhold.txt")) {
             examples.resolve("ravenhold/$path").copyTo(folder.resolve(path), overwrite = true)
         }
         val original = contents(folder)

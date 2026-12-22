@@ -96,7 +96,7 @@ java -jar TitleManager.jar ./candidate --server-version=1.15.2 \
 - Set `--titles`, `--actionbar`, `--player-list`, `--sidebar`, `--vault-economy` and `--vault-groups` individually with `=available`, `=unavailable` or `=unknown`. Vault needs a registered economy provider for balances and a permission provider with group support for group names.
 - Omitted evidence is unknown. A required feature known to be unavailable is an error. An unknown requirement stays on the runtime checklist. Warnings describe possible changes in appearance. Neither warnings nor outstanding checks change a successful exit code.
 
-Use `--json` for one JSON object on standard output, including on failure. The integer `exitCode` matches the process status. The `assumptions` object records option names without the leading dashes and their string values, or is empty for invocation errors. The `errors`, `warnings` and `runtimeChecks` arrays contain the same diagnostic strings as readable output. Fix errors and rerun before relying on the checklist, since loading may have stopped early. Check live placeholder values, proxy responses and in-game appearance on the server. Review diagnostics for sensitive values before sharing them.
+Use `--json` for one JSON object on standard output, including on failure. The integer `exitCode` matches the process status. The `assumptions` object records option names without the leading dashes and their string values, or is empty for invocation errors. For editors, the [`diagnostics` array](minecraft/authoring/README.md#diagnostic-contract) supplies stable codes, severity, stage, context, locations and suggested corrections when available. The `errors`, `warnings` and `runtimeChecks` arrays contain the same diagnostic strings as readable output. Fix errors and rerun before relying on the checklist, since loading may have stopped early. Check live placeholder values, proxy responses and in-game appearance on the server. Review diagnostics for sensitive values before sharing them.
 
 ### Preview legacy text conversion
 
@@ -185,30 +185,30 @@ Run the [HUD Designer conversation evaluations](evals/hud-designer/README.md) se
 
 ## Contributing
 
+Commit freely. Immediately before opening a pull request or draft, preview the net changes from your target's merge base with [TitleManager Doctor](scripts/doctor/README.md). Run one scoped fix pass, inspect the changes and verify the final candidate. CI and subsequent updates use read-only verification.
+
+Use the [scoped Kotlin formatter](scripts/formatting/README.md) to check or fix selected Kotlin files and Gradle scripts.
+
 Read the [performance requirements](docs/agents/performance.md) before designing a runtime change. The [PR workflow](docs/agents/performance.md#before-opening-a-pr) covers deterministic checks, CPU and memory comparisons, the 100-player Paper run and evidence for documentation-only changes.
 
 ## Preview the HUD locally
 
 Run `./gradlew runViewer` to open a local HUD viewer. Join players, send
 commands and inspect titles, actionbars, the player list and sidebars on
-[32 matching server and client targets](apps/hud-simulation/MATRIX.md)
-from 1.8 through 26.3. The [HUD simulation guide](apps/hud-simulation/README.md)
+[32 matching server and client targets](testing/hud-simulation/MATRIX.md)
+from 1.8 through 26.3. The [HUD simulation guide](testing/hud-simulation/README.md)
 covers the Kotlin DSL, offline checks and reproducing a packet mismatch.
 
 ## Project layout
 
 ```text
-apps/bukkit-plugin          Bukkit/Paper plugin
-apps/hud-simulation         Local HUD scenarios and viewer launcher
+engine/                     Portable presentation libraries
+minecraft/                  Minecraft behaviour, authoring, platform contracts and Core
+platforms/bukkit/           Public Bukkit API, adapters and version-specific NMS modules
+apps/bukkit-plugin          Bukkit/Paper application and bundled defaults
 apps/web-viewer             Local animation web viewer
-modules/core                Shared animation parser and timeline engine
-modules/bukkit/api          Public Bukkit API
-modules/bukkit/defaults     Default config and animation resources
-modules/bukkit/runtime-*    Runtime contracts and Bukkit API adapter
-modules/hud-client          Shared JVM and browser HUD client
-modules/hud-paper           Isolated Paper 1.20.4 packet writer
-modules/hud-paper-json      Isolated Paper 1.20.2 packet writer
-modules/nms                 Versioned NMS adapters for legacy gaps
+testing/                    Conformance, simulation, packet writers and load tests
+website/                    Astro website and Playground
 docs/site                   Docusaurus documentation site
 ```
 

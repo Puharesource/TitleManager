@@ -68,7 +68,10 @@ test("old topic, setting and command bookmarks land on the corresponding new pag
     ["/docs/#service", "/developers/bukkit-service/"],
     ["/developers/#level-up", "/developers/actionbar/"],
     ["/reference/#file-15", "/reference/compatibility/"],
-    ["/reference/#r-8-4", "/reference/scoreboard/#r-8-4"],
+    ["/reference/#r-8-4", "/reference/sidebar/#r-8-4"],
+    ["/reference/scoreboard/", "/reference/sidebar/"],
+    ["/reference/announcer/", "/reference/announcements/"],
+    ["/reference/hooks/", "/reference/integrations/"],
   ]) {
     await page.goto(from, { waitUntil: "commit" })
     await expect(page).toHaveURL(to)
@@ -81,8 +84,8 @@ test("mobile reference pages lead with the topic and open matching settings dire
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 })
-  await page.goto("/reference/scoreboard/")
-  await expect(page.getByRole("heading", { name: "scoreboard.yml", level: 1 })).toBeInViewport()
+  await page.goto("/reference/sidebar/")
+  await expect(page.getByRole("heading", { name: "sidebar.yml", level: 1 })).toBeInViewport()
   await page.goto("/reference/")
   await page.locator("#filter").fill("firstJoin")
   await page.locator("#files").getByRole("link", { name: "firstJoin", exact: true }).first().click()
@@ -117,7 +120,7 @@ test("the guide sidebar and page navigation meet the footer", async ({ page }) =
   for (const [width, path] of [
     [1280, "/docs/install/"],
     [1440, "/developers/api/"],
-    [1280, "/reference/scoreboard/"],
+    [1280, "/reference/sidebar/"],
     [390, "/docs/install/"],
   ] as const) {
     await page.setViewportSize({ width, height: 900 })
@@ -210,10 +213,10 @@ test("the documentation index follows links across guides and keeps the selected
   await expect(page).toHaveURL("/developers/api/")
   await expect(topic).toHaveText("API reference")
   await expect(topic).toBeInViewport({ ratio: 0.99 })
-  await index.getByRole("link", { name: "scoreboard.yml" }).click()
-  await expect(page).toHaveURL("/reference/scoreboard/")
+  await index.getByRole("link", { name: "sidebar.yml" }).click()
+  await expect(page).toHaveURL("/reference/sidebar/")
   await expect(page.locator("#file-8 table:visible")).toHaveCount(4)
-  await expect(topic).toHaveText("scoreboard.yml")
+  await expect(topic).toHaveText("sidebar.yml")
   await expect(topic).toBeInViewport({ ratio: 0.99 })
   const search = index.getByRole("button", { name: "Search docs" })
   await search.press("Enter")
@@ -430,7 +433,7 @@ test("server admins can compare all five displays and find the corresponding set
   await page.goto("/docs/server/")
   for (const [id, file, selector, target] of [
     ["welcome", "welcome", ".mc-title", "install"],
-    ["sidebar", "scoreboard", ".mc-sidebar", "sidebar"],
+    ["sidebar", "sidebar", ".mc-sidebar", "sidebar"],
     ["hint", "actionbar", ".mc-action", "actionbar"],
     ["hunt", "boss-bars", ".mc-boss", "boss-bar"],
     ["list", "player-list", ".mc-list", "player-list"],
@@ -575,7 +578,7 @@ test("hover and keyboard focus highlight full YAML lines in guides and reference
     await field.locator('a[href="/docs/formats/#numbers"]').click()
     await expect(page.locator("#numbers h2")).toBeInViewport()
   }
-  await page.goto("/docs/sidebar/#example-scoreboard-values")
+  await page.goto("/docs/sidebar/#example-sidebar-values")
   await page.locator('[data-setting-path="rows[].value"]').hover()
   await expect.poll(highlighted).toEqual(['    value: "%{level}"', '    value: "%{online}"'])
 })

@@ -1,9 +1,9 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.Yaml
+import com.charleskorn.kaml.YamlMap
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
-import com.charleskorn.kaml.decodeFromStream
 import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.bukkit.api.internal.inlineMarker
 import dev.tarkan.titlemanager.bukkit.api.internal.miniMessage
@@ -20,7 +20,8 @@ import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.minimessage.tag.Tag
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
 import java.nio.file.Path
-import kotlin.io.path.*
+import kotlin.io.path.name
+import kotlin.io.path.notExists
 
 private val styleName = Regex("[a-zA-Z0-9._-]+")
 
@@ -49,7 +50,7 @@ internal class NamedStyle(
     val strikethrough: Boolean? = null,
     val obfuscated: Boolean? = null,
     val shadow: YamlNode? = null,
-    val fallback: FontFallback? = null
+    val fallback: FontFallback? = null,
 ) {
     fun tag(): Tag {
         val style = richText("", color, font, bold, italic, underlined, strikethrough, obfuscated, shadow = shadow?.toShadow()).toComponent { value ->
@@ -75,14 +76,14 @@ internal class NamedStyle(
         }
         rules[font] = fallback.copy(
             text = merge("text", existing?.text, fallback.text),
-            packId = merge("packId", existing?.packId, fallback.packId)
+            packId = merge("packId", existing?.packId, fallback.packId),
         )
     }
 }
 
 /** Compile once per reload. All players and features share the same immutable tags. */
-internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration) {
-    val icons = loadIcons(folder)
+internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration, settings: (Path) -> YamlMap) {
+    val icons = loadIcons(folder, settings)
     val parser: MiniMessage
     val validationTags: TagResolver
     val validation by lazy { createLint(validationTags) }
@@ -91,8 +92,10 @@ internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration) {
     init {
         val file = folder.resolve(ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME)
         try {
-            val styles = if (file.notExists()) emptyMap() else file.inputStream().use {
-                Yaml.default.decodeFromStream<StylesConfiguration>(it).styles
+            val styles = if (file.notExists()) {
+                emptyMap()
+            } else {
+                Yaml.default.decodeFromYamlNode<StylesConfiguration>(settings(file)).styles
             }
             val rules = advanced.fontFallbacks.toMutableMap()
             val tags = styles.mapValues { (name, style) ->

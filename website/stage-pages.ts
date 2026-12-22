@@ -7,7 +7,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs"
-import { jar, version } from "./src/generated/bukkit-api.json"
+import { browser, jar, version } from "./src/generated/bukkit-api.json"
 import { dokkaPage } from "./api-pages"
 
 const legacy = "../docs/site/build"
@@ -158,17 +158,32 @@ if (
   )
 )
   throw Error("Pages must ship the validated plugin")
+if (
+  !browser ||
+  !readFileSync(output + browser).equals(
+    readFileSync("../build/distributions/titlemanager-browser-" + version + ".zip"),
+  )
+)
+  throw Error("Pages must ship the tested browser packages")
 for (const path of [
   "_headers",
   "hud-preview/index.html",
   "hud-designer/titlemanager-minecraft-config.zip",
+  "titlemanager-minecraft-config.zip",
+  "fonts/minecraft/Minecraft.otf",
+  "fonts/minecraft/Minecraft-Bold.otf",
+  "fonts/minecraft/LICENSE",
+  "Minecraft-font-LICENSE.txt",
+  "api/kotlin/index.html",
+  "api/bukkit/index.html",
+  "api/core/index.html",
   "api/javadoc/index.html",
   "ai/docs.md",
   ".well-known/ai-catalog.json",
   "sitemap.xml",
   "404.html",
 ]) {
-  if (!existsSync(output + "/" + path)) throw Error("Missing " + path)
+  if (!statSync(output + "/" + path).size) throw Error("Empty " + path)
 }
 for (const file of new Bun.Glob("**/*").scanSync(output)) {
   if (statSync(output + "/" + file).size > 25 * 1024 * 1024)

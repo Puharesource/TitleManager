@@ -1,0 +1,53 @@
+# Moving to the 3.0.0 pre-release layout
+
+Recompile integrations that used the earlier snapshots. Keep the same Maven coordinates, including `dev.tarkan.titlemanager:titlemanager-core`, `titlemanager-core-jvm` for Maven JVM builds and `titlemanager-bukkit-api` for installed Bukkit plugins. The [BOM and examples](contracts.md) use the published names. Gradle project paths are local to this checkout.
+
+The [JVM upgrade rehearsal](contracts.md#rehearse-a-jvm-upgrade) compiles integrations after these moves. Use the first stable 3.0.0 archive for later release comparisons.
+
+## Change imports
+
+All names below share the prefix `dev.tarkan.titlemanager.`. The [packaged Kotlin consumer](../scripts/contracts/consumer/bukkit/src/main/kotlin/KotlinPlugin.kt) uses the replacements. The [Java example](../scripts/contracts/consumer/bukkit/src/main/java/JavaPlugin.java) checks a qualified animation.
+
+| Earlier name | Use now | Callers checked |
+| --- | --- | --- |
+| `animation.graphemeEnds` | `engine.text.graphemeEnds` | Legacy characters, Bukkit styled animations, HUD preview and external Kotlin. Offsets still count UTF-16 code units. |
+| `parser.IntermediaryLineNode` | `engine.placeholder.Expression` | Animation compilation, parsed lines and MiniMessage preparation |
+| `parser.IntermediaryTextNode` | `engine.placeholder.Literal` | Alias evaluation, icons, legacy parser tests and animation previews |
+| `parser.IntermediaryVariablePlaceholderNode` | `engine.placeholder.Variable` | Placeholder pipelines, refresh dependencies, configuration and offline validation |
+| `parser.IntermediaryAnimationPlaceholderNode` | `engine.placeholder.AnimationCall` | Animation references, Boss bars, diagnostics and the HUD Designer examples |
+
+The four Kotlin aliases already referred to these engine types. The [Core signatures](../minecraft/core/api) lose only the grapheme forwarding method and its JVM file class. `IntermediaryParsedAnimationLine` retains timing and the selected grammar. Keep legacy parsing for unversioned designs. Opt in explicitly to qualified expressions, including in animation files.
+
+`TitleManagerCoreApi` still supplies timeline and gradient operations to the animation Viewer, website and [browser examples](../scripts/contracts/color.mjs). The [plugin](../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/context/PlayerContext.kt) and [external animation](../scripts/contracts/consumer/src/commonMain/kotlin/Animation.kt) consume `Animation.flow`. For deterministic playback without coroutines use [Engine Animation](../engine/animation/README.md).
+
+## Update build and test paths
+
+| Earlier path | Current owner and consumers |
+| --- | --- |
+| `modules/core` | [Minecraft Core](../minecraft/core) owns Minecraft animations and selection. Use `@titlemanager/core` in browser projects. Scripts reading the generated ES module directly now use `TitleManager-minecraft-core.mjs`. |
+| `modules/bukkit/defaults` | The [plugin resources](../apps/bukkit-plugin/src/main/resources) hold the original four resource trees. Schema tests, load tests, documentation generation and browser fixtures read them there. JAR paths stay the same. |
+| `modules/bukkit` and `modules/nms` | [Bukkit](../platforms/bukkit) owns the API, runtime contracts and adapters. Each legacy NMS factory shares its versioned packet sink package. Service discovery still uses the runtime contract. |
+| `apps/hud-simulation`, `apps/load-test` and `modules/hud-*` | [Testing](../testing) owns the simulator, client and load tests. The Viewer ZIP includes both Paper writer builds because they compile against different server versions. Each writer loads in its own versioned package. |
+
+Use `TitleManagerServices.requireFor(plugin)` to acquire the installed service. The standalone application owns `bukkit.service.DefaultTitleManagerApi` and `bukkit.plugin.diagnostics`. Only the API library defines `bukkit.api`. Runtime contracts retain `bukkit.diagnostics`.
+
+Server operators can replace the plugin JAR in place. Keep existing settings, including legacy file names, split Welcome files and 2.x migration inputs. The server compatibility matrix and forced adapter selection remain in the [simulation checks](../testing/hud-simulation/MATRIX.md).
+
+For historical measurements use the paths in the measured checkout. The CI benchmark collector accepts either report location. Run [Doctor](../scripts/doctor/README.md) from the candidate. A Git rename preserves an existing detekt finding only when its rule, message and diagnostic source line match.
+
+## Compare the plugin archive
+
+On macOS ARM64 with Temurin 25 and Gradle 9.9.4, build each checkout with `./gradlew --offline -I .github/scripts/distribution.init.gradle :apps:bukkit-plugin:distributionInputs`. Use the [distribution comparison](tooling-review.md#compare-the-bukkit-distribution) on those outputs. These measurements compare the immediate predecessor `a3f0514b` with the #814 plugin, including the complexity refactors. They measure downloads only.
+
+| Bytes | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| JAR | 23,433,777 | 23,434,968 | +1,191 |
+| TitleManager classes and package resources, compressed | 3,085,801 | 3,089,203 | +3,402 |
+| `javax.inject`, compressed | 1,547 | 0 | −1,547 |
+| Kotlin, compressed | 1,765,208 | 1,765,199 | −9 |
+| Other resources, compressed | 50,506 | 50,507 | +1 |
+| ZIP overhead | 1,549,970 | 1,549,314 | −656 |
+
+Longer adapter and service names and extracted display and authoring helpers account for the change in TitleManager code. The only removed third-party coordinate was `javax.inject:javax.inject:1`, which came through Maven tooling on the server classpath. Dagger was already absent. No external coordinate was added. The Commons Logging bridge remains relocated for SLF4J.
+
+The four default and legacy resource trees, SQLite classes and native files, licenses and notices match byte for byte. Of seven service descriptors, only the runtime factory list changed. All 15 provider classes resolve to archive entries in each build. The [staged consumer check](contracts.md#verify-the-staged-libraries) starts the plugin in MockBukkit. The [Viewer test](../scripts/test-hud-viewer.sh) launches the ZIP and checks replay and export in Chromium.

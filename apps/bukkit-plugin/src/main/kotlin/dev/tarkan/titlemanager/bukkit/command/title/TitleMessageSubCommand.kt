@@ -1,20 +1,20 @@
 package dev.tarkan.titlemanager.bukkit.command.title
 
-import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerSubCommand
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
+import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
 import dev.tarkan.titlemanager.bukkit.extensions.toComponent
 import dev.tarkan.titlemanager.bukkit.extensions.toErrorComponent
 import dev.tarkan.titlemanager.bukkit.localization.TitleMessageCommandMessages
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import org.bukkit.command.CommandSender
 
 class TitleMessageSubCommand(
     private val plugin: TitleManagerPlugin,
-    private val playerContextManager: PlayerContextManager
+    private val playerContextManager: PlayerContextManager,
 ) : TitleManagerSubCommand("msg", "message", description = TitleMessageCommandMessages.description, permission = "titlemanager.command.title.message") {
 
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
@@ -53,7 +53,5 @@ class TitleMessageSubCommand(
         sender.sendIfNotSilent(parameters, TitleMessageCommandMessages.bothSent.toComponent(title, subtitle, player.name, context.locale))
     }
 
-    override fun tabComplete(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<String> {
-        return plugin.server.completePlayerNames(args)
-    }
+    override fun tabComplete(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<String> = plugin.server.completePlayerNames(args)
 }

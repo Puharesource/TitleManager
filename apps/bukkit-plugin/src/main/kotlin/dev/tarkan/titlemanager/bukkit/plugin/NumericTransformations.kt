@@ -16,50 +16,58 @@ private fun PlaceholderValue.numeric(): BigDecimal {
 
 internal val numericArity = mapOf(
     "format" to 1, "number" to 0, "compact" to 0, "round" to 1, "fixed" to 1, "floor" to 0, "ceil" to 0, "pad" to 1, "percent" to 0,
-    "add" to 1, "subtract" to 1, "multiply" to 1, "divide" to 1, "min" to 1, "max" to 1, "clamp" to 2
+    "add" to 1, "subtract" to 1, "multiply" to 1, "divide" to 1, "min" to 1, "max" to 1, "clamp" to 2,
 )
 
-internal fun PlaceholderConfiguration.numericOperation(name: String, parts: List<String>): Transformation {
-    return when (name) {
-        "format" -> {
-            val format = namedFormat(parts[1])
-            Transformation(name) { value ->
-                val rounded = format.round(value.numeric())
-                PlaceholderValue(format.display(rounded), rounded, formattedNumber = true)
-            }
+internal fun PlaceholderConfiguration.numericOperation(name: String, parts: List<String>): Transformation = when (name) {
+    "format" -> {
+        val format = namedFormat(parts[1])
+        Transformation(name) { value ->
+            val rounded = format.round(value.numeric())
+            PlaceholderValue(format.display(rounded), rounded, formattedNumber = true)
         }
-        "number" -> Transformation(name) { value ->
-            val number = value.forDisplay()
-            val format = NumberFormat.getNumberInstance(Locale.US).apply {
-                minimumFractionDigits = number.scale().coerceAtLeast(0)
-            }
-            PlaceholderValue(format.format(number), number, formattedNumber = true)
+    }
+
+    "number" -> Transformation(name) { value ->
+        val number = value.forDisplay()
+        val format = NumberFormat.getNumberInstance(Locale.US).apply {
+            minimumFractionDigits = number.scale().coerceAtLeast(0)
         }
-        "compact" -> Transformation(name) { value -> compact(value.numeric()) }
-        "percent" -> Transformation(name) { value ->
-            val number = value.forDisplay()
-            val display = if (value.formattedNumber) value.display else number.toPlainString()
-            PlaceholderValue("$display%", number, formattedNumber = true)
-        }
-        "pad" -> {
-            val width = parts[1].toIntOrNull()
-            require(width != null && width in 0..32767) { "'pad' expects an integer width from 0 to 32767." }
-            Transformation(name) { value ->
-                val number = value.forDisplay()
-                val digits = number.abs().toPlainString()
-                val sign = if (number.signum() < 0) "-" else ""
-                val zeros = (width - digits.substringBefore('.').length).coerceAtLeast(0)
-                PlaceholderValue(sign + "0".repeat(zeros) + digits, number, formattedNumber = true)
-            }
-        }
-        "round", "fixed" -> {
-            val precision = parts[1].toIntOrNull()
-            require(precision != null && precision in 0..12) { "'$name' expects a precision from 0 to 12, got '${parts[1]}'." }
-            rounding(name, precision, RoundingMode.HALF_UP)
-        }
-        "floor" -> rounding(name, 0, RoundingMode.FLOOR)
-        "ceil" -> rounding(name, 0, RoundingMode.CEILING)
-        else -> arithmetic(name, parts)
+        PlaceholderValue(format.format(number), number, formattedNumber = true)
+    }
+
+    "compact" -> Transformation(name) { value -> compact(value.numeric()) }
+
+    "percent" -> Transformation(name) { value ->
+        val number = value.forDisplay()
+        val display = if (value.formattedNumber) value.display else number.toPlainString()
+        PlaceholderValue("$display%", number, formattedNumber = true)
+    }
+
+    "pad" -> padding(parts[1])
+
+    "round", "fixed" -> {
+        val precision = parts[1].toIntOrNull()
+        require(precision != null && precision in 0..12) { "'$name' expects a precision from 0 to 12, got '${parts[1]}'." }
+        rounding(name, precision, RoundingMode.HALF_UP)
+    }
+
+    "floor" -> rounding(name, 0, RoundingMode.FLOOR)
+
+    "ceil" -> rounding(name, 0, RoundingMode.CEILING)
+
+    else -> arithmetic(name, parts)
+}
+
+private fun padding(argument: String): Transformation {
+    val width = argument.toIntOrNull()
+    require(width != null && width in 0..32767) { "'pad' expects an integer width from 0 to 32767." }
+    return Transformation("pad") { value ->
+        val number = value.forDisplay()
+        val digits = number.abs().toPlainString()
+        val sign = if (number.signum() < 0) "-" else ""
+        val zeros = (width - digits.substringBefore('.').length).coerceAtLeast(0)
+        PlaceholderValue(sign + "0".repeat(zeros) + digits, number, formattedNumber = true)
     }
 }
 
@@ -94,8 +102,7 @@ private fun rounding(name: String, precision: Int, mode: RoundingMode) = Transfo
     PlaceholderValue(number.toPlainString(), number, formattedNumber = true)
 }
 
-private fun PlaceholderValue.forDisplay(): BigDecimal =
-    if (formattedNumber) numeric() else numeric().defaultDisplay()
+private fun PlaceholderValue.forDisplay(): BigDecimal = if (formattedNumber) numeric() else numeric().defaultDisplay()
 
 private fun BigDecimal.defaultDisplay() = setScale(2, RoundingMode.HALF_UP).stripTrailingZeros()
 

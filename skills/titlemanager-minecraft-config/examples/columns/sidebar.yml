@@ -1,0 +1,19 @@
+textFormat: minimessage
+title: "<aqua>My Server</aqua>"
+showScores: false
+rows:
+  - text: "<gray>Player</gray>"
+    value: "<aqua>%{name}</aqua>"
+  - text: "<gray>Ping</gray>"
+    value: "<green>%{ping}ms</green>"
+    fallback: "<gray>Latency</gray> <green>%{ping}ms</green>"
+  - text: "<gray>Rank</gray>"
+    showScore: true
+    scoreStyle: "<gold><bold>"
+  - ""
+  - value: "<yellow>play.example.com</yellow>"
+worlds:
+  world_nether:
+    title: "<red>The Nether</red>"
+  world_the_end:
+    enabled: false

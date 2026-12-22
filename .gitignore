@@ -1,7 +1,8 @@
+__pycache__/
 .gradle
 build/
 .kotlin/
-modules/nms/direct/*/logs/
+platforms/bukkit/nms/direct/*/logs/
 kotlin-js-store/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/

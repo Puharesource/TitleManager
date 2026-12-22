@@ -1,62 +1,52 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.Announcement
 import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions
-import dev.tarkan.titlemanager.selection.SelectionEntry
-import dev.tarkan.titlemanager.time.units.ticks
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
-import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
-import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
-import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
-import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
-import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
-import dev.tarkan.titlemanager.bukkit.update.UpdateService
+import dev.tarkan.titlemanager.selection.SelectionEntry
+import dev.tarkan.titlemanager.time.Timing
+import dev.tarkan.titlemanager.time.units.ticks
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.runBlocking
-import org.mockbukkit.mockbukkit.MockBukkit
-import org.mockbukkit.mockbukkit.entity.PlayerMock
-import org.koin.core.context.GlobalContext
-import org.bukkit.Location
-import org.bukkit.Bukkit
-import org.bukkit.configuration.file.YamlConfiguration
-import org.bukkit.Server
-import org.bukkit.entity.Player
-import org.bukkit.event.player.PlayerChangedWorldEvent
-import org.bukkit.event.player.PlayerJoinEvent
-import org.bukkit.plugin.ServicePriority
+import me.clip.placeholderapi.PlaceholderAPI
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.kyori.adventure.title.Title
 import net.kyori.adventure.title.TitlePart
-
-import me.clip.placeholderapi.PlaceholderAPI
 import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.permission.Permission
-import dev.tarkan.titlemanager.time.Timing
+import org.bukkit.Bukkit
+import org.bukkit.Location
+import org.bukkit.Server
+import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.entity.Player
+import org.bukkit.event.player.PlayerChangedWorldEvent
+import org.bukkit.event.player.PlayerJoinEvent
+import org.bukkit.plugin.ServicePriority
+import org.mockbukkit.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.InputStreamReader
@@ -64,8 +54,8 @@ import java.net.InetAddress
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.SQLException
-import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
@@ -154,7 +144,7 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
             val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
-            val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)
+            val playerContext = plugin.runtime.contexts.getContext(player)
 
             val titleSession = api.showTitle(player, "Api Title", "Api Subtitle", Timing.default)
             val actionbarSession = api.sendActionbar(player, "Api Actionbar")
@@ -189,17 +179,16 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
         }
     }
 
-
     @Test
     fun `Bukkit API rejects sidebars exceeding Bukkit line limit before applying scoreboard`() {
         val server = MockBukkit.mock()
 
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
             val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
-            val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)
+            val playerContext = plugin.runtime.contexts.getContext(player)
             playerContext.removeScoreboard()
             assertFalse(playerContext.hasScoreboard())
 
@@ -214,26 +203,24 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
         }
     }
 
-
     @Test
     fun `Bukkit API rejects sends when selected runtime lacks capability`() {
         val server = MockBukkit.mock()
-        val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
         val module = ThreadRecordingRuntimeModule(
             capabilities = listOf(
                 DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.AVAILABLE, "test module"),
                 DiagnosticsStatus(RuntimeCapability.ACTIONBAR, RuntimeCapabilityStatus.UNAVAILABLE, "test missing actionbar"),
                 DiagnosticsStatus(RuntimeCapability.PLAYER_LIST, RuntimeCapabilityStatus.AVAILABLE, "test module"),
                 DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.AVAILABLE, "test module"),
-                DiagnosticsStatus(RuntimeCapability.DIRECT_NMS, RuntimeCapabilityStatus.UNAVAILABLE, "test module")
-            )
+                DiagnosticsStatus(RuntimeCapability.DIRECT_NMS, RuntimeCapabilityStatus.UNAVAILABLE, "test module"),
+            ),
         )
 
         try {
-            TitleManagerPlugin.versionModuleSelectorFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.versionModuleSelectorFactory = {
                 VersionModuleSelector(listOf(ThreadRecordingRuntimeModuleFactory(module)))
             }
-            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             plugin.dataFolder.toPath().resolve("advanced.yml").writeText(
                 """
                     configVersion: 7
@@ -242,7 +229,7 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
                     usingBungeeCord: false
                     checkForUpdates: false
                     databaseConnectionString: ""
-                """.trimIndent()
+                """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
@@ -268,11 +255,9 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
             }
             assertTrue(module.operations.isEmpty())
         } finally {
-            TitleManagerPlugin.versionModuleSelectorFactory = originalSelectorFactory
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `API session close only clears the active session it created`() {
@@ -306,17 +291,16 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
         }
     }
 
-
     @Test
     fun `API session close only clears active player-list and sidebar sessions`() {
         val server = MockBukkit.mock()
 
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
             val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
-            val playerContext = GlobalContext.get().get<PlayerContextManager>().getContext(player)
+            val playerContext = plugin.runtime.contexts.getContext(player)
 
             val firstPlayerListSession = api.setPlayerListHeaderAndFooter(player, "First Header", "First Footer")
             awaitNextPlayerList(player, expectedHeader = "First Header", expectedFooter = "First Footer")
@@ -355,7 +339,6 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `TitleManager disable retires pending activations and rejects stale plugin registrations`() {

@@ -13,12 +13,12 @@ import org.bukkit.entity.Player
 
 class WelcomeActionbarToggleSubCommand(
     private val playerStorage: PlayerStorage,
-    private val playerContextManager: PlayerContextManager
+    private val playerContextManager: PlayerContextManager,
 ) : TitleManagerSubCommand(
     "toggle",
     description = ActionbarWelcomeToggleSubCommandMessages.description,
     permission = "titlemanager.command.actionbar.toggle",
-    playerOnly = true
+    playerOnly = true,
 ) {
     private val targets = listOf("welcome", "persistent")
 

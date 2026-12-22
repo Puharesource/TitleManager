@@ -1,0 +1,16 @@
+public abstract interface class dev/tarkan/titlemanager/bukkit/titles/BukkitTitleRoute {
+	public abstract fun clear (Lorg/bukkit/entity/Player;)V
+	public abstract fun show (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/minecraft/hud/title/ActiveTitle;)V
+	public abstract fun support (Lorg/bukkit/entity/Player;)Ldev/tarkan/titlemanager/minecraft/platform/Support;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/titles/BukkitTitles : java/lang/AutoCloseable {
+	public fun <init> (Lorg/bukkit/entity/Player;)V
+	public fun <init> (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/bukkit/titles/BukkitTitleRoute;)V
+	public final fun clear ()Ldev/tarkan/titlemanager/minecraft/platform/Support;
+	public fun close ()V
+	public final fun getConnection ()Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;
+	public final fun getPlatform ()Ldev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform;
+	public final fun show (Ldev/tarkan/titlemanager/minecraft/hud/title/Title;J)Ldev/tarkan/titlemanager/minecraft/platform/Support;
+}
+

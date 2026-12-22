@@ -39,7 +39,7 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
     }
 
     @Test
-    fun `players share workers and reload retires them`() {
+    fun `players share workers through repeated reloads and disable retires them`() {
         val server = MockBukkit.mock()
         val stall = Stall()
         try {
@@ -55,7 +55,13 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
             for (player in players) awaitNextPlayerList(player, player.name, "footer")
 
             assertTrue(stall.workers.size in 1..2, "Render threads: ${stall.workers}")
-            plugin.reload()
+            repeat(4) { round ->
+                plugin.reload()
+                for (player in players) api.setPlayerListHeaderAndFooter(player, player.name, "round $round")
+                for (player in players) awaitNextPlayerList(player, player.name, "round $round")
+                assertTrue(stall.workers.size in 1..2, "Render threads: ${stall.workers}")
+            }
+            server.pluginManager.disablePlugin(plugin)
             assertEventually { assertTrue(stall.workers.none { it.isAlive }) }
         } finally {
             stall.release.countDown()
@@ -109,12 +115,12 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
     @Test
     fun `disabling the runtime interrupts a pending network update check`() {
         val server = MockBukkit.mock()
-        val previous = TitleManagerPlugin.updateClientFactory
         val started = CountDownLatch(1)
         val stopped = CountDownLatch(1)
         val waiting = CountDownLatch(1)
         try {
-            TitleManagerPlugin.updateClientFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.updateClientFactory = {
                 UpdateClient {
                     started.countDown()
                     try {
@@ -125,7 +131,6 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
                     ""
                 }
             }
-            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             plugin.dataFolder.resolve("advanced.yml").writeText("usingConfig: false\ncheckForUpdates: true")
             server.pluginManager.enablePlugin(plugin)
             assertTrue(started.await(2, TimeUnit.SECONDS))
@@ -133,7 +138,6 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
             assertTrue(stopped.await(2, TimeUnit.SECONDS))
         } finally {
             waiting.countDown()
-            TitleManagerPlugin.updateClientFactory = previous
             MockBukkit.unmock()
         }
     }

@@ -187,6 +187,9 @@ const sidebar: Settings = {
   descriptions: {
     textFormat,
     updateIntervalMilliseconds,
+    schemaVersion: "Use 1 for the current Sidebar format. Existing files can omit this field.",
+    configVersion:
+      "Keep this legacy metadata when upgrading. Only `schemaVersion` selects a format.",
     enabled: "Show the configured Sidebar to players.",
     title: "Set the heading above the rows.",
     rows: "List up to 15 rows from top to bottom. A string is a plain row. An empty string reserves a blank line.",
@@ -216,6 +219,7 @@ const sidebar: Settings = {
         enabled: true,
         textFormat: "minimessage",
         updateIntervalMilliseconds: 500,
+        schemaVersion: 1,
         title: "<green>Survival</green>",
         rows: lines,
       },
@@ -260,6 +264,7 @@ const sidebar: Settings = {
       "Legacy line order",
       "In each layout the last line appears at the top. Set the complete layout for each world when using content.",
       {
+        configVersion: 1,
         title: "Survival",
         content: "Online %{online}\n%{name}",
         worlds: { world_nether: { title: "Nether", content: "Level %{level}\n%{name}" } },
@@ -378,7 +383,7 @@ const playerList: Settings = {
 }
 export const displays: Record<string, Settings> = {
   "boss-bars.yml": boss,
-  "scoreboard.yml": sidebar,
+  "sidebar.yml": sidebar,
   "actionbar.yml": actionbar,
   "player-list.yml": playerList,
 }

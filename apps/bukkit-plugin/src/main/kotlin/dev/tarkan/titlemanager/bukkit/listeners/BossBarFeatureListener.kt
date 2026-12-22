@@ -7,13 +7,12 @@ import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
-import org.bukkit.event.server.PluginDisableEvent
 
 internal class BossBarFeatureListener(
     plugin: TitleManagerPlugin,
     coroutineScopeManager: CoroutineScopeManager,
     contexts: PlayerContextManager,
-    storage: PlayerStorage
+    storage: PlayerStorage,
 ) : TitleManagerListener(plugin, coroutineScopeManager) {
     init {
         registerEventExecutor<PlayerJoinEvent> { event ->
@@ -22,10 +21,8 @@ internal class BossBarFeatureListener(
             plugin.bossBars.join(context)
         }
         registerEventExecutor<PlayerChangedWorldEvent> { event ->
-            plugin.bossBars.join(contexts.getContext(event.player))
-        }
-        registerEventExecutor<PluginDisableEvent> { event ->
-            if (event.plugin !== plugin) plugin.bossBars.release(event.plugin)
+            val context = contexts.getContext(event.player)
+            if (!context.awaitingPreferences) plugin.bossBars.join(context)
         }
         registerEventExecutor<PlayerQuitEvent> { event ->
             plugin.bossBars.leave(event.player.uniqueId)

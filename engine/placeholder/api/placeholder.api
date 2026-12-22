@@ -1,0 +1,98 @@
+public final class dev/tarkan/titlemanager/engine/placeholder/AnimationCall : dev/tarkan/titlemanager/engine/placeholder/Expression {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/engine/placeholder/AnimationCall;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/engine/placeholder/AnimationCall;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/engine/placeholder/AnimationCall;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/engine/placeholder/Evaluation {
+	public final fun dependencies ()Ljava/util/Set;
+	public final fun display (Ldev/tarkan/titlemanager/engine/placeholder/Placeholder;)Ldev/tarkan/titlemanager/engine/text/RichText;
+	public final fun value (Ldev/tarkan/titlemanager/engine/placeholder/Placeholder;)Ljava/lang/Object;
+}
+
+public abstract interface class dev/tarkan/titlemanager/engine/placeholder/Expression {
+}
+
+public abstract interface class dev/tarkan/titlemanager/engine/placeholder/ExpressionParser {
+	public abstract fun parse (Ljava/lang/String;)Ljava/util/List;
+}
+
+public final class dev/tarkan/titlemanager/engine/placeholder/Expressions {
+	public static final fun constant (Ljava/lang/Object;)Ldev/tarkan/titlemanager/engine/placeholder/Placeholder;
+	public static final fun placeholder (Ljava/lang/String;)Ldev/tarkan/titlemanager/engine/placeholder/Placeholder;
+	public static final fun placeholder (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/engine/placeholder/Placeholder;
+	public static synthetic fun placeholder$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/engine/placeholder/Placeholder;
+}
+
+public final class dev/tarkan/titlemanager/engine/placeholder/Literal : dev/tarkan/titlemanager/engine/placeholder/Expression {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/tarkan/titlemanager/engine/placeholder/Literal;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/engine/placeholder/Literal;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/engine/placeholder/Literal;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/tarkan/titlemanager/engine/placeholder/Lookup {
+	public abstract fun resolve (Ldev/tarkan/titlemanager/engine/placeholder/Request;Ldev/tarkan/titlemanager/engine/placeholder/Provider;)Ljava/lang/Object;
+}
+
+public final class dev/tarkan/titlemanager/engine/placeholder/Placeholder {
+	public final fun map (Ldev/tarkan/titlemanager/engine/placeholder/Transformation;)Ldev/tarkan/titlemanager/engine/placeholder/Placeholder;
+	public final fun orElse (Ljava/lang/Object;)Ldev/tarkan/titlemanager/engine/placeholder/Placeholder;
+}
+
+public final class dev/tarkan/titlemanager/engine/placeholder/Placeholders {
+	public fun <init> ()V
+	public final fun alias (Ljava/lang/String;Ldev/tarkan/titlemanager/engine/placeholder/Placeholder;)Ldev/tarkan/titlemanager/engine/placeholder/Placeholders;
+	public final fun evaluate (Ljava/lang/Object;)Ldev/tarkan/titlemanager/engine/placeholder/Evaluation;
+	public final fun evaluate (Ljava/lang/Object;Ljava/util/Map;)Ldev/tarkan/titlemanager/engine/placeholder/Evaluation;
+	public static synthetic fun evaluate$default (Ldev/tarkan/titlemanager/engine/placeholder/Placeholders;Ljava/lang/Object;Ljava/util/Map;ILjava/lang/Object;)Ldev/tarkan/titlemanager/engine/placeholder/Evaluation;
+	public final fun evaluateWith (Ldev/tarkan/titlemanager/engine/placeholder/Lookup;)Ldev/tarkan/titlemanager/engine/placeholder/Evaluation;
+	public final fun provider (Ljava/lang/String;Ldev/tarkan/titlemanager/engine/placeholder/Provider;)Ldev/tarkan/titlemanager/engine/placeholder/Placeholders;
+}
+
+public abstract interface class dev/tarkan/titlemanager/engine/placeholder/Provider {
+	public abstract fun provide (Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
+}
+
+public final class dev/tarkan/titlemanager/engine/placeholder/Request {
+	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/engine/placeholder/Request;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/engine/placeholder/Request;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/engine/placeholder/Request;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArgument ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/tarkan/titlemanager/engine/placeholder/Transformation {
+	public abstract fun apply (Ljava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/tarkan/titlemanager/engine/placeholder/Variable : dev/tarkan/titlemanager/engine/placeholder/Expression {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/engine/placeholder/Variable;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/engine/placeholder/Variable;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/engine/placeholder/Variable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

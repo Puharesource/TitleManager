@@ -1,0 +1,6 @@
+Alice|Sho|full|4:Coins:10|3:Home:-|2::-|1:Again:-|0:Again:-
+Bob|Sho|basic|4:Coins 20:4|3:Home:3|2::2|1:Again:1|0:Again:0
+Alice|Sho|full|4:Coins:35|3:Home:-|2::-|1:Again:-|0:Again:-
+Alice|Sho|full|4:Coins:35|3:End:-|2::-|1:Again:-|0:Again:-
+Bob|Sho|basic|4:Coins 20:4|3:Home:3|2::2|1:Again:1|0:Again:0
+Alice|Sho|full|3:Coins:35|2:End:-|1::-|0:Again:-

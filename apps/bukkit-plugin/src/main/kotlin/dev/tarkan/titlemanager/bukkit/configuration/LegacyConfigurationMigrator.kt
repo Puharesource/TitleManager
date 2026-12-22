@@ -1,6 +1,12 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.Yaml
+import dev.tarkan.titlemanager.minecraft.authoring.AnnouncementSource
+import dev.tarkan.titlemanager.minecraft.authoring.MessageLibrary
+import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
+import dev.tarkan.titlemanager.minecraft.authoring.SplitWelcomeSource
+import dev.tarkan.titlemanager.minecraft.formatting.TextMode
+import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import kotlinx.serialization.decodeFromString
 import org.snakeyaml.engine.v2.api.Load
 import org.snakeyaml.engine.v2.api.LoadSettings
@@ -8,15 +14,25 @@ import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import kotlin.io.path.*
+import kotlin.io.path.createDirectories
+import kotlin.io.path.createTempFile
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.exists
+import kotlin.io.path.fileSize
+import kotlin.io.path.inputStream
+import kotlin.io.path.name
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 
 class LegacyConfigurationMigrator(
     private val resourceProvider: ConfigurationResourceProvider,
-    private val dataFolder: Path
+    private val dataFolder: Path,
 ) {
-    fun migrateIfNeeded(): LegacyConfigurationMigrationResult {
+    fun migrateIfNeeded(): LegacyConfigurationMigrationResult = migrateIfNeeded(ConfigurationInputs(dataFolder))
+
+    internal fun migrateIfNeeded(inputs: ConfigurationInputs): LegacyConfigurationMigrationResult {
         try {
-            return migrate()
+            return migrate(inputs)
         } catch (exception: ConfigurationException) {
             throw exception
         } catch (exception: Exception) {
@@ -24,7 +40,7 @@ class LegacyConfigurationMigrator(
         }
     }
 
-    private fun migrate(): LegacyConfigurationMigrationResult {
+    private fun migrate(inputs: ConfigurationInputs): LegacyConfigurationMigrationResult {
         val legacyConfigFile = dataFolder.resolve(ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME)
 
         if (!legacyConfigFile.exists() || legacyConfigFile.fileSize() == 0L) {
@@ -35,10 +51,11 @@ class LegacyConfigurationMigrator(
             // Files without a 2.x source must not trigger a second migration.
             if (fileName == ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME ||
                 fileName == ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME ||
-                fileName == ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME) return@filter false
-            val targetFile = dataFolder.resolve(fileName)
-
-            !targetFile.exists() || targetFile.fileSize() == 0L
+                fileName == ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME
+            ) {
+                return@filter false
+            }
+            inputs[fileName] !in inputs.supplied
         }
 
         if (missingSplitConfigFiles.isEmpty()) {
@@ -55,7 +72,9 @@ class LegacyConfigurationMigrator(
         validateMigratedFiles(migratedFiles)
 
         for ((fileName, contents) in migratedFiles) {
-            writeAtomically(dataFolder.resolve(fileName), contents)
+            val target = dataFolder.resolve(fileName)
+            val comments = if (target.exists() && target.fileSize() > 0) target.readText() + "\n" else ""
+            writeAtomically(target, comments + contents)
         }
 
         return LegacyConfigurationMigrationResult.Migrated(backupFile)
@@ -100,7 +119,7 @@ class LegacyConfigurationMigrator(
         ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME to buildScoreboardConfiguration(legacyRoot),
         ConfigurationManager.GRADIENTS_CONFIGURATION_FILE_NAME to readDefaultConfiguration(ConfigurationManager.GRADIENTS_CONFIGURATION_FILE_NAME),
         ConfigurationManager.ANNOUNCER_CONFIGURATION_FILE_NAME to buildAnnouncerConfiguration(legacyRoot),
-        ConfigurationManager.HOOKS_CONFIGURATION_FILE_NAME to buildHooksConfiguration(legacyRoot)
+        ConfigurationManager.HOOKS_CONFIGURATION_FILE_NAME to buildHooksConfiguration(legacyRoot),
     )
 
     private fun buildAdvancedConfiguration(legacyRoot: Map<String, Any?>): String {
@@ -174,10 +193,13 @@ class LegacyConfigurationMigrator(
         val section = legacyRoot.mapAny("welcome-actionbar", "actionbar-welcome")
         val title = section.stringAny(listOf("title", "message"), "Welcome to My Server")
         val firstJoinTitle = when (val firstJoinValue = section["first-join"]) {
-            is Map<*, *> -> firstJoinValue.entries
-                .associate { (key, value) -> key.toString() to value }
-                .string("message", title)
+            is Map<*, *> ->
+                firstJoinValue.entries
+                    .associate { (key, value) -> key.toString() to value }
+                    .string("message", title)
+
             null -> title
+
             else -> firstJoinValue.toString()
         }
 
@@ -242,21 +264,19 @@ class LegacyConfigurationMigrator(
         """.trimIndent()
     }
 
-    private fun readDefaultConfiguration(fileName: String): String {
-        return resourceProvider.readDefaultConfiguration(fileName)
-    }
+    private fun readDefaultConfiguration(fileName: String): String = resourceProvider.readDefaultConfiguration(fileName)
 
     private fun validateMigratedFiles(files: Map<String, String>) {
         for ((fileName, contents) in files) {
             when (fileName) {
                 ConfigurationManager.ADVANCED_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<AdvancedConfiguration>(contents)
-                ConfigurationManager.PLAYER_LIST_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<PlayerListConfiguration>(contents)
+                ConfigurationManager.PLAYER_LIST_CONFIGURATION_FILE_NAME -> PlayerListSource(YamlReader.read(fileName, contents)).resolve(TextMode.LEGACY)
                 ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<PlaceholderConfiguration>(contents)
-                ConfigurationManager.WELCOME_TITLE_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<WelcomeTitleConfiguration>(contents)
-                ConfigurationManager.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<WelcomeActionbarConfiguration>(contents)
-                ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<ScoreboardFile>(contents)
+                ConfigurationManager.WELCOME_TITLE_CONFIGURATION_FILE_NAME -> SplitWelcomeSource(YamlReader.read(fileName, contents)).titles()
+                ConfigurationManager.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> SplitWelcomeSource(YamlReader.read(fileName, contents)).actionbars()
+                ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME -> YamlReader.sidebar(fileName, contents).resolve()
                 ConfigurationManager.GRADIENTS_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<GradientsConfiguration>(contents)
-                ConfigurationManager.ANNOUNCER_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<AnnouncerConfiguration>(contents)
+                ConfigurationManager.ANNOUNCER_CONFIGURATION_FILE_NAME -> AnnouncementSource(YamlReader.read(fileName, contents)).resolve(MessageLibrary())
                 ConfigurationManager.HOOKS_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<HooksConfiguration>(contents)
             }
         }
@@ -370,9 +390,7 @@ class LegacyConfigurationMigrator(
         else -> value.toString().replace("\\n", "\n")
     }
 
-    private fun String.limitScoreboardLines(): String {
-        return lineSequence().take(MAX_SCOREBOARD_LINES).joinToString("\n")
-    }
+    private fun String.limitScoreboardLines(): String = lineSequence().take(MAX_SCOREBOARD_LINES).joinToString("\n")
 
     private fun Map<String, Any?>.stringList(key: String): List<String> = when (val value = this[key]) {
         is Iterable<*> -> value.mapNotNull { it?.toString() }.filter { it.isNotBlank() }
@@ -439,7 +457,8 @@ sealed class LegacyConfigurationMigrationResult {
     data class Migrated(val backupFile: Path) : LegacyConfigurationMigrationResult()
 }
 
-class ConfigurationMigrationException(cause: Throwable) : ConfigurationException(
-    "Failed to migrate legacy ${ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME}: ${cause.message}",
-    cause
-)
+class ConfigurationMigrationException(cause: Throwable) :
+    ConfigurationException(
+        "Failed to migrate legacy ${ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME}: ${cause.message}",
+        cause,
+    )

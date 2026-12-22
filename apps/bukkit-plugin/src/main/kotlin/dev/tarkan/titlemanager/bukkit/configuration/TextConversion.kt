@@ -7,7 +7,12 @@ import kotlinx.serialization.Serializable
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
 import org.snakeyaml.engine.v2.common.ScalarStyle
-import org.snakeyaml.engine.v2.nodes.*
+import org.snakeyaml.engine.v2.nodes.MappingNode
+import org.snakeyaml.engine.v2.nodes.Node
+import org.snakeyaml.engine.v2.nodes.NodeTuple
+import org.snakeyaml.engine.v2.nodes.ScalarNode
+import org.snakeyaml.engine.v2.nodes.SequenceNode
+import org.snakeyaml.engine.v2.nodes.Tag
 import java.nio.file.Path
 
 @Serializable
@@ -17,7 +22,7 @@ internal fun convertText(
     sources: Map<String, String>,
     config: ConfigurationManager,
     files: List<Path>,
-    warn: (String) -> Unit
+    warn: (String) -> Unit,
 ): Map<String, String> = buildMap {
     val global = config.advancedConfiguration.textFormat
     for ((name, override) in config.featureFormats()) {
@@ -36,13 +41,13 @@ internal fun convertText(
             val fields = root.value.filter { it.valueNode.tag != Tag.NULL }.map { (it.keyNode as ScalarNode).value }
             var mixed = when (name) {
                 "player-list.yml" -> !fields.containsAll(listOf("header", "footer")) || config.playerListConfiguration.worlds.isNotEmpty()
-                "scoreboard.yml" -> "title" !in fields || ("rows" !in fields && ("content" !in fields || config.scoreboardConfiguration.worlds.isNotEmpty()))
+                config.sidebarFile -> "title" !in fields || ("rows" !in fields && ("content" !in fields || config.scoreboardConfiguration.worlds.isNotEmpty()))
                 else -> false
             }
             val separateBar = unified && "actionbarTextFormat" in fields
             root.editFields { path, key, value ->
                 if (key == "scoreStyle") mixed = true
-                if (key !in displayFields && !(name == "scoreboard.yml" && key == "value")) return@editFields value
+                if (key !in displayFields && !(name == config.sidebarFile && key == "value")) return@editFields value
                 val actionbar = separateBar && (key == "actionbar" || path.endsWith("actionbar.text"))
                 val mode = if (actionbar) bar else format
                 if (mode == TextFormat.MINIMESSAGE) return@editFields value
@@ -72,11 +77,13 @@ internal fun convertText(
 // Sidebar rows and legacy Title parts are rendered independently.
 private fun convertField(key: String, value: String): String = when (key) {
     "content" -> value.lines().joinToString("\n", transform = ::convertLegacy)
+
     "titles" -> {
         val parts = value.splitTypedLineBreak(2)
         val marker = if (parts.size == 1) "" else value.substring(parts.first().length, value.length - parts.last().length)
         parts.joinToString(marker, transform = ::convertLegacy)
     }
+
     else -> convertLegacy(value)
 }
 
@@ -90,29 +97,39 @@ private fun hasMarkup(text: String) = tag.findAll(text).any {
 private fun MappingNode.setFormat(name: String, format: String) {
     val node = ScalarNode(Tag.STR, format, ScalarStyle.PLAIN)
     val existing = value.indexOfFirst { (it.keyNode as ScalarNode).value == name }
-    if (existing < 0) put(name, node)
-    else value[existing] = NodeTuple(value[existing].keyNode, node)
+    if (existing < 0) {
+        put(name, node)
+    } else {
+        value[existing] = NodeTuple(value[existing].keyNode, node)
+    }
 }
 
-private val displayFields = setOf("title", "subtitle", "header", "footer", "text", "content", "rows", "fallback",
-    "titles", "actionbar", "chat", "hover")
+private val displayFields = setOf(
+    "title", "subtitle", "header", "footer", "text", "content", "rows", "fallback",
+    "titles", "actionbar", "chat", "hover",
+)
 
 private fun Node.editFields(path: String = "", key: String = "", edit: (String, String, String) -> String): Node {
     when (this) {
         is MappingNode -> value.replaceAll { tuple ->
             val field = (tuple.keyNode as ScalarNode).value
+            if (path.isEmpty() && field == "extensions") return@replaceAll tuple
             val location = if (path.isEmpty()) field else "$path.$field"
             NodeTuple(tuple.keyNode, tuple.valueNode.editFields(location, field, edit))
         }
+
         is SequenceNode -> for (index in value.indices) {
             value[index] = value[index].editFields("$path[$index]", key, edit)
         }
+
         is ScalarNode -> if (tag != Tag.NULL) {
             val text = edit(path, key, value)
-            if (text != value) return quotedText(text).also {
-                it.inLineComments = inLineComments
-                it.blockComments = blockComments
-                it.endComments = endComments
+            if (text != value) {
+                return quotedText(text).also {
+                    it.inLineComments = inLineComments
+                    it.blockComments = blockComments
+                    it.endComments = endComments
+                }
             }
         }
     }

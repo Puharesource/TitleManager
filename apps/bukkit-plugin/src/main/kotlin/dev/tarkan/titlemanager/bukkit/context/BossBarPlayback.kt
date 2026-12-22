@@ -11,8 +11,8 @@ import dev.tarkan.titlemanager.bukkit.configuration.dynamic
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.time.TitleManagerDuration
-import kotlin.coroutines.cancellation.CancellationException
 import net.kyori.adventure.text.Component
+import kotlin.coroutines.cancellation.CancellationException
 
 /** Shared for one activation update. Each viewer keeps their own transition and last good frame. */
 internal class BossBarSample(val elapsed: Long, val ticks: Long, val remaining: Double?) {
@@ -22,14 +22,14 @@ internal class BossBarSample(val elapsed: Long, val ticks: Long, val remaining: 
 internal data class BossBarEdits(
     val text: String? = null,
     val color: BossBarColor? = null,
-    val progress: Double? = null
+    val progress: Double? = null,
 )
 
 internal class BossBarPlayback(
     private val context: PlayerContext,
     val presentation: BossBarPresentation,
     private val format: TextFormat?,
-    previous: BossFrame? = null
+    previous: BossFrame? = null,
 ) {
     private var edits = BossBarEdits()
     private val session = context.plugin.hudObserver?.session(context.player.name, RuntimeCapability.BOSS_BAR)
@@ -53,8 +53,13 @@ internal class BossBarPlayback(
         current?.dynamic == true || maximum?.dynamic == true
     private var initialized = false
     var display = BossFrame(
-        previous?.text ?: Component.empty(), previous?.progress ?: 0.0, previous?.color ?: BossBarColor.WHITE,
-        previous?.style ?: BossBarStyle.SOLID, bar.effects.darkenSky, bar.effects.playMusic, bar.effects.fog
+        previous?.text ?: Component.empty(),
+        previous?.progress ?: 0.0,
+        previous?.color ?: BossBarColor.WHITE,
+        previous?.style ?: BossBarStyle.SOLID,
+        bar.effects.darkenSky,
+        bar.effects.playMusic,
+        bar.effects.fog,
     )
         private set
     private var lastText: HudFrame? = null
@@ -116,12 +121,15 @@ internal class BossBarPlayback(
             if (reading != null && reading.active) reading.progress * 100 else 0.0
         } ?: when (progress.value) {
             "remaining" -> checkNotNull(sample.remaining)
+
             "elapsed" -> 100 - checkNotNull(sample.remaining)
+
             null -> {
                 val max = checkNotNull(maximum).number(sample.elapsed)
                 require(max > 0)
                 checkNotNull(current).number(sample.elapsed) / max * 100
             }
+
             else -> checkNotNull(current).number(sample.elapsed)
         }.coerceIn(0.0, 100.0)
         if (progress.inverted) 100 - percent else percent
@@ -135,8 +143,11 @@ internal class BossBarPlayback(
 
     fun render(sample: BossBarSample): BossFrame {
         val observer = context.plugin.hudObserver
-        return if (observer != null && session != null) observer.inSession(session) { update(sample) }
-        else update(sample)
+        return if (observer != null && session != null) {
+            observer.inSession(session) { update(sample) }
+        } else {
+            update(sample)
+        }
     }
 
     private fun update(sample: BossBarSample): BossFrame {
@@ -146,16 +157,27 @@ internal class BossBarPlayback(
             text = resolve("text", display.text) {
                 val raw = text.frame(elapsed)
                 val frame = if (raw.hasRequests) raw.resolveRequests(requests, legacy = !context.richText(format)) else raw
-                if (frame == lastText && !frame.hasRequests) display.text
-                else context.bossBarText(frame, format).also { lastText = frame }
+                if (frame == lastText && !frame.hasRequests) {
+                    display.text
+                } else {
+                    context.bossBarText(frame, format).also { lastText = frame }
+                }
             },
-            color = edits.color ?: if (initialized && !color.dynamic) display.color else resolve("color", display.color) {
-                requireNotNull(bossBarColor(color.at(elapsed)))
+            color = edits.color ?: if (initialized && !color.dynamic) {
+                display.color
+            } else {
+                resolve("color", display.color) {
+                    requireNotNull(bossBarColor(color.at(elapsed)))
+                }
             },
-            style = if (initialized && !style.dynamic) display.style else resolve("style", display.style) {
-                requireNotNull(bossBarStyle(style.at(elapsed)))
+            style = if (initialized && !style.dynamic) {
+                display.style
+            } else {
+                resolve("style", display.style) {
+                    requireNotNull(bossBarStyle(style.at(elapsed)))
+                }
             },
-            progress = percent
+            progress = percent,
         )
         initialized = true
         return display
@@ -164,7 +186,9 @@ internal class BossBarPlayback(
     private fun progressAt(sample: BossBarSample): Double {
         val target = if (presentation.sharedProgress) {
             sample.sharedTargets.getOrPut(presentation) { target(sample) }
-        } else target(sample)
+        } else {
+            target(sample)
+        }
         return smooth(target, sample.elapsed, sample.ticks)
     }
 }

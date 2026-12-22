@@ -1,12 +1,15 @@
+import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
+
 plugins {
-    base
+    `java-platform`
+    `maven-publish`
     kotlin("multiplatform") version "2.5.0" apply false
     kotlin("jvm") version "2.5.0" apply false
     kotlin("plugin.serialization") version "2.5.0" apply false
     id("org.jetbrains.kotlinx.kover") version "0.9.11" apply false
     id("org.jetbrains.dokka") version "2.3.1" apply false
     id("org.jetbrains.dokka-javadoc") version "2.3.1" apply false
-    id("org.jetbrains.qodana") version "2026.3.2" apply false
     id("org.sonarqube") version "7.6.0.18749"
 }
 
@@ -25,7 +28,42 @@ repositories {
     mavenCentral()
 }
 
+val publicModules = setOf(
+    ":engine",
+    ":engine:animation",
+    ":engine:color",
+    ":engine:placeholder",
+    ":engine:playback",
+    ":engine:text",
+    ":minecraft:expressions",
+    ":minecraft:time",
+    ":minecraft:formatting",
+    ":minecraft:platform",
+    ":minecraft:sidebar",
+    ":minecraft:storage",
+    ":minecraft:authoring",
+    ":minecraft:yaml",
+    ":minecraft:json",
+    ":minecraft:core",
+    ":platforms:bukkit:api",
+    ":platforms:bukkit:titles",
+    ":testing:platform-conformance",
+)
+
 subprojects {
+    pluginManager.withPlugin("maven-publish") {
+        check(path in publicModules) { "Review publication of $path before adding it to publicModules" }
+        @OptIn(ExperimentalAbiValidation::class)
+        extensions.configure<KotlinProjectExtension> {
+            abiValidation {
+                filters.exclude {
+                    byNames.add("dev.tarkan.titlemanager.**.internal.**")
+                    annotatedWith.add("dev.tarkan.titlemanager.ExperimentalTitleManagerApi")
+                }
+            }
+        }
+    }
+
     tasks.withType<Test>().configureEach {
         failOnNoDiscoveredTests = false
     }
@@ -56,19 +94,86 @@ val validateSupportedMinecraftVersions = tasks.register("validateSupportedMinecr
     }
 }
 
+val checkArchitecture = tasks.register<Exec>("checkArchitecture") {
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    description = "Check production dependencies, package ownership and published JVM signatures."
+    commandLine("python3", "scripts/contracts/architecture.py")
+    subprojects.filter { it.buildFile.isFile }.forEach { module ->
+        val dependencies = module.configurations
+            .filterNot { it.name.contains("test", ignoreCase = true) }
+            .flatMap { it.dependencies.withType<ProjectDependency>() }
+            .map { it.path }
+            .toSortedSet()
+        check(module.projectDir == file(module.path.drop(1).replace(':', '/'))) {
+            "Update the architecture source roots for ${module.path}"
+        }
+        args("--module", module.path)
+        args(dependencies)
+        if (module.path in publicModules) {
+            val jar = if (module.pluginManager.hasPlugin("org.jetbrains.kotlin.multiplatform")) "jvmJar" else "jar"
+            val artifact = module.tasks.named<Jar>(jar).flatMap { it.archiveFile }
+            dependsOn(artifact)
+            args("--public", module.path, artifact.get().asFile)
+        }
+    }
+}
+
+publishing {
+    repositories {
+        maven {
+            name = "titleManagerLocal"
+            url = layout.buildDirectory.dir("titlemanager-local-maven").get().asFile.toURI()
+        }
+    }
+    publications {
+        create<MavenPublication>("bom") {
+            from(components["javaPlatform"])
+            artifactId = "titlemanager-bom"
+            pom {
+                name.set("TitleManager BOM")
+                description.set("Coordinated versions of the public TitleManager libraries.")
+                url.set("https://titlemanager.tarkan.dev")
+            }
+        }
+    }
+}
+
+// Read the final artifact IDs, including JVM-only libraries with custom Maven names.
+gradle.projectsEvaluated {
+    publicModules.forEach { path ->
+        val publications = project(path).extensions.getByType<PublishingExtension>().publications
+        publications.withType<MavenPublication>().forEach { publication ->
+            if (publication.name != "macosArm64") {
+                dependencies.constraints.add("api", "$group:${publication.artifactId}:$version")
+            }
+        }
+    }
+}
+
 val publicMavenRepositoryDirectory = layout.buildDirectory.dir("maven-repository")
+
+// A local Maven repository retains every timestamped SNAPSHOT. Stage only this build.
+val publishers = listOf(rootProject) + publicModules.map(::project)
+val resetPublicationStaging = tasks.register<Delete>("resetPublicationStaging") {
+    delete(publishers.map { it.layout.buildDirectory.dir("titlemanager-local-maven") })
+}
+publishers.forEach { module ->
+    module.tasks.withType<PublishToMavenRepository>().configureEach {
+        mustRunAfter(resetPublicationStaging)
+    }
+}
 
 val syncPublicMavenRepository = tasks.register<Sync>("syncPublicMavenRepository") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Collect public Maven publications for repo.tarkan.dev."
-    dependsOn(
-        ":modules:core:publishAllPublicationsToTitleManagerLocalRepository",
-        ":modules:bukkit:api:publishAllPublicationsToTitleManagerLocalRepository"
-    )
-
+    check(!providers.gradleProperty("verifyMacosArm64").isPresent) { "Use the presentation repository for native verification" }
+    check(publicModules.all { project(it).version == version }) { "Public modules must share the BOM version $version" }
     into(publicMavenRepositoryDirectory)
-    from(project(":modules:core").layout.buildDirectory.dir("titlemanager-local-maven"))
-    from(project(":modules:bukkit:api").layout.buildDirectory.dir("titlemanager-local-maven"))
+    dependsOn(resetPublicationStaging)
+    publishers.forEach { module ->
+        dependsOn(module.tasks.named("publishAllPublicationsToTitleManagerLocalRepository"))
+        from(module.layout.buildDirectory.dir("titlemanager-local-maven"))
+    }
 }
 
 tasks.register<Zip>("bundlePublicMavenRepository") {
@@ -78,6 +183,19 @@ tasks.register<Zip>("bundlePublicMavenRepository") {
     archiveFileName.set("titlemanager-maven-repository-${project.version}.zip")
     destinationDirectory.set(layout.buildDirectory.dir("distributions"))
     from(publicMavenRepositoryDirectory)
+}
+
+tasks.register<Zip>("bundleBrowserPackages") {
+    group = LifecycleBasePlugin.BUILD_GROUP
+    description = "Bundle installable ES modules with TypeScript declarations."
+    archiveFileName.set("titlemanager-browser-${project.version}.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("distributions"))
+    publicModules.map(::project).forEach { module ->
+        val distribution = module.tasks.findByName("jsNodeProductionLibraryDistribution") ?: return@forEach
+        into("@titlemanager/${module.name}") {
+            from(distribution)
+        }
+    }
 }
 
 tasks.register<Zip>("bundleApiReferenceDocs") {
@@ -113,8 +231,12 @@ val prepareHudDesigner = tasks.register<Sync>("prepareHudDesigner") {
     description = "Stage the installable skill and chat downloads served by the release docs."
     dependsOn("buildDocsSite")
     from("docs/site/build/hud-designer") {
-        include("titlemanager-minecraft-config.zip", "titlemanager-hud-prompt.txt",
-                "titlemanager-hud-browse.txt", "titlemanager-hud-reference.md")
+        include(
+            "titlemanager-minecraft-config.zip",
+            "titlemanager-hud-prompt.txt",
+            "titlemanager-hud-browse.txt",
+            "titlemanager-hud-reference.md",
+        )
     }
     into(layout.buildDirectory.dir("release-assets/hud-designer"))
 }
@@ -122,7 +244,7 @@ val prepareHudDesigner = tasks.register<Sync>("prepareHudDesigner") {
 tasks.register("prepareReleaseAssets") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Prepare release assets for GitHub, Hangar, and optional Spigot publishing."
-    dependsOn(prepareHudDesigner, "preparePluginReleaseJar", "bundlePublicMavenRepository", "bundleApiReferenceDocs", "bundleDocsSite")
+    dependsOn(prepareHudDesigner, "preparePluginReleaseJar", "bundlePublicMavenRepository", "bundleBrowserPackages", "bundleApiReferenceDocs", "bundleDocsSite")
 }
 
 val installWebViewer = tasks.register<Exec>("installWebViewer") {
@@ -133,7 +255,7 @@ val installWebViewer = tasks.register<Exec>("installWebViewer") {
 
     inputs.files(
         layout.projectDirectory.file("apps/web-viewer/package.json"),
-        layout.projectDirectory.file("apps/web-viewer/package-lock.json")
+        layout.projectDirectory.file("apps/web-viewer/package-lock.json"),
     )
     outputs.dir(layout.projectDirectory.dir("apps/web-viewer/node_modules"))
 }
@@ -141,11 +263,11 @@ val installWebViewer = tasks.register<Exec>("installWebViewer") {
 val copyWebViewerCore = tasks.register<Exec>("copyWebViewerCore") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Copy the generated Kotlin/JS core package into the web viewer workspace."
-    dependsOn(":modules:core:jsNodeProductionLibraryDistribution")
+    dependsOn(":minecraft:core:jsNodeProductionLibraryDistribution")
     workingDir = layout.projectDirectory.dir("apps/web-viewer").asFile
     commandLine("node", "scripts/copy-core.mjs")
 
-    inputs.dir(layout.projectDirectory.dir("modules/core/build/dist/js/productionLibrary"))
+    inputs.dir(layout.projectDirectory.dir("minecraft/core/build/dist/js/productionLibrary"))
     outputs.dir(layout.projectDirectory.dir("apps/web-viewer/.generated/titlemanager-core"))
 }
 
@@ -169,7 +291,7 @@ val installDocsSite = tasks.register<Exec>("installDocsSite") {
 
     inputs.files(
         layout.projectDirectory.file("docs/site/package.json"),
-        layout.projectDirectory.file("docs/site/package-lock.json")
+        layout.projectDirectory.file("docs/site/package-lock.json"),
     )
     outputs.dir(layout.projectDirectory.dir("docs/site/node_modules"))
 }
@@ -177,11 +299,11 @@ val installDocsSite = tasks.register<Exec>("installDocsSite") {
 val copyDocsSiteCore = tasks.register<Exec>("copyDocsSiteCore") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Copy the generated Kotlin/JS core package into the Docusaurus docs site workspace."
-    dependsOn(":modules:core:jsNodeProductionLibraryDistribution")
+    dependsOn(":minecraft:core:jsNodeProductionLibraryDistribution")
     workingDir = layout.projectDirectory.dir("docs/site").asFile
     commandLine("node", "scripts/copy-core.mjs")
 
-    inputs.dir(layout.projectDirectory.dir("modules/core/build/dist/js/productionLibrary"))
+    inputs.dir(layout.projectDirectory.dir("minecraft/core/build/dist/js/productionLibrary"))
     outputs.dir(layout.projectDirectory.dir("docs/site/.generated/titlemanager-core"))
 }
 
@@ -189,20 +311,60 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Generate and copy JavaDoc and Dokka Kotlin API reference docs into the Docusaurus static directory."
     dependsOn(
-        ":modules:core:dokkaGeneratePublicationHtml",
-        ":modules:bukkit:api:dokkaGeneratePublicationHtml",
-        ":modules:bukkit:api:dokkaGeneratePublicationJavadoc"
+        ":engine:animation:dokkaGeneratePublicationHtml",
+        ":engine:color:dokkaGeneratePublicationHtml",
+        ":minecraft:formatting:dokkaGeneratePublicationHtml",
+        ":engine:text:dokkaGeneratePublicationHtml",
+        ":engine:placeholder:dokkaGeneratePublicationHtml",
+        ":engine:playback:dokkaGeneratePublicationHtml",
+        ":minecraft:expressions:dokkaGeneratePublicationHtml",
+        ":minecraft:platform:dokkaGeneratePublicationHtml",
+        ":minecraft:sidebar:dokkaGeneratePublicationHtml",
+        ":testing:platform-conformance:dokkaGeneratePublicationHtml",
+        ":minecraft:core:dokkaGeneratePublicationHtml",
+        ":platforms:bukkit:api:dokkaGeneratePublicationHtml",
+        ":platforms:bukkit:api:dokkaGeneratePublicationJavadoc",
     )
 
     into(layout.projectDirectory.dir("docs/site/static/api"))
     into("kotlin") {
-        from(layout.projectDirectory.dir("modules/bukkit/api/build/dokka/html"))
+        from(layout.projectDirectory.dir("platforms/bukkit/api/build/dokka/html"))
+    }
+    into("kotlin/engine-animation") {
+        from(layout.projectDirectory.dir("engine/animation/build/dokka/html"))
+    }
+    into("kotlin/engine-placeholder") {
+        from(layout.projectDirectory.dir("engine/placeholder/build/dokka/html"))
+    }
+    into("kotlin/engine-playback") {
+        from(layout.projectDirectory.dir("engine/playback/build/dokka/html"))
+    }
+    into("kotlin/minecraft-formatting") {
+        from(layout.projectDirectory.dir("minecraft/formatting/build/dokka/html"))
+    }
+    into("kotlin/engine-text") {
+        from(layout.projectDirectory.dir("engine/text/build/dokka/html"))
+    }
+    into("kotlin/engine-color") {
+        from(layout.projectDirectory.dir("engine/color/build/dokka/html"))
+    }
+    into("kotlin/minecraft-expressions") {
+        from(layout.projectDirectory.dir("minecraft/expressions/build/dokka/html"))
+    }
+    into("kotlin/minecraft-platform") {
+        from(layout.projectDirectory.dir("minecraft/platform/build/dokka/html"))
+    }
+    into("kotlin/minecraft-sidebar") {
+        from(layout.projectDirectory.dir("minecraft/sidebar/build/dokka/html"))
+    }
+    into("kotlin/platform-conformance") {
+        from(layout.projectDirectory.dir("testing/platform-conformance/build/dokka/html"))
     }
     into("kotlin/titlemanager-core") {
-        from(layout.projectDirectory.dir("modules/core/build/dokka/html"))
+        from(layout.projectDirectory.dir("minecraft/core/build/dokka/html"))
     }
     into("javadoc") {
-        from(layout.projectDirectory.dir("modules/bukkit/api/build/dokka/javadoc"))
+        from(layout.projectDirectory.dir("platforms/bukkit/api/build/dokka/javadoc"))
     }
 }
 
@@ -210,7 +372,7 @@ val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Build the TitleManager Docusaurus docs site and Vite/Rolldown/Oxc preview entry."
     dependsOn(installDocsSite, copyDocsSiteCore, syncApiReferenceDocs)
-    dependsOn(":apps:hud-simulation:prepareHudPreview")
+    dependsOn(":testing:hud-simulation:prepareHudPreview")
     workingDir = layout.projectDirectory.dir("docs/site").asFile
     commandLine(npmCommand, "run", "check")
 
@@ -225,7 +387,7 @@ val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
         "docs/site/static/hud-designer/titlemanager-minecraft-config.zip",
         "docs/site/static/hud-designer/titlemanager-hud-prompt.txt",
         "docs/site/static/hud-designer/titlemanager-hud-browse.txt",
-        "docs/site/static/hud-designer/titlemanager-hud-reference.md"
+        "docs/site/static/hud-designer/titlemanager-hud-reference.md",
     )
     inputs.files(fileTree("docs/site/docs"), fileTree("docs/site/src"), "docs/site/index.html", "docs/site/sidebars.ts", "docs/site/docusaurus.config.ts", "docs/site/tsconfig.json", "docs/site/vite.config.mts")
     inputs.dir(layout.projectDirectory.dir("docs/site/.generated/titlemanager-core"))
@@ -234,7 +396,6 @@ val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     outputs.dir(layout.projectDirectory.dir("docs/site/build"))
     outputs.dir(layout.projectDirectory.dir("docs/site/vite-dist"))
 }
-
 
 val auditWebViewer = tasks.register<Exec>("auditWebViewer") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
@@ -251,6 +412,8 @@ val checkWebViewer = tasks.register("checkWebViewer") {
 }
 
 tasks.named("check") {
+    dependsOn(checkArchitecture)
+    dependsOn(publicModules.map { "$it:checkKotlinAbi" })
     dependsOn(validateSupportedMinecraftVersions)
     dependsOn(checkWebViewer, buildDocsSite)
 }
@@ -259,8 +422,8 @@ tasks.register<Exec>("loadTest") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
     description = "Run an explicit load profile against isolated Paper through Aspire."
     val pluginJar = project(":apps:bukkit-plugin").tasks.named<Jar>("shadowJar").flatMap { it.archiveFile }
-    dependsOn(pluginJar, ":apps:load-test:installDist")
-    workingDir("apps/load-test")
+    dependsOn(pluginJar, ":testing:load-test:installDist")
+    workingDir("testing/load-test")
     val accepted = providers.gradleProperty("acceptMinecraftEula")
     val profile = providers.gradleProperty("loadTestProfile")
     val players = providers.gradleProperty("loadTestPlayers")

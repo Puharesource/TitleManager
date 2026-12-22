@@ -10,7 +10,9 @@ The scoreboard is the sidebar shown on the right side of the player's screen. Bu
 
 ## Configured sidebars
 
-Use `rows` in `scoreboard.yml` to write a Sidebar from top to bottom. A string is shorthand for an object with a `text` field. Repeated rows and blank strings each use one of the 15 positions.
+Existing files can omit `schemaVersion`. The current format accepts `schemaVersion: 1` for both multiline and structured layouts. Adding an optional setting leaves this version unchanged. The older integer `configVersion` records migration metadata.
+
+Use `rows` in `sidebar.yml` to write a Sidebar from top to bottom. A string is shorthand for an object with a `text` field. Repeated rows and blank strings each use one of the 15 positions.
 
 ```yaml
 textFormat: minimessage
@@ -22,6 +24,9 @@ rows:
   - text: "<gray>Ping</gray>"
     value: "<green>%{ping}ms</green>"
     fallback: "<gray>Latency</gray> <green>%{ping}ms</green>"
+  - text: "<gray>Rank</gray>"
+    showScore: true
+    scoreStyle: "<gold><bold>"
   - ""
   - value: "<yellow>play.example.com</yellow>"
 worlds:
@@ -62,14 +67,15 @@ When the server cannot display a custom value, `fallback` replaces the entire ro
 
 ### Compare the two columns in the Viewer
 
-Load the first example, set Alice’s ping to 24 and switch between the two matching server and client versions. Look for these four positions in order.
+Load the first example, set Alice’s ping to 24 and switch between the two matching server and client versions. Look for these five positions in order.
 
 | Position | Paper 1.20.4 label | Right value | Paper 1.20.2 inline text | Score |
 | --- | --- | --- | --- | --- |
-| 1 | Player | Alice | Player Alice | 3 |
-| 2 | Ping | 24ms | Latency 24ms | 2 |
-| 3 | (blank) | | (blank) | 1 |
-| 4 | | play.example.com | play.example.com | 0 |
+| 1 | Player | Alice | Player Alice | 4 |
+| 2 | Ping | 24ms | Latency 24ms | 3 |
+| 3 | Rank | **2** (gold) | Rank | 2 |
+| 4 | (blank) | | (blank) | 1 |
+| 5 | | play.example.com | play.example.com | 0 |
 
 Change the ping to 120 and check that only its value changes on 1.20.4. Try a second GUI scale and check that the address stays flush with the right edge. Preview with the actual resource pack in game if it changes font widths.
 
@@ -87,7 +93,7 @@ Back up the data folder. Use a private offline copy named `candidate` and the ma
 java -jar TitleManager.jar ./candidate --sidebar-rows=preview
 ```
 
-Check the proposed `scoreboard.yml` and the comparison for each world. For example, a legacy layout with `Bottom`, a blank line and `Top` becomes `rows: ["Top", "", "Bottom"]` with `showScores: true`. The converter preserves formatting syntax and makes legacy world defaults explicit, including the implicit Nether layout when needed. A world can use `inheritScoreStyle: false` to restore native numbers under a styled main layout.
+Check the proposed `sidebar.yml` and the comparison for each world. For example, a legacy layout with `Bottom`, a blank line and `Top` becomes `rows: ["Top", "", "Bottom"]` with `showScores: true`. The converter preserves formatting syntax and makes legacy world defaults explicit, including the implicit Nether layout when needed. A world can use `inheritScoreStyle: false` to restore native numbers under a styled main layout.
 
 You can also ask HUD Designer to preview the conversion. With `--json`, review `sidebarConversion.comparisons` and `sidebarConversion.proposed`. Stop here to keep your files unchanged. To accept the proposal, run the following command on the same candidate with the same validator options.
 
@@ -95,7 +101,7 @@ You can also ask HUD Designer to preview the conversion. With `--json`, review `
 java -jar TitleManager.jar ./candidate --sidebar-rows=apply
 ```
 
-Only `scoreboard.yml` is replaced after validation. The YAML writer may change spacing, quotes and comments. Compare the result with your preview before installing it. Repeating the conversion leaves structured layouts alone.
+After validation, the converter saves the original beside the selected file as `sidebar.yml.backup` or `scoreboard.yml.backup`. If that name is taken it appends `-1`, `-2` and so on. The converter keeps the filename you used and moves comments on `content` to `rows`. The YAML writer may change spacing and quotes. Compare the result with your preview before installing it. Repeating the conversion leaves structured layouts alone.
 
 ## API sidebars
 
@@ -145,7 +151,7 @@ val session = api.setSidebar(player, sidebar {
 </TabItem>
 </Tabs>
 
-Strings in structured Sidebars use the formatting mode and refresh interval from `scoreboard.yml`. Placeholders and animations refresh automatically. Use [literal rich text](./developers#send-a-rich-title) for player input in a title, label, value or fallback. TitleManager leaves markup and placeholder expressions in those spans unexpanded.
+Strings in structured Sidebars use the formatting mode and refresh interval from `sidebar.yml`. Placeholders and animations refresh automatically. Use [literal rich text](./developers#send-a-rich-title) for player input in a title, label, value or fallback. TitleManager leaves markup and placeholder expressions in those spans unexpanded.
 
 Use `showScores(true)` and `scoreStyle("<gray>")` on the Sidebar builder to show gray scores in MiniMessage mode. The row builder can override these settings with `showScore(false)` or `scoreStyle("<gold><bold>")`. A value takes precedence, even when empty. Use `value` alone for a right-aligned row without a label.
 

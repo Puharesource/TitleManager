@@ -1,7 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.integration
 
 import dev.tarkan.titlemanager.bukkit.concurrency.HudDeadlines
-import dev.tarkan.titlemanager.bukkit.diagnostics.ExternalLookupCosts
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.ExternalLookupCosts
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
@@ -13,7 +13,7 @@ internal class ExternalRefresh(
     private val intervals: Map<String, Long>,
     private val now: () -> Long,
     private val deadlines: HudDeadlines,
-    private val polls: ExternalPolls
+    private val polls: ExternalPolls,
 ) {
     companion object {
         val token = Regex("%\\{(?:balance|group)}|%[^%_\\s]+_[^%]*%")
@@ -83,14 +83,16 @@ internal class ExternalRefresh(
             val first = parts.first()
             val expanded = if (first.start == 0 && first.end == text.length) {
                 checkNotNull(first.previous)
-            } else buildString {
-                var cursor = 0
-                for (part in parts) {
-                    append(text, cursor, part.start)
-                    append(part.previous)
-                    cursor = part.end
+            } else {
+                buildString {
+                    var cursor = 0
+                    for (part in parts) {
+                        append(text, cursor, part.start)
+                        append(part.previous)
+                        cursor = part.end
+                    }
+                    append(text, cursor, text.length)
                 }
-                append(text, cursor, text.length)
             }
             previous = expanded
             return expanded
@@ -100,7 +102,7 @@ internal class ExternalRefresh(
     class Frame private constructor(
         private var expanded: String?,
         private val template: Template?,
-        private val values: Array<Value>
+        private val values: Array<Value>,
     ) {
         private companion object {
             val none = emptyArray<Value>()
@@ -114,8 +116,7 @@ internal class ExternalRefresh(
         // A trailing debounce can otherwise postpone every update indefinitely.
         fun mustFlush(debounce: Long) = expanded == null && values.any { it.interval <= debounce }
 
-        fun expand(lookup: (String, String) -> String): String =
-            expanded ?: checkNotNull(template).expand(values, lookup).also { expanded = it }
+        fun expand(lookup: (String, String) -> String): String = expanded ?: checkNotNull(template).expand(values, lookup).also { expanded = it }
     }
 
     fun frames(upstream: Flow<String>): Flow<Frame> = channelFlow {
@@ -123,9 +124,13 @@ internal class ExternalRefresh(
         var refresh: Job? = null
         upstream.collect { frame ->
             refresh?.cancelAndJoin()
-            val parts = if ('%' !in frame) emptyList() else token.findAll(frame).map {
-                Part(it.range.first, it.range.last + 1, it.value)
-            }.toList()
+            val parts = if ('%' !in frame) {
+                emptyList()
+            } else {
+                token.findAll(frame).map {
+                    Part(it.range.first, it.range.last + 1, it.value)
+                }.toList()
+            }
             if (parts.isEmpty()) {
                 refresh = null
                 send(Frame(frame))

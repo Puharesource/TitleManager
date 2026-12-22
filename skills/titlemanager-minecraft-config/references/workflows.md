@@ -12,20 +12,22 @@ Inspect only relevant files. Explain that logs and screenshots can expose secret
 
 ## Migrate from 2.x
 
-For a single `config.yml` or a mix with split files, confirm the target 3.x release. Have the admin stop the server and verify a private backup of the JAR and whole data folder. Replace the JAR and start with the original data. The plugin uses non-empty `config.yml` to migrate only missing or zero-byte split files. Preserve non-empty ones. Installing all defaults first skips migration. Flag unsupported `legacy-client-support: true` and files in `scripts/`. Check startup, review the resulting split files and summarise what survived or changed before edits. To undo, stop, move the upgrade aside, restore both backups and restart.
+Check each pair before proposing files. Fresh installs use `sidebar.yml`, `announcements.yml` and `integrations.yml`. Keep editing `scoreboard.yml`, `announcer.yml` and `hooks.yml` respectively when those contain the existing settings. Even `enabled: false` counts. If both names contain settings, report both and ask the admin to reconcile them. If neither does, check for migration before supplying defaults. Empty or comment-only files in these pairs contain no settings.
+
+For a single `config.yml` or a mix with split files, confirm the target 3.x release. Have the admin stop the server and verify a private backup of the JAR and whole data folder. Replace the JAR and start with the original data. The plugin uses non-empty `config.yml` to migrate missing or empty split files. Preserve non-empty ones. Installing all defaults first skips migration. Flag unsupported `legacy-client-support: true` and files in `scripts/`. Check startup, review the resulting split files and summarise what survived or changed before edits. To undo, stop, move the upgrade aside, restore both backups and restart.
 
 - Ask for filenames and sizes under `plugins/TitleManager/`. Sections like `welcome-title` and `scoreboard` together in `config.yml` suggest 2.x. A remaining legacy file beside populated split files can also mean migration already finished. Compare with the pre-upgrade backup. If defaults were installed too soon, retry on a separate copy of the pre-upgrade setup and reconcile any later edits with the admin. Never empty custom files to force migration.
 - Keep the backup outside the server directory. Test on a private copy if possible. Replace the old JAR in `plugins/`, keeping only one TitleManager JAR active. On a migration attempt the plugin copies just `config.yml` to `config.yml.legacy-backup` (numbered if needed) before parsing. This file alone cannot undo the upgrade or prove success.
 - For a migration error, request the first redacted cause. Malformed YAML or a list at the root needs a valid mapping. Have the admin correct a working copy or restore a known good one. Minecraft 1.7 Actionbar support blocks migration when enabled. Have the admin disable that option in the copy. Move legacy scripts outside the plugin folder with approval. Even nested files can prevent loading after split files have been written. Offer supported placeholders or animations where feasible. Restart from the corrected copy and verify again.
 - Compare generated and preserved paths with the backup. Summarise settings carried over, changed or missing and any manual decisions. Check welcome delays (ticks become milliseconds), first visits, Sidebar rows (only the first 15 migrate), animations and announcements. Verify normal operation via `/tm diagnostics` and in game. After rollback, compare the restored files to the backup before restarting and check the old HUD.
 
-For example, Ravenhold has a 2.x `config.yml`, a [custom Sidebar](../examples/ravenhold/scoreboard.yml) and a zero-byte `player-list.yml`. After migration, confirm that the Sidebar survived and the Player list shows “Ravenhold” above “Enjoy your stay” with a 500 ms refresh. If the admin asks to make the header gold, back up the migrated file and deliver [only player-list.yml](../examples/migrated/player-list.yml). The edit adds `&6` to `header`. Reload and check both surfaces. To undo just the gold, restore the migrated file and reload.
+For example, Ravenhold has a 2.x `config.yml`, a [custom Sidebar](../examples/ravenhold/sidebar.yml) and a zero-byte `player-list.yml`. After migration, confirm that the Sidebar survived and the Player list shows “Ravenhold” above “Enjoy your stay” with a 500 ms refresh. If the admin asks to make the header gold, back up the migrated file and deliver [only player-list.yml](../examples/migrated/player-list.yml). The edit adds `&6` to `header`. Reload and check both surfaces. To undo just the gold, restore the migrated file and reload.
 
 ## Diagnose a failure
 
 Compare expected and actual output in the affected world. Ask the operator for the redacted active block and relevant lines from `/tm diagnostics` or the first related console error at startup or reload. Distinguish syntax errors, unsupported capabilities and missing providers. Explain the evidence, uncertainties and smallest reversible fix. Make changes only on request.
 
-- For **validation errors**, check indentation, quotes and types in the reported file. If Capabilities shows `player-list=unavailable`, offer to move the information to the [Sidebar](../examples/ravenhold/scoreboard.yml). Safe mode alone cannot identify the cause.
+- For **validation errors**, check indentation, quotes and types in the reported file. If Capabilities shows `player-list=unavailable`, offer to move the information to the [Sidebar](../examples/ravenhold/sidebar.yml). Safe mode alone cannot identify the cause.
 - For `Unknown-Animation-Placeholder`, check the **animation name** against `/tm animations` in normal mode. A count or successful offline check cannot confirm registration. If [the header](../examples/ravenhold/player-list.yml) uses `${ravenhold}` and the file is missing, offer to restore [just the asset](../examples/ravenhold/animations/ravenhold.txt) or use a static header. Verify on reconnect. For a registered animation check redacted frames, timings, nested names and referenced `gradients.yml` entries.
 - For an unknown transformation, check the spelling and which plugin registers it. The standalone validator and Viewer only know built-ins. Verify plugin operations on a server with the owning plugin installed. After an owner restarts, reload TitleManager to bind the new registration. A `default` covers runtime failures only.
 - Put transformations after provider arguments. Use `%{tps:1|round:2}` for one-minute TPS, `%{online:lobby|number}` for an English grouped count and `%{balance|round:2|default:N/A}` for an optional Vault value. Rounding accepts 0 through 12 places and removes trailing zeros. Single-quote YAML values containing `\|`, `\:` or `\}` for literal separators.
@@ -34,7 +36,7 @@ Compare expected and actual output in the affected world. Ask the operator for t
 - For a shared balance style, add `formats: {currency: {pattern: "#,##0.00", prefix: "$"}}` to `placeholder.yml`. Merge into existing formats. Use `%{balance|format:currency}` across displays. The file's `locale` sets separators (default `en-US`). Keep `%{balance}` for the existing Vault display. Use `suffix: "%"` for percentage values.
 - Calculate on raw values before rounding, for example `%{health|multiply:2|clamp:0:100|round:1}`. Use `add`, `subtract`, `multiply`, `divide` (nonzero divisor), `min`, `max` or `clamp:low:high` with decimal literals. Use `floor` or `ceil` for integer bounds, `fixed:3` for trailing zeros, `pad:5` for at least five integer digits and `compact` for amounts such as 1.23M. Append `percent` only to an existing percentage. It adds a sign without scaling.
 - For `Unknown-Variable-Placeholder`, compare `%{...}` against **registered values** and `placeholder.yml` aliases. For literal `%...%` check the PlaceholderAPI expansion.
-- For `%{balance}`, check **Integrations**. Even `Vault=active` can include `economy=inactive`. That indicates a missing economy service. Offer to replace just the Coins row with a [local Online row](../examples/ravenhold/scoreboard.yml).
+- For `%{balance}`, check **Integrations**. Even `Vault=active` can include `economy=inactive`. That indicates a missing economy service. Offer to replace just the Coins row with a [local Online row](../examples/ravenhold/sidebar.yml).
 
 ## Design readable animations
 
@@ -46,7 +48,7 @@ Use [the animation guide](animation-design.md) when creating or tuning motion. I
 
 Give advice only unless asked to edit. Explain the effects on contrast, motion, refresh frequency and compatibility first. Respect the admin's style.
 
-For example, the [busy Sidebar](../examples/busy-sidebar/scoreboard.yml) is valid. Its dark grey heading can blend into dark scenes and the typing loop keeps hiding part of the name. A static gold heading keeps the full name visible and works with legacy colours. Changing the update interval from 50 to 1000 ms can reduce frequent updates but delay new counts. Check expanded names on the oldest client. If the admin wants both changes, [the quieter version](../examples/ravenhold/scoreboard.yml) keeps every row.
+For example, the [busy Sidebar](../examples/busy-sidebar/sidebar.yml) is valid. Its dark grey heading can blend into dark scenes and the typing loop keeps hiding part of the name. A static gold heading keeps the full name visible and works with legacy colours. Changing the update interval from 50 to 1000 ms can reduce frequent updates but delay new counts. Check expanded names on the oldest client. If the admin wants both changes, [the quieter version](../examples/ravenhold/sidebar.yml) keeps every row.
 
 ## Edit an existing setup
 
@@ -70,9 +72,9 @@ Offer [six working designs](../examples/designs.md) for medieval survival, moder
 
 ## Announcement rotations
 
-Put `selection` under each schedule in `announcer.yml`. Use `sequential` for authored order, `random` for equal chances, `shuffle` to visit each entry once per cycle or `selection: weighted` with positive finite weights. With two entries, `avoidRepeats: true` forces alternation even with 90 and 10. Set `persistSelection: true` to retain history on restart and give repeated references distinct IDs. Preview local changes privately with a command like `/tm ann preview -schedule=tours exit`. Only scheduled starts and `next` with an audience advance the rotation.
+Put `selection` under each schedule in `announcements.yml`. Use `sequential` for authored order, `random` for equal chances, `shuffle` to visit each entry once per cycle or `selection: weighted` with positive finite weights. With two entries, `avoidRepeats: true` forces alternation even with 90 and 10. Set `persistSelection: true` to retain history on restart and give repeated references distinct IDs. Preview local changes privately with a command like `/tm ann preview -schedule=tours exit`. Only scheduled starts and `next` with an audience advance the rotation.
 
-Try the [tour and weighted news schedules](../examples/announcements/announcer.yml) with the other Quest files from the configuration reference. Pause `quests` before tick 10 to isolate the Actionbars. Compare a preview with `/tm ann next tours`, which restarts the interval even when paused. Personal Countdown messages leave the schedule alone.
+Try the [tour and weighted news schedules](../examples/announcements/announcements.yml) with the other Quest files from the configuration reference. Pause `quests` before tick 10 to isolate the Actionbars. Compare a preview with `/tm ann next tours`, which restarts the interval even when paused. Personal Countdown messages leave the schedule alone.
 
 ## Timed Actionbar commands
 
@@ -105,7 +107,7 @@ Use [welcome-title.yml](../examples/welcome-title.yml) as the complete example f
 
 Use `actionbar.yml` for a live display. The background starts disabled. Set `enabled: true` at the root or in a specific world. Worlds inherit omitted `enabled`, `text` and `updateIntervalMilliseconds`. Keep the interval positive. Use `text: "<aqua>%{name}</aqua> <white>%{ping}ms</white>"` in MiniMessage mode. Disabling the background leaves Welcomes and direct messages available.
 
-For a timed notice over a changing background, try the [reward example](../examples/actionbar/actionbar.yml) with its [status frames](../examples/actionbar/animations/status.txt), [Welcome](../examples/actionbar/welcome-actionbar.yml) and [schedule](../examples/actionbar/announcer.yml). The latest foreground replaces any earlier message. When it ends, verify that the background shows the current values. With `expiration: fade`, allow three seconds from the last refresh for the background to return.
+For a timed notice over a changing background, try the [reward example](../examples/actionbar/actionbar.yml) with its [status frames](../examples/actionbar/animations/status.txt), [Welcome](../examples/actionbar/welcome-actionbar.yml) and [schedule](../examples/actionbar/announcements.yml). The latest foreground replaces any earlier message. When it ends, verify that the background shows the current values. With `expiration: fade`, allow three seconds from the last refresh for the background to return.
 
 ## Boss bars
 
@@ -131,7 +133,7 @@ Read the registered values, animations and Minecraft compatibility sections of t
 
 For Ravenhold, show a gold Sidebar heading with the player's name, one blank row and their balance below. A white highlight with yellow edges crosses the gold Player list header, then rests for two seconds. The footer shows local population. Deliver the following paths under `plugins/TitleManager/` with complete contents.
 
-- Choose **one** `scoreboard.yml`. With a confirmed Vault economy use [the balance version](../examples/ravenhold-vault/scoreboard.yml). Otherwise use [the local online count](../examples/ravenhold/scoreboard.yml) and explain the substitution.
+- Choose **one** `sidebar.yml`. With a confirmed Vault economy use [the balance version](../examples/ravenhold-vault/sidebar.yml). Otherwise use [the local online count](../examples/ravenhold/sidebar.yml) and explain the substitution.
 - Include [player-list.yml](../examples/ravenhold/player-list.yml) and [animations/ravenhold.txt](../examples/ravenhold/animations/ravenhold.txt). A reference like `${ravenhold}` uses the filename without `.txt`. Use a unique name. Deliver every custom file and any required `gradients.yml` entries. For a static header use `"&6Ravenhold"` and omit the animation file.
 - Show the mockup top to bottom. The `|-` style drops the final newline so it adds no row. Count repeated rows and exclude the heading. If a design needs 16, offer to move the least important row to the Player list footer or remove a spacer. Check each world separately.
 
@@ -139,7 +141,7 @@ For Ravenhold, show a gold Sidebar heading with the player's name, one blank row
 
 Use `value` to replace the score, even when empty. Omit `text` for a right-aligned value alone. Format each side independently. To style a visible number, use only formatting in `scoreStyle`, such as `<gold><bold>` in MiniMessage or `&6&l` in legacy mode. Row styles override the layout style. Where score formatting is unavailable, the number remains visible. Supply a complete inline `fallback` or allow TitleManager to join both sides with one space.
 
-Preview [the two-column example](../examples/columns/scoreboard.yml) on 1.20.4 and 1.20.2. Check long rows for clipping. Avoid padding for alignment.
+Preview [the two-column example](../examples/columns/sidebar.yml) on 1.20.4 and 1.20.2. Join the Nether as Alice with 24 ms ping. On 1.20.4, look for a red heading, a green ping value and a bold gold 2 beside Rank. On 1.20.2, look for Latency and the ping on one line, visible ordering numbers and the same blank row. Check long rows for clipping. Avoid padding for alignment.
 
 ### Convert a multiline Sidebar on request
 
@@ -184,6 +186,8 @@ For [Ravnborg](../examples/ravnborg.md), try 1.20.4, both in `world`, for ten se
 
 Ask what to change at which tick for which player. Revise the proposal and repeat the import, or guide the admin through **Edit files** and **Apply and replay**. Review the result together. **Download ZIP** saves the last successful preview, even after a failed edit. Confirm its paths and contents. Revalidate the actual export with the CLI when possible, overlaying focused changes on a private copy of the same baseline. Deliver only the reviewed revision. If the export stays local, guide the admin through validation and installation of that download.
 
+To save unfinished edits, use **Download draft**. Reopen the draft in the same mode with the original baseline for focused changes. Keep comments, escapes and unknown extension settings intact. A draft can contain invalid YAML or expressions. Repair it and replay successfully before downloading an installation ZIP.
+
 Have the admin repeat validation locally after restoring redacted values. If any visible behaviour changes, review it again before installation.
 
 ## Validate before delivery
@@ -196,6 +200,7 @@ Use the plugin JAR from the matching [GitHub release](https://github.com/Puhares
 
 Pass only confirmed evidence such as `--server-version=1.15.2` or `--vault-economy=unavailable`. Omit unknowns. Fix candidate errors (exit 1) within scope and rerun after every change with the same evidence. On exit 2 check arguments and access. Require exit 0 and matching JSON `exitCode` with no errors for success. Report the scope, assumptions, warnings and `runtimeChecks` in plain language. For a passing Coins row with unknown provider say “Offline checks passed. Confirm Vault economy and actual balances on the server.” Never reload without explicit consent.
 
+- Match **Offline diagnostics** to the CLI `diagnostics` array by code, severity, context and location. A live `extension.unavailable` warning means the validator preserved that section without evaluating it. Confirm the provider on the server. An `animation.missing` error in a display needs a corrected reference or the missing file.
 - The other flags are `--titles`, `--actionbar`, `--player-list`, `--sidebar` and `--vault-groups`. Each capability or service accepts `=available`, `=unavailable` or `=unknown`. Server version alone cannot establish these. For an RGB warning explain that colours can converge on legacy clients and offer legacy codes.
 - If the economy is unavailable, propose replacing Coins with Online. After approval, validate the revised Sidebar with the **same** evidence. Keep any unresolved errors visible. Never drop evidence to make a check pass.
 

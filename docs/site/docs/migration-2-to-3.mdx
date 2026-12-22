@@ -40,7 +40,7 @@ dependencies {
 
 TitleManager 3.0 uses split YAML configuration files under `plugins/TitleManager/` instead of a single legacy `config.yml` file. Default configuration and animation files are shipped from the shared defaults module and installed on first run.
 
-Back up the whole data folder and let the plugin migrate `config.yml` before installing new examples. It backs up the legacy file and fills missing or empty split files. An existing nonempty `scoreboard.yml` takes precedence.
+Back up the whole data folder and let the plugin migrate `config.yml` before installing new examples. It backs up the legacy file and fills missing or empty split files. An existing Sidebar in `scoreboard.yml` or `sidebar.yml` takes precedence. [Check both names](./configuration#which-file-to-edit) for the Sidebar, Announcements and Integrations.
 
 Migration creates `welcome-title.yml` and `welcome-actionbar.yml` before TitleManager chooses a Welcome source. Keep using those files or [preview a unified Welcome](./configuration#convert-split-welcomes). A supplied non-empty `welcome.yml` takes precedence.
 

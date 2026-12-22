@@ -24,6 +24,7 @@
     "@iconify-json/simple-icons": "^1.2.107",
     "@iconify/utils": "^3.1.8",
     "@tailwindcss/vite": "^4.3.5",
+    "@titlemanager/sidebar": "file:vendor/sidebar-3.0.0-SNAPSHOT",
     "@ui-sdk/core": "^0.1.0-beta.25",
     "@ui-sdk/web": "^0.1.0-beta.25",
     "astro": "^7.5.2",

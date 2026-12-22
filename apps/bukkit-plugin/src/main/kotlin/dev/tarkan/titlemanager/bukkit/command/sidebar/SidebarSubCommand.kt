@@ -6,12 +6,12 @@ import dev.tarkan.titlemanager.bukkit.localization.SidebarCommandMessages
 
 class SidebarSubCommand(
     coroutineScopeManager: CoroutineScopeManager,
-    toggleCommand: SidebarToggleSubCommand
+    toggleCommand: SidebarToggleSubCommand,
 ) : RootSubCommand(
     "sidebar",
     "sb",
     "scoreboard",
     description = SidebarCommandMessages.description,
     runCommand = { concurrencyType, body -> coroutineScopeManager.run(concurrencyType, body) },
-    subCommands = listOf(toggleCommand)
+    subCommands = listOf(toggleCommand),
 )

@@ -1,12 +1,27 @@
-import dev.tarkan.titlemanager.bukkit.api.*
+import dev.tarkan.titlemanager.bukkit.api.CountdownAdjustEvent
+import dev.tarkan.titlemanager.bukkit.api.CountdownCancelEvent
+import dev.tarkan.titlemanager.bukkit.api.CountdownCompleteEvent
+import dev.tarkan.titlemanager.bukkit.api.CountdownEvent
+import dev.tarkan.titlemanager.bukkit.api.CountdownMilestoneEvent
+import dev.tarkan.titlemanager.bukkit.api.CountdownPauseEvent
+import dev.tarkan.titlemanager.bukkit.api.CountdownResetEvent
+import dev.tarkan.titlemanager.bukkit.api.CountdownResumeEvent
+import dev.tarkan.titlemanager.bukkit.api.CountdownStartEvent
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.time.CountdownState
-import dev.tarkan.titlemanager.time.units.*
+import dev.tarkan.titlemanager.time.units.ticks
 import org.bukkit.event.Cancellable
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.mockbukkit.mockbukkit.MockBukkit
-import kotlin.test.*
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class CountdownApiTest {
     private val server = MockBukkit.mock()
@@ -80,15 +95,19 @@ class CountdownApiTest {
         val events = mutableListOf<CountdownEvent>()
         val listener = object : Listener {}
         for (type in listOf(
-            CountdownStartEvent::class.java, CountdownPauseEvent::class.java, CountdownResumeEvent::class.java,
-            CountdownAdjustEvent::class.java, CountdownCompleteEvent::class.java, CountdownCancelEvent::class.java,
-            CountdownResetEvent::class.java
+            CountdownStartEvent::class.java,
+            CountdownPauseEvent::class.java,
+            CountdownResumeEvent::class.java,
+            CountdownAdjustEvent::class.java,
+            CountdownCompleteEvent::class.java,
+            CountdownCancelEvent::class.java,
+            CountdownResetEvent::class.java,
         )) {
             server.pluginManager.registerEvent(type, listener, EventPriority.NORMAL, { _, event ->
                 events += event as CountdownEvent
             }, viewer)
         }
-        val timer = api.createCountdown(owner, "gate", 4.ticks)
+        val timer = TitleManagerServices.requireFor(owner).countdowns.serverWide("gate", 4.ticks)
         timer.start()
         timer.pause()
         assertFailsWith<IllegalStateException> { timer.pause() }
@@ -97,10 +116,19 @@ class CountdownApiTest {
         timer.cancel()
         timer.restart()
         server.scheduler.performTicks(4)
-        assertEquals(listOf(
-            "CountdownStartEvent", "CountdownPauseEvent", "CountdownAdjustEvent", "CountdownResumeEvent",
-            "CountdownCancelEvent", "CountdownResetEvent", "CountdownStartEvent", "CountdownCompleteEvent"
-        ), events.map { it.javaClass.simpleName })
+        assertEquals(
+            listOf(
+                "CountdownStartEvent",
+                "CountdownPauseEvent",
+                "CountdownAdjustEvent",
+                "CountdownResumeEvent",
+                "CountdownCancelEvent",
+                "CountdownResetEvent",
+                "CountdownStartEvent",
+                "CountdownCompleteEvent",
+            ),
+            events.map { it.javaClass.simpleName },
+        )
         assertTrue(events.all { it.owner === owner && it.id == "gate" && it.playerUniqueId == null })
         assertTrue(events.none { Cancellable::class.java.isInstance(it) })
         assertEquals(6.ticks, events[2].snapshot.remaining)
@@ -142,7 +170,8 @@ class CountdownApiTest {
                 events += event as CountdownEvent
             }, owner)
         }
-        plugin.dataFolder.resolve("countdowns.yml").writeText("""
+        plugin.dataFolder.resolve("countdowns.yml").writeText(
+            """
             countdowns:
               race: {duration: 3t, start: automatic}
               home:
@@ -150,7 +179,8 @@ class CountdownApiTest {
                 start: automatic
                 duration: 5t
                 milestones: {1t: {title: Home}}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         plugin.reload()
         val alice = server.addPlayer("Alice").apply { isOp = true }
         assertTrue(server.execute("titlemanager", alice, "cd", "start", "gate", "2t").hasSucceeded())
@@ -167,12 +197,17 @@ class CountdownApiTest {
         val alice = server.addPlayer("Alice").apply { isOp = true }
         fun start(id: String) = server.execute("titlemanager", alice, "cd", "start", id, "1t")
         val completed = mutableListOf<String>()
-        server.pluginManager.registerEvent(CountdownCompleteEvent::class.java, object : Listener {},
-            EventPriority.NORMAL, { _, event ->
+        server.pluginManager.registerEvent(
+            CountdownCompleteEvent::class.java,
+            object : Listener {},
+            EventPriority.NORMAL,
+            { _, event ->
                 val id = (event as CountdownCompleteEvent).id
                 completed += id
                 if (id == "first") start("third")
-            }, owner)
+            },
+            owner,
+        )
         start("first")
         start("second")
         server.scheduler.performTicks(2)

@@ -14,10 +14,11 @@ internal class NativeBossBar(
     initial: BossBarDisplay,
     private val linkedEffects: Boolean,
     private val mainThread: (() -> Unit) -> Unit,
-    private val onClose: (BossBarSession) -> Unit
+    private val onClose: (BossBarSession) -> Unit,
 ) : BossBarSession {
     override val playerUniqueId = player.uniqueId
     override val type = TitleManagerSessionType.BOSS_BAR
+
     @Volatile override var isClosed = false
         private set
 
@@ -25,7 +26,10 @@ internal class NativeBossBar(
 
     private var current = initial.native()
     private val bar = player.server.createBossBar(
-        current.text, BarColor.valueOf(current.color.name), BarStyle.valueOf(current.style.name), *current.flags()
+        current.text,
+        BarColor.valueOf(current.color.name),
+        BarStyle.valueOf(current.style.name),
+        *current.flags(),
     ).apply {
         progress = current.progress / 100
         addPlayer(player)
@@ -50,7 +54,9 @@ internal class NativeBossBar(
         val type = bar.javaClass
         if (type.simpleName == "CraftBossBar" && type.declaredFields.any { it.name == "flags" && it.type == Set::class.java }) {
             type.getDeclaredField("handle").apply { isAccessible = true }.get(bar)
-        } else null
+        } else {
+            null
+        }
     }
 
     private fun flag(flag: BarFlag, enabled: Boolean) {

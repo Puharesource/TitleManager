@@ -9,10 +9,10 @@ const gradleEnvironment = { ...process.env };
 delete gradleEnvironment.JAVA_HOME;
 
 await runGradle([
-  ":modules:core:jsNodeProductionLibraryDistribution",
+  ":minecraft:core:jsNodeProductionLibraryDistribution",
   "--no-daemon",
   "--console=plain",
-  "--quiet"
+  "--quiet",
 ]);
 
 await import("./copy-core.mjs");
@@ -20,15 +20,13 @@ await import("./copy-core.mjs");
 function runGradle(args) {
   const command = process.platform === "win32" ? "cmd" : "sh";
   const commandArgs =
-    process.platform === "win32"
-      ? ["/c", "gradlew.bat", ...args]
-      : ["./gradlew", ...args];
+    process.platform === "win32" ? ["/c", "gradlew.bat", ...args] : ["./gradlew", ...args];
 
   return new Promise((resolvePromise, reject) => {
     const child = spawn(command, commandArgs, {
       cwd: repositoryRoot,
       env: gradleEnvironment,
-      stdio: "inherit"
+      stdio: "inherit",
     });
 
     child.on("error", reject);

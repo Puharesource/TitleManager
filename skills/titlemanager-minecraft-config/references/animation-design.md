@@ -16,7 +16,7 @@ Keep a countdown number, critical warning or command legible even during motion.
 
 ## Reuse a working sweep
 
-For an RGB-capable setup, copy the [Sidebar](../examples/shine/scoreboard.yml) and [quest-shine frames](../examples/shine/animations/quest-shine.txt) into the same relative paths under `plugins/TitleManager/` in a fresh candidate. For an existing Sidebar, merge the title and animation with the existing format and refresh settings. Keep its rows and world overrides. The example uses legacy formatting with RGB codes. Check the [compatibility table](configuration.md) before choosing it.
+For an RGB-capable setup, copy the [Sidebar](../examples/shine/sidebar.yml) and [quest-shine frames](../examples/shine/animations/quest-shine.txt) into the same relative paths under `plugins/TitleManager/` in a fresh candidate. For an existing Sidebar, merge the title and animation with the existing format and refresh settings. Keep its rows and world overrides. The example uses legacy formatting with RGB codes. Check the [compatibility table](configuration.md) before choosing it.
 
 - The title references `${quest-shine}`. The file begins and ends with the same gradient held for 30 ticks. Between those holds, 30 one-tick frames move the reflection across the word. At 20 ticks per second the loop takes 4.5 seconds. The two holds meet across the loop boundary.
 - The example refreshes every 50 ms. For a display sampled every 100 ms, try 15 moving frames held for two ticks each to keep the same travel time. Check actual playback before increasing refresh frequency. Extra updates cost work and a slower display can skip intermediate colours.

@@ -13,13 +13,19 @@ import kotlin.io.path.readText
 fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addAnimationFilePlaceholders(
     animationFiles: Iterable<Path>,
     intermediaryParser: IntermediaryParser,
-    animationParser: () -> AnimationParser<TContext>
-): AnimationPlaceholderRegistry.Builder<TContext> {
-    for (animationFile in animationFiles) {
-        addSimple(animationFile.nameWithoutExtension, dataSerializer = StringAnimationDataSerializer) {
-            val parsed = intermediaryParser.parseText(animationFile.readText())
+    animationParser: () -> AnimationParser<TContext>,
+): AnimationPlaceholderRegistry.Builder<TContext> = addAnimationSources(animationFiles.animationSources(), intermediaryParser, animationParser)
 
-            animationParser().parseAnimation(parsed)
+internal fun Iterable<Path>.animationSources() = associate { it.nameWithoutExtension to it.readText() }
+
+private fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addAnimationSources(
+    sources: Map<String, String>,
+    intermediaryParser: IntermediaryParser,
+    animationParser: () -> AnimationParser<TContext>,
+): AnimationPlaceholderRegistry.Builder<TContext> {
+    for ((name, source) in sources) {
+        addSimple(name, dataSerializer = StringAnimationDataSerializer) {
+            animationParser().parseAnimation(intermediaryParser.parseText(source))
         }
     }
 
@@ -28,20 +34,20 @@ fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addAnimationFilePl
 
 internal fun <TContext> animationPlaceholders(
     gradients: GradientsConfiguration,
-    animationFiles: Iterable<Path>,
+    animationFiles: Map<String, String>,
     intermediaryParser: IntermediaryParser,
     shineColor: (String) -> String = { it },
-    animationParser: () -> AnimationParser<TContext>
+    animationParser: () -> AnimationParser<TContext>,
 ) = AnimationPlaceholderRegistry.build<TContext> {
     // Existing server files keep their names when a new effect ships.
-    addBuiltinAnimations(gradients, shineColor, animationFiles.map { it.nameWithoutExtension.lowercase() }.toSet())
-    addAnimationFilePlaceholders(animationFiles, intermediaryParser, animationParser)
+    addBuiltinAnimations(gradients, shineColor, animationFiles.keys.map { it.lowercase() }.toSet())
+    addAnimationSources(animationFiles, intermediaryParser, animationParser)
 }
 
 internal fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addBuiltinAnimations(
     gradients: GradientsConfiguration,
     shineColor: (String) -> String,
-    existing: Set<String> = emptySet()
+    existing: Set<String> = emptySet(),
 ) {
     addCoreAnimationPlaceholders(shineColor, existing)
     addSimple("cycle", dataSerializer = ColorCycleAnimation.DataSerializer(gradients)) {

@@ -39,7 +39,7 @@ export const examples = [
   {
     id: "sidebar",
     label: "Show online players",
-    file: "scoreboard.yml",
+    file: "sidebar.yml",
     text: exampleServer,
     detail: "Online",
   },
@@ -67,7 +67,7 @@ export const examples = [
   {
     id: "announce",
     label: "Schedule an announcement",
-    file: "announcer.yml",
+    file: "announcements.yml",
     text: "Meet at spawn",
     detail: "The hunt begins soon!",
   },
@@ -502,6 +502,7 @@ export function render(d: Draft & { layout?: string }) {
   const key = d.id as keyof typeof configs
   return {
     ...animation,
+    customValues: feature?.scores !== "basic",
     main: feature && d.motion !== "Still" ? main : "${first-light}",
     rotation,
     playback: tracks.location?.items ?? (!animated && rotation ? rotation.items : animation.items),

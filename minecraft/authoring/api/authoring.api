@@ -1,0 +1,624 @@
+public final class dev/tarkan/titlemanager/minecraft/authoring/ActionbarExpiration : java/lang/Enum {
+	public static final field CLEAR Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarExpiration;
+	public static final field FADE Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarExpiration;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarExpiration;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarExpiration;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ActionbarMode : java/lang/Enum {
+	public static final field HOLD Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarMode;
+	public static final field LOOP Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarMode;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarMode;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ActionbarSource {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)V
+	public final fun getSource ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
+	public final fun getTextFormat ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedActionbars;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/AnnouncementChat {
+	public final fun getClick ()Ldev/tarkan/titlemanager/minecraft/authoring/ChatInteraction;
+	public final fun getHover ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/AnnouncementEntry {
+	public final fun getChat ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getMessage ()Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedMessage;
+	public final fun getWeight ()D
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/AnnouncementSource {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)V
+	public final fun getSource ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/authoring/MessageLibrary;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedAnnouncements;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/BossBarDefinition {
+	public fun <init> (ZLdev/tarkan/titlemanager/minecraft/authoring/BossBarType;Ldev/tarkan/titlemanager/time/TitleManagerDuration;IZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/authoring/BossBarProgress;Ldev/tarkan/titlemanager/minecraft/authoring/BossBarEffects;Ljava/util/Map;)V
+	public synthetic fun <init> (ZLdev/tarkan/titlemanager/minecraft/authoring/BossBarType;Ldev/tarkan/titlemanager/time/TitleManagerDuration;IZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/authoring/BossBarProgress;Ldev/tarkan/titlemanager/minecraft/authoring/BossBarEffects;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component10 ()Ldev/tarkan/titlemanager/minecraft/authoring/BossBarEffects;
+	public final fun component11 ()Ljava/util/Map;
+	public final fun component2 ()Ldev/tarkan/titlemanager/minecraft/authoring/BossBarType;
+	public final fun component3 ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun component4 ()I
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ldev/tarkan/titlemanager/minecraft/authoring/BossBarProgress;
+	public final fun copy (ZLdev/tarkan/titlemanager/minecraft/authoring/BossBarType;Ldev/tarkan/titlemanager/time/TitleManagerDuration;IZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/authoring/BossBarProgress;Ldev/tarkan/titlemanager/minecraft/authoring/BossBarEffects;Ljava/util/Map;)Ldev/tarkan/titlemanager/minecraft/authoring/BossBarDefinition;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/minecraft/authoring/BossBarDefinition;ZLdev/tarkan/titlemanager/minecraft/authoring/BossBarType;Ldev/tarkan/titlemanager/time/TitleManagerDuration;IZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/authoring/BossBarProgress;Ldev/tarkan/titlemanager/minecraft/authoring/BossBarEffects;Ljava/util/Map;ILjava/lang/Object;)Ldev/tarkan/titlemanager/minecraft/authoring/BossBarDefinition;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor ()Ljava/lang/String;
+	public final fun getDuration ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getEffects ()Ldev/tarkan/titlemanager/minecraft/authoring/BossBarEffects;
+	public final fun getEnabled ()Z
+	public final fun getEnabledAnywhere ()Z
+	public final fun getMandatory ()Z
+	public final fun getOrder ()I
+	public final fun getProgress ()Ldev/tarkan/titlemanager/minecraft/authoring/BossBarProgress;
+	public final fun getStyle ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public final fun getType ()Ldev/tarkan/titlemanager/minecraft/authoring/BossBarType;
+	public final fun getWorlds ()Ljava/util/Map;
+	public fun hashCode ()I
+	public final fun inWorld (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/BossBarDefinition;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/BossBarDefinitionKt {
+	public static final fun validate (Ldev/tarkan/titlemanager/minecraft/authoring/BossBarDefinition;Ljava/lang/String;)V
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/BossBarEffects {
+	public fun <init> ()V
+	public fun <init> (ZZZ)V
+	public synthetic fun <init> (ZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDarkenSky ()Z
+	public final fun getFog ()Z
+	public final fun getPlayMusic ()Z
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/BossBarProgress {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLdev/tarkan/titlemanager/time/TitleManagerDuration;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLdev/tarkan/titlemanager/time/TitleManagerDuration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCountdown ()Ljava/lang/String;
+	public final fun getCurrent ()Ljava/lang/String;
+	public final fun getFollow ()Z
+	public final fun getInverted ()Z
+	public final fun getMax ()Ljava/lang/String;
+	public final fun getTransition ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getValue ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/BossBarSource {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)V
+	public final fun getSource ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
+	public final fun getTextFormat ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedCountdowns;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedBossBars;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/BossBarType : java/lang/Enum {
+	public static final field CONTROLLED Ldev/tarkan/titlemanager/minecraft/authoring/BossBarType;
+	public static final field PERSISTENT Ldev/tarkan/titlemanager/minecraft/authoring/BossBarType;
+	public static final field TIMED Ldev/tarkan/titlemanager/minecraft/authoring/BossBarType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/BossBarType;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/BossBarType;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ChatInteraction {
+	public final fun getAction ()Ldev/tarkan/titlemanager/minecraft/authoring/ChatInteraction$Action;
+	public final fun getValue ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ChatInteraction$Action : java/lang/Enum {
+	public static final field COPY_TO_CLIPBOARD Ldev/tarkan/titlemanager/minecraft/authoring/ChatInteraction$Action;
+	public static final field OPEN_URL Ldev/tarkan/titlemanager/minecraft/authoring/ChatInteraction$Action;
+	public static final field SUGGEST_COMMAND Ldev/tarkan/titlemanager/minecraft/authoring/ChatInteraction$Action;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/ChatInteraction$Action;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/ChatInteraction$Action;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/ContentCompiler {
+	public abstract fun compile (Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;)Ldev/tarkan/titlemanager/engine/playback/Content;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/CountdownDates {
+	public abstract fun epochMillis (Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar;)J
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/CountdownDefinition {
+	public fun <init> (Ldev/tarkan/titlemanager/time/CountdownTiming;ZLdev/tarkan/titlemanager/minecraft/authoring/CountdownScope;Ldev/tarkan/titlemanager/time/DisconnectPolicy;ZLdev/tarkan/titlemanager/time/DurationFormatter;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)V
+	public final fun getAutomatic ()Z
+	public final fun getCompletedText ()Ljava/lang/String;
+	public final fun getFormatter ()Ldev/tarkan/titlemanager/time/DurationFormatter;
+	public final fun getInactiveText ()Ljava/lang/String;
+	public final fun getMilestones ()Ljava/util/Map;
+	public final fun getOnCancel ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
+	public final fun getOnComplete ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
+	public final fun getOnDisconnect ()Ldev/tarkan/titlemanager/time/DisconnectPolicy;
+	public final fun getPersistent ()Z
+	public final fun getScope ()Ldev/tarkan/titlemanager/minecraft/authoring/CountdownScope;
+	public final fun getTiming ()Ldev/tarkan/titlemanager/time/CountdownTiming;
+	public final fun remainingText (Ldev/tarkan/titlemanager/time/CountdownSnapshot;)Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/CountdownScope : java/lang/Enum {
+	public static final field GLOBAL Ldev/tarkan/titlemanager/minecraft/authoring/CountdownScope;
+	public static final field PLAYER Ldev/tarkan/titlemanager/minecraft/authoring/CountdownScope;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/CountdownScope;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/CountdownScope;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/CountdownSource {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)V
+	public final fun getSource ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
+	public final fun getTextFormat ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
+	public final fun resolve ()Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedCountdowns;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/authoring/CountdownDates;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedCountdowns;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/CountdownSourceKt {
+	public static final fun validCountdownId (Ljava/lang/String;)Z
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/DesignValidator {
+	public fun <init> ()V
+	public fun <init> (Ldev/tarkan/titlemanager/engine/animation/AnimationEngine;)V
+	public final fun animation (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
+	public final fun effect (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
+	public final fun expressions (Ljava/util/List;)Ljava/util/List;
+	public final fun grammar (Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
+	public final fun providers (Ldev/tarkan/titlemanager/minecraft/authoring/ProviderChecks;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
+	public final fun sidebar (Ldev/tarkan/titlemanager/minecraft/authoring/SidebarReader;)Ljava/util/List;
+	public final fun support (Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/platform/Support;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/Diagnostic {
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/authoring/Stage;Ldev/tarkan/titlemanager/minecraft/authoring/Severity;Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getContext ()Ljava/lang/String;
+	public final fun getCorrection ()Ljava/lang/String;
+	public final fun getLocation ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getSeverity ()Ldev/tarkan/titlemanager/minecraft/authoring/Severity;
+	public final fun getStage ()Ldev/tarkan/titlemanager/minecraft/authoring/Stage;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/DiagnosticKt {
+	public static final fun requirement (Ldev/tarkan/titlemanager/minecraft/authoring/Stage;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/platform/Support;Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;)Ldev/tarkan/titlemanager/minecraft/authoring/Diagnostic;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/ExtensionDecoder {
+	public abstract fun decode (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)Ljava/lang/Object;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ExtensionField {
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;ZLjava/lang/String;)V
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getKind ()Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRequired ()Z
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind : java/lang/Enum {
+	public static final field BOOLEAN Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+	public static final field INTEGER Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+	public static final field MAPPING Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+	public static final field SEQUENCE Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+	public static final field TEXT Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ExtensionSection {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionDecoder;)V
+	public final fun getId ()Ljava/lang/String;
+	public final fun register (Ldev/tarkan/titlemanager/engine/animation/AnimationEngine$Owner;)V
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ExtensionSettings {
+	public static final field Companion Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionSettings$Companion;
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)V
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;Ldev/tarkan/titlemanager/engine/animation/AnimationEngine;)V
+	public final fun get (Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionSection;)Ljava/lang/Object;
+	public final fun getDiagnostics ()Ljava/util/List;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ExtensionSettings$Companion {
+	public final fun schema (Ldev/tarkan/titlemanager/engine/animation/AnimationEngine;)Ljava/util/Map;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/LegacyAnnouncement {
+	public final fun getActionbar ()Ljava/util/List;
+	public final fun getInterval ()J
+	public final fun getIntervalTicks ()J
+	public final fun getTimings ()Ldev/tarkan/titlemanager/minecraft/authoring/LegacyTimings;
+	public final fun getTitles ()Ljava/util/List;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/LegacyTimings {
+	public final fun getFadeIn ()I
+	public final fun getFadeOut ()I
+	public final fun getStay ()I
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/MessageActionbar {
+	public final fun getAnimationMode ()Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarMode;
+	public final fun getDelay ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getDuration ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getExpiration ()Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarExpiration;
+	public final fun getPersistent ()Z
+	public final fun getReference ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/MessageBossBar {
+	public final fun applyTo (Ldev/tarkan/titlemanager/minecraft/authoring/BossBarDefinition;)Ldev/tarkan/titlemanager/minecraft/authoring/BossBarDefinition;
+	public final fun getDefinition ()Ldev/tarkan/titlemanager/minecraft/authoring/BossBarDefinition;
+	public final fun getDelay ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLocalText ()Z
+	public final fun getReference ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/MessageLibrary {
+	public fun <init> ()V
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedActionbars;Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedBossBars;Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedCountdowns;)V
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/MessageSelection : java/lang/Enum {
+	public static final field RANDOM Ldev/tarkan/titlemanager/minecraft/authoring/MessageSelection;
+	public static final field SEQUENTIAL Ldev/tarkan/titlemanager/minecraft/authoring/MessageSelection;
+	public static final field SHUFFLE Ldev/tarkan/titlemanager/minecraft/authoring/MessageSelection;
+	public static final field WEIGHTED Ldev/tarkan/titlemanager/minecraft/authoring/MessageSelection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/MessageSelection;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/MessageSelection;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/PlayerListSource {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)V
+	public final fun getSource ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
+	public final fun getTextFormat ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedPlayerLists;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/ProviderChecks {
+	public abstract fun check (Ljava/util/List;)Ljava/util/List;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedActionbarMessage {
+	public final fun getAnimationMode ()Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarMode;
+	public final fun getDuration ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getExpiration ()Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarExpiration;
+	public final fun getPersistent ()Z
+	public final fun getText ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedActionbars {
+	public final fun getActiveFields ()Ljava/util/List;
+	public final fun getMain ()Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedBackground;
+	public final fun getMessages ()Ljava/util/Map;
+	public final fun getMode ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
+	public final fun getWorlds ()Ljava/util/Map;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedAnnouncements {
+	public final fun getAnnouncements ()Ljava/util/Map;
+	public final fun getEnabled ()Z
+	public final fun getMessages ()Ljava/util/Map;
+	public final fun getSchedules ()Ljava/util/Map;
+	public final fun getTextFormat ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)Ldev/tarkan/titlemanager/minecraft/authoring/AnnouncementEntry;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedBackground {
+	public final fun getAnimationMode ()Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarMode;
+	public final fun getEnabled ()Z
+	public final fun getText ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar;
+	public final fun getUpdateIntervalMilliseconds ()J
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedBossBars {
+	public final fun delivery (Ldev/tarkan/titlemanager/minecraft/platform/Support;)Ldev/tarkan/titlemanager/minecraft/authoring/Diagnostic;
+	public final fun getActiveFields ()Ljava/util/List;
+	public final fun getBars ()Ljava/util/Map;
+	public final fun getEnabled ()Z
+	public final fun getMaxVisibleBars ()Ljava/lang/Integer;
+	public final fun getUpdateIntervalMilliseconds ()J
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedCountdowns {
+	public final fun getDefinitions ()Ljava/util/Map;
+	public final fun getRetention ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedMessage {
+	public final fun getActionbar ()Ldev/tarkan/titlemanager/minecraft/authoring/MessageActionbar;
+	public final fun getBossBar ()Ldev/tarkan/titlemanager/minecraft/authoring/MessageBossBar;
+	public final fun getDelay ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getFadeIn ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getFadeOut ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getFields ()Ljava/util/Map;
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getStay ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getSubtitle ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedPlayerList {
+	public final fun getEnabled ()Z
+	public final fun getFooter ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar;
+	public final fun getHeader ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar;
+	public final fun getUpdateIntervalMilliseconds ()J
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedPlayerLists {
+	public final fun getActiveFields ()Ljava/util/List;
+	public final fun getMain ()Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedPlayerList;
+	public final fun getMode ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
+	public final fun getWorlds ()Ljava/util/Map;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedSchedule {
+	public final fun getAvoidRepeats ()Z
+	public final fun getDefaults ()Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedMessage;
+	public final fun getEnabled ()Z
+	public final fun getInitialDelay ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getInterval ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getMessages ()Ljava/util/List;
+	public final fun getPersistSelection ()Z
+	public final fun getSelection ()Ldev/tarkan/titlemanager/minecraft/authoring/MessageSelection;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebar {
+	public final fun getContent ()Ljava/lang/String;
+	public final fun getDefinition ()Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;
+	public final fun getEnabled ()Z
+	public final fun getLineCount ()I
+	public final fun getMode ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
+	public final fun getRows ()Ljava/util/List;
+	public final fun getScoreStyle ()Ldev/tarkan/titlemanager/engine/text/RichStyle;
+	public final fun getScoreStyleSource ()Ljava/lang/String;
+	public final fun getShowScores ()Z
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getUpdateIntervalMilliseconds ()J
+	public final fun line (I)Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarLine;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars {
+	public final fun getMain ()Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebar;
+	public final fun getWorlds ()Ljava/util/Map;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedWelcomes {
+	public final fun getActionbarTextFormat ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
+	public final fun getAuthored ()Ljava/util/List;
+	public final fun getDefault ()Ldev/tarkan/titlemanager/minecraft/authoring/WelcomeContext;
+	public final fun getFirstJoin ()Ldev/tarkan/titlemanager/minecraft/authoring/WelcomeContext;
+	public final fun getTextFormat ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
+	public final fun getWorlds ()Ljava/util/Map;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/ScoreStyleParser {
+	public abstract fun parse (Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;)Ldev/tarkan/titlemanager/engine/text/RichText;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/Severity : java/lang/Enum {
+	public static final field ERROR Ldev/tarkan/titlemanager/minecraft/authoring/Severity;
+	public static final field UNCHECKED Ldev/tarkan/titlemanager/minecraft/authoring/Severity;
+	public static final field WARNING Ldev/tarkan/titlemanager/minecraft/authoring/Severity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/Severity;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/Severity;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/SidebarReader {
+	public abstract fun read ()Ldev/tarkan/titlemanager/minecraft/authoring/SidebarSource;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SidebarRowSource {
+	public final fun getFallback ()Ljava/lang/String;
+	public final fun getScoreStyle ()Ljava/lang/String;
+	public final fun getShowScore ()Ljava/lang/Boolean;
+	public final fun getText ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SidebarSettings {
+	public final fun getContent ()Ljava/lang/String;
+	public final fun getEnabled ()Ljava/lang/Boolean;
+	public final fun getInheritScoreStyle ()Ljava/lang/Boolean;
+	public final fun getRows ()Ljava/util/List;
+	public final fun getScoreStyle ()Ljava/lang/String;
+	public final fun getShowScores ()Ljava/lang/Boolean;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getUpdateIntervalMilliseconds ()Ljava/lang/Long;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SidebarSource {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)V
+	public final fun getConfigVersion ()Ljava/lang/Integer;
+	public final fun getMain ()Ldev/tarkan/titlemanager/minecraft/authoring/SidebarSettings;
+	public final fun getSchemaVersion ()Ljava/lang/Integer;
+	public final fun getSource ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
+	public final fun getTextFormat ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
+	public final fun getWorlds ()Ljava/util/Map;
+	public final fun resolve ()Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Ldev/tarkan/titlemanager/minecraft/authoring/ContentCompiler;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Ldev/tarkan/titlemanager/minecraft/authoring/ContentCompiler;Ldev/tarkan/titlemanager/minecraft/authoring/ScoreStyleParser;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebars;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SidebarSourceKt {
+	public static final fun scoreStyle (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Ldev/tarkan/titlemanager/minecraft/authoring/ScoreStyleParser;)Ldev/tarkan/titlemanager/engine/text/RichStyle;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SourceException : java/lang/IllegalArgumentException {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/Diagnostic;Ljava/lang/Throwable;)V
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/lang/String;)V
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/lang/String;Ljava/lang/Throwable;)V
+	public final fun getDiagnostic ()Ldev/tarkan/titlemanager/minecraft/authoring/Diagnostic;
+	public final fun getLocation ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;
+	public final fun getProblem ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SourceLocation {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public final fun getColumn ()Ljava/lang/Integer;
+	public final fun getLine ()Ljava/lang/Integer;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class dev/tarkan/titlemanager/minecraft/authoring/SourceValue {
+	public synthetic fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun boolean ()Z
+	public final fun fail (Ljava/lang/String;)Ljava/lang/Void;
+	public final fun fail (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Void;
+	public final fun getLocation ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;
+	public final fun integer ()I
+	public final fun long ()J
+	public final fun mapping ()Ljava/util/Map;
+	public final fun mapping (Ljava/util/Set;)Ljava/util/Map;
+	public final fun sequence ()Ljava/util/List;
+	public final fun text ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Mapping : dev/tarkan/titlemanager/minecraft/authoring/SourceValue {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/util/Map;)V
+	public final fun getEntries ()Ljava/util/Map;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Null : dev/tarkan/titlemanager/minecraft/authoring/SourceValue {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;)V
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar : dev/tarkan/titlemanager/minecraft/authoring/SourceValue {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/lang/String;)V
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;)V
+	public final fun getKind ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;
+	public final fun getValue ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind : java/lang/Enum {
+	public static final field BOOLEAN Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;
+	public static final field NUMBER Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;
+	public static final field STRING Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;
+	public static final field UNTYPED Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar$Kind;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Sequence : dev/tarkan/titlemanager/minecraft/authoring/SourceValue {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;Ljava/util/List;)V
+	public final fun getItems ()Ljava/util/List;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SplitActionbar {
+	public final fun getDelayMilliseconds ()J
+	public final fun getDuration ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getDurationSource ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar;
+	public final fun getEnabled ()Z
+	public final fun getTitle ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SplitTitle {
+	public final fun getDelayMilliseconds ()J
+	public final fun getEnabled ()Z
+	public final fun getFadeIn ()I
+	public final fun getFadeOut ()I
+	public final fun getStay ()I
+	public final fun getSubtitle ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SplitWelcomeSource {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)V
+	public final fun actionbars ()Ldev/tarkan/titlemanager/minecraft/authoring/SplitWelcomes;
+	public final fun getSource ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
+	public final fun titles ()Ldev/tarkan/titlemanager/minecraft/authoring/SplitWelcomes;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/SplitWelcomes {
+	public final fun getFirstJoin ()Ljava/lang/Object;
+	public final fun getMain ()Ljava/lang/Object;
+	public final fun getTextFormat ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
+	public final fun getWorlds ()Ljava/util/Map;
+	public final fun onJoin (Ljava/lang/String;)Ljava/lang/Object;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/Stage : java/lang/Enum {
+	public static final field LIVE Ldev/tarkan/titlemanager/minecraft/authoring/Stage;
+	public static final field PLATFORM Ldev/tarkan/titlemanager/minecraft/authoring/Stage;
+	public static final field SEMANTIC Ldev/tarkan/titlemanager/minecraft/authoring/Stage;
+	public static final field STRUCTURAL Ldev/tarkan/titlemanager/minecraft/authoring/Stage;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/Stage;
+	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/Stage;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/WelcomeContext {
+	public final fun getAvoidRepeats ()Z
+	public final fun getEnabled ()Z
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getSelection ()Ldev/tarkan/titlemanager/minecraft/authoring/MessageSelection;
+	public final fun getVariants ()Ljava/util/Map;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/WelcomeSource {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)V
+	public final fun getSource ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/authoring/MessageLibrary;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedWelcomes;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/WelcomeVariant {
+	public final fun getEnabled ()Z
+	public final fun getMessage ()Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedMessage;
+	public final fun getWeight ()D
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/WorldBossBarConfiguration {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/authoring/BossBarProgress;Ldev/tarkan/titlemanager/minecraft/authoring/WorldBossBarEffects;)V
+	public synthetic fun <init> (Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/authoring/BossBarProgress;Ldev/tarkan/titlemanager/minecraft/authoring/WorldBossBarEffects;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getColor ()Ljava/lang/String;
+	public final fun getEffects ()Ldev/tarkan/titlemanager/minecraft/authoring/WorldBossBarEffects;
+	public final fun getEnabled ()Ljava/lang/Boolean;
+	public final fun getMandatory ()Ljava/lang/Boolean;
+	public final fun getOrder ()Ljava/lang/Integer;
+	public final fun getProgress ()Ldev/tarkan/titlemanager/minecraft/authoring/BossBarProgress;
+	public final fun getStyle ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/WorldBossBarEffects {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDarkenSky ()Ljava/lang/Boolean;
+	public final fun getFog ()Ljava/lang/Boolean;
+	public final fun getPlayMusic ()Ljava/lang/Boolean;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/authoring/WorldWelcomes {
+	public final fun getOnEnter ()Ldev/tarkan/titlemanager/minecraft/authoring/WelcomeContext;
+	public final fun getOnJoin ()Ldev/tarkan/titlemanager/minecraft/authoring/WelcomeContext;
+}
+

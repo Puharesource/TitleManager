@@ -7,29 +7,48 @@ import java.util.Date
 
 /** Compare only the fields displayed by the configured pattern, even after a clock jump. */
 internal class ServerTime(private val clock: Clock, private val format: SimpleDateFormat) {
+    fun sameFormat(other: ServerTime) = format == other.format
+
     private val calendar = format.calendar.clone() as Calendar
     val mayContainPercent = '%' in format.toPattern()
     private val pattern = format.toPattern().replace(Regex("'[^']*'"), "")
     private val fields = buildSet {
-        for (c in pattern) when (c) {
-            'S' -> add(Calendar.MILLISECOND)
-            's' -> add(Calendar.SECOND)
-            'm' -> add(Calendar.MINUTE)
-            'H', 'k' -> add(Calendar.HOUR_OF_DAY)
-            'h', 'K' -> add(Calendar.HOUR)
-            'a' -> add(Calendar.AM_PM)
-            'd' -> add(Calendar.DAY_OF_MONTH)
-            'D' -> add(Calendar.DAY_OF_YEAR)
-            'E', 'u' -> add(Calendar.DAY_OF_WEEK)
-            'F' -> add(Calendar.DAY_OF_WEEK_IN_MONTH)
-            'w' -> add(Calendar.WEEK_OF_YEAR)
-            'W' -> add(Calendar.WEEK_OF_MONTH)
-            'M', 'L' -> add(Calendar.MONTH)
-            'y' -> add(Calendar.YEAR)
-            'G' -> add(Calendar.ERA)
-            'z', 'Z', 'X' -> {
-                add(Calendar.ZONE_OFFSET)
-                add(Calendar.DST_OFFSET)
+        for (c in pattern) {
+            when (c) {
+                'S' -> add(Calendar.MILLISECOND)
+
+                's' -> add(Calendar.SECOND)
+
+                'm' -> add(Calendar.MINUTE)
+
+                'H', 'k' -> add(Calendar.HOUR_OF_DAY)
+
+                'h', 'K' -> add(Calendar.HOUR)
+
+                'a' -> add(Calendar.AM_PM)
+
+                'd' -> add(Calendar.DAY_OF_MONTH)
+
+                'D' -> add(Calendar.DAY_OF_YEAR)
+
+                'E', 'u' -> add(Calendar.DAY_OF_WEEK)
+
+                'F' -> add(Calendar.DAY_OF_WEEK_IN_MONTH)
+
+                'w' -> add(Calendar.WEEK_OF_YEAR)
+
+                'W' -> add(Calendar.WEEK_OF_MONTH)
+
+                'M', 'L' -> add(Calendar.MONTH)
+
+                'y' -> add(Calendar.YEAR)
+
+                'G' -> add(Calendar.ERA)
+
+                'z', 'Z', 'X' -> {
+                    add(Calendar.ZONE_OFFSET)
+                    add(Calendar.DST_OFFSET)
+                }
             }
         }
     }.toIntArray()

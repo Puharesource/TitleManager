@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TitleManager · HUD viewer</title>
+  <link rel="stylesheet" href="minecraft-hud.css">
+  <link rel="stylesheet" href="viewer.css">
+  <link rel="icon" href="titlemanager_logo.svg" type="image/svg+xml">
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <img src="titlemanager_logo.svg" width="36" height="36" alt="">
+      <h1>TitleManager</h1>
+      <span class="divider"></span> HUD viewer
+      <span class="push" id="connection">Starting…</span>
+    </div>
+  </header>
+  <main>
+    <div class="bar toolbar">
+      <select aria-label="Minecraft version" id="version"></select>
+      <label class="local-only">Adapter <select id="adapter"></select></label>
+      <button class="push" id="environment">Environment</button>
+      <button id="integrations">Integrations</button>
+      <button class="local-only" id="welcome">Welcome</button>
+      <button id="importZip" class="primary" hidden>Import ZIP</button>
+      <button class="local-only" id="configuration">Configuration</button>
+      <button class="local-only" id="reload" title="Reload from disk">
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M14 1v5H9M14 6a6 6 0 1 0 0 4"/>
+        </svg>Reload
+      </button>
+    </div>
+    <div class="workspace">
+      <div class="left">
+        <section>
+          <div class="bar hud-controls">
+            <h2>Player HUD</h2>
+            <select id="recipient" aria-label="Player HUD"></select>
+            <button class="local-only" id="join">+ Join</button>
+            <button id="toggleList" aria-pressed="false" aria-controls="playerList">Player list</button>
+            <label class="push">Viewport
+              <select id="resolution">
+                <option>854×480</option><option>1024×768</option>
+                <option selected>1280×720</option><option>1920×1080</option><option>2560×1080</option>
+              </select>
+            </label>
+            <label>GUI scale
+              <select id="scale">
+                <option value="1">1×</option><option value="2">2×</option>
+                <option value="3" selected>3×</option><option value="4">4×</option>
+              </select>
+            </label>
+          </div>
+          <div id="viewport">
+            <div id="bossBars" class="mc-boss" aria-label="Boss bars"></div>
+            <div id="sidebar" class="mc-sidebar" aria-label="Sidebar"></div>
+            <div id="hotbar" class="mc-hotbar" aria-hidden="true"></div>
+            <output id="actionbar" class="mc-action" aria-label="Actionbar"></output>
+            <output id="hud" class="mc-welcome"><span id="title" class="mc-title"></span><span id="subtitle" class="mc-subtitle"></span></output>
+            <div id="playerList" class="mc-list" aria-label="Player list" hidden></div>
+          </div>
+          <div id="bossEffects" role="status" hidden></div>
+          <div id="fontWarning" role="status" hidden></div>
+          <div id="objectWarning" role="status" hidden></div>
+          <div class="playback">
+            <input id="seek" aria-label="Seek in milliseconds" type="range" min="0" max="0" value="0">
+            <div class="bar">
+              <button id="play" class="primary">Play</button>
+              <button id="replay" title="Start a fresh run from the beginning">Replay</button>
+              <button id="tick" title="Step to the next server tick">+1 tick</button>
+              <button id="frame" title="Advance 1/60 of a second">+1 frame</button>
+              <output class="push" id="position"></output>
+            </div>
+          </div>
+        </section>
+        <section class="console">
+          <div id="sampleInfo" hidden>
+            <h2>Ravenhold · Sample Scenario</h2>
+            <p>Alice visits the Keep for the first time. Switch to Bob to see his return to the Harbor.
+              Try <strong>Replay</strong> to watch the welcome fade in, or change Minecraft versions at the same instant.</p>
+            <p>TitleManager ran this configuration on a simulated server for each matching server and client version
+              when the site was built. Playback stays in this tab. No configuration or player data is sent.</p>
+            <p>Provider values are simulated. Check integrations on your server.
+              Bundled fonts can change line breaks and spacing compared with your game or resource pack.</p>
+            <p id="downloadViewer"><a href="https://titlemanager.tarkan.dev/web-viewer#preview-your-own-package"
+              rel="noreferrer">Preview your own ZIP in the downloadable Viewer</a></p>
+          </div>
+          <div id="packageInfo" hidden>
+            <div class="bar">
+              <h2 id="packageTitle">Imported HUD</h2>
+              <button id="editPackage" class="push">Edit files</button>
+              <button id="downloadZip" class="primary">Download ZIP</button>
+            </div>
+            <p id="exportFiles"></p>
+            <details>
+              <summary>Offline diagnostics</summary>
+              <ul id="diagnostics"></ul>
+            </details>
+            <details>
+              <summary>Simulation and defaults</summary>
+              <p>Alice joins for the first time and Bob returns. Choose a player above the HUD.
+                Inspect simulated Vault balances, PlaceholderAPI ranks and the BungeeCord lobby count under Integrations.
+                Check providers and font spacing in game.</p>
+              <p id="packageDefaults"></p>
+            </details>
+          </div>
+          <div class="bar local-only"><h2>Command</h2>
+            <label class="push">Run as <select id="sender"><option value="">Console</option></select></label>
+          </div>
+          <form class="local-only" id="console">
+            <input id="command" aria-label="Command" required maxlength="1024" spellcheck="false" autocomplete="off">
+            <button class="primary">
+              <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="m3 1 11 7-11 7z"/></svg> Run
+            </button>
+          </form>
+          <div id="status" role="status"></div>
+        </section>
+      </div>
+      <section class="inspector">
+        <div class="bar"><h2>Packet stream</h2><span id="count"></span></div>
+        <div class="columns"><span>Tick</span><span>Recipient</span><span>Packet type</span><span>ID</span></div>
+        <div id="packets"></div>
+        <div id="detail">
+          <h2>Decoded fields</h2>
+          <dl id="fields"></dl>
+          <div class="bar"><h2>Raw bytes</h2><span class="push" id="size"></span></div>
+          <code id="bytes"></code>
+        </div>
+      </section>
+    </div>
+  </main>
+  <dialog id="importDialog" aria-labelledby="importTitle">
+    <form id="importForm" class="settings">
+      <h2 id="importTitle">Preview a TitleManager 3.x package</h2>
+      <p>Include only your 3.x YAML files at the ZIP root and animations/name.txt.
+        Redact credentials and player data. Each ZIP can be up to 256 KiB.</p>
+      <label>Installation
+        <select id="packageMode">
+          <option value="fresh">Fresh · Use plugin defaults for omitted files</option>
+          <option value="focused">Focused changes · Supply a baseline ZIP</option>
+        </select>
+      </label>
+      <label id="baselineLabel" hidden>Current configuration ZIP<input type="file" id="baseline" accept=".zip" disabled required></label>
+      <label>Package or changes ZIP<input type="file" id="archive" accept=".zip" required></label>
+      <div class="bar">
+        <label>Alice · First visit world<input id="firstWorld" value="world" required maxlength="64"></label>
+        <label>Bob · Return world<input id="returningWorld" value="world" required maxlength="64"></label>
+      </div>
+      <label>Playback in seconds (10–120)<input id="seconds" type="number" value="10" min="10" max="120" required></label>
+      <label id="consentLabel"><input id="consent" type="checkbox" required>
+        I agree to send these files and edits to the Viewer on this computer for preview and Replay.
+        It uses temporary copies. Nothing goes to a remote service.</label>
+      <div role="alert"></div>
+      <div class="bar">
+        <button type="button" class="push cancel">Cancel</button>
+        <button class="primary">Preview</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <h2 id="editorTitle">Configuration</h2>
+    <p id="directory"></p>
+    <select id="filename" aria-label="File"></select>
+    <div class="source">
+      <pre id="highlight" aria-hidden="true"></pre>
+      <textarea id="text" aria-label="File contents" spellcheck="false"></textarea>
+    </div>
+    <div class="bar">
+      <button id="editColour" disabled>Edit colour</button>
+      <output id="colourPreview" aria-label="Colour preview"></output>
+    </div>
+    <div role="alert"></div>
+    <div class="bar">
+      <button class="push cancel">Cancel</button>
+      <button id="downloadDraft" hidden>Download draft</button>
+      <button class="primary" id="save">Save and reload</button>
+    </div>
+  </dialog>
+  <dialog id="colourPicker" aria-label="Edit colour">
+    <form>
+      <div class="bar">
+        <label>Minecraft colour<select id="minecraftColour"></select></label>
+        <label>Hex colour<input id="hexColour" required pattern="#[a-fA-F0-9]{6}" maxlength="7" size="9" spellcheck="false"></label>
+        <input type="color" aria-label="Choose RGB colour" id="rgbColour">
+      </div>
+      <div class="bar">
+        <button class="primary">Apply colour</button>
+        <button type="button" class="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="welcomeDialog" aria-labelledby="welcomeTitle">
+    <form id="welcomeForm" class="settings">
+      <h2 id="welcomeTitle">Replay a Welcome</h2>
+      <label>Seed<input id="welcomeSeed" required spellcheck="false" autocomplete="off"></label>
+      <label>Variant ID in welcome.yml (optional)
+        <input id="welcomeVariant" placeholder="Use configured selection" spellcheck="false" autocomplete="off">
+      </label>
+      <small>Leave the ID blank to replay seeded choices. An ID limits every visit to that variant.
+        A visit without an eligible match skips the greeting.</small>
+      <div role="alert"></div>
+      <div class="bar"><button type="button" class="push cancel">Cancel</button>
+        <button class="primary">Apply and replay</button></div>
+    </form>
+  </dialog>
+  <dialog id="joinDialog" aria-label="Join a player">
+    <form id="joinPlayer" class="settings">
+      <h2>Join a player</h2>
+      <label>Player name<input id="name" required pattern="[a-zA-Z0-9_]{1,16}" maxlength="16"></label>
+      <label>World<input id="joinWorld" value="world" list="worlds" required maxlength="64"></label>
+      <label>Join history<select id="history">
+        <option value="auto">Use scenario history</option>
+        <option value="first">First join</option>
+        <option value="later">Returning player</option>
+      </select></label>
+      <div role="alert"></div>
+      <div class="bar"><button type="button" class="push cancel">Cancel</button>
+        <button class="primary">Join player</button></div>
+    </form>
+  </dialog>
+  <dialog id="environmentDialog" aria-labelledby="environmentTitle">
+    <form id="conditions" class="settings">
+      <div class="bar"><h2 id="environmentTitle">Environment</h2><code class="push" id="editTick"></code></div>
+      <p class="scenarioHint" hidden>Apply changes at this tick. This replaces any later player and integration changes.
+        Replay keeps these settings across versions. Downloads exclude them.</p>
+      <fieldset id="playerSettings">
+        <legend id="editingPlayer"></legend>
+        <div class="bar">
+          <label>Display name<input id="displayName" maxlength="64" required></label>
+          <label>Ping (ms)<input id="ping" type="number" min="0" max="2147483647" required></label>
+        </div>
+        <div class="bar">
+          <label>Health<input id="health" type="number" step="any" min="0" required></label>
+          <label>Max health<input id="maxHealth" type="number" step="any" min="0" required></label>
+          <label>Absorption<input id="absorption" type="number" step="any" min="0" required></label>
+        </div>
+        <label>Permissions<input id="permissions" placeholder="Comma-separated permission nodes"></label>
+        <div class="bar">
+          <label>World<input id="world" list="worlds" maxlength="64" required></label>
+          <label>World time (ticks)<input id="worldTime" type="number" min="0" max="23999" required></label>
+        </div>
+        <div class="flags">
+          <label><input id="actionbarSuspended" type="checkbox">Suspend Actionbar output</label>
+          <label><input id="pluginBossBar" type="checkbox">Show plugin Boss bar (1.9+)</label>
+        </div>
+        <details id="experience">
+          <summary>Experience</summary>
+          <div class="bar">
+            <label>Level<input id="level" type="number" min="0" max="2147483647" required></label>
+            <label>Progress (0–1)<input id="xpProgress" type="number" step="any" min="0" max="1" required></label>
+            <label>Total XP<input id="totalXp" type="number" min="0" max="2147483647" required></label>
+          </div>
+          <small>Enter 0.25 for a quarter of a level. Total XP stays independent.</small>
+        </details>
+        <details id="survival">
+          <summary>Food and air</summary>
+          <div class="bar">
+            <label>Food<input id="food" type="number" min="0" max="20" required></label>
+            <label>Saturation<input id="saturation" type="number" min="0" step="any" required></label>
+            <label>Exhaustion<input id="exhaustion" type="number" min="0" step="any" required></label>
+          </div>
+          <div class="bar">
+            <label>Air (ticks)<input id="air" type="number" min="-2147483648" max="2147483647" required></label>
+            <label>Max air (ticks)<input id="maxAir" type="number" min="1" max="2147483647" required></label>
+          </div>
+        </details>
+        <details id="movement">
+          <summary>Identity and movement</summary>
+          <div class="bar">
+            <label>Game mode<select id="gamemode">
+              <option value="survival">Survival</option>
+              <option value="creative">Creative</option>
+              <option value="adventure">Adventure</option>
+              <option value="spectator">Spectator</option>
+            </select></label>
+            <label>Locale<input id="locale" placeholder="en_us" maxlength="7" required></label>
+          </div>
+          <label>Simulated UUID<input id="uuid" maxlength="36" required></label>
+          <small>Changing the UUID reconnects this player.</small>
+          <div class="flags">
+            <label><input id="flying" type="checkbox">Flying</label>
+            <label><input id="sneaking" type="checkbox">Sneaking</label>
+            <label><input id="sprinting" type="checkbox">Sprinting</label>
+            <label><input id="swimming" type="checkbox">Swimming</label>
+            <label><input id="op" type="checkbox">Operator</label>
+          </div>
+        </details>
+        <details id="location">
+          <summary>Position and biome</summary>
+          <div class="bar">
+            <label>X<input id="x" type="number" step="any" required></label>
+            <label>Y<input id="y" type="number" step="any" required></label>
+            <label>Z<input id="z" type="number" step="any" required></label>
+          </div>
+          <div class="bar">
+            <label>Yaw (°)<input id="yaw" type="number" step="any" required></label>
+            <label>Pitch (°)<input id="pitch" type="number" step="any" required></label>
+          </div>
+          <div class="bar">
+            <label>Biome<input id="biome" placeholder="dark_forest" maxlength="64" required></label>
+            <label>Dimension<select id="dimension">
+              <option value="overworld">Overworld</option>
+              <option value="nether">Nether</option>
+              <option value="the_end">The End</option>
+            </select></label>
+          </div>
+          <small>Biome changes affect this block. Dimension changes affect the whole world.</small>
+        </details>
+      </fieldset>
+      <fieldset>
+        <legend id="online"></legend>
+        <label>Server time (UTC)<input id="serverTime" type="datetime-local" step="0.001" required></label>
+        <div class="bar">
+          <label>Capacity<input id="capacity" type="number" min="1" max="2147483647" required></label>
+          <label>TPS<input id="tps" type="number" min="1" max="20" required></label>
+          <label>Lag (ms/tick)<input id="lagMillis" type="number" min="0" max="60000" required></label>
+        </div>
+      </fieldset>
+      <div role="alert"></div>
+      <div class="bar">
+        <button class="local-only" type="button" id="disconnect">Disconnect</button>
+        <button type="button" class="push cancel">Cancel</button>
+        <button class="primary local-only">Apply</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="integrationDialog" aria-labelledby="integrationTitle">
+    <form id="responses" class="settings">
+      <div class="bar"><h2 id="integrationTitle">Integrations</h2><code class="push" id="responseTick"></code></div>
+      <p class="scenarioHint" hidden>Apply simulated responses at this tick. This replaces later player and integration changes.
+        Replay keeps these responses across versions. Downloads exclude them.</p>
+      <fieldset id="playerResponses">
+        <legend id="responsePlayer"></legend>
+        <label>PlaceholderAPI · %hud_rank%<input id="hudRank" placeholder="Unresolved" maxlength="64"></label>
+        <label>Vault balance · %{balance}<input id="balance" type="number" step="any" placeholder="No account"></label>
+        <small class="local-only">Adding the first balance or clearing the last one reloads TitleManager to detect Vault.</small>
+      </fieldset>
+      <fieldset>
+        <legend>BungeeCord · All players</legend>
+        <label>Lobby count · %{online:lobby}<input id="lobbyCount" type="number" min="0" max="2147483647" required></label>
+        <small class="local-only">Set <code>usingBungeeCord: true</code> in advanced.yml to use this count. Otherwise TitleManager shows the local roster size.</small>
+      </fieldset>
+      <div role="alert"></div>
+      <div class="bar"><button type="button" class="push cancel">Cancel</button>
+        <button class="primary local-only">Apply</button></div>
+    </form>
+  </dialog>
+  <datalist id="worlds"></datalist>
+  <script src="kotlin-kotlin-stdlib.js"></script>
+  <script src="kotlinx-serialization-kotlinx-serialization-core.js"></script>
+  <script src="kotlinx-serialization-kotlinx-serialization-json.js"></script>
+  <script src="TitleManager-engine-text.js"></script>
+  <script src="TitleManager-engine-color.js"></script>
+  <script src="TitleManager-engine-placeholder.js"></script>
+  <script src="TitleManager-engine-animation.js"></script>
+  <script src="TitleManager-minecraft-time.js"></script>
+  <script src="TitleManager-minecraft-formatting.js"></script>
+  <script src="TitleManager-minecraft-expressions.js"></script>
+  <script src="TitleManager-minecraft-core.js"></script>
+  <script src="TitleManager-testing-hud-client.js"></script>
+  <script src="objects.js"></script>
+  <script src="hud-dom.js"></script>
+  <script src="sidebar.js"></script>
+  <script src="player-list.js"></script>
+  <script src="scenario.js"></script>
+  <script src="editor.js"></script>
+  <script src="viewer.js"></script>
+  <script src="package.js"></script>
+  <script src="environment.js"></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+// Klib ABI Dump
+// Targets: [js]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.tarkan.titlemanager:placeholder>
+abstract fun interface <#A: kotlin/Any, #B: kotlin/Any> dev.tarkan.titlemanager.engine.placeholder/Transformation { // dev.tarkan.titlemanager.engine.placeholder/Transformation|null[0]
+    abstract fun apply(#A): #B? // dev.tarkan.titlemanager.engine.placeholder/Transformation.apply|apply(1:0){}[0]
+}
+
+abstract fun interface <#A: kotlin/Any> dev.tarkan.titlemanager.engine.placeholder/Lookup { // dev.tarkan.titlemanager.engine.placeholder/Lookup|null[0]
+    abstract fun resolve(dev.tarkan.titlemanager.engine.placeholder/Request, dev.tarkan.titlemanager.engine.placeholder/Provider<#A>?): kotlin/Any? // dev.tarkan.titlemanager.engine.placeholder/Lookup.resolve|resolve(dev.tarkan.titlemanager.engine.placeholder.Request;dev.tarkan.titlemanager.engine.placeholder.Provider<1:0>?){}[0]
+}
+
+abstract fun interface <#A: kotlin/Any> dev.tarkan.titlemanager.engine.placeholder/Provider { // dev.tarkan.titlemanager.engine.placeholder/Provider|null[0]
+    abstract fun provide(#A, kotlin/String?): kotlin/Any? // dev.tarkan.titlemanager.engine.placeholder/Provider.provide|provide(1:0;kotlin.String?){}[0]
+}
+
+abstract fun interface dev.tarkan.titlemanager.engine.placeholder/ExpressionParser { // dev.tarkan.titlemanager.engine.placeholder/ExpressionParser|null[0]
+    abstract fun parse(kotlin/String): kotlin.collections/List<dev.tarkan.titlemanager.engine.placeholder/Expression> // dev.tarkan.titlemanager.engine.placeholder/ExpressionParser.parse|parse(kotlin.String){}[0]
+}
+
+abstract interface dev.tarkan.titlemanager.engine.placeholder/Expression // dev.tarkan.titlemanager.engine.placeholder/Expression|null[0]
+
+abstract interface dev.tarkan.titlemanager.engine.placeholder/Input { // dev.tarkan.titlemanager.engine.placeholder/Input|null[0]
+    abstract val name // dev.tarkan.titlemanager.engine.placeholder/Input.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // dev.tarkan.titlemanager.engine.placeholder/Input.name.<get-name>|<get-name>(){}[0]
+    abstract val value // dev.tarkan.titlemanager.engine.placeholder/Input.value|{}value[0]
+        abstract fun <get-value>(): kotlin/Any // dev.tarkan.titlemanager.engine.placeholder/Input.value.<get-value>|<get-value>(){}[0]
+}
+
+final class <#A: kotlin/Any> dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders { // dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders|null[0]
+    constructor <init>() // dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders.<init>|<init>(){}[0]
+
+    final val registry // dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders.registry|{}registry[0]
+        final fun <get-registry>(): dev.tarkan.titlemanager.engine.placeholder/Placeholders<#A> // dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders.registry.<get-registry>|<get-registry>(){}[0]
+
+    final fun <#A1: kotlin/Any> alias(kotlin/String, dev.tarkan.titlemanager.engine.placeholder/Placeholder<#A1>): dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders<#A> // dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders.alias|alias(kotlin.String;dev.tarkan.titlemanager.engine.placeholder.Placeholder<0:0>){0§<kotlin.Any>}[0]
+    final fun evaluate(#A, kotlin/Array<dev.tarkan.titlemanager.engine.placeholder/Input> = ...): dev.tarkan.titlemanager.engine.placeholder/Evaluation // dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders.evaluate|evaluate(1:0;kotlin.Array<dev.tarkan.titlemanager.engine.placeholder.Input>){}[0]
+    final fun provider(kotlin/String, kotlin/Function2<#A, kotlin/String?, kotlin/Any?>): dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders<#A> // dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders.provider|provider(kotlin.String;kotlin.Function2<1:0,kotlin.String?,kotlin.Any?>){}[0]
+}
+
+final class <#A: kotlin/Any> dev.tarkan.titlemanager.engine.placeholder/Placeholder { // dev.tarkan.titlemanager.engine.placeholder/Placeholder|null[0]
+    final fun <#A1: kotlin/Any> map(dev.tarkan.titlemanager.engine.placeholder/Transformation<#A, #A1>): dev.tarkan.titlemanager.engine.placeholder/Placeholder<#A1> // dev.tarkan.titlemanager.engine.placeholder/Placeholder.map|map(dev.tarkan.titlemanager.engine.placeholder.Transformation<1:0,0:0>){0§<kotlin.Any>}[0]
+    final fun orElse(#A): dev.tarkan.titlemanager.engine.placeholder/Placeholder<#A> // dev.tarkan.titlemanager.engine.placeholder/Placeholder.orElse|orElse(1:0){}[0]
+}
+
+final class <#A: kotlin/Any> dev.tarkan.titlemanager.engine.placeholder/Placeholders { // dev.tarkan.titlemanager.engine.placeholder/Placeholders|null[0]
+    constructor <init>() // dev.tarkan.titlemanager.engine.placeholder/Placeholders.<init>|<init>(){}[0]
+
+    final fun alias(kotlin/String, dev.tarkan.titlemanager.engine.placeholder/Placeholder<*>): dev.tarkan.titlemanager.engine.placeholder/Placeholders<#A> // dev.tarkan.titlemanager.engine.placeholder/Placeholders.alias|alias(kotlin.String;dev.tarkan.titlemanager.engine.placeholder.Placeholder<*>){}[0]
+    final fun evaluate(#A, kotlin.collections/Map<kotlin/String, kotlin/Any> = ...): dev.tarkan.titlemanager.engine.placeholder/Evaluation // dev.tarkan.titlemanager.engine.placeholder/Placeholders.evaluate|evaluate(1:0;kotlin.collections.Map<kotlin.String,kotlin.Any>){}[0]
+    final fun evaluateWith(dev.tarkan.titlemanager.engine.placeholder/Lookup<#A>): dev.tarkan.titlemanager.engine.placeholder/Evaluation // dev.tarkan.titlemanager.engine.placeholder/Placeholders.evaluateWith|evaluateWith(dev.tarkan.titlemanager.engine.placeholder.Lookup<1:0>){}[0]
+    final fun provider(kotlin/String, dev.tarkan.titlemanager.engine.placeholder/Provider<#A>): dev.tarkan.titlemanager.engine.placeholder/Placeholders<#A> // dev.tarkan.titlemanager.engine.placeholder/Placeholders.provider|provider(kotlin.String;dev.tarkan.titlemanager.engine.placeholder.Provider<1:0>){}[0]
+}
+
+final class dev.tarkan.titlemanager.engine.placeholder/AnimationCall : dev.tarkan.titlemanager.engine.placeholder/Expression { // dev.tarkan.titlemanager.engine.placeholder/AnimationCall|null[0]
+    constructor <init>(kotlin/String, kotlin/String?) // dev.tarkan.titlemanager.engine.placeholder/AnimationCall.<init>|<init>(kotlin.String;kotlin.String?){}[0]
+
+    final val data // dev.tarkan.titlemanager.engine.placeholder/AnimationCall.data|{}data[0]
+        final fun <get-data>(): kotlin/String? // dev.tarkan.titlemanager.engine.placeholder/AnimationCall.data.<get-data>|<get-data>(){}[0]
+    final val id // dev.tarkan.titlemanager.engine.placeholder/AnimationCall.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.tarkan.titlemanager.engine.placeholder/AnimationCall.id.<get-id>|<get-id>(){}[0]
+
+    final fun component1(): kotlin/String // dev.tarkan.titlemanager.engine.placeholder/AnimationCall.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.tarkan.titlemanager.engine.placeholder/AnimationCall.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ...): dev.tarkan.titlemanager.engine.placeholder/AnimationCall // dev.tarkan.titlemanager.engine.placeholder/AnimationCall.copy|copy(kotlin.String;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.engine.placeholder/AnimationCall.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.engine.placeholder/AnimationCall.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.engine.placeholder/AnimationCall.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.engine.placeholder/Evaluation { // dev.tarkan.titlemanager.engine.placeholder/Evaluation|null[0]
+    final fun <#A1: kotlin/Any> display(dev.tarkan.titlemanager.engine.placeholder/Placeholder<#A1>): dev.tarkan.titlemanager.engine.text/RichText? // dev.tarkan.titlemanager.engine.placeholder/Evaluation.display|display(dev.tarkan.titlemanager.engine.placeholder.Placeholder<0:0>){0§<kotlin.Any>}[0]
+    final fun <#A1: kotlin/Any> value(dev.tarkan.titlemanager.engine.placeholder/Placeholder<#A1>): #A1? // dev.tarkan.titlemanager.engine.placeholder/Evaluation.value|value(dev.tarkan.titlemanager.engine.placeholder.Placeholder<0:0>){0§<kotlin.Any>}[0]
+    final fun dependencies(): kotlin.collections/Set<dev.tarkan.titlemanager.engine.placeholder/Request> // dev.tarkan.titlemanager.engine.placeholder/Evaluation.dependencies|dependencies(){}[0]
+}
+
+final class dev.tarkan.titlemanager.engine.placeholder/Literal : dev.tarkan.titlemanager.engine.placeholder/Expression { // dev.tarkan.titlemanager.engine.placeholder/Literal|null[0]
+    constructor <init>(kotlin/String) // dev.tarkan.titlemanager.engine.placeholder/Literal.<init>|<init>(kotlin.String){}[0]
+
+    final val text // dev.tarkan.titlemanager.engine.placeholder/Literal.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.tarkan.titlemanager.engine.placeholder/Literal.text.<get-text>|<get-text>(){}[0]
+
+    final fun component1(): kotlin/String // dev.tarkan.titlemanager.engine.placeholder/Literal.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): dev.tarkan.titlemanager.engine.placeholder/Literal // dev.tarkan.titlemanager.engine.placeholder/Literal.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.engine.placeholder/Literal.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.engine.placeholder/Literal.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.engine.placeholder/Literal.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.engine.placeholder/Request { // dev.tarkan.titlemanager.engine.placeholder/Request|null[0]
+    constructor <init>(kotlin/String) // dev.tarkan.titlemanager.engine.placeholder/Request.<init>|<init>(kotlin.String){}[0]
+    constructor <init>(kotlin/String, kotlin/String?) // dev.tarkan.titlemanager.engine.placeholder/Request.<init>|<init>(kotlin.String;kotlin.String?){}[0]
+
+    final val argument // dev.tarkan.titlemanager.engine.placeholder/Request.argument|{}argument[0]
+        final fun <get-argument>(): kotlin/String? // dev.tarkan.titlemanager.engine.placeholder/Request.argument.<get-argument>|<get-argument>(){}[0]
+    final val name // dev.tarkan.titlemanager.engine.placeholder/Request.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.tarkan.titlemanager.engine.placeholder/Request.name.<get-name>|<get-name>(){}[0]
+
+    final fun component1(): kotlin/String // dev.tarkan.titlemanager.engine.placeholder/Request.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.tarkan.titlemanager.engine.placeholder/Request.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ...): dev.tarkan.titlemanager.engine.placeholder/Request // dev.tarkan.titlemanager.engine.placeholder/Request.copy|copy(kotlin.String;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.engine.placeholder/Request.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.engine.placeholder/Request.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.engine.placeholder/Request.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.engine.placeholder/Variable : dev.tarkan.titlemanager.engine.placeholder/Expression { // dev.tarkan.titlemanager.engine.placeholder/Variable|null[0]
+    constructor <init>(kotlin/String, kotlin/String?) // dev.tarkan.titlemanager.engine.placeholder/Variable.<init>|<init>(kotlin.String;kotlin.String?){}[0]
+
+    final val data // dev.tarkan.titlemanager.engine.placeholder/Variable.data|{}data[0]
+        final fun <get-data>(): kotlin/String? // dev.tarkan.titlemanager.engine.placeholder/Variable.data.<get-data>|<get-data>(){}[0]
+    final val id // dev.tarkan.titlemanager.engine.placeholder/Variable.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.tarkan.titlemanager.engine.placeholder/Variable.id.<get-id>|<get-id>(){}[0]
+
+    final fun component1(): kotlin/String // dev.tarkan.titlemanager.engine.placeholder/Variable.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.tarkan.titlemanager.engine.placeholder/Variable.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ...): dev.tarkan.titlemanager.engine.placeholder/Variable // dev.tarkan.titlemanager.engine.placeholder/Variable.copy|copy(kotlin.String;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.engine.placeholder/Variable.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.engine.placeholder/Variable.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.engine.placeholder/Variable.toString|toString(){}[0]
+}
+
+final fun <#A: kotlin/Any, #B: kotlin/Any> dev.tarkan.titlemanager.engine.placeholder/mapPlaceholder(dev.tarkan.titlemanager.engine.placeholder/Placeholder<#A>, kotlin/Function1<#A, #B?>): dev.tarkan.titlemanager.engine.placeholder/Placeholder<#B> // dev.tarkan.titlemanager.engine.placeholder/mapPlaceholder|mapPlaceholder(dev.tarkan.titlemanager.engine.placeholder.Placeholder<0:0>;kotlin.Function1<0:0,0:1?>){0§<kotlin.Any>;1§<kotlin.Any>}[0]
+final fun <#A: kotlin/Any> dev.tarkan.titlemanager.engine.placeholder/constant(#A): dev.tarkan.titlemanager.engine.placeholder/Placeholder<#A> // dev.tarkan.titlemanager.engine.placeholder/constant|constant(0:0){0§<kotlin.Any>}[0]
+final fun dev.tarkan.titlemanager.engine.placeholder/dependencies(dev.tarkan.titlemanager.engine.placeholder/Evaluation): kotlin/Array<dev.tarkan.titlemanager.engine.placeholder/Request> // dev.tarkan.titlemanager.engine.placeholder/dependencies|dependencies(dev.tarkan.titlemanager.engine.placeholder.Evaluation){}[0]
+final fun dev.tarkan.titlemanager.engine.placeholder/placeholder(kotlin/String, kotlin/String? = ...): dev.tarkan.titlemanager.engine.placeholder/Placeholder<kotlin/Any> // dev.tarkan.titlemanager.engine.placeholder/placeholder|placeholder(kotlin.String;kotlin.String?){}[0]

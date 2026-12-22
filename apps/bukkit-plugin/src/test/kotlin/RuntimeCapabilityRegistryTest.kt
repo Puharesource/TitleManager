@@ -1,8 +1,8 @@
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityRegistry
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeCapabilityRegistry
 import io.mockk.every
 import io.mockk.mockk
 import net.kyori.adventure.text.Component
@@ -22,7 +22,7 @@ class RuntimeCapabilityRegistryTest {
         assertEquals("bukkit-api (1.20.4)", capabilities.versionModule)
         assertEquals(
             "title=main-thread, actionbar=main-thread, player-list=main-thread, sidebar=main-thread",
-            capabilities.versionModuleThreading
+            capabilities.versionModuleThreading,
         )
         assertTrue(capabilities.capabilities.any { it.name == "titles" && it.status == "available" })
         assertTrue(capabilities.capabilities.any { it.name == "direct-nms" && it.status == "unavailable" })

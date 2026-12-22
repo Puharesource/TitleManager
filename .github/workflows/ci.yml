@@ -36,6 +36,23 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+
+      - name: Install Doctor tools
+        run: |
+          python3 -m venv build/native-tools
+          build/native-tools/bin/python -m pip install -r scripts/doctor/requirements.txt
+          echo "$PWD/build/native-tools/bin" >> "$GITHUB_PATH"
+          (cd website && bun install --frozen-lockfile)
+
+      - name: Verify SQLite JDBC and reject a modified copy
+        run: scripts/test-dependency-verification.sh
+
+      - name: Check CodeQL extraction reporting
+        run: python3 .github/scripts/test_codeql_coverage.py
+
       - name: Check HUD performance comparison rules
         run: python3 .github/scripts/test_compare_hud.py
 
@@ -47,8 +64,30 @@ jobs:
           GITHUB_REF_TYPE=branch GITHUB_REF_NAME=main python3 .github/scripts/derive-release-context.py |
             sed -n 's/^release_tag=/TITLEMANAGER_RELEASE_TAG=/p' >> "$GITHUB_ENV"
 
-      - name: Verify (including deterministic HUD work and packet counts)
-        run: ./gradlew check buildDocsSite preparePluginReleaseJar prepareHudDesigner :apps:hud-simulation:bundleHudViewer
+      - name: Verify with Doctor (including full Gradle check)
+        env:
+          TARGET: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/doctor/main.py check --target "$TARGET"
+
+      - name: Preserve Kotlin findings
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: detekt
+          path: build/reports/detekt.json
+          if-no-files-found: error
+
+      - name: Exercise Doctor in disposable repositories
+        run: |
+          python3 scripts/doctor/test_scope.py
+          python3 scripts/doctor/test_native.py
+          python3 scripts/doctor/test_doctor.py
+
+      - name: Verify published libraries, packaged plugin and failing contract fixtures
+        run: python3 scripts/contracts/check.py
+
+      - name: Package verified outputs
+        run: ./gradlew buildDocsSite preparePluginReleaseJar prepareHudDesigner :testing:hud-simulation:bundleHudViewer
 
       - name: Check offline YAML completion against the packaged release
         run: node docs/site/scripts/schema-package.test.mjs "build/distributions/titlemanager-schemas-${TITLEMANAGER_RELEASE_TAG}.zip"
@@ -62,9 +101,9 @@ jobs:
       - name: Repeat the HUD matrix and shared JVM and browser client tests offline
         run: |
           time ./gradlew --offline \
-            :apps:hud-simulation:test --rerun \
-            :modules:hud-client:jvmTest --rerun \
-            :modules:hud-client:jsNodeTest --rerun
+            :testing:hud-simulation:test --rerun \
+            :testing:hud-client:jvmTest --rerun \
+            :testing:hud-client:jsNodeTest --rerun
 
   performance:
     if: github.event_name == 'pull_request'
@@ -83,7 +122,7 @@ jobs:
         working-directory: candidate
         run: |
           paths=$(git diff --no-renames --name-only "$BASE" HEAD -- . \
-            ':(exclude)docs/**' ':(exclude)apps/web-viewer/**' ':(exclude)apps/load-test/**' ':(exclude).agents/**' \
+            ':(exclude)docs/**' ':(exclude)apps/web-viewer/**' ':(exclude)testing/load-test/**' ':(exclude).agents/**' \
             ':(exclude,glob)*.md' ':(exclude)animation-gifs/**')
           if [[ -n "$paths" ]]; then
             echo "measure=true" >> "$GITHUB_OUTPUT"
@@ -117,7 +156,8 @@ jobs:
           options=(--require-shipped)
           # Check history so removing the task cannot silently switch off the baseline.
           history=$(git -C target log -1 --format=%H -- .github/hud-limits.json \
-            apps/hud-simulation/src/main/kotlin/HudBenchmark.kt)
+            apps/hud-simulation/src/main/kotlin/HudBenchmark.kt \
+            testing/hud-simulation/src/main/kotlin/HudBenchmark.kt)
           if [[ -z "$history" ]]; then
             options+=(--bootstrap)
           else
@@ -130,7 +170,9 @@ jobs:
             role=${run%-*}
             echo "::group::$run"
             (cd "$role" && ./gradlew hudBenchmark -PbenchmarkPlayers=100 -PbenchmarkWarmups=3 -PbenchmarkSamples=3) </dev/null
-            mv "$role/apps/hud-simulation/build/reports/hud-benchmark.json" "reports/$run.json"
+            area=testing
+            if [[ -f "$role/apps/hud-simulation/build.gradle.kts" ]]; then area=apps; fi
+            mv "$role/$area/hud-simulation/build/reports/hud-benchmark.json" "reports/$run.json"
             jq -e --arg sha "$(git -C "$role" rev-parse HEAD)" '
               .revision == $sha and .warmups == 3 and .ticks == 60 and
               all(.workloads[]; (.samples | length) == 3 and
