@@ -17,7 +17,6 @@ import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import org.bukkit.entity.Player
 import java.lang.ref.WeakReference
 import java.util.UUID
-import kotlin.time.TimeMark
 
 internal class PlayerWelcomes(
     private val plugin: TitleManagerPlugin,
@@ -59,7 +58,7 @@ internal class PlayerWelcomes(
 
     private fun greet(player: Player, context: WelcomeContext) {
         if (!context.enabled) return
-        val start = plugin.elapsedTimeSource.markNow()
+        val start = plugin.nanoTime()
         val uuid = player.uniqueId
         val connection = contexts.current(player) ?: return
         if (plugin.server.getPlayer(uuid) !== player) return
@@ -102,7 +101,7 @@ internal class PlayerWelcomes(
         player: Player,
         private val path: String,
         private val visit: WelcomeVisit<DisplayMessage>,
-        private val start: TimeMark,
+        private val start: Long,
     ) : Runnable,
         WelcomeDelivery<DisplayMessage> {
         val connection = WeakReference(player)
@@ -118,7 +117,7 @@ internal class PlayerWelcomes(
         }
 
         override fun run() {
-            if (!visit.advance(++ticks, start.elapsedNow().inWholeMilliseconds, this)) finish()
+            if (!visit.advance(++ticks, plugin.elapsedMillisSince(start), this)) finish()
         }
 
         private fun finish() {

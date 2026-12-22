@@ -34,8 +34,7 @@ open class SimulatedPlugin : TitleManagerPlugin() {
 
     override fun createAsyncDispatcher() = simulation.dispatcher
 
-    override fun elapsedMilliseconds() = simulation.elapsedMillis
-    override val elapsedTimeSource get() = simulation.elapsedTimeSource
+    override fun nanoTime() = simulation.elapsedMillis * 1_000_000
 
     // Replaying the same schedule must give the same choices even if another schedule is added.
     override fun announcementSeed(scheduleId: String) = scheduleId.hashCode().toLong()

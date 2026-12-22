@@ -80,6 +80,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 import dev.tarkan.titlemanager.time.units.seconds as elapsedSeconds
@@ -105,9 +106,27 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
     }
 
     open class FixedClockPlugin : TitleManagerPlugin() {
-        override val elapsedTimeSource = TestTimeSource()
+        val elapsedTimeSource = TestTimeSource()
+        private val epoch = elapsedTimeSource.markNow()
+        override fun nanoTime() = epoch.elapsedNow().inWholeNanoseconds
         var wallTime = Instant.parse("2027-12-24T16:30:00Z")
         override fun serverClock(): Clock = Clock.fixed(wallTime, ZoneId.systemDefault())
+    }
+
+    @Test
+    fun `display timers wait a full millisecond across a clock boundary`() {
+        MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(FixedClockPlugin::class.java)
+            plugin.elapsedTimeSource += 999_999.nanoseconds
+            val start = plugin.nanoTime()
+            plugin.elapsedTimeSource += 999_999.nanoseconds
+            assertEquals(0L, plugin.elapsedMillisSince(start))
+            plugin.elapsedTimeSource += 1.nanoseconds
+            assertEquals(1L, plugin.elapsedMillisSince(start))
+        } finally {
+            MockBukkit.unmock()
+        }
     }
 
     @Test

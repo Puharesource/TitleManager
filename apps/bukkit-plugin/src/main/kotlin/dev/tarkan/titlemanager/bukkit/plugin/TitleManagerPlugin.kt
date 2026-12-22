@@ -582,8 +582,6 @@ open class TitleManagerPlugin : JavaPlugin() {
         }
     }
 
-    open val elapsedTimeSource: kotlin.time.TimeSource get() = kotlin.time.TimeSource.Monotonic
-
     open fun welcomeSeed(player: java.util.UUID, context: String): Long? = null
 
     open val welcomeVariant: String? get() = null
@@ -601,7 +599,12 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     // An Announcement or Countdown command may produce neither chat feedback nor a HUD packet.
     protected open fun commandSucceeded() = Unit
-    open fun elapsedMilliseconds(): Long = System.nanoTime() / 1_000_000
+
+    open fun nanoTime(): Long = System.nanoTime()
+    fun elapsedMilliseconds(): Long = nanoTime() / 1_000_000
+
+    // Subtract before truncation so a timer never fires at a partial millisecond.
+    internal fun elapsedMillisSince(startNanos: Long): Long = (nanoTime() - startNanos) / 1_000_000
 
     protected open fun serverClock(): Clock = Clock.systemDefaultZone()
 

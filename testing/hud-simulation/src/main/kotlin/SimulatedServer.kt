@@ -113,7 +113,6 @@ abstract class SimulatedServer : ServerMock() {
     }
 
     private val clock = TestCoroutineScheduler()
-    val elapsedTimeSource get() = clock.timeSource
     internal val elapsedMillis get() = clock.currentTime
     private val worker = StandardTestDispatcher(clock)
     private var resumeAt = 0L

@@ -22,7 +22,8 @@ import java.util.logging.Level
 internal class OwnedCountdowns(private val plugin: TitleManagerPlugin, wallClock: Clock) {
     private data class Key(val id: String, val playerId: UUID?)
 
-    private val scheduler = CountdownScheduler(plugin, wallClock)
+    // Connection events reach this registry even when no plugin has created a timer.
+    private val scheduler by lazy { CountdownScheduler(plugin, wallClock) }
     private val owners = IdentityHashMap<Plugin, MutableMap<Key, Handle>>()
     private val personal = mutableMapOf<UUID, MutableSet<Handle>>()
 

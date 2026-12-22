@@ -29,9 +29,9 @@ class CountdownService(
     previous: CountdownService? = null,
 ) : Listener,
     AutoCloseable {
-    internal class ServerClock(plugin: TitleManagerPlugin, private val wallClock: Clock) : CountdownClock {
-        private val enabled = plugin.elapsedTimeSource.markNow()
-        override val elapsedMillis get() = enabled.elapsedNow().inWholeMilliseconds
+    internal class ServerClock(private val plugin: TitleManagerPlugin, private val wallClock: Clock) : CountdownClock {
+        private val enabled = plugin.nanoTime()
+        override val elapsedMillis get() = plugin.elapsedMillisSince(enabled)
         override var serverTicks = 0L
         override val epochMillis get() = wallClock.millis()
     }

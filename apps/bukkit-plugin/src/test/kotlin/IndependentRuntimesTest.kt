@@ -13,7 +13,9 @@ import kotlin.time.Duration.Companion.seconds as elapsedSeconds
 
 class IndependentRuntimesTest {
     open class Host : TitleManagerPlugin() {
-        override val elapsedTimeSource = TestTimeSource()
+        val elapsedTimeSource = TestTimeSource()
+        private val epoch = elapsedTimeSource.markNow()
+        override fun nanoTime() = epoch.elapsedNow().inWholeNanoseconds
     }
 
     private fun start(name: String): Host {

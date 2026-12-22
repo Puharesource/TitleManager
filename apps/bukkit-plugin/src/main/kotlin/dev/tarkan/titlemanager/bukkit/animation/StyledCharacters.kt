@@ -56,6 +56,27 @@ internal fun List<Component>.window(start: Int, width: Int): Component {
     return result.build().compact()
 }
 
+/**
+ * A literal loop has no viewer inputs. Share its plan and only the last selection,
+ * so long animations never retain a component tree for every frame. Each playback
+ * still selects its own position, including after a stall or a later join.
+ */
+internal class SharedCharacterCycle(plan: List<TimedItem<() -> HudFrame>>) {
+    private var last: (() -> HudFrame)? = null
+    private lateinit var frame: HudFrame
+
+    val frames = plan.map { (timing, render) -> TimedItem(timing) { sample(render) } }
+
+    @Synchronized
+    private fun sample(render: () -> HudFrame): HudFrame {
+        if (render !== last) {
+            frame = render()
+            last = render
+        }
+        return frame
+    }
+}
+
 /** Build only the frame being displayed, including when a caller samples a timeline. */
 internal class CharacterAnimation(
     private val readsPlayer: Boolean = false,

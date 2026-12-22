@@ -209,19 +209,20 @@ internal class BuiltInPlaceholders(
     inner class Inputs(val player: Player, private val configured: Boolean) :
         VariableUpdates(),
         Closeable {
-        private var time: MutableStateFlow<Lazy<String>>? = null
-        private val values = mutableMapOf<String, Flow<String>>()
+        private val values = mutableMapOf<String, MutableStateFlow<Lazy<String>>>()
         private val streams = mutableMapOf<InputKey<*>, MutableStateFlow<Lazy<String>>>()
 
-        override fun updates(id: String, data: String?): Flow<String>? = if (id == "online-players" && config.usingBungeeCord && !data.isNullOrBlank()) null else values[id]
+        private fun bound(id: String, data: String?) = if (id == "online-players" && config.usingBungeeCord && !data.isNullOrBlank()) null else values[id]
 
-        // Elapsed playback samples the same immutable snapshot as a flow subscriber.
-        fun current(id: String, data: String?): String? {
-            if (updates(id, data) == null) return null
-            if (id == "server-time") return time?.value?.value
-            val key = definitions[id]?.bind(player) ?: return null
-            return streams[key]?.value?.value
-        }
+        // Only collectors need a distinct flow. Sampled displays read the same snapshot
+        // directly, including after move() transfers its subscription to another world.
+        fun current(id: String, data: String?): String? = bound(id, data)?.value?.value
+
+        override fun updates(id: String, data: String?): Flow<String>? = bound(id, data)?.map {
+            // Configured replacements cannot inject external requests. Raw API Player lists
+            // historically expand tokens supplied by a display name.
+            if (configured) it.value.replace('%', LITERAL_PERCENT) else it.value
+        }?.distinctUntilChanged()
 
         // Classify while binding on the server thread. Display names, world names,
         // aliases and animations can introduce tokens after the initial frame.
@@ -261,12 +262,7 @@ internal class BuiltInPlaceholders(
                 if (key.scope is World) worldSubscribers.add(this)
                 inputFor(key).subscribe()
             }
-            if (id == "server-time") time = stream
-            // Configured replacements cannot inject external requests. Raw API Player lists
-            // historically expand tokens supplied by a display name.
-            values[id] = stream.map {
-                if (configured) it.value.replace('%', LITERAL_PERCENT) else it.value
-            }.distinctUntilChanged()
+            values[id] = stream
             return if (definition.roster) Refresh.ROSTER else definition.refresh(player)
         }
 

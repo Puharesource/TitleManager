@@ -29,7 +29,6 @@ import java.io.Closeable
 import java.lang.ref.WeakReference
 import java.util.UUID
 import java.util.WeakHashMap
-import kotlin.time.TimeMark
 
 class AnnouncerService internal constructor(
     private val plugin: TitleManagerPlugin,
@@ -47,9 +46,9 @@ class AnnouncerService internal constructor(
     private val direct = mutableListOf<Activation>()
     private var updateTask: BukkitTask? = null
     private var closed = false
-    private val epoch: TimeMark = plugin.elapsedTimeSource.markNow()
+    private val epoch: Long = plugin.nanoTime()
     private var tick = 0L
-    private fun now() = AnnouncementTime(tick, epoch.elapsedNow().inWholeMilliseconds)
+    private fun now() = AnnouncementTime(tick, plugin.elapsedMillisSince(epoch))
 
     private val tasks = mutableListOf<BukkitTask>()
     private val indexesByAnnouncement = mutableMapOf<String, Int>()

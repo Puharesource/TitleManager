@@ -251,7 +251,8 @@ internal class MiniMessageAnimations(
     ): CharacterAnimation {
         if ('%' !in source && !iconReference.containsMatchIn(source)) {
             val text = format.parseComponent(source, namedStyles).characters()
-            return CharacterAnimation { _, loop -> frames(text, loop) }
+            val cycle by lazy { SharedCharacterCycle(frames(text, true)) }
+            return CharacterAnimation { _, loop -> if (loop) cycle.frames else frames(text, false) }
         }
         val line = IntermediaryParsedAnimationLine(Timing.default, source)
         val template = parse(line, format, requireAvailable, line.parseVariables())

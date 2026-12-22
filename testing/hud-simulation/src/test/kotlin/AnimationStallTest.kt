@@ -11,6 +11,32 @@ class AnimationStallTest {
     )
 
     @Test
+    fun `a shared shine resumes once per viewer at each original offset`() {
+        val inputs = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: mixed",
+            "player-list.yml" to "header: '\${shine:[0;1;0][&3;&b]ABCDE}'\nfooter: '%{name}'\nupdateIntervalMilliseconds: 50",
+            "scoreboard.yml" to "enabled: false",
+        )
+        val trace = withViewerFiles(inputs) { folder ->
+            scenario("1.20.4", folder, pauseWorkersDuringLag = true) {
+                join("Alice")
+                join("Bob")
+                advanceTo(1)
+                join("Carol")
+                advanceTo(2)
+                timing(lagMillis = 100)
+                advanceTo(3)
+                for (name in listOf("Alice", "Bob", "Carol")) {
+                    val display = client(name).apply { playerListOpen = true }.playerList!!
+                    assertEquals(if (name == "Carol") "§bABC§3DE" else "§3A§bBCD§3E", display.header)
+                    assertEquals(name, display.footer)
+                }
+            }
+        }
+        assertEquals(3, trace.work(3L..3, display = Display.PLAYER_LIST).packets)
+    }
+
+    @Test
     fun `the shipped highlight and a personalized reveal match browser playback after a pause`() {
         val asset = checkNotNull(javaClass.getResource("/DefaultAnimations/left-to-right.txt")).readText()
         val inputs = mapOf(

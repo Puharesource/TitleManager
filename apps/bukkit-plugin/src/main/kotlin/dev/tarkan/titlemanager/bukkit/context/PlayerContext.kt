@@ -112,7 +112,6 @@ import java.lang.ref.WeakReference
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.time.TimeMark
 import dev.tarkan.titlemanager.engine.text.RichText as PortableText
 import dev.tarkan.titlemanager.minecraft.hud.title.Title as PortableTitle
 
@@ -486,19 +485,19 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
     // Read live timelines only on the server thread. A job owns its task through replacement and reload.
     private suspend fun onDisplayTicks(interval: Long = 0, immediate: Boolean = false, update: (Long) -> Boolean) = suspendCancellableCoroutine<Unit> { continuation ->
-        val first = if (immediate) plugin.elapsedTimeSource.markNow() else null
+        val first = if (immediate) plugin.nanoTime() else null
         if (immediate && !update(0L)) {
             continuation.resumeWith(Result.success(Unit))
             return@suspendCancellableCoroutine
         }
         val timer = object : BukkitRunnable() {
-            private var start: TimeMark? = first
+            private var start: Long? = first
             private var last = -interval
 
             override fun run() {
                 if (!continuation.isActive) return
-                val origin = start ?: plugin.elapsedTimeSource.markNow().also { start = it }
-                val elapsed = origin.elapsedNow().inWholeMilliseconds
+                val origin = start ?: plugin.nanoTime().also { start = it }
+                val elapsed = plugin.elapsedMillisSince(origin)
                 if (elapsed - last < interval) return
                 last = elapsed
                 val previous = sampling
@@ -1871,7 +1870,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         private val requests: ExternalRefresh.Window? = null,
         private val source: String? = null,
     ) {
-        private var start: TimeMark = plugin.elapsedTimeSource.markNow()
+        private var start: Long = plugin.nanoTime()
         private val timeline by lazy {
             AnimationTimeline.fromTimedItems(
                 animation.singleIterationRenderers(this@PlayerContext, loop),
@@ -1886,11 +1885,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         private var sampled: HudFrame? = null
 
         fun restart() {
-            start = plugin.elapsedTimeSource.markNow()
+            start = plugin.nanoTime()
         }
 
         fun currentText(): HudFrame {
-            val elapsed = start.elapsedNow().inWholeMilliseconds
+            val elapsed = plugin.elapsedMillisSince(start)
             val period = timeline.totalMilliseconds
             val position = if (loop && period != null && period > 0) elapsed % period else elapsed
             val selected = timeline.latestFrameAtOrBefore(position) ?: return HudFrame("")
@@ -1995,7 +1994,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     private inner class ActionbarTimer(private val display: ActionbarDisplay) : Runnable {
         var lastSent: Component? = null
         private var lastSample = 0L
-        private val start = plugin.elapsedTimeSource.markNow()
+        private val start = plugin.nanoTime()
         private val timeline = ActionbarTimeline()
 
         // The native frame producer already runs in an observed session. Managed playback
@@ -2012,7 +2011,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
         fun remaining(): TitleManagerDuration? = when (val lifetime = display.lifetime) {
             ActionbarLifetime.Native -> TitleManagerDuration.milliseconds(
-                nativeRemaining(start.elapsedNow().inWholeMilliseconds),
+                nativeRemaining(plugin.elapsedMillisSince(start)),
             )
 
             ActionbarLifetime.Persistent -> null
@@ -2021,7 +2020,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
                 TitleManagerDuration.Clock.TICKS -> TitleManagerDuration.ticks((lifetime.duration.quantity - ticks).coerceAtLeast(0))
 
                 TitleManagerDuration.Clock.ELAPSED -> TitleManagerDuration.milliseconds(
-                    (lifetime.duration.quantity - start.elapsedNow().inWholeMilliseconds).coerceAtLeast(0),
+                    (lifetime.duration.quantity - plugin.elapsedMillisSince(start)).coerceAtLeast(0),
                 )
             }
         }
@@ -2029,7 +2028,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         fun resume() = update(resuming = true)
 
         fun present(frame: Component, nativeFrame: Boolean = false) {
-            val elapsed = start.elapsedNow().inWholeMilliseconds
+            val elapsed = plugin.elapsedMillisSince(start)
             if (nativeFrame) timeline.nativeFrame(elapsed)
             if (!actionbarSuspended) {
                 runtimeVersionModule.sendActionBar(player, delivery(frame, "Actionbar", plugin.hudFormatting.modernColors))
@@ -2053,7 +2052,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         private fun update(resuming: Boolean) {
             if (visibleActionbar !== display || display.timer !== this) return
             val lifetime = display.lifetime
-            val elapsed = start.elapsedNow().inWholeMilliseconds
+            val elapsed = plugin.elapsedMillisSince(start)
             if (lifetime == ActionbarLifetime.Native) {
                 updateNative(elapsed, resuming)
             } else if (lifetime is ActionbarLifetime.Timed && expired(lifetime.duration, elapsed)) {

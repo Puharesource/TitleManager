@@ -340,7 +340,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
 
     private fun reconcile(context: PlayerContext, samples: MutableMap<Activation, BossBarSample>) {
         val player = context.player.uniqueId
-        val desired = select(context)
+        val desired = if (active.isEmpty()) emptyList() else select(context)
         val previous = visible.remove(player).orEmpty()
         if (desired.isNotEmpty()) visible[player] = desired.associate { it.identity to it.activation }
 
@@ -410,7 +410,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         internal val startedOrder = sequence++
         private var ticks = 0L
         private var lastRefresh = 0L
-        private val started = plugin.elapsedTimeSource.markNow()
+        private val started = plugin.nanoTime()
         private val views = mutableMapOf<UUID, View>()
         private var firstVisible: (() -> Unit)? = null
 
@@ -544,12 +544,12 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             TitleManagerDuration.Clock.TICKS -> TitleManagerDuration.ticks((duration.quantity - ticks).coerceAtLeast(0))
 
             TitleManagerDuration.Clock.ELAPSED -> TitleManagerDuration.milliseconds(
-                (duration.quantity - started.elapsedNow().inWholeMilliseconds).coerceAtLeast(0),
+                (duration.quantity - plugin.elapsedMillisSince(started)).coerceAtLeast(0),
             )
         }
 
         internal fun sample() = BossBarSample(
-            started.elapsedNow().inWholeMilliseconds,
+            plugin.elapsedMillisSince(started),
             ticks,
             duration?.let { 100.0 * checkNotNull(remaining).quantity / it.quantity },
         )
