@@ -425,7 +425,7 @@ dependencies {
     testImplementation(libs.mockbukkit)
     testImplementation(libs.vault.api)
     testImplementation(libs.placeholderapi)
-    testImplementation("com.networknt:json-schema-validator:1.5.6")
+    testImplementation("com.networknt:json-schema-validator:3.0.9")
 }
 
 kotlin {
