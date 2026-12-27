@@ -42,11 +42,14 @@ internal class CountdownPlaceholder(data: String) : StringDataVariablePlaceholde
         }
         return when (field) {
             "seconds" -> DurationFormatter.SECONDS.formatRemaining(reading.remaining).let { PlaceholderValue(it, it.toBigDecimal()) }
+
             "percentage" -> {
                 val percent = reading.progress.toBigDecimal().movePointRight(2)
                 PlaceholderValue(percent.setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString(), percent)
             }
+
             "elapsed" -> PlaceholderValue(formatter.formatElapsed(reading.elapsed))
+
             else -> PlaceholderValue(formatter.formatRemaining(reading.remaining))
         }
     }

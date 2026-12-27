@@ -1,0 +1,4 @@
+name: Arena
+main: arena.Arena
+version: '1'
+api-version: '1.21'

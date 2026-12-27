@@ -26,7 +26,7 @@ private object ServiceLoadedRuntimeModule : RuntimeVersionModule {
     override val displayName = id
     override val threadingPolicy = RuntimeThreadingPolicy.mainThreadOnly()
     override val capabilities = listOf(
-        DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.AVAILABLE, "test module")
+        DiagnosticsStatus(RuntimeCapability.TITLES, RuntimeCapabilityStatus.AVAILABLE, "test module"),
     )
 
     override fun sendTitleTimes(player: Player, times: Title.Times) = Unit

@@ -1,22 +1,45 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import com.charleskorn.kaml.Yaml
-import com.charleskorn.kaml.decodeFromStream
+import com.charleskorn.kaml.YamlMap
 import com.charleskorn.kaml.yamlMap
 import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.engine.animation.AnimationEngine
+import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
+import dev.tarkan.titlemanager.minecraft.authoring.AnnouncementSource
+import dev.tarkan.titlemanager.minecraft.authoring.BossBarSource
+import dev.tarkan.titlemanager.minecraft.authoring.CountdownSource
+import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
+import dev.tarkan.titlemanager.minecraft.authoring.ExtensionSettings
+import dev.tarkan.titlemanager.minecraft.authoring.MessageLibrary
+import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
+import dev.tarkan.titlemanager.minecraft.authoring.SidebarSource
+import dev.tarkan.titlemanager.minecraft.authoring.SourceException
+import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
+import dev.tarkan.titlemanager.minecraft.authoring.SplitWelcomeSource
+import dev.tarkan.titlemanager.minecraft.authoring.WelcomeSource
+import dev.tarkan.titlemanager.minecraft.formatting.TextMode
+import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import dev.tarkan.titlemanager.text.InlineObject
-import kotlinx.serialization.decodeFromString
 import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.*
+import kotlin.io.path.createDirectories
+import kotlin.io.path.createFile
+import kotlin.io.path.exists
+import kotlin.io.path.fileSize
+import kotlin.io.path.isDirectory
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.walk
 
 open class ConfigurationException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
 
 class ConfigurationLoadException(
     val fileName: String,
-    cause: Throwable
+    cause: Throwable,
 ) : ConfigurationException("Failed to load configuration file '$fileName': ${cause.message}", cause)
 
 class UnsupportedLegacyFeatureException(message: String) : ConfigurationException(message)
@@ -32,11 +55,13 @@ class PluginConfigurationResourceProvider(private val plugin: TitleManagerPlugin
 class ConfigurationManager private constructor(
     private val resourceProvider: ConfigurationResourceProvider,
     private val dataFolder: Path,
-    transformations: CustomTransformations?
+    transformations: CustomTransformations?,
+    private val engine: AnimationEngine?,
 ) {
-    constructor(resourceProvider: ConfigurationResourceProvider, dataFolder: Path) : this(resourceProvider, dataFolder, null)
+    constructor(resourceProvider: ConfigurationResourceProvider, dataFolder: Path) : this(resourceProvider, dataFolder, null, null)
+    constructor(resourceProvider: ConfigurationResourceProvider, dataFolder: Path, engine: AnimationEngine) : this(resourceProvider, dataFolder, null, engine)
     constructor(plugin: TitleManagerPlugin, dataFolder: Path) :
-        this(PluginConfigurationResourceProvider(plugin), dataFolder, plugin.transformations)
+        this(PluginConfigurationResourceProvider(plugin), dataFolder, plugin.transformations, null)
 
     internal companion object {
         const val ADVANCED_CONFIGURATION_FILE_NAME = ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME
@@ -54,84 +79,117 @@ class ConfigurationManager private constructor(
         val CONFIGURATION_FILE_NAMES = ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES
     }
 
+    internal val sources = ConfigurationSources()
+    internal val transformationIds = transformations?.identities().orEmpty()
+    internal val inputs = ConfigurationInputs(dataFolder)
+    internal val sidebarFile = inputs[SCOREBOARD_CONFIGURATION_FILE_NAME]
+    internal val announcementsFile = inputs[ANNOUNCER_CONFIGURATION_FILE_NAME]
+    internal val integrationsFile = inputs[HOOKS_CONFIGURATION_FILE_NAME]
     internal val namedStyles: NamedStyles
     internal val retiredAdvancedSettings: List<String>
     val advancedConfiguration: AdvancedConfiguration
     val playerListConfiguration: PlayerListConfiguration
     val placeholderConfiguration: PlaceholderConfiguration
     internal val welcomes: WelcomeCatalog?
-    val welcomeTitleConfiguration: WelcomeTitleConfiguration
+    val welcomeTitleConfiguration: SplitTitles
     val actionbarConfiguration: ActionbarConfiguration
     val bossBarsConfiguration: BossBarsConfiguration
-    val welcomeActionbarConfiguration: WelcomeActionbarConfiguration
-    val scoreboardConfiguration: ScoreboardConfiguration
+    val welcomeActionbarConfiguration: SplitActionbars
+    internal val loadedSidebar: ScoreboardConfiguration?
+    internal val sidebarLimit: SourceException?
+    val scoreboardConfiguration get() = loadedSidebar ?: throw ConfigurationLoadException(sidebarFile, checkNotNull(sidebarLimit))
     val gradientsConfiguration: GradientsConfiguration
     val announcerConfiguration: AnnouncerConfiguration
     internal val announcements: AnnouncementCatalog
     val hooksConfiguration: HooksConfiguration
     val countdownsConfiguration: CountdownConfiguration
     internal val countdownMessages: Map<String, CountdownMessages>
+    internal val references = referenceValidator()
     internal val shadowSources = mutableSetOf<String>()
     internal val graphics = mutableSetOf<Pair<String, InlineObject>>()
+    private val sections = mutableMapOf<String, ExtensionSettings>()
+    val extensionSettings: Map<String, ExtensionSettings> get() = sections
+    internal val extensionDiagnostics get() = sections.values.flatMap { it.diagnostics }
     internal val warnings: List<String>
 
     init {
-        LegacyConfigurationMigrator(resourceProvider, dataFolder).migrateIfNeeded()
+        val migration = LegacyConfigurationMigrator(resourceProvider, dataFolder).migrateIfNeeded(inputs)
         rejectLegacyScriptsDirectory(dataFolder)
 
-        val existing = CONFIGURATION_FILE_NAMES.any {
-            val file = dataFolder.resolve(it)
-            file.isRegularFile() && file.fileSize() > 0
-        } || dataFolder.resolve("animations").let { it.isDirectory() && it.listDirectoryEntries("*.txt").isNotEmpty() }
+        val existing = inputs.supplied.isNotEmpty() || migration is LegacyConfigurationMigrationResult.Migrated ||
+            dataFolder.resolve("animations").let { it.isDirectory() && it.listDirectoryEntries("*.txt").isNotEmpty() }
         val welcome = dataFolder.resolve(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME)
         val styles = dataFolder.resolve(ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME)
         val fresh = !existing && !(styles.isRegularFile() && styles.fileSize() > 0)
         val unified = fresh || (welcome.exists() && welcome.fileSize() > 0)
         val (advanced, retired) = readConfiguration(ADVANCED_CONFIGURATION_FILE_NAME, existing) { file ->
-            val root = Yaml.default.parseToYamlNode(file.readText()).yamlMap
+            val root = settings(file)
             val retired = root.entries.keys.map { it.content }.filter { it in retiredAdvancedKeys }
             val active = root.copy(entries = root.entries.filterKeys { it.content !in retiredAdvancedKeys })
             Yaml.default.decodeFromYamlNode<AdvancedConfiguration>(active) to retired
         }
         retiredAdvancedSettings = retired
-        namedStyles = NamedStyles(dataFolder, advanced)
+        namedStyles = NamedStyles(dataFolder, advanced, ::settings)
         advancedConfiguration = advanced.copy(fontFallbacks = namedStyles.fallbacks)
         val legacy = advancedConfiguration.textFormat == TextFormat.LEGACY
-        playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME, legacy)
+        val mode = TextMode.valueOf(advancedConfiguration.textFormat.name)
+        playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME, legacy) { file ->
+            PlayerListConfiguration(PlayerListSource(readSource(file)).resolve(mode))
+        }
         placeholderConfiguration = readConfiguration(PLACEHOLDER_CONFIGURATION_FILE_NAME)
         placeholderConfiguration.transformations = transformations
-        actionbarConfiguration = readConfiguration(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, legacy)
-        bossBarsConfiguration = readConfiguration(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, legacy)
+        actionbarConfiguration = readConfiguration(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, legacy) { file ->
+            ActionbarConfiguration(ActionbarSource(readSource(file)).resolve(mode))
+        }
+        countdownsConfiguration = readConfiguration(ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME, false) { file ->
+            CountdownConfiguration(CountdownSource(readSource(file)))
+        }
+        bossBarsConfiguration = readConfiguration(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, legacy) { file ->
+            BossBarsConfiguration(BossBarSource(readSource(file)), countdownsConfiguration.design)
+        }
+        val library = MessageLibrary(actionbarConfiguration.design, bossBarsConfiguration.design, countdownsConfiguration.design)
+        val adapter = MessageAdapter(bossBarsConfiguration, actionbarConfiguration)
         if (unified) {
-            val file = readConfiguration<WelcomeConfiguration>(welcome.name)
-            welcomes = try {
-                WelcomeCatalog(file, bossBarsConfiguration, actionbarConfiguration)
-            } catch (error: Exception) {
-                throw ConfigurationLoadException(welcome.name, error)
+            welcomes = readConfiguration(welcome.name, false) {
+                WelcomeCatalog(WelcomeSource(readSource(it)).resolve(library), bossBarsConfiguration, adapter)
             }
             // Keep the non-null split configuration API and listeners inert without writing any files.
             val disabled = "enabled: false\nfirstJoin: {enabled: false}\nworlds: {}"
-            welcomeTitleConfiguration = Yaml.default.decodeFromString(disabled)
-            welcomeActionbarConfiguration = Yaml.default.decodeFromString(disabled)
+            val inactive = SplitWelcomeSource(YamlReader.read(welcome.name, disabled))
+            welcomeTitleConfiguration = SplitTitles(inactive.titles())
+            welcomeActionbarConfiguration = SplitActionbars(inactive.actionbars())
         } else {
             welcomes = null
-            welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME, legacy)
-            welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)
+            welcomeTitleConfiguration = readConfiguration(WELCOME_TITLE_CONFIGURATION_FILE_NAME, legacy) {
+                SplitTitles(SplitWelcomeSource(readSource(it)).titles())
+            }
+            welcomeActionbarConfiguration = readConfiguration(WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME, false) {
+                SplitActionbars(SplitWelcomeSource(readSource(it)).actionbars())
+            }
         }
-        scoreboardConfiguration = try {
-            ScoreboardConfiguration(readConfiguration(SCOREBOARD_CONFIGURATION_FILE_NAME, legacy), advancedConfiguration.textFormat, namedStyles)
-        } catch (error: IllegalArgumentException) {
-            throw ConfigurationLoadException(SCOREBOARD_CONFIGURATION_FILE_NAME, error)
+        // Keep reporting unrelated problems alongside legacy overflows. Never activate an invalid layout.
+        var limit: SourceException? = null
+        loadedSidebar = readConfiguration(sidebarFile, legacy) { file ->
+            val source = readSource(file)
+            try {
+                ScoreboardConfiguration(SidebarSource(source), advancedConfiguration.textFormat, namedStyles)
+            } catch (failure: SourceException) {
+                if (failure.diagnostic.code != "sidebar.limit" || !failure.location.path.endsWith("content") || !advancedConfiguration.usingConfig) throw failure
+                limit = failure
+                null
+            }
         }
+        sidebarLimit = limit
         gradientsConfiguration = readConfiguration(GRADIENTS_CONFIGURATION_FILE_NAME)
-        announcerConfiguration = readConfiguration(ANNOUNCER_CONFIGURATION_FILE_NAME, legacy)
-        announcements = try {
-            AnnouncementCatalog(announcerConfiguration, bossBarsConfiguration, actionbarConfiguration)
-        } catch (error: Exception) {
-            throw ConfigurationLoadException(ANNOUNCER_CONFIGURATION_FILE_NAME, error)
+        announcerConfiguration = readConfiguration(announcementsFile, legacy) {
+            AnnouncerConfiguration(AnnouncementSource(readSource(it)).resolve(library))
         }
-        hooksConfiguration = readConfiguration(HOOKS_CONFIGURATION_FILE_NAME)
-        countdownsConfiguration = readConfiguration(ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME)
+        announcements = try {
+            AnnouncementCatalog(announcerConfiguration.design, adapter, announcementsFile)
+        } catch (error: Exception) {
+            throw ConfigurationLoadException(announcementsFile, error)
+        }
+        hooksConfiguration = readConfiguration(integrationsFile)
         countdownMessages = try {
             countdownsConfiguration.resolveMessages(announcements)
         } catch (error: Exception) {
@@ -140,7 +198,7 @@ class ConfigurationManager private constructor(
         for (display in allBossBarDisplays) {
             val id = display.progress.countdown ?: continue
             if (id !in countdownsConfiguration.definitions) {
-                throw ConfigurationException("${display.file}: ${display.path}.progress.countdown: unknown Countdown '$id'")
+                throw ConfigurationException("${inputs[display.file]}: ${display.path}.progress.countdown: unknown Countdown '$id'")
             }
         }
         warnings = buildList {
@@ -155,7 +213,7 @@ class ConfigurationManager private constructor(
             if (advancedConfiguration.usingConfig && !bossBarsConfiguration.enabled && announcerConfiguration.enabled &&
                 announcements.schedules.values.any { schedule -> schedule.enabled && schedule.messages.any { it.message.bossBar != null } }
             ) {
-                add("announcer.yml: Scheduled Boss bars are skipped. Set enabled: true in boss-bars.yml to show them.")
+                add("$announcementsFile: Scheduled Boss bars are skipped. Set enabled: true in boss-bars.yml to show them.")
             }
         }
     }
@@ -178,16 +236,30 @@ class ConfigurationManager private constructor(
         }
     }.distinctBy { it.path }
 
+    internal fun referenceValidator() = DesignValidator(engine)
+
     private fun ensureDataFolderExists() {
         if (!dataFolder.exists()) {
             dataFolder.createDirectories()
         }
     }
 
-    private inline fun <reified T> readConfiguration(path: String, legacy: Boolean = false): T =
-        readConfiguration(path, legacy) { file ->
-            file.inputStream().use { stream -> Yaml.default.decodeFromStream<T>(stream) }
+    private inline fun <reified T> readConfiguration(path: String, legacy: Boolean = false): T = readConfiguration(path, legacy) { file ->
+        Yaml.default.decodeFromYamlNode<T>(settings(file))
+    }
+
+    private fun readSource(file: Path) = YamlReader.read(file.name, sources.read(file)).also { readExtensions(file.name, it) }
+
+    private fun readExtensions(name: String, source: SourceValue) {
+        if ("extensions" in source.mapping()) sections[name] = ExtensionSettings(source, engine)
+    }
+
+    private fun settings(file: Path): YamlMap {
+        val text = sources.read(file)
+        return builtInSettings(text) {
+            readExtensions(file.name, YamlReader.read(file.name, text))
         }
+    }
 
     private inline fun <T> readConfiguration(path: String, legacy: Boolean, decode: (Path) -> T): T {
         try {
@@ -199,7 +271,7 @@ class ConfigurationManager private constructor(
                 configurationFile.createFile()
             }
 
-            if (configurationFile.fileSize() == 0L) {
+            if (path !in inputs.supplied && configurationFile.isEmptyConfiguration()) {
                 resourceProvider.copyDefaultConfiguration(path, configurationFile, legacy)
             }
 
@@ -226,4 +298,11 @@ internal fun rejectLegacyScriptsDirectory(dataFolder: Path) {
     if (hasScriptFiles) {
         throw UnsupportedLegacyFeatureException("Legacy script files in the scripts folder are not supported in TitleManager Next because arbitrary script execution is disabled.")
     }
+}
+
+internal fun builtInSettings(text: String, onExtensions: () -> Unit): YamlMap {
+    val root = Yaml.default.parseToYamlNode(text).yamlMap
+    if (root.entries.keys.none { it.content == "extensions" }) return root
+    onExtensions()
+    return root.copy(entries = root.entries.filterKeys { it.content != "extensions" })
 }

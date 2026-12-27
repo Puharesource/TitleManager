@@ -10,9 +10,9 @@ Start with [validation after review](reviewed.md) for the latest runtime, strict
 
 Use a clean checkout of `3d1506f3b08c20a11064ecfacdd8ff677a75909e`. The first Standard, Stress and Soak reports came from `7903a3c6e99a7e8bcf6318e4a64be04553e5087b`. Both commits have Git tree `864bc2d838a284205a29e412ebf989cb66017572`. All Paper reports have the same plugin SHA-256. The JSON retains each run's revision, JVM, hardware, workload and configuration fingerprints. Only the local tick CSV path was removed from Paper reports.
 
-On 16 December 2026 the host was an Apple M5 Pro with 18 logical CPUs, 48 GiB and macOS 27.2.1 arm64. Both suites used Temurin 25.0.5.1+2 and G1. The [simulator](../../apps/hud-simulation/BENCHMARKS.md) used 1.20.4 git-Paper-499, Bukkit API and a 2 GiB maximum heap. [Paper](../../apps/load-test/MEASUREMENTS.md) used 1.21.11 build 133 with the measurement agent on, JFR off, 2 GiB maximum heap (5 GiB for Stress) and a separate 1 GiB client JVM on loopback. Stress changes tracking, view distance and spawn spread as described in [Stress and Soak](../../apps/load-test/SCALE.md). All profiles start with shipped defaults. Standard and Soak also reload fixtures.
+On 16 December 2026 the host was an Apple M5 Pro with 18 logical CPUs, 48 GiB and macOS 27.2.1 arm64. Both suites used Temurin 25.0.5.1+2 and G1. The [simulator](../../testing/hud-simulation/BENCHMARKS.md) used 1.20.4 git-Paper-499, Bukkit API and a 2 GiB maximum heap. [Paper](../../testing/load-test/MEASUREMENTS.md) used 1.21.11 build 133 with the measurement agent on, JFR off, 2 GiB maximum heap (5 GiB for Stress) and a separate 1 GiB client JVM on loopback. Stress changes tracking, view distance and spawn spread as described in [Stress and Soak](../../testing/load-test/SCALE.md). All profiles start with shipped defaults. Standard and Soak also reload fixtures.
 
-Run serially with an otherwise quiet host. The successful runs followed this order across two checkouts of the same tree. The [cleanup results](#cleanup) explain the excluded Soak attempt. Background load and power state were uncontrolled. Follow the [Paper prerequisites](../../apps/load-test/README.md), including Aspire CLI 17.0.2 and sufficient file descriptors for 1,000 players. **Only run the Paper commands after accepting the [Minecraft EULA](https://aka.ms/MinecraftEULA).**
+Run serially with an otherwise quiet host. The successful runs followed this order across two checkouts of the same tree. The [cleanup results](#cleanup) explain the excluded Soak attempt. Background load and power state were uncontrolled. Follow the [Paper prerequisites](../../testing/load-test/README.md), including Aspire CLI 17.0.2 and sufficient file descriptors for 1,000 players. **Only run the Paper commands after accepting the [Minecraft EULA](https://aka.ms/MinecraftEULA).**
 
 ```sh
 set -e
@@ -36,11 +36,11 @@ run_baseline_paper -PloadTestProfile=stress
 run_baseline_paper -PloadTestProfile=soak -PloadTestCycles=5
 ```
 
-Keep each printed Paper JSON, matching CSV and logs. Store new runs separately from the archive. Archive filenames give the profile, players and repetition. Each idle phase measures zero players. The two measured Quick tiers verify the welcome HUD and population. [Standard](../../apps/load-test/STANDARD.md), Stress and Soak also verify the displays during steady operation. The archived reports keep session traffic separate from server costs. Only Stress and Soak give phase traffic for checked intervals.
+Keep each printed Paper JSON, matching CSV and logs. Store new runs separately from the archive. Archive filenames give the profile, players and repetition. Each idle phase measures zero players. The two measured Quick tiers verify the welcome HUD and population. [Standard](../../testing/load-test/STANDARD.md), Stress and Soak also verify the displays during steady operation. The archived reports keep session traffic separate from server costs. Only Stress and Soak give phase traffic for checked intervals.
 
 ## Simulator
 
-Values are medians of six JVM medians with their minimum and maximum. Each measured sample covers 60 ticks after three discarded warmups, with three samples per JVM. Idle uses zero players and the others 100. Separate Scenario checks passed before measurement, including all 15 animated rows and the per-player rank placeholder. Idle and static allocations include the simulator tick loop. [Exact Scenario assertions](../../apps/hud-simulation/src/test/kotlin/WorkScenarioTest.kt) independently require zero idle and recurring static HUD work.
+Values are medians of six JVM medians with their minimum and maximum. Each measured sample covers 60 ticks after three discarded warmups, with three samples per JVM. Idle uses zero players and the others 100. Separate Scenario checks passed before measurement, including all 15 animated rows and the per-player rank placeholder. Idle and static allocations include the simulator tick loop. [Exact Scenario assertions](../../testing/hud-simulation/src/test/kotlin/WorkScenarioTest.kt) independently require zero idle and recurring static HUD work.
 
 | Workload | Main CPU ms | Total CPU ms | Allocated bytes | Retained bytes |
 | --- | ---: | ---: | ---: | ---: |
@@ -125,11 +125,11 @@ Two successful Soak runs verified 200 and 500 sessions with a maximum generator 
 | 2 | 12,918–12,925 | 245–247 | 352.42, 353.96 | 276.65, 279.42 |
 | 5 | 12,863–12,952 | 246–249 | 352.50, 354.15, 354.41, 358.28, 358.08 | 280.24, 263.14, 262.52, 265.31, 266.43 |
 
-These short runs leave long-term retention inconclusive. The five-cycle run gained 5.58 MiB of active heap and lost 13.80 MiB of cleanup heap. Both heap and platform threads cover Paper as a whole. Use the longer [Soak profile](../../apps/load-test/SCALE.md#soak) to investigate growth.
+These short runs leave long-term retention inconclusive. The five-cycle run gained 5.58 MiB of active heap and lost 13.80 MiB of cleanup heap. Both heap and platform threads cover Paper as a whole. Use the longer [Soak profile](../../testing/load-test/SCALE.md#soak) to investigate growth.
 
 One additional five-cycle attempt was rejected before the repeat. Its client log verified 500 sessions and reported 5 ms maximum lag. All 100 clients checked the first restored HUD. The first five ticks of `1-reload-steady` ended with 100 players but the sixth ended with zero, so the run failed with `Incomplete workload: 1-reload-steady`. No figures from that attempt enter the tables.
 
-The [probe](../../apps/load-test/probe/Probe.java) reads the phase at tick start and population at tick end. The [clients](../../apps/load-test/src/main/kotlin/Standard.kt) can close when the driver requests disconnect in `phase.txt`, before Paper acknowledges it in `active-phase.txt`. A disconnect can therefore fall inside a tick still labeled reload. Preserve the rejection and rerun. A future harness could wait for that acknowledgement before closing connections. Changing the harness affects the workload fingerprint.
+The [probe](../../testing/load-test/probe/Probe.java) reads the phase at tick start and population at tick end. The [clients](../../testing/load-test/src/main/kotlin/Standard.kt) can close when the driver requests disconnect in `phase.txt`, before Paper acknowledges it in `active-phase.txt`. A disconnect can therefore fall inside a tick still labeled reload. Preserve the rejection and rerun. A future harness could wait for that acknowledgement before closing connections. Changing the harness affects the workload fingerprint.
 
 ## Compare later changes
 

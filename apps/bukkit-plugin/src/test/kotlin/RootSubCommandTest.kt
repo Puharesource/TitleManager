@@ -1,11 +1,9 @@
 import de.comahe.i18n4k.Locale
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
 import dev.tarkan.titlemanager.bukkit.command.RootSubCommand
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarBroadcastSubCommand
-import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarMessageSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.WelcomeActionbarToggleSubCommand
@@ -19,9 +17,11 @@ import dev.tarkan.titlemanager.bukkit.command.title.TitleSubCommand
 import dev.tarkan.titlemanager.bukkit.command.title.WelcomeTitleToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.concurrency.ConcurrencyType
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
+import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.localization.ReloadCommandMessages
 import dev.tarkan.titlemanager.bukkit.localization.TitleCommandMessages
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import io.mockk.every
@@ -98,7 +98,7 @@ class RootSubCommandTest {
             mockk(relaxed = true),
             arrayOf("broadcast", "-radius=5", "Hello"),
             CommandParameters.fromArguments(listOf("-world=world")),
-            commandContext()
+            commandContext(),
         )
 
         val call = child.lastCall!!
@@ -183,12 +183,12 @@ class RootSubCommandTest {
         val sender = senderCapturing(mutableListOf())
         val root = rootSubCommand(
             RecordingSubCommand("broadcast", "bc"),
-            RecordingSubCommand("toggle", permission = "titlemanager.command.title.toggle")
+            RecordingSubCommand("toggle", permission = "titlemanager.command.title.toggle"),
         )
 
         assertContentEquals(
             listOf("bc", "broadcast"),
-            root.tabComplete(sender, arrayOf("b"), CommandParameters(emptyList()), commandContext())
+            root.tabComplete(sender, arrayOf("b"), CommandParameters(emptyList()), commandContext()),
         )
     }
 
@@ -197,12 +197,12 @@ class RootSubCommandTest {
         val sender = senderCapturing(mutableListOf(), hasPermission = false)
         val root = rootSubCommand(
             RecordingSubCommand("broadcast", "bc", permission = "titlemanager.command.title.broadcast"),
-            RecordingSubCommand("toggle")
+            RecordingSubCommand("toggle"),
         )
 
         assertContentEquals(
             listOf("toggle"),
-            root.tabComplete(sender, arrayOf(""), CommandParameters(emptyList()), commandContext())
+            root.tabComplete(sender, arrayOf(""), CommandParameters(emptyList()), commandContext()),
         )
     }
 
@@ -215,7 +215,7 @@ class RootSubCommandTest {
             mockk(relaxed = true),
             arrayOf("broadcast", "-radius=5", "H"),
             CommandParameters.fromArguments(listOf("-world=world")),
-            commandContext()
+            commandContext(),
         )
 
         assertContentEquals(listOf("Hello"), completions)
@@ -235,22 +235,24 @@ class RootSubCommandTest {
             coroutineScopeManager,
             TitleBroadcastSubCommand(plugin, playerContextManager),
             TitleMessageSubCommand(plugin, playerContextManager),
-            WelcomeTitleToggleSubCommand(playerStorage)
+            WelcomeTitleToggleSubCommand(playerStorage),
         )
         val actionbar = ActionbarSubCommand(
             coroutineScopeManager,
             ActionbarBroadcastSubCommand(plugin, playerContextManager, ActionbarConfiguration()),
             ActionbarMessageSubCommand(plugin, playerContextManager, ActionbarConfiguration()),
             WelcomeActionbarToggleSubCommand(playerStorage, playerContextManager),
-            plugin, playerContextManager, ActionbarConfiguration()
+            plugin,
+            playerContextManager,
+            ActionbarConfiguration(),
         )
         val sidebar = SidebarSubCommand(
             coroutineScopeManager,
-            SidebarToggleSubCommand(playerContextManager, playerStorage)
+            SidebarToggleSubCommand(playerContextManager, playerStorage),
         )
         val playerList = PlayerListSubCommand(
             coroutineScopeManager,
-            PlayerListToggleSubCommand(playerContextManager, playerStorage)
+            PlayerListToggleSubCommand(playerContextManager, playerStorage),
         )
 
         assertEquals("title", title.name)
@@ -272,7 +274,7 @@ class RootSubCommandTest {
 
     private fun rootSubCommand(
         vararg child: TitleManagerSubCommand,
-        runTypes: MutableList<ConcurrencyType> = mutableListOf()
+        runTypes: MutableList<ConcurrencyType> = mutableListOf(),
     ) = object : RootSubCommand(
         "title",
         "t",
@@ -283,7 +285,7 @@ class RootSubCommandTest {
                 body()
             }
         },
-        subCommands = child.toList()
+        subCommands = child.toList(),
     ) {}
 
     private fun senderCapturing(messages: MutableList<Component>, hasPermission: Boolean = true): CommandSender {
@@ -307,7 +309,7 @@ class RootSubCommandTest {
         vararg aliases: String,
         concurrencyType: ConcurrencyType = ConcurrencyType.UNDEFINED,
         permission: String? = null,
-        playerOnly: Boolean = false
+        playerOnly: Boolean = false,
     ) : TitleManagerSubCommand(name, *aliases, description = ReloadCommandMessages.description, concurrencyType = concurrencyType, permission = permission, playerOnly = playerOnly) {
         var lastCall: Call? = null
 
@@ -319,7 +321,7 @@ class RootSubCommandTest {
     private class CompletingSubCommand(
         name: String,
         vararg aliases: String,
-        private val completions: List<String>
+        private val completions: List<String>,
     ) : RecordingSubCommand(name, *aliases) {
         var lastCompletion: CompletionCall? = null
 
@@ -332,12 +334,12 @@ class RootSubCommandTest {
     private data class Call(
         val args: Array<String>,
         val parameters: CommandParameters,
-        val context: CommandContext
+        val context: CommandContext,
     )
 
     private data class CompletionCall(
         val args: Array<String>,
         val parameters: CommandParameters,
-        val context: CommandContext
+        val context: CommandContext,
     )
 }

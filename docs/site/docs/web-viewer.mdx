@@ -40,7 +40,7 @@ their own texture in game. The Viewer never fetches skins or resource packs. Swi
 1.21.5 to see the actual text alternatives delivered to that client.
 
 To run your own commands, try different settings or inspect a local configuration, follow the
-[local HUD Viewer guide](https://github.com/Puharesource/TitleManager/tree/main/apps/hud-simulation#inspect-titlemanager-packets-locally).
+[local HUD Viewer guide](https://github.com/Puharesource/TitleManager/tree/main/testing/hud-simulation#inspect-titlemanager-packets-locally).
 
 ## Preview your own package
 
@@ -136,7 +136,7 @@ the doors follow a [zoned deadline](./configuration#countdownsyml) and each roun
 The Viewer starts at the Unix epoch. Replace the example dates before deployment.
 Keep `playerinfo.sqlite` and `countdown-state.json` out of the ZIP.
 
-For commands, lag and reconnects, use the [local development Viewer walkthrough](https://github.com/Puharesource/TitleManager/tree/main/apps/hud-simulation#replay-a-countdown-through-lag-and-reconnects).
+For commands, lag and reconnects, use the [local development Viewer walkthrough](https://github.com/Puharesource/TitleManager/tree/main/testing/hud-simulation#replay-a-countdown-through-lag-and-reconnects).
 Compare the [live placeholders](./placeholders#live-countdowns) with `/tm cd status event`.
 The [command guide](./commands#countdowns) covers ad hoc timers and personal targets.
 Grant only the required [operation permissions](./permissions), or use the
@@ -144,7 +144,7 @@ Grant only the required [operation permissions](./permissions), or use the
 
 ### Edit and download your HUD
 
-1. Select **Edit files** below the HUD. Choose `scoreboard.yml` to change the Sidebar.
+1. Select **Edit files** below the HUD. Choose `sidebar.yml` to change the Sidebar.
    Switch to a referenced file under `animations/` to edit its frames. You can revise several files together.
 2. Select **Apply and replay**. The plugin loads your draft in a fresh simulation and returns to the
    selected tick. If a file fails validation, correct it in the editor or choose **Cancel** to discard
@@ -155,6 +155,15 @@ Grant only the required [operation permissions](./permissions), or use the
    baseline for unchanged assets. To edit an existing setup from scratch, select your current ZIP for
    both inputs in focused mode. Downloads have the same size and file limits as imports.
    If defaults push your fresh ZIP over a limit, remove unused animations and import again.
+
+**Download draft** saves unfinished source files without validation or generated defaults. Use the same
+mode when reopening a draft and supply the original baseline for focused changes. If validation fails
+on import, the Viewer opens the files for repair. Use **Apply and replay** before downloading an
+installation ZIP.
+
+Open **Offline diagnostics** to see the same findings as the matching validator with
+`--json --server-version=1.20.4` (substitute the selected version). An `extension.unavailable` warning
+means the Viewer preserved that section without running it. Check its provider on the server.
 
 Downloads contain configuration and animation text. Placeholders stay intact. The Viewer leaves out
 simulated players, worlds, provider responses and playback details. Your own comments and values remain
@@ -259,7 +268,7 @@ Give separate permission for any transfer to an external service or interaction 
 
 1. Use the [downloadable Viewer](#preview-your-own-package) for your files. For a new themed setup,
    import the full design as **Fresh**. For a Sidebar edit, choose **Focused changes** and supply a
-   redacted copy of your current setup and a ZIP with just the proposed `scoreboard.yml`.
+   redacted copy of your current setup and a ZIP with just the proposed `sidebar.yml`.
    If you prefer to skip local processing or lack the tools, revise the text mockup instead.
 2. **Replay** on a supported Minecraft version and compare the same moment after revising.
    Give specific feedback such as “At tick 40 in the lobby, Bob’s welcome covers the gate. Shorten it
@@ -282,7 +291,7 @@ installation and restart.
 
 ## Animation viewer
 
-TitleManager Next includes a TypeScript/Vite web viewer in `apps/web-viewer`. It consumes the generated Kotlin/JS package from `:modules:core`, so the browser preview uses the same shared parser, timeline builder, safety limits, and legacy text renderer as the Minecraft-facing code path.
+TitleManager Next includes a TypeScript/Vite web viewer in `apps/web-viewer`. It consumes the generated Kotlin/JS package from `:minecraft:core`, so the browser preview uses the same shared parser, timeline builder, safety limits, and legacy text renderer as the Minecraft-facing code path.
 
 ## Build and verification
 
@@ -294,7 +303,7 @@ Run the standard repository build to include the viewer:
 
 The root Gradle build runs:
 
-- `:modules:core:jsNodeProductionLibraryDistribution`
+- `:minecraft:core:jsNodeProductionLibraryDistribution`
 - generated core package copy into `apps/web-viewer/.generated/titlemanager-core`
 - TypeScript type-checking
 - Vite production build

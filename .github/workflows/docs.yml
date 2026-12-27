@@ -52,9 +52,10 @@ jobs:
         env:
           TITLEMANAGER_RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
         run: |
-          ./gradlew buildDocsSite preparePluginReleaseJar :modules:core:verifyJsPackageMetadata \
-            :modules:core:dokkaGeneratePublicationHtml :modules:bukkit:api:dokkaGeneratePublicationHtml \
-            :modules:bukkit:api:dokkaGeneratePublicationJavadoc :modules:hud-client:compileProductionExecutableKotlinJs
+          ./gradlew buildDocsSite preparePluginReleaseJar syncPublicMavenRepository bundleBrowserPackages \
+            :minecraft:core:verifyJsPackageMetadata :minecraft:formatting:jsNodeTest \
+            :minecraft:core:dokkaGeneratePublicationHtml :platforms:bukkit:api:dokkaGeneratePublicationHtml \
+            :platforms:bukkit:api:dokkaGeneratePublicationJavadoc :testing:hud-client:compileProductionExecutableKotlinJs
           sh website/import-plugin.sh
 
       - name: Verify the website and its examples against this build
@@ -64,9 +65,11 @@ jobs:
         run: |
           bun install --frozen-lockfile
           bunx playwright install --with-deps chromium
+          bun verify-gradients.ts
+          python3 ../scripts/contracts/presentation.py --jvm-browser
           bun run verify
           bun verify-snippets.ts
-          ../gradlew -p .. -PwebsiteSnippets :modules:bukkit:api:testClasses
+          ../gradlew -p snippets classes
           bun stage-pages.ts
 
       - uses: actions/upload-artifact@v4

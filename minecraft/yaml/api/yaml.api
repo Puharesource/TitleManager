@@ -1,0 +1,6 @@
+public final class dev/tarkan/titlemanager/minecraft/yaml/YamlReader {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/minecraft/yaml/YamlReader;
+	public final fun read (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
+	public final fun sidebar (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/SidebarSource;
+}
+

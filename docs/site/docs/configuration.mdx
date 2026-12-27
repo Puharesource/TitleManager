@@ -11,6 +11,18 @@ TitleManager stores configuration in `plugins/TitleManager/` as split YAML files
 
 Back up affected files before editing. After saving, run [`/tm reload`](./reload-command) and check `/tm diagnostics` for safe mode.
 
+## Which file to edit
+
+| Fresh installation | Also accepted |
+| --- | --- |
+| `sidebar.yml` | `scoreboard.yml` |
+| `announcements.yml` | `announcer.yml` |
+| `integrations.yml` | `hooks.yml` |
+
+Keep editing the file that contains your settings. Even `enabled: false` counts. Renaming a file preserves Sidebar row order, Announcement clocks and integration settings. The editor schemas cover both names.
+
+If both files in a pair contain settings, validation identifies them together. Back up the folder and combine your settings in one file before reloading. Empty files and files containing only comments or whitespace do not count as settings in these pairs. If neither name contains settings, TitleManager checks for [2.x migration](./migration-2-to-3) before supplying defaults. The offline validator does this on a temporary copy.
+
 ## Check YAML in your editor
 
 Run [`/tm version`](./version-command) and open the [GitHub release](https://github.com/Puharesource/TitleManager/releases)
@@ -48,10 +60,20 @@ Run the [offline validator](https://github.com/Puharesource/TitleManager#validat
 on the whole folder to check references between files, durations and placeholder expressions.
 Confirm live providers and resource pack availability on the server.
 
+### Extension settings
+
+A design can keep provider settings in a top-level `extensions` mapping. Use the full
+identifier, for example `shop:wave`. The release schema checks the name. An editor with
+the provider registered can also suggest and check individual settings.
+
+When a provider is missing, the validator reports `extension.unavailable`. TitleManager
+keeps those settings and skips evaluation. Reopen with the provider to check the values.
+Core keys remain strict, including keys alongside `extensions`.
+
 ## Choose a text format
 
 Set `textFormat` in `advanced.yml`. To switch one feature at a time, put the same key at the top of
-`welcome.yml`, `welcome-title.yml`, `welcome-actionbar.yml`, `actionbar.yml`, `boss-bars.yml`, `announcer.yml`, `countdowns.yml`, `player-list.yml` or `scoreboard.yml`.
+`welcome.yml`, `welcome-title.yml`, `welcome-actionbar.yml`, `actionbar.yml`, `boss-bars.yml`, `announcements.yml`, `countdowns.yml`, `player-list.yml` or `sidebar.yml`.
 The feature setting applies to its worlds, first visits and animation frames.
 
 | Mode | When to use it |
@@ -154,10 +176,10 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 | `actionbar.yml`         | Background Actionbar, world overrides and named messages.                       |
 | `boss-bars.yml`         | Named Boss bars and persistent greetings.                                  |
 | `welcome-actionbar.yml` | Join actionbar messages.                                                  |
-| `scoreboard.yml`        | Sidebar title and content.                                                |
+| `sidebar.yml`        | Sidebar title and content.                                                |
 | `gradients.yml`         | Named gradients for `cycle`, `gradient` and `cgradient`.                  |
-| `announcer.yml`         | Reusable Announcements and automatic schedules.                              |
-| `hooks.yml`             | Optional integration behavior.                                            |
+| `announcements.yml`         | Reusable Announcements and automatic schedules.                              |
+| `integrations.yml`             | Optional integration behavior.                                            |
 | `countdowns.yml`        | Named timers and absolute deadlines.                                      |
 
 ## `advanced.yml`
@@ -211,6 +233,11 @@ worlds:
 
       ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
 ```
+
+Each world replaces the whole Player list. Use `worlds: {}` for one layout everywhere. Omitting `worlds` keeps the default Nether layout.
+The interval is in milliseconds. A static header can stay unchanged while the footer animates.
+If an enabled Player list or Actionbar or a named Actionbar message references a missing animation, reload keeps the previous design.
+Check the reported field, restore the named file under `animations/` and reload again.
 
 Fresh installs include `left-to-right.txt` and `right-to-left.txt` in `plugins/TitleManager/animations/`, so the default footer works without extra files.
 
@@ -678,7 +705,7 @@ Use the [offline validator](https://github.com/Puharesource/TitleManager#validat
 - Only the final elapsed component can have a fraction. It must give whole milliseconds, as in `1m0.25s`. Use nonnegative values and keep ticks separate from elapsed units.
 - If `firstJoin.duration` contains `1s10t`, choose one clock and write the full duration in that clock, for example `1.5s` or `30t`.
 
-## `scoreboard.yml`
+## `sidebar.yml`
 
 This older layout uses legacy codes. See [Sidebar](./scoreboard) for structured rows.
 
@@ -786,11 +813,11 @@ See [all three animations with the bundled aurora palette](./built-in-animation-
 If a gradient fails validation on `/tm reload`, correct the reported value in the named gradient.
 TitleManager keeps the previous configuration running.
 
-## `announcer.yml`
+## `announcements.yml`
 
 ### Reusable Announcement previews
 
-[Replay a Quest in the local Viewer](https://github.com/Puharesource/TitleManager/tree/main/apps/hud-simulation#replay-a-scheduled-announcement-and-a-personal-countdown)
+[Replay a Quest in the local Viewer](https://github.com/Puharesource/TitleManager/tree/main/testing/hud-simulation#replay-a-scheduled-announcement-and-a-personal-countdown)
 to compare a scheduled Announcement with a personal Countdown that uses the same definition.
 Check who receives the delayed Actionbar and what remains after cancellation.
 
@@ -936,8 +963,8 @@ starts five seconds after the same activation and lasts ten seconds from when
 it appears. If schedules target the same display together, the later schedule
 in the file takes precedence.
 
-Delayed Titles and Actionbars go to players who were online when the message
-started and are online at delivery. Players who join later wait for the next
+Delayed Titles, Actionbars and chat go to the connections present when the message
+started. Players who join or reconnect later wait for the next
 Announcement. Cancelling an activation skips its pending parts and clears only
 the displays it still owns. A replacement from a command, plugin or other
 schedule remains visible. Cancellation leaves the next scheduled start unchanged.
@@ -1057,7 +1084,7 @@ Run the offline validator against a private copy of the configuration directory.
 java -jar TitleManager.jar ./candidate --announcements=preview
 ```
 
-Compare each pair in the proposed `announcer.yml`. A missing field sends
+Compare each pair in the proposed `announcements.yml`. A missing field sends
 nothing. An empty Title keeps its position without replacing the current
 Title. An empty Actionbar sends a blank. A leading `<nl>` produces a
 subtitle-only entry. Formatting stays as written.
@@ -1070,7 +1097,7 @@ schedule waits 60 elapsed seconds and fires on the next available update.
 To replace the candidate file, repeat with `--announcements=apply`. Validate
 again before deploying. Running conversion again skips existing schedules.
 
-## `hooks.yml`
+## `integrations.yml`
 
 ```yaml
 combatLogX: true
@@ -1126,7 +1153,7 @@ Use positive, distinct durations as Milestone keys. Match the Countdown clock. F
 
 Inline text uses the global format unless you set `textFormat` in `countdowns.yml`.
 A referenced Announcement keeps its original formatting. If you override only
-the subtitle in a Milestone, the Title still uses the format from `announcer.yml`.
+the subtitle in a Milestone, the Title still uses the format from `announcements.yml`.
 
 A Milestone fires when the remaining time drops from above its threshold to that value or below. Extending the timer above the threshold arms it again. If lag or an adjustment takes the timer from 12 seconds to 3, players see only the five-second warning in this example. Observers receive both crossings in order, with the ten-second warning marked as missed.
 

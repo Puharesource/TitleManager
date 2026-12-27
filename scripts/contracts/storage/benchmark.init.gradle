@@ -1,0 +1,11 @@
+// Compile the same workload against both source trees, including pre-extraction releases.
+gradle.afterProject { app ->
+  if (app.path != ':apps:bukkit-plugin') return
+  app.kotlin.sourceSets.test.kotlin.srcDir(app.providers.gradleProperty('storageProbe').get())
+  app.tasks.register('storageClasspath') {
+    dependsOn app.tasks.named('testClasses')
+    doLast {
+      app.file('build/storage-classpath.txt').text = app.sourceSets.test.runtimeClasspath.asPath
+    }
+  }
+}

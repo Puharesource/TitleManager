@@ -12,6 +12,7 @@
         "@iconify-json/simple-icons": "^1.2.107",
         "@iconify/utils": "^3.1.8",
         "@tailwindcss/vite": "^4.3.5",
+        "@titlemanager/sidebar": "file:vendor/sidebar-3.0.0-SNAPSHOT",
         "@ui-sdk/core": "^0.1.0-beta.25",
         "@ui-sdk/web": "^0.1.0-beta.25",
         "astro": "^7.5.2",
@@ -439,6 +440,8 @@
     "@testing-library/dom": ["@testing-library/dom@10.4.2", "", { "dependencies": { "@babel/code-frame": "^7.10.4", "@babel/runtime": "^7.12.5", "@types/aria-query": "^5.0.1", "aria-query": "5.3.0", "dom-accessibility-api": "^0.5.9", "lz-string": "^1.5.0", "picocolors": "1.1.1", "pretty-format": "^27.0.2" } }, "sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q=="],
 
     "@testing-library/user-event": ["@testing-library/user-event@14.6.15", "", { "peerDependencies": { "@testing-library/dom": ">=7.21.4" } }, "sha512-f4UV7aw+F+5JjUPQ+sGeNmh6DH5N0Op2RpGkNfkJszC/sWLOIwCNaicdzR0xz5cb1GXbQwz/cWPm8XBmALkcHQ=="],
+
+    "@titlemanager/sidebar": ["@titlemanager/sidebar@file:vendor/sidebar-3.0.0-SNAPSHOT", { "devDependencies": { "typescript": "6.0.3" } }],
 
     "@tsrs/darwin-arm64": ["@tsrs/darwin-arm64@7.1.0-rc.5", "", { "os": "darwin", "cpu": "arm64" }, "sha512-aQ3DaVQvjWqUvCOdnGQyn5bQyu5PqWWHp5jQUEpyy6u1CtZE5omlc9a9V+1HKTdA6B/mAyAKsMMFAT3LOvdWOA=="],
 

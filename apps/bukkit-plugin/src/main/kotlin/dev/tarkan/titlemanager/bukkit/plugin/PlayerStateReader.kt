@@ -10,8 +10,12 @@ internal class PlayerStateReader(private val api: ClassLoader, private val diagn
         val supported = api.loadClass("org.bukkit.World").methods.any {
             it.name == "getBiome" && it.parameterCount == 3
         }
-        if (!supported) diagnostics.playerPlaceholder("biome",
-            "This server reports a single biome per column. Height is ignored.")
+        if (!supported) {
+            diagnostics.playerPlaceholder(
+                "biome",
+                "This server reports a single biome per column. Height is ignored.",
+            )
+        }
         supported
     }
 
@@ -23,8 +27,11 @@ internal class PlayerStateReader(private val api: ClassLoader, private val diagn
     @Suppress("DEPRECATION") // The two-coordinate getter is the only one on older servers.
     fun biome(location: Location): String? {
         val world = location.world ?: return null
-        val biome = if (heightAwareBiome) world.getBiome(location.blockX, location.blockY, location.blockZ)
-            else world.getBiome(location.blockX, location.blockZ)
+        val biome = if (heightAwareBiome) {
+            world.getBiome(location.blockX, location.blockY, location.blockZ)
+        } else {
+            world.getBiome(location.blockX, location.blockZ)
+        }
         val name = enumName?.invoke(biome) as? String ?: biome.key.key
         return name.lowercase().split('_').joinToString(" ") { it.replaceFirstChar(Char::titlecase) }
     }
@@ -33,8 +40,12 @@ internal class PlayerStateReader(private val api: ClassLoader, private val diagn
         val supported = api.loadClass("org.bukkit.entity.LivingEntity").methods.any {
             it.name == "isSwimming" && it.parameterCount == 0 && it.returnType == Boolean::class.java
         }
-        if (!supported) diagnostics.playerPlaceholder("is-swimming",
-            "Swimming state is unavailable on this server. Use %{is-swimming|default:Unknown} for a fallback.")
+        if (!supported) {
+            diagnostics.playerPlaceholder(
+                "is-swimming",
+                "Swimming state is unavailable on this server. Use %{is-swimming|default:Unknown} for a fallback.",
+            )
+        }
         supported
     }
 

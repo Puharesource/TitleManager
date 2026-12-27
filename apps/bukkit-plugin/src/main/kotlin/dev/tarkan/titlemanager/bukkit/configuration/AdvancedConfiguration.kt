@@ -1,15 +1,20 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import dev.tarkan.titlemanager.text.RichStyle
-import java.util.UUID
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.util.UUID
 
 @Serializable
 enum class TextFormat {
-    @SerialName("legacy") LEGACY,
-    @SerialName("minimessage") MINIMESSAGE,
-    @SerialName("mixed") MIXED
+    @SerialName("legacy")
+    LEGACY,
+
+    @SerialName("minimessage")
+    MINIMESSAGE,
+
+    @SerialName("mixed")
+    MIXED,
 }
 
 @Serializable
@@ -21,7 +26,7 @@ data class AdvancedConfiguration(
     val checkForUpdates: Boolean = false,
     val databaseConnectionString: String = "",
     val textFormat: TextFormat = TextFormat.LEGACY,
-    val fontFallbacks: Map<String, FontFallback> = emptyMap()
+    val fontFallbacks: Map<String, FontFallback> = emptyMap(),
 ) {
     init {
         for ((key, fallback) in fontFallbacks) {
@@ -40,11 +45,11 @@ data class AdvancedConfiguration(
 data class FontFallback(
     val font: String = "minecraft:default",
     val text: String? = null,
-    val packId: String? = null
+    val packId: String? = null,
 ) {
     internal fun validate(path: String) {
         require(font == "minecraft:default") { "$path.font must be minecraft:default." }
-        require(text == null || text.isNotBlank() && !unreadable.containsMatchIn(text)) {
+        require(text == null || (text.isNotBlank() && !unreadable.containsMatchIn(text))) {
             "$path.text must be readable literal text without control codes or private-use glyphs."
         }
         require(packId == null || runCatching { UUID.fromString(packId).toString() }.getOrNull() == packId) {

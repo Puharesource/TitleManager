@@ -92,7 +92,7 @@ import { designs } from "../lib/content"
     const cfg = (file: string) => parse(files[file + ".yml"])
     const welcome = cfg("welcome-title").firstJoin,
       hint = cfg("actionbar"),
-      board = cfg("scoreboard"),
+      board = cfg("sidebar"),
       list = cfg("player-list")
     const bars = cfg("boss-bars").bars
     const bar = bars?.vitality ?? bars?.experience

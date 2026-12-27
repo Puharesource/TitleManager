@@ -11,11 +11,11 @@ import org.bukkit.entity.Player
 class TitleManagerCommandDispatcher(
     private val placeholderConfiguration: PlaceholderConfiguration,
     private val runCommand: (ConcurrencyType, suspend CoroutineScope.() -> Unit) -> Unit,
-    private val subCommands: List<TitleManagerSubCommand>
+    private val subCommands: List<TitleManagerSubCommand>,
 ) {
     fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
         val context = CommandContext(
-            locale = getLocale(sender)
+            locale = getLocale(sender),
         )
 
         val subCommand = subCommands.findByArgument(args.firstOrNull())
@@ -41,13 +41,11 @@ class TitleManagerCommandDispatcher(
         return true
     }
 
-    fun onTabComplete(sender: CommandSender, command: Command, alias: String, args: Array<out String>): List<String> {
-        return onSuggestions(sender, alias, args).map { it.text }
-    }
+    fun onTabComplete(sender: CommandSender, command: Command, alias: String, args: Array<out String>): List<String> = onSuggestions(sender, alias, args).map { it.text }
 
     fun onSuggestions(sender: CommandSender, alias: String, args: Array<out String>): List<CommandSuggestion> {
         val context = CommandContext(
-            locale = getLocale(sender)
+            locale = getLocale(sender),
         )
         val firstArgument = args.firstOrNull()
 
@@ -80,7 +78,6 @@ class TitleManagerCommandDispatcher(
         return Locale.forLanguageTag(placeholderConfiguration.locale)
     }
 
-
     private fun completeParameterSuggestions(args: Array<out String>): List<CommandSuggestion> {
         val currentArgument = args.lastOrNull() ?: return emptyList()
         if (args.dropLast(1).any { !CommandParameters.isParameterArgument(it) }) {
@@ -89,5 +86,4 @@ class TitleManagerCommandDispatcher(
 
         return CommandParameters.completeParameterSuggestions(currentArgument)
     }
-
 }

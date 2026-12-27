@@ -8,11 +8,11 @@ class TitleSubCommand(
     coroutineScopeManager: CoroutineScopeManager,
     titleBroadcastSubCommand: TitleBroadcastSubCommand,
     titleMessageSubCommand: TitleMessageSubCommand,
-    titleWelcomeToggleSubCommand: WelcomeTitleToggleSubCommand
+    titleWelcomeToggleSubCommand: WelcomeTitleToggleSubCommand,
 ) : RootSubCommand(
     "title",
     "t",
     description = TitleCommandMessages.description,
     runCommand = { concurrencyType, body -> coroutineScopeManager.run(concurrencyType, body) },
-    subCommands = listOf(titleBroadcastSubCommand, titleMessageSubCommand, titleWelcomeToggleSubCommand)
+    subCommands = listOf(titleBroadcastSubCommand, titleMessageSubCommand, titleWelcomeToggleSubCommand),
 )

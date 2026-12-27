@@ -17,8 +17,8 @@ test("patch exceptions match the generated server selector table", () => {
 
 test("display restrictions carry through world overrides and embedded messages", () => {
   expect(fieldSupport("welcome.yml", "worlds.*.onEnter.variants.*.bossBar")).toEqual(["bossBar"])
-  expect(fieldSupport("announcer.yml", "schedules.*.defaults.actionbar")).toEqual(["actionbar"])
-  expect(fieldSupport("scoreboard.yml", "worlds.*.rows[].value")).toEqual(["scores"])
+  expect(fieldSupport("announcements.yml", "schedules.*.defaults.actionbar")).toEqual(["actionbar"])
+  expect(fieldSupport("sidebar.yml", "worlds.*.rows[].value")).toEqual(["scores"])
   expect(fieldSupport("boss-bars.yml", "bars.*.worlds.*.progress.value")).toEqual([])
   expect(fieldSupport("boss-bars.yml", "bars.*.worlds.*.effects.fog")).toEqual(["effects"])
   expect(fieldSupport("boss-bars.yml", "bars.*.effects.darkenSky")).toEqual([])

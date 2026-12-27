@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<verification-metadata xmlns="https://schema.gradle.org/dependency-verification"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="https://schema.gradle.org/dependency-verification https://schema.gradle.org/dependency-verification/dependency-verification-1.4.xsd">
+  <configuration>
+    <verify-metadata>true</verify-metadata>
+    <verify-signatures>false</verify-signatures>
+    <trusted-artifacts>
+      <!-- Stage 1. Only Xerial is covered. Reject any new Xerial artifact until reviewed. -->
+      <trust group="^(?!org\.xerial$).*" regex="true" reason="Outside the SQLite pilot, see docs/dependency-review.md"/>
+    </trusted-artifacts>
+  </configuration>
+  <components>
+    <component group="org.xerial" name="sqlite-jdbc" version="3.55.0.0">
+      <artifact name="sqlite-jdbc-3.55.0.0-javadoc.jar">
+        <sha256 value="21a08e9dcd1a8dfa07832781db0cd7be1d769d6f2ad957e5742d1a0d40f0a49a" origin="Xerial GitHub release and Maven Central"/>
+      </artifact>
+      <artifact name="sqlite-jdbc-3.55.0.0-sources.jar">
+        <sha256 value="a0bd6340ae6d13e7534de22563d8da27d506db9229817a4256455b7c77c18874" origin="Xerial GitHub release and Maven Central"/>
+      </artifact>
+      <artifact name="sqlite-jdbc-3.55.0.0.jar">
+        <sha256 value="e3c658125a6faf6399baa84bb4418c739f4eab8266be9648c0c1a0df97ec2c0f" origin="Xerial GitHub release and Maven Central"/>
+      </artifact>
+      <artifact name="sqlite-jdbc-3.55.0.0.pom">
+        <sha256 value="be006684bf34dbdab034c7b4cbe24018e9ac5d605eb2869bdeb33533e48106f1" origin="Maven Central"/>
+      </artifact>
+    </component>
+  </components>
+</verification-metadata>

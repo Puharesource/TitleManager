@@ -34,22 +34,25 @@ class BungeeCordService(private val plugin: TitleManagerPlugin) : PluginMessageL
     val servers: Map<String, BungeeCordServerInfo>
         get() = serversByName.toMap()
 
-    fun playerCount(serverNames: String): String {
-        return serverNames
-            .split(',')
-            .asSequence()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .sumOf { serversByName[it]?.playerCount ?: 0 }
-            .toString()
-    }
+    fun playerCount(serverNames: String): String = serverNames
+        .split(',')
+        .asSequence()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .sumOf { serversByName[it]?.playerCount ?: 0 }
+        .toString()
 
     fun start() {
         plugin.server.messenger.registerOutgoingPluginChannel(plugin, CHANNEL)
         plugin.server.messenger.registerIncomingPluginChannel(plugin, CHANNEL, this)
-        task = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
-            requestNetworkState()
-        }, 0L, 200L)
+        task = plugin.server.scheduler.runTaskTimer(
+            plugin,
+            Runnable {
+                requestNetworkState()
+            },
+            0L,
+            200L,
+        )
     }
 
     fun close() {
@@ -130,5 +133,5 @@ class BungeeCordService(private val plugin: TitleManagerPlugin) : PluginMessageL
 
 data class BungeeCordServerInfo(
     val name: String,
-    val playerCount: Int = 0
+    val playerCount: Int = 0,
 )

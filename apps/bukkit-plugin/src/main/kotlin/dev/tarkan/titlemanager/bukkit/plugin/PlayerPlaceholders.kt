@@ -51,7 +51,7 @@ internal val playerPlaceholders = listOf(
     playerNumber("pitch") { location.pitch.toBigDecimal() },
     playerText("direction") { directions[((location.yaw % 360.0) / 45.0).roundToInt().mod(8)] },
     playerText("biome") { biome },
-    playerText("dimension") { dimension }
+    playerText("dimension") { dimension },
 )
 
 // Minecraft yaw increases clockwise from south.
@@ -62,8 +62,7 @@ internal class PlayerSnapshot(val tick: Int, context: PlayerContext) {
     private var balance: PlaceholderValue? = null
 
     @Synchronized
-    fun balance(resolve: () -> PlaceholderValue): PlaceholderValue =
-        balance ?: resolve().also { balance = it }
+    fun balance(resolve: () -> PlaceholderValue): PlaceholderValue = balance ?: resolve().also { balance = it }
 
     private val externalValues by lazy { mutableMapOf<String, PlaceholderValue>() }
 
@@ -94,6 +93,7 @@ internal class PlayerSnapshot(val tick: Int, context: PlayerContext) {
     val operator by lazy { context.player.isOp.toString() }
 
     val health by lazy { context.player.health.toBigDecimal() }
+
     @Suppress("DEPRECATION") // getMaxHealth() includes modifiers and predates Bukkit's attribute API.
     val maximumHealth by lazy { context.player.maxHealth.takeIf(Double::isFinite)?.toBigDecimal() ?: BigDecimal.ZERO }
     val absorption by lazy { context.plugin.absorption.read(context.player)?.toBigDecimal() }
@@ -102,6 +102,7 @@ internal class PlayerSnapshot(val tick: Int, context: PlayerContext) {
     val level by lazy { context.player.level }
     val xpRequired by lazy { context.player.expToLevel }
     val xpProgress by lazy { context.player.exp.coerceIn(0f, 1f) }
+
     // A server fraction such as 31f / 112 can multiply back to just under 31 points.
     val xpEarned by lazy { (xpProgress.toDouble() * xpRequired).roundToInt() }
 
@@ -112,24 +113,23 @@ internal class PlayerSnapshot(val tick: Int, context: PlayerContext) {
     val maximumAir by lazy { context.player.maximumAir.toBigDecimal() }
 }
 
-private fun percentage(value: BigDecimal, maximum: BigDecimal): BigDecimal =
-    if (maximum.signum() <= 0) BigDecimal.ZERO
-    else value.coerceIn(BigDecimal.ZERO, maximum).movePointRight(2).divide(maximum, MathContext.DECIMAL128)
+private fun percentage(value: BigDecimal, maximum: BigDecimal): BigDecimal = if (maximum.signum() <= 0) {
+    BigDecimal.ZERO
+} else {
+    value.coerceIn(BigDecimal.ZERO, maximum).movePointRight(2).divide(maximum, MathContext.DECIMAL128)
+}
 
-private fun coordinate(id: String, axis: PlayerSnapshot.() -> Double) =
-    PlayerVariable(id, shorthand = Shorthand.PRECISION) { _, context ->
-        val position = context.playerSnapshot().axis()
-        PlaceholderValue(Location.locToBlock(position).toString(), position.toBigDecimal())
-    }
+private fun coordinate(id: String, axis: PlayerSnapshot.() -> Double) = PlayerVariable(id, shorthand = Shorthand.PRECISION) { _, context ->
+    val position = context.playerSnapshot().axis()
+    PlaceholderValue(Location.locToBlock(position).toString(), position.toBigDecimal())
+}
 
-private fun playerText(id: String, read: PlayerSnapshot.() -> String?) =
-    PlayerVariable(id, shorthand = Shorthand.CASE) { _, context ->
-        val text = context.playerSnapshot().read() ?: return@PlayerVariable PlaceholderValue("unavailable", available = false)
-        PlaceholderValue(text)
-    }
+private fun playerText(id: String, read: PlayerSnapshot.() -> String?) = PlayerVariable(id, shorthand = Shorthand.CASE) { _, context ->
+    val text = context.playerSnapshot().read() ?: return@PlayerVariable PlaceholderValue("unavailable", available = false)
+    PlaceholderValue(text)
+}
 
-private fun playerNumber(id: String, read: PlayerSnapshot.() -> BigDecimal?) =
-    PlayerVariable(id, shorthand = Shorthand.PRECISION) { _, context ->
-        val number = context.playerSnapshot().read() ?: return@PlayerVariable PlaceholderValue("unavailable", available = false)
-        PlaceholderValue(number.setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString(), number)
-    }
+private fun playerNumber(id: String, read: PlayerSnapshot.() -> BigDecimal?) = PlayerVariable(id, shorthand = Shorthand.PRECISION) { _, context ->
+    val number = context.playerSnapshot().read() ?: return@PlayerVariable PlaceholderValue("unavailable", available = false)
+    PlaceholderValue(number.setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString(), number)
+}

@@ -2,9 +2,9 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import kotlin.io.path.readText
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -16,7 +16,7 @@ class HudDesignerReferenceTest {
     fun `the portable mining Sidebar uses the same files in the docs and HUD Designer`() {
         val example = Path.of("../../skills/titlemanager-minecraft-config/examples/mining")
         val page = Path.of("../../docs/site/docs/title-messages.mdx").readText()
-        for (file in listOf("scoreboard.yml", "icons.yml", "animations/target.txt")) {
+        for (file in listOf("sidebar.yml", "icons.yml", "animations/target.txt")) {
             assertContains(reference, "(../examples/mining/$file)")
             assertContains(page, example.resolve(file).readText().trimEnd())
         }
@@ -60,7 +60,7 @@ class HudDesignerReferenceTest {
     fun `the guide connects the bundled bars to the scheduled race replay`() {
         assertContains(reference, "/tm bb bc -bar=server-capacity")
         assertContains(reference, "/tm bb bc -bar=double-xp")
-        for (file in listOf("advanced.yml", "boss-bars.yml", "announcer.yml", "welcome-title.yml")) {
+        for (file in listOf("advanced.yml", "boss-bars.yml", "announcements.yml", "welcome-title.yml")) {
             assertContains(reference, "(../examples/boss-bars/$file)")
         }
         assertContains(reference, "Show plugin Boss bar")
@@ -68,7 +68,7 @@ class HudDesignerReferenceTest {
 
     @Test
     fun `the guide links every file for replaying an Actionbar handoff`() {
-        for (file in listOf("actionbar.yml", "welcome-actionbar.yml", "announcer.yml", "animations/status.txt")) {
+        for (file in listOf("actionbar.yml", "welcome-actionbar.yml", "announcements.yml", "animations/status.txt")) {
             assertContains(reference, "(../examples/actionbar/$file)")
         }
         assertContains(reference, "Suspend Actionbar output")
@@ -105,8 +105,9 @@ class HudDesignerReferenceTest {
 
     private fun assertCurrent(generated: String, candidate: String) {
         assertEquals(
-            generated, candidate,
-            "Refresh the skill with ./gradlew :apps:bukkit-plugin:generateHudConfigurationGuide"
+            generated,
+            candidate,
+            "Refresh the skill with ./gradlew :apps:bukkit-plugin:generateHudConfigurationGuide",
         )
     }
 

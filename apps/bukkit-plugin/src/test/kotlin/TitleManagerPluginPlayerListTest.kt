@@ -1,58 +1,49 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
-import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
-import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
-import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
-import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
-import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
-import dev.tarkan.titlemanager.bukkit.update.UpdateService
+import dev.tarkan.titlemanager.time.Timing
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.runBlocking
-import org.mockbukkit.mockbukkit.MockBukkit
-import org.mockbukkit.mockbukkit.entity.PlayerMock
-import org.koin.core.context.GlobalContext
-import org.bukkit.Location
-import org.bukkit.Bukkit
-import org.bukkit.configuration.file.YamlConfiguration
-import org.bukkit.Server
-import org.bukkit.entity.Player
-import org.bukkit.event.player.PlayerChangedWorldEvent
-import org.bukkit.event.player.PlayerJoinEvent
-import org.bukkit.plugin.ServicePriority
+import me.clip.placeholderapi.PlaceholderAPI
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.kyori.adventure.title.Title
 import net.kyori.adventure.title.TitlePart
-
-import me.clip.placeholderapi.PlaceholderAPI
 import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.permission.Permission
-import dev.tarkan.titlemanager.time.Timing
+import org.bukkit.Bukkit
+import org.bukkit.Location
+import org.bukkit.Server
+import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.entity.Player
+import org.bukkit.event.player.PlayerChangedWorldEvent
+import org.bukkit.event.player.PlayerJoinEvent
+import org.bukkit.plugin.ServicePriority
+import org.mockbukkit.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.entity.PlayerMock
+import org.mockbukkit.mockbukkit.world.WorldMock
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.InputStreamReader
@@ -60,8 +51,8 @@ import java.net.InetAddress
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.SQLException
-import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
@@ -107,13 +98,18 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
         }
     }
 
-
     @Test
     fun `player list renders legacy-safe player and world placeholder aliases`() {
         val server = MockBukkit.mock(TpsServerMock(doubleArrayOf(20.0, 20.0, 20.0)))
         mockkStatic(PlaceholderAPI::class)
 
         try {
+            // The async render may span many scheduler ticks. Keep the world at noon.
+            server.addWorld(
+                object : WorldMock() {
+                    override fun getTime() = 6000L
+                }.apply { name = "world" },
+            )
             MockBukkit.createMockPlugin("PlaceholderAPI")
             every { PlaceholderAPI.setPlaceholders(any<Player>(), any<String>()) } answers {
                 secondArg<String>().replace("%placeholder_test%", "PAPI")
@@ -128,7 +124,7 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
                     dateFormat: "EEE, dd MMM yyyy HH:mm:ss z"
                     aliases:
                       custom-alias: "Alias Value"
-                """.trimIndent()
+                """.trimIndent(),
             )
             plugin.dataFolder.toPath().resolve("player-list.yml").writeText(
                 """
@@ -136,7 +132,7 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
                     header: "External:%placeholder_test%|%{custom-alias}|%{c:#ff0000}Red|%{player}|%{username}|%{world}|%{world-name}|%{online:lobby}|%{online-players:lobby}|%{safe-online}|%{safe-online-players}"
                     footer: "%{display-name}|%{nick}|%{stripped-displayname}|%{stripped-nick}|%{world-time}|%{24h-world-time}|%{12h-world-time}|%{ping}|%{balance}|%{money}|%{group}|%{group-name}|%{tps}|%{tps:5}|%{tps:15}|%{tps:2}|%{tps:short}|%{tps:full}|%{gradient:[#ff0000,#00ff00,bold]Go}"
                     worlds: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
             val economy = mockk<Economy>()
             val permissions = mockk<Permission>()
@@ -150,17 +146,16 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
             server.addPlayer(hiddenPlayer)
             val player = CapturingPlayerMock(server, "Alice")
             player.displayName(Component.text("Fancy Alice"))
-            player.world.time = 6000L
             server.addPlayer(player)
             player.hidePlayer(plugin, hiddenPlayer)
-            GlobalContext.get().get<PlayerContextManager>().getContext(player).setConfigPlayerList()
+            plugin.runtime.contexts.getContext(player).setConfigPlayerList()
 
             val expectedHeader = "External:PAPI|Alias Value|Red|Alice|Alice|world|world|2|2|1|1"
             awaitNextPlayerList(player, expectedHeader = expectedHeader).apply {
                 assertEquals(expectedHeader, header)
                 assertTrue(legacyHeader.contains("§#ff0000Red") || legacyHeader.contains("§x§f§f§0§0§0§0Red") || legacyHeader.contains("§cRed"))
                 assertTrue(footer.startsWith("Fancy Alice|Fancy Alice|Fancy Alice|Fancy Alice|"), footer)
-                assertTrue(footer.contains("|12:00|12:00 AM|0|1,234.5|1,234.5|Admin|Admin|"), footer)
+                assertTrue(footer.contains("|6000|12:00|12:00 AM|0|1,234.5|1,234.5|Admin|Admin|"), footer)
                 assertTrue(legacyFooter.contains("§aAdmin"))
                 assertTrue(footer.contains("|20.0|20.0|20.0|20.0, 20.0, 20.0|20.0, 20.0, 20.0| TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0"))
                 assertTrue(footer.endsWith("|Go"))
@@ -171,7 +166,6 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `player list world change reapplies world overrides and clears disabled worlds`() {
@@ -193,7 +187,7 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
                         enabled: false
                         header: "Nether Header"
                         footer: "Nether Footer"
-                """.trimIndent()
+                """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
 
@@ -221,7 +215,6 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
         }
     }
 
-
     @Test
     fun `player-list skips duplicate animated configuration output by default`() {
         val server = MockBukkit.mock()
@@ -235,7 +228,7 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
                     header: '${'$'}{marquee:[0;1;0][2]AAA}'
                     footer: "Static Footer"
                     worlds: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
             val player = CapturingPlayerMock(server, "Alice")
@@ -247,7 +240,6 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `player-list skips duplicate animated output even with the retired opt-out`() {
@@ -260,7 +252,7 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
                     threadPoolSize: 4
                     preventDuplicatePackets: false
                     databaseConnectionString: "username"
-                """.trimIndent()
+                """.trimIndent(),
             )
             plugin.dataFolder.toPath().resolve("player-list.yml").writeText(
                 """
@@ -269,7 +261,7 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
                     header: '${'$'}{marquee:[0;1;0][2]AAA}'
                     footer: "Static Footer"
                     worlds: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
             val player = CapturingPlayerMock(server, "Alice")
@@ -281,7 +273,6 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `player list toggle clears active header and footer`() {

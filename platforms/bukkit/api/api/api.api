@@ -1,0 +1,610 @@
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/ActionbarSession : dev/tarkan/titlemanager/bukkit/api/TitleManagerSession {
+	public abstract fun getText ()Ljava/lang/String;
+	public abstract fun setText (Ljava/lang/String;)V
+}
+
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/ActionbarSuspension : java/lang/AutoCloseable {
+	public abstract fun close ()V
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Actionbars {
+	public final fun send (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+	public final fun send (Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
+	public final fun show (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
+	public final fun showPersistent (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
+	public final fun suspendFor (Lorg/bukkit/entity/Player;)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSuspension;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Announcement {
+	public static final field Companion Ldev/tarkan/titlemanager/bukkit/api/Announcement$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getActionbar ()Ljava/lang/String;
+	public final fun getActionbarDelay ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getBossBar ()Ljava/lang/String;
+	public final fun getBossBarDelay ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getChat ()Ljava/util/List;
+	public final fun getDelay ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getReference ()Ljava/lang/String;
+	public final fun getSubtitle ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public static final fun named (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/Announcement;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Announcement$Companion {
+	public final fun named (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/Announcement;
+}
+
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/AnnouncementActivation : java/lang/AutoCloseable {
+	public abstract fun cancel ()Z
+	public fun close ()V
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/AnnouncementActivation$DefaultImpls {
+	public static fun close (Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;)V
+}
+
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/AnnouncementScheduleHandle : java/lang/AutoCloseable {
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getOwner ()Lorg/bukkit/plugin/Plugin;
+	public abstract fun getRemaining ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public abstract fun isClosed ()Z
+	public abstract fun isPaused ()Z
+	public abstract fun next ()V
+	public abstract fun pause ()Z
+	public abstract fun resume ()Z
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/AnnouncementScheduleOptions {
+	public fun <init> (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/util/List;)V
+	public fun <init> (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)V
+	public fun <init> (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/selection/SelectionStrategy;)V
+	public fun <init> (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/selection/SelectionStrategy;Z)V
+	public fun <init> (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/selection/SelectionStrategy;ZLjava/lang/Long;)V
+	public synthetic fun <init> (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/selection/SelectionStrategy;ZLjava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAvoidRepeats ()Z
+	public final fun getInitialDelay ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getInterval ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getMessages ()Ljava/util/List;
+	public final fun getSeed ()Ljava/lang/Long;
+	public final fun getSelection ()Ldev/tarkan/titlemanager/selection/SelectionStrategy;
+}
+
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/Announcements {
+	public abstract fun broadcast (Ldev/tarkan/titlemanager/bukkit/api/Announcement;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public fun broadcast (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public abstract fun getSchedules ()Ljava/util/Map;
+	public abstract fun register (Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/AnnouncementScheduleOptions;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementScheduleHandle;
+	public abstract fun send (Ljava/util/Collection;Ldev/tarkan/titlemanager/bukkit/api/Announcement;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public fun send (Ljava/util/Collection;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public abstract fun send (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/bukkit/api/Announcement;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public fun send (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Announcements$DefaultImpls {
+	public static fun broadcast (Ldev/tarkan/titlemanager/bukkit/api/Announcements;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public static fun send (Ldev/tarkan/titlemanager/bukkit/api/Announcements;Ljava/util/Collection;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public static fun send (Ldev/tarkan/titlemanager/bukkit/api/Announcements;Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/BossBarColor : java/lang/Enum {
+	public static final field BLUE Ldev/tarkan/titlemanager/bukkit/api/BossBarColor;
+	public static final field GREEN Ldev/tarkan/titlemanager/bukkit/api/BossBarColor;
+	public static final field PINK Ldev/tarkan/titlemanager/bukkit/api/BossBarColor;
+	public static final field PURPLE Ldev/tarkan/titlemanager/bukkit/api/BossBarColor;
+	public static final field RED Ldev/tarkan/titlemanager/bukkit/api/BossBarColor;
+	public static final field WHITE Ldev/tarkan/titlemanager/bukkit/api/BossBarColor;
+	public static final field YELLOW Ldev/tarkan/titlemanager/bukkit/api/BossBarColor;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarColor;
+	public static fun values ()[Ldev/tarkan/titlemanager/bukkit/api/BossBarColor;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/BossBarDisplay {
+	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;D)V
+	public fun <init> (Ljava/lang/String;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;)V
+	public fun <init> (Ljava/lang/String;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;)V
+	public fun <init> (Ljava/lang/String;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;Z)V
+	public fun <init> (Ljava/lang/String;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZ)V
+	public fun <init> (Ljava/lang/String;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZZ)V
+	public synthetic fun <init> (Ljava/lang/String;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()D
+	public final fun component3 ()Ldev/tarkan/titlemanager/bukkit/api/BossBarColor;
+	public final fun component4 ()Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun copy (Ljava/lang/String;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZZ)Ldev/tarkan/titlemanager/bukkit/api/BossBarDisplay;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/bukkit/api/BossBarDisplay;Ljava/lang/String;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZZILjava/lang/Object;)Ldev/tarkan/titlemanager/bukkit/api/BossBarDisplay;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor ()Ldev/tarkan/titlemanager/bukkit/api/BossBarColor;
+	public final fun getDarkenSky ()Z
+	public final fun getFog ()Z
+	public final fun getPlayMusic ()Z
+	public final fun getProgress ()D
+	public final fun getStyle ()Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/BossBarHandle : java/lang/AutoCloseable {
+	public abstract fun close ()V
+	public abstract fun hide (Lorg/bukkit/entity/Player;)V
+	public abstract fun isActive ()Z
+	public abstract fun isVisible (Lorg/bukkit/entity/Player;)Z
+	public abstract fun setColor (Ldev/tarkan/titlemanager/bukkit/api/BossBarColor;)V
+	public abstract fun setProgress (D)V
+	public abstract fun setText (Ljava/lang/String;)V
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/BossBarOptions {
+	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)V
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;D)V
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;)V
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;)V
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;Z)V
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZ)V
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZZ)V
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZZZ)V
+	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZZZI)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZZZIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()I
+	public final fun component2 ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun component3 ()D
+	public final fun component4 ()Ldev/tarkan/titlemanager/bukkit/api/BossBarColor;
+	public final fun component5 ()Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZZZI)Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZZZIILjava/lang/Object;)Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor ()Ldev/tarkan/titlemanager/bukkit/api/BossBarColor;
+	public final fun getDarkenSky ()Z
+	public final fun getDuration ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public final fun getFog ()Z
+	public final fun getMandatory ()Z
+	public final fun getOrder ()I
+	public final fun getPlayMusic ()Z
+	public final fun getProgress ()D
+	public final fun getStyle ()Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/BossBarOptionsKt {
+	public static final fun bossBar (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZZZI)Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;
+	public static synthetic fun bossBar$default (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;DLdev/tarkan/titlemanager/bukkit/api/BossBarColor;Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;ZZZZIILjava/lang/Object;)Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;
+}
+
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/BossBarSession : dev/tarkan/titlemanager/bukkit/api/TitleManagerSession {
+	public abstract fun update (Ldev/tarkan/titlemanager/bukkit/api/BossBarDisplay;)V
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/BossBarStyle : java/lang/Enum {
+	public static final field SEGMENTED_10 Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;
+	public static final field SEGMENTED_12 Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;
+	public static final field SEGMENTED_20 Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;
+	public static final field SEGMENTED_6 Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;
+	public static final field SOLID Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;
+	public static fun values ()[Ldev/tarkan/titlemanager/bukkit/api/BossBarStyle;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/BossBars {
+	public final fun broadcast (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun broadcast (Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun broadcast (Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun broadcast (Ljava/util/Collection;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun broadcast (Ljava/util/Collection;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun broadcast (Ljava/util/Collection;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun show (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun show (Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun show (Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public final fun support ()Ldev/tarkan/titlemanager/minecraft/platform/Support;
+	public final fun support (Lorg/bukkit/entity/Player;)Ldev/tarkan/titlemanager/minecraft/platform/Support;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownAdjustEvent : dev/tarkan/titlemanager/bukkit/api/CountdownEvent {
+	public static final field Companion Ldev/tarkan/titlemanager/bukkit/api/CountdownAdjustEvent$Companion;
+	public fun <init> (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ljava/util/UUID;Ldev/tarkan/titlemanager/time/CountdownSnapshot;)V
+	public static final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+	public fun getHandlers ()Lorg/bukkit/event/HandlerList;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownAdjustEvent$Companion {
+	public final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownCancelEvent : dev/tarkan/titlemanager/bukkit/api/CountdownEvent {
+	public static final field Companion Ldev/tarkan/titlemanager/bukkit/api/CountdownCancelEvent$Companion;
+	public fun <init> (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ljava/util/UUID;Ldev/tarkan/titlemanager/time/CountdownSnapshot;)V
+	public static final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+	public fun getHandlers ()Lorg/bukkit/event/HandlerList;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownCancelEvent$Companion {
+	public final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownCompleteEvent : dev/tarkan/titlemanager/bukkit/api/CountdownEvent {
+	public static final field Companion Ldev/tarkan/titlemanager/bukkit/api/CountdownCompleteEvent$Companion;
+	public fun <init> (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ljava/util/UUID;Ldev/tarkan/titlemanager/time/CountdownSnapshot;)V
+	public static final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+	public fun getHandlers ()Lorg/bukkit/event/HandlerList;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownCompleteEvent$Companion {
+	public final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+}
+
+public abstract class dev/tarkan/titlemanager/bukkit/api/CountdownEvent : org/bukkit/event/Event {
+	public synthetic fun <init> (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ljava/util/UUID;Ldev/tarkan/titlemanager/time/CountdownSnapshot;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getId ()Ljava/lang/String;
+	public final fun getOwner ()Lorg/bukkit/plugin/Plugin;
+	public final fun getPlayerUniqueId ()Ljava/util/UUID;
+	public final fun getSnapshot ()Ldev/tarkan/titlemanager/time/CountdownSnapshot;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownMilestoneEvent : dev/tarkan/titlemanager/bukkit/api/CountdownEvent {
+	public static final field Companion Ldev/tarkan/titlemanager/bukkit/api/CountdownMilestoneEvent$Companion;
+	public fun <init> (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ljava/util/UUID;Ldev/tarkan/titlemanager/time/CountdownSnapshot;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Z)V
+	public static final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+	public fun getHandlers ()Lorg/bukkit/event/HandlerList;
+	public final fun getMissed ()Z
+	public final fun getThreshold ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownMilestoneEvent$Companion {
+	public final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownPauseEvent : dev/tarkan/titlemanager/bukkit/api/CountdownEvent {
+	public static final field Companion Ldev/tarkan/titlemanager/bukkit/api/CountdownPauseEvent$Companion;
+	public fun <init> (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ljava/util/UUID;Ldev/tarkan/titlemanager/time/CountdownSnapshot;)V
+	public static final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+	public fun getHandlers ()Lorg/bukkit/event/HandlerList;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownPauseEvent$Companion {
+	public final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownResetEvent : dev/tarkan/titlemanager/bukkit/api/CountdownEvent {
+	public static final field Companion Ldev/tarkan/titlemanager/bukkit/api/CountdownResetEvent$Companion;
+	public fun <init> (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ljava/util/UUID;Ldev/tarkan/titlemanager/time/CountdownSnapshot;)V
+	public static final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+	public fun getHandlers ()Lorg/bukkit/event/HandlerList;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownResetEvent$Companion {
+	public final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownResumeEvent : dev/tarkan/titlemanager/bukkit/api/CountdownEvent {
+	public static final field Companion Ldev/tarkan/titlemanager/bukkit/api/CountdownResumeEvent$Companion;
+	public fun <init> (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ljava/util/UUID;Ldev/tarkan/titlemanager/time/CountdownSnapshot;)V
+	public static final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+	public fun getHandlers ()Lorg/bukkit/event/HandlerList;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownResumeEvent$Companion {
+	public final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownStartEvent : dev/tarkan/titlemanager/bukkit/api/CountdownEvent {
+	public static final field Companion Ldev/tarkan/titlemanager/bukkit/api/CountdownStartEvent$Companion;
+	public fun <init> (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ljava/util/UUID;Ldev/tarkan/titlemanager/time/CountdownSnapshot;)V
+	public static final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+	public fun getHandlers ()Lorg/bukkit/event/HandlerList;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/CountdownStartEvent$Companion {
+	public final fun getHandlerList ()Lorg/bukkit/event/HandlerList;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Countdowns {
+	public final fun personal (Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/time/CountdownTiming;Ldev/tarkan/titlemanager/time/DisconnectPolicy;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
+	public final fun personal (Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/DisconnectPolicy;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
+	public final fun serverWide (Ljava/lang/String;Ldev/tarkan/titlemanager/time/CountdownTiming;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
+	public final fun serverWide (Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/HudText {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/bukkit/api/HudText;
+	public static final fun fromAdventureJson (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText;
+	public static final fun head (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText;
+	public static final fun head (Ljava/lang/String;Z)Ldev/tarkan/titlemanager/text/RichText;
+	public static final fun head (Ljava/lang/String;ZLjava/lang/String;)Ldev/tarkan/titlemanager/text/RichText;
+	public static final fun head (Ljava/util/UUID;)Ldev/tarkan/titlemanager/text/RichText;
+	public static final fun head (Ljava/util/UUID;Z)Ldev/tarkan/titlemanager/text/RichText;
+	public static final fun head (Ljava/util/UUID;ZLjava/lang/String;)Ldev/tarkan/titlemanager/text/RichText;
+	public static synthetic fun head$default (Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/RichText;
+	public static synthetic fun head$default (Ljava/util/UUID;ZLjava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/RichText;
+	public static final fun icon (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText;
+	public static final fun parse (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText;
+	public static final fun shadow (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/TextShadow;
+	public static final fun shadow (Ljava/lang/String;D)Ldev/tarkan/titlemanager/text/TextShadow;
+	public static final fun sprite (Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText;
+	public static final fun sprite (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText;
+	public static final fun sprite (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/text/RichText;
+	public static synthetic fun sprite$default (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/text/RichText;
+	public static final fun toAdventureJson (Ldev/tarkan/titlemanager/text/RichText;)Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/InstalledAnnouncements : dev/tarkan/titlemanager/bukkit/api/Announcements {
+	public fun broadcast (Ldev/tarkan/titlemanager/bukkit/api/Announcement;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public fun broadcast (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public fun getSchedules ()Ljava/util/Map;
+	public fun register (Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/AnnouncementScheduleOptions;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementScheduleHandle;
+	public fun send (Ljava/util/Collection;Ldev/tarkan/titlemanager/bukkit/api/Announcement;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public fun send (Ljava/util/Collection;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public fun send (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/bukkit/api/Announcement;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+	public fun send (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementActivation;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/InstalledAnnouncementsKt {
+	public static final fun announcement (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/Announcement;
+	public static synthetic fun announcement$default (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/bukkit/api/Announcement;
+	public static final fun announcementSchedule (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/selection/SelectionStrategy;ZLjava/lang/Long;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementScheduleOptions;
+	public static synthetic fun announcementSchedule$default (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/util/List;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ldev/tarkan/titlemanager/selection/SelectionStrategy;ZLjava/lang/Long;ILjava/lang/Object;)Ldev/tarkan/titlemanager/bukkit/api/AnnouncementScheduleOptions;
+}
+
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/PlaceholderTransformationRegistry {
+	public abstract fun register (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ljava/util/function/Consumer;Ljava/util/function/BiFunction;)Ljava/lang/AutoCloseable;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/PlayerLists {
+	public final fun show (Lorg/bukkit/entity/Player;Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Sidebar {
+	public static final field Companion Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Companion;
+	public static final field MAX_ROWS I
+	public static final fun builder ()Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Builder;
+	public final fun getRows ()Ljava/util/List;
+	public final fun getScoreStyle ()Ljava/lang/String;
+	public final fun getShowScores ()Z
+	public final fun getTitle ()Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Content;
+	public static final fun rowBuilder ()Ldev/tarkan/titlemanager/bukkit/api/Sidebar$RowBuilder;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Sidebar$Builder {
+	public final fun build ()Ldev/tarkan/titlemanager/bukkit/api/Sidebar;
+	public final fun emptyRow ()Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Builder;
+	public final fun row (Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Row;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Builder;
+	public final fun row (Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Builder;
+	public final fun row (Ldev/tarkan/titlemanager/text/RichText;Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Builder;
+	public final fun row (Ldev/tarkan/titlemanager/text/RichText;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Builder;
+	public final fun row (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Builder;
+	public final fun row (Ljava/lang/String;Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Builder;
+	public final fun row (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Builder;
+	public final synthetic fun row (Lkotlin/jvm/functions/Function1;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Builder;
+	public final fun scoreStyle (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Builder;
+	public final fun showScores (Z)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Builder;
+	public final fun title (Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Builder;
+	public final fun title (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Builder;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Sidebar$Companion {
+	public final fun builder ()Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Builder;
+	public final fun rowBuilder ()Ldev/tarkan/titlemanager/bukkit/api/Sidebar$RowBuilder;
+}
+
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/Sidebar$Content {
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Sidebar$Formatted : dev/tarkan/titlemanager/bukkit/api/Sidebar$Content {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getSource ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Sidebar$Literal : dev/tarkan/titlemanager/bukkit/api/Sidebar$Content {
+	public fun <init> (Ldev/tarkan/titlemanager/text/RichText;)V
+	public final fun getText ()Ldev/tarkan/titlemanager/text/RichText;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Sidebar$Row {
+	public fun <init> (Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Content;)V
+	public fun <init> (Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Content;Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Content;)V
+	public fun <init> (Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Content;Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Content;Ljava/lang/Boolean;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Content;)V
+	public final fun getFallback ()Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Content;
+	public final fun getScoreStyle ()Ljava/lang/String;
+	public final fun getShowScore ()Ljava/lang/Boolean;
+	public final fun getText ()Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Content;
+	public final fun getValue ()Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Content;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Sidebar$RowBuilder {
+	public final fun build ()Ldev/tarkan/titlemanager/bukkit/api/Sidebar$Row;
+	public final fun fallback (Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$RowBuilder;
+	public final fun fallback (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$RowBuilder;
+	public final fun scoreStyle (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$RowBuilder;
+	public final fun showScore (Z)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$RowBuilder;
+	public final fun text (Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$RowBuilder;
+	public final fun text (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$RowBuilder;
+	public final fun value (Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$RowBuilder;
+	public final fun value (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar$RowBuilder;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/SidebarKt {
+	public static final synthetic fun sidebar (Lkotlin/jvm/functions/Function1;)Ldev/tarkan/titlemanager/bukkit/api/Sidebar;
+}
+
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/SidebarSession : dev/tarkan/titlemanager/bukkit/api/TitleManagerSession {
+	public abstract fun changed (Ldev/tarkan/titlemanager/engine/placeholder/Request;)V
+	public abstract fun getSupport ()Ldev/tarkan/titlemanager/minecraft/platform/Support;
+	public abstract fun update (Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;)V
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Sidebars {
+	public final fun show (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;)Ldev/tarkan/titlemanager/bukkit/api/SidebarSession;
+	public final fun show (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;Ldev/tarkan/titlemanager/engine/placeholder/Placeholders;)Ldev/tarkan/titlemanager/bukkit/api/SidebarSession;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/TitleManager {
+	public final fun after (JLjava/lang/Runnable;)Ljava/lang/AutoCloseable;
+	public final fun getActionbars ()Ldev/tarkan/titlemanager/bukkit/api/Actionbars;
+	public final fun getAnnouncements ()Ldev/tarkan/titlemanager/bukkit/api/InstalledAnnouncements;
+	public final fun getBossBars ()Ldev/tarkan/titlemanager/bukkit/api/BossBars;
+	public final fun getCountdowns ()Ldev/tarkan/titlemanager/bukkit/api/Countdowns;
+	public final fun getPlayerLists ()Ldev/tarkan/titlemanager/bukkit/api/PlayerLists;
+	public final fun getSidebars ()Ldev/tarkan/titlemanager/bukkit/api/Sidebars;
+	public final fun getTitles ()Ldev/tarkan/titlemanager/bukkit/api/Titles;
+	public final fun getTransformations ()Ldev/tarkan/titlemanager/bukkit/api/Transformations;
+}
+
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/TitleManagerApi {
+	public abstract fun announcements (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/Announcements;
+	public abstract fun bossBarSupport (Lorg/bukkit/entity/Player;)Ldev/tarkan/titlemanager/minecraft/platform/Support;
+	public abstract fun broadcastBossBar (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public abstract fun broadcastBossBar (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public abstract fun broadcastBossBar (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public abstract fun broadcastBossBar (Lorg/bukkit/plugin/Plugin;Ljava/util/Collection;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public abstract fun broadcastBossBar (Lorg/bukkit/plugin/Plugin;Ljava/util/Collection;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public abstract fun broadcastBossBar (Lorg/bukkit/plugin/Plugin;Ljava/util/Collection;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public abstract fun clearActionbar (Lorg/bukkit/entity/Player;)V
+	public abstract fun clearPlayerListHeaderAndFooter (Lorg/bukkit/entity/Player;)V
+	public abstract fun clearSidebar (Lorg/bukkit/entity/Player;)V
+	public abstract fun clearTitle (Lorg/bukkit/entity/Player;)V
+	public abstract fun createCountdown (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ldev/tarkan/titlemanager/time/CountdownTiming;Ljava/util/UUID;Ldev/tarkan/titlemanager/time/DisconnectPolicy;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
+	public fun createCountdown (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
+	public abstract fun createCountdown (Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/util/UUID;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
+	public abstract fun sendActionbar (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+	public abstract fun sendActionbar (Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
+	public fun sendActionbar-SxA4cEA (Lorg/bukkit/entity/Player;Ljava/lang/String;J)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
+	public abstract fun setPlayerListHeaderAndFooter (Lorg/bukkit/entity/Player;Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+	public abstract fun setSidebar (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/bukkit/api/Sidebar;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+	public fun setSidebar (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;Ldev/tarkan/titlemanager/engine/placeholder/Placeholders;)Ldev/tarkan/titlemanager/bukkit/api/SidebarSession;
+	public abstract fun setSidebar (Lorg/bukkit/entity/Player;Ljava/lang/String;Ljava/util/List;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+	public abstract fun showActionbar (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
+	public abstract fun showBossBar (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/bukkit/api/BossBarDisplay;)Ldev/tarkan/titlemanager/bukkit/api/BossBarSession;
+	public abstract fun showBossBar (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public abstract fun showBossBar (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public abstract fun showBossBar (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Ljava/lang/String;Ldev/tarkan/titlemanager/bukkit/api/BossBarOptions;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)Ldev/tarkan/titlemanager/bukkit/api/BossBarHandle;
+	public abstract fun showPersistentActionbar (Lorg/bukkit/entity/Player;Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
+	public abstract fun showTitle (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/minecraft/hud/title/Title;)Ldev/tarkan/titlemanager/bukkit/api/TitleSession;
+	public fun showTitle (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+	public abstract fun showTitle (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/text/RichText;Ldev/tarkan/titlemanager/time/Timing;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+	public abstract fun showTitle (Lorg/bukkit/entity/Player;Ljava/lang/String;Ljava/lang/String;Ldev/tarkan/titlemanager/time/Timing;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+	public static synthetic fun showTitle$default (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/text/RichText;Ldev/tarkan/titlemanager/time/Timing;ILjava/lang/Object;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+	public static synthetic fun showTitle$default (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;Lorg/bukkit/entity/Player;Ljava/lang/String;Ljava/lang/String;Ldev/tarkan/titlemanager/time/Timing;ILjava/lang/Object;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+	public abstract fun suspendActionbar (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSuspension;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/TitleManagerApi$DefaultImpls {
+	public static fun createCountdown (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;Lorg/bukkit/plugin/Plugin;Ljava/lang/String;Ldev/tarkan/titlemanager/time/TitleManagerDuration;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;
+	public static fun sendActionbar-SxA4cEA (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;Lorg/bukkit/entity/Player;Ljava/lang/String;J)Ldev/tarkan/titlemanager/bukkit/api/ActionbarSession;
+	public static fun setSidebar (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;Ldev/tarkan/titlemanager/engine/placeholder/Placeholders;)Ldev/tarkan/titlemanager/bukkit/api/SidebarSession;
+	public static fun showTitle (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/text/RichText;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+	public static synthetic fun showTitle$default (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/text/RichText;Ldev/tarkan/titlemanager/time/Timing;ILjava/lang/Object;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+	public static synthetic fun showTitle$default (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;Lorg/bukkit/entity/Player;Ljava/lang/String;Ljava/lang/String;Ldev/tarkan/titlemanager/time/Timing;ILjava/lang/Object;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSession;
+}
+
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown : java/lang/AutoCloseable {
+	public abstract fun add (Ldev/tarkan/titlemanager/time/TitleManagerDuration;)V
+	public abstract fun cancel ()V
+	public abstract fun close ()V
+	public fun getElapsed ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getOwner ()Lorg/bukkit/plugin/Plugin;
+	public abstract fun getPlayerUniqueId ()Ljava/util/UUID;
+	public fun getProgress ()D
+	public fun getRemaining ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public fun getState ()Ldev/tarkan/titlemanager/time/CountdownState;
+	public abstract fun isClosed ()Z
+	public abstract fun observe (Ljava/util/function/Consumer;)Ljava/lang/AutoCloseable;
+	public abstract fun observeSeconds (Ljava/util/function/Consumer;)Ljava/lang/AutoCloseable;
+	public fun onCancel (Ljava/util/function/Consumer;)Ljava/lang/AutoCloseable;
+	public fun onComplete (Ljava/util/function/Consumer;)Ljava/lang/AutoCloseable;
+	public abstract fun onMilestone (Ldev/tarkan/titlemanager/time/TitleManagerDuration;Ljava/util/function/Consumer;)Ljava/lang/AutoCloseable;
+	public abstract fun pause ()V
+	public abstract fun reset ()V
+	public abstract fun restart ()V
+	public abstract fun resume ()V
+	public abstract fun snapshot ()Ldev/tarkan/titlemanager/time/CountdownSnapshot;
+	public abstract fun start ()V
+	public abstract fun subtract (Ldev/tarkan/titlemanager/time/TitleManagerDuration;)V
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown$DefaultImpls {
+	public static fun getElapsed (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static fun getProgress (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)D
+	public static fun getRemaining (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)Ldev/tarkan/titlemanager/time/TitleManagerDuration;
+	public static fun getState (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;)Ldev/tarkan/titlemanager/time/CountdownState;
+	public static fun onCancel (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;Ljava/util/function/Consumer;)Ljava/lang/AutoCloseable;
+	public static fun onComplete (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;Ljava/util/function/Consumer;)Ljava/lang/AutoCloseable;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/TitleManagerProvider {
+	public static final field Companion Ldev/tarkan/titlemanager/bukkit/api/TitleManagerProvider$Companion;
+	public final fun forPlugin (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/TitleManager;
+	public static final fun install (Lorg/bukkit/plugin/Plugin;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;)Ljava/lang/AutoCloseable;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/TitleManagerProvider$Companion {
+	public final fun install (Lorg/bukkit/plugin/Plugin;Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;)Ljava/lang/AutoCloseable;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/TitleManagerServices {
+	public static final field INSTANCE Ldev/tarkan/titlemanager/bukkit/api/TitleManagerServices;
+	public static final fun findFor (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/TitleManager;
+	public static final fun get (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;
+	public static final fun require (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerApi;
+	public static final fun requireFor (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/TitleManager;
+	public static final fun transformations (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/PlaceholderTransformationRegistry;
+}
+
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/TitleManagerSession : java/lang/AutoCloseable {
+	public abstract fun close ()V
+	public abstract fun getPlayerUniqueId ()Ljava/util/UUID;
+	public abstract fun getType ()Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSessionType;
+	public abstract fun isClosed ()Z
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/TitleManagerSessionType : java/lang/Enum {
+	public static final field ACTIONBAR Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSessionType;
+	public static final field BOSS_BAR Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSessionType;
+	public static final field PLAYER_LIST Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSessionType;
+	public static final field SIDEBAR Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSessionType;
+	public static final field TITLE Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSessionType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSessionType;
+	public static fun values ()[Ldev/tarkan/titlemanager/bukkit/api/TitleManagerSessionType;
+}
+
+public abstract interface class dev/tarkan/titlemanager/bukkit/api/TitleSession : dev/tarkan/titlemanager/bukkit/api/TitleManagerSession {
+	public abstract fun getSupport ()Ldev/tarkan/titlemanager/minecraft/platform/Support;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Titles {
+	public final fun show (Lorg/bukkit/entity/Player;Ldev/tarkan/titlemanager/minecraft/hud/title/Title;)Ldev/tarkan/titlemanager/bukkit/api/TitleSession;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/Transformations {
+	public final fun register (Ljava/lang/String;Ljava/util/function/Consumer;Ljava/util/function/BiFunction;)Ljava/lang/AutoCloseable;
+}
+
+public final class dev/tarkan/titlemanager/bukkit/api/testing/TitleRecorder {
+	public fun <init> ()V
+	public final fun current (Lorg/bukkit/entity/Player;)Ldev/tarkan/titlemanager/minecraft/hud/title/Title;
+	public final fun getTitles ()Ldev/tarkan/titlemanager/bukkit/api/Titles;
+}
+

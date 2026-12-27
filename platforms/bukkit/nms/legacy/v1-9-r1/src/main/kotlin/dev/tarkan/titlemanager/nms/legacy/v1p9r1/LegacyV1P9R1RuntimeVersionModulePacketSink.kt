@@ -1,0 +1,55 @@
+package dev.tarkan.titlemanager.nms.legacy.v1p9r1
+
+import dev.tarkan.titlemanager.nms.legacy.LegacyDirectNmsPacketSink
+import dev.tarkan.titlemanager.nms.legacy.LegacyTitleTicks
+import dev.tarkan.titlemanager.nms.legacy.legacyComponentJson
+import net.minecraft.server.v1_9_R1.IChatBaseComponent
+import net.minecraft.server.v1_9_R1.Packet
+import net.minecraft.server.v1_9_R1.PacketPlayOutChat
+import net.minecraft.server.v1_9_R1.PacketPlayOutPlayerListHeaderFooter
+import net.minecraft.server.v1_9_R1.PacketPlayOutTitle
+import org.bukkit.craftbukkit.v1_9_R1.entity.CraftPlayer
+import org.bukkit.entity.Player
+import java.lang.reflect.Field
+
+object LegacyV1P9R1RuntimeVersionModulePacketSink : LegacyDirectNmsPacketSink {
+    override fun sendTitleTimes(player: Player, ticks: LegacyTitleTicks) {
+        sendPacket(player, PacketPlayOutTitle(PacketPlayOutTitle.EnumTitleAction.TIMES, null, ticks.fadeIn, ticks.stay, ticks.fadeOut))
+    }
+
+    override fun sendTitle(player: Player, title: String, ticks: LegacyTitleTicks) {
+        sendPacket(player, PacketPlayOutTitle(PacketPlayOutTitle.EnumTitleAction.TITLE, component(title), ticks.fadeIn, ticks.stay, ticks.fadeOut))
+    }
+
+    override fun sendSubtitle(player: Player, subtitle: String, ticks: LegacyTitleTicks) {
+        sendPacket(player, PacketPlayOutTitle(PacketPlayOutTitle.EnumTitleAction.SUBTITLE, component(subtitle), ticks.fadeIn, ticks.stay, ticks.fadeOut))
+    }
+
+    override fun sendActionbar(player: Player, text: String) {
+        sendPacket(player, PacketPlayOutChat(component(text), 2.toByte()))
+    }
+
+    override fun sendPlayerListJson(player: Player, header: String, footer: String) {
+        sendPacket(player, PlayerListPacketFields.packet(fromJson(header), fromJson(footer)))
+    }
+
+    private fun component(text: String): IChatBaseComponent = fromJson(legacyComponentJson(text))
+
+    private fun fromJson(json: String): IChatBaseComponent = IChatBaseComponent.ChatSerializer.a(json)
+
+    private fun sendPacket(player: Player, packet: Packet<*>) {
+        (player as CraftPlayer).handle.playerConnection.sendPacket(packet)
+    }
+
+    private object PlayerListPacketFields {
+        private val headerField = packetField("a")
+        private val footerField = packetField("b")
+
+        fun packet(header: IChatBaseComponent, footer: IChatBaseComponent): PacketPlayOutPlayerListHeaderFooter = PacketPlayOutPlayerListHeaderFooter().also { packet ->
+            headerField.set(packet, header)
+            footerField.set(packet, footer)
+        }
+
+        private fun packetField(name: String): Field = PacketPlayOutPlayerListHeaderFooter::class.java.getDeclaredField(name).apply { isAccessible = true }
+    }
+}

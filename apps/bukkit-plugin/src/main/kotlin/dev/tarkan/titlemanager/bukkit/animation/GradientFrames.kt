@@ -13,7 +13,7 @@ internal fun playColors(
     repeat: Boolean,
     size: Int,
     timing: Timing?,
-    frame: (Int) -> String
+    frame: (Int) -> String,
 ) = flow {
     val step = timing?.totalMilliseconds?.toLong() ?: 50L
     val clock = context as? PlaybackClock

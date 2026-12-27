@@ -1,0 +1,107 @@
+// Klib ABI Dump
+// Targets: [js]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.tarkan.titlemanager:color>
+abstract class <#A: kotlin/Any?> dev.tarkan.titlemanager.color/ColorGradient { // dev.tarkan.titlemanager.color/ColorGradient|null[0]
+    constructor <init>(kotlin.collections/List<#A>) // dev.tarkan.titlemanager.color/ColorGradient.<init>|<init>(kotlin.collections.List<1:0>){}[0]
+
+    final val colors // dev.tarkan.titlemanager.color/ColorGradient.colors|{}colors[0]
+        final fun <get-colors>(): kotlin.collections/List<#A> // dev.tarkan.titlemanager.color/ColorGradient.colors.<get-colors>|<get-colors>(){}[0]
+
+    abstract fun interpolate(kotlin/Float): #A // dev.tarkan.titlemanager.color/ColorGradient.interpolate|interpolate(kotlin.Float){}[0]
+    final fun adjust(kotlin/Float): dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition<#A> // dev.tarkan.titlemanager.color/ColorGradient.adjust|adjust(kotlin.Float){}[0]
+    final fun lerp(kotlin/Double, kotlin/Double, kotlin/Float): kotlin/Double // dev.tarkan.titlemanager.color/ColorGradient.lerp|lerp(kotlin.Double;kotlin.Double;kotlin.Float){}[0]
+
+    final class <#A1: kotlin/Any?> AdjustedColorsAndPosition { // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition|null[0]
+        constructor <init>(#A1, #A1, kotlin/Float) // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.<init>|<init>(1:0;1:0;kotlin.Float){}[0]
+
+        final val end // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.end|{}end[0]
+            final fun <get-end>(): #A1 // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.end.<get-end>|<get-end>(){}[0]
+        final val position // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.position|{}position[0]
+            final fun <get-position>(): kotlin/Float // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.position.<get-position>|<get-position>(){}[0]
+        final val start // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.start|{}start[0]
+            final fun <get-start>(): #A1 // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.start.<get-start>|<get-start>(){}[0]
+
+        final fun component1(): #A1 // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.component1|component1(){}[0]
+        final fun component2(): #A1 // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.component2|component2(){}[0]
+        final fun component3(): kotlin/Float // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.component3|component3(){}[0]
+        final fun copy(#A1 = ..., #A1 = ..., kotlin/Float = ...): dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition<#A1> // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.copy|copy(1:0;1:0;kotlin.Float){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.tarkan.titlemanager.color/ColorGradient.AdjustedColorsAndPosition.toString|toString(){}[0]
+    }
+
+    final object Companion { // dev.tarkan.titlemanager.color/ColorGradient.Companion|null[0]
+        final fun hsl(kotlin/Array<out dev.tarkan.titlemanager.color/HslColor>...): dev.tarkan.titlemanager.color/HslColorGradient // dev.tarkan.titlemanager.color/ColorGradient.Companion.hsl|hsl(kotlin.Array<out|dev.tarkan.titlemanager.color.HslColor>...){}[0]
+        final fun longHsl(kotlin/Array<out dev.tarkan.titlemanager.color/HslColor>...): dev.tarkan.titlemanager.color/LongHslColorGradient // dev.tarkan.titlemanager.color/ColorGradient.Companion.longHsl|longHsl(kotlin.Array<out|dev.tarkan.titlemanager.color.HslColor>...){}[0]
+    }
+}
+
+final class dev.tarkan.titlemanager.color/GradientSampler { // dev.tarkan.titlemanager.color/GradientSampler|null[0]
+    constructor <init>(kotlin/Array<kotlin/String>, kotlin/String) // dev.tarkan.titlemanager.color/GradientSampler.<init>|<init>(kotlin.Array<kotlin.String>;kotlin.String){}[0]
+
+    final fun sampleRgb(kotlin/Double): kotlin/Int // dev.tarkan.titlemanager.color/GradientSampler.sampleRgb|sampleRgb(kotlin.Double){}[0]
+}
+
+final class dev.tarkan.titlemanager.color/HslColor { // dev.tarkan.titlemanager.color/HslColor|null[0]
+    constructor <init>(kotlin/Double, kotlin/Double, kotlin/Double) // dev.tarkan.titlemanager.color/HslColor.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.Double){}[0]
+
+    final val H // dev.tarkan.titlemanager.color/HslColor.H|{}H[0]
+        final fun <get-H>(): kotlin/Double // dev.tarkan.titlemanager.color/HslColor.H.<get-H>|<get-H>(){}[0]
+    final val L // dev.tarkan.titlemanager.color/HslColor.L|{}L[0]
+        final fun <get-L>(): kotlin/Double // dev.tarkan.titlemanager.color/HslColor.L.<get-L>|<get-L>(){}[0]
+    final val S // dev.tarkan.titlemanager.color/HslColor.S|{}S[0]
+        final fun <get-S>(): kotlin/Double // dev.tarkan.titlemanager.color/HslColor.S.<get-S>|<get-S>(){}[0]
+
+    final fun component1(): kotlin/Double // dev.tarkan.titlemanager.color/HslColor.component1|component1(){}[0]
+    final fun component2(): kotlin/Double // dev.tarkan.titlemanager.color/HslColor.component2|component2(){}[0]
+    final fun component3(): kotlin/Double // dev.tarkan.titlemanager.color/HslColor.component3|component3(){}[0]
+    final fun copy(kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ...): dev.tarkan.titlemanager.color/HslColor // dev.tarkan.titlemanager.color/HslColor.copy|copy(kotlin.Double;kotlin.Double;kotlin.Double){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.tarkan.titlemanager.color/HslColor.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.tarkan.titlemanager.color/HslColor.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.tarkan.titlemanager.color/HslColor.toString|toString(){}[0]
+}
+
+final class dev.tarkan.titlemanager.color/HslColorGradient : dev.tarkan.titlemanager.color/ColorGradient<dev.tarkan.titlemanager.color/HslColor> { // dev.tarkan.titlemanager.color/HslColorGradient|null[0]
+    constructor <init>(kotlin.collections/List<dev.tarkan.titlemanager.color/HslColor>) // dev.tarkan.titlemanager.color/HslColorGradient.<init>|<init>(kotlin.collections.List<dev.tarkan.titlemanager.color.HslColor>){}[0]
+
+    final fun interpolate(kotlin/Float): dev.tarkan.titlemanager.color/HslColor // dev.tarkan.titlemanager.color/HslColorGradient.interpolate|interpolate(kotlin.Float){}[0]
+}
+
+final class dev.tarkan.titlemanager.color/LongHslColorGradient : dev.tarkan.titlemanager.color/ColorGradient<dev.tarkan.titlemanager.color/HslColor> { // dev.tarkan.titlemanager.color/LongHslColorGradient|null[0]
+    constructor <init>(kotlin.collections/List<dev.tarkan.titlemanager.color/HslColor>) // dev.tarkan.titlemanager.color/LongHslColorGradient.<init>|<init>(kotlin.collections.List<dev.tarkan.titlemanager.color.HslColor>){}[0]
+
+    final fun interpolate(kotlin/Float): dev.tarkan.titlemanager.color/HslColor // dev.tarkan.titlemanager.color/LongHslColorGradient.interpolate|interpolate(kotlin.Float){}[0]
+}
+
+final class dev.tarkan.titlemanager.color/OklchColor { // dev.tarkan.titlemanager.color/OklchColor|null[0]
+    constructor <init>(kotlin/Double, kotlin/Double, kotlin/Double) // dev.tarkan.titlemanager.color/OklchColor.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.Double){}[0]
+
+    final val chroma // dev.tarkan.titlemanager.color/OklchColor.chroma|{}chroma[0]
+        final fun <get-chroma>(): kotlin/Double // dev.tarkan.titlemanager.color/OklchColor.chroma.<get-chroma>|<get-chroma>(){}[0]
+    final val hue // dev.tarkan.titlemanager.color/OklchColor.hue|{}hue[0]
+        final fun <get-hue>(): kotlin/Double // dev.tarkan.titlemanager.color/OklchColor.hue.<get-hue>|<get-hue>(){}[0]
+    final val lightness // dev.tarkan.titlemanager.color/OklchColor.lightness|{}lightness[0]
+        final fun <get-lightness>(): kotlin/Double // dev.tarkan.titlemanager.color/OklchColor.lightness.<get-lightness>|<get-lightness>(){}[0]
+    final val rgb // dev.tarkan.titlemanager.color/OklchColor.rgb|{}rgb[0]
+        final fun <get-rgb>(): kotlin/Int // dev.tarkan.titlemanager.color/OklchColor.rgb.<get-rgb>|<get-rgb>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.engine.color/Gradient { // dev.tarkan.titlemanager.engine.color/Gradient|null[0]
+    constructor <init>(kotlin/Array<kotlin/String>, kotlin/String) // dev.tarkan.titlemanager.engine.color/Gradient.<init>|<init>(kotlin.Array<kotlin.String>;kotlin.String){}[0]
+
+    final fun sampleRgb(kotlin/Double): kotlin/Int // dev.tarkan.titlemanager.engine.color/Gradient.sampleRgb|sampleRgb(kotlin.Double){}[0]
+}
+
+final val dev.tarkan.titlemanager.color/hsl // dev.tarkan.titlemanager.color/hsl|@kotlin.Int{}hsl[0]
+    final fun (kotlin/Int).<get-hsl>(): dev.tarkan.titlemanager.color/HslColor // dev.tarkan.titlemanager.color/hsl.<get-hsl>|<get-hsl>@kotlin.Int(){}[0]
+final val dev.tarkan.titlemanager.color/rgb // dev.tarkan.titlemanager.color/rgb|@dev.tarkan.titlemanager.color.HslColor{}rgb[0]
+    final fun (dev.tarkan.titlemanager.color/HslColor).<get-rgb>(): kotlin/Int // dev.tarkan.titlemanager.color/rgb.<get-rgb>|<get-rgb>@dev.tarkan.titlemanager.color.HslColor(){}[0]
+
+final fun dev.tarkan.titlemanager.engine.color/parseColor(kotlin/String): dev.tarkan.titlemanager.color/OklchColor // dev.tarkan.titlemanager.engine.color/parseColor|parseColor(kotlin.String){}[0]
+final fun dev.tarkan.titlemanager.engine.color/parseColorRgb(kotlin/String): kotlin/Int // dev.tarkan.titlemanager.engine.color/parseColorRgb|parseColorRgb(kotlin.String){}[0]
+final fun dev.tarkan.titlemanager.engine.color/parseHexColorRgb(kotlin/String): kotlin/Int // dev.tarkan.titlemanager.engine.color/parseHexColorRgb|parseHexColorRgb(kotlin.String){}[0]

@@ -1,7 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
+import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -10,7 +10,7 @@ import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Locale
 
 private val formatName = Regex("[A-Za-z0-9_-]+")
 private val decimalPattern = Regex("""[#0]+(?:,[#0]+)*(?:\.[#0]{1,12})?""")
@@ -22,7 +22,7 @@ data class PlaceholderConfiguration(
     val dateFormat: String = "EEE, dd MMM yyyy HH:mm:ss z",
     val aliases: Map<String, String> = mapOf(),
     val formats: Map<String, NamedNumberFormatConfiguration> = emptyMap(),
-    val refreshIntervalsMilliseconds: Map<String, Long> = emptyMap()
+    val refreshIntervalsMilliseconds: Map<String, Long> = emptyMap(),
 ) {
     init {
         for ((key, interval) in refreshIntervalsMilliseconds) {
@@ -70,7 +70,7 @@ data class PlaceholderConfiguration(
 @Serializable
 data class NumberFormatConfiguration(
     val enabled: Boolean = true,
-    val format: String = "#,###.##"
+    val format: String = "#,###.##",
 ) {
     init {
         DecimalFormat(format, DecimalFormatSymbols(Locale.ROOT))
@@ -81,7 +81,7 @@ data class NumberFormatConfiguration(
 data class NamedNumberFormatConfiguration(
     val pattern: String,
     val prefix: String = "",
-    val suffix: String = ""
+    val suffix: String = "",
 )
 
 internal class NamedNumberFormat(private val definition: NamedNumberFormatConfiguration, locale: Locale) {
@@ -94,6 +94,5 @@ internal class NamedNumberFormat(private val definition: NamedNumberFormatConfig
         return if (rounded.scale() < required) rounded.setScale(required) else rounded
     }
 
-    fun display(number: BigDecimal): String =
-        definition.prefix + synchronized(formatter) { formatter.format(number) } + definition.suffix
+    fun display(number: BigDecimal): String = definition.prefix + synchronized(formatter) { formatter.format(number) } + definition.suffix
 }

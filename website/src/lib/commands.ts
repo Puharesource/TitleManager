@@ -186,7 +186,7 @@ const families: Command[] = [
     aliases: ["sb", "scoreboard"],
     summary: "Let a player show or hide their own configured Sidebar.",
     notes: [
-      "The command changes the player’s preference. The server and world settings in scoreboard.yml still control whether a Sidebar is available.",
+      "The command changes the player’s preference. The server and world settings in sidebar.yml still control whether a Sidebar is available.",
     ],
     related: ["Sidebar settings", "/docs/sidebar/#settings"],
     actions: [
@@ -214,13 +214,13 @@ const families: Command[] = [
     aliases: ["ann"],
     summary: "Preview and send named Announcements or control a running schedule.",
     notes: [
-      "Use a message ID from `messages` for a delivery and a schedule name from `schedules` for rotation controls. The examples use the market message and news schedule in announcer.yml.",
+      "Use a message ID from `messages` for a delivery and a schedule name from `schedules` for rotation controls. The examples use the market message and news schedule in announcements.yml.",
       "Private previews work with automatic delivery disabled. Enable automatic delivery for schedule controls.",
       targets,
     ],
     related: [
       "Define the news schedule and its messages",
-      "/docs/announcements/#example-announcer-rotation",
+      "/docs/announcements/#example-announcements-rotation",
     ],
     actions: [
       action("list", "", "List named messages available for delivery."),

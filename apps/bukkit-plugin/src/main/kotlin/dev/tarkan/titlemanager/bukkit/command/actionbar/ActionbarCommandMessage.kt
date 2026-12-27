@@ -13,7 +13,7 @@ internal class ActionbarCommandMessage(
     private val id: String?,
     private val format: TextFormat?,
     private val lifetime: ActionbarLifetime,
-    private val animationMode: ActionbarAnimationMode
+    private val animationMode: ActionbarAnimationMode,
 ) {
     fun sendTo(player: PlayerContext) {
         player.sendActionbar(text, format = format, lifetime = lifetime, animationMode = animationMode, messageId = id)
@@ -23,7 +23,7 @@ internal class ActionbarCommandMessage(
 internal fun CommandParameters.resolveActionbar(
     config: ActionbarConfiguration,
     text: String,
-    id: String? = getValue("message")
+    id: String? = getValue("message"),
 ): ActionbarCommandMessage {
     validateActionbarFlags()
     if ("message" in this && id.isNullOrBlank()) throw CommandError("Use -message=<id>.")
@@ -57,11 +57,14 @@ private fun CommandParameters.resolveLifetime(default: ActionbarLifetime): Actio
         if ("expiration" in this) throw CommandError("Use -expiration with a positive -duration.")
         return default
     }
-    val expiration = if ("expiration" !in this) timed?.expiration ?: ActionbarLifetime.Expiration.CLEAR
-    else when (getValue("expiration")?.lowercase()) {
-        "fade" -> ActionbarLifetime.Expiration.FADE
-        "clear" -> ActionbarLifetime.Expiration.CLEAR
-        else -> throw CommandError("Use -expiration=clear or -expiration=fade.")
+    val expiration = if ("expiration" !in this) {
+        timed?.expiration ?: ActionbarLifetime.Expiration.CLEAR
+    } else {
+        when (getValue("expiration")?.lowercase()) {
+            "fade" -> ActionbarLifetime.Expiration.FADE
+            "clear" -> ActionbarLifetime.Expiration.CLEAR
+            else -> throw CommandError("Use -expiration=clear or -expiration=fade.")
+        }
     }
     return ActionbarLifetime.Timed(duration, expiration)
 }
@@ -70,13 +73,16 @@ internal fun ActionbarConfiguration.completeFlags(
     prefix: String,
     parameters: CommandParameters,
     broadcast: Boolean = false,
-    show: Boolean = false
+    show: Boolean = false,
 ): List<String> {
     if (!prefix.startsWith('-')) return emptyList()
     val candidates = when (prefix.substringBefore('=').lowercase()) {
         "-message" if !show && '=' in prefix -> messages.keys.sorted().map { "-message=$it" }
+
         "-animationmode" if '=' in prefix -> listOf("-animationMode=loop", "-animationMode=hold")
+
         "-expiration" if '=' in prefix -> listOf("-expiration=clear", "-expiration=fade")
+
         else -> buildList {
             add("-silent")
             if (broadcast) addAll(listOf("-world", "-radius"))

@@ -23,6 +23,5 @@ internal class AbsorptionReader(api: ClassLoader, private val diagnostics: HudFo
         }
     }
 
-    fun read(player: Player): Double? =
-        if (bukkit) player.absorptionAmount else legacy.get(player.javaClass)(player)
+    fun read(player: Player): Double? = if (bukkit) player.absorptionAmount else legacy.get(player.javaClass)(player)
 }

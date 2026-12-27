@@ -1,0 +1,28 @@
+{
+  "name": "@titlemanager/sidebar",
+  "version": "3.0.0-SNAPSHOT",
+  "main": "TitleManager-minecraft-sidebar.mjs",
+  "types": "TitleManager-minecraft-sidebar.d.mts",
+  "devDependencies": {
+    "typescript": "6.0.3"
+  },
+  "dependencies": {},
+  "peerDependencies": {},
+  "optionalDependencies": {},
+  "bundledDependencies": [],
+  "description": "Evaluate and deliver Minecraft Sidebars for previews and servers.",
+  "license": "Apache-2.0",
+  "sideEffects": false,
+  "type": "module",
+  "keywords": [
+    "titlemanager",
+    "text",
+    "sidebar",
+    "kotlin",
+    "typescript"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Puharesource/TitleManager.git"
+  }
+}

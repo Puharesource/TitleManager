@@ -1,0 +1,113 @@
+--- a/apps/bukkit-plugin/build.gradle.kts
++++ b/apps/bukkit-plugin/build.gradle.kts
+@@ -411,4 +411,5 @@
+     implementation(libs.kaml)
+     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+-    implementation(libs.snakeyaml)
++    implementation("it.krzeminski:snakeyaml-engine-kmp:4.0.1")
++    testImplementation(libs.snakeyaml)
+     implementation(libs.i18n4k)
+--- a/apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/configuration/AnnouncementConversion.kt
++++ b/apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/configuration/AnnouncementConversion.kt
+@@ -15,5 +15,5 @@
+ internal fun convertAnnouncements(source: String, config: AnnouncerConfiguration): String {
+     val root = parseMapping(source)
+-    root.value.removeAll { (it.keyNode as ScalarNode).value == "announcements" }
++    root.value = root.value.filterNot { (it.keyNode as ScalarNode).value == "announcements" }
+     val schedules = root.mapping("schedules")
+     for ((id, legacy) in config.announcements) {
+--- a/apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/configuration/ConversionYaml.kt
++++ b/apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/configuration/ConversionYaml.kt
+@@ -4,5 +4,5 @@
+ import it.krzeminski.snakeyaml.engine.kmp.api.DumpSettings
+ import it.krzeminski.snakeyaml.engine.kmp.api.LoadSettings
+-import it.krzeminski.snakeyaml.engine.kmp.api.StreamDataWriter
++import dev.tarkan.titlemanager.probe.YamlWriter
+ import it.krzeminski.snakeyaml.engine.kmp.api.lowlevel.Compose
+ import it.krzeminski.snakeyaml.engine.kmp.common.FlowStyle
+@@ -13,5 +13,4 @@
+ import it.krzeminski.snakeyaml.engine.kmp.nodes.ScalarNode
+ import it.krzeminski.snakeyaml.engine.kmp.nodes.Tag
+-import java.io.StringWriter
+ import java.nio.file.Files
+ import java.nio.file.Path
+@@ -26,12 +25,11 @@
+ import kotlin.io.path.writeText
+
+-internal fun parseMapping(source: String) = Compose(LoadSettings.builder().setParseComments(true).build()).composeString(source).get() as MappingNode
++internal fun parseMapping(source: String) = Compose(LoadSettings(parseComments = true)).compose(source) as MappingNode
+
+ internal fun MappingNode.renderYaml(): String {
+-    val settings = DumpSettings.builder().setDumpComments(true).setSplitLines(false)
+-        .setIndentWithIndicator(true).setIndicatorIndent(2).build()
+-    val writer = object : StringWriter(), StreamDataWriter {
+-        override fun flush() = super<StringWriter>.flush()
+-    }
++    val settings = DumpSettings(
++        dumpComments = true, isSplitLines = false, indentWithIndicator = true, indicatorIndent = 2,
++    )
++    val writer = YamlWriter()
+     Dump(settings).dumpNode(this, writer)
+     return writer.toString()
+@@ -46,7 +44,7 @@
+     if (existing != null) {
+         if (existing.valueNode.tag != Tag.NULL) return existing.valueNode
+-        value.remove(existing)
++        value = value - existing
+     }
+-    value.add(NodeTuple(ScalarNode(Tag.STR, name, ScalarStyle.PLAIN), node))
++    value = value + NodeTuple(ScalarNode(Tag.STR, name, ScalarStyle.PLAIN), node)
+     return node
+ }
+--- a/apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/configuration/LegacyConfigurationMigrator.kt
++++ b/apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/configuration/LegacyConfigurationMigrator.kt
+@@ -88,5 +88,5 @@
+
+     private fun loadYaml(contents: String): Map<String, Any?> {
+-        val loaded = Load(LoadSettings.builder().build()).loadFromString(contents)
++        val loaded = Load(LoadSettings()).loadOne(contents)
+
+         require(loaded is Map<*, *>) { "Legacy ${ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME} must contain a YAML object at the root." }
+--- a/apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/configuration/SidebarConversion.kt
++++ b/apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/configuration/SidebarConversion.kt
+@@ -71,5 +71,5 @@
+ private fun MappingNode.convertRows(layout: ScoreboardConfigurationPart, label: String) {
+     if (layout.rows != null) return
+-    value.removeAll { (it.keyNode as ScalarNode).value == "content" }
++    value = value.filterNot { (it.keyNode as ScalarNode).value == "content" }
+     val lines = layout.content.lines()
+     require(lines.size <= MAX_SCOREBOARD_LINES) {
+--- a/apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/configuration/TextConversion.kt
++++ b/apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/configuration/TextConversion.kt
+@@ -101,5 +101,5 @@
+         put(name, node)
+     } else {
+-        value[existing] = NodeTuple(value[existing].keyNode, node)
++        value = value.toMutableList().apply { set(existing, NodeTuple(get(existing).keyNode, node)) }
+     }
+ }
+@@ -112,5 +112,5 @@
+ private fun Node.editFields(path: String = "", key: String = "", edit: (String, String, String) -> String): Node {
+     when (this) {
+-        is MappingNode -> value.replaceAll { tuple ->
++        is MappingNode -> value = value.map { tuple ->
+             val field = (tuple.keyNode as ScalarNode).value
+             val location = if (path.isEmpty()) field else "$path.$field"
+@@ -118,7 +118,15 @@
+         }
+
+-        is SequenceNode -> for (index in value.indices) {
+-            value[index] = value[index].editFields("$path[$index]", key, edit)
++        is SequenceNode -> {
++            val children = value.mapIndexed { index, child -> child.editFields("$path[$index]", key, edit) }
++            return SequenceNode(tag, children, flowStyle).also {
++                it.anchor = anchor
++                it.inLineComments = inLineComments
++                it.blockComments = blockComments
++                it.endComments = endComments
++            }
+         }
++
++        is it.krzeminski.snakeyaml.engine.kmp.nodes.AnchorNode -> return this
+
+         is ScalarNode -> if (tag != Tag.NULL) {

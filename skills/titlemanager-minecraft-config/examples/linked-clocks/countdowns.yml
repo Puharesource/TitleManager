@@ -1,0 +1,9 @@
+countdowns:
+  real:
+    duration: 4s
+    start: automatic
+    format: compact
+  game:
+    duration: 80t
+    start: automatic
+    format: compact

@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.countdown
 
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownScope
+import dev.tarkan.titlemanager.bukkit.storage.replaceTextAtomically
 import dev.tarkan.titlemanager.time.Countdown
 import dev.tarkan.titlemanager.time.CountdownCheckpoint
 import dev.tarkan.titlemanager.time.CountdownClock
@@ -15,7 +16,6 @@ import java.nio.file.Path
 import java.util.UUID
 import java.util.logging.Logger
 import kotlin.io.path.readText
-import dev.tarkan.titlemanager.bukkit.storage.replaceTextAtomically
 
 /** Runtime data stays outside the configuration files scanned by validation and the Viewer. */
 internal class CountdownStore(folder: Path, private val logger: Logger) {
@@ -32,7 +32,7 @@ internal class CountdownStore(folder: Path, private val logger: Logger) {
         val savedAtMillis: Long,
         val pausedByDisconnect: Boolean,
         val deadlineMillis: Long?,
-        val originMillis: Long?
+        val originMillis: Long?,
     ) {
         fun checkpoint(): CountdownCheckpoint {
             fun duration(value: Long) = when (clock) {
@@ -41,7 +41,10 @@ internal class CountdownStore(folder: Path, private val logger: Logger) {
             }
             return CountdownCheckpoint(
                 CountdownSnapshot(state, duration(total), duration(remaining)),
-                savedAtMillis, pausedByDisconnect, deadlineMillis, originMillis
+                savedAtMillis,
+                pausedByDisconnect,
+                deadlineMillis,
+                originMillis,
             )
         }
     }
@@ -70,7 +73,7 @@ internal class CountdownStore(folder: Path, private val logger: Logger) {
     fun save(
         configuration: CountdownConfiguration,
         globals: Map<String, Countdown>,
-        players: Map<UUID, Map<String, Countdown>>
+        players: Map<UUID, Map<String, Countdown>>,
     ) {
         val runs = mutableListOf<Run>()
         fun collect(player: UUID?, timers: Map<String, Countdown>) {
@@ -81,7 +84,7 @@ internal class CountdownStore(folder: Path, private val logger: Logger) {
                 runs += Run(
                     id, player?.toString(), reading.state, reading.total.clock,
                     reading.total.quantity, reading.remaining.quantity, saved.savedAtMillis,
-                    saved.pausedByDisconnect, saved.deadlineMillis, saved.originMillis
+                    saved.pausedByDisconnect, saved.deadlineMillis, saved.originMillis,
                 )
             }
         }

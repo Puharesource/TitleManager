@@ -241,6 +241,6 @@ const countdowns: Settings = {
   ],
 }
 export const events: Record<string, Settings> = {
-  "announcer.yml": announcements,
+  "announcements.yml": announcements,
   "countdowns.yml": countdowns,
 }

@@ -12,13 +12,12 @@ import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.bukkit.plugin.PlayerVariable
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
+import dev.tarkan.titlemanager.engine.placeholder.Literal
+import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.parser.IntermediaryParser
-import dev.tarkan.titlemanager.parser.IntermediaryTextNode
-import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.time.TimedItem
-import java.nio.file.Path
 
 /** Preserve missing values and raw numbers through nested files so a bad frame
  * can be discarded without replacing the other properties of a visible bar. */
@@ -26,9 +25,9 @@ internal class BossBarAnimations(
     private val variables: VariablePlaceholderRegistry<PlayerContext>,
     private val placeholders: PlaceholderConfiguration,
     private val gradients: GradientsConfiguration,
-    private val files: List<Path>,
+    private val files: Map<String, String>,
     private val lines: IntermediaryParser,
-    private val rich: MiniMessageAnimations
+    private val rich: MiniMessageAnimations,
 ) {
     private val parsers = mutableMapOf<Boolean, AnimationParser<PlayerContext>>()
 
@@ -41,7 +40,8 @@ internal class BossBarAnimations(
                 return@AnimationParser VariablePlaceholderAnimation(missing, timing, node.data)
             }
             if (!numeric && pipeline.direct && node.data == null &&
-                (pipeline.variable.id == "balance" || pipeline.variable.id == "group")) {
+                (pipeline.variable.id == "balance" || pipeline.variable.id == "group")
+            ) {
                 return@AnimationParser StaticAnimation(TimedItem(timing, "%{${pipeline.variable.id}}"))
             }
             VariablePlaceholderAnimation(pipeline.variable, timing) { context ->
@@ -54,19 +54,24 @@ internal class BossBarAnimations(
 
     fun fixed(source: String): Boolean = lines.parseLine(source).parse().all { node ->
         when (node) {
-            is IntermediaryTextNode -> !ExternalRefresh.token.containsMatchIn(node.text) && !rich.hasLiveIcon(node.text)
-            is IntermediaryVariablePlaceholderNode -> {
+            is Literal -> !ExternalRefresh.token.containsMatchIn(node.text) && !rich.hasLiveIcon(node.text)
+
+            is Variable -> {
                 val variable = variables[node.id]
                 variable != null && (!variable.usesContext || variable.id == "name")
             }
+
             else -> false
         }
     }
 
     fun timeline(context: PlayerContext, source: String, format: TextFormat, numeric: Boolean): AnimationTimeline<() -> HudFrame> {
         val line = lines.parseLine(source)
-        val animation = if (!numeric && format != TextFormat.LEGACY) rich.parse(line, format, requireAvailable = true, persistent = true)
-            else parser(numeric).parseAnimation(line).mapFrames(::HudFrame)
+        val animation = if (!numeric && format != TextFormat.LEGACY) {
+            rich.parse(line, format, requireAvailable = true, persistent = true)
+        } else {
+            parser(numeric).parseAnimation(line).mapFrames(::HudFrame)
+        }
         return AnimationTimeline.fromTimedItems(animation.singleIterationRenderers(context, true))
     }
 }

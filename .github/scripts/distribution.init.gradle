@@ -1,0 +1,59 @@
+// Apply the candidate's collector to both revisions, including older PR targets.
+import groovy.json.JsonOutput
+
+gradle.afterProject { app ->
+  if (app.path != ':apps:bukkit-plugin') return
+
+  def shadow = app.tasks.named('shadowJar')
+  def report = app.rootProject.layout.buildDirectory.file('reports/distribution.json')
+  def classpaths = ['runtimeClasspath', 'compileClasspath', 'testRuntimeClasspath', 'testCompileClasspath']
+    .collectEntries { name -> [name, app.configurations.getByName(name).incoming] }
+
+  app.tasks.register('distributionInputs') {
+    dependsOn ':preparePluginReleaseJar'
+    doLast {
+      def selected = shadow.get().includedDependencies.files
+      def shipped = [] as Set
+      def via = [:].withDefault { [] as Set }
+      def server = [] as Set
+      def resolved = classpaths.collectEntries { name, incoming ->
+        def graph = incoming.resolutionResult
+        graph.allDependencies.each {
+          if (!it.constraint) via[it.selected.id.displayName].add(it.from.id.displayName)
+        }
+        // Track the server API's dependency graph separately from integrations.
+        if (name == 'runtimeClasspath' || name == 'compileClasspath') {
+          def pending = graph.allComponents.findAll {
+            it.id.displayName.startsWith('io.papermc.paper:paper-api:')
+          }.toList()
+          def visited = [] as Set
+          while (pending) {
+            def component = pending.pop()
+            if (!visited.add(component.id)) continue
+            server.add(component.id.displayName)
+            component.dependencies.each {
+              if (!it.constraint) pending.add(it.selected)
+            }
+          }
+        }
+        def ids = incoming.artifacts.artifacts.collect { artifact ->
+          def id = artifact.id.componentIdentifier.displayName
+          if (name == 'runtimeClasspath' && selected.contains(artifact.file)) shipped.add(id)
+          id
+        }
+        [name, ids.toSet()]
+      }
+      def main = resolved.runtimeClasspath + resolved.compileClasspath
+      def tests = resolved.testRuntimeClasspath + resolved.testCompileClasspath
+      def file = report.get().asFile
+      file.parentFile.mkdirs()
+      file.text = JsonOutput.toJson([
+        shipped: shipped.sort(),
+        server: ((main - shipped).intersect(server)).sort(),
+        external: (main - shipped - server).sort(),
+        test: (tests - main).sort(),
+        via: via.collectEntries { id, parents -> [id, parents.sort()] }
+      ])
+    }
+  }
+}

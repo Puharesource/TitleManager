@@ -28,7 +28,9 @@ export default function ChatPrompt({ text, label }: { text: string; label: strin
   return (
     <div className={styles.prompt}>
       <div className={styles.actions}>
-        <button type="button" onClick={copy}>Copy {label}</button>
+        <button type="button" onClick={copy}>
+          Copy {label}
+        </button>
         <span role="status">
           {status === "copied" && "Copied. Paste into your chat."}
           {status === "blocked" && "Clipboard blocked. Copy the selected text manually."}

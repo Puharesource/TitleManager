@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const viewerRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repositoryRoot = resolve(viewerRoot, "..", "..");
-const source = resolve(repositoryRoot, "modules/core/build/dist/js/productionLibrary");
+const source = resolve(repositoryRoot, "minecraft/core/build/dist/js/productionLibrary");
 const destination = resolve(viewerRoot, ".generated/titlemanager-core");
 
 await rm(destination, { recursive: true, force: true });

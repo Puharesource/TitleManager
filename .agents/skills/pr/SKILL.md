@@ -159,6 +159,8 @@ You may use one of these, you may use several, it is unlikely you will use all o
 
 Concrete evidence that the change works. Show a before and after.
 
+Immediately before opening a PR or draft, use [TitleManager Doctor](../titlemanager-doctor/SKILL.md). Record the target, merge base, reviewed scope and read-only result for the final candidate. Keep patches local. On updates, repeat verification only. Stop if checks fail or required evidence is missing.
+
 Follow the [performance workflow](../../../docs/agents/performance.md#before-opening-a-pr) before opening even a draft. Include commands, revisions, environment, check outcomes, benchmark and Standard comparisons, trade-offs and any justified coverage exemption here. If the change cannot affect the plugin, explain why runtime measurements are exempt.
 
 Screenshots are S-tier - when the environment is set up for it and the change is visual.

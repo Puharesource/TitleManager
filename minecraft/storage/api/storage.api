@@ -1,0 +1,27 @@
+public final class dev/tarkan/titlemanager/minecraft/storage/PlayerData {
+	public fun <init> (Ljava/lang/Object;Ljava/util/Map;)V
+	public final fun getPreferences ()Ljava/lang/Object;
+	public final fun getWelcomes ()Ljava/util/Map;
+}
+
+public final class dev/tarkan/titlemanager/minecraft/storage/PlayerPersistence : java/lang/AutoCloseable {
+	public static final field Companion Ldev/tarkan/titlemanager/minecraft/storage/PlayerPersistence$Companion;
+	public static final fun borrowed (Ldev/tarkan/titlemanager/minecraft/storage/PlayerStore;Ljava/util/function/Consumer;)Ldev/tarkan/titlemanager/minecraft/storage/PlayerPersistence;
+	public fun close ()V
+	public final fun load (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun owned (Ljava/util/function/Supplier;Ljava/util/function/Consumer;)Ldev/tarkan/titlemanager/minecraft/storage/PlayerPersistence;
+	public final fun savePreferences (Ljava/lang/String;Ljava/lang/Object;)V
+	public final fun saveWelcome (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V
+}
+
+public final class dev/tarkan/titlemanager/minecraft/storage/PlayerPersistence$Companion {
+	public final fun borrowed (Ldev/tarkan/titlemanager/minecraft/storage/PlayerStore;Ljava/util/function/Consumer;)Ldev/tarkan/titlemanager/minecraft/storage/PlayerPersistence;
+	public final fun owned (Ljava/util/function/Supplier;Ljava/util/function/Consumer;)Ldev/tarkan/titlemanager/minecraft/storage/PlayerPersistence;
+}
+
+public abstract interface class dev/tarkan/titlemanager/minecraft/storage/PlayerStore : java/lang/AutoCloseable {
+	public abstract fun load (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/storage/PlayerData;
+	public abstract fun savePreferences (Ljava/lang/String;Ljava/lang/Object;)V
+	public abstract fun saveWelcome (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V
+}
+

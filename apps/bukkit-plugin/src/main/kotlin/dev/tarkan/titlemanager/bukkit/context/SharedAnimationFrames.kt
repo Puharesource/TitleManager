@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
 /** One registry per configuration. An entry holds no player, session, or playback clock. */
 internal class SharedAnimationFrames(
     private val plugin: TitleManagerPlugin,
-    private val parser: AnimationParser<PlayerContext>
+    private val parser: AnimationParser<PlayerContext>,
 ) {
     private val active = ConcurrentHashMap<IntermediaryParsedAnimationLine, Entry>()
 
@@ -55,6 +55,7 @@ internal class SharedAnimationFrames(
     class Cycle(frames: List<TimedItem<String>>, private val plugin: TitleManagerPlugin) {
         private val rendered = ConcurrentHashMap<String, String>()
         private val schedule = FrameSchedule(frames)
+
         // A one-tick frame can be sampled by Bukkit inside the 10 ms
         // settling window. Preserve the order of those two waits.
         private val singleTick = frames.any { it.timing.totalMilliseconds <= 50u }
@@ -74,8 +75,9 @@ internal class SharedAnimationFrames(
                     deadlines.await(if (singleTick) next else next + 10)
 
                     // A queued Bukkit handoff already samples the current frame.
-                    if (delivery.isLocked) delivery.withLock { }
-                    else {
+                    if (delivery.isLocked) {
+                        delivery.withLock { }
+                    } else {
                         val frame = schedule.current(clock.elapsedMilliseconds() - start)
                         if (singleTick) delay(10)
                         emit(ExternalRefresh.Frame(frame.item))

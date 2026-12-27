@@ -19,7 +19,7 @@ internal class ConfiguredDisplaysListener(
     scopes: CoroutineScopeManager,
     settings: ConfigurationManager,
     private val contexts: PlayerContextManager,
-    private val storage: PlayerStorage
+    private val storage: PlayerStorage,
 ) : TitleManagerListener(plugin, scopes) {
     private val titles = settings.welcomeTitleConfiguration
     private val actionbars = settings.welcomeActionbarConfiguration
@@ -37,6 +37,7 @@ internal class ConfiguredDisplaysListener(
 
     private fun applyDisplays(player: Player, joining: Boolean) {
         val context = contexts.getContext(player)
+        if (context.awaitingPreferences) return
         context.setConfigPlayerList()
         if (welcomes == null) {
             splitWelcome(context, joining)
@@ -54,19 +55,24 @@ internal class ConfiguredDisplaysListener(
         val firstJoin = joining && !player.hasPlayedBefore()
         val title = when {
             firstJoin -> titles.firstJoin
-            joining -> titles.worlds[world] ?: titles
+            joining -> titles.onJoin(world)
             else -> titles.worlds[world]
         }
         if (title?.enabled == true && storage.get(player).isWelcomeTitleEnabled) {
             val timing = Timing((title.fadeIn * 50).toUInt(), (title.stay * 50).toUInt(), (title.fadeOut * 50).toUInt())
-            context.sendTitleAndSubtitle(title.title, title.subtitle, timing,
-                delay = title.delayMilliseconds, format = titles.textFormat)
+            context.sendTitleAndSubtitle(
+                title.title,
+                title.subtitle,
+                timing,
+                delay = title.delayMilliseconds,
+                format = titles.textFormat,
+            )
         }
 
         context.setConfigActionbar()
         val actionbar = when {
             firstJoin -> actionbars.firstJoin
-            joining -> actionbars.worlds[world] ?: actionbars
+            joining -> actionbars.onJoin(world)
             else -> actionbars.worlds[world]
         }
         if (actionbar?.enabled == true && storage.get(player).isWelcomeActionbarEnabled) {
@@ -74,8 +80,12 @@ internal class ConfiguredDisplaysListener(
         }
     }
 
-    override fun close() {
+    fun cancelPendingVisits() {
         welcomes?.close()
+    }
+
+    override fun close() {
+        cancelPendingVisits()
         super.close()
     }
 }

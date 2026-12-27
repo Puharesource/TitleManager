@@ -1,8 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.integration
 
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
-import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderValue
 import dev.tarkan.titlemanager.bukkit.extensions.color
+import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderValue
 import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.permission.Permission
 import org.bukkit.entity.Player
@@ -15,11 +15,11 @@ import java.util.Locale
 
 class VaultIntegration(
     private val plugin: JavaPlugin,
-    placeholderConfiguration: PlaceholderConfiguration
+    placeholderConfiguration: PlaceholderConfiguration,
 ) {
     private val decimalFormat = DecimalFormat(
         placeholderConfiguration.numberFormat.format,
-        DecimalFormatSymbols(Locale.forLanguageTag(placeholderConfiguration.locale))
+        DecimalFormatSymbols(Locale.forLanguageTag(placeholderConfiguration.locale)),
     )
     private val isNumberFormatEnabled = placeholderConfiguration.numberFormat.enabled
 
@@ -50,7 +50,5 @@ class VaultIntegration(
         return decimalFormat.format(BigDecimal(this))
     }
 
-    private fun <T> serviceProvider(service: Class<T>): RegisteredServiceProvider<T>? {
-        return plugin.server.servicesManager.getRegistration(service)
-    }
+    private fun <T> serviceProvider(service: Class<T>): RegisteredServiceProvider<T>? = plugin.server.servicesManager.getRegistration(service)
 }

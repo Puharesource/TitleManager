@@ -5,18 +5,20 @@ import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import dev.tarkan.titlemanager.bukkit.context.ServerTime
 import dev.tarkan.titlemanager.bukkit.extensions.getFormattedTime
 import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
 import dev.tarkan.titlemanager.bukkit.integration.VaultIntegration
-import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
-import dev.tarkan.titlemanager.bukkit.context.ServerTime
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
+import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import java.time.Clock
 import kotlin.math.roundToInt
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
-import org.koin.core.Koin
 
-/** Registration is also used offline. Player and integration lookups only run during rendering. */
+/**
+ * The standalone validator registers placeholders without Bukkit on its classpath.
+ * Lazy providers keep even the integration classes unloaded until a live render.
+ */
 internal fun variablePlaceholders(
     configurationManager: ConfigurationManager,
     serverTime: ServerTime = ServerTime(Clock.systemUTC(), configurationManager.placeholderConfiguration.simpleDateFormat),
@@ -24,7 +26,8 @@ internal fun variablePlaceholders(
     isVaultEconomyAvailable: Boolean = false,
     isVaultPermissionGroupsAvailable: Boolean = false,
     onWarning: (String) -> Unit = {},
-    services: () -> Koin = { error("Live services unavailable offline") }
+    bungee: Lazy<BungeeCordService> = lazy { error("BungeeCord unavailable offline") },
+    vault: Lazy<VaultIntegration> = lazy { error("Vault unavailable offline") },
 ): VariablePlaceholderRegistry<PlayerContext> = VariablePlaceholderRegistry.build {
     addWithContextNoData("max-players", "max") {
         it.plugin.server.maxPlayers.toString()
@@ -33,7 +36,7 @@ internal fun variablePlaceholders(
         if (data.isNullOrBlank() || !configurationManager.advancedConfiguration.usingBungeeCord) {
             context.plugin.server.onlinePlayers.size.toString()
         } else {
-            services().get<BungeeCordService>().playerCount(data)
+            bungee.value.playerCount(data)
         }
     }
 
@@ -41,25 +44,46 @@ internal fun variablePlaceholders(
         it.plugin.server.onlinePlayers.count { onlinePlayer -> it.player.canSee(onlinePlayer) }.toString()
     }
 
-    add("bungeecord-online", "bungeecord-online-players", placeholder = PlayerVariable("bungeecord-online", cacheTime = 5u) { _, _ ->
-        PlaceholderValue(services().get<BungeeCordService>().onlinePlayers.toString(),
-            available = configurationManager.advancedConfiguration.usingBungeeCord)
-    })
+    add(
+        "bungeecord-online",
+        "bungeecord-online-players",
+        placeholder = PlayerVariable("bungeecord-online", cacheTime = 5u) { _, _ ->
+            PlaceholderValue(
+                bungee.value.onlinePlayers.toString(),
+                available = configurationManager.advancedConfiguration.usingBungeeCord,
+            )
+        },
+    )
 
     addWithContextNoData("server", "server-name") {
-        services().get<BungeeCordService>().currentServer.orEmpty()
+        bungee.value.currentServer.orEmpty()
     }
 
-    add("balance", "money", placeholder = PlayerVariable("balance") { _, context ->
-        if (isVaultEconomyAvailable) context.playerSnapshot().balance {
-            services().get<VaultIntegration>().balanceValue(context.player)
-        } else PlaceholderValue("no-econ", available = false)
-    })
+    add(
+        "balance",
+        "money",
+        placeholder = PlayerVariable("balance") { _, context ->
+            if (isVaultEconomyAvailable) {
+                context.playerSnapshot().balance {
+                    vault.value.balanceValue(context.player)
+                }
+            } else {
+                PlaceholderValue("no-econ", available = false)
+            }
+        },
+    )
 
-    add("group", "group-name", placeholder = PlayerVariable("group") { _, context ->
-        if (isVaultPermissionGroupsAvailable) services().get<VaultIntegration>().groupValue(context.player)
-        else PlaceholderValue("no-perms", available = false)
-    })
+    add(
+        "group",
+        "group-name",
+        placeholder = PlayerVariable("group") { _, context ->
+            if (isVaultPermissionGroupsAvailable) {
+                vault.value.groupValue(context.player)
+            } else {
+                PlaceholderValue("no-perms", available = false)
+            }
+        },
+    )
 
     addWithContextNoData("world-online", "world-players") {
         it.player.world.playerCount.toString()
@@ -89,9 +113,15 @@ internal fun variablePlaceholders(
         it.player.name
     }
 
-    add("displayname", "display-name", "nickname", "nick", placeholder = PlayerVariable("displayname") { _, context ->
-        PlaceholderValue.styled(context.player.displayName())
-    })
+    add(
+        "displayname",
+        "display-name",
+        "nickname",
+        "nick",
+        placeholder = PlayerVariable("displayname") { _, context ->
+            PlaceholderValue.styled(context.player.displayName())
+        },
+    )
 
     addWithContextNoData("strippeddisplayname", "stripped-displayname", "stripped-nickname", "stripped-nick") {
         PlainTextComponentSerializer.plainText().serialize(it.player.displayName())
@@ -101,9 +131,12 @@ internal fun variablePlaceholders(
         it.player.ping.toString()
     }
 
-    add("tps", placeholder = PlayerVariable("tps", cacheTime = 30u) { data, context ->
-        context.plugin.server.tps.formatTps(data)
-    })
+    add(
+        "tps",
+        placeholder = PlayerVariable("tps", cacheTime = 30u) { data, context ->
+            context.plugin.server.tps.formatTps(data)
+        },
+    )
 
     addSimple("color", "colour", "c") { data ->
         formatting().formatPlaceholder("color", data) {
@@ -114,7 +147,10 @@ internal fun variablePlaceholders(
     addSimple("gradient") { data ->
         val gradient = InlineGradient(data)
         formatting().formatPlaceholder(
-            "gradient", gradient.options, gradient.body.orEmpty(), gradient::format
+            "gradient",
+            gradient.options,
+            gradient.body.orEmpty(),
+            gradient::format,
         )
     }
 
@@ -144,9 +180,14 @@ internal fun variablePlaceholders(
                 val expression = ComputedAlias(alias, value)
                 add(alias, placeholder = expression)
                 computed += expression
-            } else add(alias, placeholder = PlayerVariable(alias.lowercase(), usesContext = false) { _, _ ->
-                PlaceholderValue(value, configuredText = true)
-            })
+            } else {
+                add(
+                    alias,
+                    placeholder = PlayerVariable(alias.lowercase(), usesContext = false) { _, _ ->
+                        PlaceholderValue(value, configuredText = true)
+                    },
+                )
+            }
         } catch (failure: IllegalStateException) {
             throw ConfigurationLoadException(ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME, failure)
         }
@@ -178,9 +219,7 @@ private fun DoubleArray.formatTps(data: String?): PlaceholderValue {
 
 private fun Double.tpsValue() = PlaceholderValue(formatTpsNumber(), toBigDecimal())
 
-private fun formatTpsList(oneMinute: Double, fiveMinute: Double, fifteenMinute: Double): String {
-    return "${oneMinute.formatTpsNumber(withStar = true)}, ${fiveMinute.formatTpsNumber(withStar = true)}, ${fifteenMinute.formatTpsNumber(withStar = true)}"
-}
+private fun formatTpsList(oneMinute: Double, fiveMinute: Double, fifteenMinute: Double): String = "${oneMinute.formatTpsNumber(withStar = true)}, ${fiveMinute.formatTpsNumber(withStar = true)}, ${fifteenMinute.formatTpsNumber(withStar = true)}"
 
 private fun Double.formatTpsNumber(withStar: Boolean = false): String {
     val color = when {

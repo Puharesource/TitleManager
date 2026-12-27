@@ -9,7 +9,9 @@ test("admins can inspect the short online prompt before copying", () => {
   const home = load(built("index.html"));
   assert.ok(home('a[href="/configure-with-ai"]').text().includes("Configure with AI"));
   const guide = load(built("configure-with-ai.html"));
-  const prompts = guide("article textarea").map((_, field) => guide(field).val()).get();
+  const prompts = guide("article textarea")
+    .map((_, field) => guide(field).val())
+    .get();
   assert.deepEqual(prompts, [built("hud-designer/titlemanager-hud-prompt.txt")]);
   assert.ok(prompts[0].includes("https://titlemanager.tarkan.dev/ai/prompt.md"));
   assert.ok(guide('article a[href="https://titlemanager.tarkan.dev/ai/docs.md"]').length);
@@ -22,7 +24,12 @@ test("the guide offers the downloadable reference and skill, with both targeted 
     assert.ok(built("hud-designer/" + asset).length, asset);
   }
   for (const source of ["./titlemanager-minecraft-config", "Puharesource/TitleManager"]) {
-    assert.ok(guide("article").text().includes(`npx skills@latest add ${source} --skill titlemanager-minecraft-config`), source);
+    assert.ok(
+      guide("article")
+        .text()
+        .includes(`npx skills@latest add ${source} --skill titlemanager-minecraft-config`),
+      source,
+    );
   }
 });
 
@@ -39,7 +46,13 @@ test("the HUD Designer guide leads to the offline editor instructions for the in
   const configuration = load(built("configuration.html"));
   assert.ok(configuration("#check-yaml-in-your-editor").length);
   const content = configuration("article").text();
-  for (const term of ["titlemanager-schemas-", "snapshot-", "vscode-settings.json", "yaml.schemas", "textFormat: html"]) {
+  for (const term of [
+    "titlemanager-schemas-",
+    "snapshot-",
+    "vscode-settings.json",
+    "yaml.schemas",
+    "textFormat: html",
+  ]) {
     assert.ok(content.includes(term), term);
   }
 });

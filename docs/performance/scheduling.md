@@ -57,7 +57,7 @@ timing rules.
 ## Timed checks
 
 All 140 tests passed with `./gradlew :apps:hud-simulation:test`.
-[DueUpdatesTest](../../apps/hud-simulation/src/test/kotlin/DueUpdatesTest.kt)
+[DueUpdatesTest](../../testing/hud-simulation/src/test/kotlin/DueUpdatesTest.kt)
 checks the first two rows below through the Scenario API.
 
 Two attempts to profile the earlier baseline `0e646f0` failed the Standard

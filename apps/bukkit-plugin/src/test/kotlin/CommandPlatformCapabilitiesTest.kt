@@ -27,7 +27,7 @@ class CommandPlatformCapabilitiesTest {
             "com.mojang.brigadier.Message",
             "com.mojang.brigadier.suggestion.SuggestionsBuilder",
             "net.kyori.adventure.text.Component",
-            "io.papermc.paper.command.brigadier.MessageComponentSerializer"
+            "io.papermc.paper.command.brigadier.MessageComponentSerializer",
         )
 
         val capabilities = CommandPlatformCapabilities.detect(modernClasses::contains)
@@ -38,11 +38,11 @@ class CommandPlatformCapabilitiesTest {
         assertTrue(capabilities.coloredSuggestionTooltips)
         assertEquals(
             "bukkit-executor, legacy-tab-complete, paper-brigadier-lifecycle",
-            capabilities.diagnostics.single { it.name == RuntimeCapability.COMMANDS }.detail
+            capabilities.diagnostics.single { it.name == RuntimeCapability.COMMANDS }.detail,
         )
         assertEquals(
             "text, async-tab-complete, tooltips, colored-tooltips",
-            capabilities.diagnostics.single { it.name == RuntimeCapability.COMMAND_SUGGESTIONS }.detail
+            capabilities.diagnostics.single { it.name == RuntimeCapability.COMMAND_SUGGESTIONS }.detail,
         )
     }
 
@@ -52,7 +52,7 @@ class CommandPlatformCapabilitiesTest {
             "com.mojang.brigadier.Message",
             "com.mojang.brigadier.suggestion.SuggestionsBuilder",
             "net.kyori.adventure.text.Component",
-            "io.papermc.paper.command.brigadier.MessageComponentSerializer"
+            "io.papermc.paper.command.brigadier.MessageComponentSerializer",
         )
 
         val capabilities = CommandPlatformCapabilities.detect(classes::contains)

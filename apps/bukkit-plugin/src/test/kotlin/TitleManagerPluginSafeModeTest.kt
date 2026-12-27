@@ -1,58 +1,48 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
-import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
-import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
-import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
-import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
-import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
-import dev.tarkan.titlemanager.bukkit.update.UpdateService
+import dev.tarkan.titlemanager.time.Timing
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.runBlocking
-import org.mockbukkit.mockbukkit.MockBukkit
-import org.mockbukkit.mockbukkit.entity.PlayerMock
-import org.koin.core.context.GlobalContext
-import org.bukkit.Location
-import org.bukkit.Bukkit
-import org.bukkit.configuration.file.YamlConfiguration
-import org.bukkit.Server
-import org.bukkit.entity.Player
-import org.bukkit.event.player.PlayerChangedWorldEvent
-import org.bukkit.event.player.PlayerJoinEvent
-import org.bukkit.plugin.ServicePriority
+import me.clip.placeholderapi.PlaceholderAPI
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.kyori.adventure.title.Title
 import net.kyori.adventure.title.TitlePart
-
-import me.clip.placeholderapi.PlaceholderAPI
 import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.permission.Permission
-import dev.tarkan.titlemanager.time.Timing
+import org.bukkit.Bukkit
+import org.bukkit.Location
+import org.bukkit.Server
+import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.entity.Player
+import org.bukkit.event.player.PlayerChangedWorldEvent
+import org.bukkit.event.player.PlayerJoinEvent
+import org.bukkit.plugin.ServicePriority
+import org.mockbukkit.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.InputStreamReader
@@ -60,8 +50,8 @@ import java.net.InetAddress
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.SQLException
-import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
@@ -111,7 +101,6 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
         }
     }
 
-
     @Test
     fun `safe mode reload recovers after legacy script files are removed`() {
         val server = MockBukkit.mock()
@@ -139,7 +128,6 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `plugin enters safe mode during Bukkit startup when configuration is invalid`() {
@@ -193,23 +181,21 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
         }
     }
 
-
     @Test
     fun `plugin enters safe mode when legacy Spigot fallback cannot support enabled player-list`() {
         val server = MockBukkit.mock()
-        val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
 
         try {
-            TitleManagerPlugin.versionModuleSelectorFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.versionModuleSelectorFactory = {
                 VersionModuleSelector(
                     listOf(
                         FixedRuntimeModuleFactory("legacy-spigot-api-test") { bukkitServer ->
                             LegacySpigotRuntimeAdapter(bukkitServer, runtimeVersion("1.12.2", "v1_12_R1"))
-                        }
-                    )
+                        },
+                    ),
                 )
             }
-            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
 
             server.pluginManager.enablePlugin(plugin)
 
@@ -227,28 +213,25 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
                 assertTrue(messages.none { it.contains("scoreboards requires capability 'sidebar'") })
             }
         } finally {
-            TitleManagerPlugin.versionModuleSelectorFactory = originalSelectorFactory
             MockBukkit.unmock()
         }
     }
 
-
     @Test
     fun `plugin enters safe mode when title-only legacy Spigot fallback cannot support enabled actionbar and player-list`() {
         val server = MockBukkit.mock()
-        val originalSelectorFactory = TitleManagerPlugin.versionModuleSelectorFactory
 
         try {
-            TitleManagerPlugin.versionModuleSelectorFactory = {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.versionModuleSelectorFactory = {
                 VersionModuleSelector(
                     listOf(
                         FixedRuntimeModuleFactory("legacy-spigot-title-api-test") { bukkitServer ->
                             LegacySpigotTitleOnlyRuntimeAdapter(bukkitServer, runtimeVersion("1.8.8", "v1_8_R3"))
-                        }
-                    )
+                        },
+                    ),
                 )
             }
-            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
 
             server.pluginManager.enablePlugin(plugin)
 
@@ -266,11 +249,9 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
                 assertTrue(messages.none { it.contains("scoreboards requires capability 'sidebar'") })
             }
         } finally {
-            TitleManagerPlugin.versionModuleSelectorFactory = originalSelectorFactory
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `safe mode reload recovers full runtime after configuration is fixed`() {
@@ -315,7 +296,7 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
 
             val player = server.addPlayer("Recovered")
             player.setOp(true)
-            val playerStorage = GlobalContext.get().get<PlayerStorage>()
+            val playerStorage = plugin.runtime.storage
 
             assertNotNull(playerStorage.get(player.uniqueId))
             server.execute("titlemanager", player, "sidebar", "toggle").apply {
@@ -325,7 +306,6 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `safe mode reload failure keeps plugin in safe mode`() {

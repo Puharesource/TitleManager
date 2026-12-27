@@ -1,0 +1,66 @@
+// Klib ABI Dump
+// Targets: [js]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.tarkan.titlemanager:playback>
+abstract fun interface <#A: kotlin/Any> dev.tarkan.titlemanager.engine.playback/Freshness { // dev.tarkan.titlemanager.engine.playback/Freshness|null[0]
+    abstract fun intervalMillis(#A, dev.tarkan.titlemanager.engine.placeholder/Request): kotlin/Long? // dev.tarkan.titlemanager.engine.playback/Freshness.intervalMillis|intervalMillis(1:0;dev.tarkan.titlemanager.engine.placeholder.Request){}[0]
+}
+
+abstract fun interface dev.tarkan.titlemanager.engine.playback/Content { // dev.tarkan.titlemanager.engine.playback/Content|null[0]
+    abstract fun frameAt(kotlin/Long, dev.tarkan.titlemanager.engine.placeholder/Evaluation): dev.tarkan.titlemanager.engine.animation/AnimationFrame // dev.tarkan.titlemanager.engine.playback/Content.frameAt|frameAt(kotlin.Long;dev.tarkan.titlemanager.engine.placeholder.Evaluation){}[0]
+}
+
+abstract fun interface dev.tarkan.titlemanager.engine.playback/Observer { // dev.tarkan.titlemanager.engine.playback/Observer|null[0]
+    abstract fun display(dev.tarkan.titlemanager.engine.text/RichText) // dev.tarkan.titlemanager.engine.playback/Observer.display|display(dev.tarkan.titlemanager.engine.text.RichText){}[0]
+}
+
+abstract interface dev.tarkan.titlemanager.engine.playback/Sample { // dev.tarkan.titlemanager.engine.playback/Sample|null[0]
+    abstract val content // dev.tarkan.titlemanager.engine.playback/Sample.content|{}content[0]
+        abstract fun <get-content>(): dev.tarkan.titlemanager.engine.text/RichText // dev.tarkan.titlemanager.engine.playback/Sample.content.<get-content>|<get-content>(){}[0]
+    abstract val remainingMillis // dev.tarkan.titlemanager.engine.playback/Sample.remainingMillis|{}remainingMillis[0]
+        abstract fun <get-remainingMillis>(): kotlin/Double? // dev.tarkan.titlemanager.engine.playback/Sample.remainingMillis.<get-remainingMillis>|<get-remainingMillis>(){}[0]
+}
+
+final class <#A: kotlin/Any> dev.tarkan.titlemanager.engine.playback/Playback { // dev.tarkan.titlemanager.engine.playback/Playback|null[0]
+    constructor <init>(dev.tarkan.titlemanager.engine.placeholder/Placeholders<#A>) // dev.tarkan.titlemanager.engine.playback/Playback.<init>|<init>(dev.tarkan.titlemanager.engine.placeholder.Placeholders<1:0>){}[0]
+    constructor <init>(dev.tarkan.titlemanager.engine.placeholder/Placeholders<#A>, dev.tarkan.titlemanager.engine.playback/Freshness<#A>) // dev.tarkan.titlemanager.engine.playback/Playback.<init>|<init>(dev.tarkan.titlemanager.engine.placeholder.Placeholders<1:0>;dev.tarkan.titlemanager.engine.playback.Freshness<1:0>){}[0]
+
+    final val nextWakeMillis // dev.tarkan.titlemanager.engine.playback/Playback.nextWakeMillis|{}nextWakeMillis[0]
+        final fun <get-nextWakeMillis>(): kotlin/Long? // dev.tarkan.titlemanager.engine.playback/Playback.nextWakeMillis.<get-nextWakeMillis>|<get-nextWakeMillis>(){}[0]
+
+    final fun advanceTo(kotlin/Long) // dev.tarkan.titlemanager.engine.playback/Playback.advanceTo|advanceTo(kotlin.Long){}[0]
+    final fun changed(#A, dev.tarkan.titlemanager.engine.placeholder/Request) // dev.tarkan.titlemanager.engine.playback/Playback.changed|changed(1:0;dev.tarkan.titlemanager.engine.placeholder.Request){}[0]
+    final fun disconnect(#A) // dev.tarkan.titlemanager.engine.playback/Playback.disconnect|disconnect(1:0){}[0]
+    final fun watch(#A, dev.tarkan.titlemanager.engine.playback/Content, dev.tarkan.titlemanager.engine.playback/Observer): kotlin/AutoCloseable // dev.tarkan.titlemanager.engine.playback/Playback.watch|watch(1:0;dev.tarkan.titlemanager.engine.playback.Content;dev.tarkan.titlemanager.engine.playback.Observer){}[0]
+}
+
+final class <#A: kotlin/Any> dev.tarkan.titlemanager.engine.playback/ReactivePlayback { // dev.tarkan.titlemanager.engine.playback/ReactivePlayback|null[0]
+    constructor <init>(dev.tarkan.titlemanager.engine.placeholder/BrowserPlaceholders<#A>, kotlin/Function2<#A, dev.tarkan.titlemanager.engine.placeholder/Request, kotlin/Double?>) // dev.tarkan.titlemanager.engine.playback/ReactivePlayback.<init>|<init>(dev.tarkan.titlemanager.engine.placeholder.BrowserPlaceholders<1:0>;kotlin.Function2<1:0,dev.tarkan.titlemanager.engine.placeholder.Request,kotlin.Double?>){}[0]
+
+    final val nextWakeMillis // dev.tarkan.titlemanager.engine.playback/ReactivePlayback.nextWakeMillis|{}nextWakeMillis[0]
+        final fun <get-nextWakeMillis>(): kotlin/Double? // dev.tarkan.titlemanager.engine.playback/ReactivePlayback.nextWakeMillis.<get-nextWakeMillis>|<get-nextWakeMillis>(){}[0]
+    final val playback // dev.tarkan.titlemanager.engine.playback/ReactivePlayback.playback|{}playback[0]
+        final fun <get-playback>(): dev.tarkan.titlemanager.engine.playback/Playback<#A> // dev.tarkan.titlemanager.engine.playback/ReactivePlayback.playback.<get-playback>|<get-playback>(){}[0]
+
+    final fun advanceTo(kotlin/Double) // dev.tarkan.titlemanager.engine.playback/ReactivePlayback.advanceTo|advanceTo(kotlin.Double){}[0]
+    final fun changed(#A, dev.tarkan.titlemanager.engine.placeholder/Request) // dev.tarkan.titlemanager.engine.playback/ReactivePlayback.changed|changed(1:0;dev.tarkan.titlemanager.engine.placeholder.Request){}[0]
+    final fun disconnect(#A) // dev.tarkan.titlemanager.engine.playback/ReactivePlayback.disconnect|disconnect(1:0){}[0]
+    final fun watch(#A, dev.tarkan.titlemanager.engine.playback/BrowserContent, kotlin/Function1<dev.tarkan.titlemanager.engine.text/RichText, kotlin/Unit>): dev.tarkan.titlemanager.engine.playback/Subscription // dev.tarkan.titlemanager.engine.playback/ReactivePlayback.watch|watch(1:0;dev.tarkan.titlemanager.engine.playback.BrowserContent;kotlin.Function1<dev.tarkan.titlemanager.engine.text.RichText,kotlin.Unit>){}[0]
+}
+
+final class dev.tarkan.titlemanager.engine.playback/BrowserContent { // dev.tarkan.titlemanager.engine.playback/BrowserContent|null[0]
+    constructor <init>(kotlin/Function2<kotlin/Double, dev.tarkan.titlemanager.engine.placeholder/Evaluation, dev.tarkan.titlemanager.engine.playback/Sample>) // dev.tarkan.titlemanager.engine.playback/BrowserContent.<init>|<init>(kotlin.Function2<kotlin.Double,dev.tarkan.titlemanager.engine.placeholder.Evaluation,dev.tarkan.titlemanager.engine.playback.Sample>){}[0]
+
+    final val definition // dev.tarkan.titlemanager.engine.playback/BrowserContent.definition|{}definition[0]
+        final fun <get-definition>(): dev.tarkan.titlemanager.engine.playback/Content // dev.tarkan.titlemanager.engine.playback/BrowserContent.definition.<get-definition>|<get-definition>(){}[0]
+    final val frameAt // dev.tarkan.titlemanager.engine.playback/BrowserContent.frameAt|{}frameAt[0]
+        final fun <get-frameAt>(): kotlin/Function2<kotlin/Double, dev.tarkan.titlemanager.engine.placeholder/Evaluation, dev.tarkan.titlemanager.engine.playback/Sample> // dev.tarkan.titlemanager.engine.playback/BrowserContent.frameAt.<get-frameAt>|<get-frameAt>(){}[0]
+}
+
+final class dev.tarkan.titlemanager.engine.playback/Subscription { // dev.tarkan.titlemanager.engine.playback/Subscription|null[0]
+    final fun close() // dev.tarkan.titlemanager.engine.playback/Subscription.close|close(){}[0]
+}

@@ -9,10 +9,9 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
-internal fun parseActionbarDuration(input: String): TitleManagerDuration =
-    TitleManagerDuration.parse(input).also {
-        require(it.quantity > 0) { "Use a positive lifetime such as 20t or 1s" }
-    }
+internal fun parseActionbarDuration(input: String): TitleManagerDuration = TitleManagerDuration.parse(input).also {
+    require(it.quantity > 0) { "Use a positive lifetime such as 20t or 1s" }
+}
 
 internal object ActionbarDurationSerializer : KSerializer<TitleManagerDuration> {
     override val descriptor = PrimitiveSerialDescriptor("TitleManagerDuration", PrimitiveKind.STRING)

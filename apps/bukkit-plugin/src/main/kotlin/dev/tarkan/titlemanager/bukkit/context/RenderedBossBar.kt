@@ -9,8 +9,13 @@ import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 
 internal data class BossFrame(
-    val text: Component, val progress: Double, val color: BossBarColor, val style: BossBarStyle,
-    val darkenSky: Boolean, val playMusic: Boolean, val fog: Boolean
+    val text: Component,
+    val progress: Double,
+    val color: BossBarColor,
+    val style: BossBarStyle,
+    val darkenSky: Boolean,
+    val playMusic: Boolean,
+    val fog: Boolean,
 )
 
 internal interface RenderedBossBar : AutoCloseable {
@@ -22,7 +27,13 @@ internal fun PlayerContext.showBar(frame: BossFrame, modern: Boolean): RenderedB
     if (modern && paper != null) return PaperBar(paper, player, frame)
 
     fun BossFrame.legacy() = BossBarDisplay(
-        ComponentSerializer.serialize(text), progress, color, style, darkenSky, playMusic, fog
+        ComponentSerializer.serialize(text),
+        progress,
+        color,
+        style,
+        darkenSky,
+        playMusic,
+        fog,
     )
     val session = showBossBar(frame.legacy())
     return object : RenderedBossBar {

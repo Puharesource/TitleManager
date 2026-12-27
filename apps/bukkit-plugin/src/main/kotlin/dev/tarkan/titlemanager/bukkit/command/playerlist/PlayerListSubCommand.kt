@@ -6,11 +6,11 @@ import dev.tarkan.titlemanager.bukkit.localization.PlayerListSubCommandMessages
 
 class PlayerListSubCommand(
     coroutineScopeManager: CoroutineScopeManager,
-    toggleCommand: PlayerListToggleSubCommand
+    toggleCommand: PlayerListToggleSubCommand,
 ) : RootSubCommand(
     "playerlist",
     "pl",
     description = PlayerListSubCommandMessages.description,
     runCommand = { concurrencyType, body -> coroutineScopeManager.run(concurrencyType, body) },
-    subCommands = listOf(toggleCommand)
+    subCommands = listOf(toggleCommand),
 )

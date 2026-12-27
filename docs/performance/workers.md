@@ -29,7 +29,7 @@ The candidate also sends optional startup network I/O to an interruptible I/O co
 
 ## Method
 
-The host was an Apple M5 Pro with 18 logical CPUs and 48 GiB RAM on macOS 27.2.1, running Temurin 25.0.5.1+2. The live profiles used Paper 1.21.11 build 133 with G1 and a 1–2 GiB heap. The clients ran in a separate JVM. All Paper tests were isolated and had explicit EULA consent. Perform only with the [required prerequisites and consent](../../apps/load-test/README.md).
+The host was an Apple M5 Pro with 18 logical CPUs and 48 GiB RAM on macOS 27.2.1, running Temurin 25.0.5.1+2. The live profiles used Paper 1.21.11 build 133 with G1 and a 1–2 GiB heap. The clients ran in a separate JVM. All Paper tests were isolated and had explicit EULA consent. Perform only with the [required prerequisites and consent](../../testing/load-test/README.md).
 
 ```sh
 ./gradlew hudBenchmark -PbenchmarkPlayers=100 -PbenchmarkWarmups=3 -PbenchmarkSamples=3

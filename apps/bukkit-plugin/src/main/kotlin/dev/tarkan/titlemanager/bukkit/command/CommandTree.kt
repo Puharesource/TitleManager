@@ -1,7 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.command
 
-import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
 import dev.tarkan.titlemanager.bukkit.extensions.MessageColors
+import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
 import dev.tarkan.titlemanager.bukkit.extensions.toComponent
 import dev.tarkan.titlemanager.bukkit.extensions.toErrorComponent
 import dev.tarkan.titlemanager.bukkit.localization.GlobalCommandMessages
@@ -18,30 +18,24 @@ internal fun Collection<TitleManagerSubCommand>.findByArgument(argument: String?
     return firstOrNull { it.matches(argument) }
 }
 
-internal fun TitleManagerSubCommand.matches(argument: String): Boolean {
-    return name.equals(argument, ignoreCase = true) || aliases.any { it.equals(argument, ignoreCase = true) }
-}
+internal fun TitleManagerSubCommand.matches(argument: String): Boolean = name.equals(argument, ignoreCase = true) || aliases.any { it.equals(argument, ignoreCase = true) }
 
 internal fun Collection<TitleManagerSubCommand>.visibleSuggestions(
     sender: CommandSender,
     argument: String?,
-    context: CommandContext
-): List<CommandSuggestion> {
-    return filter { it.isVisibleTo(sender) }
-        .flatMap { subCommand -> subCommand.suggestionsFor(argument, context) }
-        .sortedBy { it.text }
-}
+    context: CommandContext,
+): List<CommandSuggestion> = filter { it.isVisibleTo(sender) }
+    .flatMap { subCommand -> subCommand.suggestionsFor(argument, context) }
+    .sortedBy { it.text }
 
-internal fun TitleManagerSubCommand.suggestionsFor(argument: String?, context: CommandContext): List<CommandSuggestion> {
-    return (aliases.toList() + name)
-        .filter { argument == null || it.startsWith(argument, ignoreCase = true) }
-        .map { CommandSuggestion(it, description.toComponent(context.locale)) }
-}
+internal fun TitleManagerSubCommand.suggestionsFor(argument: String?, context: CommandContext): List<CommandSuggestion> = (aliases.toList() + name)
+    .filter { argument == null || it.startsWith(argument, ignoreCase = true) }
+    .map { CommandSuggestion(it, description.toComponent(context.locale)) }
 
 internal fun CommandSender.sendCommandHelp(
     baseCommand: String,
     subCommands: Collection<TitleManagerSubCommand>,
-    context: CommandContext
+    context: CommandContext,
 ) {
     sendTitleManagerMessage(GlobalCommandMessages.helpHeader.toErrorComponent(baseCommand, context.locale))
 
@@ -50,8 +44,8 @@ internal fun CommandSender.sendCommandHelp(
             GlobalCommandMessages.helpLine.toErrorComponent(
                 "$baseCommand ${subCommand.name}",
                 subCommand.description.toErrorComponent(context.locale),
-                context.locale
-            )
+                context.locale,
+            ),
         )
     }
 }

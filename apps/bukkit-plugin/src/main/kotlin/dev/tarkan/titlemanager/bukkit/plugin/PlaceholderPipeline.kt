@@ -1,7 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
 import dev.tarkan.titlemanager.animation.StaticAnimation
-import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.animation.VariablePlaceholderAnimation
 import dev.tarkan.titlemanager.bukkit.animation.HudFrame
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
@@ -9,17 +8,18 @@ import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
-import dev.tarkan.titlemanager.parser.IntermediaryVariablePlaceholderNode
+import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholder
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
+import dev.tarkan.titlemanager.time.TimedItem
 import kotlin.coroutines.cancellation.CancellationException
 
 internal fun playerAnimationParser(
     variables: VariablePlaceholderRegistry<PlayerContext>,
     animations: AnimationPlaceholderRegistry<PlayerContext>,
-    placeholders: PlaceholderConfiguration
+    placeholders: PlaceholderConfiguration,
 ) = AnimationParser(animations) { node, timing ->
     val pipeline = try {
         variables.compilePipeline(node, placeholders, recoverInvalidSteps = true)
@@ -43,7 +43,7 @@ internal fun playerAnimationParser(
 internal class Transformation(
     val name: String,
     val fallback: String? = null,
-    val apply: (PlaceholderValue) -> PlaceholderValue
+    val apply: (PlaceholderValue) -> PlaceholderValue,
 )
 
 private val emptyValue = PlaceholderValue("")
@@ -52,7 +52,7 @@ internal class PlaceholderPipeline(
     val variable: VariablePlaceholder<PlayerContext, String>,
     private val data: String?,
     private val operations: List<Transformation>,
-    private val invalid: Boolean = false
+    private val invalid: Boolean = false,
 ) {
     val direct get() = operations.isEmpty() && !invalid
     val externalRequest = data?.takeIf { variable === externalPlaceholder }
@@ -61,9 +61,11 @@ internal class PlaceholderPipeline(
 
     // A standalone colour directive deliberately styles the following text.
     // Once transformed, its result is ordinary data like any other replacement.
-    fun frame(value: PlaceholderValue) =
-        if (variable.id == "color" && operations.isEmpty()) HudFrame(value.display)
-        else HudFrame(value.asComponent(), value.available)
+    fun frame(value: PlaceholderValue) = if (variable.id == "color" && operations.isEmpty()) {
+        HudFrame(value.display)
+    } else {
+        HudFrame(value.asComponent(), value.available)
+    }
 
     fun resolve(context: PlayerContext, format: TextFormat, hasOuterDefault: Boolean = false): PlaceholderValue {
         val value = evaluate(context, format, hasOuterDefault)
@@ -118,9 +120,9 @@ internal class PlaceholderPipeline(
 }
 
 internal fun VariablePlaceholderRegistry<PlayerContext>.compilePipeline(
-    node: IntermediaryVariablePlaceholderNode,
+    node: Variable,
     placeholders: PlaceholderConfiguration,
-    recoverInvalidSteps: Boolean = false
+    recoverInvalidSteps: Boolean = false,
 ): PlaceholderPipeline? {
     // A registered alias may itself contain a pipe. The gradient payload is free-form legacy text.
     get(node.id)?.let { exact ->
@@ -153,6 +155,7 @@ internal fun VariablePlaceholderRegistry<PlayerContext>.compilePipeline(
     if (data != null && variable is PlayerVariable && variable.shorthand != null) {
         operations += when (variable.shorthand) {
             Shorthand.PRECISION -> placeholders.operation("round:$data")
+
             Shorthand.CASE -> {
                 require(data == "upper" || data == "lower" || data == "title") { "'$id' expects upper, lower or title." }
                 placeholders.operation(data)
@@ -184,10 +187,12 @@ private fun String.splitLiteral(separator: Char): List<String> {
         val ch = this[index++]
         when {
             ch == '\\' && getOrNull(index) == separator -> part.append(this[index++])
+
             ch == separator -> {
                 result += part.toString()
                 part.clear()
             }
+
             else -> part.append(ch)
         }
     }

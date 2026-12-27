@@ -1,0 +1,35 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{kt,kts,java,py}]
+indent_size = 4
+
+[*.{kt,kts}]
+ktlint_code_style = intellij_idea
+
+[*.{md,mdx,txt,yml,yaml,properties}]
+trim_trailing_whitespace = false
+insert_final_newline = unset
+
+[*.{bat,cmd}]
+end_of_line = crlf
+
+# Keep generated and byte-sensitive content intact even on editor save.
+[**/{.agents,.generated,build,dist,fixture,fixtures,generated,node_modules,out,test-data,testData,third-party,third_party,vendor,vendored,wrapper}/**]
+charset = unset
+end_of_line = unset
+indent_style = unset
+indent_size = unset
+trim_trailing_whitespace = false
+insert_final_newline = unset
+
+[{gradlew,gradlew.bat,*.lock,*.lockfile,*-lock.json,*-lock.yaml}]
+trim_trailing_whitespace = false
+insert_final_newline = unset

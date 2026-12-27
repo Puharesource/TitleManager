@@ -5,9 +5,13 @@ title: Reload Command
 
 Back up affected files before editing. Use `/tm reload` to apply changes to split configuration and animation files. Legacy script files are unsupported.
 
-TitleManager checks the new YAML, runtime capabilities and required providers before stopping
-the current runtime. If a check fails, the command reports the error and the previous settings
-stay active. Correct the file on disk before restarting.
+TitleManager checks the new YAML, animations, runtime capabilities and required providers before
+applying changes. If a check fails, the command reports the error. The previous design stays
+active, including its animation files for players who join later. Correct the files on disk before restarting.
+
+Changing a Welcome updates future visits. It leaves a plugin’s tournament Countdown on its
+original deadline and keeps the plugin’s Sidebar and Player list active. Plugins can keep
+their existing service handles, registrations and subscriptions across reloads.
 
 On success, online players keep their [active Actionbars](./actionbar-messages#world-changes-reloads-and-reconnects)
 and see the new background when eligible. Check `/tm diagnostics` and the console after reloading.

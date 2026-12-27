@@ -60,11 +60,15 @@ class RichTextInteropTest {
         try {
             var received: Component? = null
             val player = object : PlayerMock(server, "Alice") {
-                override fun sendActionBar(message: Component) { received = message }
+                override fun sendActionBar(message: Component) {
+                    received = message
+                }
             }
             val greeting = Component.text("Welcome ", NamedTextColor.GOLD, TextDecoration.BOLD)
-                .font(Key.key("hud:heading")).append(Component.text("Alice", NamedTextColor.GREEN)
-                    .decoration(TextDecoration.BOLD, false))
+                .font(Key.key("hud:heading")).append(
+                    Component.text("Alice", NamedTextColor.GREEN)
+                        .decoration(TextDecoration.BOLD, false),
+                )
             loadPlugin(AdventureConsumer::class.java).use { loader ->
                 val type = loader.loadClass("dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.BukkitApiRuntimeAdapter")
                 val adapter = type.getConstructor(Server::class.java).newInstance(server)

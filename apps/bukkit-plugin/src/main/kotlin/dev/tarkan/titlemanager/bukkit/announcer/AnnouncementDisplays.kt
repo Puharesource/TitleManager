@@ -10,11 +10,11 @@ import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
 import dev.tarkan.titlemanager.bukkit.context.Audience
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
-import java.lang.ref.WeakReference
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeCapabilities
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
+import java.lang.ref.WeakReference
 
 /**
  * Called at delivery time. Apply current preferences and return null for skipped displays.
@@ -34,15 +34,16 @@ internal class BukkitAnnouncementDisplays(
     private val format: TextFormat,
     private val capabilities: RuntimeCapabilities,
     private val inline: TextFormat = format,
-    private val overrides: AnnouncementEntry? = null
+    private val overrides: AnnouncementEntry? = null,
 ) : AnnouncementDisplays {
-    override fun countdown(entry: AnnouncementEntry, format: TextFormat) =
-        if (format == this.format || entry.text.isEmpty()) this
-        else BukkitAnnouncementDisplays(contexts, this.format, capabilities, format, entry)
+    override fun countdown(entry: AnnouncementEntry, format: TextFormat) = if (format == this.format || entry.text.isEmpty()) {
+        this
+    } else {
+        BukkitAnnouncementDisplays(contexts, this.format, capabilities, format, entry)
+    }
 
     // Only fields authored in countdowns.yml override an inherited Announcement.
-    private fun sourceFormat(key: String) =
-        if (overrides?.text?.any { it.setting.endsWith(".$key") } == true) inline else format
+    private fun sourceFormat(key: String) = if (overrides?.text?.any { it.setting.endsWith(".$key") } == true) inline else format
 
     // A paused or infrequent schedule must not retain a disconnected player's context.
     private fun PlayerContext.own(session: Long, cancel: (PlayerContext, Long) -> Unit): AutoCloseable {
@@ -58,13 +59,25 @@ internal class BukkitAnnouncementDisplays(
         val subtitleFormat = sourceFormat("subtitle")
         val session = when {
             message.title != null && message.subtitle != null ->
-                context.sendTitleAndSubtitle(message.title, message.subtitle, timing, exactTiming = true,
-                    format = titleFormat, delivered = null, subtitleFormat = subtitleFormat)
+                context.sendTitleAndSubtitle(
+                    message.title,
+                    message.subtitle,
+                    timing,
+                    exactTiming = true,
+                    format = titleFormat,
+                    delivered = null,
+                    subtitleFormat = subtitleFormat,
+                )
+
             message.title != null -> context.sendTitle(message.title, timing, exactTiming = true, format = titleFormat)
+
             else -> context.sendSubtitle(requireNotNull(message.subtitle), timing, exactTiming = true, format = subtitleFormat)
         }
-        return if (message.title == null) context.own(session, PlayerContext::cancelSubtitleSession)
-            else context.own(session, PlayerContext::cancelTitleSession)
+        return if (message.title == null) {
+            context.own(session, PlayerContext::cancelSubtitleSession)
+        } else {
+            context.own(session, PlayerContext::cancelTitleSession)
+        }
     }
 
     override fun actionbar(player: Player, bar: MessageActionbar): AutoCloseable? {
@@ -75,7 +88,7 @@ internal class BukkitAnnouncementDisplays(
             format = if (bar.reference == null) sourceFormat("actionbar.text") else bar.namedFormat,
             lifetime = bar.definition.lifetime,
             animationMode = bar.definition.animationMode ?: ActionbarAnimationMode.LOOP,
-            messageId = bar.reference
+            messageId = bar.reference,
         )
         return context.own(session, PlayerContext::cancelActionbarSession)
     }

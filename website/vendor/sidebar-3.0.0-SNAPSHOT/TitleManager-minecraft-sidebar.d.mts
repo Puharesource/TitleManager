@@ -1,0 +1,287 @@
+type Nullable<T> = T | null | undefined
+declare function KtSingleton<T>(): T & (abstract new() => any);
+export declare interface Sample {
+    readonly content: RichText;
+    readonly remainingMillis?: Nullable<number>;
+}
+export declare class Content {
+    constructor(frameAt: (p0: number, p1: Evaluation) => Sample);
+    get frameAt(): (p0: number, p1: Evaluation) => Sample;
+}
+export declare namespace Content {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Content;
+    }
+}
+export declare class Subscription {
+    private constructor();
+    close(): void;
+}
+export declare namespace Subscription {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Subscription;
+    }
+}
+export declare class ReactivePlayback<C extends any> {
+    constructor(registry: Placeholders<C>, freshness: (p0: C, p1: Request) => Nullable<number>);
+    watch(recipient: C, content: Content, observer: (p0: RichText) => void): Subscription;
+    changed(recipient: C, request: Request): void;
+    advanceTo(nowMillis: number): void;
+    disconnect(recipient: C): void;
+    get nextWakeMillis(): Nullable<number>;
+}
+export declare namespace ReactivePlayback {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new <C extends any>() => ReactivePlayback<C>;
+    }
+}
+export declare function typewriter(content: RichText, stepMillis: number): Animation;
+export declare class Animation {
+    private constructor();
+    prepare(): Animation;
+    frameAt(elapsedMillis: number): Frame;
+    startAt(startMillis: number): Playback;
+}
+export declare namespace Animation {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Animation;
+    }
+}
+export declare class Playback {
+    private constructor();
+    frameAt(nowMillis: number): Frame;
+    close(): void;
+}
+export declare namespace Playback {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Playback;
+    }
+}
+export declare class Frame {
+    constructor(content: RichText, remainingMillis: Nullable<number>);
+    get content(): RichText;
+    get remainingMillis(): Nullable<number>;
+}
+export declare namespace Frame {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Frame;
+    }
+}
+export declare class AnimationEngine {
+    constructor();
+    owner(): AnimationOwner;
+    define(name: string, content: RichText, stepMillis: number): Animation;
+    find<T extends any>(point: ExtensionPoint<T>, name: string): Nullable<T>;
+    close(): void;
+}
+export declare namespace AnimationEngine {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => AnimationEngine;
+    }
+}
+export declare class AnimationOwner {
+    private constructor();
+    effect(id: string, prepare: (p0: RichText, p1: number) => (p0: number) => Frame, aliases?: Array<string>): void;
+    register<T extends any>(point: ExtensionPoint<T>, id: string, provider: T, aliases?: Array<string>): void;
+    close(): void;
+}
+export declare namespace AnimationOwner {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => AnimationOwner;
+    }
+}
+export declare class ExtensionPoint<T extends any> {
+    constructor();
+}
+export declare namespace ExtensionPoint {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new <T extends any>() => ExtensionPoint<T>;
+    }
+}
+export declare function placeholder(name: string, argument?: Nullable<string>): Placeholder<any>;
+export declare function constant<T extends any>(value: T): Placeholder<T>;
+export declare class Placeholder<T extends any> {
+    private constructor();
+    orElse(fallback: T): Placeholder<T>;
+}
+export declare namespace Placeholder {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new <T extends any>() => Placeholder<T>;
+    }
+}
+export declare class Request {
+    constructor(name: string, argument: Nullable<string>);
+    copy(name?: string, argument?: Nullable<string>): Request;
+    equals(other: Nullable<any>): boolean;
+    hashCode(): number;
+    toString(): string;
+    get name(): string;
+    get argument(): Nullable<string>;
+}
+export declare namespace Request {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Request;
+    }
+}
+export declare class Evaluation {
+    private constructor();
+    value<T extends any>(expression: Placeholder<T>): Nullable<T>;
+    display<T extends any>(expression: Placeholder<T>): Nullable<RichText>;
+}
+export declare namespace Evaluation {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Evaluation;
+    }
+}
+export declare function mapPlaceholder<T extends any, R extends any>(expression: Placeholder<T>, transform: (p0: T) => Nullable<R>): Placeholder<R>;
+export declare function dependencies(frame: Evaluation): Array<Request>;
+export declare class Placeholders<C extends any> {
+    constructor();
+    provider(name: string, provide: (p0: C, p1: Nullable<string>) => Nullable<any>): Placeholders<C>;
+    alias<T extends any>(name: string, expression: Placeholder<T>): Placeholders<C>;
+    evaluate(recipient: C, inputs?: Array<Input>): Evaluation;
+}
+export declare namespace Placeholders {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new <C extends any>() => Placeholders<C>;
+    }
+}
+export declare interface Input {
+    readonly name: string;
+    readonly value: any;
+}
+export declare function richText(text?: string, style?: RichStyle, children?: Array<RichText>, element?: Nullable<InlineElement>): RichText;
+export declare interface InlineElement {
+    readonly fallback: Nullable<string>;
+    readonly __doNotUseOrImplementIt: {
+        readonly "dev.tarkan.titlemanager.engine.text.InlineElement": unique symbol;
+    };
+}
+export declare class RichText {
+    private constructor();
+    plainText(): string;
+    truncate(count: number): RichText;
+    equals(other: Nullable<any>): boolean;
+    hashCode(): number;
+    get text(): string;
+    get style(): RichStyle;
+    get element(): Nullable<InlineElement>;
+}
+export declare namespace RichText {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => RichText;
+    }
+}
+export declare function runs(content: RichText): Array<RichText>;
+export declare function graphemes(content: RichText): Array<RichText>;
+export declare function styleGraphemes(content: RichText, transform: (p0: number, p1: RichStyle) => RichStyle): RichText;
+export declare class InlineIcon<T> implements InlineElement {
+    constructor(value: T, fallback?: Nullable<string>);
+    get value(): T;
+    get fallback(): Nullable<string>;
+    readonly __doNotUseOrImplementIt: InlineElement["__doNotUseOrImplementIt"];
+}
+export declare namespace InlineIcon {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new <T>() => InlineIcon<T>;
+    }
+}
+export declare class RichStyle {
+    private constructor();
+    static empty(): RichStyle;
+    withColor(value: Nullable<string>): RichStyle;
+    withFont(value: Nullable<string>): RichStyle;
+    withBold(value: Nullable<boolean>): RichStyle;
+    withItalic(value: Nullable<boolean>): RichStyle;
+    withUnderlined(value: Nullable<boolean>): RichStyle;
+    withStrikethrough(value: Nullable<boolean>): RichStyle;
+    withObfuscated(value: Nullable<boolean>): RichStyle;
+    withShadow(value: Nullable<number>): RichStyle;
+    equals(other: Nullable<any>): boolean;
+    hashCode(): number;
+    get color(): Nullable<string>;
+    get font(): Nullable<string>;
+    get bold(): Nullable<boolean>;
+    get italic(): Nullable<boolean>;
+    get underlined(): Nullable<boolean>;
+    get strikethrough(): Nullable<boolean>;
+    get obfuscated(): Nullable<boolean>;
+    get shadow(): Nullable<number>;
+}
+export declare namespace RichStyle {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => RichStyle;
+    }
+}
+export declare class SidebarRow {
+    private constructor();
+    get text(): RichText;
+    get score(): number;
+    get value(): Nullable<RichText>;
+    get custom(): boolean;
+}
+export declare namespace SidebarRow {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SidebarRow;
+    }
+}
+export declare class SidebarState {
+    private constructor();
+    row(index: number): SidebarRow;
+    get heading(): RichText;
+    get customValues(): boolean;
+    get warning(): Nullable<string>;
+    get rowCount(): number;
+}
+export declare namespace SidebarState {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SidebarState;
+    }
+}
+export declare interface SidebarRowOptions {
+    readonly text: Content;
+    readonly value?: Nullable<Content>;
+    readonly showScore?: Nullable<boolean>;
+    readonly scoreStyle?: Nullable<RichStyle>;
+    readonly fallback?: Nullable<Content>;
+}
+export declare class SidebarDefinition {
+    constructor(heading: Content, rows: Array<SidebarRowOptions>, legacy?: boolean, showScores?: boolean, scoreStyle?: Nullable<RichStyle>);
+    frameAt(elapsedMillis: number, inputs: Evaluation, customValues: boolean): SidebarState;
+    watch<C extends any>(playback: ReactivePlayback<C>, recipient: C, customValues: boolean, changed: () => void): SidebarInstance;
+}
+export declare namespace SidebarDefinition {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SidebarDefinition;
+    }
+}
+export declare class SidebarInstance {
+    private constructor();
+    close(): void;
+    get current(): SidebarState;
+}
+export declare namespace SidebarInstance {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SidebarInstance;
+    }
+}

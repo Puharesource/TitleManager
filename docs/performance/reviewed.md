@@ -6,13 +6,13 @@ This is the current evidence for [#548](https://github.com/Puharesource/TitleMan
 
 ## What changed after review
 
-The plugin admits at most 2,048 HUD handoffs in one batch per Bukkit tick. [Saturation checks](../../apps/hud-simulation/src/test/kotlin/BukkitHandoffTest.kt) fill the batch with 128 Sidebars and replace another Player list 256 times. Two live requests remain after the first callback. Both arrive on the next tick, leaving no queued handoffs. In a separate stalled tick, 4,096 replacements leave two active handoffs. Paper counts an entire batch as one Bukkit task. The live samples cannot resolve its occupancy, suspended producers or the separate worker queue.
+The plugin admits at most 2,048 HUD handoffs in one batch per Bukkit tick. [Saturation checks](../../testing/hud-simulation/src/test/kotlin/BukkitHandoffTest.kt) fill the batch with 128 Sidebars and replace another Player list 256 times. Two live requests remain after the first callback. Both arrive on the next tick, leaving no queued handoffs. In a separate stalled tick, 4,096 replacements leave two active handoffs. Paper counts an entire batch as one Bukkit task. The live samples cannot resolve its occupancy, suspended producers or the separate worker queue.
 
-Other [Scenario checks](../../apps/hud-simulation/SCENARIOS.md) separate shared input reads from lazy formatting and cover context-free values that stay idle after expansion. A personalized animation that requested Gold at 200 ms [shows Pink when Bukkit resumes](../../apps/hud-simulation/src/test/kotlin/AnimationStallTest.kt) at 450 ms. The reviewed client verifies each formatted animation independently. Under the [animated fixture](../../apps/load-test/STANDARD.md), the header, footer, heading and 15 rows must each change within successive two-second windows. The default header and heading use three seconds to allow repeated 25-tick holds.
+Other [Scenario checks](../../testing/hud-simulation/SCENARIOS.md) separate shared input reads from lazy formatting and cover context-free values that stay idle after expansion. A personalized animation that requested Gold at 200 ms [shows Pink when Bukkit resumes](../../testing/hud-simulation/src/test/kotlin/AnimationStallTest.kt) at 450 ms. The reviewed client verifies each formatted animation independently. Under the [animated fixture](../../testing/load-test/STANDARD.md), the header, footer, heading and 15 rows must each change within successive two-second windows. The default header and heading use three seconds to allow repeated 25-tick holds.
 
 ## Simulator
 
-Six fresh JVMs per revision ran the [100-player benchmark](../../apps/hud-simulation/BENCHMARKS.md), each with three warmups and three 60-tick samples. These are medians of JVM medians. CPU measures simulated work in milliseconds per 60 ticks. Allocation and retention are MiB. All 20 comparisons and all nine [absolute limits](../../.github/hud-limits.json) passed without adjustment. The [JSON archive](reviewed) retains exact sample values and inputs.
+Six fresh JVMs per revision ran the [100-player benchmark](../../testing/hud-simulation/BENCHMARKS.md), each with three warmups and three 60-tick samples. These are medians of JVM medians. CPU measures simulated work in milliseconds per 60 ticks. Allocation and retention are MiB. All 20 comparisons and all nine [absolute limits](../../.github/hud-limits.json) passed without adjustment. The [JSON archive](reviewed) retains exact sample values and inputs.
 
 | Workload | Main CPU | Total CPU | Allocated | Retained |
 | --- | ---: | ---: | ---: | ---: |
@@ -33,13 +33,13 @@ Frozen animation in world-broadcast for TM0019: [header, footer]
 Frozen animation in world-broadcast for TM0024: [header, footer]
 ```
 
-The first reviewed Soak attempt failed a different check. During cycle 1 the client rejected TM0001's restored red Nether heading (`§4My Server`) because it expected the overworld color. Paper had completed the reload. [The fix](../../apps/load-test/src/test/kotlin/StandardTest.kt) checks the expected world-specific colors and keeps the original animation checks. The rejected attempt contributes no metrics. Both Soak arms use the corrected harness.
+The first reviewed Soak attempt failed a different check. During cycle 1 the client rejected TM0001's restored red Nether heading (`§4My Server`) because it expected the overworld color. Paper had completed the reload. [The fix](../../testing/load-test/src/test/kotlin/StandardTest.kt) checks the expected world-specific colors and keeps the original animation checks. The rejected attempt contributes no metrics. Both Soak arms use the corrected harness.
 
 Original Stress finished the independent 500-player server and saved a valid report before the 1,000-player tier failed. All 1,000 clients passed welcome verification, but TM0168's header froze in steady state. Generator lag peaked at 5 ms. The reviewed run passed both tiers. The 1,000-player row stands alone. The [incomplete Stress report](reviewed/failed-original-stress.json) and [rejected Soak report](reviewed/failed-reviewed-soak.json) retain the failure status.
 
 ## Paper with matched input
 
-The two arms use identical configuration and the same reviewed load test. For 1,000 players only the reviewed results are valid. See the [reproduction commands](#how-to-repeat-the-run). **Standard compares pre-review → reviewed. Measured Quick, Stress and Soak compare unoptimized → reviewed.** Measured Quick uses one and ten players. It checks welcome delivery and population. It does not track steady animation progress. Standard uses 100 players. Its idle phase has zero players online. TitleManager main-thread mean/p99 and whole-server p99 are milliseconds per tick. CPU, allocation and logged GC pauses are whole Paper JVM phase totals. Heap is measured after a separate full collection. Tasks are peak/final pending plugin Bukkit tasks sampled at tick end. See [measurement scope](../../apps/load-test/MEASUREMENTS.md).
+The two arms use identical configuration and the same reviewed load test. For 1,000 players only the reviewed results are valid. See the [reproduction commands](#how-to-repeat-the-run). **Standard compares pre-review → reviewed. Measured Quick, Stress and Soak compare unoptimized → reviewed.** Measured Quick uses one and ten players. It checks welcome delivery and population. It does not track steady animation progress. Standard uses 100 players. Its idle phase has zero players online. TitleManager main-thread mean/p99 and whole-server p99 are milliseconds per tick. CPU, allocation and logged GC pauses are whole Paper JVM phase totals. Heap is measured after a separate full collection. Tasks are peak/final pending plugin Bukkit tasks sampled at tick end. See [measurement scope](../../testing/load-test/MEASUREMENTS.md).
 
 | Players (pair) | Phase | Ticks | Plugin mean/p99 | Paper p99 | CPU ms | Alloc MiB | GC ms | Heap MiB | Tasks |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -118,11 +118,11 @@ The checked intervals below exclude joins and disconnects. Per-tick rates divide
 | 500 | steady | 89,594 → 99,289 | 24,959,304 → 26,690,066 | 728.4 → 813.8 | 202,921 → 218,771 |
 | 1,000 reviewed | steady | 186,239 | 51,188,918 | 1,514.1 | 416,170 |
 
-Steady bytes per tick fell 1.4% and 0.3% against pre-review. At 500 they rose 7.8% against the original at similar tick counts. The [continuous animation Scenario](../../apps/hud-simulation/src/test/kotlin/AnimationStallTest.kt) verifies progress when frame arrivals overlap display updates. Static live intervals delivered zero packets. More frequent visible updates could explain some growth. A sample every 100 ms cannot establish whether each intervening packet changed the display, so the traffic increase remains a cost.
+Steady bytes per tick fell 1.4% and 0.3% against pre-review. At 500 they rose 7.8% against the original at similar tick counts. The [continuous animation Scenario](../../testing/hud-simulation/src/test/kotlin/AnimationStallTest.kt) verifies progress when frame arrivals overlap display updates. Static live intervals delivered zero packets. More frequent visible updates could explain some growth. A sample every 100 ms cannot establish whether each intervening packet changed the display, so the traffic increase remains a cost.
 
 ### Soak
 
-Each cycle included two reloads, a world change and three empty seconds after disconnect. Context and cache counts come from the plugin managers. Job counts include both roots. Heap and platform threads refer to the whole JVM. [Probe details](../../apps/load-test/SCALE.md#soak) explain the scope and blind spots.
+Each cycle included two reloads, a world change and three empty seconds after disconnect. Context and cache counts come from the plugin managers. Job counts include both roots. Heap and platform threads refer to the whole JVM. [Probe details](../../testing/load-test/SCALE.md#soak) explain the scope and blind spots.
 
 | Cycle | Phase | Contexts/cache | Jobs | Threads | Pending | Heap MiB | Retained players |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -137,7 +137,7 @@ Both versions verified 300 sessions. Cleanup after every cycle found zero contex
 
 ## How to repeat the run
 
-Use the [benchmark](../../apps/hud-simulation/BENCHMARKS.md) and [Paper prerequisites](../../apps/load-test/README.md), including the [Stress and Soak requirements](../../apps/load-test/SCALE.md). On 16 December 2026 the Apple M5 Pro host ran macOS 27.2.1 with 18 logical CPUs and 48 GiB. Simulator and Paper ran Temurin 25.0.5.1+2 with G1. The simulator used a 2 GiB maximum heap, 1.20.4 git-Paper-499 and the Bukkit API. Paper 1.21.11 build 133 ran through Aspire 17.0.2 with the agent on, JFR off, 2 GiB maximum heap or 5 GiB for Stress, and a separate 1 GiB loopback client JVM. Runs were serial. Desktop activity and power state were uncontrolled.
+Use the [benchmark](../../testing/hud-simulation/BENCHMARKS.md) and [Paper prerequisites](../../testing/load-test/README.md), including the [Stress and Soak requirements](../../testing/load-test/SCALE.md). On 16 December 2026 the Apple M5 Pro host ran macOS 27.2.1 with 18 logical CPUs and 48 GiB. Simulator and Paper ran Temurin 25.0.5.1+2 with G1. The simulator used a 2 GiB maximum heap, 1.20.4 git-Paper-499 and the Bukkit API. Paper 1.21.11 build 133 ran through Aspire 17.0.2 with the agent on, JFR off, 2 GiB maximum heap or 5 GiB for Stress, and a separate 1 GiB loopback client JVM. Runs were serial. Desktop activity and power state were uncontrolled.
 
 All 11 comparator checks passed with `python3 .github/scripts/test_compare_hud.py`. The unoptimized benchmark checkout `f3b43da` has the same plugin and simulator as `3d1506f`. Run the benchmark in each clean checkout in T T C C T C T C C T T C order, with T for the target and C for the candidate. Keep the JSON outside the checkouts as `target-1.json` through `target-6.json` and `candidate-1.json` through `candidate-6.json`. Run the comparison commands from this checkout to replay the archived results.
 

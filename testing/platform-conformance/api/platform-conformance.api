@@ -1,0 +1,77 @@
+public abstract interface class dev/tarkan/titlemanager/testing/platform/QueuedTitle {
+	public abstract fun clear ()V
+	public abstract fun update (Ldev/tarkan/titlemanager/minecraft/hud/title/ActiveTitle;)V
+}
+
+public abstract interface class dev/tarkan/titlemanager/testing/platform/QueuedTitlesHost {
+	public abstract fun connect (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ljava/lang/String;)V
+	public abstract fun disconnect (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)V
+	public abstract fun flush (J)Ljava/util/List;
+	public abstract fun move (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ljava/lang/String;)V
+	public abstract fun replace (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)Ldev/tarkan/titlemanager/testing/platform/QueuedTitle;
+	public abstract fun retainedResources ()Ljava/util/List;
+}
+
+public final class dev/tarkan/titlemanager/testing/platform/QueuedTitlesKt {
+	public static final fun verifyQueuedTitles (Ldev/tarkan/titlemanager/testing/platform/QueuedTitlesHost;)V
+}
+
+public abstract interface class dev/tarkan/titlemanager/testing/platform/SidebarObserver {
+	public abstract fun read (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)Ldev/tarkan/titlemanager/testing/platform/SidebarView;
+}
+
+public final class dev/tarkan/titlemanager/testing/platform/SidebarView {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/testing/platform/SidebarView;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/testing/platform/SidebarView;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/testing/platform/SidebarView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/testing/platform/SidebarsKt {
+	public static final fun verifyMissingSidebar (Ldev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform;Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)V
+	public static final fun verifySidebar (Ldev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform;Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/platform/SupportLevel;Ldev/tarkan/titlemanager/testing/platform/SidebarObserver;)V
+}
+
+public abstract interface class dev/tarkan/titlemanager/testing/platform/TitleObserver {
+	public abstract fun read (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;J)Ldev/tarkan/titlemanager/testing/platform/TitleView;
+}
+
+public final class dev/tarkan/titlemanager/testing/platform/TitleView {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/testing/platform/TitleView;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/testing/platform/TitleView;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/testing/platform/TitleView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSubtitle ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/testing/platform/TitleWrite {
+	public fun <init> (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/testing/platform/TitleWrite;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/testing/platform/TitleWrite;Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/tarkan/titlemanager/testing/platform/TitleWrite;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOwner ()Ljava/lang/String;
+	public final fun getPlayer ()Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/testing/platform/TitlesKt {
+	public static final fun verifyRejectedTitles (Ldev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform;Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ldev/tarkan/titlemanager/minecraft/platform/SupportLevel;Ljava/lang/String;Ldev/tarkan/titlemanager/testing/platform/TitleObserver;)V
+	public static final fun verifyTitles (Ldev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform;Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ljava/lang/String;Ldev/tarkan/titlemanager/testing/platform/TitleObserver;)V
+}
+

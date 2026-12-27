@@ -73,6 +73,7 @@ function settingsFor(d: Draft, update: () => void) {
     byId("barDuration").hidden = settings!.barType === "persistent"
   }
   for (const key of [
+    "scores",
     "barType",
     "barColor",
     "barStyle",

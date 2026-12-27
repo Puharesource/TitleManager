@@ -16,7 +16,7 @@ internal class LiveNumberAnimation(
     private val boundId: String?,
     private val data: String?,
     private val suffix: String,
-    private val frames: (List<Component>, Int?) -> List<TimedItem<() -> HudFrame>>
+    private val frames: (List<Component>, Int?) -> List<TimedItem<() -> HudFrame>>,
 ) : TimelineAnimation<PlayerContext, HudFrame> by once {
     override val refreshWhileVisible = true
 

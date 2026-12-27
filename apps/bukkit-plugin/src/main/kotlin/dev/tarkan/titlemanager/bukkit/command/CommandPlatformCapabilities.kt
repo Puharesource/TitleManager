@@ -9,7 +9,7 @@ class CommandPlatformCapabilities private constructor(
     val brigadierLifecycleCommands: Boolean,
     val asyncTabCompletion: Boolean,
     val richSuggestionTooltips: Boolean,
-    val coloredSuggestionTooltips: Boolean
+    val coloredSuggestionTooltips: Boolean,
 ) {
     val diagnostics: List<DiagnosticsStatus> = listOf(
         DiagnosticsStatus(
@@ -21,7 +21,7 @@ class CommandPlatformCapabilities private constructor(
                 if (brigadierLifecycleCommands) {
                     add("paper-brigadier-lifecycle")
                 }
-            }.joinToString()
+            }.joinToString(),
         ),
         DiagnosticsStatus(
             RuntimeCapability.COMMAND_SUGGESTIONS,
@@ -37,8 +37,8 @@ class CommandPlatformCapabilities private constructor(
                 if (coloredSuggestionTooltips) {
                     add("colored-tooltips")
                 }
-            }.joinToString()
-        )
+            }.joinToString(),
+        ),
     )
 
     companion object {
@@ -65,12 +65,10 @@ class CommandPlatformCapabilities private constructor(
                 brigadierLifecycleCommands = brigadierLifecycleCommands,
                 asyncTabCompletion = classExists("com.destroystokyo.paper.event.server.AsyncTabCompleteEvent"),
                 richSuggestionTooltips = richSuggestionTooltips,
-                coloredSuggestionTooltips = coloredSuggestionTooltips
+                coloredSuggestionTooltips = coloredSuggestionTooltips,
             )
         }
 
-        private fun classExists(className: String, classLoader: ClassLoader?): Boolean {
-            return runCatching { Class.forName(className, false, classLoader) }.isSuccess
-        }
+        private fun classExists(className: String, classLoader: ClassLoader?): Boolean = runCatching { Class.forName(className, false, classLoader) }.isSuccess
     }
 }

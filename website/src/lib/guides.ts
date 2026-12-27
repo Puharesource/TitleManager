@@ -79,7 +79,7 @@ const server = chapter("Server admins", "/docs/", "server", [
     "sidebar",
     "Sidebar",
     "sidebar",
-    "Configure the Sidebar title, row labels and values in scoreboard.yml. Check the row order and hide row numbers.",
+    "Configure the Sidebar title, row labels and values in sidebar.yml. Check the row order and hide row numbers.",
     "Displays",
   ],
   [
@@ -104,7 +104,7 @@ const server = chapter("Server admins", "/docs/", "server", [
     "announcements",
     "Announcements",
     "announcements",
-    "Schedule broadcasts in announcer.yml and preview a named TitleManager message before it goes live.",
+    "Schedule broadcasts in announcements.yml and preview a named TitleManager message before it goes live.",
   ],
   [
     "countdown",
@@ -288,7 +288,7 @@ const details: Record<string, ReferenceDetails> = {
     guideName: "Combined welcome settings",
     sample: "hint",
   },
-  "scoreboard.yml": {
+  "sidebar.yml": {
     note: "List up to 15 Sidebar rows from top to bottom. Blank lines count as rows. A world can replace the whole list with its own layout.",
     guideUrl: "/docs/sidebar/",
     guideName: "Build a Sidebar with player stats",
@@ -300,13 +300,13 @@ const details: Record<string, ReferenceDetails> = {
     guideName: "Look up animation syntax",
     sample: "animate",
   },
-  "announcer.yml": {
+  "announcements.yml": {
     note: "Define reusable Announcements under messages. A schedule chooses which messages to send and how often. Several schedules can use the same message.",
     guideUrl: "/docs/announcements/",
     guideName: "Schedule an Announcement",
     sample: "announce",
   },
-  "hooks.yml": {
+  "integrations.yml": {
     note: "Choose whether TitleManager checks for CombatLogX. Run /tm diagnostics to see the hook status.",
     guideUrl: "/docs/commands/",
     guideName: "Check integrations with diagnostics",

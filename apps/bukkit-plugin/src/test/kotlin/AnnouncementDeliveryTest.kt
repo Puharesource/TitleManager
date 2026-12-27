@@ -1,15 +1,13 @@
-import dev.tarkan.titlemanager.bukkit.context.Audience
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncementDisplays
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
-import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementChatLine
 import dev.tarkan.titlemanager.bukkit.configuration.DisplayMessage
 import dev.tarkan.titlemanager.bukkit.configuration.MessageActionbar
 import dev.tarkan.titlemanager.bukkit.configuration.MessageBossBar
+import dev.tarkan.titlemanager.bukkit.context.Audience
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
-import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,7 +25,7 @@ class AnnouncementDeliveryTest : TitleManagerPluginMockBukkitTestSupport() {
             return if (player.uniqueId in audience) barExpires - tick() else null
         }
 
-        private fun tick() = MockBukkit.getMock()!!.scheduler.currentTick.toLong()
+        private fun tick() = MockBukkit.getMock()!!.scheduler.currentTick
 
         private fun show(player: Player, text: String): AutoCloseable {
             val value = "${player.name}: $text"
@@ -37,8 +35,7 @@ class AnnouncementDeliveryTest : TitleManagerPluginMockBukkitTestSupport() {
 
         override fun title(player: Player, message: DisplayMessage) = show(player, message.title!!)
 
-        override fun actionbar(player: Player, bar: MessageActionbar) =
-            if (player.name in hidden) null else show(player, bar.text)
+        override fun actionbar(player: Player, bar: MessageActionbar) = if (player.name in hidden) null else show(player, bar.text)
 
         override fun bossBar(audience: Audience, bar: MessageBossBar, owner: Plugin): AutoCloseable {
             barExpires = tick() + requireNotNull(bar.definition.duration).quantity
@@ -57,7 +54,8 @@ class AnnouncementDeliveryTest : TitleManagerPluginMockBukkitTestSupport() {
         try {
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             plugin.dataFolder.mkdirs()
-            plugin.dataFolder.resolve("announcer.yml").writeText("""
+            plugin.dataFolder.resolve("announcer.yml").writeText(
+                """
                 enabled: false
                 messages:
                   notice:
@@ -66,13 +64,14 @@ class AnnouncementDeliveryTest : TitleManagerPluginMockBukkitTestSupport() {
                     actionbar: Bonus
                     bossBar: {text: Sale, delay: 2t, duration: 10t}
                     chat: [One, Two]
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val alice = server.addPlayer("Alice")
             server.addPlayer("Bob")
             val displays = Displays()
-            val manager = GlobalContext.get().get<ConfigurationManager>()
-            AnnouncerService(plugin, manager, GlobalContext.get().get(), displays).use { service ->
+            val manager = plugin.runtime.settings.configuration
+            AnnouncerService(plugin, manager, plugin.runtime.contexts, displays).use { service ->
                 val activation = service.broadcast(manager.announcements.messages.getValue("notice"))
                 performMockBukkitTicks(2)
                 assertEquals(Audience.Server, displays.bar)
@@ -101,19 +100,21 @@ class AnnouncementDeliveryTest : TitleManagerPluginMockBukkitTestSupport() {
         try {
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             plugin.dataFolder.mkdirs()
-            plugin.dataFolder.resolve("announcer.yml").writeText("""
+            plugin.dataFolder.resolve("announcer.yml").writeText(
+                """
                 messages:
                   notice:
                     delay: 2t
                     bossBar: {text: Sale, duration: 10t}
                     chat: [Notice]
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val alice = server.addPlayer("Alice")
             val bob = server.addPlayer("Bob")
             val displays = Displays()
-            val manager = GlobalContext.get().get<ConfigurationManager>()
-            AnnouncerService(plugin, manager, GlobalContext.get().get(), displays).use { service ->
+            val manager = plugin.runtime.settings.configuration
+            AnnouncerService(plugin, manager, plugin.runtime.contexts, displays).use { service ->
                 val notice = manager.announcements.messages.getValue("notice")
                 val group = mutableListOf(alice, alice)
                 val targeted = service.broadcast(notice, group)

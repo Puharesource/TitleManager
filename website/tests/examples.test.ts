@@ -143,7 +143,7 @@ test("the server designs still use every original animation in their exported se
         expect(new Set(samples).size, token).toBeGreaterThan(1)
       }
     }
-    for (const key of ["player-list", "scoreboard", "actionbar", "welcome-title"]) {
+    for (const key of ["player-list", "sidebar", "actionbar", "welcome-title"]) {
       check(files[key + ".yml"])
     }
   }
@@ -355,7 +355,7 @@ test("the public skill points to the online guide with complete loops and the Pl
     render({ ...initial("sidebar"), text: "Quests" }).lines,
   )
   for (const [dir, file, title, duration] of [
-    ["shine", "scoreboard", "Quests", 4500],
+    ["shine", "sidebar", "Quests", 4500],
     ["ravenhold", "player-list", "Ravenhold", 3650],
     ["designs/orbit", "player-list", "> > Orbit < <", 2500],
   ] as const) {

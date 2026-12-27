@@ -10,11 +10,13 @@ class WelcomeValidationTest {
     @Test
     fun `a legacy target warns about the missing Welcome part without rejecting its Title`(@TempDir folder: Path) {
         folder.resolve("boss-bars.yml").writeText("enabled: true")
-        folder.resolve("welcome.yml").writeText("""
+        folder.resolve("welcome.yml").writeText(
+            """
             firstJoin:
               variants:
                 introduction: {title: Hello, bossBar: {text: Guide}}
-        """.trimIndent())
+            """.trimIndent(),
+        )
         for (version in listOf("1.8.8", "1.9")) {
             val report = validateOffline(folder, mapOf("server-version" to version))
             assertEquals(0, report.exitCode, report.errors.joinToString())
@@ -26,12 +28,14 @@ class WelcomeValidationTest {
     fun `a disabled Boss bar service warns only for an enabled Welcome with a bar`(@TempDir folder: Path) {
         folder.resolve("boss-bars.yml").writeText("enabled: false")
         for (enabled in listOf(true, false)) {
-            folder.resolve("welcome.yml").writeText("""
+            folder.resolve("welcome.yml").writeText(
+                """
                 title: Hello
                 worlds:
                   arena:
                     onEnter: {enabled: $enabled, bossBar: {text: Quest}}
-            """.trimIndent())
+                """.trimIndent(),
+            )
             val report = validateOffline(folder)
             assertEquals(0, report.exitCode, report.errors.joinToString())
             assertEquals(enabled, report.warnings.any { "welcome.yml" in it && "boss-bars.yml" in it })
@@ -41,21 +45,25 @@ class WelcomeValidationTest {
     @Test
     fun `unequal weights warn only when repeat avoidance forces alternation`(@TempDir folder: Path) {
         for (avoid in listOf(true, false)) {
-            folder.resolve("welcome.yml").writeText("""
+            folder.resolve("welcome.yml").writeText(
+                """
                 selection: weighted
                 avoidRepeats: $avoid
                 variants:
                   community: {title: Join, weight: 90}
                   shop: {title: Shop, weight: 10}
                   extra: {title: Later, enabled: false}
-            """.trimIndent())
+                """.trimIndent(),
+            )
             val report = validateOffline(folder)
             assertEquals(0, report.exitCode, report.errors.joinToString())
             val warnings = report.warnings.filter { "welcome.yml" in it }
             if (avoid) {
                 assertContains(warnings.single(), "alternate")
                 assertContains(warnings.single(), "avoidRepeats: false")
-            } else assertEquals(emptyList(), warnings)
+            } else {
+                assertEquals(emptyList(), warnings)
+            }
         }
     }
 
@@ -74,7 +82,8 @@ class WelcomeValidationTest {
         val welcome = folder.resolve("welcome.yml")
         val evidence = mapOf("titles" to "unavailable", "actionbar" to "unavailable")
         for (enabled in listOf(false, true)) {
-            welcome.writeText("""
+            welcome.writeText(
+                """
                 firstJoin: {enabled: $enabled, title: Welcome}
                 worlds:
                   nether:
@@ -82,7 +91,8 @@ class WelcomeValidationTest {
                     onEnter:
                       variants:
                         news: {enabled: $enabled, actionbar: News}
-            """.trimIndent())
+                """.trimIndent(),
+            )
             val report = validateOffline(folder, evidence)
             assertEquals(if (enabled) 2 else 0, report.errors.size, report.errors.joinToString())
             report.errors.forEach { assertContains(it, "welcome.yml") }
@@ -99,7 +109,7 @@ class WelcomeValidationTest {
             "variants: {intro: {actionbar: {text: Hi, duration: 0s}}}" to "variants.intro.actionbar.duration",
             "variants: {intro: {}}" to "variants.intro",
             "variants: {intro: {title: '%{balance|format:missing}'}}" to "variants.intro.title",
-            "firstJoin: {bossBar: {text: Test, progress: {countdown: missing}}}" to "firstJoin.bossBar.progress"
+            "firstJoin: {bossBar: {text: Test, progress: {countdown: missing}}}" to "firstJoin.bossBar.progress",
         )) {
             folder.resolve("welcome.yml").writeText("enabled: false\n$content")
             val result = validateOffline(folder)

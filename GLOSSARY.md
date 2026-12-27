@@ -1,13 +1,35 @@
 # TitleManager
 
-TitleManager controls the messages and information a player sees on their Minecraft screen.
+TitleManager lets authors create text and animations that change with time and data. In Minecraft, it controls the messages and information a player sees on screen.
 
 ## Language
 
-### Player display
+### Reusable content
+
+**Definition**:
+The reusable description of what to show and how it should change. A **Definition** stays the same as individual **Instances** start and finish.
+
+**Instance**:
+One use of a **Definition** with its own lifetime and playback state. Two players can start the same animation at different times without affecting each other.
+
+### Configuration
+
+**Configuration format version**:
+The rules used to interpret a configuration file. Several TitleManager releases can share a format version, even as they add optional settings.
+
+**Diagnostic**:
+A finding about a design or its environment, such as a missing animation, a formatting fallback or a check that requires a live server.
+
+### Minecraft player display
+
+**Player identity**:
+The identity of a player across visits. Preferences can follow the same player when they reconnect.
+
+**Connection identity**:
+The identity of one player's current connection to a server. Reconnecting gives the same **Player identity** a new **Connection identity**.
 
 **HUD**:
-The heads-up display over the game world. It includes the **Title**, **Actionbar**, **Boss bar**, **Player list** and **Sidebar**.
+The heads-up display over the Minecraft world. It includes the **Title**, **Actionbar**, **Boss bar**, **Player list** and **Sidebar**.
 
 **HUD design**:
 The intended appearance and behaviour of the **HUD**, including what players see, where it appears and how it changes over time.
@@ -63,7 +85,10 @@ The number that determines the position of a **Sidebar** row. Higher scores appe
 The optional text or number aligned to the right of a **Sidebar** row. It can show the **Sidebar score** or custom text. Changing the custom text leaves the row in place.
 
 **Display session**:
-One application of a **Title**, **Actionbar**, **Player list** header and footer, or **Sidebar** for a player. A replacement starts a new session even if the text is identical, and closing the old session leaves the replacement intact.
+One application of a **Title**, **Actionbar**, **Player list** header and footer, or **Sidebar** during a player's connection. A replacement starts a new session even if the text is identical, and closing the old session leaves the replacement intact.
+
+**Display owner**:
+The plugin or application responsible for a display request. A player can receive requests from several owners, and one owner can show content to many players.
 
 ### Messages
 
@@ -126,10 +151,13 @@ One pass through a set of entries in shuffled order. An entry can be chosen at m
 ### Text formatting
 
 **Rich text**:
-Text whose individual parts can have their own colours, decorations and fonts.
+Text whose individual parts can have their own colours, decorations and fonts. It can include **Inline elements** alongside written characters.
+
+**Inline element**:
+A visual item that occupies one place in a line of **Rich text**, such as a Minecraft **Sprite** or **Player head**. A typewriter animation reveals it in one step.
 
 **Named style**:
-A reusable set of formatting choices that an author can apply to different parts of a **HUD design**.
+A reusable set of formatting choices that an author can apply to different parts of **Rich text**.
 
 **Text shadow**:
 The shading behind a span of **Rich text**. A span can inherit its surroundings' shadow, turn it off or specify a colour and opacity.
@@ -144,7 +172,7 @@ A portrait drawn from a player's skin or a specified skin texture. It can includ
 A reusable name for a **Sprite** or **Player head** and its optional **Fallback text**.
 
 **Fallback text**:
-Text that conveys the meaning of a symbol or label when the intended font cannot be displayed.
+Text that conveys the meaning of a symbol or label when the intended font or **Inline element** cannot be displayed.
 
 ### Text colors
 
@@ -175,7 +203,10 @@ A black, white or gray **Color stop** with no meaningful hue. In an **OKLCH** gr
 ### Placeholders
 
 **Placeholder**:
-A reference in a **HUD design** that resolves to a value, such as a player's health or the number of online players.
+A reference that resolves to a value when content is evaluated. A Minecraft **HUD design** might refer to a player's health or the number of online players.
+
+**Placeholder value**:
+The result of resolving a **Placeholder** before formatting it for display. A balance of 1250.75 can appear as $1,250.75 and still be used in a calculation.
 
 **Built-in placeholder**:
 A **Placeholder** supplied by TitleManager. A player placeholder uses the state of the player receiving the display.
@@ -190,6 +221,9 @@ An operation that changes a **Placeholder** value, such as rounding health or ca
 A reusable rule for displaying numbers, such as a currency symbol followed by a balance with two decimal places.
 
 ### Timing
+
+**Timeline**:
+The order and timing of changes during playback, measured from the start of a run.
 
 **Server tick**:
 One step of the server's game clock. At normal speed, 20 server ticks pass in one second.
@@ -226,8 +260,11 @@ A threshold of time remaining in a **Countdown**, such as one minute before the 
 
 ### Compatibility
 
+**Capability**:
+A specific behaviour a Minecraft platform or an individual player's connection can support. Displaying a **Sidebar** and showing a custom **Sidebar value** are separate capabilities.
+
 **Server version**:
-The Minecraft release running TitleManager. It determines which features TitleManager can use to send an update.
+The Minecraft release running TitleManager. It helps determine which **Capabilities** are available to send an update.
 
 **Client version**:
 The Minecraft release a player uses to connect. It determines how the player receives updates and how the **HUD** displays them.

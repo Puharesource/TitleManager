@@ -27,9 +27,11 @@ internal fun TextFormat.parseComponent(source: String, styles: NamedStyles): Com
 }
 
 private val codes = Regex("§x(?:§[0-9a-f]){6}|§[0-9a-fklmnor]", RegexOption.IGNORE_CASE)
-private val tags = listOf("black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple",
+private val tags = listOf(
+    "black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple",
     "gold", "gray", "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white",
-    "obfuscated", "bold", "strikethrough", "underlined", "italic", "reset")
+    "obfuscated", "bold", "strikethrough", "underlined", "italic", "reset",
+)
 
 // A legacy colour clears decoration state. A MiniMessage reset would also
 // discard any open spans, leaving their closing tags visible on screen.
@@ -52,14 +54,14 @@ internal fun TextFormat.compose(
     styles: NamedStyles,
     unavailable: Set<Int> = emptySet(),
     formatting: HudFormatting? = null,
-    icons: TagResolver? = null
+    icons: TagResolver? = null,
 ): Component {
     if (values.isEmpty() && icons == null) return parseComponent(source, styles)
     val markup = if (this == TextFormat.MIXED) source.color() else source
     val slots = TagResolver.builder()
     if (icons != null) slots.resolver(icons)
     values.forEachIndexed { index, component ->
-        slots.tag("tm_${index}", Tag.selfClosingInserting(component))
+        slots.tag("tm_$index", Tag.selfClosingInserting(component))
     }
     // A nested MiniMessage tag would end an unquoted argument. Keep only a slot
     // reference inside each identifier and leave normal component insertions alone.
@@ -78,8 +80,9 @@ private fun parseVisual(source: String, styles: NamedStyles): Component {
 
 private fun legacyTags(input: String) = codes.replace(input) {
     val code = it.value[1].lowercaseChar()
-    if (code == 'x') "<tm_color:#" + it.value.drop(2).replace("§", "") + ">"
-    else {
+    if (code == 'x') {
+        "<tm_color:#" + it.value.drop(2).replace("§", "") + ">"
+    } else {
         val index = "0123456789abcdefklmnor".indexOf(code)
         if (index < 16) "<tm_color:${tags[index]}>" else "<${tags[index]}>"
     }
@@ -90,7 +93,7 @@ private fun legacyTags(input: String) = codes.replace(input) {
 // those failures from lenient closing tags while the source location is known.
 private class ValidatedTags(
     private val tags: TagResolver,
-    private val onSpan: ((RichText) -> Unit)?
+    private val onSpan: ((RichText) -> Unit)?,
 ) : TagResolver by tags {
     override fun resolve(name: String, arguments: ArgumentQueue, context: Context): Tag? {
         // MiniMessage also probes the resolver for closing tags such as </font>.
@@ -116,11 +119,11 @@ private class ValidatedTags(
     }
 }
 
-internal fun createLint(styles: TagResolver, onSpan: ((RichText) -> Unit)? = null) =
-    MiniMessage.builder().tags(ValidatedTags(TagResolver.resolver(visualTags, styles), onSpan)).strict(true).build()
+internal fun createLint(styles: TagResolver, onSpan: ((RichText) -> Unit)? = null) = MiniMessage.builder().tags(ValidatedTags(TagResolver.resolver(visualTags, styles), onSpan)).strict(true).build()
 
 private val unfinishedObject = Regex(
-    """(?<!\\)<(?:sprite|head|icon):(?!(?:[^<>'"]++|'[^']*'|"[^"]*")*>)""", RegexOption.IGNORE_CASE
+    """(?<!\\)<(?:sprite|head|icon):(?!(?:[^<>'"]++|'[^']*'|"[^"]*")*>)""",
+    RegexOption.IGNORE_CASE,
 )
 private val emptyShadow = Regex("""(?<!\\)<shadow:?>""", RegexOption.IGNORE_CASE)
 private val emptyStyle = Regex("""(?<!\\)<style:?>""", RegexOption.IGNORE_CASE)

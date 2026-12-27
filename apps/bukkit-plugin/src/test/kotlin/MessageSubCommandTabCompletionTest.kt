@@ -1,10 +1,10 @@
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
-import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarMessageSubCommand
 import dev.tarkan.titlemanager.bukkit.command.title.TitleMessageSubCommand
+import dev.tarkan.titlemanager.bukkit.configuration.ActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import io.mockk.every
 import io.mockk.mockk
 import org.bukkit.Server
@@ -21,7 +21,7 @@ class MessageSubCommandTabCompletionTest {
 
             assertContentEquals(
                 listOf("Alex", "Avery"),
-                command.tabComplete(mockk(relaxed = true), arrayOf("A"), CommandParameters(emptyList()), context())
+                command.tabComplete(mockk(relaxed = true), arrayOf("A"), CommandParameters(emptyList()), context()),
             )
         }
     }
@@ -33,7 +33,7 @@ class MessageSubCommandTabCompletionTest {
 
             assertContentEquals(
                 listOf("Steve"),
-                command.tabComplete(mockk(relaxed = true), arrayOf("st"), CommandParameters(emptyList()), context())
+                command.tabComplete(mockk(relaxed = true), arrayOf("st"), CommandParameters(emptyList()), context()),
             )
         }
     }
@@ -46,11 +46,11 @@ class MessageSubCommandTabCompletionTest {
 
             assertContentEquals(
                 emptyList(),
-                titleCommand.tabComplete(mockk(relaxed = true), arrayOf("Alex", "Hello"), CommandParameters(emptyList()), context())
+                titleCommand.tabComplete(mockk(relaxed = true), arrayOf("Alex", "Hello"), CommandParameters(emptyList()), context()),
             )
             assertContentEquals(
                 emptyList(),
-                actionbarCommand.tabComplete(mockk(relaxed = true), arrayOf("Alex", "Hello"), CommandParameters(emptyList()), context())
+                actionbarCommand.tabComplete(mockk(relaxed = true), arrayOf("Alex", "Hello"), CommandParameters(emptyList()), context()),
             )
         }
     }

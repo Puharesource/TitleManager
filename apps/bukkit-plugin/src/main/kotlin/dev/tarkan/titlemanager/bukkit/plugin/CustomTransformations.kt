@@ -11,16 +11,21 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.function.BiFunction
 import java.util.function.Consumer
 
-internal class CustomTransformations : PlaceholderTransformationRegistry, Listener {
+internal class CustomTransformations :
+    PlaceholderTransformationRegistry,
+    Listener {
     private class Registration(
         val id: Any,
         val owner: Plugin,
         val validate: Consumer<List<String>>,
-        val transform: BiFunction<String, List<String>, String>
+        val transform: BiFunction<String, List<String>, String>,
     )
 
     private val validName = Regex("[a-z][a-z0-9_-]*")
     private val registrations = ConcurrentHashMap<String, Registration>()
+
+    // Retain identities alone so a configuration cannot keep an unloaded owner alive.
+    fun identities() = registrations.mapValues { it.value.id }
 
     private enum class State { LOADING, ACTIVE, CLOSED }
     private var state = State.LOADING
@@ -35,7 +40,7 @@ internal class CustomTransformations : PlaceholderTransformationRegistry, Listen
         owner: Plugin,
         name: String,
         validate: Consumer<List<String>>,
-        transform: BiFunction<String, List<String>, String>
+        transform: BiFunction<String, List<String>, String>,
     ): AutoCloseable {
         check(state != State.CLOSED) { "TitleManager has disabled this registry." }
         require(state == State.LOADING || owner.isEnabled) { "Cannot register '$name' for disabled plugin ${owner.name}." }

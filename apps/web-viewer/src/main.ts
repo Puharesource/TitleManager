@@ -1,4 +1,4 @@
-import { TitleManagerCoreApi } from "@titlemanager/core";
+import { TitleManagerCoreApi, type TitleManagerTimelineResult } from "@titlemanager/core";
 import "./styles.css";
 
 const api = TitleManagerCoreApi.getInstance();
@@ -9,7 +9,7 @@ const defaultLimits = {
   maxInputCharacters: 10_000,
   maxLines: 500,
   maxFrames: 2_000,
-  maxOutputCharacters: 100_000
+  maxOutputCharacters: 100_000,
 };
 
 type TimelineFrame = {
@@ -122,6 +122,7 @@ maxLines.value = initialState.maxLines.toString();
 maxFrames.value = initialState.maxFrames.toString();
 maxOutputCharacters.value = initialState.maxOutputCharacters.toString();
 
+let previewTimeline: TitleManagerTimelineResult | null = null;
 let previewFrames: TimelineFrame[] = [];
 let previewTotalMilliseconds: number | null = null;
 let previewStartedAt = performance.now();
@@ -134,10 +135,18 @@ function readInitialState(): typeof defaultLimits & { text: string; timingScale:
   return {
     text: params.get("text") ?? defaultAnimation,
     timingScale: readPositiveParameter(params, "scale", defaultTimingScale),
-    maxInputCharacters: readPositiveParameter(params, "maxInputCharacters", defaultLimits.maxInputCharacters),
+    maxInputCharacters: readPositiveParameter(
+      params,
+      "maxInputCharacters",
+      defaultLimits.maxInputCharacters,
+    ),
     maxLines: readPositiveParameter(params, "maxLines", defaultLimits.maxLines),
     maxFrames: readPositiveParameter(params, "maxFrames", defaultLimits.maxFrames),
-    maxOutputCharacters: readPositiveParameter(params, "maxOutputCharacters", defaultLimits.maxOutputCharacters)
+    maxOutputCharacters: readPositiveParameter(
+      params,
+      "maxOutputCharacters",
+      defaultLimits.maxOutputCharacters,
+    ),
   };
 }
 
@@ -156,17 +165,32 @@ function writeUrlState(): void {
   const params = new URLSearchParams();
   setParamIfChanged(params, "text", input.value, defaultAnimation);
   setParamIfChanged(params, "scale", timingScaleInput.value, defaultTimingScale.toString());
-  setParamIfChanged(params, "maxInputCharacters", maxInputCharacters.value, defaultLimits.maxInputCharacters.toString());
+  setParamIfChanged(
+    params,
+    "maxInputCharacters",
+    maxInputCharacters.value,
+    defaultLimits.maxInputCharacters.toString(),
+  );
   setParamIfChanged(params, "maxLines", maxLines.value, defaultLimits.maxLines.toString());
   setParamIfChanged(params, "maxFrames", maxFrames.value, defaultLimits.maxFrames.toString());
-  setParamIfChanged(params, "maxOutputCharacters", maxOutputCharacters.value, defaultLimits.maxOutputCharacters.toString());
+  setParamIfChanged(
+    params,
+    "maxOutputCharacters",
+    maxOutputCharacters.value,
+    defaultLimits.maxOutputCharacters.toString(),
+  );
 
   const query = params.toString();
   const nextUrl = `${window.location.pathname}${query.length === 0 ? "" : `?${query}`}${window.location.hash}`;
   window.history.replaceState(null, "", nextUrl);
 }
 
-function setParamIfChanged(params: URLSearchParams, name: string, value: string, defaultValue: string): void {
+function setParamIfChanged(
+  params: URLSearchParams,
+  name: string,
+  value: string,
+  defaultValue: string,
+): void {
   if (value !== defaultValue) {
     params.set(name, value);
   }
@@ -195,11 +219,13 @@ function renderTimeline(): void {
     limits.maxInputCharacters,
     limits.maxLines,
     limits.maxFrames,
-    limits.maxOutputCharacters
+    limits.maxOutputCharacters,
   );
 
   if (!result.isSuccess) {
-    renderError(result.errors.map((error) => `Line ${error.lineNumber}: ${error.message}`).join("\n"));
+    renderError(
+      result.errors.map((error) => `Line ${error.lineNumber}: ${error.message}`).join("\n"),
+    );
     return;
   }
 
@@ -208,6 +234,7 @@ function renderTimeline(): void {
   summary.className = "summary";
   summary.textContent = `${result.frames.length} frame${result.frames.length === 1 ? "" : "s"}${totalMilliseconds === null ? "" : `, ${totalMilliseconds}ms total`}`;
 
+  previewTimeline = result;
   updatePreview(result.frames, totalMilliseconds);
 
   timeline.replaceChildren(
@@ -220,7 +247,7 @@ function renderTimeline(): void {
       `;
       requireElement<HTMLElement>(".text", item).append(renderLegacySegments(frame.text));
       return item;
-    })
+    }),
   );
 }
 
@@ -313,7 +340,7 @@ function previewTime(now: number): number {
 
 function renderPreviewAt(milliseconds: number): void {
   previewCurrentMilliseconds = Math.max(0, Math.floor(milliseconds));
-  const frame = findFrame(milliseconds);
+  const frame = previewTimeline?.frameAt(milliseconds) ?? null;
 
   if (frame === null) {
     previewOutput.textContent = "";
@@ -324,27 +351,11 @@ function renderPreviewAt(milliseconds: number): void {
   previewOutput.replaceChildren(renderLegacySegments(frame.text));
   previewStatus.textContent = `${previewCurrentMilliseconds}ms${previewTotalMilliseconds === null ? "" : ` / ${previewTotalMilliseconds}ms`}`;
   if (!previewSeekInput.disabled) {
-    previewSeekInput.value = Math.min(previewCurrentMilliseconds, Number(previewSeekInput.max)).toString();
+    previewSeekInput.value = Math.min(
+      previewCurrentMilliseconds,
+      Number(previewSeekInput.max),
+    ).toString();
   }
-}
-
-function findFrame(milliseconds: number): TimelineFrame | null {
-  const activeFrame = previewFrames.find((frame) =>
-    frame.startMilliseconds <= milliseconds &&
-    (frame.endMilliseconds == null || milliseconds < frame.endMilliseconds)
-  );
-
-  if (activeFrame !== undefined) {
-    return activeFrame;
-  }
-
-  for (let index = previewFrames.length - 1; index >= 0; index -= 1) {
-    if (previewFrames[index].startMilliseconds <= milliseconds) {
-      return previewFrames[index];
-    }
-  }
-
-  return previewFrames[0] ?? null;
 }
 
 function configurePreviewSeek(): void {
@@ -365,18 +376,16 @@ function previewSeekMaximum(): number {
   }
 
   return Math.max(
-    ...previewFrames.map((frame) => frame.endMilliseconds ?? frame.startMilliseconds)
+    ...previewFrames.map((frame) => frame.endMilliseconds ?? frame.startMilliseconds),
   );
 }
 
-function readLimits():
-  | typeof defaultLimits
-  | string {
+function readLimits(): typeof defaultLimits | string {
   const limits = {
     maxInputCharacters: readPositiveInteger(maxInputCharacters),
     maxLines: readPositiveInteger(maxLines),
     maxFrames: readPositiveInteger(maxFrames),
-    maxOutputCharacters: readPositiveInteger(maxOutputCharacters)
+    maxOutputCharacters: readPositiveInteger(maxOutputCharacters),
   };
 
   const invalidLimit = Object.entries(limits).find(([, value]) => value === null);
@@ -396,6 +405,7 @@ function renderError(message: string): void {
   summary.className = "summary error";
   summary.textContent = message;
   cancelScheduledPreview();
+  previewTimeline = null;
   previewFrames = [];
   previewTotalMilliseconds = null;
   previewCurrentMilliseconds = 0;
@@ -433,14 +443,18 @@ async function copyTimelineJson(): Promise<void> {
   }
 
   await copyText(
-    JSON.stringify({
-      text: input.value,
-      timingScale,
-      limits,
-      totalMilliseconds: previewTotalMilliseconds,
-      frames: previewFrames
-    }, null, 2),
-    "Timeline JSON copied."
+    JSON.stringify(
+      {
+        text: input.value,
+        timingScale,
+        limits,
+        totalMilliseconds: previewTotalMilliseconds,
+        frames: previewFrames,
+      },
+      null,
+      2,
+    ),
+    "Timeline JSON copied.",
   );
 }
 
@@ -465,13 +479,22 @@ function applyTimelineJson(data: TimelineJsonExport): void {
   }
 
   input.value = data.text;
-  timingScaleInput.value = positiveIntegerOrDefault(data.timingScale, defaultTimingScale).toString();
+  timingScaleInput.value = positiveIntegerOrDefault(
+    data.timingScale,
+    defaultTimingScale,
+  ).toString();
 
   const limits = data.limits ?? {};
-  maxInputCharacters.value = positiveIntegerOrDefault(limits.maxInputCharacters, defaultLimits.maxInputCharacters).toString();
+  maxInputCharacters.value = positiveIntegerOrDefault(
+    limits.maxInputCharacters,
+    defaultLimits.maxInputCharacters,
+  ).toString();
   maxLines.value = positiveIntegerOrDefault(limits.maxLines, defaultLimits.maxLines).toString();
   maxFrames.value = positiveIntegerOrDefault(limits.maxFrames, defaultLimits.maxFrames).toString();
-  maxOutputCharacters.value = positiveIntegerOrDefault(limits.maxOutputCharacters, defaultLimits.maxOutputCharacters).toString();
+  maxOutputCharacters.value = positiveIntegerOrDefault(
+    limits.maxOutputCharacters,
+    defaultLimits.maxOutputCharacters,
+  ).toString();
 
   renderTimeline();
 }
@@ -494,7 +517,14 @@ async function copyText(text: string, successMessage: string): Promise<void> {
   }
 }
 
-const timelineControls: HTMLElement[] = [input, timingScaleInput, maxInputCharacters, maxLines, maxFrames, maxOutputCharacters];
+const timelineControls: HTMLElement[] = [
+  input,
+  timingScaleInput,
+  maxInputCharacters,
+  maxLines,
+  maxFrames,
+  maxOutputCharacters,
+];
 timelineControls.forEach((control) => control.addEventListener("input", renderTimeline));
 autoplayPreview.addEventListener("change", () => {
   if (autoplayPreview.checked) {

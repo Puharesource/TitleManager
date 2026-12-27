@@ -8,10 +8,21 @@ const read = (file: string) => readFileSync("dist/" + file, "utf8")
 test("the sitemap covers every page and each canonical URL resolves to distinct content", () => {
   const files = new Set(readdirSync("dist", { recursive: true, encoding: "utf8" }))
   const locations = Array.from(read("sitemap.xml").matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1])
+  const redirects = new Map([
+    ["reference/scoreboard/index.html", "/reference/sidebar/"],
+    ["reference/announcer/index.html", "/reference/announcements/"],
+    ["reference/hooks/index.html", "/reference/integrations/"],
+  ])
+  for (const [file, target] of redirects) {
+    expect(read(file)).toContain('http-equiv="refresh" content="0;url=' + target + '"')
+    expect(read(file)).toContain('rel="canonical" href="' + origin + target + '"')
+    expect(read(file)).toContain('content="noindex"')
+  }
   const pages = Array.from(files).filter(
     (file) =>
       file.endsWith(".html") &&
       !file.endsWith("/navigation.html") &&
+      !redirects.has(file) &&
       file !== "404.html" &&
       file !== "features/index.html" &&
       !file.startsWith("learn/"),

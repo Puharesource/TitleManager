@@ -1,14 +1,14 @@
 package dev.tarkan.titlemanager.bukkit.announcer
 
+import dev.tarkan.titlemanager.bukkit.storage.replaceTextAtomically
 import dev.tarkan.titlemanager.selection.SelectionHistory
 import dev.tarkan.titlemanager.selection.SelectionStrategy
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.logging.Logger
 import kotlin.io.path.readText
-import dev.tarkan.titlemanager.bukkit.storage.replaceTextAtomically
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Only confirmed choices cross a restart. No message content, deliveries or clocks. */
 internal class AnnouncementHistoryStore(folder: Path, private val logger: Logger) {
@@ -20,10 +20,14 @@ internal class AnnouncementHistoryStore(folder: Path, private val logger: Logger
         val previousId: String?,
         val sequenceAfterId: String?,
         val visitedIds: Set<String>,
-        val seededDraws: Long
+        val seededDraws: Long,
     ) {
         constructor(history: SelectionHistory) : this(
-            history.strategy, history.previousId, history.sequenceAfterId, history.visitedIds, history.seededDraws
+            history.strategy,
+            history.previousId,
+            history.sequenceAfterId,
+            history.visitedIds,
+            history.seededDraws,
         )
 
         fun history() = SelectionHistory(strategy, previousId, sequenceAfterId, visitedIds, seededDraws)

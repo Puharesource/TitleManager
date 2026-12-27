@@ -39,7 +39,7 @@ class AnimationFilePlaceholdersTest {
                     [0;2;0]&7---&b-&7------
                     [0;2;0]&7--&b-&7-------
                     [0;2;0]&7-&b-&7--------
-                """.trimIndent()
+                """.trimIndent(),
             )
 
             val intermediaryParser = IntermediaryParser(50u)

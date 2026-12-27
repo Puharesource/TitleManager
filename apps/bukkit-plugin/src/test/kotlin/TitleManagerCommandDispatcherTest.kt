@@ -164,12 +164,12 @@ class TitleManagerCommandDispatcherTest {
         val sender = senderCapturing(mutableListOf())
         val dispatcher = dispatcher(
             RecordingSubCommand("version", "v"),
-            RecordingSubCommand("reload", "rl", permission = "titlemanager.command.reload")
+            RecordingSubCommand("reload", "rl", permission = "titlemanager.command.reload"),
         )
 
         assertContentEquals(
             listOf("reload", "rl"),
-            dispatcher.onTabComplete(sender, mockk(), "tm", arrayOf("r"))
+            dispatcher.onTabComplete(sender, mockk(), "tm", arrayOf("r")),
         )
     }
 
@@ -178,12 +178,12 @@ class TitleManagerCommandDispatcherTest {
         val sender = senderCapturing(mutableListOf(), hasPermission = false)
         val dispatcher = dispatcher(
             RecordingSubCommand("version", "v"),
-            RecordingSubCommand("reload", "rl", permission = "titlemanager.command.reload")
+            RecordingSubCommand("reload", "rl", permission = "titlemanager.command.reload"),
         )
 
         assertContentEquals(
             listOf("v", "version"),
-            dispatcher.onTabComplete(sender, mockk(), "tm", arrayOf(""))
+            dispatcher.onTabComplete(sender, mockk(), "tm", arrayOf("")),
         )
     }
 
@@ -238,7 +238,7 @@ class TitleManagerCommandDispatcherTest {
 
     private fun dispatcher(
         vararg subCommands: TitleManagerSubCommand,
-        runTypes: MutableList<ConcurrencyType> = mutableListOf()
+        runTypes: MutableList<ConcurrencyType> = mutableListOf(),
     ) = TitleManagerCommandDispatcher(
         PlaceholderConfiguration(locale = "da-DK"),
         runCommand = { concurrencyType, body ->
@@ -247,7 +247,7 @@ class TitleManagerCommandDispatcherTest {
                 body()
             }
         },
-        subCommands = subCommands.toList()
+        subCommands = subCommands.toList(),
     )
 
     private fun senderCapturing(messages: MutableList<Component>, hasPermission: Boolean = true): CommandSender {
@@ -269,7 +269,7 @@ class TitleManagerCommandDispatcherTest {
         vararg aliases: String,
         concurrencyType: ConcurrencyType = ConcurrencyType.UNDEFINED,
         permission: String? = null,
-        playerOnly: Boolean = false
+        playerOnly: Boolean = false,
     ) : TitleManagerSubCommand(name, *aliases, description = ReloadCommandMessages.description, concurrencyType = concurrencyType, permission = permission, playerOnly = playerOnly) {
         var lastCall: Call? = null
 
@@ -281,7 +281,7 @@ class TitleManagerCommandDispatcherTest {
     private class CompletingSubCommand(
         name: String,
         vararg aliases: String,
-        private val completions: List<String>
+        private val completions: List<String>,
     ) : RecordingSubCommand(name, *aliases) {
         var lastCompletion: CompletionCall? = null
 
@@ -293,22 +293,22 @@ class TitleManagerCommandDispatcherTest {
 
     private class RichCompletingSubCommand(
         name: String,
-        vararg aliases: String
+        vararg aliases: String,
     ) : RecordingSubCommand(name, *aliases) {
         override fun suggest(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) = listOf(
-            dev.tarkan.titlemanager.bukkit.command.CommandSuggestion("broadcast", Component.text("Broadcast a title."))
+            dev.tarkan.titlemanager.bukkit.command.CommandSuggestion("broadcast", Component.text("Broadcast a title.")),
         )
     }
 
     private data class Call(
         val args: Array<String>,
         val parameters: CommandParameters,
-        val context: CommandContext
+        val context: CommandContext,
     )
 
     private data class CompletionCall(
         val args: Array<String>,
         val parameters: CommandParameters,
-        val context: CommandContext
+        val context: CommandContext,
     )
 }

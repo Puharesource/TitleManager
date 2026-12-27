@@ -4,27 +4,25 @@ import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
-import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
-import dev.tarkan.titlemanager.parser.IntermediaryAnimationPlaceholderNode
+import dev.tarkan.titlemanager.engine.placeholder.AnimationCall
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.simulation.releases
 import org.bukkit.Server
-import org.koin.core.context.GlobalContext
 import org.mockbukkit.mockbukkit.MockBukkit
 
 // Boot the shipped registrations against a disposable server, including aliases and animation files.
 fun StringBuilder.dynamicHudGuide() {
     val server = MockBukkit.mock()
     try {
-        MockBukkit.load(TitleManagerPlugin::class.java)
-        val runtime = GlobalContext.get()
-        variables(runtime.get())
-        animations(runtime.get(), runtime.get())
+        val settings = MockBukkit.load(TitleManagerPlugin::class.java).runtime.settings
+        variables(settings.variables)
+        animations(settings.animations, settings.intermediaryParser)
         compatibility(server)
     } finally {
         MockBukkit.unmock()
@@ -125,22 +123,34 @@ private fun StringBuilder.animations(registry: AnimationPlaceholderRegistry<Play
     appendLine("| --- | --- |")
     for (key in registry.keys.sorted()) {
         val motion = dev.tarkan.titlemanager.animation.Motion.byId[key]
-        val (data, effect) = if (motion != null) ":" + motion.example to motion.description else when (key) {
-            "countdown" -> ":10" to "Count down from ten"
-            "text_write" -> ":Ravenhold" to "Type the text"
-            "text_delete" -> ":Ravenhold" to "Erase the text"
-            "marquee" -> ":[0;2;0][8]Ravenhold" to "Scroll through eight characters at a time"
-            "shine" -> ":[0;2;0][&6;&e]Ravenhold" to "Sweep yellow across gold"
-            "cycle" -> ":sunset" to "Cycle the colour of following text"
-            "gradient" -> ":[sunset]Ravenhold" to "Move a named gradient across text"
-            "cgradient" -> ":[sunset]Ravenhold" to "Fit a moving gradient to the text length"
-            else -> {
-                check("$key.txt" in DefaultAnimationFiles.FILE_NAMES) { "Describe the registered animation $key" }
-                "" to "Shipped file `animations/$key.txt`"
+        val (data, effect) = if (motion != null) {
+            ":" + motion.example to motion.description
+        } else {
+            when (key) {
+                "countdown" -> ":10" to "Count down from ten"
+
+                "text_write" -> ":Ravenhold" to "Type the text"
+
+                "text_delete" -> ":Ravenhold" to "Erase the text"
+
+                "marquee" -> ":[0;2;0][8]Ravenhold" to "Scroll through eight characters at a time"
+
+                "shine" -> ":[0;2;0][&6;&e]Ravenhold" to "Sweep yellow across gold"
+
+                "cycle" -> ":sunset" to "Cycle the colour of following text"
+
+                "gradient" -> ":[sunset]Ravenhold" to "Move a named gradient across text"
+
+                "cgradient" -> ":[sunset]Ravenhold" to "Fit a moving gradient to the text length"
+
+                else -> {
+                    check("$key.txt" in DefaultAnimationFiles.FILE_NAMES) { "Describe the registered animation $key" }
+                    "" to "Shipped file `animations/$key.txt`"
+                }
             }
         }
         val example = "\${$key$data}"
-        val node = parser.parseLine(example).parse().single() as IntermediaryAnimationPlaceholderNode
+        val node = parser.parseLine(example).parse().single() as AnimationCall
         checkNotNull(registry[node.id]).compile(node.data)
         appendLine("| `$example` | $effect |")
     }

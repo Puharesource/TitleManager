@@ -4,7 +4,7 @@ import dev.tarkan.titlemanager.bukkit.storage.schema.PlayerInfo
 import dev.tarkan.titlemanager.selection.SelectionHistory
 import org.bukkit.entity.Player
 import java.io.Closeable
-import java.util.*
+import java.util.UUID
 
 interface PlayerStorage : Closeable {
     fun get(player: Player): PlayerInfo

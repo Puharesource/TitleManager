@@ -1,0 +1,85 @@
+public final class dev/tarkan/titlemanager/color/ColorExtensionsKt {
+	public static final fun getHsl (I)Ldev/tarkan/titlemanager/color/HslColor;
+	public static final fun getRgb (Ldev/tarkan/titlemanager/color/HslColor;)I
+}
+
+public abstract class dev/tarkan/titlemanager/color/ColorGradient {
+	public static final field Companion Ldev/tarkan/titlemanager/color/ColorGradient$Companion;
+	public fun <init> (Ljava/util/List;)V
+	protected final fun adjust (F)Ldev/tarkan/titlemanager/color/ColorGradient$AdjustedColorsAndPosition;
+	protected final fun getColors ()Ljava/util/List;
+	public abstract fun interpolate (F)Ljava/lang/Object;
+	protected final fun lerp (DDF)D
+}
+
+protected final class dev/tarkan/titlemanager/color/ColorGradient$AdjustedColorsAndPosition {
+	public fun <init> (Ljava/lang/Object;Ljava/lang/Object;F)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun component2 ()Ljava/lang/Object;
+	public final fun component3 ()F
+	public final fun copy (Ljava/lang/Object;Ljava/lang/Object;F)Ldev/tarkan/titlemanager/color/ColorGradient$AdjustedColorsAndPosition;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/color/ColorGradient$AdjustedColorsAndPosition;Ljava/lang/Object;Ljava/lang/Object;FILjava/lang/Object;)Ldev/tarkan/titlemanager/color/ColorGradient$AdjustedColorsAndPosition;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnd ()Ljava/lang/Object;
+	public final fun getPosition ()F
+	public final fun getStart ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/color/ColorGradient$Companion {
+	public final fun hsl ([Ldev/tarkan/titlemanager/color/HslColor;)Ldev/tarkan/titlemanager/color/HslColorGradient;
+	public final fun longHsl ([Ldev/tarkan/titlemanager/color/HslColor;)Ldev/tarkan/titlemanager/color/LongHslColorGradient;
+}
+
+public final class dev/tarkan/titlemanager/color/GradientSampler {
+	public fun <init> ([Ljava/lang/String;Ljava/lang/String;)V
+	public final fun sampleRgb (D)I
+}
+
+public final class dev/tarkan/titlemanager/color/HslColor {
+	public fun <init> (DDD)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun copy (DDD)Ldev/tarkan/titlemanager/color/HslColor;
+	public static synthetic fun copy$default (Ldev/tarkan/titlemanager/color/HslColor;DDDILjava/lang/Object;)Ldev/tarkan/titlemanager/color/HslColor;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getH ()D
+	public final fun getL ()D
+	public final fun getS ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/tarkan/titlemanager/color/HslColorGradient : dev/tarkan/titlemanager/color/ColorGradient {
+	public fun <init> (Ljava/util/List;)V
+	public fun interpolate (F)Ldev/tarkan/titlemanager/color/HslColor;
+	public synthetic fun interpolate (F)Ljava/lang/Object;
+}
+
+public final class dev/tarkan/titlemanager/color/LongHslColorGradient : dev/tarkan/titlemanager/color/ColorGradient {
+	public fun <init> (Ljava/util/List;)V
+	public fun interpolate (F)Ldev/tarkan/titlemanager/color/HslColor;
+	public synthetic fun interpolate (F)Ljava/lang/Object;
+}
+
+public final class dev/tarkan/titlemanager/color/OklchColor {
+	public fun <init> (DDD)V
+	public final fun getChroma ()D
+	public final fun getHue ()D
+	public final fun getLightness ()D
+	public final fun getRgb ()I
+}
+
+public final class dev/tarkan/titlemanager/engine/color/ColorsKt {
+	public static final fun parseColor (Ljava/lang/String;)Ldev/tarkan/titlemanager/color/OklchColor;
+	public static final fun parseColorRgb (Ljava/lang/String;)I
+	public static final fun parseHexColorRgb (Ljava/lang/String;)I
+}
+
+public final class dev/tarkan/titlemanager/engine/color/Gradient {
+	public fun <init> ([Ljava/lang/String;Ljava/lang/String;)V
+	public final fun sampleRgb (D)I
+}
+

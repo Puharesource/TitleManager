@@ -1,0 +1,53 @@
+import org.jetbrains.kotlin.gradle.dsl.JsModuleKind
+
+plugins {
+    kotlin("multiplatform")
+    `maven-publish`
+    id("org.jetbrains.dokka")
+}
+
+group = "dev.tarkan.titlemanager"
+description = "Parse colors and sample RGB, HSL and OKLCH gradients."
+version = providers.gradleProperty("titleManagerCoreVersion").get()
+
+base {
+    archivesName.set("engine-color")
+}
+
+repositories {
+    mavenCentral()
+}
+
+kotlin {
+    jvm()
+    if (providers.gradleProperty("verifyMacosArm64").isPresent) macosArm64()
+
+    js {
+        binaries.library()
+        generateTypeScriptDefinitions()
+        nodejs()
+        compilerOptions {
+            moduleKind.set(JsModuleKind.MODULE_ES)
+        }
+
+        compilations["main"].packageJson {
+            name = "@titlemanager/color"
+            customField("description", requireNotNull(project.description))
+            customField("license", "Apache-2.0")
+            customField("sideEffects", false)
+            customField("type", "module")
+            customField("keywords", listOf("titlemanager", "color", "gradient", "kotlin", "typescript"))
+            customField(
+                "repository",
+                mapOf(
+                    "type" to "git",
+                    "url" to "https://github.com/Puharesource/TitleManager.git",
+                ),
+            )
+        }
+    }
+
+    jvmToolchain(25)
+}
+
+apply(from = rootProject.file("gradle/publish-multiplatform.gradle.kts"))

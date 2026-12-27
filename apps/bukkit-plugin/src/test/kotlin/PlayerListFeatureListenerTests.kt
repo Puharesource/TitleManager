@@ -1,2 +1,1 @@
-class PlayerListFeatureListenerTests {
-}
+class PlayerListFeatureListenerTests

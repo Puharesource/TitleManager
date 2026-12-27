@@ -1,0 +1,11 @@
+# The animation changes the value, keeping the label in place.
+schemaVersion: 1
+title: Dispatch
+updateIntervalMilliseconds: 100
+rows:
+  - {text: Courier, value: '%{name}'}
+  - {text: Route, value: '${route}', fallback: 'Route ${route}'}
+extensions:
+  'dispatch:map':
+    caption: 'Courier''s route' # Keep the apostrophe.
+    marker: '${provider-only}'

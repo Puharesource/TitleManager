@@ -1,58 +1,48 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
-import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
-import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
-import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingMode
-import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
-import dev.tarkan.titlemanager.bukkit.diagnostics.VersionModuleSelector
-import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
-import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
+import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotRuntimeAdapter
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitleOnlyRuntimeAdapter
-import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
-import dev.tarkan.titlemanager.bukkit.update.UpdateService
+import dev.tarkan.titlemanager.time.Timing
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.runBlocking
-import org.mockbukkit.mockbukkit.MockBukkit
-import org.mockbukkit.mockbukkit.entity.PlayerMock
-import org.koin.core.context.GlobalContext
-import org.bukkit.Location
-import org.bukkit.Bukkit
-import org.bukkit.configuration.file.YamlConfiguration
-import org.bukkit.Server
-import org.bukkit.entity.Player
-import org.bukkit.event.player.PlayerChangedWorldEvent
-import org.bukkit.event.player.PlayerJoinEvent
-import org.bukkit.plugin.ServicePriority
+import me.clip.placeholderapi.PlaceholderAPI
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.kyori.adventure.title.Title
 import net.kyori.adventure.title.TitlePart
-
-import me.clip.placeholderapi.PlaceholderAPI
 import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.permission.Permission
-import dev.tarkan.titlemanager.time.Timing
+import org.bukkit.Bukkit
+import org.bukkit.Location
+import org.bukkit.Server
+import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.entity.Player
+import org.bukkit.event.player.PlayerChangedWorldEvent
+import org.bukkit.event.player.PlayerJoinEvent
+import org.bukkit.plugin.ServicePriority
+import org.mockbukkit.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.InputStreamReader
@@ -60,8 +50,8 @@ import java.net.InetSocketAddress
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.SQLException
-import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
@@ -90,19 +80,21 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
             server.playerList.setFirstPlayed(uuid, 1L)
 
             fun visit(strategy: String, vararg ids: String): String {
-                file.writeText(buildString {
-                    appendLine("selection: $strategy")
-                    appendLine("avoidRepeats: false")
-                    appendLine("variants:")
-                    ids.forEach { appendLine("  $it: {title: $it}") }
-                })
+                file.writeText(
+                    buildString {
+                        appendLine("selection: $strategy")
+                        appendLine("avoidRepeats: false")
+                        appendLine("variants:")
+                        ids.forEach { appendLine("  $it: {title: $it}") }
+                    },
+                )
                 if (plugin.isEnabled) plugin.reload() else server.pluginManager.enablePlugin(plugin)
                 val player = CapturingPlayerMock(server, "Alice", uuid)
                 server.addPlayer(player)
                 val title = awaitNextTitle(player).title
                 player.disconnect()
                 server.pluginManager.callEvent(
-                    PlayerConnectionCloseEvent(uuid, player.name, InetSocketAddress("127.0.0.1", 25565), false)
+                    PlayerConnectionCloseEvent(uuid, player.name, InetSocketAddress("127.0.0.1", 25565), false),
                 )
                 return title
             }
@@ -124,7 +116,8 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
         val server = MockBukkit.mock()
         try {
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
-            plugin.dataFolder.toPath().resolve("welcome.yml").writeText("""
+            plugin.dataFolder.toPath().resolve("welcome.yml").writeText(
+                """
                 title: Welcome back
                 firstJoin:
                   title: Welcome to the server
@@ -134,7 +127,8 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
                     title: The Nether
                     onJoin: {actionbar: Welcome back}
                     onEnter: {actionbar: Watch your step}
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             val player = CapturingPlayerMock(server, "Alice")
             player.setLocation(server.addSimpleWorld("world_nether").spawnLocation)
@@ -153,14 +147,16 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
         val server = MockBukkit.mock()
         try {
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
-            plugin.dataFolder.toPath().resolve("welcome.yml").writeText("""
+            plugin.dataFolder.toPath().resolve("welcome.yml").writeText(
+                """
                 enabled: true
                 textFormat: minimessage
                 delay: 1s
                 title: "<aqua>Welcome back, %{name}!</aqua>"
                 subtitle: "<gray>Enjoy your stay</gray>"
                 actionbar: "<green>There are %{online} players online</green>"
-            """.trimIndent())
+                """.trimIndent(),
+            )
             server.pluginManager.enablePlugin(plugin)
             assertFalse(plugin.dataFolder.resolve("welcome-title.yml").exists())
             assertFalse(plugin.dataFolder.resolve("welcome-actionbar.yml").exists())
@@ -197,7 +193,6 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
         }
     }
 
-
     @Test
     fun `welcome title and actionbar use first join config only for new players`() {
         val server = MockBukkit.mock()
@@ -222,7 +217,7 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
                       stay: 1
                       fadeOut: 0
                     worlds: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
             plugin.dataFolder.toPath().resolve("welcome-actionbar.yml").writeText(
                 """
@@ -234,7 +229,7 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
                       delayMilliseconds: 0
                       title: "First Join Actionbar"
                     worlds: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
             assertFalse(plugin.dataFolder.resolve("welcome.yml").exists())
@@ -263,7 +258,6 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
         }
     }
 
-
     @Test
     fun `welcome title honors configured join delay`() {
         val server = MockBukkit.mock()
@@ -288,7 +282,7 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
                       stay: 1
                       fadeOut: 0
                     worlds: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
             plugin.dataFolder.toPath().resolve("welcome-actionbar.yml").writeText(
                 """
@@ -300,7 +294,7 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
                       delayMilliseconds: 0
                       title: ""
                     worlds: {}
-                """.trimIndent()
+                """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
 
@@ -312,7 +306,6 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
             MockBukkit.unmock()
         }
     }
-
 
     @Test
     fun `welcome actionbar feature listener sends configured message on join and world change`() {
@@ -336,7 +329,6 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
         }
     }
 
-
     @Test
     fun `disabled welcome title flag suppresses title on next join`() {
         val server = MockBukkit.mock()
@@ -356,7 +348,7 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
 
             player.disconnect()
             server.pluginManager.callEvent(
-                PlayerConnectionCloseEvent(player.uniqueId, player.name, InetSocketAddress("127.0.0.1", 25565), false)
+                PlayerConnectionCloseEvent(player.uniqueId, player.name, InetSocketAddress("127.0.0.1", 25565), false),
             )
 
             val rejoinedPlayer = CapturingPlayerMock(server, "Alice", uuid)
