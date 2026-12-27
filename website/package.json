@@ -39,7 +39,7 @@
     "@astrojs/compiler-rs": "0.5.3",
     "@playwright/test": "^1.66.0",
     "@shadcn/lint": "^0.2.5",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
     "entities": "4.5.0",
     "typescript": "6",
