@@ -72,7 +72,7 @@ jobs:
           ../gradlew -p snippets classes
           bun stage-pages.ts
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pages
           path: build/pages
