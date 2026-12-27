@@ -36,7 +36,7 @@
   "devDependencies": {
     "@astrojs/astro2tsx": "0.1.6",
     "@astrojs/check": "^0.9.12",
-    "@astrojs/compiler-rs": "0.5.3",
+    "@astrojs/compiler-rs": "0.6.0",
     "@playwright/test": "^1.66.0",
     "@shadcn/lint": "^0.2.5",
     "@types/bun": "^1.4.5",
