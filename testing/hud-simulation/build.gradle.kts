@@ -47,7 +47,7 @@ fun File.serverBuild(): String = JarFile(this).use {
 
 dependencies {
     compileOnly(paper.serverJar())
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation(files(legacyPackets))
     implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("io.netty:netty-codec:4.1.97.Final")
