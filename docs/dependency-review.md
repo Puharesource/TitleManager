@@ -1,10 +1,10 @@
 # Reviewing dependency changes
 
-[Dependabot](../.github/dependabot.yml) proposes weekly version updates for Gradle, GitHub Actions, the two npm sites and the Bun website. Review the resolved versions, new transitives and packaged changes before merging. No workflow approves checksums or removes dependencies. On 2026-12-21 GitHub reported disabled Dependabot security updates, unconfigured CodeQL default setup and no prior analysis. Repository settings were left untouched.
+Check for updates to Gradle dependencies, GitHub Actions, the two npm sites and the Bun website manually. Review the resolved versions, new transitive dependencies and packaged changes before merging. No workflow approves checksums or removes dependencies.
 
-- Check the programmatic catalog in `settings.gradle.kts`, versions from properties and nonstandard build logic manually. [Dependabot's Gradle support](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories#gradle) doesn't guarantee discovery here. Version PRs don't establish vulnerability coverage.
+- Check the programmatic catalog in `settings.gradle.kts`, versions from properties and nonstandard build logic. Review vulnerabilities separately from version updates.
 - Match the wrapper JAR and `distributionSha256Sum` in [wrapper properties](../gradle/wrapper/gradle-wrapper.properties) to the [published Gradle checksums](https://gradle.org/release-checksums/). Both matched 9.9.4 in the pilot. Review changes to the scripts and distribution URL too. Keep existing Gradle setup in CI.
-- Review `package-lock.json` alongside the manifest in `apps/web-viewer` and `docs/site`. Keep `npm ci` in both builds and the existing Viewer production `npm audit`. Review the website's text `bun.lock` with its manifest and retain `bun install --frozen-lockfile`. Check [Bun support](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories#bun) before changing lockfile formats.
+- Review `package-lock.json` alongside the manifest in `apps/web-viewer` and `docs/site`. Keep `npm ci` in both builds and the existing Viewer production `npm audit`. Review the website's text `bun.lock` with its manifest and retain `bun install --frozen-lockfile`.
 
 ## Gradle integrity pilot
 
