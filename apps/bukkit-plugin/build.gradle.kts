@@ -410,7 +410,7 @@ dependencies {
     }
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kaml)
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation(libs.snakeyaml)
     implementation(libs.i18n4k)
     implementation(libs.sqlite.jdbc)
@@ -425,7 +425,7 @@ dependencies {
     testImplementation(libs.mockbukkit)
     testImplementation(libs.vault.api)
     testImplementation(libs.placeholderapi)
-    testImplementation("com.networknt:json-schema-validator:1.5.6")
+    testImplementation("com.networknt:json-schema-validator:3.0.9")
 }
 
 kotlin {

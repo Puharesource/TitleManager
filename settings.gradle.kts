@@ -62,9 +62,9 @@ include("testing:hud-simulation")
 dependencyResolutionManagement {
     versionCatalogs {
         create("libs") {
-            version("okio", "3.18.2")
+            version("okio", "3.19.0")
             version("kotlinx-coroutines", "1.11.0")
-            version("kotlinx-datetime", "0.8.0")
+            version("kotlinx-datetime", "0.9.1")
             version("junit", "6.1.3")
             version("mockk", "1.14.13")
             version("mockbukkit", "4.134.1")

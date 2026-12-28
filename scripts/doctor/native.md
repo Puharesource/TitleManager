@@ -1,7 +1,7 @@
 # Website, Viewer and automation checks
 
 Run from the repository root. CI and local checks use the same commands.
-Use Python 3, Node 26 and Bun 1.4.4. The Viewer also requires JDK 25.
+Use Python 3, Node 26 and Bun 1.5.0. The Viewer also requires JDK 25.
 
 ```sh
 python3 -m venv build/native-tools

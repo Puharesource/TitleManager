@@ -22,7 +22,7 @@ fi
 
 mkdir -p "$staging/project"
 cd "$staging/project"
-DISABLE_TELEMETRY=1 npx --yes skills@1.11.0 add "$source_dir" --skill "$skill" --agent codex --copy --yes
+DISABLE_TELEMETRY=1 npx --yes skills@1.12.2 add "$source_dir" --skill "$skill" --agent codex --copy --yes
 test "$(ls .agents/skills)" = "$skill"
 diff -r "$expected" ".agents/skills/$skill"
 test -s ".agents/skills/$skill/references/configuration.md"

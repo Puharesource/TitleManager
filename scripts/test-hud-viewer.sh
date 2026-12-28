@@ -79,7 +79,7 @@ YAML
 printf '[0;20;0]&a9\n[0;20;0]&a1234\n' > "$staging/sidebar/animations/latency.txt"
 (cd "$staging/sidebar" && zip -qr "$staging/sidebar.zip" .)
 if ! node -e 'require("playwright")' 2>/dev/null; then
-  npm install --prefix "$staging" --no-save playwright@1.66.0
+  npm install --prefix "$staging" --no-save playwright@1.66.1
   "$staging/node_modules/.bin/playwright" install chromium --only-shell
   export NODE_PATH="$staging/node_modules"
 fi

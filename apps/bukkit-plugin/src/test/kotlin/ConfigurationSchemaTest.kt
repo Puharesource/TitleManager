@@ -1,13 +1,13 @@
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.networknt.schema.JsonSchemaFactory
-import com.networknt.schema.SpecVersion
+import com.networknt.schema.SchemaRegistry
+import com.networknt.schema.SpecificationVersion
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
 import org.junit.jupiter.api.io.TempDir
 import org.snakeyaml.engine.v2.api.Load
 import org.snakeyaml.engine.v2.api.LoadSettings
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.extension
@@ -26,8 +26,8 @@ import kotlin.test.assertTrue
 class ConfigurationSchemaTest {
     @TempDir lateinit var folder: Path
     private val resources = ConfigurationResourceProvider { javaClass.classLoader.getResourceAsStream(it) }
-    private val schemas = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V7)
-    private val mapper = ObjectMapper()
+    private val schemas = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_7)
+    private val mapper = JsonMapper.builder().build()
     private val yaml = Load(LoadSettings.builder().build())
 
     private val output by lazy {
@@ -41,8 +41,8 @@ class ConfigurationSchemaTest {
         val file = "advanced.yml"
         val document = schema(file)
         val format = document.path("properties").path("textFormat")
-        assertEquals(setOf("legacy", "minimessage", "mixed"), format.path("enum").map { it.asText() }.toSet())
-        assertContains(format.path("description").asText(), "format")
+        assertEquals(setOf("legacy", "minimessage", "mixed"), format.path("enum").values().map { it.asString() }.toSet())
+        assertContains(format.path("description").asString(), "format")
         assertAgreement(
             file,
             "textFormat: mixed" to true,
@@ -72,7 +72,7 @@ class ConfigurationSchemaTest {
     private fun assertAgreement(file: String, vararg cases: Pair<String, Boolean>) {
         val validator = schemas.getSchema(schema(file))
         for ((value, valid) in cases) {
-            assertEquals(valid, validator.validate(mapper.valueToTree<JsonNode>(yaml.loadFromString(value))).isEmpty(), value)
+            assertEquals(valid, validator.validate(mapper.valueToTree(yaml.loadFromString(value))).isEmpty(), value)
             val root = folder.resolve("plugin-$file").createDirectories()
             root.resolve(file).writeText(value)
             if (valid) {
@@ -94,7 +94,7 @@ class ConfigurationSchemaTest {
         for ((name, examples) in files.groupBy { it.name }) {
             val validator = schemas.getSchema(schema(name))
             for (file in examples) {
-                val errors = validator.validate(mapper.valueToTree<JsonNode>(yaml.loadFromString(file.readText())))
+                val errors = validator.validate(mapper.valueToTree(yaml.loadFromString(file.readText())))
                 assertTrue(errors.isEmpty(), "$file $errors")
             }
         }
@@ -103,11 +103,11 @@ class ConfigurationSchemaTest {
     @Test
     fun `unit help distinguishes legacy intervals from flexible durations`() {
         val title = schema("welcome-title.yml").at("/properties/firstJoin/properties")
-        assertContains(title.at("/stay/description").asText(), "ticks")
-        assertContains(title.at("/delayMilliseconds/description").asText(), "milliseconds")
+        assertContains(title.at("/stay/description").asString(), "ticks")
+        assertContains(title.at("/delayMilliseconds/description").asString(), "milliseconds")
         val announcer = schema("announcer.yml").path("properties")
-        assertContains(announcer.at("/announcements/additionalProperties/properties/interval/description").asText(), "seconds")
-        assertContains(announcer.at("/schedules/additionalProperties/properties/interval/description").asText(), "ticks")
+        assertContains(announcer.at("/announcements/additionalProperties/properties/interval/description").asString(), "seconds")
+        assertContains(announcer.at("/schedules/additionalProperties/properties/interval/description").asString(), "ticks")
         assertAgreement(
             "welcome-actionbar.yml",
             "duration: 20" to true,
@@ -193,23 +193,23 @@ class ConfigurationSchemaTest {
         for (path in output.listDirectoryEntries("*.json")) {
             val schema = mapper.readTree(path.readText())
             for (properties in schema.findValues("properties")) {
-                for ((name, property) in properties.fields()) {
-                    val description = property.path("description").asText()
+                for ((name, property) in properties.properties()) {
+                    val description = property.path("description").asString()
                     assertTrue(description.isNotBlank() && description != name, "$path $name")
                 }
             }
         }
         val icon = schema("icons.yml").at("/properties/icons/additionalProperties/properties")
-        assertContains(icon.at("/atlas/description").asText(), "sprite")
-        assertContains(icon.at("/fallback/description").asText(), "empty")
-        assertContains(schema("scoreboard.yml").at("/properties/content/description").asText(), "bottom")
+        assertContains(icon.at("/atlas/description").asString(), "sprite")
+        assertContains(icon.at("/fallback/description").asString(), "empty")
+        assertContains(schema("scoreboard.yml").at("/properties/content/description").asString(), "bottom")
     }
 
     @Test
     fun `completion shows the shipped text format without changing the omission rule for upgrades`() {
         val document = schema("advanced.yml")
         val format = document.path("properties").path("textFormat")
-        assertEquals("minimessage", format.at("/examples/0").asText())
+        assertEquals("minimessage", format.at("/examples/0").asString())
         assertFalse(format.has("default"))
         assertAgreement("advanced.yml", "{}" to true)
     }
