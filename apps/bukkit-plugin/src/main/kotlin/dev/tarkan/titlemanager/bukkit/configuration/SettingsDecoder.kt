@@ -34,52 +34,57 @@ private fun SourceValue.asElement(model: SerialDescriptor?): JsonElement {
         }
     }
     return when (model.kind) {
-        StructureKind.CLASS -> {
-            val fields = mapping()
-            val values = fields.mapValues { (key, value) ->
-                val index = model.getElementIndex(key)
-                if (index < 0) value.fail("Unknown property '$key'. Known properties are: ${model.elementNames.sorted().joinToString()}")
-                value.asElement(model.getElementDescriptor(index))
-            }
-            for (index in 0 until model.elementsCount) {
-                if (!model.isElementOptional(index) && model.getElementName(index) !in fields) {
-                    fail("Missing required property '${model.getElementName(index)}'")
-                }
-            }
-            JsonObject(values)
-        }
-
+        StructureKind.CLASS -> asSettingsObject(model)
         StructureKind.MAP -> JsonObject(mapping().mapValues { it.value.asElement(model.getElementDescriptor(1)) })
-
         StructureKind.LIST -> JsonArray(sequence().map { it.asElement(model.getElementDescriptor(0)) })
-
-        PrimitiveKind.STRING -> JsonPrimitive(text())
-
-        SerialKind.ENUM -> {
-            val value = text()
-            if (model.getElementIndex(value) < 0) fail("Value '$value' is not a valid option, permitted choices are: ${model.elementNames.sorted().joinToString()}")
-            JsonPrimitive(value)
-        }
-
-        PrimitiveKind.BOOLEAN -> JsonPrimitive(
-            when (val input = text()) {
-                "true", "True", "TRUE" -> true
-                "false", "False", "FALSE" -> false
-                else -> fail("Value '$input' is not a valid boolean, permitted choices are: true or false")
-            },
-        )
-
-        PrimitiveKind.INT, PrimitiveKind.LONG -> {
-            val input = text()
-            val number = input.integerValue() ?: fail("Expected an integer")
-            if (model.kind == PrimitiveKind.INT && number !in Int.MIN_VALUE..Int.MAX_VALUE) fail("Integer out of range")
-            JsonPrimitive(number)
-        }
-
-        PrimitiveKind.DOUBLE -> JsonPrimitive(text().toDoubleOrNull() ?: fail("Expected a number"))
-
-        else -> fail("Unsupported setting type ${model.serialName}")
+        else -> asScalar(model)
     }
+}
+
+private fun SourceValue.asSettingsObject(model: SerialDescriptor): JsonObject {
+    val fields = mapping()
+    val values = fields.mapValues { (key, value) ->
+        val index = model.getElementIndex(key)
+        if (index < 0) value.fail("Unknown property '$key'. Known properties are: ${model.elementNames.sorted().joinToString()}")
+        value.asElement(model.getElementDescriptor(index))
+    }
+    for (index in 0 until model.elementsCount) {
+        if (!model.isElementOptional(index) && model.getElementName(index) !in fields) {
+            fail("Missing required property '${model.getElementName(index)}'")
+        }
+    }
+    return JsonObject(values)
+}
+
+private fun SourceValue.asScalar(model: SerialDescriptor): JsonPrimitive = when (model.kind) {
+    PrimitiveKind.STRING -> JsonPrimitive(text())
+
+    SerialKind.ENUM -> {
+        val value = text()
+        if (model.getElementIndex(value) < 0) fail("Value '$value' is not a valid option, permitted choices are: ${model.elementNames.sorted().joinToString()}")
+        JsonPrimitive(value)
+    }
+
+    PrimitiveKind.BOOLEAN -> JsonPrimitive(
+        when (val input = text()) {
+            "true", "True", "TRUE" -> true
+            "false", "False", "FALSE" -> false
+            else -> fail("Value '$input' is not a valid boolean, permitted choices are: true or false")
+        },
+    )
+
+    PrimitiveKind.INT, PrimitiveKind.LONG -> asInteger(model)
+
+    PrimitiveKind.DOUBLE -> JsonPrimitive(text().toDoubleOrNull() ?: fail("Expected a number"))
+
+    else -> fail("Unsupported setting type ${model.serialName}")
+}
+
+private fun SourceValue.asInteger(model: SerialDescriptor): JsonPrimitive {
+    val input = text()
+    val number = input.integerValue() ?: fail("Expected an integer")
+    if (model.kind == PrimitiveKind.INT && number !in Int.MIN_VALUE..Int.MAX_VALUE) fail("Integer out of range")
+    return JsonPrimitive(number)
 }
 
 private fun String.integerValue(): Long? {

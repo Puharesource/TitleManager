@@ -58,6 +58,23 @@ private class Document(private val name: String, private val events: Iterator<Ev
 
     private fun value(event: Event, path: String, depth: Int, merge: Boolean = false): SourceValue {
         val at = event.at(path)
+        validate(event, at, depth)
+        return when (event) {
+            is ScalarEvent -> if (event.plain && (event.value.isEmpty() || event.value == "~" || event.value == "null")) {
+                SourceValue.Null(at)
+            } else {
+                SourceValue.Scalar(at, event.value)
+            }
+
+            is SequenceStartEvent -> sequence(at, depth, merge)
+
+            is MappingStartEvent -> mapping(at, depth)
+
+            else -> throw SourceException(at, "Expected a YAML value")
+        }
+    }
+
+    private fun validate(event: Event, at: SourceLocation, depth: Int) {
         if (depth > MAX_DEPTH) throw SourceException(at, "YAML nesting is too deep")
         if (event is NodeEvent && event.anchor != null) {
             throw SourceException(at, "Parsing anchors and aliases is disabled.")
@@ -66,27 +83,23 @@ private class Document(private val name: String, private val events: Iterator<Ev
             if (depth == 0) throw SourceException(at, "Unsupported YAML tag")
             onValueTag(at)
         }
-        return when (event) {
-            is ScalarEvent -> if (event.plain && (event.value.isEmpty() || event.value == "~" || event.value == "null")) {
-                SourceValue.Null(at)
-            } else {
-                SourceValue.Scalar(at, event.value)
-            }
+    }
 
-            is SequenceStartEvent -> {
-                val items = mutableListOf<SourceValue>()
-                while (true) {
-                    val child = events.next()
-                    if (child.eventId == Event.ID.SequenceEnd) break
-                    items.add(value(child, if (merge) path else "$path[${items.size}]", depth + 1))
-                }
-                SourceValue.Sequence(at, items)
-            }
-
-            is MappingStartEvent -> mapping(at, depth)
-
-            else -> throw SourceException(at, "Expected a YAML value")
+    private fun sequence(at: SourceLocation, depth: Int, merge: Boolean): SourceValue.Sequence {
+        val items = mutableListOf<SourceValue>()
+        while (true) {
+            val child = events.next()
+            if (child.eventId == Event.ID.SequenceEnd) break
+            items.add(value(child, if (merge) at.path else "${at.path}[${items.size}]", depth + 1))
         }
+        return SourceValue.Sequence(at, items)
+    }
+
+    private fun propertyName(key: Event, parent: SourceLocation): String {
+        if (key !is ScalarEvent || key.tag != null || key.anchor != null || (key.plain && (key.value == "null" || key.value == "~"))) {
+            throw SourceException(key.at(parent.path), "Expected a scalar property name")
+        }
+        return key.value
     }
 
     private fun mapping(at: SourceLocation, depth: Int): SourceValue.Mapping {
@@ -94,10 +107,7 @@ private class Document(private val name: String, private val events: Iterator<Ev
         while (true) {
             val key = events.next()
             if (key.eventId == Event.ID.MappingEnd) break
-            if (key !is ScalarEvent || key.tag != null || key.anchor != null || (key.plain && (key.value == "null" || key.value == "~"))) {
-                throw SourceException(key.at(at.path), "Expected a scalar property name")
-            }
-            val field = key.value
+            val field = propertyName(key, at)
             val path = if (at.path.isEmpty()) field else "${at.path}.$field"
             if (field in fields) throw SourceException(key.at(path), "Duplicate key '$field'.")
             fields[field] = if (field == "<<") {
@@ -106,6 +116,11 @@ private class Document(private val name: String, private val events: Iterator<Ev
                 value(events.next(), path, depth + 1)
             }
         }
+        mergeDefaults(fields)
+        return SourceValue.Mapping(at, fields)
+    }
+
+    private fun mergeDefaults(fields: MutableMap<String, SourceValue>) {
         // Explicit settings win, then the first mapping in a merge sequence.
         val merge = fields.remove("<<")
         if (merge != null) {
@@ -116,6 +131,5 @@ private class Document(private val name: String, private val events: Iterator<Ev
                 }
             }
         }
-        return SourceValue.Mapping(at, fields)
     }
 }
